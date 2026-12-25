@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e8d88f69d174a60dfe49491f",
+  "entryVersion": "419a5c42d7741a1ee9f1c58dd44ab0a7c7d134c318ea8aa2d14a5da779408f0f",
+  "description": "本插件是 DSH/Cordis 的 contextMemory 叠加插件，提供 Function Bank 的运行时提示回填控制。它通过 ctx.systemPrompt.section 挂载 medFbk-feedback 动态分段；每次 assemble 时读取插件状态，仅当 Function Bank 启用且迭代编号大于等于 2 时，按评分对合成函数库稳定排序，取最高 3 个和最低 3 个函数（需要至少 6 个合法记录），渲染为 in-context examples 注入 Coding Agent 提示上下文。Function Bank 禁用、迭代编号小于 2 或合法记录少于 6 时返回空文本，不向提示上下文新增回填内容。插件通过自有的 medFbkControl 服务显式接收启用/禁用、迭代编号和合成函数库更新，并按可选 session 作用域隔离状态；status 只读不写。它不持久化函数库，不替代原生 Service，不执行 AutoML Agent 周期超参搜索，也不读取真实拿不到的业务系统或个人记录。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c6fd693ff7c37a3a2ca730c15a79cc9dd0b11fcc7d0369e90999360efbcfc213"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "7f097e9d4332228781d3fc70800e9f09f1f90049ac8037d4c41e33398f0f8b41"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "832e76e96160a6d493807e9b16bc006c2a86fd7af73e91ec88d33d19856e8b1a"
+    }
+  ]
+}

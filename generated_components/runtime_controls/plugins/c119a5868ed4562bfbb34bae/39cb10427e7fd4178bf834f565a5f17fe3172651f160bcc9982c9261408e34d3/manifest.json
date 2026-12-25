@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c119a5868ed4562bfbb34bae",
+  "entryVersion": "39cb10427e7fd4178bf834f565a5f17fe3172651f160bcc9982c9261408e34d3",
+  "description": "本插件是 DSH permissions 角色的单文件 ESM 插件，name 为 med-annotation-prompt-gate，inject 仅含 tools。apply 向宿主注册同步工具守卫 ctx.tools.guard 与受控提示提交工具 medPromptPolicySubmit；参数为 type（point、box、scribble）、objectId 及可选 points。会话工作区按 sessionId→objectId 保存提示历史条目（type、forwarded、previewed、points）。纯规则 evaluatePrompt 在启用门控时：box 仅当对象历史为空时放行，否则拒绝；放行的首个 box 与对象的首次 scribble（此前无 scribble，不要求历史为空）不转发，只返回 status 为 preview、previewed 为 true 且 zoomeView.zoomed 为 true 的预览载荷并记入历史；point 及后续 scribble 返回 status 为 forwarded、forwarded 为 true 并作转发判定。守卫同步解析 exec.name 与 exec.arguments：对非本工具放行；对非法或缺失参数、已有提示后的 box 返回拒绝原因；判断出错按拒绝处理。工具 execute 与守卫共用同一纯决策函数和工作区历史；非法参数在 execute 中抛错。会话状态隔离，插件卸载时释放守卫并清空工作区。config.enabled=false 仅提供负向基线：所有提示直接转发、无预览。本插件不调用 nnInteractive，不实现分割或掩模更新，不补充阈值、重试或确认协议。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0e7b307390f0ca38d5f8e831923a840ffb6fdb2faa4c896419bc217977c02d2c"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "38ebcea44eb7f957716d49daaf8b541ffb8afcddff8856cc156da288ed73f985"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "fd0f426b9678c5f012abb20d69739b34c295aa447432c701b9468ecb5c73388f"
+    }
+  ]
+}

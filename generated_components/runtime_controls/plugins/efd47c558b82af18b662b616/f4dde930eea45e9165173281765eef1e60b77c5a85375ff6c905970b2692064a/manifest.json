@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/efd47c558b82af18b662b616",
+  "entryVersion": "f4dde930eea45e9165173281765eef1e60b77c5a85375ff6c905970b2692064a",
+  "description": "本插件实现所给材料 §2.3.1 与图2关于 Agent Harness 对后续 Context 的准入与复用规则，并挂载到 Cordis 的 systemPrompt 上下文组装点。它注册工具 ctxmemory-record 接收证据记录：源观测按来源、发生或观测时间及记录时间进入历史；仅 accepted=true 的派生证据进入历史，并保留 derivation、availability、来源与时间；模型解释保留独立角色；task_output 不与历史事件混同，其中 isPrediction=true 的预测只留在内部 taskOutputs，绝不写入已发生事件序列或注入后续 Context。systemPrompt 的动态 section ctxmemory-evidence-history 在每次 assemble 时读取适用证据策略与历史记录，只渲染允许复用的角色并附上上述元数据。状态按 session id 隔离，无会话调用使用独立的 default 桶；禁用时工具不改状态且 section 返回空串。可通过 config.enabled、config.order 与 config.evidencePolicy 调整。插件不执行领域推理、外部调用、权限审批或评价反馈。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8ec1d14c25f97e26294550e2853e44ee0ae4dbcd6d3071bf0302ce9f2b53c48d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0e1cca7d647fd556dd0ae3a9ae46125617891cb5bab03e3d7858382b0a6571e9"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b8b4db98c461900574f0f8b63beb795af663e21a6379f24efecb0786b0aa9936"
+    }
+  ]
+}

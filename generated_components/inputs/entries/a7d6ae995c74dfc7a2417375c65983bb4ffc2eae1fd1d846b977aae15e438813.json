@@ -1,0 +1,99 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e04dd0fae413f4a0fa6f8271eeb4f4758199549635000d4172fc7cc0b1a920ce",
+    "type": "skill",
+    "name": "clinical-code-mapping-workflow",
+    "description": "将用户请求的临床测量项映射到目标 EMR（PostgreSQL）数据库的访问路径：先做 Schema Linking 与 Guideline 生成，判断是否存在直接表-列，否则检索 item-code/item-label/unit 候选元组并评分过滤，输出直接列或候选映射列表（含数据库不存在的判定）。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：相似度阈值的具体取值，原文只说明其控制专家复核的取舍。",
+      "待确认：候选分批大小与相似度评分调用方式，原文未给出具体参数。",
+      "待确认：具体数据库连接方式、凭据获取途径与本地 PostgreSQL 执行环境配置。",
+      "当前模型（DeepSeek）替代原文骨干模型直接完成相似度评分，可能改变评分分布，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "emr-preprocessing",
+      "subdomain": "clinical-code-mapping",
+      "task": "locate-and-match-item-codes",
+      "inputs": [
+        {
+          "type": "clinical-measurement-request"
+        },
+        {
+          "type": "schema-metadata"
+        },
+        {
+          "type": "database-document"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "access-path"
+        },
+        {
+          "type": "item-code-candidate-list"
+        }
+      ],
+      "database": [
+        "postgresql"
+      ]
+    },
+    {
+      "domain": "emr-preprocessing",
+      "subdomain": "candidate-listing",
+      "task": "retrieve-candidate-tuples",
+      "inputs": [
+        {
+          "type": "access-path"
+        },
+        {
+          "type": "sql-statement"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "sql-results"
+        }
+      ],
+      "database": [
+        "postgresql"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:dermatologist/pyomop/run_sql",
+      "condition": "执行 SELECT DISTINCT 候选检索查询获取候选元组时调用",
+      "target": {
+        "source": {
+          "repository": "https://github.com/dermatologist/pyomop",
+          "revision": "dfaa6d4062dbc600f52f5377019a347c4caa2cc7"
+        },
+        "componentId": "dermatologist/pyomop:mcp:python:pyomop"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ing table and column\nnames as the database-specific access path. If not,\nthe agent treats the measurement as potentially\nstored as row-level item values, or absent from the\ndatabase, and proceeds to Candidates Matching.\nCandidates Matching. This process begins with\nlisting candidates. CMA identifies tables and\ncolumns that may contain measurement identifiers,\nmeasurement labels, and unit columns. It then generates SELECT DISTINCT queries to retrieve candidate tuples from these columns, such as item-code,\nitem-label, and unit combinations.\nGiven the candidate list, CMA performs Target–\nCandidate Matching. The agent compares the\nrequested measurement with candidate tuples in\nbatches, assigns a similarity score from 0 to 100,\nand retains candidates above a predefined threshold.\nFor example, in step 3-2 of Fig. 2b, CMA compares\nthe requested feature with listed candidates and\nkeeps the candidates above the similarity threshold.\nThe threshold controls the expert-review trade-off:\nlower values retain more possible mappings for\nverification, whereas higher values produce smaller\ncandidate lists by filtering potential fals",
+        "quote": "It then generates SELECT DISTINCT queries to retrieve candidate tuples from these columns, such as item-code,\nitem-label, and unit combinations.\nGiven the candidate list, CMA performs Target–\nCandidate Matching. The agent compares the\nrequested measurement with candidate tuples in\nbatches, assigns a similarity score from 0 to 100,"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: clinical-code-mapping-workflow\ndescription: \"将用户请求的临床测量项映射到目标 EMR（PostgreSQL）数据库的访问路径：先做 Schema Linking 与 Guideline 生成，判断是否存在直接表-列，否则检索 item-code/item-label/unit 候选元组并评分过滤，输出直接列或候选映射列表（含数据库不存在的判定）。\"\n---\n\n# clinical-code-mapping-workflow\n## 输入\n用户请求的临床测量项（如生命体征、实验室结果）、目标 EMR 数据库的 schema 元数据、数据库文档、可执行 SQL 的实时数据库接口。\n## 固定工具映射\ntool:run-sql-database-tool 可选 mcp:dermatologist/pyomop/run_sql dfaa6d4062dbc600f52f5377019a347c4caa2cc7 mcp__pyomop-mcp-server-9b32515a__run_sql\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 输入：用户请求的临床测量项、目标 EMR 数据库 schema 元数据、数据库文档、实时数据库接口。\n- 将请求测量项与 schema 元数据和文档对齐，找出可能表示该测量的 schema 位置，分为五类：直接特征列、item-code 列、item-label 列、value 列、unit 列，并记录推断依据（列名、注释、文档段落）与未解决歧义。\n- 若元数据与文档已能明确直接特征列或 item-code/item-label/unit 列，直接据此形成 Guideline，不必调用工具。\n- 仅当 Guideline 缺少所需证据（如列注释为空、无法判断哪列存储测量编码、单位记录方式不明）时，调用 Run SQL 至实时数据库执行只读查询（如查 information_schema.columns 的表名/列名/注释、查少量样本行），并把结果写回 Guideline。\n- 若实时数据库不可用，保留元数据与文档能支持的部分，其余标注为未解决歧义并以缺项报告。\n输出：Schema Guideline（候选直接列、item-code 列、item-label 列、value 列、unit 列各含表名/列名/依据/歧义）。\n   调用条件 仅当 schema 元数据与数据库文档不足以确定目标测量的候选位置或列角色（如列注释缺失、需确认某列存放测量编码）时调用。 调用 mcp__pyomop-mcp-server-9b32515a__run_sql 待执行 SQL：只读查询，参数名以工具自身说明为准；查询对象与筛选值来自第 1 步输入中的 schema 元数据候选表名与列名，返回表名、列名、列注释或样本行。\n   预期 Schema Guideline：直接特征列候选、item-code 列、item-label 列、value 列、unit 列（含表名、列名、依据、未解决歧义）。\n   失败时 若数据库连接不可用或返回异常，仍输出基于元数据与文档的 Guideline 并标注哪些歧义未解决；若连元数据和文档都缺失或无法定位任何可能列，停止并在缺项报告说明缺少哪类输入。\n2. 输入：第 1 步 Schema Guideline 与用户请求的测量项。\n- 若 Guideline 的直接特征列候选中有列明确表示该请求测量（如列名/注释直接对应血压、温度等），记录 table_name、column_name 作为数据库特定访问路径，类型标记为 direct_column。\n- 若不存在这样的直接列，不返回直接列路径，标记为需进入行级 item-code 匹配或可能不存在，类型标记为 needs_candidates。\n- 若直接列判断存在歧义（多列可能、无注释），把歧义写入 Guideline 并由第 2 步结束时给出 needs_candidates 或标注待复核，不凭猜测选定。\n   预期 Feature Locating 结果：{access_type: direct_column|needs_candidates, table_name, column_name, evidence}；direct_column 时直接表-列路径确定。\n   失败时 若 Guideline 缺少无法从元数据判定直接列，置为 needs_candidates 并注明歧义来源，不中断流程。\n3. 输入：needs_candidates 路径及其 Schema Guideline（或直接列无法判定时的 Guideline）。\n- 从 Guideline 取出 item-code 列、item-label 列、unit 列对应的表名与列名。\n- 对每组列组合生成 SELECT DISTINCT 查询（仅返回元组，不返回患者级行），如 SELECT DISTINCT item_code, item_label, unit FROM table ORDER BY 1; 若某列缺失则只选存在的列。\n- 调用 Run SQL 在实时 EMR 数据库执行；按需分批或加 LIMIT 控制返回规模。\n- 若 Guideline 未指明任何 item-code/item-label/unit 列，则无法列候选，直接进入缺失判断。\n输出：候选元组列表，每项含 item_code、item_label、unit 及来源表列。\n   调用条件 当第 2 步判定为 needs_candidates 且 Guideline 给出了 item-code/item-label/unit 列时始终调用。 调用 mcp__pyomop-mcp-server-9b32515a__run_sql 待执行 SQL：SELECT DISTINCT 查询，参数名以工具自身说明为准；列名与表名取自第 1 步 Schema Guideline 的 item-code/item-label/unit 列，限额取自分批大小（未确认时可使用小批次）。返回 item_code、item_label、unit 元组。\n   预期 候选元组列表 graph of tuples（item_code, item_label, unit, table, column）。\n   失败时 若 SQL 执行失败或返回空集，记录错误与缺失的表列，报告候选检索失败（无法进入评分与映射），保留已得结果，不伪造候选。\n4. 输入：请求测量项（见第 1 步输入）与元组列表（第 3 步产物）。\n- 将候选元组按批次（batch）提交给当前模型比较，每批内逐条判定该元组是否表示同一临床测量及单位是否合适。\n- 对每条候选给 0–100 的相似度评分：与请求测量临床含义一致且单位兼容给高分（如 >80），同族但不同规格/部位/时间窗给中低分，无关给低分（<20）；必须在 0–100 整数范围内。\n- 若候选为空，跳过评分，直接记为空列表。\n输出：每条候选附相似度分数与简短判据的评分列表。\n   预期 带相似度分数的候选列表 [ {item_code, item_label, unit, table, column, score(0-100), rationale} ]。\n   失败时 若候选列表为空，输出空评分列表；若某批含无法解析的元组，记录该批不可评分并继续，不编造分数。\n5. 输入：带相似度分数的候选列表（第 4 步产物）与预设阈值。\n- 保留 score > threshold 的候选，形成本地 item-code 候选映射列表（含 item_code、item_label、unit、相似度分数、来源表列）。\n- 对 score <= threshold 的候选不予保留（可作为被过滤项记录）。\n- 阈值取值原文未规定（原文仅说明其控制专家复核取舍），若用户/配置未提供阈值，使用可配置默认值（默认 50）并在输出中明示所用阈值；阈值提高则候选列表更小以减少误报。\n- 若没有候选超过阈值，输出空候选映射列表。\n   预期 过滤后的候选映射列表（含元组与分数，含已用阈值）与过滤后得分（例如 score>threshold）。\n   失败时 若阈值未提供，使用默认值并在结果注明；若无候选过阈值，输出空列表不报错。\n6. 输入：第 3 步候选检索结果、第 5 步过滤后候选映射列表与未超过阈值的候选。\n- 若第 2 步已得 direct_column，输出直接表-列访问路径。\n- 若非直接列且第 5 步过滤后候选非空，输出候选映射列表供专家复核。\n- 若非直接列且无任何候选超过阈值或候选列表为空（Unable to find candidate），记录该请求测量为数据库中不存在（absent）。\n- 若候选本身与请求无关（相似度均低），按不存在处理。\n   预期 访问路径结论记录：{access_type, path 或 candidates, presence: direct_column|mapped|absent, threshold}。\n   失败时 若候选检索未成功且无法判断是否存在，标记为“未确定（检索失败）”而非 absent，并报告缺失工具/数据来源。\n7. 输入：第 2 步直接列判定、第 5 步过滤候选、第 6 步存在性结论与所用阈值。\n- 将结果按最终输出结构汇总：database_specific_access_path 为 {模式: direct_column 或 local_item_code_mappings, table_name/column_name 或 mappings: [{item_code, item_label, unit, score}], absent: true/false, threshold, unresolved_ambiguities}。\n- 交付物即 plan.output：数据库特定的访问路径——直接表-列位置，或经相似度过滤的本地 item-code 候选映射列表（含 item-code、item-label、unit 元组）。\n- 结果中必须保留阈值取值、候选是否可被专家逐条复核、以及任何未解决歧义；不得输出患者级行数据。\n   预期 最终交付：database_specific_access_path（含直接列/候选映射列表/不存在标志/阈值/歧义）与可复核候选记录。\n   失败时 若任何前置产物缺失，输出已有部分并列出缺项（如 schema 列、候选列表、阈值）；不编造访问路径。\n## 输出\n数据库特定的访问路径：直接表-列位置，或经相似度过滤后的本地 item-code 候选映射列表（含 item-code、item-label、unit 元组）。\n## 完成条件\n返回的访问路径或候选映射与专家映射词典一致，以 mapping F1 为主指标、以 absence-aware balanced accuracy 计入数据库中不存在的概念；候选列表可被专家复核。\n返回的访问路径或候选映射与专家整理的映射字典一致（以 mapping F1 为主指标，并以 absence-aware balanced accuracy 计入数据库中不存在的概念）；候选列表可被专家复核。\n## 离线自检\n正常输入 匿名合成输入：数据库 schema 中表 measurement 有列 item_code、item_label、unit；请求测量“血钾”。第 1 步 Guideline 识别 item-code/item-label/unit 列；第 2 步无直接列 -> needs_candidates；第 3 步 SELECT DISTINCT 返回候选 (K01, Potassium, mmol/L)、(P01, Phosphate, mmol/L)；第 4 步评分 K01=90、P01=15；第 5 步阈值 50 保留 K01；第 6 步非空候选 -> presence=mapped；第 7 步输出候选 list [(K01, Potassium, mmol/L, 90)]，无 absent，阈值明示。预期：交付本地 item-code 候选映射列表。\n条件不满足 匿名合成输入：请求测量“眼压”，无直接列；Schema Guideline 给出 item-code/item-label/unit 列；SELECT DISTINCT 返回候选 (G01, Glucose, mmol/L)、(H01, Hemoglobin, g/L)。评分均 < 20，无候选超过阈值 50；第 6 步判定 absent；第 7 步输出 absent=true、空候选列表并报告无匹配。另一边界：实时数据库不可用 -> 第 1 步标注未解决歧义、第 3 步候选检索失败，第 6 步标未确定而非 absent。\n## 限制\n待确认：相似度阈值的具体取值，原文只说明其控制专家复核的取舍。\n待确认：候选分批大小与相似度评分调用方式，原文未给出具体参数。\n待确认：具体数据库连接方式、凭据获取途径与本地 PostgreSQL 执行环境配置。\n当前模型（DeepSeek）替代原文骨干模型直接完成相似度评分，可能改变评分分布，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"clinical-code-mapping-workflow\",\n    \"functionIds\": [\n      \"clinical-code-mapping\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"CMA 需要 Schema Linking 与 Guideline 生成、Feature Locating 判断（直接列或 item-code 行值）、候选元组构造、Target–Candidate 相似度评分与阈值过滤，这些均由当前模型直接完成；目录中没有可完整交付映射结果的单一组件。SQL 执行（SELECT DISTINCT 候选检索）调用 Run SQL 工具。移除本项则缺少数据库特定访问路径与候选映射列表的交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"item-code columns, item-label columns, value\\ncolumns, and unit columns. This lets CMA determine whether to access a measurement directly\\nfrom a table column or resolve it through candidate item-code listing and matching. For example,\\nin Fig. 2b, Schema Guideline identifies columns\\nrepresenting the item number of vital signs.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"2b, Appendix G.2).\\nFeature Locating. CMA first checks whether the\\nrequested measurement is represented directly as a\\ncolumn in the linked schema. If a column is found,\\n\\nCMA returns the corresponding table and column\\nnames as the database-specific access path. If not,\\nthe agent treats the measurement as potentially\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"It then generates SELECT DISTINCT queries to retrieve candidate tuples from these columns, such as item-code,\\nitem-label, and unit combinations.\\nGiven the candidate list, CMA performs Target–\\nCandidate Matching. The agent compares the\\nrequested measurement with candidate tuples in\\nbatches, assigns a similarity score from 0 to 100,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and retains candidates above a predefined threshold.\\nFor example, in step 3-2 of Fig. 2b, CMA compares\\nthe requested feature with listed candidates and\\nkeeps the candidates above the similarity threshold.\\nThe threshold controls the expert-review trade-off:\\nlower values retain more possible mappings for\\nverification, whereas higher values produce smaller\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户请求的临床测量项（如生命体征、实验室结果）、目标 EMR 数据库的 schema 元数据、数据库文档、可执行 SQL 的实时数据库接口。\",\n      \"steps\": [\n        \"将请求测量项与 schema 元数据、数据库文档做 Schema Linking，生成任务特定的 Schema Guideline：识别可能表示该测量的 schema 位置（直接特征列、item-code 列、item-label 列、value 列、unit 列），记录支持证据与未解决歧义。\",\n        \"Feature Locating：检查请求测量是否直接以列存在于链接的 schema。若是，返回对应表名与列名作为访问路径。\",\n        \"若不直接以列存在，按可能的 item-code 行值或数据库中不存在的概念处理，进入 Candidates Matching。\",\n        \"Candidates Matching 列出候选：调用 Run SQL 工具执行 SELECT DISTINCT 查询，从 item-code、item-label、unit 列获取候选元组。\",\n        \"Target–Candidate Matching：将请求测量与候选元组分批比较，给出 0–100 相似度评分。\",\n        \"保留高于预设阈值的候选，形成按相似度过滤的本地 item-code 候选映射列表；若候选本身与该请求无关，记录为数据库中不存在。\",\n        \"输出数据库特定的访问路径：直接表-列位置，或经相似度过滤的候选映射列表（含 item-code、item-label、unit 元组）。\"\n      ],\n      \"output\": \"数据库特定的访问路径：直接表-列位置，或经相似度过滤后的本地 item-code 候选映射列表（含 item-code、item-label、unit 元组）。\",\n      \"success\": \"返回的访问路径或候选映射与专家映射词典一致，以 mapping F1 为主指标、以 absence-aware balanced accuracy 计入数据库中不存在的概念；候选列表可被专家复核。\",\n      \"toolRefs\": [\n        \"tool:run-sql-database-tool\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"emr-preprocessing\",\n        \"subdomain\": \"clinical-code-mapping\",\n        \"task\": \"locate-and-match-item-codes\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-measurement-request\"\n          },\n          {\n            \"type\": \"schema-metadata\"\n          },\n          {\n            \"type\": \"database-document\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"access-path\"\n          },\n          {\n            \"type\": \"item-code-candidate-list\"\n          }\n        ],\n        \"database\": [\n          \"postgresql\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"2b, Appendix G.2).\\nFeature Locating. CMA first checks whether the\\nrequested measurement is represented directly as a\\ncolumn in the linked schema. If a column is found,\\n\\nCMA returns the corresponding table and column\\nnames as the database-specific access path. If not,\\nthe agent treats the measurement as potentially\"\n        }\n      },\n      {\n        \"domain\": \"emr-preprocessing\",\n        \"subdomain\": \"candidate-listing\",\n        \"task\": \"retrieve-candidate-tuples\",\n        \"inputs\": [\n          {\n            \"type\": \"access-path\"\n          },\n          {\n            \"type\": \"sql-statement\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"sql-results\"\n          }\n        ],\n        \"database\": [\n          \"postgresql\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"It then generates SELECT DISTINCT queries to retrieve candidate tuples from these columns, such as item-code,\\nitem-label, and unit combinations.\\nGiven the candidate list, CMA performs Target–\\nCandidate Matching. The agent compares the\\nrequested measurement with candidate tuples in\\nbatches, assigns a similarity score from 0 to 100,\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:run-sql-database-tool\",\n        \"condition\": \"执行 SELECT DISTINCT 候选检索查询获取候选元组时调用\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"It then generates SELECT DISTINCT queries to retrieve candidate tuples from these columns, such as item-code,\\nitem-label, and unit combinations.\\nGiven the candidate list, CMA performs Target–\\nCandidate Matching. The agent compares the\\nrequested measurement with candidate tuples in\\nbatches, assigns a similarity score from 0 to 100,\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:run-sql-database-tool\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"It then generates SELECT DISTINCT queries to retrieve candidate tuples from these columns, such as item-code,\\nitem-label, and unit combinations.\\nGiven the candidate list, CMA performs Target–\\nCandidate Matching. The agent compares the\\nrequested measurement with candidate tuples in\\nbatches, assigns a similarity score from 0 to 100,\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：相似度阈值的具体取值，原文只说明其控制专家复核的取舍。\",\n      \"待确认：候选分批大小与相似度评分调用方式，原文未给出具体参数。\",\n      \"待确认：具体数据库连接方式、凭据获取途径与本地 PostgreSQL 执行环境配置。\",\n      \"当前模型（DeepSeek）替代原文骨干模型直接完成相似度评分，可能改变评分分布，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"返回的访问路径或候选映射与专家整理的映射字典一致（以 mapping F1 为主指标，并以 absence-aware balanced accuracy 计入数据库中不存在的概念）；候选列表可被专家复核。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:run-sql-database-tool\",\n      \"entryId\": \"mcp:dermatologist/pyomop/run_sql\",\n      \"version\": \"dfaa6d4062dbc600f52f5377019a347c4caa2cc7\",\n      \"required\": false,\n      \"tool\": \"mcp__pyomop-mcp-server-9b32515a__run_sql\"\n    }\n  ],\n  \"positive\": \"匿名合成输入：数据库 schema 中表 measurement 有列 item_code、item_label、unit；请求测量“血钾”。第 1 步 Guideline 识别 item-code/item-label/unit 列；第 2 步无直接列 -> needs_candidates；第 3 步 SELECT DISTINCT 返回候选 (K01, Potassium, mmol/L)、(P01, Phosphate, mmol/L)；第 4 步评分 K01=90、P01=15；第 5 步阈值 50 保留 K01；第 6 步非空候选 -> presence=mapped；第 7 步输出候选 list [(K01, Potassium, mmol/L, 90)]，无 absent，阈值明示。预期：交付本地 item-code 候选映射列表。\",\n  \"negative\": \"匿名合成输入：请求测量“眼压”，无直接列；Schema Guideline 给出 item-code/item-label/unit 列；SELECT DISTINCT 返回候选 (G01, Glucose, mmol/L)、(H01, Hemoglobin, g/L)。评分均 < 20，无候选超过阈值 50；第 6 步判定 absent；第 7 步输出 absent=true、空候选列表并报告无匹配。另一边界：实时数据库不可用 -> 第 1 步标注未解决歧义、第 3 步候选检索失败，第 6 步标未确定而非 absent。\"\n}"
+    }
+  ]
+}

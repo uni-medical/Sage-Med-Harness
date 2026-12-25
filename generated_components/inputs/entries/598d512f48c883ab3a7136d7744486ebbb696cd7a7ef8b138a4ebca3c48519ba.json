@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c94e70d815fddf14a7552c6daa85ffabd767656284c7f1d8ba7ce95d3fe2d7b3",
+    "type": "skill",
+    "name": "action-trajectory-modulation",
+    "description": "给定 LLM 动作码（0/1/2）及当前参考轨迹参数 Adefault、Tdefault、θbias、θcurrent（可选 γA、γT），按原方案调制幅值 A、周期 T 与偏置 θbias，并生成正弦参考关节轨迹 θref(t)=A·sin(2π/T·t)+θbias，输出调制参数与轨迹采样。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "γA、γT 是否固定需按会话确认（原文实验用 0.5 与 1.6）。",
+      "动作码需由上游 LLM 决策给出，其入口已不在本次目标内。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "rehabilitation-control",
+      "subdomain": "motion-control",
+      "task": "action-trajectory-modulation",
+      "inputs": [
+        {
+          "type": "action-code",
+          "format": "integer"
+        },
+        {
+          "type": "motion-parameters",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "reference-trajectory",
+          "format": "formula"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: action-trajectory-modulation\ndescription: \"给定 LLM 动作码（0/1/2）及当前参考轨迹参数 Adefault、Tdefault、θbias、θcurrent（可选 γA、γT），按原方案调制幅值 A、周期 T 与偏置 θbias，并生成正弦参考关节轨迹 θref(t)=A·sin(2π/T·t)+θbias，输出调制参数与轨迹采样。\"\n---\n\n# action-trajectory-modulation\n## 输入\nLLM 动作码（0/1/2）与当前参数 Adefault、Tdefault、θbias、θcurrent，以及动作 1 的系数 γA、γT\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收并校验输入：动作码 a∈{0,1,2}；Adefault>0、Tdefault>0；θbias、θcurrent 为有限实数；γA、γT 为用户会话给出的系数（若未给出则采用实验值 γA=0.5、γT=1.6，并在结果中标注为默认实验取值）；可选采样时间点列表 t≥0 与采样步长 dt。若 a 不在 {0,1,2} 内、Adefault 或 Tdefault 非正、或系数越界，则判定输入无效并停止。有效则原文未定义动作码之外的映射，不得臆造新动作；将校验后的输入集原样传给后续调制步。\n   预期 校验通过的输入集：动作码 a、Adefault、Tdefault、θbias、θcurrent、实际使用的 γA 与 γT（附是否采用默认实验值的标注）、可选 t 列表/dt；或明确的无效输入缺项报告。\n   失败时 动作码不属于 {0,1,2}、Adefault≤0、Tdefault≤0 或关键参数缺失时，停止后续调制，向用户报告缺失或越界的具体字段名与取值，不做猜测补齐。\n2. 处理 Action 0（继续默认训练）：触发条件为 a=0。此时保持 A=Adefault、T=Tdefault，θbias 维持输入的 θbias 不变（θcurrent 不参与调制）。输出调制参数 A、T、θbias 及标注 action=0、mode=default。\n   预期 调制参数对象 {action:0, mode:default, A:Adefault, T:Tdefault, θbias:原 θbias}。\n   失败时 若动作码非 0 则本步分支不触发，不产出 Action 0 参数，交由后续动作分支处理；输入集缺失时按第1步的失败报告停止。\n3. 处理 Action 1（软缓解）：触发条件为 a=1。计算 A'=γA·Adefault（要求 0<γA<1）、T'=γT·Tdefault（要求 γT>1），θbias 仍维持原 θbias 不变。若用户只给出了 γA、γT 其中之一，仅将对应参数按公式调制；若两者均未给出，则采用原文实验取值 γA=0.5、γT=1.6 并注明为默认实验系数；若给出的 γA≤0 或 ≥1，或 γT≤1，则为越界，不执行该调制并向用户报错。\n   预期 调制参数对象 {action:1, mode:soft_mitigation, A:γA·Adefault, T:γT·Tdefault, θbias:原 θbias, coeff_used:{γA,γT,default_used:是/否}}。\n   失败时 γA、γT 越界（γA∉(0,1) 或 γT≤1）或非数值时，不产出 Action 1 参数，向用户报告越界字段与取值并停止本分支；若动作码非 1 则不触发本步。\n4. 处理 Action 2（紧急停止/冻结）：触发条件为 a=2。令 A→0，θbias→θcurrent（原 θbias 被当前关节角替换），T 保持输入的 Tdefault（因 A=0 时 sin 项恒为 0，T 取值不再影响轨迹，但按原式仍保留原 T）。输出调制参数并标注 mode=emergency_stop、frozen_at=θcurrent，说明此时轨迹被拉平在当前角度，避免把用户拖回中心。\n   预期 调制参数对象 {action:2, mode:emergency_stop, A:0, T:Tdefault, θbias:θcurrent, frozen_at:θcurrent}。\n   失败时 若 θcurrent 缺失则无法将偏置重置到当前角度，停止并报告缺少 θcurrent；动作码非 2 时不触发本步分支。\n5. 按已确定的调制参数生成参考关节轨迹并输出：对每个时间点 t（由第1步给定的采样点或 t=k·dt，k=0,1,…）计算 θref(t)=A·sin(2π/T·t)+θbias，单位为弧度（与输入的 A、θ 一致）。若 A>0 可同时给出周期 T、角频率 2π/T 与幅值 A 供核对；若 A=0（Action 2）则每个 t 上 θref(t)=θbias=θcurrent，即常值轨迹。输出包含：动作码、调制后的 A、T、θbias、θref(t) 采样序列（含 t 与 θref）；若未提供采样点则输出参数与时间函数表达，不得捏造采样值。\n   预期 最终交付：调制参数（A、T、θbias、动作码/模式、是否采用默认 γA/γT 及取值）与参考关节轨迹 θref(t)（采样点 t 与对应 θref）；Action 2 时轨迹在全部 t 上等于 θcurrent。\n   失败时 若第2-4步未能产出有效调制参数（动作码非法或参数越界），则不生成轨迹，停止并向用户报告缺项来源步骤与缺失字段；若 Samples 含非数值时间点，报错并仅对该点不计算。\n## 输出\n调制后的参考关节轨迹 θref(t) 及对应 A、T、θbias\n## 完成条件\n对任意动作码与当前参数，输出轨迹满足对应动作的幅值/周期/偏置规则，Action 2 时轨迹在当前位置被拉平\n对任意动作码与当前参数，输出轨迹满足对应动作的幅值/周期/偏置规则，Action 2 时轨迹在当前位置被拉平\n## 离线自检\n正常输入 合成正常输入：动作码 a=1，Adefault=0.4 rad，Tdefault=2.5 s，θbias=0.2 rad，θcurrent=0.35 rad，未单独指定系数（按第1/3步采用实验值 γA=0.5、γT=1.6），采样 t=[0, 0.625, 1.25, 1.875, 2.5] s。第3步调制：A=0.5×0.4=0.2 rad，T=1.6×2.5=4.0 s，θbias 保持 0.2 rad，角频率 2π/4=π/2 rad/s。第5步 θref(t)=0.2·sin(π/2·t)+0.2：t=0→0.2；t=0.625→0.2·sin(0.3125π)+0.2≈0.2×0.808+0.2≈0.3616；t=1.25→0.2·sin(0.625π)+0.2≈0.2×0.924+0.2≈0.3848；t=1.875 同 0.625 处≈0.3616；t=2.5→0.2·sin(1.25π)+0.2≈0.2×0.707+0.2≈0.3414。幅值较默认减半、周期拉长 1.6 倍、偏置不变，符合 Action 1 规则；轨迹在 [0.2±0.2] 内即 [-0.0,0.4] rad 范围摆动。\n条件不满足 合成异常/边界输入：动作码 a=2，Adefault=0.4 rad，Tdefault=2.5 s，θbias=0.7 rad，θcurrent=-0.1 rad，采样 t=[0,0.5,1.0] s。第4步触发 Action 2：A=0，T 保持 2.5 s，θbias 被重置为 θcurrent=-0.1 rad；第5步 θref(t)=0·sin(2π/2.5·t)+(-0.1)=-0.1 rad，对全部 t 恒定，即轨迹在事件时刻被拉平在当前关节角 -0.1 rad，而不是原偏置 0.7 rad 或零点。另若输入动作码 a=3（不属于 {0,1,2}）或 γA=1.2（不满足 0<γA<1），第1步或第3步判为无效/越界并停止，报告具体字段与取值，不生成轨迹。\n## 限制\nγA、γT 是否固定需按会话确认（原文实验用 0.5 与 1.6）。\n动作码需由上游 LLM 决策给出，其入口已不在本次目标内。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"action-trajectory-modulation\",\n    \"functionIds\": [\n      \"action-to-trajectory-modulation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"给定动作码与 Adefault、Tdefault、θbias、θcurrent 时，按原文规则调制 A、T、θbias 并生成正弦参考轨迹，属纯数值变换，currentModel 可直接完成；目录无匹配 CLI/MCP，故新建 skill。移除它将缺少调制后的 θref(t)。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Semantic–Physical Fusion Interactive Control\\nThe final stage maps the discrete semantic decisions (Action Tokens) from the LLM to continuous robot motion parameters. To ensure safety, the system modulates the reference trajectory parameters: Amplitude (A) and Period (T). The reference trajectory for the rehabilitation task is a sinusoidal motion:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Action Space Definition\\nThe LLM processes semantic information to generate control commands. We defined three discrete action modes for this experiment, although the framework can support larger action spaces.\\n\\n\\n(8)A→Adefault,T→Tdefault\\nwhere Adefault and Tdefault are the standard amplitude and period parameters preset for the rehabilitation session.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Action 1 (Soft Mitigation): Triggered when the LLM determines that the situation is not dangerous but the user requires lower training intensity based on comprehensive semantic understanding. The objective is to dampen the interaction energy without stopping the training.\\n(9)A′=γA·Adefault(0<γA<1)\\n(10)T′=γT·Tdefault(γT>1)\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The system immediately prioritizes safety by freezing the motion at the current position:\\n(11)A→0,θbias→θcurrent\\nBy resetting the bias to the current angle (θcurrent) while zeroing the amplitude, the trajectory is effectively flattened at the exact moment of the event, preventing the robot from dragging the user back to the center or causing secondary injur\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"LLM 动作码（0/1/2）与当前参数 Adefault、Tdefault、θbias、θcurrent，以及动作 1 的系数 γA、γT\",\n      \"steps\": [\n        \"接收动作码与当前参数。\",\n        \"Action 0：保持 A=Adefault、T=Tdefault，θbias 不变。\",\n        \"Action 1：A′=γA·Adefault（0<γA<1）、T′=γT·Tdefault（γT>1），θbias 不变（实验取值 γA=0.5、γT=1.6）。\",\n        \"Action 2：A→0、θbias→θcurrent，冻结当前位姿。\",\n        \"按 θref(t)=A·sin(2π/T·t)+θbias 生成参考关节轨迹并输出。\"\n      ],\n      \"output\": \"调制后的参考关节轨迹 θref(t) 及对应 A、T、θbias\",\n      \"success\": \"对任意动作码与当前参数，输出轨迹满足对应动作的幅值/周期/偏置规则，Action 2 时轨迹在当前位置被拉平\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"rehabilitation-control\",\n        \"subdomain\": \"motion-control\",\n        \"task\": \"action-trajectory-modulation\",\n        \"inputs\": [\n          {\n            \"type\": \"action-code\",\n            \"format\": \"integer\"\n          },\n          {\n            \"type\": \"motion-parameters\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"reference-trajectory\",\n            \"format\": \"formula\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Semantic–Physical Fusion Interactive Control\\nThe final stage maps the discrete semantic decisions (Action Tokens) from the LLM to continuous robot motion parameters. To ensure safety, the system modulates the reference trajectory parameters: Amplitude (A) and Period (T). The reference trajectory for the rehabilitation task is a sinusoidal motion:\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"γA、γT 是否固定需按会话确认（原文实验用 0.5 与 1.6）。\",\n      \"动作码需由上游 LLM 决策给出，其入口已不在本次目标内。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意动作码与当前参数，输出轨迹满足对应动作的幅值/周期/偏置规则，Action 2 时轨迹在当前位置被拉平\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：动作码 a=1，Adefault=0.4 rad，Tdefault=2.5 s，θbias=0.2 rad，θcurrent=0.35 rad，未单独指定系数（按第1/3步采用实验值 γA=0.5、γT=1.6），采样 t=[0, 0.625, 1.25, 1.875, 2.5] s。第3步调制：A=0.5×0.4=0.2 rad，T=1.6×2.5=4.0 s，θbias 保持 0.2 rad，角频率 2π/4=π/2 rad/s。第5步 θref(t)=0.2·sin(π/2·t)+0.2：t=0→0.2；t=0.625→0.2·sin(0.3125π)+0.2≈0.2×0.808+0.2≈0.3616；t=1.25→0.2·sin(0.625π)+0.2≈0.2×0.924+0.2≈0.3848；t=1.875 同 0.625 处≈0.3616；t=2.5→0.2·sin(1.25π)+0.2≈0.2×0.707+0.2≈0.3414。幅值较默认减半、周期拉长 1.6 倍、偏置不变，符合 Action 1 规则；轨迹在 [0.2±0.2] 内即 [-0.0,0.4] rad 范围摆动。\",\n  \"negative\": \"合成异常/边界输入：动作码 a=2，Adefault=0.4 rad，Tdefault=2.5 s，θbias=0.7 rad，θcurrent=-0.1 rad，采样 t=[0,0.5,1.0] s。第4步触发 Action 2：A=0，T 保持 2.5 s，θbias 被重置为 θcurrent=-0.1 rad；第5步 θref(t)=0·sin(2π/2.5·t)+(-0.1)=-0.1 rad，对全部 t 恒定，即轨迹在事件时刻被拉平在当前关节角 -0.1 rad，而不是原偏置 0.7 rad 或零点。另若输入动作码 a=3（不属于 {0,1,2}）或 γA=1.2（不满足 0<γA<1），第1步或第3步判为无效/越界并停止，报告具体字段与取值，不生成轨迹。\"\n}"
+    }
+  ]
+}

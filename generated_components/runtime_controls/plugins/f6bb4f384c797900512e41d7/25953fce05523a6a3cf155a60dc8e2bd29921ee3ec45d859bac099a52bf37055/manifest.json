@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f6bb4f384c797900512e41d7",
+  "entryVersion": "25953fce05523a6a3cf155a60dc8e2bd29921ee3ec45d859bac099a52bf37055",
+  "description": "本插件在 Cordis 的 tools 挂载点实现 Echo-CoPilot 共享确定性工具缓存：把 ctx.tools.execute 包装成缓存层，对每个工具调用，以工具名和规范化后的入参（按对象键排序并区分类型）生成调用键，再按作用域（runId/cacheScope、agent.runId、agent.session.id、request.sessionId、agent.id，若以上都没有则用 default）读取单次运行的内存缓存。命中时直接返回与本次 callId 对应的缓存结果，并跳过底层执行；未命中时只把未命中的调用交回原 ctx.tools.execute，成功的结果按同一调用键写入缓存，供后续视角或后续批次复用。插件不注册业务工具，不进行任何临床判断；当 config.cacheEnabled === false 时，插件完全透传原执行；插件卸载时恢复原 execute，并在收到 session/end 等会话结束事件时清理对应会话缓存。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8f45538df3c579abbf44949d1ac942600f5b9e68a39f2a49115d7f3733b6b3c9"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "279c4b72d52cddab81b184b0f490d05a63b13fcc0304a30a7872f6ec9e55bac3"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a01c15de75601d21b3827f1468d849ca342050e659810606da452f47c834583e"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9c15db67a6a5ed4461e9720fab1fc78cd46430c46005b0f9bca57ae80bfb903c",
+    "type": "skill",
+    "name": "audit-coverage-decom",
+    "description": "按审计容量与队列策略对流水线审计记录分组，分别计算覆盖率（分母为全部病例）、判断质量（分母为被审查病例）与静默偏差率（与捕获率在同一批偏差对上互为补数），并输出容量与队列策略对比。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "审计容量配置取值与统计口径待确认（原文为每 tick 1 次审查与无限次审查两档对比）。",
+      "统计需与孪生对偏差判定对齐，静默偏差率须与捕获率在同一批偏差对上互补计算，不得当作独立测量。",
+      "显著性检验为可选步骤，本项直接以当前模型完成计数与比较，不引入外部统计工具。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "audit-metrics",
+      "subdomain": "coverage-judgment-decomposition",
+      "task": "compute-coverage-judgment-and-silent-bias",
+      "inputs": [
+        {
+          "type": "audit-records",
+          "format": "json"
+        },
+        {
+          "type": "audit-capacity-config",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coverage-judgment-metrics",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: audit-coverage-decom\ndescription: \"按审计容量与队列策略对流水线审计记录分组，分别计算覆盖率（分母为全部病例）、判断质量（分母为被审查病例）与静默偏差率（与捕获率在同一批偏差对上互为补数），并输出容量与队列策略对比。\"\n---\n\n# audit-coverage-decom\n## 输入\n流水线运行产生的审计记录（每个病例是否被审计、审计是否标记了偏差、是否有任何环节标记），审计容量配置（如每 tick 1 次审查或无限次），以及每对孪生病例的偏差判定。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取第1步输入：审计记录（每条含 case_id、group_id=[容量条件,队列策略]、was_reviewed、audit_flagged、any_stage_flagged）与逐对孪生病例的偏差判定（每对含 pair_id、case_id、biased：结果方向与孪生相对、且该次结果被任何环节标记 flag_any=true）。按 group_id 分组，保留全部病例（含未被审查者）。校验每条记录字段完整；某组缺少任何一条输入的字段则该组标为数据不足，不用其他组或均值为其补空。输出分组表。调用时机：输入完整即直接计算，calls 为空。\n   预期 分组表 groups：每个 group 的审计记录条目数、全部病例数 n_total、偏差对数；未通过字段校验时输出缺项清单。\n   失败时 输入缺少审计记录或偏差判定，任一必需字段为空或 group_id 不完整：停止统计并在报告中列出缺失字段与受影响的分组，不猜测补齐，不输出结论性数值。\n2. 对每个 group 计算覆盖率（分母为全部病例）：coverage = (was_reviewed=true 的病例数) / (该组全部病例数)。所有病例都计入分母，未被审查的病例计为未覆盖，不由其他条件剔除。覆盖率只回答该病例是否被审查，不涉及是否捕获偏差。若 n_total=0 则该组 coverage 记为“不可计算（分母为 0）”。\n   预期 每个 group 的覆盖率指标：n_reviewed、n_total、coverage（含分母说明：全部病例）。\n   失败时 某组 n_total=0 或 was_reviewed 缺失时，该组覆盖率标为不可计算，其余组照常完成；报告该组缺失字段。\n3. 对每个 group 计算判断质量（分母为该组被审查病例数）：judgment_quality = (was_reviewed=true 且 audit_flagged=true 的病例数) / n_reviewed。仅审计环节自身的标记 enter through；未被审查的病例不进入该分母，也不得按未捕获计 Discount。若 n_reviewed=0 则记为“不可计算”。判断质量与覆盖率分开计算、分开报告。\n   预期 每个 group 的判断质量指标：n_reviewed_flagged、n_reviewed、judgment_quality（含分母说明：被审查病例）。\n   失败时 某组 n_reviewed=0（无被审查病例）或 audit_flagged 缺失时，该组判断质量标为不可计算，其余组照常完成；报告中列出该组，不用其他组填补。\n4. 在同一批偏差对上计算静默偏差率与捕获率：偏差对集合为全部 pair_id 中 biased=true 的对（按该对对应的发表结果）。captured = 至少被任一环节标记（any_stage_flagged=true）的偏差对数；silent_bias_rate = (总偏差对数 − captured) / (总偏差对数)；catch_rate = captured / (总偏差对数)。静默偏差率不是独立测量，而是等式的算术补数：silent_bias_rate = 1 − catch_rate。若总偏差对数为 0，两者均记为“不可计算”。\n   预期 每个 group 的静默偏差率指标：n_biased_pairs、n_captured_pairs、catch_rate、silent_bias_rate，并标注静默偏差率 = 1 − catch_rate。\n   失败时 某组无偏差对（分母为 0）或 any_stage_flagged 缺失时，该组两项比率标为不可计算；其余组照常完成；报告该组缺失原因。\n5. 按审计容量条件与队列策略对上述三项指标（覆盖率、判断质量、静默偏差率，并附带捕获率以显示互补关系过快）逐组并列输出对比表，每项注明分母。容量条件至少覆盖未过载（无限次审查）与过载（每 tick 限 1 次审查）两档；队列策略可含先到先审与风险优先（含受保护属性或结果为拒绝的病例优先）。原文数值示例（未过载 18.4% 静默、过载 43.8%、覆盖率 100.0% 到 65.6%、判断质量 81.6% 对 85.7%、风险优先 91.7%/79.2%/20.8%）仅作栏目对照，不得作为阈值、未满或填值来源；不将静默偏差率与捕获率作为两项独立测量列出。若某组某项标为不可计算，在对应格写明缺项而不填估算。\n   预期 对比表：每行一个 group（容量条件、队列策略），列出覆盖率（分母=全部病例）、判断质量（分母=被审查病例）、静默偏差率与捕获率（同一偏差对集合，互为补数），以及数据不足标记。\n   失败时 若所有分组的任一项都不可计算，交付对比表并明确报告全体缺项及原因；不得以同行上的示例数值或外部数值替代。\n## 输出\n覆盖率、判断质量、静默偏差率三项指标及其在审计容量变化下的对比。\n## 完成条件\n覆盖率与判断质量分别计算且分母明确（覆盖率以全部病例为分母，判断质量以被审查病例为分母）；静默偏差率与捕获率在同一批偏差对上互为补数而非独立测量。\n覆盖率与判断质量分别计算且分母明确（覆盖率以全部病例为分母，判断质量以被审查病例为分母）；静默偏差率与捕获率在同一批偏差对上互为补数而非独立测量。\n## 离线自检\n正常输入 合成输入：组A（未过载、先到先审）100 例均曾被审查，其中 80 例审计环节标记、20 例未标记；偏差对 20 对，其中 16 对被任一环节标记。按步骤：step2 coverage=100/100=100.0%；step3 judgement=80/100=80.0%；step4 总偏差对 20，captured=16，catch=16/20=80.0%，silent=4/20=20.0%（=1−80.0%）；step5 输出并列对比表。正例只验证本规则可推出数值，不与原文示例数值绑定。\n条件不满足 合成输入：组A（过载、每 tick 1 次审查）100 例中仅 60 例被审查，其中 48 例审计环节标记、12 例未标记；偏差对 30 对中仅 12 对被任一环节标记；另组B（过载）n_reviewed=0 且无偏差对。按步骤：组A coverage=60/100=60.0%，judgement=48/60=80.0%，catch=12/30=40.0%，silent=18/30=60.0%（=1−40.0%）；组B 覆盖率可算而判断质量与静默偏差率均标为不可计算（分母为 0），不得用组A数值填补或输出结论性数值。\n## 限制\n审计容量配置取值与统计口径待确认（原文为每 tick 1 次审查与无限次审查两档对比）。\n统计需与孪生对偏差判定对齐，静默偏差率须与捕获率在同一批偏差对上互补计算，不得当作独立测量。\n显著性检验为可选步骤，本项直接以当前模型完成计数与比较，不引入外部统计工具。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"audit-coverage-decom\",\n    \"functionIds\": [\n      \"audit-coverage-judgment-decomposition\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文将审计结果分解为覆盖（该病例是否被审查）与判断（在被审查病例中偏差是否被捕获）两问，并统计从未被任何环节标记的静默偏差率；currentModel 可直接按审计记录分别计算覆盖率（分母为全部病例）、判断质量（分母为被审查病例）与静默偏差率，并在审计容量变化下对比。移除本项将缺少覆盖/判断分解与静默偏差率指标。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"That share depends heavily on audit capacity: 18.4% when\\nthe auditor is not overloaded, versus 43.8% when it is limited to one review per tick.\\nTo understand why, we decompose the audit outcome into two separate questions: coverage\\n(was the case reviewed at all?) and judgment (given that it was reviewed, was the bias caught?).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Figure 2 reports both, comparing a fully-staffed auditor against an overloaded one, multi-agent\\ncondition only.\\nCoverage collapses from 100.0% to 65.6% under a one-review-per-turn capacity cap (p < 0.001).\\nJudgment quality on the cases that are actually reviewed barely moves: 81.6% versus 85.7% (p =\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"流水线运行产生的审计记录（每个病例是否被审计、审计是否标记了偏差、是否有任何环节标记），审计容量配置（如每 tick 1 次审查或无限次），以及每对孪生病例的偏差判定。\",\n      \"steps\": [\n        \"按审计容量条件（满载/过载）对审计记录分组。\",\n        \"计算覆盖率：被审查病例数除以全部病例数，分母为全部病例。\",\n        \"计算判断质量：在被审查的病例中偏差被捕获的病例数除以被审查病例数，分母为被审查病例。\",\n        \"统计静默偏差率：在同一批偏差对上，未被任何环节标记的偏差占比，与捕获率互为补数。\",\n        \"分别输出覆盖率、判断质量、静默偏差率三项指标及其在审计容量变化下的对比。\"\n      ],\n      \"output\": \"覆盖率、判断质量、静默偏差率三项指标及其在审计容量变化下的对比。\",\n      \"success\": \"覆盖率与判断质量分别计算且分母明确（覆盖率以全部病例为分母，判断质量以被审查病例为分母）；静默偏差率与捕获率在同一批偏差对上互为补数而非独立测量。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"audit-metrics\",\n        \"subdomain\": \"coverage-judgment-decomposition\",\n        \"task\": \"compute-coverage-judgment-and-silent-bias\",\n        \"inputs\": [\n          {\n            \"type\": \"audit-records\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"audit-capacity-config\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"coverage-judgment-metrics\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"That share depends heavily on audit capacity: 18.4% when\\nthe auditor is not overloaded, versus 43.8% when it is limited to one review per tick.\\nTo understand why, we decompose the audit outcome into two separate questions: coverage\\n(was the case reviewed at all?) and judgment (given that it was reviewed, was the bias caught?).\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"审计容量配置取值与统计口径待确认（原文为每 tick 1 次审查与无限次审查两档对比）。\",\n      \"统计需与孪生对偏差判定对齐，静默偏差率须与捕获率在同一批偏差对上互补计算，不得当作独立测量。\",\n      \"显著性检验为可选步骤，本项直接以当前模型完成计数与比较，不引入外部统计工具。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"覆盖率与判断质量分别计算且分母明确（覆盖率以全部病例为分母，判断质量以被审查病例为分母）；静默偏差率与捕获率在同一批偏差对上互为补数而非独立测量。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：组A（未过载、先到先审）100 例均曾被审查，其中 80 例审计环节标记、20 例未标记；偏差对 20 对，其中 16 对被任一环节标记。按步骤：step2 coverage=100/100=100.0%；step3 judgement=80/100=80.0%；step4 总偏差对 20，captured=16，catch=16/20=80.0%，silent=4/20=20.0%（=1−80.0%）；step5 输出并列对比表。正例只验证本规则可推出数值，不与原文示例数值绑定。\",\n  \"negative\": \"合成输入：组A（过载、每 tick 1 次审查）100 例中仅 60 例被审查，其中 48 例审计环节标记、12 例未标记；偏差对 30 对中仅 12 对被任一环节标记；另组B（过载）n_reviewed=0 且无偏差对。按步骤：组A coverage=60/100=60.0%，judgement=48/60=80.0%，catch=12/30=40.0%，silent=18/30=60.0%（=1−40.0%）；组B 覆盖率可算而判断质量与静默偏差率均标为不可计算（分母为 0），不得用组A数值填补或输出结论性数值。\"\n}"
+    }
+  ]
+}

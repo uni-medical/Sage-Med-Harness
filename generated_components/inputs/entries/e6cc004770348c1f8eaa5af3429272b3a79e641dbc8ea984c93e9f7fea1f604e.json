@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:d6e564c4b99ebd5d1b77f2e56c4245ed0629ab91488319c220b7703b36dd7713",
+    "type": "skill",
+    "name": "roi-caption-skill",
+    "description": "对输入病理 ROI 图像与形态学描述指令，按网格切分瓦片、编码并经多模态投影生成 128-token 视觉序列（多瓦片时前置 448×448 缩略图 token），调用已核实的 QwenVL 推理入口生成形态学描述与诊断建议；适用于需要 ROI 级形态学描述的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "PathChat+ 权重（CONCH v1.5 视觉编码器 + Qwen2.5 骨干 + 多模态投影器）尚未在本机配置，运行前需提供。",
+      "待确认：ROI 瓦片切分网格与最大瓦片数配置。",
+      "call_QwenVL_engine_df 使用 Qwen2.5 骨干，与 PathChat+ 专用投影结构需按原文由外部模型代码提供；当前只核实了 QwenVL 入口，不复现论文中 PathChat+ 的固定得分。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "roi-caption",
+      "task": "morphology-description",
+      "inputs": [
+        {
+          "type": "image",
+          "format": "roi-image"
+        },
+        {
+          "type": "text",
+          "format": "instruction-prompt"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "text",
+          "format": "morphology-caption"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/70beadaea57c9fc9fc1f98b3",
+      "condition": "缺少该 QwenVL 推理入口则无法完成视觉编码后的自回归 LLM 生成，无法产出形态学描述与诊断建议",
+      "target": {
+        "source": {
+          "repository": "https://github.com/PathMMU-Benchmark/PathMMU",
+          "revision": "b34f21eb7089c8c74ece770d883740a378d906f1"
+        },
+        "componentId": "user:70beadaea57c9fc9fc1f98b3"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ion encoder, and the LLM. We chose CONCH v1.5 as the vision encoder,\nbased on the standard (ViT-L) architecture76, 77 , as it has been demonstrated to produce robust baseline performance in diverse computational pathology tasks78 , and serves as a strong starting point for further integration\nand multimodal foundation model development. Similarly, the multimodal projector consists of an attention\npooling layer that reduces the dense feature map produced by the vision encoder into a sequence of 128 tokens,\nfollowed by a 2-layer MLP with GeLU activation to project them into the same dimension as the embedding\nlayer of the LLM. Finally, for the LLM backbone, we adopt Qwen2.5, which is a widely used state-of-the-art\nopen-source LLM. \n\nEach tile is then independently processed by the vision encoder before being\nconcatenated into a combined token sequence. If more than one tile is present in the grid, a thumbnail of\nthe original image (resized to 448 × 448), serving as a low-resolution, global view, is also encoded, and its\ntoken sequence is prepended to the rest of the sequence representing the particular image. \n\nOur strateg",
+        "quote": "pooling layer that reduces the dense feature map produced by the vision encoder into a sequence of 128 tokens,\nfollowed by a 2-layer MLP with GeLU activation to project them into the same dimension as the embedding\nlayer of the LLM. Finally, for the LLM backbone, we adopt Qwen2.5, which is a widely used state-of-the-art\nopen-source LLM."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: roi-caption-skill\ndescription: \"对输入病理 ROI 图像与形态学描述指令，按网格切分瓦片、编码并经多模态投影生成 128-token 视觉序列（多瓦片时前置 448×448 缩略图 token），调用已核实的 QwenVL 推理入口生成形态学描述与诊断建议；适用于需要 ROI 级形态学描述的场景。\"\n---\n\n# roi-caption-skill\n## 输入\n一张病理 ROI 图像（如 896×896 像素、20×）及描述关键形态学的文本指令。\n## 固定工具映射\nbin:roi-qwenvl-caption 必需 cli:user/added/70beadaea57c9fc9fc1f98b3 4bd022663989346f08f2ecc1951027c3ccc2a99d2a275c27ce5277150aabb644 bash py-call-qwenvl-engine-df-4c5d68ca64a5\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 接收输入：一张病理 ROI 图像（如 896×896 像素、20×）及描述关键形态学的文本指令。\n- 将 ROI 按方形网格切分为瓦片，最大瓦片数配置（待确认项，原文未给出固定网格与上限数值，需使用者提供或确认），记录每个瓦片的像素区域与缩略图区域。\n- 若网格中瓦片数多于一个，额外将原图缩略至 448×448 作为低分辨率全局视图；仅一个瓦片或图像不大于 448×448 时不生成缩略图。\n- 输出瓦片列表、缩略图（如有）与网格参数。\n   预期 tiles：瓦片文件列表与像素区域；thumbnail：448×448 缩略图（仅多瓦片时存在）；grid：网格与最大瓦片数配置。\n   失败时 输入图像或文本指令缺失、无法读取，或网格/最大瓦片数配置无法确认时停止本步，向用户报告缺失项；不得臆造阈值。\n2. - 对每个瓦片独立经视觉编码器（CONCH v1.5，ViT-L）编码为特征图。\n- 经多模态投影器（注意力池化将密集特征图压缩为 128 个 token，再经 2 层 MLP + GeLU 投影到 LLM 嵌入维度）得到每个瓦片 128-token 序列。\n- 按网格顺序拼接各瓦片 token；若第 1 步存在缩略图，将其编码并投影后的 token 序列前置，整图 token 数为 128（单瓦片/≤448×448）至 640（如多瓦片时）。\n- 若本机未配置 PathChat+ 权重（CONCH v1.5 视觉编码器 + Qwen2.5 LLM 骨干 + 多模态投影器），记录缺项并停止本步，不得用模拟向量冒充。\n   预期 visual_tokens：按“缩略图 token（如有）+ 各瓦片 token”拼接的视觉 token 序列（每段 128 token）及对应图像路径。\n   失败时 视觉编码器、投影器或权重缺失/加载失败时停止本步，报告缺失的配置名与权重；不得继续伪造成 token 序列。\n3. - 将视觉 token 序列与第 1 步的文本指令组合为样本对象：含 final_input_prompt（以特殊占位 token 表示图像位置、多图时以换行符分隔边界）与 img_path。\n- 始终调用 roi-qwenvl-caption 推理入口（call_QwenVL_engine_df），按已给 sample、model、tokenizer 组装 --json 对象调用；缺必需参数时说明缺口。\n- 从返回结果读取自然语言回答；若入口不可用、返回空或异常，停止本步并报告缺项（外部依赖：Qwen2.5 骨干与 QwenVL 引擎配置）。\n   调用条件 始终 调用 bash py-call-qwenvl-engine-df-4c5d68ca64a5 --json 传入 sample（含 final_input_prompt 与第 2 步产出的图像路径）、model（Qwen2.5 骨干模型配置名，以工具自身说明为准）、tokenizer（可选，文本分词器，以工具自身说明为准）；参数名以工具自身说明为准。\n   预期 raw_caption：引擎返回的自然语言回答文本（字段以调用返回结构为准，预期为文本）。\n   失败时 工具不可用、必需参数缺失、返回为空或异常时停止本步，报告外部依赖缺项，不得用角色扮演或模拟回执作为成功结果。\n4. - 整理第 3 步 raw_caption 为简短、以形态学为中心的描述文本：保留可核对的形态学特征（如细胞形态、结构排列），并给出诊断建议；不编造输出中未出现的形态学特征或诊断结论。\n- 核对描述中的形态学特征是否可对照输入 ROI 与第 1 步瓦片区域；无法对照或输出缺少诊断建议时，标注缺项，不得自行补写。\n- 仅当第 3 步返回非空正常文本时才交付；否则停止并说明原因。\n   预期 morphology_caption：形态学描述文本（含细胞形态、结构排列等可核对特征）；diagnosis_suggestion：诊断建议；两者共同构成最终交付。\n   失败时 raw_caption 为空、不可核对或缺少诊断建议时，标注缺项并停止交付该输出；不得用猜测补齐。\n## 输出\n针对该 ROI 的简短形态学描述文本与诊断建议。\n## 完成条件\n输出包含可核对的形态学特征（如细胞形态、结构排列）并给出诊断建议。\n输出为针对输入 ROI 的形态学描述文本，包含可核对的形态学特征（如细胞形态、结构排列），并给出诊断建议。\n## 离线自检\n正常输入 合成输入：一张匿名 896×896 ROI 图像与指令“描述该 ROI 的关键形态学并给出诊断建议”。第 1 步按 2 瓦片网格切分并生成 448×448 缩略图；第 2 步得到缩略图 128 token 前置加两瓦片各 128 token 的序列（共 384 token，在 128~640 区间内）；第 3 步调用引擎（替身返回值，仅用于离线自检）返回含细胞形态与排列描述及诊断建议的文本；第 4 步整理上述文本并核对特征可对照 ROI，交付形态学描述与诊断建议。\n条件不满足 合成输入：匿名 224×224 ROI 图像且仅一个瓦片，指令为描述形态学（不生成缩略图）。若第 3 步引擎返回空文本或抛出异常，则第 3 步停止并报告外部依赖缺项，第 4 步不交付，不以猜测或角色扮演补出形态学描述与诊断建议；若第 1 步网格/最大瓦片数配置缺失，则第 1 步即停止并报告缺失配置。\n## 限制\nPathChat+ 权重（CONCH v1.5 视觉编码器 + Qwen2.5 骨干 + 多模态投影器）尚未在本机配置，运行前需提供。\n待确认：ROI 瓦片切分网格与最大瓦片数配置。\ncall_QwenVL_engine_df 使用 Qwen2.5 骨干，与 PathChat+ 专用投影结构需按原文由外部模型代码提供；当前只核实了 QwenVL 入口，不复现论文中 PathChat+ 的固定得分。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"roi-caption-skill\",\n    \"functionIds\": [\n      \"roi-morphology-caption\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"为 ROI 形态学描述提供编排：给定 ROI 图像与指令，按原文流程切分瓦片、编码、投影并由多模态 LLM 生成形态学描述与诊断建议；模型推理由已核实的 call_QwenVL_engine_df（bin:15）承担（Qwen2.5 为 PathChat+ 骨干）。移除它将缺少把输入 ROI 转成形态学描述文本与诊断建议的独立交付操作。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"pathology images) and textual inputs (e.g., an instruction prompt to describe the key morphology\\nobserved in a histopathology image, and suggest a diagnosis). We follow the general architectural design\\nof PathChat 16 and popular state-of-the-art multimodal LLMs, consisting of a vision encoder for encoding\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一张病理 ROI 图像（如 896×896 像素、20×）及描述关键形态学的文本指令。\",\n      \"steps\": [\n        \"将输入 ROI 按网格切分为瓦片；若多于一个瓦片，额外生成 448×448 缩略图作为低分辨率全局视图。\",\n        \"经视觉编码器（CONCH v1.5）编码各瓦片特征，由多模态投影器（注意力池化 + 2 层 MLP）压缩为 128 token 序列，多瓦片时将缩略图 token 前置。\",\n        \"将视觉 token 序列与文本指令组合为样本（final_input_prompt 与 img_path），调用 QwenVL 引擎推理入口生成自然语言回答。\",\n        \"整理模型输出为简短、以形态学为中心的描述文本并给出诊断建议，核对其中形态学特征可对照输入 ROI。\"\n      ],\n      \"output\": \"针对该 ROI 的简短形态学描述文本与诊断建议。\",\n      \"success\": \"输出包含可核对的形态学特征（如细胞形态、结构排列）并给出诊断建议。\",\n      \"toolRefs\": [\n        \"bin:roi-qwenvl-caption\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"pathology\",\n        \"subdomain\": \"roi-caption\",\n        \"task\": \"morphology-description\",\n        \"inputs\": [\n          {\n            \"type\": \"image\",\n            \"format\": \"roi-image\"\n          },\n          {\n            \"type\": \"text\",\n            \"format\": \"instruction-prompt\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"morphology-caption\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"pathology images) and textual inputs (e.g., an instruction prompt to describe the key morphology\\nobserved in a histopathology image, and suggest a diagnosis). We follow the general architectural design\\nof PathChat 16 and popular state-of-the-art multimodal LLMs, consisting of a vision encoder for encoding\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:roi-qwenvl-caption\",\n        \"condition\": \"缺少该 QwenVL 推理入口则无法完成视觉编码后的自回归 LLM 生成，无法产出形态学描述与诊断建议\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"pooling layer that reduces the dense feature map produced by the vision encoder into a sequence of 128 tokens,\\nfollowed by a 2-layer MLP with GeLU activation to project them into the same dimension as the embedding\\nlayer of the LLM. Finally, for the LLM backbone, we adopt Qwen2.5, which is a widely used state-of-the-art\\nopen-source LLM.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:roi-qwenvl-caption\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"pathology images) and textual inputs (e.g., an instruction prompt to describe the key morphology\\nobserved in a histopathology image, and suggest a diagnosis). We follow the general architectural design\\nof PathChat 16 and popular state-of-the-art multimodal LLMs, consisting of a vision encoder for encoding\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"PathChat+ 权重（CONCH v1.5 视觉编码器 + Qwen2.5 骨干 + 多模态投影器）尚未在本机配置，运行前需提供。\",\n      \"待确认：ROI 瓦片切分网格与最大瓦片数配置。\",\n      \"call_QwenVL_engine_df 使用 Qwen2.5 骨干，与 PathChat+ 专用投影结构需按原文由外部模型代码提供；当前只核实了 QwenVL 入口，不复现论文中 PathChat+ 的固定得分。\"\n    ],\n    \"requires\": [\n      \"roi-qwenvl-caption\"\n    ],\n    \"expected\": [\n      \"输出为针对输入 ROI 的形态学描述文本，包含可核对的形态学特征（如细胞形态、结构排列），并给出诊断建议。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:roi-qwenvl-caption\",\n      \"entryId\": \"cli:user/added/70beadaea57c9fc9fc1f98b3\",\n      \"version\": \"4bd022663989346f08f2ecc1951027c3ccc2a99d2a275c27ce5277150aabb644\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-call-qwenvl-engine-df-4c5d68ca64a5\"\n    }\n  ],\n  \"positive\": \"合成输入：一张匿名 896×896 ROI 图像与指令“描述该 ROI 的关键形态学并给出诊断建议”。第 1 步按 2 瓦片网格切分并生成 448×448 缩略图；第 2 步得到缩略图 128 token 前置加两瓦片各 128 token 的序列（共 384 token，在 128~640 区间内）；第 3 步调用引擎（替身返回值，仅用于离线自检）返回含细胞形态与排列描述及诊断建议的文本；第 4 步整理上述文本并核对特征可对照 ROI，交付形态学描述与诊断建议。\",\n  \"negative\": \"合成输入：匿名 224×224 ROI 图像且仅一个瓦片，指令为描述形态学（不生成缩略图）。若第 3 步引擎返回空文本或抛出异常，则第 3 步停止并报告外部依赖缺项，第 4 步不交付，不以猜测或角色扮演补出形态学描述与诊断建议；若第 1 步网格/最大瓦片数配置缺失，则第 1 步即停止并报告缺失配置。\"\n}"
+    }
+  ]
+}

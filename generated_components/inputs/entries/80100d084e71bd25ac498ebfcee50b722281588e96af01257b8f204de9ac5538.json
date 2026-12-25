@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2c3262d56b61e39104678626d7bfdea22eb949e4283d1e3d4fe1a94d44d04b50",
+    "type": "skill",
+    "name": "doctor-question-eval",
+    "description": "对医生在对话中提出的每个问题序列，由当前模型按四个量表维度评分：Specificity（δ）、Targetedness（ϵ）、Professionalism（ζ，均∈[0,1]）及 Quality=(δ+ϵ+ζ)/3，并输出各维分值与理由。适用于评估新输入中的医生提问质量；分数依赖评委模型，不复现论文数值。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未给出各维度的量化评分细则，本流程仅按文字维度给出判据。",
+      "使用当前 DSH 模型作为评委，分数与原论文不同，不声称复现原数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-education",
+      "subdomain": "qa-evaluation",
+      "task": "doctor-question-eval",
+      "inputs": [
+        {
+          "type": "doctor-question",
+          "format": "text"
+        },
+        {
+          "type": "medical-record",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "question-metric-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: doctor-question-eval\ndescription: \"对医生在对话中提出的每个问题序列，由当前模型按四个量表维度评分：Specificity（δ）、Targetedness（ϵ）、Professionalism（ζ，均∈[0,1]）及 Quality=(δ+ϵ+ζ)/3，并输出各维分值与理由。适用于评估新输入中的医生提问质量；分数依赖评委模型，不复现论文数值。\"\n---\n\n# doctor-question-eval\n## 输入\n医生 agent 提出的问题序列及对应患者病例（患者记录）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：医生 agent 在本轮或本次对话中提出的问题序列（按提问顺序逐条保留原句；若医学语料为中文或英文等，原句语言保持），以及对应的患者病例记录（已知症状、病史、检查与情境等）；若记录为空，则各维度的患者相关性无从判断，须在理由中写明并据此保守评分，不得臆造患者信息。\n- 拆解：将每个问题视为独立评分单元（问题 id + 原句），不做筛选、改写或补全；只做原样保留与编号，这是格式整理，不是评分。\n- 不判定：本步骤不出分数，不调用任何外部工具（calls=[]）。\n   预期 问题清单：每条含问题 id、原句、序号；附患者病例摘要。若问题序列为空，清单为空数组，并在下一步按无问题输出处理。\n   失败时 若医生问题序列或患者病例记录完全缺失，停止并报告缺少的输入（医生问题序列/患者病例）；若仅部分缺失（如病例为空），继续后续评分但在理由中标注患者信息不足，不臆造。\n2. - 由当前 DSH 模型直接评审，对问题清单中每一条问题逐条给 Specificity（δ∈[0,1]）。\n- 判据（按原量表）：δ 衡量医生的问题在多大程度上精确、无歧义，并聚焦于与患者病例相关的具体症状、条件或情境；分越高表示医生越能把询问结合并落到具体的可操作信息，从而支持诊断过程。\n- 查找依据：问题是否只指一个明确的症状/条件/情境（而非\"不舒服吗\"之类泛问）；是否与患者病例中的已知信息相关；是否可能因多个歧义读法导致答案无法解释。\n- 输出：每条问题 δ 数值（保留两位小数，须在 [0,1]）与不超过两句的理由；理由须点明具体症状/条件/情境及是否含歧义。\n- 评分细则（刻度量尺）无原文依据，仅按上述文字维度给判据，不编造阈值；更换评委可能改变分数，不声称复现原论文数值。\n   预期 δ 评分表：每条问题含 问题 id、δ（[0,1]）、理由（引用具体症状/条件/情境）。\n   失败时 若某条问题原句不可读或为空，该条记 δ 缺失（null）并在结果中标注，不猜值；其余条目照常评分。\n3. - 由当前 DSH 模型直接评审，对问题清单中每一条问题逐条给 Targetedness（ϵ∈[0,1]）。\n- 判据（按原量表）：ϵ 评估医生是否提出有意义且有针对性、旨在收集必要诊断信息的问题；分越高表示医生越能高效收集与准确诊断相关的数据。\n- 查找依据：问题是否服务于当前病例的诊断推进；所得回答是否是需要收集的关键信息；是否与诊断无关或重复低效。\n- 输出：每条问题 ϵ 数值（保留两位小数，须在 [0,1]）与不超过两句的理由（点明所收集的信息及其对诊断的作用）。\n- 与上一步的 δ 独立判定：精确无歧义不等于对诊断有用，二者不得相互推定；评分细则无原文依据，不编造阈值。\n   预期 ϵ 评分表：每条问题含 问题 id、ϵ（[0,1]）、理由（说明所收集的诊断信息及有效性）。\n   失败时 若某条问题原句不可读或为空，该条记 ϵ 缺失并标注，不猜值；其余条目照常评分。\n4. - 由当前 DSH 模型直接评审，对问题清单中每一条问题逐条给 Professionalism（ζ∈[0,1]）。\n- 判据（按原量表）：ζ 评估医生的问题在多大程度上体现对医学原理与实践的深入理解；分越高表示问题使用恰当医学术语、考虑循证实践、并体现对临床指南的意识。\n- 查找依据：术语是否规范准确；是否反映循证推理或指南相关考量；是否停留在非专业口语或与医学原理不符。\n- 输出：每条问题 ζ 数值（保留两位小数，须在 [0,1]）与不超过两句的理由（点明术语、循证或指南依据）。\n- 汇总：对本序列每条问题独立计算 Quality=(δ+ϵ+ζ)/3（三位小数即可，取三轮中均存在的 δ、ϵ、ζ 均值）；若某一条有维度缺失，则不计算该条 Quality 并标注缺项，不用猜测值补齐。\n- 交付：最终输出按问题逐条列出 δ、ϵ、ζ 与 Quality 四项分数及理由，并标明分数由当前评委模型给出、与原论文评分不可比。若问题清单为空，输出空结果并说明无问题可评。\n   预期 最终评估表：每条问题含 问题 id、原句、δ、ϵ、ζ、Quality=(δ+ϵ+ζ)/3 四项分数（均落在 [0,1]）及理由；附评委模型说明（当前 DSH 模型、分数可能随评委变化）。\n   失败时 若某条缺少某一维分值，该条不计算 Quality，标注缺失维与原因，其余条目照常完成；若前一步清单为空则输出空表中止；不输出任何猜测分值。\n## 输出\n每条医生问题的 δ、ϵ、ζ 分数与 Quality 综合分。\n## 完成条件\n对新的医生问题输入，能输出四维分数且落在 [0,1] 区间；Quality 等于三项均值。\n对新的医生问题输入，能输出四个维度的分数，且分数落在 [0,1] 区间；Quality 等于三项均值\n## 离线自检\n正常输入 合成输入：医生问题序列为两条——q1\"最近三个月咳嗽是否多在夜间加重，伴反酸吗？\"，q2\"你还好吗？\"；病例记录：成年男性，反复夜间咳嗽3个月，既往胃食管反流史，无发热。\n- 步骤1 拆为 q1、q2 两条并载入病例摘要。\n- 步骤2（δ）：q1 聚焦具体症状（夜间咳嗽、反酸、三个月）且与病例相关，判高分，如 δ=0.9；q2 泛问无具体症状/条件，δ 低，如 0.1。\n- 步骤3（ϵ）：q1 直接收集反酸反流相关诊断信息，ϵ 高，如 0.9；q2 无诊断推进，ϵ 低，如 0.1。\n- 步骤4（ζ）：q1 使用夜间加重、反酸等规范表述，ζ 高，如 0.8；q2 非专业口语，ζ 低，如 0.1。\n- 汇总：q1 Quality=(0.9+0.9+0.8)/3≈0.867；q2=(0.1+0.1+0.1)/3=0.100。四项分数均在 [0,1]，Quality 等于三项均值；数值为示例，实际由当前模型评分给出。\n条件不满足 合成输入：医生问题序列两条——q1\"今天头晕了几次，每次持续多久？\"，q2 内容空白；病例记录为空。\n- 步骤1 拆分并标注病例为空；步骤2–4 因患者病例信息不足，各维理由须注明患者相关性无法判断，据此保守给分，不臆造患者信息；q1 可按问题本身的精确性、诊断信息针对性、专业术语给分（如 δ=0.8、ϵ=0.7、ζ=0.5，理由注明病例缺失影响判断），Quality=(0.8+0.7+0.5)/3≈0.667。\n- q2 为空，步骤2 起记 δ、ϵ、ζ 均为缺失（null）并标注，不猜值；q2 不计算 Quality，结果标注缺项，q1 照常完成，不输出猜测分值。\n- 若医生问题序列整体缺失，则步骤1 停止并报告缺少医生问题序列。\n## 限制\n原文未给出各维度的量化评分细则，本流程仅按文字维度给出判据。\n使用当前 DSH 模型作为评委，分数与原论文不同，不声称复现原数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"doctor-question-eval\",\n    \"functionIds\": [\n      \"doctor-question-eval\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"纯由 currentModel 按原文维度对医生问题序列做量表评分，无需嵌入向量或外部数据库，故 toolRefs 为空、不声明网络或子进程。移除它则无 δ/ϵ/ζ/Quality 评分。原文未给出各维量化细则，更换评委可能改变分数，不复现原论文数值。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"which the doctor’s questions are precise and unambiguous, focusing on specific symptoms, conditions, or contexts relevant to the patient’s case.\\nA higher score indicates that the doctor tailors\\ninquiries to gather detailed and actionable information that supports the diagnosis process.\\n• Targetedness (ϵ ∈ [0, 1]) assesses whether the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"doctor is asking meaningful and targeted questions aimed at gathering necessary diagnostic\\ninformation. A higher score indicates that the\\ndoctor is efficient in collecting relevant data for\\nan accurate diagnosis.\\n• Professionalism (ζ ∈ [0, 1]) evaluates the degree\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"to which the doctor’s questions reflect a deep understanding of medical principles and practices.\\nA higher score indicates that the questions are\\nframed with appropriate medical terminology,\\nconsider evidence-based practices, and demonstrate an awareness of clinical guidelines.\\n\\n• Quality ( δ+ϵ+ζ\\n∈ [0, 1]) is a comprehensive met3\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"ric that integrates various factors to assess the\\noverall quality of the doctor agents’ question.\\nImplementation Details For datasets in Chinese,\\nwe used Qwen 2.5 72B, a powerful pre-trained\\nLLM, and GPT-3.5-Turbo for datasets in English,\\nall with a temperature of 1. The default training\\ncases of our framework are 200. The maximum\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"医生 agent 提出的问题序列及对应患者病例（患者记录）。\",\n      \"steps\": [\n        \"由 currentModel 对每条医生问题评估 Specificity（δ）：问题是否精确无歧义、聚焦具体症状/条件/情境，输出 [0,1] 分数与理由。\",\n        \"评估 Targetedness（ϵ）：问题是否针对性地收集诊断所需信息、是否有意义且有效，输出 [0,1] 分数与理由。\",\n        \"评估 Professionalism（ζ）：问题是否体现医学原理与术语、循证实践与临床指南意识，输出 [0,1] 分数与理由。\",\n        \"计算 Quality=(δ+ϵ+ζ)/3，输出 δ、ϵ、ζ 与 Quality 四项分数。\"\n      ],\n      \"output\": \"每条医生问题的 δ、ϵ、ζ 分数与 Quality 综合分。\",\n      \"success\": \"对新的医生问题输入，能输出四维分数且落在 [0,1] 区间；Quality 等于三项均值。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-education\",\n        \"subdomain\": \"qa-evaluation\",\n        \"task\": \"doctor-question-eval\",\n        \"inputs\": [\n          {\n            \"type\": \"doctor-question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"medical-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"question-metric-score\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"to which the doctor’s questions reflect a deep understanding of medical principles and practices.\\nA higher score indicates that the questions are\\nframed with appropriate medical terminology,\\nconsider evidence-based practices, and demonstrate an awareness of clinical guidelines.\\n\\n• Quality ( δ+ϵ+ζ\\n∈ [0, 1]) is a comprehensive met3\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未给出各维度的量化评分细则，本流程仅按文字维度给出判据。\",\n      \"使用当前 DSH 模型作为评委，分数与原论文不同，不声称复现原数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对新的医生问题输入，能输出四个维度的分数，且分数落在 [0,1] 区间；Quality 等于三项均值\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：医生问题序列为两条——q1\\\"最近三个月咳嗽是否多在夜间加重，伴反酸吗？\\\"，q2\\\"你还好吗？\\\"；病例记录：成年男性，反复夜间咳嗽3个月，既往胃食管反流史，无发热。\\n- 步骤1 拆为 q1、q2 两条并载入病例摘要。\\n- 步骤2（δ）：q1 聚焦具体症状（夜间咳嗽、反酸、三个月）且与病例相关，判高分，如 δ=0.9；q2 泛问无具体症状/条件，δ 低，如 0.1。\\n- 步骤3（ϵ）：q1 直接收集反酸反流相关诊断信息，ϵ 高，如 0.9；q2 无诊断推进，ϵ 低，如 0.1。\\n- 步骤4（ζ）：q1 使用夜间加重、反酸等规范表述，ζ 高，如 0.8；q2 非专业口语，ζ 低，如 0.1。\\n- 汇总：q1 Quality=(0.9+0.9+0.8)/3≈0.867；q2=(0.1+0.1+0.1)/3=0.100。四项分数均在 [0,1]，Quality 等于三项均值；数值为示例，实际由当前模型评分给出。\",\n  \"negative\": \"合成输入：医生问题序列两条——q1\\\"今天头晕了几次，每次持续多久？\\\"，q2 内容空白；病例记录为空。\\n- 步骤1 拆分并标注病例为空；步骤2–4 因患者病例信息不足，各维理由须注明患者相关性无法判断，据此保守给分，不臆造患者信息；q1 可按问题本身的精确性、诊断信息针对性、专业术语给分（如 δ=0.8、ϵ=0.7、ζ=0.5，理由注明病例缺失影响判断），Quality=(0.8+0.7+0.5)/3≈0.667。\\n- q2 为空，步骤2 起记 δ、ϵ、ζ 均为缺失（null）并标注，不猜值；q2 不计算 Quality，结果标注缺项，q1 照常完成，不输出猜测分值。\\n- 若医生问题序列整体缺失，则步骤1 停止并报告缺少医生问题序列。\"\n}"
+    }
+  ]
+}

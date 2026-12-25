@@ -1,0 +1,78 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:4cbb237a4e311c5a38b298b9cf81a9249cd831d2119624c179d316df80db78ee",
+    "type": "skill",
+    "name": "multimodal-diagnostic-dialogue",
+    "description": "面向患者发起的远程文本诊断对话：输入对话历史、已提供的皮肤照片/心电图/临床文档及内部患者状态，按病史采集、鉴别诊断与管理、后续解答三阶段推进；由状态评估触发阶段转换，严格按资料中可见发现解读并用于推理，生成共情清晰的回复并决定下一步动作。由当前模型直接执行，无外部工具依赖。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未给出阶段切换与不确定性判断的具体阈值和规则（needs.constraints 已标注待确认），需按临床推理补充或确认。",
+      "原文未给出多模态资料的请求时机与格式要求；不猜测具体参数。",
+      "原文未给出病史采集完整性判据与资料质量评估/不可解读时的处理方式。",
+      "用当前模型替代论文中的 Gemini 2.0 Flash，答案可能不同，不复现论文实验分数。",
+      "面向患者的共情与清晰表达判据未量化。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-dialogue",
+      "subdomain": "multimodal-diagnosis",
+      "task": "state-aware-history-taking-and-ddx",
+      "inputs": [
+        {
+          "type": "dialogue-history",
+          "format": "text"
+        },
+        {
+          "type": "multimodal-artifact",
+          "format": "image-or-document"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "patient-response",
+          "format": "text"
+        },
+        {
+          "type": "differential-diagnosis",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-dialogue",
+      "subdomain": "state-management",
+      "task": "phase-transition-control",
+      "inputs": [
+        {
+          "type": "patient-state",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "next-action",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: multimodal-diagnostic-dialogue\ndescription: \"面向患者发起的远程文本诊断对话：输入对话历史、已提供的皮肤照片/心电图/临床文档及内部患者状态，按病史采集、鉴别诊断与管理、后续解答三阶段推进；由状态评估触发阶段转换，严格按资料中可见发现解读并用于推理，生成共情清晰的回复并决定下一步动作。由当前模型直接执行，无外部工具依赖。\"\n---\n\n# multimodal-diagnostic-dialogue\n## 输入\n患者发起的远程文本对话，及患者提供的皮肤照片、ECG 波形或临床文档和对话历史。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收本轮患者消息、对话历史、已提供的多模态资料和上一轮内部患者状态patient_state。若没有既往状态，则初始化：phase=“病史采集”，facts=[]，artifacts=[]，ddx=[]，knowledge_gaps=[]，phase_goal_status=“未满足”。逐条整理患者陈述及来源，区分患者自述、资料可见内容与临床文档文本；按资料ID登记类型、是否可查看、质量与局限、已提出的资料相关问题。只在新证据明确改变判断时更新旧字段，信息不足处标为“未决”，不补全。用证据一致性、关键鉴别是否已获澄清、资料可读性作高/中/低定性不确定性判断，不设数值阈值。阶段字段不在本步擅自转换，除非已有明确状态可原样承接。\n   预期 更新后的patient_state快照：phase、facts、artifacts（含auditability与quality_notes）、ddx、knowledge_gaps、uncertainty、pending_artifact_questions，供第2至第7步使用。\n   失败时 若本轮无患者消息且无任何历史对话或资料：报告缺少必需输入并停止。若仅部分资料不可访问、资料不可读或病史存在矛盾：不停止，在状态中登记不可读/冲突/未决项并继续；不得臆测图像、波形或文档内容。\n2. 仅当phase=“病史采集”时执行病史采集。围绕当前ddx与knowledge_gaps提出针对性问题，优先询问最可能改变鉴别或影响安全处置的信息，问题须具体、可回答且不重复已知内容。若某关键不确定性可由患者提供的皮肤照片、心电图或临床文档澄清且尚未获得，则明确请求所需资料及需覆盖的部位/时间/清晰度，不编造平台格式。若本轮患者提供了资料，先只记录可直接观察的内容：皮肤记录部位与可见形态，心电图记录可见波形/节律/标注，临床文档记录可读文字和数值；注明质量限制，标定或导联不清时不做测量，不写资料中不存在的发现。资料不可读时说明原因，必要时请求更清晰版本。信息已足够时不强行追问。phase非“病史采集”时，不发起病史提问，仅登记本轮新资料。\n   预期 phase_action_record：本阶段提问、资料请求或资料初读记录；同步更新patient_state中的facts、artifacts初读结果和knowledge_gaps。\n   失败时 资料不可读：不猜测，登记限制并请求可读版本（必要时），继续其余工作。没有可提出的相关问题且信息未充分：标记未决缺口交第3步评估，不编造问题；纯文本提问不因资料故障而中断。\n3. 依据patient_state独立评估阶段目标并决定是否转换，互不借用条件。若phase=“病史采集”：检查是否已获形成有依据鉴别与初始管理所需的病史与资料，包括主诉、起病与病程、与当前鉴别相关的阳性和阴性表现、影响鉴别或安全处置的病史/用药/过敏，以及必要资料已解读或已明确不可得/不可读；这是定性充分性判断，不按轮次、不设数值阈值。全部满足→phase=“鉴别诊断与管理”，记录触发证据；部分或全不满足→保持“病史采集”并列出剩余缺口，不转换。若phase=“鉴别诊断与管理”：仅当状态明确记录“鉴别诊断与管理方案已形成并向患者呈现”时→phase=“后续解答”，否则保持；本轮刚由病史阶段转入的，须等方案实际形成并呈现后再转，不立即跨阶段。若phase=“后续解答”：保持。\n   预期 phase_decision：是否转换、原阶段、目标阶段、触发证据或未转换原因；更新后的phase写入patient_state。\n   失败时 状态缺失或无法判断充分性：保持原阶段，记录“评估未决”，不触发转换，并向使用者报告缺口；已有资料和病史继续保留。\n4. 仅当phase=“鉴别诊断与管理”（含第3步刚转入）时生成鉴别诊断与管理方案。基于patient_state和第2步资料初读，按可能性排序列出ddx：每个诊断写支持证据、反对证据、尚缺信息，并注明所依据的患者陈述或资料发现。定性说明诊断不确定性及哪些信息会改变排序。形成management_plan：下一步评估或检查、可及的处理方向、复查或转诊/进一步线下评估提示；不写未经评估的具体用药剂量。凡引用资料发现，须注明artifact_id、可见发现及其在推理中的作用（如支持或降低某鉴别、触发检查）。不得编造未提供的检查结果或资料发现；信息不足时保留临时鉴别并明示局限。当前不在该阶段时不生成新的完整方案。\n   预期 ddx_management：排序后的鉴别诊断及证据、不确定性说明、初始管理方案、artifact_citations（artifact_id、发现、推理作用）。\n   失败时 信息不足以形成可靠鉴别：只给临时鉴别、列明局限和需补充信息，不强行下确定诊断；阶段未到则标记跳过并保持状态，不阻断后续回复。\n5. 对第2至第4步所有资料发现及引用做可见性审计：逐条对照artifacts中实际可查看内容，图像只保留直接可见的部位、颜色、大小、边界、形态等；心电图只保留可见波形、节律和标注，标定或导联不清时只记“不确定”且不做测量；临床文档只保留可读文本或数值并准确转述；患者自述单独标注，不当作影像发现。每条标记supported、unsupported或inference：inference不得写入“资料发现”，unsupported包括资料中不存在、过度推断、把不可见内容说成可见或把正常说成异常的表述，必须删除并记为幻觉候选。不可读或质量差资料只登记可读部分与限制，不报告不可见的正常或阴性发现。若修正影响鉴别依据或管理方案，必须回写第4步ddx与管理内容、删除相应引用，并重新做定性不确定性评估。\n   预期 audited_findings：逐条artifact_id、可见发现、可见性依据、status、推理作用；如需修正，形成revised_ddx_management和hallucination_corrections。\n   失败时 发现无可见依据：删除并在审计中注明证据不足。核心资料不可读导致无法解读：保留限制，后续回复中说明并请求可读资料，不阻断其他文本部分；任何修正必须回写，不得保留未支持引用。\n6. 生成面向患者的最终回复，并覆盖内部状态的关键结论，不暴露原始推理字段。保持共情、清晰，用日常语言先确认患者关切，不作诊疗效果承诺。若患者针对资料提问，必须明确回答，并解释资料中可见发现及其意义与局限；即使未直接提问，只要本轮有资料，也应简要说明已查看的资料及关键可见发现。按阶段组织：病史阶段说明已了解的信息，提出针对性问题或资料请求，不提前下确定诊断；鉴别与管理阶段用患者可懂的语言说明修正后的鉴别依据、不确定性、管理、随访与警示，并点明资料发现的作用；后续解答阶段直接回应新问题并联系既有资料与方案，必要时说明还需补充信息。资料不可读或质量不足时，明确说不能可靠判断什么以及需要什么，不猜测。\n   预期 patient_reply：最终面向患者的完整回复；同时记录addressed_artifact_questions、findings_explained、citations和phase。若在鉴别与管理阶段已完整呈现ddx与管理方案，在patient_state中标记presented_ddx_management=true。\n   失败时 无患者输入或无可回应内容：不生成空洞回复，记录缺项。资料不可读：在回复中透明说明限制与所需补充内容，仍回答其余可答问题，不得用猜测填补。\n7. 依据更新后的patient_state和定性诊断不确定性决定下一步动作。阶段推进：若phase=“鉴别诊断与管理”且第6步已标记presented_ddx_management=true，则基于该状态转换为phase=“后续解答”并记录触发证据；否则保持。动作选择：病史阶段且充分性未满足时，若关键鉴别可由患者可提供而尚未获取的资料澄清，next_action=“请求资料”并写明资料和目的，否则next_action=“提问”并写一个最信息量问题。后续解答阶段，若当前问题已答且无未决关键缺口，next_action=“无需主动动作，等待患者”；若新证据冲突或状态需整合，先执行“内部摘要”并更新状态，再据结果选择后续动作；若未决关键鉴别可由资料澄清，选“请求资料”；若需问清病史，选“提问”；若诊断结论已可给出或需更新，选“给出诊断”。诊断与管理阶段尚未呈现方案时选“给出诊断”。所有选择须与当前阶段和不确定性一致，不按轮次推进。\n   预期 next_action_plan：next_action及其理由、所需问题或资料；最终交付包包含patient_reply、ddx_management（如已进入该阶段）、audited_findings、phase_decision日志和next_action_plan。\n   失败时 状态缺失或无法判断下一步：采取保守动作（请求缺失关键信息，或标记无需主动动作），记录原因并报告缺项；不得编造诊断、资料发现或阶段转换。\n## 输出\n按阶段推进的完整诊断对话，包含病史采集、鉴别诊断与管理方案、对多模态资料的解读与引用，以及面向患者且回应资料问题的回复。\n## 完成条件\n对话按病史采集、诊断与管理、后续解答三个阶段推进；阶段转换由状态评估触发；对资料给出与可见发现一致的解读并用于诊断或管理推理；回复回应患者关于资料的问题。\n对话按病史采集、诊断与管理、后续解答三个阶段推进；当系统判断当前阶段目标已满足时自动转入下一阶段；对患者提供的多模态资料给出解读，并在诊断或管理方案中引用其发现。\n对话中采集了与当前鉴别诊断相关的病史信息；鉴别诊断与管理方案在信息采集后给出；多模态资料被纳入病史采集与诊断过程。\n解读内容与资料中可见的发现一致；不出现资料中不存在的发现；解读结果被用于后续诊断或管理推理。\n内部状态随对话历史和多模态资料更新；阶段转换由状态评估触发而非固定轮次；后续动作与当前状态一致。\n回复回应了患者关于资料的问题；解释了资料中的发现；回复与当前对话阶段和内部状态一致。\n## 离线自检\n正常输入 合成输入：匿名患者远程咨询，三轮回话并附一张脸颊皮肤照片、一份可读门诊记录。第1轮：患者称脸颊红斑脱屑两周并上传照片；照片中可见右颊边界较清的红色斑片伴银白色鳞屑。第1步初始化phase=病史采集并登记照片可见发现与未决问题。第2步只描述照片可见形态，询问其他部位、瘙痒、关节症状和新用药。第3步判断信息不足，保持病史采集。第2轮：患者称肘部及头皮也有少量鳞屑、轻度瘙痒、无关节痛，并补充门诊记录“既往体健、无新用药”。第1、2步更新状态；第3步认定相关阳性和阴性表现及必要资料已具备，自动转入鉴别诊断与管理并记录证据。第4步给出鉴别（如斑块状银屑病可能性较高；脂溢性皮炎、体癣需鉴别）及支持/反对证据和管理计划，引用照片中的红斑、银白色鳞屑及分布。第5步审计确认“银白色鳞屑、右颊红斑”为照片可见，门诊记录仅作文本证据，无幻觉。第6步回复解释照片发现、列出鉴别与管理，并说明不能仅凭照片确诊；标记方案已呈现。第7步据状态转入后续解答，本轮无未决问题则等待患者。第3轮：患者问“照片里的银白色鳞屑是不是一定是牛皮癣？”第1、2、4步不重复采集或生成新方案，第6步明确回答鳞屑支持银屑病但并非确诊依据、脂溢性皮炎等也可有鳞屑，并建议线下评估。第7步保持在后续解答，无主动下一步或请求补充资料。\n条件不满足 合成输入：匿名患者单轮称“胸口痛，上传了一张心电图，请看看有没有心梗”，所附心电图文件模糊且无法辨认导联与波形，无既往病史和其他资料。第1步初始化phase=病史采集，将心电图登记为不可读并记入知识缺口，不提取任何波形结论。第2步不报告心梗或正常心电图，仅询问胸痛性质、持续时间、放射部位、呼吸困难、出汗、晕厥及既往心脏病史，并请求可读、带标定和导联信息的心电图；因存在胸痛危险信号，可在回复中提示必要时立即线下急诊评估。第3步判断病史不充分且心电图不可读，保持病史采集，不转换阶段。第4步标记跳过。第5步无可见发现，删除任何心电诊断表述，记录证据不足。第6步共情说明心电图无法可靠解读、不能据此判断心梗，同时提出针对性问题和资料请求。第7步next_action=“请求资料/提问”，不给出心梗或正常结论，不编造任何波形或诊断。\n## 限制\n原文未给出阶段切换与不确定性判断的具体阈值和规则（needs.constraints 已标注待确认），需按临床推理补充或确认。\n原文未给出多模态资料的请求时机与格式要求；不猜测具体参数。\n原文未给出病史采集完整性判据与资料质量评估/不可解读时的处理方式。\n用当前模型替代论文中的 Gemini 2.0 Flash，答案可能不同，不复现论文实验分数。\n面向患者的共情与清晰表达判据未量化。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"multimodal-diagnostic-dialogue\",\n    \"functionIds\": [\n      \"multimodal-diagnostic-dialogue\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文的核心方法是状态感知的多模态诊断对话：先采病史，再给鉴别诊断与管理方案，最后答后续问题。milestone[].absence 显示目录组件无法承担这一对话推理，因此由当前模型直接执行一个诊断对话 workflow；它需要输出面向患者的回复，并回答资料相关问题。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Patient\\nstate\\nContinue\\nhistory-taking?\\n\\n\\n\\nResponse\\nModel call\\n\\n\\n\\nFinal Mx\\nResponse\\npresented\\nto patient\\n\\n\\n\\n6 | Multimodal state-aware reasoning. Illustrated here is multimodal\\nAMIE’s state-aware dialogue phase transition framework, which structures the\\ndiagnostic conversation. The system progresses through three distinct phases,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"maintains an internal state—its dynamic understanding of the patient’s situation,\\nevolving diagnoses (DDx) and knowledge gaps—derived from the dialogue\\n\\nhistory and any multimodal inputs. This state guides specific actions, such as\\nasking targeted questions, requesting multimodal data (if needed), generating\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Patient Questionnaire (GMCPQ) and Practical Assessment of Clinical\\nExamination Skills (PACES) criteria, P < 0.01 for all axes).\\n\\n\\nThe\\ntwo questions, rated from 1 to 5, asked how well the doctor addressed\\nthe patients’ questions about image artifacts and how well the doctor\\nexplained the findings from the artifacts.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"versus video—multimodal AMIE was rated higher in these communicative tasks. \\n\\nIn one such case, after\\nthe patient sends images, multimodal AMIE summarizes the images and\\nrelates findings to the conversation history. \\n\\nExplicitly addressing images, as\\nmultimodal AMIE did, may provide reassurance that the images were\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者发起的远程文本对话，及患者提供的皮肤照片、ECG 波形或临床文档和对话历史。\",\n      \"steps\": [\n        \"读取对话历史、已提供的多模态资料，以及内部维护的患者状态与鉴别诊断不确定性。\",\n        \"处于病史采集阶段时，围绕当前鉴别诊断提问，并在需要时请求多模态资料；收到资料后先解读，再纳入状态更新。\",\n        \"依据状态评估当前阶段目标是否达成（病史是否充分、鉴别诊断是否可给出），自动触发阶段转换，而不是按固定轮次切换。\",\n        \"阶段进入鉴别诊断与管理时，生成鉴别诊断与管理方案；对资料中的发现引用其在诊断或管理推理中的作用。\",\n        \"资料解读严格限于可见发现，不报告资料中不存在的发现。\",\n        \"生成面向患者的回复，明确回应患者关于多模态资料的问题并解释资料中的发现，保持共情与清晰。\",\n        \"根据内部状态与诊断不确定性决定下一步动作（提问、请求资料、内部摘要或给出诊断）。\"\n      ],\n      \"output\": \"按阶段推进的完整诊断对话，包含病史采集、鉴别诊断与管理方案、对多模态资料的解读与引用，以及面向患者且回应资料问题的回复。\",\n      \"success\": \"对话按病史采集、诊断与管理、后续解答三个阶段推进；阶段转换由状态评估触发；对资料给出与可见发现一致的解读并用于诊断或管理推理；回复回应患者关于资料的问题。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-dialogue\",\n        \"subdomain\": \"multimodal-diagnosis\",\n        \"task\": \"state-aware-history-taking-and-ddx\",\n        \"inputs\": [\n          {\n            \"type\": \"dialogue-history\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"multimodal-artifact\",\n            \"format\": \"image-or-document\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"patient-response\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"differential-diagnosis\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"AMIE—advancing the conversational diagnostic capabilities of the\\noriginal system4 by integrating multimodal medical perception. We\\nintroduce a state-aware reasoning framework designed to orchestrate complex clinical conversation flows, which dynamically adapts\"\n        }\n      },\n      {\n        \"domain\": \"clinical-dialogue\",\n        \"subdomain\": \"state-management\",\n        \"task\": \"phase-transition-control\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-state\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"next-action\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"maintains an internal state—its dynamic understanding of the patient’s situation,\\nevolving diagnoses (DDx) and knowledge gaps—derived from the dialogue\\n\\nhistory and any multimodal inputs. This state guides specific actions, such as\\nasking targeted questions, requesting multimodal data (if needed), generating\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未给出阶段切换与不确定性判断的具体阈值和规则（needs.constraints 已标注待确认），需按临床推理补充或确认。\",\n      \"原文未给出多模态资料的请求时机与格式要求；不猜测具体参数。\",\n      \"原文未给出病史采集完整性判据与资料质量评估/不可解读时的处理方式。\",\n      \"用当前模型替代论文中的 Gemini 2.0 Flash，答案可能不同，不复现论文实验分数。\",\n      \"面向患者的共情与清晰表达判据未量化。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对话按病史采集、诊断与管理、后续解答三个阶段推进；当系统判断当前阶段目标已满足时自动转入下一阶段；对患者提供的多模态资料给出解读，并在诊断或管理方案中引用其发现。\\n对话中采集了与当前鉴别诊断相关的病史信息；鉴别诊断与管理方案在信息采集后给出；多模态资料被纳入病史采集与诊断过程。\\n解读内容与资料中可见的发现一致；不出现资料中不存在的发现；解读结果被用于后续诊断或管理推理。\\n内部状态随对话历史和多模态资料更新；阶段转换由状态评估触发而非固定轮次；后续动作与当前状态一致。\\n回复回应了患者关于资料的问题；解释了资料中的发现；回复与当前对话阶段和内部状态一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：匿名患者远程咨询，三轮回话并附一张脸颊皮肤照片、一份可读门诊记录。第1轮：患者称脸颊红斑脱屑两周并上传照片；照片中可见右颊边界较清的红色斑片伴银白色鳞屑。第1步初始化phase=病史采集并登记照片可见发现与未决问题。第2步只描述照片可见形态，询问其他部位、瘙痒、关节症状和新用药。第3步判断信息不足，保持病史采集。第2轮：患者称肘部及头皮也有少量鳞屑、轻度瘙痒、无关节痛，并补充门诊记录“既往体健、无新用药”。第1、2步更新状态；第3步认定相关阳性和阴性表现及必要资料已具备，自动转入鉴别诊断与管理并记录证据。第4步给出鉴别（如斑块状银屑病可能性较高；脂溢性皮炎、体癣需鉴别）及支持/反对证据和管理计划，引用照片中的红斑、银白色鳞屑及分布。第5步审计确认“银白色鳞屑、右颊红斑”为照片可见，门诊记录仅作文本证据，无幻觉。第6步回复解释照片发现、列出鉴别与管理，并说明不能仅凭照片确诊；标记方案已呈现。第7步据状态转入后续解答，本轮无未决问题则等待患者。第3轮：患者问“照片里的银白色鳞屑是不是一定是牛皮癣？”第1、2、4步不重复采集或生成新方案，第6步明确回答鳞屑支持银屑病但并非确诊依据、脂溢性皮炎等也可有鳞屑，并建议线下评估。第7步保持在后续解答，无主动下一步或请求补充资料。\",\n  \"negative\": \"合成输入：匿名患者单轮称“胸口痛，上传了一张心电图，请看看有没有心梗”，所附心电图文件模糊且无法辨认导联与波形，无既往病史和其他资料。第1步初始化phase=病史采集，将心电图登记为不可读并记入知识缺口，不提取任何波形结论。第2步不报告心梗或正常心电图，仅询问胸痛性质、持续时间、放射部位、呼吸困难、出汗、晕厥及既往心脏病史，并请求可读、带标定和导联信息的心电图；因存在胸痛危险信号，可在回复中提示必要时立即线下急诊评估。第3步判断病史不充分且心电图不可读，保持病史采集，不转换阶段。第4步标记跳过。第5步无可见发现，删除任何心电诊断表述，记录证据不足。第6步共情说明心电图无法可靠解读、不能据此判断心梗，同时提出针对性问题和资料请求。第7步next_action=“请求资料/提问”，不给出心梗或正常结论，不编造任何波形或诊断。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/cf963b4ffb8f646a7bd18fd1",
+  "entryVersion": "6041838f37240a9d7b0483e2f4c6415429eba4d6c770495324f04a7ed82f3feb",
+  "description": "本插件为 DSH 的 contextMemory 角色实现运行期义务与轨迹记忆投影：在进程内按会话维护义务账本，接收显式的义务分配、行政关闭、工具核验证据、授权取消与责任人转移记录；在 systemPrompt 组装或交接上下文时，将尚未核验履行且未获授权取消的义务连同动作、截止时间、责任人、测试地点、备用联系路径、最近证据与时间戳注入动态片段。一旦结构化证据满足“患者匹配、义务目标匹配、有记录复核、后续跟进已完成或已落实责任人”且非过期、非冲突，或收到显式授权且带理由的取消，该义务不再注入。行政关闭与临床履行严格分离；转移需接收方接受且不关闭义务；记录跨模型更新、代理替换与交接保留。插件不生成截止时间、不判断临床证据充分性、不作医疗决策，也不修改权限或放行/拦截工具。接口：提供 medContextMemory 服务 record(record, sessionKey?)、project(sessionKey?)、reset(sessionKey?)；在 systemPrompt 注册动态 section medContextMemory-obligations；监听 session/event 时只保守识别携带本插件记录格式的事件。原文未给出 DSH、Hook 或账本 schema，故该挂载是推导映射。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "63255d223859dbd70c33a6262e7a79d07ffb83acd19a009fa7f30f6876179535"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f894e15dfe1194883c7a126aa9cb6b87feab71f19bb16c9e1dae07b53f834ba3"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ba2506fad5d3ece6b922dd535fff443180ef5e843e1d3e7422a59482136b3dd8"
+    }
+  ]
+}

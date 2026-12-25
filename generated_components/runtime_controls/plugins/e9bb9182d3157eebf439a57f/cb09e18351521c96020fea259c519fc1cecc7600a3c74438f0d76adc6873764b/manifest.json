@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e9bb9182d3157eebf439a57f",
+  "entryVersion": "cb09e18351521c96020fea259c519fc1cecc7600a3c74438f0d76adc6873764b",
+  "description": "插件 evaluation-feedback 实现评价反馈角色：在轮次最终交付点读取当前轮原始问题、带步骤级置信信号的推理历史、候选最终答案，以及由宿主/外部 Confidence Estimator 产生的最终置信度 C，并与运行前由部署配置 config.tau（τ，0≤τ≤1）比较。C≥τ 时放行候选答案作为 finalResponse；C<τ 时拒绝该候选，delivered=false、feedbackStatus=blocked，并以 query_rejected_low_confidence 作为拒绝交付标记。τ 缺失或非法时不做过滤，返回 not_available 并报告缺失配置名 tau。插件注册工具 medEvalFeedbackGate 执行上述门控，并提供只读服务 medEvalFeedback（getThreshold/evaluate）。同时监听 session/event 维护按会话隔离的当前问题与最近评价，识别候选最终响应事件并在 C<τ 时向会话追加助手拒绝消息，从而改变宿主可观测交付；放行时保持原响应不变。会话结束或插件卸载时清理内存状态。插件不生成 C、不调用外部模型、不执行数据库或外部操作，也不形成医疗决策。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f883ff94687eed854cd1fddad6f921bf99242e401254db9b848153d063b0c622"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8ce67c16e6c44bd12dc0cac504d74b896b59202789d4441513b4662629e262ba"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a729a11fe7c5bd584d284faeda81daf413efb99721f3a87e8cc6a95722199296"
+    }
+  ]
+}

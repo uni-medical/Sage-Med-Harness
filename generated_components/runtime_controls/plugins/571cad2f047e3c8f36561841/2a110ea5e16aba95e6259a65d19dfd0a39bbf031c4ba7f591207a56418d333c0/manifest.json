@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/571cad2f047e3c8f36561841",
+  "entryVersion": "2a110ea5e16aba95e6259a65d19dfd0a39bbf031c4ba7f591207a56418d333c0",
+  "description": "本插件实现可独立启停的通用编排运行控制，只消费宿主/上游校验器提交的抽象候选计划约束校验事件，不复算校验分、不作临床判断、不修改候选计划、不接入真实业务系统或处理个人记录。公开入口为自有服务 validationFailureFeedbackControl（方法 report(event, agent?)、getSessionState(sessionId)、clearSession(sessionId)）及工具 reportValidationFailure（在 exec.agent 会话内转调服务）。事件字段：totalScore 为 S_total 仅允许 0 或 1；violations 为违反约束集合 V；round 为轮次 t（非负整数）；maxRounds 为允许上限 T_max（非负整数，无默认）；服务可带 sessionId 与可选 lastCandidate。规则按原文公式：totalScore=1 或插件停用时 action=none，不产生事件和状态；totalScore=0 且 round<maxRounds 时构造结构化错误报告 F_fb（含 V、轮次、上限），发出 validation-failure-feedback-control/planner-restart 事件并记录待发反馈；该会话下一次原生 session/event 的 turn/end 时由插件调用 agent.followup，把 F_fb 作为提示要求 Planner 重新评估任务上下文并重启完整生成流程（不局部修补原计划），随后清除待发反馈；totalScore=0 且 round>=maxRounds 时停止自主派发，将合成状态置 halted 与 manualReviewPending，并发出 validation-failure-feedback-control/human-escalation 事件，当前 Agent 回合可正常结束；已 halted 会话不再触发 Planner 重启。config.active 默认 true，可停用。状态按 sessionId 隔离，在 clearSession 或插件卸载时清理。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "3ed5eba36c6f3732c71cf249483609e0ae31f41e0f21c787e34f9cf29e7e14fb"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "a78e6a41c618d47704b8439e9a54d8b577ddbeefb83fb2731758c0b1f57afbb8"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d88d1cdeb1408a6ba2d559fb3e6e83cdbabbecb38769d0186c2298875166166a"
+    }
+  ]
+}

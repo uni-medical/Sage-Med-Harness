@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0da5e7e6f5bfd69bde5f2892",
+  "entryVersion": "1ad4cb92fddc80bd1228318af8def288d556a971b8c650823de7df784adbf0ba",
+  "description": "MedGuard 执行编排层的共享原始调用上限（orchestration 角色）。插件在宿主公共工具调用层用 ctx.tools.guard 挂载同步守卫：每次宿主或守护发起工具调用（含守护辅助与重试）时先累计该会话的原始公开调用数；若尚未达上限则放行该调用并在返回后累加；若累计已达声明的共享上限（默认 48，共享预算实验 12 次可由配置传入）或宿主回合已耗尽，则拒绝新的守护自动校验/重试调用，并向宿主返回预算失败结果。状态按会话 ID 隔离，跨工具调用存活至运行结束；提供插件自有服务 medGuardCallCeiling 供查询计数与配置上限，不写入会话日志、不重试、不做读写核验（由其他角色负责）。仅注册守卫与自有服务，不覆盖任何原生服务。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "acf51ec0f161c406a5533e5734ff60be148532c003c0f807a79aaf4cc7d207fd"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "bc24b5b2b6a1df7ec0ec22374b618fe8d2dc995874b2cdbd75ea4d993419c534"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "3a7bcdeafd3ce5130d790098a087290dccc275d7831946839597dea52cddc656"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:20ff45fc3cf82f69ed4e76129d1e16056c44531e3f4b207e78f644d1fd1d803b",
+    "name": "py-statememory-initialize-f9ee587016e1",
+    "source": {
+      "repository": "https://github.com/ZhuohanGe/ClinicalAgents-Code",
+      "revision": "e7dbd15513235e388cbb0dc0afafdfcbacefe420"
+    },
+    "description": "py-statememory-initialize-f9ee587016e1 --json {\"init\":{...},\"args\":{...}} ·     def initialize(\n        self,\n        personal_info: Dict,\n        chief_complaint: str,\n        present_illness: str,\n        case_id: Optional[str] = None, Initialize working memory for a new case.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Initialize working memory for a new case.",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "init/memory_path"
+          },
+          {
+            "type": "Dict",
+            "format": "args/personal_info"
+          },
+          {
+            "type": "str",
+            "format": "args/chief_complaint"
+          },
+          {
+            "type": "str",
+            "format": "args/present_illness"
+          },
+          {
+            "type": "Optional[str]",
+            "format": "args/case_id"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "state-memory",
+      "task": "working-memory-initialize",
+      "inputs": [
+        {
+          "type": "personal-info",
+          "format": "json-dict"
+        },
+        {
+          "type": "chief-complaint",
+          "format": "string"
+        },
+        {
+          "type": "present-illness",
+          "format": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "working-memory-state",
+          "format": "json-dict"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ZhuohanGe/ClinicalAgents-Code\",\n  \"revision\": \"e7dbd15513235e388cbb0dc0afafdfcbacefe420\",\n  \"directory\": \"\",\n  \"bin\": \"py-statememory-initialize-f9ee587016e1\",\n  \"python\": {\n    \"path\": \"state_memory.py\",\n    \"sha256\": \"f1dc227709c3423ded61ddcb9fa22095212e1a8000f9b2ea83dc172985802b97\",\n    \"name\": \"StateMemory.initialize\",\n    \"signature\": \"    def initialize(\\n        self,\\n        personal_info: Dict,\\n        chief_complaint: str,\\n        present_illness: str,\\n        case_id: Optional[str] = None,\",\n    \"description\": \"Initialize working memory for a new case.\",\n    \"parameters\": [\n      {\n        \"name\": \"personal_info\",\n        \"annotation\": \"Dict\",\n        \"required\": true\n      },\n      {\n        \"name\": \"chief_complaint\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"present_illness\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"case_id\",\n        \"annotation\": \"Optional[str]\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, memory_path: str = \\\"./state_memory.json\\\"):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"memory_path\",\n          \"annotation\": \"str\",\n          \"required\": false\n        }\n      ]\n    }\n  }\n}"
+    }
+  ]
+}

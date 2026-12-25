@@ -1,0 +1,244 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:0079afb369e9dc90b5060d902756054c5478aa1afa51d15209e8e922983b4d71",
+    "name": "py-hierachy-diagnosis-439bd62b1cda",
+    "source": {
+      "repository": "https://github.com/fqhank/UCAgents",
+      "revision": "06b95bbcbaf725d4cb6bca69c0ebf8d27178b722"
+    },
+    "description": "py-hierachy-diagnosis-439bd62b1cda --json <JSON 对象> · def hierachy_diagnosis(dataset, medical_case): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "hierachy_diagnosis",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "dataset"
+          },
+          {
+            "type": "unknown",
+            "format": "medical_case"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-vqa",
+      "subdomain": "multi-agent-diagnosis",
+      "task": "three-tier-unidirectional-diagnosis",
+      "inputs": [
+        {
+          "type": "medical-case",
+          "format": "json"
+        },
+        {
+          "type": "medical-image",
+          "format": "image"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "diagnosis-answer",
+          "format": "text"
+        },
+        {
+          "type": "diagnosis-path",
+          "format": "text"
+        },
+        {
+          "type": "diagnosis-report",
+          "format": "text"
+        },
+        {
+          "type": "token-usage",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-vqa",
+      "subdomain": "multi-agent-diagnosis",
+      "task": "initial-independent-diagnosis",
+      "inputs": [
+        {
+          "type": "medical-case",
+          "format": "json"
+        },
+        {
+          "type": "medical-image",
+          "format": "image"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "hypothesis",
+          "format": "text"
+        },
+        {
+          "type": "reasoning-report",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-vqa",
+      "subdomain": "evidence-verification",
+      "task": "guidance-expert-review",
+      "inputs": [
+        {
+          "type": "medical-case",
+          "format": "json"
+        },
+        {
+          "type": "medical-image",
+          "format": "image"
+        },
+        {
+          "type": "level1-report",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "level2-option",
+          "format": "text"
+        },
+        {
+          "type": "level2-report",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-vqa",
+      "subdomain": "risk-auditing",
+      "task": "devil-advocate-risk-mining",
+      "inputs": [
+        {
+          "type": "medical-case",
+          "format": "json"
+        },
+        {
+          "type": "medical-image",
+          "format": "image"
+        },
+        {
+          "type": "latest-report",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "risk-report",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-vqa",
+      "subdomain": "risk-auditing",
+      "task": "one-round-targeted-inquiry",
+      "inputs": [
+        {
+          "type": "medical-case",
+          "format": "json"
+        },
+        {
+          "type": "medical-image",
+          "format": "image"
+        },
+        {
+          "type": "risk-reports",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "inqiry-list",
+          "format": "text"
+        },
+        {
+          "type": "supplemented-risk-report",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-vqa",
+      "subdomain": "risk-auditing",
+      "task": "final-arbitration",
+      "inputs": [
+        {
+          "type": "medical-image",
+          "format": "image"
+        },
+        {
+          "type": "supplemented-risk-report",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "final-answer",
+          "format": "text"
+        },
+        {
+          "type": "final-reasoning",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "vl-m",
+      "subdomain": "llm-api",
+      "task": "image-question-chat-with-temperature",
+      "inputs": [
+        {
+          "type": "promt",
+          "format": "text"
+        },
+        {
+          "type": "medical-image",
+          "format": "image"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "completion",
+          "format": "text"
+        },
+        {
+          "type": "token-usage",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/fqhank/UCAgents\",\n  \"revision\": \"06b95bbcbaf725d4cb6bca69c0ebf8d27178b722\",\n  \"directory\": \"\",\n  \"bin\": \"py-hierachy-diagnosis-439bd62b1cda\",\n  \"python\": {\n    \"path\": \"hierachy_diagnosis.py\",\n    \"sha256\": \"911241049f587b66a29bdfc6a286ce43f636590387392d2ca29544cdeb09cd67\",\n    \"name\": \"hierachy_diagnosis\",\n    \"signature\": \"def hierachy_diagnosis(dataset, medical_case):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"dataset\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"medical_case\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"hierachy_diagnosis.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"agents.py\",\n        \"sha256\": \"ff7756155eb4c3dda58fe790f4929582cb87f68594db4fe8e6e633d39fabc908\"\n      },\n      {\n        \"path\": \"hierachy_diagnosis.py\",\n        \"sha256\": \"911241049f587b66a29bdfc6a286ce43f636590387392d2ca29544cdeb09cd67\"\n      },\n      {\n        \"path\": \"utils.py\",\n        \"sha256\": \"a044c2b053c002d52bece51ec3312a6ea9b79834bbe9fd8146ad142400711da2\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

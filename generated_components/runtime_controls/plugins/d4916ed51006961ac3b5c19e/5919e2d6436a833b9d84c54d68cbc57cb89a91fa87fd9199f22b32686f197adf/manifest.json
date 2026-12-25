@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d4916ed51006961ac3b5c19e",
+  "entryVersion": "5919e2d6436a833b9d84c54d68cbc57cb89a91fa87fd9199f22b32686f197adf",
+  "description": "本插件实现一次通用任务执行内的 Router→Solver 派发编排：上游规划步骤产生离散类型 F 后，插件按 F 从类型表选择恰好一个专用执行器工具，把原始请求与类型程序/约束传给该执行器，回收临时标签 y 与轨迹 τ，并把阶段从 awaiting-router 经 routed 更新为 solved，供下一环节使用；若未提供 F，则不自行判类且不派发。默认类型表沿用给定冻结材料可见的四个推理类型（CAUSAL_ATTRIBUTION、COMPOSITIONAL_GROUNDING、EPISTEMIC_VERIFICATION、RISK_STATE_ABSTRACTION）及对应程序名，但插件不实现临床推理，内置执行器只返回带类型标记的临时封装与显式轨迹，不构成医疗判断。宿主接口为带 medOrch 前缀的工具 medOrchRoute（单次派发入口）与编排服务 medOrchRuntime（route/dispatch/status/release，支持分步读取同一 runId 的阶段与一次性派发）；派发通过 ctx.tools.execute 调用类型专属工具，在 DSH 中以新注册服务/工具和显式执行产生可观测差异。边界仅包含 F→执行器映射、一次执行内阶段顺序和上游结果透传；不包含验证/纠正、最终质量评价、权限放行、跨回合记忆或外部数据/网络操作。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b741db2238c7b9110ea5a8a8e2d13e0cbeeae6bc3438f3b35b731f62bc344931"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4bea1fbef8139f6bdf97d2ba01a36276918241d9310f74bea777f18e9fe04641"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "4f2e313ce3bd92b50d4794565986bc67c621d556423b34e9e807d860edfe80aa"
+    }
+  ]
+}

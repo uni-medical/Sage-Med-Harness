@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a6b1e70c050363bf907cd1fc",
+  "entryVersion": "c27123382688e8b55d6f0d19acfb692f44a29247734588da8dd614d9760cab1d",
+  "description": "本插件为 DSH/Cordis 提供显式的依赖优先计算器编排工具 medDepFirstInvoke。调用方传入已选定的目标计算器、合成计算器定义（每项给出宿主工具名、必需输入 requires、可产生输出 outputs）以及合成病例参数 caseState。插件先按原文规则检查目标计算器的每个必需输入能否从病例状态直接抽取：若不能，就在定义中查找产生该输入的唯一子计算器，递归先执行该子计算器，再将其输出填入父计算器输入并调用父工具；若全部输入都可直接抽取，则只直接调用目标工具。真实工具调用均通过 ctx.tools.execute 执行；返回实际调用顺序、每次调用参数、各计算器输出及目标输出，并可用宿主探针工具观察到先子后父的调用差异。仅处理抽象工具定义与合成参数，不做临床判断，也不接入真实业务系统。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "33bd6fe561ba2f764b8870ee98aad53ed68b930e06cb891abb31aedcdaa4abbd"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ac88ba634202f39863d8e24261d7fc016ad33d3a07d7732e2af9a85e95a18572"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "1d625ee7eab2d7913041f1fd7d7435a73c9976b2d49007aab4c83c816cfc58b8"
+    }
+  ]
+}

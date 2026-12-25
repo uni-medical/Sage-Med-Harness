@@ -1,0 +1,98 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:02f3ce0d327c4a6152fe2379dec240a2bc869dc9e26a2c04ec24c36a7a504608",
+    "name": "py-main-181960291df2",
+    "source": {
+      "repository": "https://github.com/ImYangC7/LungNoduleAgent",
+      "revision": "2cded08685d5bec89a7dad615e2e5dfe166bf8d4"
+    },
+    "description": "py-main-181960291df2 --help · __main__ CLI entry point for the LungNoduleAgent pipeline.\n\nSingle case:  python main.py --config config.yaml --case-id P001 --image P001.png --mask P001.png\nBatch JSONL:  python main.py --config config.yaml --jsonl cases.jsonl [--limit N] [--run-na",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "CLI entry point for the LungNoduleAgent pipeline.\n\nSingle case:  python main.py --config config.yaml --case-id P001 --image P001.png --mask P001.png\nBatch JSONL:  python main.py --config config.yaml --jsonl cases.jsonl [--limit N] [--run-na",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-reasoning",
+      "subdomain": "nodule-malignancy",
+      "task": "multi-agent-consensus-grading",
+      "inputs": [
+        {
+          "type": "nodule-image",
+          "format": "png"
+        },
+        {
+          "type": "localized-ct-report",
+          "format": "text"
+        },
+        {
+          "type": "ground-truth-label",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "malignancy-diagnosis-trace",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "cli:user/added/3e1a45a9fc2c2541e1efcf65",
+      "condition": "限使用 nodule-detection 产出的结节掩码生成 Nodule Image，作为多 agent 输入",
+      "target": {
+        "source": {
+          "repository": "https://github.com/ImYangC7/LungNoduleAgent",
+          "revision": "2cded08685d5bec89a7dad615e2e5dfe166bf8d4"
+        },
+        "componentId": "user:3e1a45a9fc2c2541e1efcf65"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "alignant lung nodules, because\nthese questions necessitate query-focused summarization\nrather than straightforward retrieval.\nTo address this issue, we propose a Graph Searching framework that compiles data from authoritative pathological\nwebsites and literature to create a comprehensive knowledge\nbase. Specifically, the knowledge graph G is constructed\nfrom documents D:\nG = GraphConstruct(D).\n\n\n\nCommunity-level summaries S are then derived from the\ngraph. When presented with a user query Q, the system uses\na language model to generate the final answer A:\nA = VLM(S, Q, N ),\n\n\n\nwhere N represents the nodule image, defined as the image\nI covered with mask M .\nThrough this graph-based knowledge infusion pipeline\n(D → G → S → A), the large language model evolves\ninto a reasoning agent with specialized medical expertise.\nThis transformation enhances its ability to deliver accurate\nand detailed diagnostic insights.\nMulti-Agent System. Our multi-agent system, illustrated\nin Figure 3, employs a decentralized and collaborative approach akin to a roundtable discussion. This methodology\n\nis designed to enhance d",
+        "quote": "Community-level summaries S are then derived from the\ngraph. When presented with a user query Q, the system uses\na language model to generate the final answer A:\nA = VLM(S, Q, N ),\n\n\n\nwhere N represents the nodule image, defined as the image\nI covered with mask M .\nThrough this graph-based knowledge infusion pipeline"
+      }
+    },
+    {
+      "type": "uses",
+      "to": "cli:user/added/a8bf14419d4e443878ddfdaf",
+      "condition": "限使用 localized-ct-report 产出的局部化 CT 报告作为多 agent 的 Report 输入",
+      "target": {
+        "source": {
+          "repository": "https://github.com/ImYangC7/LungNoduleAgent",
+          "revision": "2cded08685d5bec89a7dad615e2e5dfe166bf8d4"
+        },
+        "componentId": "user:a8bf14419d4e443878ddfdaf"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "is graph-based knowledge infusion pipeline\n(D → G → S → A), the large language model evolves\ninto a reasoning agent with specialized medical expertise.\nThis transformation enhances its ability to deliver accurate\nand detailed diagnostic insights.\nMulti-Agent System. Our multi-agent system, illustrated\nin Figure 3, employs a decentralized and collaborative approach akin to a roundtable discussion. This methodology\n\nis designed to enhance diagnoses, verify information, and\nensure the precision of reasoning. At the outset, K reasoning agents independently assess the report and image I, each\ngenerating their initial outputs:\n(1)\n\nOi = Agenti (I, Report), i = 1, . \n\n, K,\n(9)\nwhere i denotes the ith agent. If discrepancies occur, agents\nrefine their conclusions by considering the perspectives of\nother agents:\n(t)\n\n\n\nOi = Revise(Oi\n\n\n\nSubsequently, a summarization agent consolidates these outputs into a cohesive summary. This iterative process continues until a consensus  \nis achieved:  \n  \n(t∗ ) K\n}i=1\n\nFD = Consensus Summarizer {Oi\n\n\n\nwhere FD represents the final diagnosis.\nThrough this multi-round communication and refinement",
+        "quote": "This methodology\n\nis designed to enhance diagnoses, verify information, and\nensure the precision of reasoning. At the outset, K reasoning agents independently assess the report and image I, each\ngenerating their initial outputs:\n(1)\n\nOi = Agenti (I, Report), i = 1, . \n\n, K,\n(9)\nwhere i denotes the ith agent. If discrepancies occur, agents"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ImYangC7/LungNoduleAgent\",\n  \"revision\": \"2cded08685d5bec89a7dad615e2e5dfe166bf8d4\",\n  \"directory\": \"\",\n  \"bin\": \"py-main-181960291df2\",\n  \"python\": {\n    \"path\": \"main.py\",\n    \"sha256\": \"bdc2f890d8244ed77a2deb68e199ebb4cf72be65b7364e13bfbab9813efeaae2\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"CLI entry point for the LungNoduleAgent pipeline.\\n\\nSingle case:  python main.py --config config.yaml --case-id P001 --image P001.png --mask P001.png\\nBatch JSONL:  python main.py --config config.yaml --jsonl cases.jsonl [--limit N] [--run-na\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"main.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"main.py\",\n        \"sha256\": \"bdc2f890d8244ed77a2deb68e199ebb4cf72be65b7364e13bfbab9813efeaae2\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"LungNoduleAgent\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

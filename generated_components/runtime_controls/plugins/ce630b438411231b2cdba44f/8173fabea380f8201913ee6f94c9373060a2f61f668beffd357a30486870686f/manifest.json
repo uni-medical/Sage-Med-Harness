@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ce630b438411231b2cdba44f",
+  "entryVersion": "8173fabea380f8201913ee6f94c9373060a2f61f668beffd357a30486870686f",
+  "description": "实现金标准参考工具轨迹控制：按会话保存金标准工具轨迹、实际调用历史与路由启停开关；在工具选择步骤，启用且存在参考下一步时，用参考轨迹指定工具强制替代模型自主选择，并通过宿主 ctx.tools.execute 实际调用该工具，模型给出的调用参数原样传递；停用或参考轨迹耗尽时调用模型自主选择的工具。注册宿主工具 goldStandardRoutingControl，支持 configure、setEnabled、step、status、reset；step 返回强制后的工具名、来源、是否强制及目标工具真实返回，供模型继续交互并生成最终答案。仅处理抽象工具名、合成会话状态与调用参数，不进行临床判断、不接入真实业务。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "fb1ad7fecba84525c0cda96865b5e707afefd94d28c906ad597d046400f649c5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "02e135e9ccb431a1571f762511226c7f726e77b4f3a14d38c5e11a9c39168517"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "6436d761c70aeeba1b85916f740f693c5f1f5d2dd9f96a393c3eef4bdd84372a"
+    }
+  ]
+}

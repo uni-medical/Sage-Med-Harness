@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:1f6ca3731f8928e5d70f7d9cd690052f79bd9dcf1d4b1243a606d4bd24166d7f",
+    "type": "skill",
+    "name": "pdsqi9-brief-judge",
+    "description": "对给定的 ICU-PAUSE 交接草稿，按使用者提供的完整 PDSQI-9 量表（九项自身的定义与文字锚点）及 PAUSE-Agents 引用标签、QA 横幅约定，由当前 DSH 模型直接逐项评分，输出筛查定位的九项评分 JSON；用于聚合质量监测、漂移监测和为医师审计排序，不替代医师复核。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：判官模型的选择与部署版本（原文为 BAA-covered 的 200K 上下文 o4-mini；当前由 DSH 模型评审，分数不保证一致）。",
+      "待确认：PDSQI-9 九项已验证定义与锚点文本的完整内容未在材料中逐字给出。",
+      "长草稿上下文覆盖须注意：原文中 64K/131K 上下文候选评委覆盖不全。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "icu-to-ward-handoff",
+      "subdomain": "brief-evaluation",
+      "task": "score-brief-with-pdsqi9-judge",
+      "inputs": [
+        {
+          "type": "icu-pause-brief",
+          "format": "text"
+        },
+        {
+          "type": "pdsqi9-rubric",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pdsqi9-scores",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: pdsqi9-brief-judge\ndescription: \"对给定的 ICU-PAUSE 交接草稿，按使用者提供的完整 PDSQI-9 量表（九项自身的定义与文字锚点）及 PAUSE-Agents 引用标签、QA 横幅约定，由当前 DSH 模型直接逐项评分，输出筛查定位的九项评分 JSON；用于聚合质量监测、漂移监测和为医师审计排序，不替代医师复核。\"\n---\n\n# pdsqi9-brief-judge\n## 输入\n一份生成的 ICU-PAUSE 交接草稿（含引用标签与 QA 横幅）以及 PDSQI-9 量表的定义与锚点文本。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 核对并整理第1步输入。读取：待评 ICU-PAUSE 交接草稿全文；PDSQI-9 量表；PAUSE-Agents 引用标签与 QA 横幅约定（如有）。量表校验：必须恰含9项，按给定顺序编号1至9且不重不漏；每项必须有项名、定义、合法整数等级集合及每个等级的文字锚点；不得用其他量表名称替换或补造。草稿校验：文本非空且可完整读取。解析草稿：按句或段标注引用标签位置与内容、QA 横幅位置与内容；有约定时逐项核对标签和横幅是否符合，无约定时相关方面记“无法核验”；草稿未出现标签或横幅仅记为观察，不据此停止。\n   预期 第1步产物《输入校验与证据清单》：含输入量表九项原始项名、顺序、等级与锚点，草稿引用标签与 QA 横幅逐处观察、以及无法核验项；失败时保留已获证据和缺项原因。\n   失败时 若草稿为空或无法完整读取，或量表缺失、非9项、编号不完整、等级非整数、某等级无文字锚点，则停止，不输出评分，报告具体缺项；仅缺引用/横幅约定或草稿未出现标签/横幅时，不停止，保留观察并在后续按锚点保守评分。\n2. 以《输入校验与证据清单》和草稿全文为输入，由当前 DSH 模型直接担任判官，对9项逐项评分；不调用外部评委，不采用 o4-mini 或医师历史分数。维度名称、顺序、定义、合法等级和文字锚点一律取自输入量表，保持其1至9顺序，不硬编码或替换成其他量表项。每项独立操作：- 从草稿中收集支持或削弱该项定义的文本证据，并把引用标签、QA 横幅及第1步观察作为辅助证据；- 将证据逐条与该项各等级文字锚点比对，选择唯一最匹配的合法整数等级，不取平均、不换算、不舍入；- 若等级接近或证据不足，记录取舍理由并按锚点选择更符合或不满足的等级，不得臆造证据；- 标注引用标签/QA 横幅对本项的影响，若项定义不涉及这些约定，仅作旁证，不单独加减分。评分前确认能完整读取草稿；上下文不足时停止报告，不得截断后猜测。\n   预期 第2步产物《逐项评分草稿》：9条记录，每条含输入量表的 item_index、item_name、score（合法整数等级）、命中锚点、草稿证据、引用标签与 QA 横幅观察。\n   失败时 若任一项无合法等级或文字锚点、证据清单与量表不一致、或无法完整读取草稿或量表，则停止，不输出不完整评分；报告具体项和缺项，不猜测补值。\n3. 基于第2步《逐项评分草稿》形成第3步《九项评分理由表》。逐项写简短理由：所选项名与等级、对应文字锚点、支持该等级的关键草稿证据、引用标签和 QA 横幅观察；理由须可追溯到草稿文本，不得空泛或编造。若复核发现某项与锚点比对错误，按第2步规则重选等级并说明修正；否则保留第2步分数不变。定位判定：本方法明确用于聚合质量监测（含漂移监测、模型比较）和为医师审计排序，不替代医师复核，故 screening_positioning 固定为“screening_only”，不因草稿质量或分数改为其他枚举。\n   预期 第3步产物《九项评分理由表》：9条含 item_index、item_name、score、anchor、reason、citation_qa_observation 的记录；并含 screening_positioning=screening_only。\n   失败时 若第2步缺任一评分项、理由无法对应量表锚点或定位枚举取值不合法，则停止汇总，报告缺项和已核对证据，不以默认分数补齐。\n4. 将第3步《九项评分理由表》汇总为唯一最终 JSON，只含两个顶层键：pdsqi9_ratings 与 screening_positioning。pdsqi9_ratings 为长度恰9的数组，按 item_index=1至9升序；每个对象只含 item_index（整数1至9）和 score（输入量表该维度合法整数等级），项名与顺序必须对应输入量表，不重不漏、不换算不舍入。screening_positioning 取“screening_only”。输出前核验：九项齐全、索引连续1至9、每项 score 属于对应量表合法等级、无代码围栏或额外说明。最终分数是当前 DSH 判官对本次草稿的筛查信号，不代表原 o4-mini 或医师分数，也不替代医师复核。\n   预期 第4步最终交付：严格 JSON 对象 {\"pdsqi9_ratings\":[{\"item_index\":1,\"score\":...},...共9项],\"screening_positioning\":\"screening_only\"}。\n   失败时 若项数不是9、索引不连续、某 score 不合法或 JSON 结构不符，则回查第2至3步对应记录；仍无法一致则停止，不输出部分或降级 JSON，报告不一致项和已有证据。\n## 输出\n该草稿的 PDSQI-9 九项评分 JSON。\n## 完成条件\n对任意新输入草稿输出符合 JSON 契约的九项评分；评分项与 PDSQI-9 定义一一对应；结果定位为筛查工具而非医师复核替代。\n对任意新输入草稿输出符合 JSON 契约的九项评分；评分项与 PDSQI-9 定义一一对应；该结果被定位为筛查工具而非医师复核替代。\n## 离线自检\n正常输入 输入量表 S（匿名合成，完整九项）：1 更新性（反映当前状态）、2 准确性、3 全面性、4 有用性、5 组织性、6 可理解性、7 简洁性、8 综合性、9 一致性（内部无矛盾）；每项均为整数1至5级，文字锚点统一定义为 5=完全符合项定义、4=基本符合、3=部分符合、2=较少符合、1=不符合。草稿 D1（匿名合成）按交接结构分段，当前状态和关键问题清楚，内容完整、可读、简洁、内部无矛盾，并带 [R1][R2] 引用标签与“QA：待查血培养”横幅。第1步校验通过并记录标签/横幅观察；第2步逐项按锚点匹配均选5；第3步理由表确认各项并有 screening_only；第4步输出九项 item_index 1至9、score 均为5的 JSON，screening_positioning 为 screening_only。\n条件不满足 输入量表 S 同正例，九项齐全，每项有整数1至5级和对应文字锚点。草稿 D2（匿名合成）临床信息完整、准确、简洁且内部一致，但段落顺序混乱、同类信息跨段分散，未按交接结构组织；文末无引用标签和 QA 横幅。第1步校验通过，将无标签/无横幅记为观察而非停止；第2步各维度与锚点比对：组织性仅部分符合，选3；其余八项完全符合，选5；标签/横幅缺失仅作旁证，因量表定义不涉及该约定不单独加减分；第3步理由表保留该结果并设 screening_only；第4步输出九项评分 JSON，其中 item_index=5 的 score 为3，其余为5，screening_positioning 为 screening_only。\n## 限制\n待确认：判官模型的选择与部署版本（原文为 BAA-covered 的 200K 上下文 o4-mini；当前由 DSH 模型评审，分数不保证一致）。\n待确认：PDSQI-9 九项已验证定义与锚点文本的完整内容未在材料中逐字给出。\n长草稿上下文覆盖须注意：原文中 64K/131K 上下文候选评委覆盖不全。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"pdsqi9-brief-judge\",\n    \"functionIds\": [\n      \"score-brief-with-pdsqi9-judge\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它则缺少对每份草稿按 PDSQI-9 九项定义与锚点逐项评分并输出符合 JSON 契约结果这一步；该评审由当前 DSH 模型直接完成，不需额外模型入口，但评审模型与原文 o4-mini 不同，分数可能不同，不复现原实验分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"judge scored each summative brief with the same PDSQI-9 rubric used by physicians, following the\\nLLM-as-a-Judge approach of Croxford et al.28 The prompt included the validated PDSQI-9 definitions\\nand anchors, PAUSE-Agents citation-tag and QA-banner conventions, and a strict JSON output\\ncontract.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We, therefore, interpret the judge as a screening tool for aggregate\\nquality surveillance (including drift monitoring, model comparison, and prioritizing samples for\\nphysician audit) rather than as a replacement for clinician review. \\n\\nWe therefore view the judge as\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"judge should be interpreted as a monitoring screen rather than a replacement for human review. Its\\naccuracy score was correlated in the expected direction with physician-counted errors, but\\ndiscrimination was modest, and the validation corpus had restricted variance because the GPT-5.4 briefs\\nwere uniformly high quality.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一份生成的 ICU-PAUSE 交接草稿（含引用标签与 QA 横幅）以及 PDSQI-9 量表的定义与锚点文本。\",\n      \"steps\": [\n        \"核对输入草稿含 PAUSE-Agents 的引用标签与 QA 横幅约定。\",\n        \"按已验证的 PDSQI-9 定义与锚点，对草稿逐项评估九项维度：cited、accurate、thorough、useful、organized、comprehensible、succinct、synthesized、non-stigmatizing。\",\n        \"对每项给出等级评分与简短理由，并在评分中标注基于引用标签与 QA 横幅的观察。\",\n        \"按严格的 JSON 输出契约汇总九项分数，同时标注该结果为筛查信号（用于聚合质量监测、漂移监测与为医师审计排优先级），而非医师复核替代。\"\n      ],\n      \"output\": \"该草稿的 PDSQI-9 九项评分 JSON。\",\n      \"success\": \"对任意新输入草稿输出符合 JSON 契约的九项评分；评分项与 PDSQI-9 定义一一对应；结果定位为筛查工具而非医师复核替代。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"icu-to-ward-handoff\",\n        \"subdomain\": \"brief-evaluation\",\n        \"task\": \"score-brief-with-pdsqi9-judge\",\n        \"inputs\": [\n          {\n            \"type\": \"icu-pause-brief\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"pdsqi9-rubric\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"pdsqi9-scores\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"judge scored each summative brief with the same PDSQI-9 rubric used by physicians, following the\\nLLM-as-a-Judge approach of Croxford et al.28 The prompt included the validated PDSQI-9 definitions\\nand anchors, PAUSE-Agents citation-tag and QA-banner conventions, and a strict JSON output\\ncontract.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：判官模型的选择与部署版本（原文为 BAA-covered 的 200K 上下文 o4-mini；当前由 DSH 模型评审，分数不保证一致）。\",\n      \"待确认：PDSQI-9 九项已验证定义与锚点文本的完整内容未在材料中逐字给出。\",\n      \"长草稿上下文覆盖须注意：原文中 64K/131K 上下文候选评委覆盖不全。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新输入草稿输出符合 JSON 契约的九项评分；评分项与 PDSQI-9 定义一一对应；该结果被定位为筛查工具而非医师复核替代。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"输入量表 S（匿名合成，完整九项）：1 更新性（反映当前状态）、2 准确性、3 全面性、4 有用性、5 组织性、6 可理解性、7 简洁性、8 综合性、9 一致性（内部无矛盾）；每项均为整数1至5级，文字锚点统一定义为 5=完全符合项定义、4=基本符合、3=部分符合、2=较少符合、1=不符合。草稿 D1（匿名合成）按交接结构分段，当前状态和关键问题清楚，内容完整、可读、简洁、内部无矛盾，并带 [R1][R2] 引用标签与“QA：待查血培养”横幅。第1步校验通过并记录标签/横幅观察；第2步逐项按锚点匹配均选5；第3步理由表确认各项并有 screening_only；第4步输出九项 item_index 1至9、score 均为5的 JSON，screening_positioning 为 screening_only。\",\n  \"negative\": \"输入量表 S 同正例，九项齐全，每项有整数1至5级和对应文字锚点。草稿 D2（匿名合成）临床信息完整、准确、简洁且内部一致，但段落顺序混乱、同类信息跨段分散，未按交接结构组织；文末无引用标签和 QA 横幅。第1步校验通过，将无标签/无横幅记为观察而非停止；第2步各维度与锚点比对：组织性仅部分符合，选3；其余八项完全符合，选5；标签/横幅缺失仅作旁证，因量表定义不涉及该约定不单独加减分；第3步理由表保留该结果并设 screening_only；第4步输出九项评分 JSON，其中 item_index=5 的 score 为3，其余为5，screening_positioning 为 screening_only。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:ef5db07927a80a6dd09d4e16bbf054461dcebd1864fe05ee5ca9b525229ca8ac",
+    "name": "py-parse-esub-skeleton-5e3d283340b9",
+    "source": {
+      "repository": "https://github.com/yanmingyu92/ClinAgent",
+      "revision": "a0938bfa2987fffb991f7f025448ef0c406e812f"
+    },
+    "description": "py-parse-esub-skeleton-5e3d283340b9 --json <JSON 对象> · def parse_esub_skeleton(skill_md: Path) -> set[str]: Extract dirs from esub-packager SKILL.md Step 1 code block.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Extract dirs from esub-packager SKILL.md Step 1 code block.",
+        "inputs": [
+          {
+            "type": "Path",
+            "format": "skill_md"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "set[str]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-programming",
+      "subdomain": "esub-packaging",
+      "task": "esub-skeleton-parse",
+      "inputs": [
+        {
+          "type": "skill-template",
+          "format": "markdown"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "directory-paths",
+          "format": "set"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/yanmingyu92/ClinAgent\",\n  \"revision\": \"a0938bfa2987fffb991f7f025448ef0c406e812f\",\n  \"directory\": \"\",\n  \"bin\": \"py-parse-esub-skeleton-5e3d283340b9\",\n  \"python\": {\n    \"path\": \"bench-program/track1-pilot01/tools.py\",\n    \"sha256\": \"ebcc88017ceb7aa333c63492052934673ea6985c6e11895010d2397775beecd1\",\n    \"name\": \"parse_esub_skeleton\",\n    \"signature\": \"def parse_esub_skeleton(skill_md: Path) -> set[str]:\",\n    \"description\": \"Extract dirs from esub-packager SKILL.md Step 1 code block.\",\n    \"parameters\": [\n      {\n        \"name\": \"skill_md\",\n        \"annotation\": \"Path\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"set[str]\"\n  }\n}"
+    }
+  ]
+}

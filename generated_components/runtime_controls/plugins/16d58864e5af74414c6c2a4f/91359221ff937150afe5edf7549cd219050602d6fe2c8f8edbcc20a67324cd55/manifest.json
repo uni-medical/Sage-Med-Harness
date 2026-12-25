@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/16d58864e5af74414c6c2a4f",
+  "entryVersion": "91359221ff937150afe5edf7549cd219050602d6fe2c8f8edbcc20a67324cd55",
+  "description": "contextMemory 角色插件（med-ctx-mem）。监听真实 session/event：遇到 tool/result 错误、step-done/step/end、turn/end 或校验通过事件时，通过 ctx.sessionQuery.readSession 读取会话事件序列，由纯函数 extractKeyPoints 与 buildSummary 提取并去重压缩关键错误点、修正要点与步骤要点，写入按 session id 隔离的记忆状态。随后通过 ctx.systemPrompt.section（前缀 medCtxMem-）在 assemble 时动态注入摘要文本，每次 assemble 即时反映最新记忆，替代在后续提示中累加完整历史。会话关闭时清理状态，插件卸载经 ctx.effect 清理。导出纯函数供 node:test 单元测试，runtimeCheck 核验 assemble 文本随记忆更新而变化。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "6ce489e75a213366b7f99e32f29dc6b76f866e5a921fd2ddab0a1212b0b5b3b8"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8bd9743827c39e7299a540543c22458d4ce0b02452f23bc9d4749bd7ee1d92f3"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "47b02c99308db8cc70d18954b81f84b7ab584a8dee0869525048dfeb058ea983"
+    }
+  ]
+}

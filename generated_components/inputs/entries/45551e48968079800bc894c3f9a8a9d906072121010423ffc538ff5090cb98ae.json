@@ -1,0 +1,106 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:bce91855728d5f9aea030c6cded89d0408714ddab007e0623b3c434744e64f60",
+    "type": "skill",
+    "name": "stratified-logistic-regression-tests",
+    "description": "用于对候选调控因子表做分层交叉核对：筛出位于各自查询 MI-top-3 之外的候选，按是否被佐证分组报告候选数和已知驱动因子比例，计算 OR 与双侧 Fisher 精确检验；在给定完整设定时另算置换检验和 logistic 回归并独立列示，缺设定时明确标注未计算。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未说明置换检验所用的统计量、重排单位与方式、置换次数及随机种子，仅报告该论文示例中的置换 p 值；用户须补充这些设定后才能计算，未补充时只能标注该项未计算。",
+      "可见原文仅说明 Section 3.9 存在 logistic 回归检验并要求与主比较分开报告，未给出因变量、自变量/协变量及模型设定；用户须提供完整模型设定后才能计算，未提供时只能单列该检验并标注无法复算。",
+      "论文中的 165、31、134、19.4%、9.0%、OR=2.44、p=0.0926 与 p=0.0940 是该示例输入下的报告结果，不是固定验收值；验收应按新输入候选表重新计算。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "bioinformatics",
+      "subdomain": "stratification-testing",
+      "task": "stratified-cross-check",
+      "inputs": [
+        {
+          "type": "candidate-regulators",
+          "format": "table"
+        },
+        {
+          "type": "corroboration-labels",
+          "format": "table"
+        },
+        {
+          "type": "mi-top3-stratification",
+          "format": "table"
+        },
+        {
+          "type": "known-driver-labels",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "stratified-cross-check-results",
+          "format": "statistical-results"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "statistics",
+      "subdomain": "permutation-testing",
+      "task": "permutation-test",
+      "inputs": [
+        {
+          "type": "candidate-regulators",
+          "format": "table"
+        },
+        {
+          "type": "permutation-specification",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "permutation-test-results",
+          "format": "statistical-results"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "statistics",
+      "subdomain": "regression-testing",
+      "task": "logistic-regression",
+      "inputs": [
+        {
+          "type": "candidate-regulators",
+          "format": "table"
+        },
+        {
+          "type": "logistic-model-specification",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "logistic-regression-results",
+          "format": "statistical-results"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: stratified-logistic-regression-tests\ndescription: \"用于对候选调控因子表做分层交叉核对：筛出位于各自查询 MI-top-3 之外的候选，按是否被佐证分组报告候选数和已知驱动因子比例，计算 OR 与双侧 Fisher 精确检验；在给定完整设定时另算置换检验和 logistic 回归并独立列示，缺设定时明确标注未计算。\"\n---\n\n# stratified-logistic-regression-tests\n## 输入\n候选调控因子表，每行含候选标识、是否被佐证（corroborated）、是否位于其查询的 MI-top-3 之外、是否为已知驱动因子；若需计算置换检验，另提供置换统计量、重排单位与方式、置换次数及随机种子；若需计算 logistic 回归，另提供因变量、自变量/协变量及模型设定。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取候选调控因子表，逐行校验四个必需字段：candidate_id、corroborated、outside_mi_top3、known_driver；三个布尔字段只接受 true/false。逐行处理，不自行按 candidate_id 去重。任一字段缺失、null、空白或布尔值无法判定时，该行不进入后续比较，记入 excluded_rows（缺失 candidate_id 时用原表行号标识）并写明原因。通过校验的行组成 valid_candidates。\n   预期 得到 valid_candidates（通过校验的候选行）和 excluded_rows（被排除行及其缺失字段或无效值原因）；同时记录原始行数。\n   失败时 若输入表不存在、为空、无法按行读取或没有任何完整有效行，则停止流程并向用户报告缺少候选表或全部行无效；若只有部分行无效，则继续处理有效行并保留排除记录。\n2. 从第1步 valid_candidates 中保留 outside_mi_top3=true 的行，组成 analysis_set，并得到 n_analysis。outside_mi_top3=false 的行不参与分层核对，只记录数量 excluded_outside_count。保留原始逐行记录，不按 ID 去重，不自行增删候选。若 n_analysis=0 不停止，仍继续形成两个空组，并在后续把比例、OR 和 Fisher p 记为 null。\n   预期 得到 analysis_set（位于各自查询 MI-top-3 之外的完整有效候选）、n_analysis 和 excluded_outside_count。\n   失败时 仅在第1步已失败时停止；若 analysis_set 为空，则不作致命失败处理，继续输出空分析集及相应 null 值，并在说明中注明没有 MI-top-3 之外的有效候选。\n3. 对第2步 analysis_set 按 corroborated 分成两组并固定输出顺序：先 corroborated=true 的 corroborated 组，后 corroborated=false 的 other 组。逐行计数得到每组 n_candidates（整数）、known_driver_count（known_driver=true 的条数）和 non_known_driver_count（known_driver=false 的条数）。known_driver_rate=known_driver_count/n_candidates，取 0 至 1、不提前舍入；n_candidates=0 时为 null。两组都必须输出，即使某组为 0。\n   预期 得到分组统计：corroborated 组和 other 组各自的 n_candidates、known_driver_count、non_known_driver_count 和 known_driver_rate，顺序固定为 corroborated、other。\n   失败时 若 analysis_set 为空，两组均记为 n_candidates=0、known_driver_rate=null；不得用论文示例比例填充。\n4. 由第3步计数构成同一分析集的 2×2 表：a=corroborated 组已知驱动因子数，b=corroborated 组非已知驱动因子数，c=other 组已知驱动因子数，d=other 组非已知驱动因子数。odds_ratio=(a/b)/(c/d)=(a*d)/(b*c)，用原始计数且不提前舍入；若 b=0 或 c=0 使结果非有限或未定义，则 odds_ratio=null。Fisher 双侧精确检验：N=a+b+c+d，K=a+c，n=a+b，X 为 corroborated 组中已知驱动因子数，P(X=x)=C(K,x)C(N-K,n-x)/C(N,n)，x 取可行范围 max(0,n-(N-K)) 至 min(n,K)；以观察值 a 为准，fisher_exact_p 为所有可行 x 中 P(X=x)≤P(X=a) 的概率之和（概率相等者计入），不四舍五入。若任一组 n=0 或 N=0，fisher_exact_p=null；若 K=0 或 K=N 且两组非空，则 fisher_exact_p=1。\n   预期 得到 2×2 计数 a、b、c、d，以及 odds_ratio 和 fisher_exact_p（非有限或无法定义时为 null）。\n   失败时 若第3步两组均为 0 或任一组成 0，则按上式输出 null，不补造 OR 或 Fisher p；若计数非整数或与第3步不一致，则先重新核对计数，不能给出数值时记为 null 并报告原因。\n5. 在第2步 analysis_set 的同一 2×2 表上评估置换检验。完整置换设定必须同时给出：置换统计量及其极端性/方向判据、重排单位与方式（对哪些字段重排、重排范围及如何由随机种子产生置换）、B 为正整数、随机种子；仅给部分项视为不完整。任一必需项缺失、analysis_set 为空、任一组候选数为 0、统计量无法计算或置换方案无法复现时，permutation_p=null，记录 missing_permutation_items，不填任何示例 p 值，也不停止其他输出。设定完整时，计算观察统计量 T_obs，按种子和方案生成 B 次重排并计算 T_k；按给定极端性判据计数 n_ext（未另定方向时，有向统计量按给定方向，无方向差异量按 |T_k|≥|T_obs|）；p=(1+n_ext)/(B+1)，若设定明确规定其他尾侧或校正公式则从其规定；结果不四舍五入，取值 0 至 1。\n   预期 得到 permutation_p（可计算时为 0 至 1，否则为 null）以及实际使用的置换设定摘要或缺失项 missing_permutation_items。\n   失败时 置换设定不完整、组为空或无法重算时，只跳过置换输出并把 permutation_p 置为 null 并记录缺项；不终止分层核对、OR 或 Fisher 检验，不沿用论文示例的置换 p 值。\n6. 检查 logistic 回归设定。完整设定须给出二分类因变量、自变量/协变量及编码或参照、模型形式与连接（至少说明是否标准 logit）和分析样本规则。未提供完整设定时，不做回归，logistic_regression_report_status='not_reported'，logistic_regression_result=null，并在 notes 列出缺失项；不得虚构系数或 p 值。设定完整时，按该设定以最大似然拟合模型，报告样本量、事件数、各检验项的系数、标准误、OR=exp(β)、置信区间与双侧 p，并记录收敛或完全分离诊断；结果必须作为独立部分单列，不并入 stratified_groups 或主比较，状态记 'reported_separately'。若输入只有一份已报告的回归结论、明确注明它被并入其他汇总而未独立列示、且无完整设定可单独复算，则不把它当作独立数值结果，状态记 'not_reported_separately' 并在 notes 保留说明。\n   预期 得到 logistic_regression_report_status（reported_separately、not_reported_separately 或 not_reported）；在可独立复算并成功拟合时，另得 logistic_regression_result（模型系数、OR、置信区间、检验 p、样本量与诊断），且与分层交叉核对分开。\n   失败时 设定缺失时该回归项不计算，状态记 not_reported 并列出缺项；拟合失败、数据不足、不收敛或完全分离时，不报告不可靠的系数或 p 值，logistic_regression_result=null，记录诊断与失败原因，其余分层结果照常交付。\n7. 汇总为最终交付对象，字段为：analysis_n；stratified_groups（固定顺序的两元素数组，元素仅含 group、n_candidates、known_driver_rate）；odds_ratio；fisher_exact_p；permutation_p；logistic_regression_report_status；以及可选的 logistic_regression_result、excluded_rows、notes。stratified_groups 第 1 项 group='corroborated'、第 2 项 group='other'，比例保持 0 至 1 或 null，不转百分数；OR、Fisher p、置换 p 均不提前舍入，未计算时为 null。所有分层交叉核对、置换检验和 logistic 回归分别列示，不汇总为一个合并检验，不计算或并入主比较。notes 逐项写明缺失的置换或回归设定、被排除候选及拟合失败原因。\n   预期 得到完整交付对象：stratified_groups、odds_ratio、fisher_exact_p、permutation_p、logistic_regression_report_status 及分析集数量、排除记录和缺项说明；各检验分开列示，缺失项为 null 或相应状态。\n   失败时 若第1步已因无有效候选表而停止，则只输出停止原因与已获得的排除信息，不输出伪造数值；其余情况下即使置换或 logistic 项未计算，也必须完整交付分层交叉核对、OR、Fisher p 及缺项说明。\n## 输出\n分层交叉核对结果：分析集候选数、被佐证组与其余组的候选数、已知驱动因子人数与比例、OR 及 Fisher 精确检验 p 值；在用户提供完整设定时另列置换检验 p 值与 logistic 回归检验结果。未计算项及其缺失设定明确标注，各项结果独立报告。\n## 完成条件\n换用任意符合输入格式的新候选表后，正确筛出位于查询 MI-top-3 之外的候选并按是否被佐证分组；两组候选数、已知驱动因子比例、OR 与 Fisher p 值均由该输入实际计算得出，而非固定为论文示例值。置换检验仅在给定统计量、重排方案、次数和种子后按该设定计算并报告；logistic 回归仅在给定模型设定后按该设定计算并单独报告。各项结果分开列示且未并入主比较；缺少设定时明确标注未计算，不虚构结果。\n换用新的候选表后，报告能给出位于查询 MI-top-3 之外的候选中被佐证组与其余组的候选数、已知驱动因子比例、OR，以及 Fisher 精确检验和置换检验的 p 值，且这些量由新输入计算得出，不是固定为论文示例值；logistic 回归结果单独报告，未与分层交叉核对或主比较合并。\n## 离线自检\n正常输入 匿名合成输入（字段完整）：共 9 行，其中 7 行 outside_mi_top3=true：3 行 corroborated=true（known_driver 为真 2、假 1），4 行 corroborated=false（known_driver 为真 1、假 3）；另 2 行 outside_mi_top3=false，不参与。未给置换设定和 logistic 设定。按步骤：第1步全部有效；第2步 analysis_set 含 7 行，n_analysis=7，excluded_outside_count=2；第3步 corroborated 组 n=3、比例 2/3≈0.6666667，other 组 n=4、比例 1/4=0.25；第4步 a=2、b=1、c=1、d=3，OR=(2×3)/(1×1)=6，Fisher 双侧 p=(4+12+1)/35=17/35≈0.4857143；第5步置换 p=null 并记录缺少完整置换设定；第6步 logistic 状态为 not_reported、无回归结果；第7步按固定顺序输出两分组及全部数值，各项分开列示，不并入主比较。\n条件不满足 匿名合成输入：共 5 行。N1 outside_mi_top3=true、corroborated 缺失、known_driver=true；N2 outside_mi_top3=true、corroborated=false、known_driver=false；N3 outside_mi_top3=true、corroborated=false、known_driver=true；N4 outside_mi_top3=true、corroborated=true、known_driver 缺失；N5 outside_mi_top3=false、corroborated=true、known_driver=true。另给置换统计量和 B=100，但缺随机种子与完整重排方式，未给 logistic 设定。按步骤：第1步排除 N1、N4 并记录；第2步 analysis_set 仅含 N2、N3，n_analysis=2，N5 因不在 MI-top-3 之外不纳入；第3步 corroborated 组 n=0、比例 null，other 组 n=2、比例 1/2=0.5；第4步 b=0 且一组为 0，OR=null、Fisher p=null；第5步置换设定不完整，permutation_p=null 并记录缺失项；第6步 logistic 状态为 not_reported；第7步交付上述字段、排除记录和缺项说明，不补造任何数值。\n## 限制\n原文未说明置换检验所用的统计量、重排单位与方式、置换次数及随机种子，仅报告该论文示例中的置换 p 值；用户须补充这些设定后才能计算，未补充时只能标注该项未计算。\n可见原文仅说明 Section 3.9 存在 logistic 回归检验并要求与主比较分开报告，未给出因变量、自变量/协变量及模型设定；用户须提供完整模型设定后才能计算，未提供时只能单列该检验并标注无法复算。\n论文中的 165、31、134、19.4%、9.0%、OR=2.44、p=0.0926 与 p=0.0940 是该示例输入下的报告结果，不是固定验收值；验收应按新输入候选表重新计算。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"stratified-logistic-regression-tests\",\n    \"functionIds\": [\n      \"stratified-logistic-regression-tests\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文要求对位于查询 MI-top-3 之外的候选，按是否被佐证比较已知驱动因子比例，并报告 OR、Fisher 精确检验与置换检验结果；同时要求将分层交叉核对和 logistic 回归检验与主比较分开报告。原文未给出置换检验的统计量、重排方案与次数，也未给出 logistic 回归的变量和模型设定；论文中的候选数、比例、OR 和 p 值只是特定输入下的示例结果，不能作为固定复算目标。新建流程由用户提供的新候选表计算分组计数、比例、OR 与 Fisher 精确检验 p 值，仅在用户补充置换或回归设定时按该设定计算，并将分层结果与 logistic 回归结果独立列示。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"same way – of the 165 candidates outside their query’s MI-top-3, the 31 corroborated ones are\\nknown drivers at 19.4% versus 9.0% for the other 134 (OR = 2.44) – but does not clear significance\\n(p = 0.0926 Fisher, p = 0.0940 permutation); with only 31 corroborated candidates the test has\\nlimited power, and the result is not evidence of a null effect.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(Section 3.8), and the stratified and logistic-regression tests of Section 3.9 – are reported individually\\nrather than pooled with the primary comparisons. \\n\\nA single positive source means\\nonly that a candidate has some evidence in one of the four. \\n\\nWith two positives it does not survive correction and is not evidence of\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"候选调控因子表，每行含候选标识、是否被佐证（corroborated）、是否位于其查询的 MI-top-3 之外、是否为已知驱动因子；若需计算置换检验，另提供置换统计量、重排单位与方式、置换次数及随机种子；若需计算 logistic 回归，另提供因变量、自变量/协变量及模型设定。\",\n      \"steps\": [\n        \"读取候选表，校验每条候选的候选标识、是否被佐证、是否位于其查询 MI-top-3 之外及是否为已知驱动因子标记；缺少标记的候选不进入相应比较并在结果中记录。\",\n        \"筛选位于其查询 MI-top-3 之外的候选，形成分析集。\",\n        \"在分析集中按是否被佐证分为被佐证组与其余候选组，分别统计候选数、其中已知驱动因子人数，并计算已知驱动因子比例。\",\n        \"由两组中已知驱动因子与非已知驱动因子的计数构成 2×2 表，计算 OR，并执行 Fisher 精确检验，报告 OR 与 Fisher p 值。\",\n        \"如用户给出完整的置换检验设定，按该设定在分析集上执行置换检验并报告 p 值；未给出完整设定时标注置换检验未计算及缺少的设定，不填入论文 p 值。\",\n        \"如用户给出完整的 logistic 回归模型设定，按该设定单独进行回归并报告检验结果；未给出完整设定时单列该检验并标注无法复算，不虚构回归结果。\",\n        \"将分层交叉核对、置换检验（如已计算）和 logistic 回归结果分别列示，不并入主比较；对未计算项逐项注明原因与缺失输入。\"\n      ],\n      \"output\": \"分层交叉核对结果：分析集候选数、被佐证组与其余组的候选数、已知驱动因子人数与比例、OR 及 Fisher 精确检验 p 值；在用户提供完整设定时另列置换检验 p 值与 logistic 回归检验结果。未计算项及其缺失设定明确标注，各项结果独立报告。\",\n      \"success\": \"换用任意符合输入格式的新候选表后，正确筛出位于查询 MI-top-3 之外的候选并按是否被佐证分组；两组候选数、已知驱动因子比例、OR 与 Fisher p 值均由该输入实际计算得出，而非固定为论文示例值。置换检验仅在给定统计量、重排方案、次数和种子后按该设定计算并报告；logistic 回归仅在给定模型设定后按该设定计算并单独报告。各项结果分开列示且未并入主比较；缺少设定时明确标注未计算，不虚构结果。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"bioinformatics\",\n        \"subdomain\": \"stratification-testing\",\n        \"task\": \"stratified-cross-check\",\n        \"inputs\": [\n          {\n            \"type\": \"candidate-regulators\",\n            \"format\": \"table\"\n          },\n          {\n            \"type\": \"corroboration-labels\",\n            \"format\": \"table\"\n          },\n          {\n            \"type\": \"mi-top3-stratification\",\n            \"format\": \"table\"\n          },\n          {\n            \"type\": \"known-driver-labels\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"stratified-cross-check-results\",\n            \"format\": \"statistical-results\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"same way – of the 165 candidates outside their query’s MI-top-3, the 31 corroborated ones are\\nknown drivers at 19.4% versus 9.0% for the other 134 (OR = 2.44) – but does not clear significance\\n(p = 0.0926 Fisher, p = 0.0940 permutation); with only 31 corroborated candidates the test has\\nlimited power, and the result is not evidence of a null effect.\"\n        }\n      },\n      {\n        \"domain\": \"statistics\",\n        \"subdomain\": \"permutation-testing\",\n        \"task\": \"permutation-test\",\n        \"inputs\": [\n          {\n            \"type\": \"candidate-regulators\",\n            \"format\": \"table\"\n          },\n          {\n            \"type\": \"permutation-specification\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"permutation-test-results\",\n            \"format\": \"statistical-results\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"same way – of the 165 candidates outside their query’s MI-top-3, the 31 corroborated ones are\\nknown drivers at 19.4% versus 9.0% for the other 134 (OR = 2.44) – but does not clear significance\\n(p = 0.0926 Fisher, p = 0.0940 permutation); with only 31 corroborated candidates the test has\\nlimited power, and the result is not evidence of a null effect.\"\n        }\n      },\n      {\n        \"domain\": \"statistics\",\n        \"subdomain\": \"regression-testing\",\n        \"task\": \"logistic-regression\",\n        \"inputs\": [\n          {\n            \"type\": \"candidate-regulators\",\n            \"format\": \"table\"\n          },\n          {\n            \"type\": \"logistic-model-specification\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"logistic-regression-results\",\n            \"format\": \"statistical-results\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"(Section 3.8), and the stratified and logistic-regression tests of Section 3.9 – are reported individually\\nrather than pooled with the primary comparisons. \\n\\nA single positive source means\\nonly that a candidate has some evidence in one of the four. \\n\\nWith two positives it does not survive correction and is not evidence of\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未说明置换检验所用的统计量、重排单位与方式、置换次数及随机种子，仅报告该论文示例中的置换 p 值；用户须补充这些设定后才能计算，未补充时只能标注该项未计算。\",\n      \"可见原文仅说明 Section 3.9 存在 logistic 回归检验并要求与主比较分开报告，未给出因变量、自变量/协变量及模型设定；用户须提供完整模型设定后才能计算，未提供时只能单列该检验并标注无法复算。\",\n      \"论文中的 165、31、134、19.4%、9.0%、OR=2.44、p=0.0926 与 p=0.0940 是该示例输入下的报告结果，不是固定验收值；验收应按新输入候选表重新计算。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"换用新的候选表后，报告能给出位于查询 MI-top-3 之外的候选中被佐证组与其余组的候选数、已知驱动因子比例、OR，以及 Fisher 精确检验和置换检验的 p 值，且这些量由新输入计算得出，不是固定为论文示例值；logistic 回归结果单独报告，未与分层交叉核对或主比较合并。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入（字段完整）：共 9 行，其中 7 行 outside_mi_top3=true：3 行 corroborated=true（known_driver 为真 2、假 1），4 行 corroborated=false（known_driver 为真 1、假 3）；另 2 行 outside_mi_top3=false，不参与。未给置换设定和 logistic 设定。按步骤：第1步全部有效；第2步 analysis_set 含 7 行，n_analysis=7，excluded_outside_count=2；第3步 corroborated 组 n=3、比例 2/3≈0.6666667，other 组 n=4、比例 1/4=0.25；第4步 a=2、b=1、c=1、d=3，OR=(2×3)/(1×1)=6，Fisher 双侧 p=(4+12+1)/35=17/35≈0.4857143；第5步置换 p=null 并记录缺少完整置换设定；第6步 logistic 状态为 not_reported、无回归结果；第7步按固定顺序输出两分组及全部数值，各项分开列示，不并入主比较。\",\n  \"negative\": \"匿名合成输入：共 5 行。N1 outside_mi_top3=true、corroborated 缺失、known_driver=true；N2 outside_mi_top3=true、corroborated=false、known_driver=false；N3 outside_mi_top3=true、corroborated=false、known_driver=true；N4 outside_mi_top3=true、corroborated=true、known_driver 缺失；N5 outside_mi_top3=false、corroborated=true、known_driver=true。另给置换统计量和 B=100，但缺随机种子与完整重排方式，未给 logistic 设定。按步骤：第1步排除 N1、N4 并记录；第2步 analysis_set 仅含 N2、N3，n_analysis=2，N5 因不在 MI-top-3 之外不纳入；第3步 corroborated 组 n=0、比例 null，other 组 n=2、比例 1/2=0.5；第4步 b=0 且一组为 0，OR=null、Fisher p=null；第5步置换设定不完整，permutation_p=null 并记录缺失项；第6步 logistic 状态为 not_reported；第7步交付上述字段、排除记录和缺项说明，不补造任何数值。\"\n}"
+    }
+  ]
+}

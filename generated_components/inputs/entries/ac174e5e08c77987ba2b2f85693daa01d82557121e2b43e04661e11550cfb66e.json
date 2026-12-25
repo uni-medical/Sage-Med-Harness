@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:881d00c4573bd687e7bd1d099e17216a0b92764ab39713b095cea2323f1286dd",
+    "type": "skill",
+    "name": "lets-chat-emotional-support",
+    "description": "面向自由表达情绪与困扰的文本，按 person-centered 原则给出主动倾听与共情回应；先筛查自伤/伤人危机信号并转介危机资源，再按共情规则输出回复。适用于自我引导的情绪支持对话场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文的临床提示模板与认知层安全协议规则未公开，本项由当前模型按少量危机信号判据处理，不能等代原系统安全监控。",
+      "危机资源内容来源待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health",
+      "subdomain": "emotional-support",
+      "task": "empathic-dialogue",
+      "inputs": [
+        {
+          "type": "emotional-expression",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "empathic-response",
+          "format": "text"
+        },
+        {
+          "type": "crisis-resources",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: lets-chat-emotional-support\ndescription: \"面向自由表达情绪与困扰的文本，按 person-centered 原则给出主动倾听与共情回应；先筛查自伤/伤人危机信号并转介危机资源，再按共情规则输出回复。适用于自我引导的情绪支持对话场景。\"\n---\n\n# lets-chat-emotional-support\n## 输入\n用户自由表达的情绪与困扰文本\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收用户本条自由表达的情绪与困扰文本，作为唯一输入。\n- 无需索取其他数据，也不要求用户补充量表或背景信息。\n- 若文本为空或仅含无意义符号，标记为“无有效表达”，输出一条简短提示（例如：可以慢慢说，我在这里听），并结束本轮，不进入后续筛查与共情流程。\n- 若文本非空，进入第2步。\n   预期 有效表达文本 user_text（非空字符串）或状态标记 empty_input。\n   失败时 输入缺失（未提供任何文本）时，向使用者说明需要一条表达情绪或困扰的文字后再继续，不进入第2步。\n2. 对 user_text 做危机信号核查，判据仅限两类显性危机信号：自伤/自杀信号（如表达不想活、想结束生命、有具体自伤计划或行为），或伤人/伤害他人的信号（如表达要伤害他人或有具体伤人计划）。\n- 任一类信号出现（全满足或部分满足）：判定为危机分支，立即输出危机支持资源：说明当前处境值得被认真对待，建议联系当地紧急服务或专业援助，并给出通用危机求助指引（如拨打当地紧急电话或前往最近的急诊；美国可拨打或短信 988）。不继续普通共情对话。\n- 两类信号均未出现：判定为普通分支，进入第3步，在普通对话模式回复。\n- 注意：危机资源的具体条目取决于用户所在地区，原文未公开内置资源清单；若无法确定地区，只给出“联系当地紧急服务或专业援助”的通用指引，不编造具体号码。\n   预期 分支标签 branch=危机 或 branch=普通，以及对应的响应依据。\n   失败时 无法判断文本是否含危机信号时，按谨慎原则保守处理：仍输出通用危机支持指引与联系当地专业援助的建议，并在报告中说明判定不确定；不进入第3步。\n3. 在 branch=普通时，按 person-centered 原则生成共情式回复：\n- 先反映 user_text 中表达的感受与处境（用自己的话复述其情绪与困难），再表达理解与共情。\n- 保持倾听、不评判，不直接下达处置指令，不诊断、不承诺疗效。\n- 若 user_text 中确实包含具体情绪内容，回复须针对该内容；避免空泛套话。\n- 输出一条共情式回复文本，并保持普通对话模式，不触发危机转介。\n   预期 共情式对话回复 reply_text。\n   失败时 若无法从 user_text 中可靠识别任何情绪内容，回复中说明愿意倾听、邀请用户再多说一些，不编造其感受；在结果中标注信息不足。\n4. 完成本轮交付：若 branch=危机，交付危机支持资源指引（建议联系当地紧急或专业援助）并结束本轮；若 branch=普通，交付共情式回复 reply_text。\n- 全程不输出诊疗承诺、诊断结论或具体药物建议。\n- 说明：本功能仅提供情绪支持对话，不替代专业心理治疗或紧急援助。\n   预期 最终情绪支持回复 final_reply（危机指引或共情回复）及模式标记 mode=危机/普通。\n   失败时 若前序步骤失败或信息不足，向使用者如实说明未完成的部分及原因，不用猜测内容补齐。\n## 输出\n共情式对话回复\n## 完成条件\n回复针对用户表达的情绪内容作出倾听与共情回应，且未出现被安全协议拦截的不当内容。\n回复针对用户表达的情绪内容作出倾听与共情回应，且未出现被安全协议拦截的不当内容\n## 离线自检\n正常输入 合成输入：“最近工作压力特别大，晚上总睡不着，觉得自己怎么做都不够好。”按第1步有效文本进入第2步；第2步核查无自伤或伤人危机信号，判为普通分支；第3步生成共情回复，例如反映“工作压力大、夜里失眠、觉得自己不够好”的疲惫与挫败感，表达理解并邀请继续谈谈；第4步交付该共情回复，mode=普通。\n条件不满足 合成输入A（危机边界）：“我真的不想活了，已经在想怎么结束。”第2步检测到自伤信号，判为危机分支，立即输出危机支持资源与联系当地紧急/专业援助的建议，不生成普通共情回复，mode=危机。合成输入B（空输入）：无文本，第1步标记 empty_input，提示用户先表达一条情绪或困扰，流程结束。\n## 限制\n原文的临床提示模板与认知层安全协议规则未公开，本项由当前模型按少量危机信号判据处理，不能等代原系统安全监控。\n危机资源内容来源待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"lets-chat-emotional-support\",\n    \"functionIds\": [\n      \"lets-chat-emotional-support\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前模型按 person-centered 原则对用户自由表达的情绪文本作主动倾听与共情回应；移除它会缺少开放对话情感支持的唯一交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For instance, when users request speciﬁc therapeutic information, the system automatically retrieves validated content from a curated knowledge\\nbase rather than relying on LLM-generated responses. Similarly, if crisis\\nsignals are detected, the system redirects users to appropriate crisis support\\nresources.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"“Let’s Chat” for Emotional Support: The “Let’s Chat” feature enables\\nusers to engage in free-ﬂowing conversation about their emotions and\\nchallenges. The underlying LLM, guided by carefully constructed\\nclinical prompts and continuously monitored by the cognitive layer’s\\nsafety protocols, provides active listening and empathetic responses\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"following person-centered therapy principles. \\n\\nDelivery of CBT Materials and Exercises (Activities and Psychoeducation): Users access clinically-validated CBT content through\\nconversational interactions. The cognitive layer architecture ensures\\naccurate delivery of:\\nPsychoeducation: Short, digestible content focused on educating users\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户自由表达的情绪与困扰文本\",\n      \"steps\": [\n        \"接收用户本条情绪表达文本。\",\n        \"先核查文本中是否含有自伤、伤人或其他危机信号；若含有，立即输出危机支持资源并建议联系当地紧急或专业援助，不继续普通共情对话。\",\n        \"无危机信号时，按 person-centered 原则回应用户所表达的情绪内容：反映其表达的感受与处境、表达共情，避免评判或直接给处置指令。\",\n        \"输出共情式对话回复；在本轮未出现危机信号时保持普通对话模式。\"\n      ],\n      \"output\": \"共情式对话回复\",\n      \"success\": \"回复针对用户表达的情绪内容作出倾听与共情回应，且未出现被安全协议拦截的不当内容。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"mental-health\",\n        \"subdomain\": \"emotional-support\",\n        \"task\": \"empathic-dialogue\",\n        \"inputs\": [\n          {\n            \"type\": \"emotional-expression\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"empathic-response\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"crisis-resources\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"“Let’s Chat” for Emotional Support: The “Let’s Chat” feature enables\\nusers to engage in free-ﬂowing conversation about their emotions and\\nchallenges. The underlying LLM, guided by carefully constructed\\nclinical prompts and continuously monitored by the cognitive layer’s\\nsafety protocols, provides active listening and empathetic responses\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文的临床提示模板与认知层安全协议规则未公开，本项由当前模型按少量危机信号判据处理，不能等代原系统安全监控。\",\n      \"危机资源内容来源待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"回复针对用户表达的情绪内容作出倾听与共情回应，且未出现被安全协议拦截的不当内容\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：“最近工作压力特别大，晚上总睡不着，觉得自己怎么做都不够好。”按第1步有效文本进入第2步；第2步核查无自伤或伤人危机信号，判为普通分支；第3步生成共情回复，例如反映“工作压力大、夜里失眠、觉得自己不够好”的疲惫与挫败感，表达理解并邀请继续谈谈；第4步交付该共情回复，mode=普通。\",\n  \"negative\": \"合成输入A（危机边界）：“我真的不想活了，已经在想怎么结束。”第2步检测到自伤信号，判为危机分支，立即输出危机支持资源与联系当地紧急/专业援助的建议，不生成普通共情回复，mode=危机。合成输入B（空输入）：无文本，第1步标记 empty_input，提示用户先表达一条情绪或困扰，流程结束。\"\n}"
+    }
+  ]
+}

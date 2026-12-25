@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:914c52e8e24f0840c78498dc325e9dead1013ef3f3dbbb45538ac71da35a9afd",
+    "name": "py-update-checklist-4d729cfd24e3",
+    "source": {
+      "repository": "https://github.com/skylynf/agent-medu",
+      "revision": "781f5e5ebc99ce7f65d68b72869bacae305b5102"
+    },
+    "description": "py-update-checklist-4d729cfd24e3 --json <JSON 对象> · def update_checklist(checklist: dict, items_to_check: list[str]) -> dict: Mark specific items as checked and return the delta.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Mark specific items as checked and return the delta.",
+        "inputs": [
+          {
+            "type": "dict",
+            "format": "checklist"
+          },
+          {
+            "type": "list[str]",
+            "format": "items_to_check"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "dict"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-education",
+      "subdomain": "process-monitoring",
+      "task": "update-checklist-coverage",
+      "inputs": [
+        {
+          "type": "checklist",
+          "format": "json"
+        },
+        {
+          "type": "checklist-item-names",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "checklist-delta",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/skylynf/agent-medu\",\n  \"revision\": \"781f5e5ebc99ce7f65d68b72869bacae305b5102\",\n  \"directory\": \"\",\n  \"bin\": \"py-update-checklist-4d729cfd24e3\",\n  \"python\": {\n    \"path\": \"backend/app/evaluation/checklist.py\",\n    \"sha256\": \"30a4e6d9919e5f44e93d4c690b63ef25cf9a1b80f3320759a7aa89d3e8cbbb87\",\n    \"name\": \"update_checklist\",\n    \"signature\": \"def update_checklist(checklist: dict, items_to_check: list[str]) -> dict:\",\n    \"description\": \"Mark specific items as checked and return the delta.\",\n    \"parameters\": [\n      {\n        \"name\": \"checklist\",\n        \"annotation\": \"dict\",\n        \"required\": true\n      },\n      {\n        \"name\": \"items_to_check\",\n        \"annotation\": \"list[str]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"dict\"\n  },\n  \"project\": {\n    \"entry\": \"backend/app/evaluation/checklist.py\",\n    \"root\": \"backend\",\n    \"files\": [\n      {\n        \"path\": \"backend/app/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"backend/app/evaluation/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"backend/app/evaluation/checklist.py\",\n        \"sha256\": \"30a4e6d9919e5f44e93d4c690b63ef25cf9a1b80f3320759a7aa89d3e8cbbb87\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

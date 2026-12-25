@@ -1,0 +1,61 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:0fee999594c38a7266865d5af2890583b752f9157ca4df06b3f4548a9f1d9ebb",
+    "type": "skill",
+    "name": "critic-candidate-assessment",
+    "description": "适用于已给出候选节点（附节点级计算证据）、任务约束、审计输出、工具证据和转换记录时的 Critic 候选评估。逐候选整合证据，形成改进程度与逐条约束满足的定性判断，并保留可追溯来源；不选择扩展节点、不排名。原文未定义评分维度、等级和汇总方式，缺判据处只记录证据观察并标注未定级。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "改进程度与约束满足的具体评分维度、等级与汇总方式原文未给出，评估时只能按待确认规则记录定性判断。",
+      "原文未给出审计输出、工具证据与转换记录的格式要求，来源记录结构需使用者补充。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "candidate-assessment",
+      "subdomain": "critic-evaluation",
+      "task": "provenance-record-retention",
+      "inputs": [
+        {
+          "type": "candidate-evidence",
+          "format": "node-level"
+        },
+        {
+          "type": "task-constraints",
+          "format": "list"
+        },
+        {
+          "type": "audit-output",
+          "format": "provenance-record"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "candidate-assessment",
+          "format": "structured"
+        },
+        {
+          "type": "provenance-record",
+          "format": "structured"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: critic-candidate-assessment\ndescription: \"适用于已给出候选节点（附节点级计算证据）、任务约束、审计输出、工具证据和转换记录时的 Critic 候选评估。逐候选整合证据，形成改进程度与逐条约束满足的定性判断，并保留可追溯来源；不选择扩展节点、不排名。原文未定义评分维度、等级和汇总方式，缺判据处只记录证据观察并标注未定级。\"\n---\n\n# critic-candidate-assessment\n## 输入\n候选节点集合（每个候选附节点级计算证据）、任务约束清单、审计输出、工具证据记录与转换记录。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取候选节点集合（含候选ID、节点级计算证据，以及随材料提供的任务上下文）、任务约束清单（约束ID与原文）、审计输出、工具证据记录、转换记录。逐项建立材料索引：为每条记录登记记录ID、类型、关联候选ID或节点ID、内容摘要和来源。归属规则：仅当节点ID、候选ID或转换的输入/输出引用能唯一解析到某候选时，才归入该候选；明确覆盖多个候选的记录分别引用并标为共享；无法解析、指向不存在候选或相互矛盾的归属列为“未归属”，不得用于任何候选结论。分别检查节点级证据、约束、审计输出、工具证据和转换记录是否缺失。候选集合为空时停止并报告无评估对象；任务约束清单缺失或为空时继续改进评估，但后续约束评估全部记“无法判定（无约束清单）”并报告；某类来源记录为空时记录缺项，不据此推断评估，provenance 标不完整。\n   预期 第1步材料索引：candidate_index（候选ID、任务上下文、节点级证据）、constraint_records、provenance_index（审计输出/工具证据/转换记录逐条归属）、unassigned_records、missing_inputs。\n   失败时 候选集合为空或无法识别任何候选ID：停止并报告。候选ID重复或缺失：仅保留可唯一指代的候选，重复/缺失项单独报错，不猜测合并。存在未归属或冲突记录：隔离并列入报告，不阻断其他候选；约束清单或来源记录缺失时按 action 部分继续并标明缺项。\n2. 对每个候选，从第1步索引读取归属它的节点级证据及审计输出、工具证据、转换记录，并结合随材料给出的任务上下文/优化目标逐项判断。每条发现列出：证据ID与类型、指标或对象、比较值（前驱/基线/转换前后值，若记录提供）、与任务目标方向是否一致。方向规则：依据任务目标，数值向目标方向变化记“改善”，反向记“恶化”，相同记“不变”，缺基线、量纲不可比或目标不明记“无法比较”；不得自行推算未给出的分数。summary 规则：全部可比发现为改善→观察到改善；改善与恶化/不变并存→方向混合；可比发现均无改善→未观察到改善（并注明实际方向）；无可比发现→无法判断；部分发现无法比较时保留摘要并标覆盖不全。正式方向结论至少引用一条归属该候选的审计输出、工具证据或转换记录；仅有节点级证据而缺此类来源时，保留为“未核验观察”，结论记“无法判定（provenance缺口）”。原文未给出改进评分维度、等级、权重、阈值和汇总公式，严禁编造分数、等级、排序或加权；结论中固定标注“改进等级未定（缺评分规则）”，不得以证据缺失推断无改进。\n   预期 每个候选的 improvement_assessment：{candidate_id, findings[{evidence_id, record_type, metric, before, after, direction, note}], direction_summary（观察到改善/未观察到改善/方向混合/无法判断）, grade_status:'未定级（缺评分规则）', unverified_observations, limitations}。\n   失败时 某候选无可归属来源、无比较基线或目标不明：只记无法判断及原因，不猜测改进程度；仅有节点级证据时按 provenance 缺口处理；若所有候选均无法形成方向结论，仍交付缺项评估并报告，不阻断第3步按现有约束材料继续。\n3. 对每个候选的每一条任务约束，按第1步索引读取归属该候选的审计输出、工具证据、转换记录及节点级证据，逐条比对约束原文并输出约束ID、候选ID、证据ID/内容与推理。判定规则：证据直接证明约束全部必需条件成立且无反证→“满足”；约束含多项要求且证据只证实部分要求、其余未覆盖且无反证→“部分满足”，须列出未覆盖项；证据直接表明任一必需条件被违反→“不满足”；无证据、证据不可归属、约束含义或口径不清、正反证据冲突→“无法判定”，并写出原因。不可归属证据不得使用；不得由一条约束推断另一条，不得因证据缺失判为满足或不满足。正式结论至少引用一条归属该候选的审计输出、工具证据或转换记录；仅有节点级证据时记“无法判定（provenance缺口）”。原文未定义约束满足的评分量表、等级权重或总满足度公式；上述四态仅为定性证据判定，不得换算为分数或权重汇总。若约束清单缺失或为空，所有候选的约束评估记“无法判定（无约束清单）”；若单条约束文本缺失或无法核验，该条记“无法判定”并报告。\n   预期 每个候选的 constraint_assessment：{candidate_id, items:[{constraint_id, constraint_text, status（满足/部分满足/不满足/无法判定）, evidence_refs（记录ID+类型）, reasoning, missing_or_conflict}]}；无约束清单时 items 为空且附 unassessable_reason。\n   失败时 约束文本缺失、口径不清或证据冲突：对应约束记无法判定并保留双方来源或缺失说明；某候选缺来源时仅对该候选标 provenance 缺口，不阻断其他候选；不得编造约束、默认阈值或总评分。约束清单缺失时保留第2步改进评估并报告约束成功标准未达成。\n4. 按候选合并第2步 improvement_assessment 与第3步 constraint_assessment，不跨候选混算。每个候选输出：改进摘要（保留 findings、direction_summary、grade_status 与未核验观察）；约束摘要（逐条保留四态结论）；provenance_refs（记录ID、类型、支持哪条发现或约束）；completeness_flags。校验可追溯性：每个非无法判定的结论至少有一条归属该候选的审计输出、工具证据或转换记录作为 evidence_ref；仅有节点级证据或来源仅指向其他候选时，该结论标“无法判定（provenance缺口）”或不保留为正式结论，并将原观察列入未核验观察。冲突结论保留正反来源并标无法判定/部分满足，不择一。不得用单条发现推断未列出的约束或改进。原文未定义候选级总分、权重、改进等级或汇总公式：汇总仅为并排呈现与状态计数，严禁生成数值总分、等级、候选排名或推荐；约束状态计数不得换算为得分。若约束清单缺失，约束摘要保留缺项标记。\n   预期 第4步候选评估汇总：candidate_summaries，每项含 candidate_id、improvement_summary、constraint_summary、provenance_refs、completeness_flags；每条可判定结论均可回溯到归属记录。\n   失败时 某候选两类评估均无可用来源：仍列入汇总并标“无法判定（证据不足）”，不猜测；任一无来源断言降级并记录 provenance 缺口，不阻断其他候选；若所有候选均缺来源，交付缺项汇总并报告成功标准未满足。\n5. 生成最终交付报告，采用本技能的结构化文本或 JSON（原文未规定来源记录格式）。顶层包含：candidates 数组，每项含 candidate_id、improvement_assessment、constraint_assessment、provenance 数组（每条含 record_id、record_type（审计输出/工具证据/转换记录）、supports、摘要）；unassigned_records；global_limitations；success_assessment。逐候选核对交付：每个候选都有改进评估；任务约束清单存在时每条约束都有满足评估；每个非无法判定的判断都有归属的审计输出、工具证据或转换记录支撑。三项均满足→success_assessment='complete'；任一候选、约束或来源缺项→'partial'，逐项列出候选ID、约束ID、缺失来源或证据不足原因。partial 时仍交付全部已获得的评估与 provenance，不以告警替代结果，不补造结论。global_limitations 必须写明：改进评分维度、等级、阈值与汇总方式未定义，改进等级未定；候选排序/推荐规则未定义，本技能不输出排序；约束四态为定性证据判定而非原文评分；未归属材料已隔离。不得输出选择扩展节点的决定。\n   预期 最终候选评估报告：每候选的改进评估与约束满足评估、逐条 provenance 来源记录、unassigned_records、global_limitations、success_assessment（complete/partial 及缺项清单），满足时每项判断可追溯。\n   失败时 候选集合为空或第1步已终止：不生成评估报告，只报告终止原因与已收到材料。存在缺证据、无约束清单、无来源或来源冲突：仍按 partial 交付已得结论、provenance 与缺项清单；不得猜测补齐、不得把缺项告警当作已完成全部结论，也不得输出无依据的等级、分数或节点选择。\n## 输出\n每个候选的改进评估与任务约束满足评估结果，以及可追溯的 provenance 记录。\n## 完成条件\n每个候选都有改进评估与约束满足评估，且评估可追溯到对应的审计输出、工具证据或转换记录。\n每个候选都有改进评估与约束满足评估，且评估可追溯到对应的审计输出、工具证据或转换记录\n## 离线自检\n正常输入 正常合成输入：任务上下文为降低能耗与延迟；候选 C1、C2，基线 B0。节点级证据 E1:C1 energy_kw 150→110，E2:C1 latency_ms 260→240，E3:C2 energy_kw 150→130，E4:C2 latency_ms 260→270。约束清单 K1:energy_kw≤120；K2:latency_ms≤250。审计输出 A1:C1 energy_kw 150→110，A2:C2 energy_kw 150→130；工具证据 T1:C1 latency_ms 260→240，T2:C2 latency_ms 260→270；转换记录 R1:C1 由 B0 转换，R2:C2 由 B0 转换。所有记录均以候选ID唯一归属。\n按步骤推得：第1步全部归入对应候选，无未归属记录，材料齐备。第2步 C1 的 E1/A1 显示能耗改善40、E2/T1 显示延迟改善20，全部可比发现改善→direction_summary=观察到改善；C2 的 E3/A2 显示能耗改善20、E4/T2 显示延迟恶化10→direction_summary=方向混合；两者 grade_status 均为“未定级（缺评分规则）”，不排名。第3步 K1：C1满足（110≤120），C2不满足（130>120）；K2：C1满足（240≤250），C2不满足（270>250），依据为 A1/A2/T1/T2。第4步并排汇总两候选，不合成总分。第5步交付 C1、C2 的改进与约束评估；provenance 含 A1、A2、T1、T2、R1、R2 及对应节点证据；四个约束结论均有来源；global_limitations 标注等级与汇总规则缺失、无排序；success_assessment=complete。\n条件不满足 边界合成输入：任务上下文为降低能耗；候选 C3、C4。节点级证据 E5:C3 energy_kw 150→140；C4 无节点级证据。约束清单 K3:“运行成本合理”（未给出成本口径与阈值），K4:energy_kw≤120。审计输出 A3:C3 energy_kw 150→140；无归属 C3/C4 的工具证据或转换记录；工具证据 T3 记 latency_ms=230 但无候选或节点ID，C3/C4 的转换记录均未引用 T3；无 C4 归属记录。\n按步骤推得：第1步 A3、E5 归 C3；T3 无法解析列为未归属；转换记录类别缺失，C4 无归属来源，missing_inputs 记工具/转换缺项及 T3 未归属。第2步 C3 由 E5/A3 得 150→140 改善，正式结论引用 A3，grade_status=未定级；C4 无可归属三类来源且无基线→direction_summary=无法判断，标 provenance 缺口。第3步 K3 因口径/阈值不清，两候选均“无法判定（约束不清）”；K4 C3 由 A3/E5 得 140>120→不满足；C4 无证据→无法判定。第4步汇总，不跨候选使用 T3，不排名、不计算总分；C4 两类评估均保留“无法判定”。第5步交付 C3 的改善与 K4 不满足、K3 无法判定、C4 两类无法判定及缺项清单；T3 仅在 unassigned_records 报告；global_limitations 标注评分规则缺失、C4 provenance 缺口、工具/转换记录缺失；success_assessment=partial（C4 无归属来源且两类无法判定、K3 不清；同时记转换记录类别缺失），不猜测补齐。\n## 限制\n改进程度与约束满足的具体评分维度、等级与汇总方式原文未给出，评估时只能按待确认规则记录定性判断。\n原文未给出审计输出、工具证据与转换记录的格式要求，来源记录结构需使用者补充。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"critic-candidate-assessment\",\n    \"functionIds\": [\n      \"critic-candidate-assessment\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文规定 Critic 整合计算证据，评估每个候选的改进程度与任务约束满足情况，并以审计输出、工具证据与转换记录保留候选评估的来源记录；目录 cli 与 MCP 均无对应评估接口，provenance 类 skill 的输入输出不匹配候选评估，无法完整覆盖。因此由当前模型新建 skill 完成候选评估与来源记录，但评分维度、等级与汇总方式原文未给出，属规则缺口需标注。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"evidence; the choice must identify a shortlisted, existing node. \\n\\nThe Critic integrates\\ncomputational evidence to assess each candidate’s improvements and satisfaction\\nof the task constraints. \\n\\nAudited outputs, tool evidence and transformation\\nrecords retain the provenance of candidate evaluations.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"候选节点集合（每个候选附节点级计算证据）、任务约束清单、审计输出、工具证据记录与转换记录。\",\n      \"steps\": [\n        \"逐项读取候选节点的计算证据、任务约束、审计输出、工具证据与转换记录，并核对每份材料是否可对应到具体候选。\",\n        \"对每个候选评估改进程度：参照任务上下文给出改进评估，评分维度、等级与汇总方式待 Appendix 补充，不得编造量表。\",\n        \"对每个候选评估任务约束满足情况：逐条任务约束核对是否满足、部分满足或不满足，并记录依据。\",\n        \"按候选汇总改进与约束两项评估结论，保持每项判断可追溯到对应的审计输出、工具证据或转换记录。\",\n        \"输出候选评估结果与来源（provenance）记录，明确标注缺失判据导致无法评级的部分。\"\n      ],\n      \"output\": \"每个候选的改进评估与任务约束满足评估结果，以及可追溯的 provenance 记录。\",\n      \"success\": \"每个候选都有改进评估与约束满足评估，且评估可追溯到对应的审计输出、工具证据或转换记录。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"candidate-assessment\",\n        \"subdomain\": \"critic-evaluation\",\n        \"task\": \"provenance-record-retention\",\n        \"inputs\": [\n          {\n            \"type\": \"candidate-evidence\",\n            \"format\": \"node-level\"\n          },\n          {\n            \"type\": \"task-constraints\",\n            \"format\": \"list\"\n          },\n          {\n            \"type\": \"audit-output\",\n            \"format\": \"provenance-record\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"candidate-assessment\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"provenance-record\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"evidence; the choice must identify a shortlisted, existing node. \\n\\nThe Critic integrates\\ncomputational evidence to assess each candidate’s improvements and satisfaction\\nof the task constraints. \\n\\nAudited outputs, tool evidence and transformation\\nrecords retain the provenance of candidate evaluations.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"改进程度与约束满足的具体评分维度、等级与汇总方式原文未给出，评估时只能按待确认规则记录定性判断。\",\n      \"原文未给出审计输出、工具证据与转换记录的格式要求，来源记录结构需使用者补充。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个候选都有改进评估与约束满足评估，且评估可追溯到对应的审计输出、工具证据或转换记录\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"正常合成输入：任务上下文为降低能耗与延迟；候选 C1、C2，基线 B0。节点级证据 E1:C1 energy_kw 150→110，E2:C1 latency_ms 260→240，E3:C2 energy_kw 150→130，E4:C2 latency_ms 260→270。约束清单 K1:energy_kw≤120；K2:latency_ms≤250。审计输出 A1:C1 energy_kw 150→110，A2:C2 energy_kw 150→130；工具证据 T1:C1 latency_ms 260→240，T2:C2 latency_ms 260→270；转换记录 R1:C1 由 B0 转换，R2:C2 由 B0 转换。所有记录均以候选ID唯一归属。\\n按步骤推得：第1步全部归入对应候选，无未归属记录，材料齐备。第2步 C1 的 E1/A1 显示能耗改善40、E2/T1 显示延迟改善20，全部可比发现改善→direction_summary=观察到改善；C2 的 E3/A2 显示能耗改善20、E4/T2 显示延迟恶化10→direction_summary=方向混合；两者 grade_status 均为“未定级（缺评分规则）”，不排名。第3步 K1：C1满足（110≤120），C2不满足（130>120）；K2：C1满足（240≤250），C2不满足（270>250），依据为 A1/A2/T1/T2。第4步并排汇总两候选，不合成总分。第5步交付 C1、C2 的改进与约束评估；provenance 含 A1、A2、T1、T2、R1、R2 及对应节点证据；四个约束结论均有来源；global_limitations 标注等级与汇总规则缺失、无排序；success_assessment=complete。\",\n  \"negative\": \"边界合成输入：任务上下文为降低能耗；候选 C3、C4。节点级证据 E5:C3 energy_kw 150→140；C4 无节点级证据。约束清单 K3:“运行成本合理”（未给出成本口径与阈值），K4:energy_kw≤120。审计输出 A3:C3 energy_kw 150→140；无归属 C3/C4 的工具证据或转换记录；工具证据 T3 记 latency_ms=230 但无候选或节点ID，C3/C4 的转换记录均未引用 T3；无 C4 归属记录。\\n按步骤推得：第1步 A3、E5 归 C3；T3 无法解析列为未归属；转换记录类别缺失，C4 无归属来源，missing_inputs 记工具/转换缺项及 T3 未归属。第2步 C3 由 E5/A3 得 150→140 改善，正式结论引用 A3，grade_status=未定级；C4 无可归属三类来源且无基线→direction_summary=无法判断，标 provenance 缺口。第3步 K3 因口径/阈值不清，两候选均“无法判定（约束不清）”；K4 C3 由 A3/E5 得 140>120→不满足；C4 无证据→无法判定。第4步汇总，不跨候选使用 T3，不排名、不计算总分；C4 两类评估均保留“无法判定”。第5步交付 C3 的改善与 K4 不满足、K3 无法判定、C4 两类无法判定及缺项清单；T3 仅在 unassigned_records 报告；global_limitations 标注评分规则缺失、C4 provenance 缺口、工具/转换记录缺失；success_assessment=partial（C4 无归属来源且两类无法判定、K3 不清；同时记转换记录类别缺失），不猜测补齐。\"\n}"
+    }
+  ]
+}

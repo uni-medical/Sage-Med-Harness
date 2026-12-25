@@ -1,0 +1,88 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:c8ff32188f65cc298f9f860e4146a4e184244f2bfd4a64e3e95ea93b2ac83fa3",
+    "name": "py-agent-chat-66ad803f85a8",
+    "source": {
+      "repository": "https://github.com/fqhank/UCAgents",
+      "revision": "06b95bbcbaf725d4cb6bca69c0ebf8d27178b722"
+    },
+    "description": "py-agent-chat-66ad803f85a8 --json {\"init\":{...},\"args\":{...}} ·     def chat(self, message, image=None, temperature=0.0, retry=2): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Agent.chat",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "init/model_info"
+          },
+          {
+            "type": "unknown",
+            "format": "init/local"
+          },
+          {
+            "type": "unknown",
+            "format": "args/message"
+          },
+          {
+            "type": "unknown",
+            "format": "args/image"
+          },
+          {
+            "type": "unknown",
+            "format": "args/temperature"
+          },
+          {
+            "type": "unknown",
+            "format": "args/retry"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "vl-m",
+      "subdomain": "llm-api",
+      "task": "image-question-chat-with-temperature",
+      "inputs": [
+        {
+          "type": "promt",
+          "format": "text"
+        },
+        {
+          "type": "medical-image",
+          "format": "image"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "completion",
+          "format": "text"
+        },
+        {
+          "type": "token-usage",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/fqhank/UCAgents\",\n  \"revision\": \"06b95bbcbaf725d4cb6bca69c0ebf8d27178b722\",\n  \"directory\": \"\",\n  \"bin\": \"py-agent-chat-66ad803f85a8\",\n  \"python\": {\n    \"path\": \"agents.py\",\n    \"sha256\": \"ff7756155eb4c3dda58fe790f4929582cb87f68594db4fe8e6e633d39fabc908\",\n    \"name\": \"Agent.chat\",\n    \"signature\": \"    def chat(self, message, image=None, temperature=0.0, retry=2):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"message\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"image\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"temperature\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"retry\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, model_info='YOUR MODEL', local=False):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"model_info\",\n          \"annotation\": \"\",\n          \"required\": false\n        },\n        {\n          \"name\": \"local\",\n          \"annotation\": \"\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"agents.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"agents.py\",\n        \"sha256\": \"ff7756155eb4c3dda58fe790f4929582cb87f68594db4fe8e6e633d39fabc908\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

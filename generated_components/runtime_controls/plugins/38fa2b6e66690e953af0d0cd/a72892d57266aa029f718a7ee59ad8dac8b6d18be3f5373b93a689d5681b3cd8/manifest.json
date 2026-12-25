@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/38fa2b6e66690e953af0d0cd",
+  "entryVersion": "a72892d57266aa029f718a7ee59ad8dac8b6d18be3f5373b93a689d5681b3cd8",
+  "description": "本插件以 DSH permissions 拦截点的默认叠加方式运行（replaces 为空，不替换沙箱策略）。它实现原文阈值门控：在候选决定对外生效前，读取不确定性标量 U 与阈值 θP，若 U≤θP 则放行直接输出推荐；若 U>θP 则拦截直接输出，经 userApproval 服务向医生代理提交审批请求（附候选决定 Dprelim 与推理链 R），最终输出以审批决定为准。即使处于自主模式，医生覆写仍无条件优先，插件不伪造审批通过结论。工具侧提供 medGate_taskDecision，接入真实执行路径：模型经该工具提交结构化候选决定与推理链，插件判定放行、待审批或拒绝。拒绝时附带原因，例如信息缺失、判断出错或审批拒绝、超时；放行和审批通过时输出最终决定与来源标记。会话内阈值可由 medGate_setThreshold 与审批结果校准后更新，但只用于同一会话内的后续判例，并受硬性上限条件约束：数值非法或非有限时拒绝更新。所有服务与工具名均带插件前缀，按 session id 隔离状态。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a9aa0bb137ec190b49d80da283ecbcff2d786e35b3493cb85dd8d9ac5e390231"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "592b4b76540029213063e6fab99788d6778cc089050f37cd16f1cd0c41f65abd"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "f5cf67c737b2496b7127b00204e5723e5c183d8d184f2f88ba89e4df34a18074"
+    }
+  ]
+}

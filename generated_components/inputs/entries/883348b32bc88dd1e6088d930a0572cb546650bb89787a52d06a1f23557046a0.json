@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:1969dbdef80fa836b5d303876b7049d84f10732b28af6b50d7785a0585f1af52",
+    "name": "py-construct-prompt-edcce224ed0c",
+    "source": {
+      "repository": "https://github.com/PathMMU-Benchmark/PathMMU",
+      "revision": "b34f21eb7089c8c74ece770d883740a378d906f1"
+    },
+    "description": "py-construct-prompt-edcce224ed0c --json <JSON 对象> · def construct_prompt(sample, config): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "construct_prompt",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "sample"
+          },
+          {
+            "type": "unknown",
+            "format": "config"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "benchmark-evaluation",
+      "task": "prompt-construction",
+      "inputs": [
+        {
+          "type": "dataset",
+          "format": "qa-sample"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "json",
+          "format": "prompt-sample"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/PathMMU-Benchmark/PathMMU\",\n  \"revision\": \"b34f21eb7089c8c74ece770d883740a378d906f1\",\n  \"directory\": \"\",\n  \"bin\": \"py-construct-prompt-edcce224ed0c\",\n  \"python\": {\n    \"path\": \"eval/utils/data_utils.py\",\n    \"sha256\": \"e179dd48723fb84136126b48ea64461c327420dc3a91ad1087e5f05ff3fa842f\",\n    \"name\": \"construct_prompt\",\n    \"signature\": \"def construct_prompt(sample, config):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"sample\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"config\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"eval/utils/data_utils.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"eval/__init__.py\",\n        \"sha256\": \"ff4b2252fd61f1d2aff697bd5e1eb5c586aeeecf8d249ea1fd6a78e56e7a9409\"\n      },\n      {\n        \"path\": \"eval/utils/data_utils.py\",\n        \"sha256\": \"e179dd48723fb84136126b48ea64461c327420dc3a91ad1087e5f05ff3fa842f\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

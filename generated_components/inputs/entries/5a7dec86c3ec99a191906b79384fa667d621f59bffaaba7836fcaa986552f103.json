@@ -1,0 +1,87 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:ad8b7d21160485b526f16c0b110410851a8796b9577ba46f2beb670d6028742d",
+    "name": "py-search-for-path-84dd1b104294",
+    "source": {
+      "repository": "https://github.com/j-frei/Infherno",
+      "revision": "e043efd6a9628f7bb282e5b893d5831d707e9cd9"
+    },
+    "description": "py-search-for-path-84dd1b104294 --json <JSON 对象> · def search_for_path(\n        fhir_path: str,\n        search_term: str,\n        limit: int = 10,\n        max_nosearch: int = 10,\n        snomed_instance: GenericSnomedInstance = None,\n        release: str = \"R4\") -> Tuple[str, List[Dict]]: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "search_for_path",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "fhir_path"
+          },
+          {
+            "type": "str",
+            "format": "search_term"
+          },
+          {
+            "type": "int",
+            "format": "limit"
+          },
+          {
+            "type": "int",
+            "format": "max_nosearch"
+          },
+          {
+            "type": "GenericSnomedInstance",
+            "format": "snomed_instance"
+          },
+          {
+            "type": "str",
+            "format": "release"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Tuple[str, List[Dict]]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "healthcare",
+      "subdomain": "terminology",
+      "task": "valueset-concept-query",
+      "inputs": [
+        {
+          "type": "fhir-field-path",
+          "format": "string"
+        },
+        {
+          "type": "clinical-search-term",
+          "format": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "concept-candidate-list"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/j-frei/Infherno\",\n  \"revision\": \"e043efd6a9628f7bb282e5b893d5831d707e9cd9\",\n  \"directory\": \"\",\n  \"bin\": \"py-search-for-path-84dd1b104294\",\n  \"python\": {\n    \"path\": \"infherno/tools/fhircodes/terminology_bindings.py\",\n    \"sha256\": \"8266bdd76b8bdd7eb280649fd2a689315b382864ab9c6291b78243be29390a26\",\n    \"name\": \"search_for_path\",\n    \"signature\": \"def search_for_path(\\n        fhir_path: str,\\n        search_term: str,\\n        limit: int = 10,\\n        max_nosearch: int = 10,\\n        snomed_instance: GenericSnomedInstance = None,\\n        release: str = \\\"R4\\\") -> Tuple[str, List[Dict]]:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"fhir_path\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"search_term\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"limit\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"max_nosearch\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"snomed_instance\",\n        \"annotation\": \"GenericSnomedInstance\",\n        \"required\": false\n      },\n      {\n        \"name\": \"release\",\n        \"annotation\": \"str\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"Tuple[str, List[Dict]]\"\n  },\n  \"project\": {\n    \"entry\": \"infherno/tools/fhircodes/terminology_bindings.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"infherno/defaults.py\",\n        \"sha256\": \"6ff327f83ed44b193e23f5289108fdb4327aac062157aad73e5aba88e4b74799\"\n      },\n      {\n        \"path\": \"infherno/tools/fhircodes/instance.py\",\n        \"sha256\": \"4e3b9ad450cbdd3eccb60a9bbca36b7d288eee061a483e5fc71ffb50375169ed\"\n      },\n      {\n        \"path\": \"infherno/tools/fhircodes/terminology_bindings.py\",\n        \"sha256\": \"8266bdd76b8bdd7eb280649fd2a689315b382864ab9c6291b78243be29390a26\"\n      },\n      {\n        \"path\": \"infherno/tools/fhircodes/utils.py\",\n        \"sha256\": \"023d4eaa987a0d7a9dbdd2d6a6f3443c588e689a4942f48e04c391a4871d6a1e\"\n      }\n    ],\n    \"startupDirectories\": [\n      \"cache/terminology_bindings\"\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:dec05f5c5fd3943c4a40e1d68028263ef4db25c83b6de1092468acab43803725",
+    "type": "skill",
+    "name": "self-consistency-reward",
+    "description": "依据原文自一致性评分方法，对同一问题的多条 rollout 回答做 yes/no 判定，汇总绝对奖励 k 与相对奖励，沿 MCTS 树回传叶节点得分并区分高/低质量数据，用于数据筛选与决策。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未完整给出肯定/否定（yes/no）判定规则，需在规程中明确，否则无法判定",
+      "每个 rollout 生成四个回答、温度 0.8 为原文设置，是否可调整待确认",
+      "当前模型（DeepSeek）替代原文实验所用模型，评委更换可能改变分数，不声称复现原论文实验数值",
+      "MCTS 树结构及叶节点得分回传的具体算法细节原文未完整给出，需与上游 MCTS 流程的节点定义衔接"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "self-consistency",
+      "subdomain": "reward-scoring",
+      "task": "rollout-scoring",
+      "inputs": [
+        {
+          "type": "rollout-answers",
+          "format": "text"
+        },
+        {
+          "type": "scoring-rule",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "reward-scores",
+          "format": "json"
+        },
+        {
+          "type": "node-scores",
+          "format": "json"
+        },
+        {
+          "type": "filtered-dataset",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: self-consistency-reward\ndescription: \"依据原文自一致性评分方法，对同一问题的多条 rollout 回答做 yes/no 判定，汇总绝对奖励 k 与相对奖励，沿 MCTS 树回传叶节点得分并区分高/低质量数据，用于数据筛选与决策。\"\n---\n\n# self-consistency-reward\n## 输入\n模型对同一问题生成的多个 rollout 回答（叶节点），以及用于判断每个回答是否肯定（yes/no）的评分规则与问题上下文。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 从调用方收集每条 rollout 的回答列表及其对应叶节点ID；同一问题每次调用应给出四条回答（温度 0.8），若少于四条须在输出中标注实际数量与偏差，并只按实际数量计数。\n- 从调用方获取条目集级判定配置：评分问题/维度、yes 与 no 的判据、相对奖励与回传公式（如有）。原方法未给出完整判据与公式，缺失项须在结果中标注“口径自定/未提供”，不得临时更改已提供的规则。\n- 输出标准化输入清单。\n   预期 标准化输入清单：问题上下文、每条 rollout 的回答列表（含叶节点ID）、条目级判定配置及缺失项标注。\n   失败时 若缺少问题上下文、回答列表或叶节点归属，停止流程并报告缺失字段；条目集级规则缺失仅记录为口径自定，不停止。\n2. - 汇总并固定本次评分规则：若调用方提供评分问题与 yes/no 判据，直接记录并锁定；若未提供，则明确声明以“回答是否与问题上下文一致、且不含明显错误或自相矛盾内容”为 yes，反之 no，并写明这是本实现自定规则而非原文判据。\n- 记录温度 0.8、每条 rollout 四回答的设定及任何偏差。规则一经记录，本次运行内不得更改。\n   预期 锁定的评分规则记录：评分问题、yes 判据、no 判据、回答数量与温度设定、来源标注（调用方提供或自定）。\n   失败时 若调用方在运行中途要求变更规则，拒绝变更并报告规则已锁定；若无法形成可判定的 yes/no 判据，停止并报告缺少判据。\n3. - 对清单中每条回答独立应用锁定的规则，仅依据回答内容与问题上下文判定 yes 或 no。\n- 为每条判定附简短理由，保证同一规则可复核；不得用一次判定推断其他回答。\n   预期 逐条回答判定表：回答ID、叶节点ID、yes/no、判定理由。\n   失败时 若某条回答为空或无法读取，标记该条为“不可判定”并单独列出，不猜测为 yes 或 no；其余回答继续判定。\n4. - 对每条 rollout 统计判定为 yes 的回答数量 k（绝对奖励），范围 0 至该 rollout 实际回答数；不可判定条目不计数并在输出标注。\n- 输出每条回答的 yes/no、每 rollout 的 k 值及实际回答数。\n   预期 绝对奖励表：每条 rollout 的 yes/no 明细、k 值、实际回答数与不可判定条数。\n   失败时 若全部 rollout 均不可判定，停止并报告无法计算奖励；若仅部分不可判定，保留已计算的 k 并标注不可判定条数。\n5. - 若调用方提供相对奖励公式，按该公式以各 rollout 的 k 或 yes 频率为输入计算相对奖励。\n- 若未提供公式，则以各 rollout 的 k 平均值作为简单基准：相对奖励等于该 rollout 的 k 值减去全部 rollout 的 k 平均值，并标注为“本实现口径，非原文公式”。\n- 逐条输出绝对奖励与相对奖励，并注明相对奖励口径。\n   预期 奖励表：每条 rollout 的 k（绝对奖励）、相对奖励值、相对奖励公式来源标注。\n   失败时 若仅有一个 rollout，相对奖励无比较意义，标注为不可计算并保留绝对奖励；若 k 值缺失，不得以猜测值补齐，跳过该 rollout 的相对奖励并报告。\n6. - 按调用方给出的 MCTS 树结构（父节点与叶节点的连接关系），将叶节点评分沿父节点链逐层回传。\n- 若调用方提供回传公式，按公式执行；若未提供，则以每个节点下所有子节点/叶节点得分的算术平均值作为该节点回传评分，并标注“本实现口径，非原文公式”。\n- 逐节点输出回传后的自一致性评分及计算依据。\n   预期 节点回传评分表：节点ID、层级、回传评分、所用公式来源与子节点范围。\n   失败时 若缺少树结构或叶节点归属，停止回传并报告缺失字段；若某叶节点无评分，该分支不回传并标注，其余节点照常计算。\n7. - 基于回传评分与调用方提供的筛选阈值（或本实现默认阈值），将节点/叶节点数据划分为“高质量（保留）”与“低质量（过滤）”，并记录每条数据的划分依据。\n- 若调用方未提供阈值，需声明使用默认阈值（如叶节点 k 达到回答数的多数即保留，否则过滤），并标注为自定筛选口径。\n- 未包含在树中的条目保持不变，不参与筛选。\n   预期 筛选结果表：叶节点/节点的保留或过滤结论、依据评分与阈值来源；未变更条目清单。\n   失败时 若缺少判定结果或回传评分，停止该条目的筛选并单独报告；其余可判定条目照常输出，不用猜测结论补齐。\n8. - 将各步骤产出汇总为最终报告：每条回答 yes/no 判定、每 rollout 的 k（绝对奖励）、相对奖励、各树节点回传评分、高/低质量筛选结果，以及使用的判定规则与计算口径。\n- 检查所有产出字段齐全，并标注任何自定口径或原文缺项（判定判据、相对奖励公式、回传公式、筛选阈值）。\n   预期 最终自一致性评分报告：逐条判定、绝对奖励 k、相对奖励、节点回传评分、筛选结果及口径标注。\n   失败时 若任一必需输出字段缺失，报告缺项并停止交付不完整结果；若仅存在口径自定标注，则在报告中保留标注后正常交付。\n## 输出\n每个 rollout 回答的 yes/no 判定、肯定回答计数 k（绝对奖励）、相对奖励，以及回传后的各树节点自一致性评分与高/低质量数据筛选结果。\n## 完成条件\n对新的回答集合，能输出每条回答的肯定回答计数与相对/绝对奖励值，得分沿树结构回传并用于区分高质量与低质量数据，且判定规则与计算口径在结果中可追溯。\n对新的回答集合，能输出每个回答的肯定回答计数与相对/绝对奖励值，且得分能沿树结构回传并用于区分高质量与低质量数据。\n## 离线自检\n正常输入 合成输入：问题Q，两个 rollout，节点树为P1→L1/L2、P2→L3/L4；每条回答均可清晰判定相关且无矛盾，规则为“相关且无矛盾=yes”。第1步确认每条rollout4条回答与叶节点归属，第2步锁定规则，第3步判定四条均yes，第4步得k1=4、k2=4，第5步平均为4，相对奖励均为0，第6步P1与P2回传评分均为4，第7步按多数保留全部，第8步输出完整报告并标注公式来源。\n条件不满足 合成边界输入：三个回答（少于四条）且其中一条为空，规则未由调用方提供。第2步自定判据并标注，第3步空回答标记不可判定，其余三条判定为yes，第4步k据此仅计三条并标注不可判定，第5步按实际k计算相对奖励，第6步若有叶节点无评分则该分支不回传并标注，第7步仅对有评分条目筛选，第8步报告列出原缺项与不可判定条数，不猜测补齐。\n## 限制\n原文未完整给出肯定/否定（yes/no）判定规则，需在规程中明确，否则无法判定\n每个 rollout 生成四个回答、温度 0.8 为原文设置，是否可调整待确认\n当前模型（DeepSeek）替代原文实验所用模型，评委更换可能改变分数，不声称复现原论文实验数值\nMCTS 树结构及叶节点得分回传的具体算法细节原文未完整给出，需与上游 MCTS 流程的节点定义衔接\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"self-consistency-reward\",\n    \"functionIds\": [\n      \"self-consistency-reward\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"自一致性评分是对同一问题多个 rollout 回答进行 yes/no 判定计数、计算绝对与相对奖励并将叶节点得分回传树节点的评审流程，可由当前模型按原文规程直接完成，无需外部工具或专门权重；移除它将缺少叶节点评分与数据筛选决策这一独立产出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Additionally, we retrieve relevant scientific literature Lrp from PubMed [21] to provide contextual support for interaction analysis by Interaction\\nAnalysis (IA) agent.\\n\\n\\n\\nTo address these challenges, our work adopts an alternative reward calculation method known as the selfconsistency score [28]. \\n\\nThe frequency of\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"affirmative responses (”yes”) is then used as the absolute reward.\\n\\n\\nNumber of ”yes” responses\\nk\\n\\n\\n\\nBoth\\nrelative and absolute rewards were computed by\\ngenerating four responses per rollout, also with a\\ntemperature of 0.8.\\n\\n\\n\\n(11) The experimental results (Figure 1) indicate that\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"模型对同一问题生成的多个 rollout 回答（叶节点），以及用于判断每个回答是否肯定（yes/no）的评分规则与问题上下文。\",\n      \"steps\": [\n        \"收集同一问题的各 rollout 回答及其对应的叶节点；确认每个 rollout 在调用时按温度 0.8 生成四个回答，各回答可归入对应叶节点。\",\n        \"明确并记录 yes/no 判定的评分规则（该规则原文未完整给出，须在开始判定前由任务方提供并固定，不得临时更改）。\",\n        \"对每条回答按上述规则判定为 yes 或 no，并保留判定理由，保证同一规则下判定过程可复核。\",\n        \"统计每个 rollout 中肯定回答（yes）的数量 k，以 k 作为该 rollout 的绝对奖励，并输出每条回答的 yes/no 结果与 k 值。\",\n        \"结合各 rollout 的 k 值计算相对奖励（rollout 间相对比较的得分），逐条输出相对奖励与绝对奖励。\",\n        \"按自一致性评分方法将叶节点的奖励得分沿 MCTS 树结构回传到上层节点，逐节点输出回传后的评分。\",\n        \"基于回传评分输出筛选结果：区分可保留的高质量数据与被过滤的噪声数据，并记录过滤依据；未变的状态保持不变。\",\n        \"若任务方提供原论文自一致性评分的具体公式与汇总格式，则按该格式输出；否则在结果中标注使用的判定规则与计算口径。\"\n      ],\n      \"output\": \"每个 rollout 回答的 yes/no 判定、肯定回答计数 k（绝对奖励）、相对奖励，以及回传后的各树节点自一致性评分与高/低质量数据筛选结果。\",\n      \"success\": \"对新的回答集合，能输出每条回答的肯定回答计数与相对/绝对奖励值，得分沿树结构回传并用于区分高质量与低质量数据，且判定规则与计算口径在结果中可追溯。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"self-consistency\",\n        \"subdomain\": \"reward-scoring\",\n        \"task\": \"rollout-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"rollout-answers\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"scoring-rule\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"reward-scores\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"node-scores\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"filtered-dataset\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Additionally, we retrieve relevant scientific literature Lrp from PubMed [21] to provide contextual support for interaction analysis by Interaction\\nAnalysis (IA) agent.\\n\\n\\n\\nTo address these challenges, our work adopts an alternative reward calculation method known as the selfconsistency score [28]. \\n\\nThe frequency of\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未完整给出肯定/否定（yes/no）判定规则，需在规程中明确，否则无法判定\",\n      \"每个 rollout 生成四个回答、温度 0.8 为原文设置，是否可调整待确认\",\n      \"当前模型（DeepSeek）替代原文实验所用模型，评委更换可能改变分数，不声称复现原论文实验数值\",\n      \"MCTS 树结构及叶节点得分回传的具体算法细节原文未完整给出，需与上游 MCTS 流程的节点定义衔接\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对新的回答集合，能输出每个回答的肯定回答计数与相对/绝对奖励值，且得分能沿树结构回传并用于区分高质量与低质量数据。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：问题Q，两个 rollout，节点树为P1→L1/L2、P2→L3/L4；每条回答均可清晰判定相关且无矛盾，规则为“相关且无矛盾=yes”。第1步确认每条rollout4条回答与叶节点归属，第2步锁定规则，第3步判定四条均yes，第4步得k1=4、k2=4，第5步平均为4，相对奖励均为0，第6步P1与P2回传评分均为4，第7步按多数保留全部，第8步输出完整报告并标注公式来源。\",\n  \"negative\": \"合成边界输入：三个回答（少于四条）且其中一条为空，规则未由调用方提供。第2步自定判据并标注，第3步空回答标记不可判定，其余三条判定为yes，第4步k据此仅计三条并标注不可判定，第5步按实际k计算相对奖励，第6步若有叶节点无评分则该分支不回传并标注，第7步仅对有评分条目筛选，第8步报告列出原缺项与不可判定条数，不猜测补齐。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e86a711064ea6b74d32617d2cc05772acc927086b8125c08e553c4a64daba1ec",
+    "type": "skill",
+    "name": "multiagent-decomposer",
+    "description": "对 Feature Proposer、Feature Builder、Evaluator 等复杂模块任务做多代理分解：拆成更小的子任务、为每个子任务写更短更针对性的提示词并要求深度推理、逐子任务产出推理结果，再按依赖关系合并为模块级结果。当前模型直接完成推理，无外部工具调用。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：子任务分解的粒度与子任务间结果的合并规则。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "autoct",
+      "subdomain": "multiagent",
+      "task": "task-decomposition",
+      "inputs": [
+        {
+          "type": "module-task-description"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "subtask-prompts"
+        },
+        {
+          "type": "subtask-results"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: multiagent-decomposer\ndescription: \"对 Feature Proposer、Feature Builder、Evaluator 等复杂模块任务做多代理分解：拆成更小的子任务、为每个子任务写更短更针对性的提示词并要求深度推理、逐子任务产出推理结果，再按依赖关系合并为模块级结果。当前模型直接完成推理，无外部工具调用。\"\n---\n\n# multiagent-decomposer\n## 输入\nFeature Proposer、Feature Builder、Evaluator 等复杂模块的任务描述。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取输入：复杂模块任务描述（须指明模块名称、任务目标、可用输入资料），可选任务中已给出的子任务建议、依赖线索或合并约束。若任务描述为空或无法辨认任务目标，停止并报告缺项；不要向用户索要本步无法从输入得到的中间结果。\n- 判断模块是否属于复杂模块（原文列为 Feature Proposer、Feature Builder、Evaluator）：是则继续多代理分解；不是则记为单代理简单模块，整个任务作为唯一子任务并进入后续步骤，不强行拆分。\n- 分解：按处理阶段、来源（先验知识、样本事实、外部证据、模型或误差反馈）把任务拆成尽量正交、粒度小而可管理的子任务，数量以每个子任务能被一条短提示词完整描述、并能在给定资料内独立完成为准。\n- 依赖：为每个子任务写 id（S1..Sn）、目标、所需输入（标明来自已有资料或哪个上游子任务）、输出字段及依赖边；可并行的标为可并行，有先后数据依赖的写清上游。\n- 不变项：子任务集合的输入与输出须合起来覆盖原模块目标，不遗漏、不引入任务未要求的外部数据。\n- 粒度与合并规则若输入未约定，采用上述默认（尽量正交、以上游依赖为序合并），并在结果中注明属默认约定而不是任务给定规则。\n   预期 decomposition：含 module_class（complex 或 simple）、subtasks 列表（每项含 id、goal、inputs、depends_on、outputs、parallelizable）及说明默认粒度与合并约定的备注。\n   失败时 任务描述缺失、无法识别模块目标或缺核心输入资料时停止整个流程并报告缺项；不做分解，也不得编造任务目标。只影响某子任务描述不清时，保留该子任务并标注输入缺项，不影响其他子任务。\n2. - 对第1步 decomposition.subtasks 中的每个子任务单独写一条提示词，只含该子任务必需的信息：角色、单一目标、允许使用的输入、期望输出结构、不越界约束。不把整个模块的长任务描述复制进每条提示词。\n- 每条提示词须显式要求更深层推理：要求先列关键事实与中间假设、说明每个判断的依据、检查可能的反例或矛盾，再给出结论与输出。\n- 针对已有任务资料时，提示词只指向该子任务可用的资料；若子任务需要外部证据而当前只有任务描述，写明“证据不足，请标注缺项”，不得要求编造来源。\n- 不替代后续推理：本步只产出提示词，不提前写出子任务结论。\n- 格式：每条提示词以纯文本给出并标注对应子任务 id，长度明显短于原任务描述（子任务提示词应比原模块描述更短）。\n   预期 subtask_prompts：与每个子任务 id 一一对应的短提示词，每条含目标、输入、输出结构、深度推理要求和不越界约束。\n   失败时 若某子任务无法在一条短提示词内描述清楚，回看第1步是否拆分过粗并报告该子任务的分解缺陷；其余子任务提示词照常产出。\n3. - 对每条子任务提示词，按提示词要求对子任务直接执行推理：先列所用输入中的关键事实，再逐步说明判断依据与反例检查，最后按该子任务声明的输出字段给出结构化结论。无法从给定资料得出的字段标为“证据不足/待确认”，不臆造数值或来源。\n- 按依赖顺序执行：无依赖或可并行的子任务各自独立推理；有上游依赖的子任务在收到上游输出后推理，并把上游结果作为输入显式引用。\n- 合并：按子任务间依赖边对输出做模块级合并，产出一条整体结论，标明每个部分来自哪个子任务及其依据强度；依赖边未覆盖到的合并规则以输入约定为准，输入未约定时按保留各子任务结论并列呈现并注明未约定合并细节。\n- 自检：核对每条子任务结论的证据是否来自给出的输入或上游输出，发现某子任务与另一子任务矛盾时记录冲突并说明孰强孰弱，不擅自抹去。\n   预期 merged_module_result：含各子任务推理结果（id、关键依据、结论字段、缺项标注）与模块级合并结果（各部分来源、整体结论、冲突与证据强度说明）。\n   失败时 若某子任务依赖的上游输出缺失或标有“证据不足”，下游相应字段标缺项并跳过其依赖结论，其余子任务与合并结果照常完成并在合并结果中显式列出缺项，不猜测补齐；若全部子任务均无可用输入，停止并报告所需输入。\n## 输出\n分解后的子任务及其对应的短提示词，以及各子任务的推理结果。\n## 完成条件\n对新的复杂模块任务，能分解为多个子任务、为每个子任务生成更短更针对性的提示词，并产出可合并的子任务结果。\n对新的复杂模块任务，能分解为多个子任务并为每个子任务生成更短、更针对性的提示词，且各子任务产出可合并的结果。\n## 离线自检\n正常输入 合成复杂模块为“特征提议”任务：给定任务描述“为试验审批预测提出可计算的表格特征，可用资料为任务说明与若干带标签样本文本”。第1步分解为 S1 从任务说明推断可能相关的临床因素、S2 从标注样本文本中找出与标签相关的贡献因素、S3 合并成特征候选列表，S2 依赖 S1 与样本文本。第2步为每个子任务写短提示词，均要求先列事实与假设再给结论。第3步各自推理，S3 接收 S1、S2 结果并按依赖合并，产出特征候选及其来源。\n条件不满足 合成输入任务描述为“为 Evaluator 提出改进特征”，但未给出模型输出、误差样本或任何评估资料：第1步仍可分解出 S1 读取评估反馈、S2 定位误分类原因的子任务，但标注核心输入缺项；第2步各提示词写明资料不足时标注缺项；第3步推理结果中 S2 输出字段为“证据不足”，无法得到依赖证据的改进建议被标为缺项，合并结果显式列出缺失资料而非编造模型分数或误差原因。\n## 限制\n待确认：子任务分解的粒度与子任务间结果的合并规则。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"multiagent-decomposer\",\n    \"functionIds\": [\n      \"autoct-multiagent-decomposition\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"主项。原文要求对 Feature Proposer、Feature Builder、Evaluator 采用多代理分解为更小子任务并生成更短更针对性的提示词；目录无对应服务，当前模型可直接完成任务分解与结果合并。移除它则子任务提示词生成与合并无人负责。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and performance in complex modules—specifically\\nthe Feature Proposer, Feature Builder, and Evaluator—we adopt a multi-agent architecture. This\\ndesign decomposes each complex task into smaller,\\nmore manageable sub-tasks, enabling us to provide\\neach LLM with shorter and more targeted prompts.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This hierarchical reasoning framework also explicitly encourages deeper thinking from each LLM to\\nachieving robust performance.\\n\\n\\n\\n(2024) proposed embedding\\nLLMs at each stage of the machine learning workflow. \\n\\nInstead, AUTO CT\\nuses the contextual understanding and reasoning\\ncapabilities of LLMs to propose and construct an\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"Feature Proposer、Feature Builder、Evaluator 等复杂模块的任务描述。\",\n      \"steps\": [\n        \"将每个复杂模块任务拆分为若干更小、可管理的子任务。\",\n        \"为每个子任务生成更短、更针对性的提示词，并显式要求该子任务进行更深层推理。\",\n        \"收集各子任务的推理结果并按子任务间关系合并为模块级结果。\"\n      ],\n      \"output\": \"分解后的子任务及其对应的短提示词，以及各子任务的推理结果。\",\n      \"success\": \"对新的复杂模块任务，能分解为多个子任务、为每个子任务生成更短更针对性的提示词，并产出可合并的子任务结果。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"autoct\",\n        \"subdomain\": \"multiagent\",\n        \"task\": \"task-decomposition\",\n        \"inputs\": [\n          {\n            \"type\": \"module-task-description\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"subtask-prompts\"\n          },\n          {\n            \"type\": \"subtask-results\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and performance in complex modules—specifically\\nthe Feature Proposer, Feature Builder, and Evaluator—we adopt a multi-agent architecture. This\\ndesign decomposes each complex task into smaller,\\nmore manageable sub-tasks, enabling us to provide\\neach LLM with shorter and more targeted prompts.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：子任务分解的粒度与子任务间结果的合并规则。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对新的复杂模块任务，能分解为多个子任务并为每个子任务生成更短、更针对性的提示词，且各子任务产出可合并的结果。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成复杂模块为“特征提议”任务：给定任务描述“为试验审批预测提出可计算的表格特征，可用资料为任务说明与若干带标签样本文本”。第1步分解为 S1 从任务说明推断可能相关的临床因素、S2 从标注样本文本中找出与标签相关的贡献因素、S3 合并成特征候选列表，S2 依赖 S1 与样本文本。第2步为每个子任务写短提示词，均要求先列事实与假设再给结论。第3步各自推理，S3 接收 S1、S2 结果并按依赖合并，产出特征候选及其来源。\",\n  \"negative\": \"合成输入任务描述为“为 Evaluator 提出改进特征”，但未给出模型输出、误差样本或任何评估资料：第1步仍可分解出 S1 读取评估反馈、S2 定位误分类原因的子任务，但标注核心输入缺项；第2步各提示词写明资料不足时标注缺项；第3步推理结果中 S2 输出字段为“证据不足”，无法得到依赖证据的改进建议被标为缺项，合并结果显式列出缺失资料而非编造模型分数或误差原因。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c7ddc4aca7bbbd37e9a340e1da2c837d5950b28adde74a024ab576f990af8cbf",
+    "type": "skill",
+    "name": "difficulty-tier-classification",
+    "description": "对已构建的 MedResearchBench 任务按研究设计、统计方法与分析阶段进行难度分层，输出 Tier 1/2/3 或待定，并列出 tier3_criteria、tier2_criteria 与判定依据。适用于任务构建完成后的难度归类与复核。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "边界情形（如仅含多周期数据协调但无剂量-反应建模）的归属规则待确认"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-research",
+      "subdomain": "benchmark-construction",
+      "task": "difficulty-tier-classification",
+      "inputs": [
+        {
+          "type": "task-structure-description"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "tier-classification"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: difficulty-tier-classification\ndescription: \"对已构建的 MedResearchBench 任务按研究设计、统计方法与分析阶段进行难度分层，输出 Tier 1/2/3 或待定，并列出 tier3_criteria、tier2_criteria 与判定依据。适用于任务构建完成后的难度归类与复核。\"\n---\n\n# difficulty-tier-classification\n## 输入\n一个已构建的 MedResearchBench 任务（其研究设计、统计方法与分析阶段）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从已提供的 MedResearchBench 任务描述中提取任务标识、研究设计、统计方法、分析计划及各分析阶段，只记录任务明确陈述的内容。整理为清单：study_design（单一设计，或明确结合多个设计并注明是否为混合设计）、analytical_stages（逐项列出不同分析阶段，同一阶段的多个模型或协变量不另计阶段）、method_flags，以及每项判断对应的任务描述证据。核对以下特征是否明确呈现：混合研究设计；与外部死亡登记数据（如 NDI 等）链接；明确声明因果推断框架；基于特定政策期的自然实验；两个及以上不同分析阶段；剂量-反应建模或剂量-反应阈值估计；时间趋势分析且需要多周期数据协调；单一研究设计、标准回归（或基础患病率估计）与直接/简单结局。对未提及特征记为“未呈现/未说明”，不得仅凭死亡结局、多周期数据、多变量回归、多个模型或“准实验”字样推断相应特征；仅当任务明确表述为剂量-反应建模时，才将样条/RCS 计入该项。\n   预期 第1步任务特征清单，包含 task_id、study_design、analytical_stages、method_flags、evidence、missing_fields；每个特征标注“明确呈现/未呈现/未说明”。\n   失败时 若未提供任务描述，或研究设计、统计方法、分析阶段三项全部缺失，则停止流程并报告缺失字段；若仅部分信息缺失，继续整理已确认内容，将缺失项写入 missing_fields，不得臆测补全。\n2. 读取第1步清单，仅依据明确呈现的证据分别构造两个去重数组，不因已满足 Tier 3 而省略 Tier 2 特征的记录。tier3_criteria 按固定顺序记录：hybrid_study_design（明确结合多个研究设计或标注为混合设计；多分析阶段不等于混合设计）；mortality_linkage（明确链接 NDI 等外部死亡登记数据；仅以死亡为结局不算）；causal_inference_framework（明确声明因果推断框架；仅多变量回归控制混杂不算）；policy_period_natural_experiment（明确以特定政策期/政策变化构成自然实验；普通准实验或前后对照不自动算，必须与政策期明确关联）。tier2_criteria 按固定顺序记录：multiple_analytical_stages（两个及以上不同分析阶段；同一阶段多个模型/协变量不算）；dose_response_modeling（明确剂量-反应建模或剂量-反应阈值估计）；temporal_trend_multicycle_harmonization（同时具备时间趋势分析且需要多周期数据协调；仅多周期数据协调不算）。每项最多记录一次，无证据不添加。随后按优先级判定：tier3_criteria 非空则 tier=Tier 3 Advanced；否则 tier2_criteria 非空则 tier=Tier 2 Intermediate；否则若清单明确满足单一研究设计、标准回归（或基础患病率估计）、直接/简单结局三项，则 tier=Tier 1 Foundational；若三项未全部确认，则 tier=Undetermined 并记录缺失字段，不得猜测。\n   预期 第2步难度判定对象，包含 tier、tier3_criteria、tier2_criteria、criterion_evidence、missing_fields；数组按固定顺序排列且已去重。\n   失败时 若任务描述缺少足以确认任一候选层级的核心信息，保留 tier=Undetermined 并列出缺失字段；若描述内部互相矛盾，报告矛盾点并停止该任务的层级判定，不强行归入任一层级。\n3. 复核第2步结果与第1步证据：逐条确认 tier3_criteria 和 tier2_criteria 中的特征均有任务描述支持，按固定顺序检查且无重复；特别复核四组边界：死亡结局不等于外部死亡数据链接，普通准实验不等于政策期自然实验，仅多周期数据协调不等于时间趋势分析且需多周期协调，同一阶段多个模型不等于多分析阶段。按 Tier 3→Tier 2→Tier 1 的优先级，由两个数组重新推导 tier，确认与第2步一致；若发现某条标准无证据则从数组移除并重新判定。随后写出中文判定依据，逐条对应已确认标准并引用任务描述证据，不添加未列标准；若为 Tier 1，逐项说明单一研究设计、标准回归或基础患病率估计、直接/简单结局的依据；若为 Undetermined，保留该状态并列出所缺信息。最终以结构化结果交付。\n   预期 最终任务难度分类结果，包含 task_id、tier（Tier 1 Foundational/Tier 2 Intermediate/Tier 3 Advanced/Undetermined）、tier3_criteria、tier2_criteria、rationale、evidence、missing_fields。\n   失败时 若复核发现记录的特征缺少证据，移除该项并重新判定；若仍无法确认 Tier 1 所需的三项基线条件，则保留 Undetermined 并报告缺失字段；若任务描述存在无法消解的矛盾，报告冲突并停止该任务交付，不以猜测值补齐。\n## 输出\n任务所属三个难度层级之一及判定依据\n## 完成条件\n每个任务被归入 Tier 1/2/3 之一，且判定依据与原文各级别定义一致\n每个任务被归入三个层级之一，且判定依据与原文对各级别的定义一致（如 Tier 3 含 Cox PH + 非线性 RCS 或准实验疫苗影响分析）\n## 离线自检\n正常输入 合成任务：一项与任何政策期无关、未声明正式因果推断框架的准实验前后对照观察研究，单一研究设计，含基线比较与加权回归两个分析阶段，直接结局，无外部死亡数据链接、无混合设计、无剂量-反应或时间趋势分析。\n第1步：设计为单一准实验前后对照；分析阶段2个（基线比较、加权回归）；Tier 3相关标志均为未呈现。\n第2步：tier3_criteria=[]，因为准实验本身不等于政策期自然实验；tier2_criteria=[multiple_analytical_stages]；无Tier 3特征，按优先级判为Tier 2 Intermediate。\n第3步：复核证据一致、无重复，输出 tier=Tier 2 Intermediate、tier3_criteria=[]、tier2_criteria=[multiple_analytical_stages]，判定依据为存在两个不同分析阶段。\n条件不满足 合成任务：一项准实验前后对照观察研究，单一研究设计、直接结局，未说明是否由政策期产生，未声明因果推断框架，无外部死亡数据链接、无混合设计，未说明分析阶段数量及所采用的回归方法。\n第1步：仅确认单一设计、直接结局和准实验；Tier 3标志均未呈现，政策期自然实验因未说明而不推断；analytical_stages 与 statistical_method 缺失。\n第2步：tier3_criteria=[]、tier2_criteria=[]；虽为单一设计与直接结局，但“标准回归”未确认，不能判为Tier 1，输出 tier=Undetermined，missing_fields=[analytical_stages, statistical_method]。\n第3步：复核后保留 Undetermined，报告所缺信息，不因“准实验”字样判为Tier 3，也不猜测为Tier 1。\n## 限制\n边界情形（如仅含多周期数据协调但无剂量-反应建模）的归属规则待确认\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"difficulty-tier-classification\",\n    \"functionIds\": [\n      \"difficulty-tier-classification\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"目录组件均不提供 Tier 1/2/3 判定规则；需由 currentModel 依据研究设计、统计方法与分析阶段的数量按原文定义归类。移除它就没有任务的难度层级及判定依据。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"clinical interpretation 16/16\\n16/16\\nreporting compliance\\nconfounding sensitivity 14/16\\n2/16\\nvisualization quality\\n4.4\\n\\n\\n\\nWe propose a three-tier difficulty classification based on the number of distinct analytical\\ncomponents required:\\nTier 1 — Foundational (5 tasks): Single study design, standard regression, straightforward outcome.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(U-shaped dose-response with threshold estimation), Infection 000 (9-cycle temporal trend +\\nbirth cohort analysis).\\nTier 3 — Advanced (4 tasks): Hybrid study designs, mortality linkage, causal inference\\nframeworks, or policy-period natural experiments. Examples: Metabolic 002 (prospective\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一个已构建的 MedResearchBench 任务（其研究设计、统计方法与分析阶段）\",\n      \"steps\": [\n        \"识别任务的研究设计与所需的不同分析组件数量。\",\n        \"按定义归入 Tier 1 Foundational（单一研究设计、标准回归、直接结局）、Tier 2 Intermediate（多分析阶段、剂量-反应建模或需多周期数据协调的时间趋势分析）或 Tier 3 Advanced（混合研究设计、死亡率链接、因果推断框架或政策期自然实验）。\",\n        \"给出判定依据并与原文各级别定义核对。\"\n      ],\n      \"output\": \"任务所属三个难度层级之一及判定依据\",\n      \"success\": \"每个任务被归入 Tier 1/2/3 之一，且判定依据与原文各级别定义一致\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-research\",\n        \"subdomain\": \"benchmark-construction\",\n        \"task\": \"difficulty-tier-classification\",\n        \"inputs\": [\n          {\n            \"type\": \"task-structure-description\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"tier-classification\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"clinical interpretation 16/16\\n16/16\\nreporting compliance\\nconfounding sensitivity 14/16\\n2/16\\nvisualization quality\\n4.4\\n\\n\\n\\nWe propose a three-tier difficulty classification based on the number of distinct analytical\\ncomponents required:\\nTier 1 — Foundational (5 tasks): Single study design, standard regression, straightforward outcome.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"边界情形（如仅含多周期数据协调但无剂量-反应建模）的归属规则待确认\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个任务被归入三个层级之一，且判定依据与原文对各级别的定义一致（如 Tier 3 含 Cox PH + 非线性 RCS 或准实验疫苗影响分析）\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成任务：一项与任何政策期无关、未声明正式因果推断框架的准实验前后对照观察研究，单一研究设计，含基线比较与加权回归两个分析阶段，直接结局，无外部死亡数据链接、无混合设计、无剂量-反应或时间趋势分析。\\n第1步：设计为单一准实验前后对照；分析阶段2个（基线比较、加权回归）；Tier 3相关标志均为未呈现。\\n第2步：tier3_criteria=[]，因为准实验本身不等于政策期自然实验；tier2_criteria=[multiple_analytical_stages]；无Tier 3特征，按优先级判为Tier 2 Intermediate。\\n第3步：复核证据一致、无重复，输出 tier=Tier 2 Intermediate、tier3_criteria=[]、tier2_criteria=[multiple_analytical_stages]，判定依据为存在两个不同分析阶段。\",\n  \"negative\": \"合成任务：一项准实验前后对照观察研究，单一研究设计、直接结局，未说明是否由政策期产生，未声明因果推断框架，无外部死亡数据链接、无混合设计，未说明分析阶段数量及所采用的回归方法。\\n第1步：仅确认单一设计、直接结局和准实验；Tier 3标志均未呈现，政策期自然实验因未说明而不推断；analytical_stages 与 statistical_method 缺失。\\n第2步：tier3_criteria=[]、tier2_criteria=[]；虽为单一设计与直接结局，但“标准回归”未确认，不能判为Tier 1，输出 tier=Undetermined，missing_fields=[analytical_stages, statistical_method]。\\n第3步：复核后保留 Undetermined，报告所缺信息，不因“准实验”字样判为Tier 3，也不猜测为Tier 1。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0c6b139f8f7751b47db0ab9a",
+  "entryVersion": "b760e3b3d22bf4f5bfad9c4967b1a41abf63ec2f461a524a41c282831cdc176b",
+  "description": "本插件是 contextMemory 角色，聚焦目标机制 retrieval-evidence-integration-control，只维护抽象会话状态，不进行临床判断或接入真实业务系统。插件监听宿主 session/event，并注册可独立启停的自有服务 retrievalEvidenceIntegrationControl。caller 可通过 handleRequest 提交 needEvidence、query 等合成请求状态；当状态为需要证据且控制启用时，控制器先做单一决策：若宿主配置了已注册的 retrievalTool/retrievalParam 且 query 可用，则经 ctx.tools.execute 发起检索调用，记录调用轨迹并接收规范化证据；否则不编造检索结果，明确进入证据不足状态。acceptEvidence 可接收宿主检索组件返回的抽象证据记录并完成整合；每条证据生成唯一引用标签及 evidence 对应关系。插件通过 systemPrompt.section 动态挂载证据段：有证据时输出支持证据与引用关联，无证据时标注 Evidence insufficient 且禁止无来源引用；控制停用时清空证据与调用轨迹，不触发检索也不显示证据段。按 session 隔离请求/证据状态，支持 reset 清理；默认叠加不替换原生服务。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "88c491f691ad804d152013dedce30e21163e82a3d7326fde54605ab7f6fea5fb"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ab10ccfadca399c6aaa6fd2dc663019b332203bbb0d62cf2492e3aa354499453"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "09977cdfce361fe4e7e4f7af14a11e28a5acb460c97c803c448f652528ce99b2"
+    }
+  ]
+}

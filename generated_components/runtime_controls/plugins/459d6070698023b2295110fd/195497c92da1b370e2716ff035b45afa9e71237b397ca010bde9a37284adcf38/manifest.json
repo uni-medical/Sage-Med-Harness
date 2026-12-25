@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/459d6070698023b2295110fd",
+  "entryVersion": "195497c92da1b370e2716ff035b45afa9e71237b397ca010bde9a37284adcf38",
+  "description": "本插件实现家长轮次引导候选形成前的 Wrap up 交换次数门控。插件名 med-wrap-up-exchange-gate，发布唯一权限门控服务 medWrapUpExchangeGate（recordExchange/clearSession/filterCandidates），不替换任何原生服务。监听宿主 session/event，按会话维护累计交换次数：将 turn/end、turn/completed、exchange/end、exchange/completed、child/turn-end、child/turn/end 计为一次交换完成，将 session/start、session/end、session/close、session/closed、session/archive、session/delete、session/reset 清理该会话计数；也允许调用方用 recordExchange(sessionId) 更新同一状态。家长轮次形成候选时调用 filterCandidates(sessionId, rawCandidates)：少于 3 次交换时从候选中剔除 Wrap up 候选并返回 wrapUpBlocked=true，达到 3 次及以上则原样放行；返回 {allowed, sessionId, exchangeCount, candidates, wrapUpBlocked}。缺 sessionId、候选非数组或门控异常时按拒绝返回 {allowed:false, reason, candidates:[]}。配置 gateOn=false 可停用阈值门控供负控制验证，默认启用。导出纯函数 normalizeSessionId、normalizeGuideLabel、isWrapUpCandidate、filterGuideCandidates、exchangeEventAction、applyExchangeEvent 供单测。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0e99d75581a5ac3fc779f6a1c92b75c32243d39e7aade7d9fb4cf09ae5e28e2e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e3643a6ec3cd83a0c45d1b985222ab96d94a13e07920da042c25e08db0906a7d"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "25a8cf815cf119008bb0cf51ccfb92aae197c5a55a3e8e0746c4d946f6505557"
+    }
+  ]
+}

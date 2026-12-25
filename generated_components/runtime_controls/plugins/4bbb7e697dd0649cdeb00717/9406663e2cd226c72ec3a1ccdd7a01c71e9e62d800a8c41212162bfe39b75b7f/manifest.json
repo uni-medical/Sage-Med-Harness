@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/4bbb7e697dd0649cdeb00717",
+  "entryVersion": "9406663e2cd226c72ec3a1ccdd7a01c71e9e62d800a8c41212162bfe39b75b7f",
+  "description": "本插件是 contextMemory 角色的叠加式单文件 ESM 插件。它监听宿主 session/event：当收到抽象事件 type 为 medOverlapSymptom/signal 且 data.overlapping（或 payload.overlapping）为 true 时，按 session.id 或 sessionId 记录该会话出现重叠症状；当收到 false 时清除该记录。随后通过 ctx.systemPrompt.section 的文本回调，在下一次 ctx.systemPrompt.assemble 中仅对同一作用域动态返回鉴别评估指令，要求当前代理考虑鉴别评估并系统评估其他候选类别，不预设候选类别或阈值。未收到信号、信号为 false 或插件停用时，section 返回空文本，不追加指令。另注册工具 med-overlap-symptom-signal（必填 active:boolean，可选 sessionId），与事件处理共用同一 Set 更新逻辑，供宿主或验收提交/清除合成信号；当工具没有 agent 会话且未显式提供 sessionId 时，使用隔离的默认作用域。插件只处理抽象事件与合成状态，不读取临床记录、不作临床判断。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a1ba4c8e935996f1727026d1942b3a0f2477e6a5724330ea24e14ee5d6667a83"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "60fdbc5b1bd28651f7dffffcc8a2027cc3fdf02345c28b3d811411d9fc05817e"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b82cbd1f3b5f53d474151c6c4bf4b96ed7415375a71df64102bbe7507d44e838"
+    }
+  ]
+}

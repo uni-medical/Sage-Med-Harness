@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a5aaaea9dc727ebe4683f673",
+  "entryVersion": "970ee96941856fc741ff1918276224b0287df6fab4cfaa35589116621fe4ed26",
+  "description": "本插件以 permissions 角色实现原文的咳嗽检测触发放行/抑制门控（仅静默期与话题已涉及两条件），默认叠加不接管原生服务。注册专属前缀的配置工具 medAlertGateConfigure 与受控抽象触发入口工具 medAlertGateTrigger，并用 ctx.tools.guard 在入口工具实际执行前同步判定：被抑制或配置缺失时拒绝执行，不送入后续；放行时执行入口工具并只返回抽象接受标记，同时在同一条门控路径中更新该会话的上次放行时刻与回合。门控开启且本次触发与上次放行同属仍持续的事件回合并位于配置静默期内，或宿主传入的抽象话题状态表示已涉及时，阻止本次触发；否则（含门控关闭）放行，并在放行时更新上次放行状态。静默期时长与启停开关无默认值，必须通过安装配置或配置工具显式提供；缺失或非法时按拒绝处理并报告字段。上次放行状态按 session id 隔离，无会话的独立调用使用默认隔离键。不实现 60 秒滑动窗口、CSR、亚型阈值、话题语言匹配或自然语言行动建议，不做临床判断；测试只使用合成事件与抽象状态。导出纯函数 evaluateAlertGate、validateTrigger、gateConfigProblem、createInitialGateState 供独立验证。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "e405a108be6befbab808b839485832697ab990c76f6c3c243a44f1e33c006d31"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "235dc784b21a204132ba32cc0ceab0bd221de09e9e3de5574db8aedd4c7fbced"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "1f55991149fe06befe6635d810007852b3178220fedfd4f4543fb230dbf2d686"
+    }
+  ]
+}

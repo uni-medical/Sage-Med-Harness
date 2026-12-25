@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:336528e6deb2070016aa0db8cd9ef3a5058dd7fa52a90b255d09676da2893ad9",
+    "type": "skill",
+    "name": "scenario-dataset-construction",
+    "description": "按临床标签集合与证据类型集合，生成全部非空组合（2^n−1）的合成患者场景数据集。每个场景含病例特定的可用证据指示、关联临床标签和由对应工作流规则定义的有序参考工具调用序列。适用于构造诊断或筛查路径的智能体评估数据集。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：临床标签集合与证据类型集合需由使用者提供。",
+      "参考工具调用序列须由对应临床工作流规则定义，若路径描述未提供则该项无法生成。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "dataset-construction",
+      "task": "scenario-combine",
+      "inputs": [
+        {
+          "type": "clinical-label",
+          "format": "list"
+        },
+        {
+          "type": "evidence-type",
+          "format": "list"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "scenario-dataset",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: scenario-dataset-construction\ndescription: \"按临床标签集合与证据类型集合，生成全部非空组合（2^n−1）的合成患者场景数据集。每个场景含病例特定的可用证据指示、关联临床标签和由对应工作流规则定义的有序参考工具调用序列。适用于构造诊断或筛查路径的智能体评估数据集。\"\n---\n\n# scenario-dataset-construction\n## 输入\n临床标签集合与可用证据类型集合（如诊断路径的五类证据：CT 扫描、病理切片、放射学报告、活检报告、PET 扫描）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 接收使用者提供的 临床标签集合 L（元素数 m≥1）、证据类型集合 E（元素数 n≥1；诊断路径可用五类：CT 扫描、病理切片、放射学报告、活检报告、PET 扫描）与工作流规则 R。\n- 流程要求：L 中每个标签须与 E 的每个非空子集配对；E 的非空子集共 2^n−1 个（按子集大小 1 到 n、同大小按 E 中顺序的字典序枚举，子集内部按 E 的给定顺序排列）。\n- 生成组合清单 C：对 L 中每个标签 ℓ、对每个非空子集 S⊆E，生成条目 (ℓ, S)，总数应为 m×(2^n−1)。\n- 检查 R 是否为对应工作流给出足够的规则（各工具的作用对象、证据缺失时的步骤取舍与顺序、终止条件）；规则不足以确定参考工具序列时如实登记缺项，不得臆造。\n- 本步只做枚举与输入校验，不调用外部工具。\n   预期 第1步产出：组合清单 C，含字段 组合编号、临床标签 ℓ、证据子集 S、场景数=m×(2^n−1)；工作流规则 R 的可用性与缺项记录。\n   失败时 若 L 或 E 为空、含重复项，或 R 未提供，停止并报告缺项（缺哪个集合或工作流规则），不生成任何场景。若 R 仅部分可用，记录缺项但继续到第2步生成场景并标记，第3步无法确定轨迹的场景以缺项呈现。\n2. - 按第1步组合清单 C 逐条生成场景记录：场景标识、临床标签 ℓ（来自 L）、可用证据指示：为 E 中每个证据类型设布尔指示，属于 S 者真，否则假（即病例特定可用证据集合）。\n- 为每个场景附可选的患者查询文本：若使用者为各标签提供查询语句或模板则填入；未提供时生成占位查询（标签 ℓ + 可用证据类型列表），并标注为占位、非真实临床数据。\n- 不变项：证据指示与 S 完全一致，每个账户标签恰有 2^n−1 个场景，场景数为 m×(2^n−1)。\n- 本步不调用外部工具。\n   预期 第2步产出：场景列表（待补轨迹），每条含 场景标识、临床标签、可用证据指示（各证据类型布尔值）与患者查询文本（真实或占位）。\n   失败时 若组合清单 C 在第1步未生成，则停止；若某组合在过程中被发现标签或证据不属于 L/E，丢弃该条并报告异常条目，其余照常生成。\n3. - 对第2步场景列表中的每条记录，依据工作流规则 R 确定有序的参考工具调用序列：只调用对象在当前可用证据中的工具，按 R 规定的依赖与顺序排列，去除不可用证据对应的步骤；若 R 规定某证据缺失时由其他证据替代或提前终止，按 R 执行。\n- 确定性足以唯一得出序列时写入 参考工具调用序列（有序工具名称列表）。\n- R 未定义顺序、替代关系或终止条件，导致序列不唯一时：不猜测，登记该场景（或该证据组合类别）为缺项，注明缺失的规则要点。\n- 若 R 为规则性文字，仅依据其字面规则推导;若 R 为使用者提供的可执行函数，可使用其结果（属使用者输入，不视为外部工具调用）。\n- 本步不调用绑定清单外的工具。\n   预期 第3步产出：完整场景记录（含 可用证据指示、临床标签、参考工具调用序列 或 缺项说明），用于第4步汇总交付。\n   失败时 若 R 缺失或不可读，全部场景的参考工具调用序列列为缺项；规则不足以确定某组合的序列时，只将该场景标为缺项并继续其余场景，不补猜测值，最后汇总缺项清单。\n4. - 汇总第2步与第3步的结果为场景数据集（取完整的记录集合），每条场景至少含三项：可用证据指示、临床标签、参考工具调用序列（或明确标注缺项及原因）。\n- 自检与输出：核对场景数 = m×(2^n−1)；每个标签的场景数 = 2^n−1；每条场景的证据指示与其子集一致；证据指示中不含证据类型集合外的类型；参考序列中的工具均为工作流已定义的工具。\n- 输出为结构化列表（如 JSON 或表格），并附：集合定义（L、E）、总数、缺项清单。若实测数不等于 m×(2^n−1) 或存在缺项，明示不符项，不补齐。\n- 本步不调用外部工具。\n   预期 第4步产出：场景数据集，每个场景含可用证据指示、临床标签、参考工具调用序列（或标注缺项）；并附 计数核对结果 与 缺项清单。\n   失败时 若前步未生成任何场景，停止并报告；若计数核对不符或有场景缺轨迹，仍交付已得场景并在报告中逐项列出不符与缺项，不以猜测值填充。\n## 输出\n场景数据集，每个场景含可用证据指示、临床标签和参考工具调用序列。\n## 完成条件\n对 n 类证据，每个临床标签生成 2^n−1 个场景；每个场景均含证据指示、临床标签和参考工具调用序列三项。\n对 n 类证据，每个临床标签生成 2^n−1 个场景；每个场景均含证据指示、临床标签和参考工具调用序列三项。\n## 离线自检\n正常输入 合成输入：临床标签集合 L={标签A, 标签B}（m=2），证据类型集合 E={影像X, 报告Y, 扫描Z}（n=3），工作流规则 R 规定：先调用与可用影像证据对应的工具（顺序：影像X工具→扫描Z工具），再调用报告Y工具；若影像X与扫描Z均不可用，则只调用报告Y工具后结束。\n第1步：E 的非空子集共 2^3−1=7 个，组合清单共 2×7=14 条。\n第2步：每标签 7 个场景，证据指示分别对应七个非空子集，未提供查询则填占位查询。\n第3步：依 R 为每场景得出序列：如可用集 {影像X, 报告Y}→调用[影像X工具, 报告Y工具]；可用集 {报告Y}→[报告Y工具]；可用集 {影像X, 扫描Z, 报告Y}→[影像X工具, 扫描Z工具, 报告Y工具]。\n第4步：数据集共 14 条，每标签 7 条，每条含三项齐全，计数核对通过。\n条件不满足 边界/缺条件合成输入 A：L={标签A}（m=1），E 为空集（n=0）。第1步发现 E 为空，无 2^n−1 个非空子集，停止并报告缺项：证据类型集合为空，未生成场景。\n边界/缺条件合成输入 B：L={标签A}（m=1），E={影像X, 报告Y}（n=2），但工作流规则 R 只列出各工具存在性，未规定调用顺序或影像缺失时是否省略报告。第1、2步生成 2^2−1=3 个场景（可用集 {影像X}、{报告Y}、{影像X, 报告Y}），第3步因顺序不确定，三个场景的参考工具调用序列全部标为缺项（原因：R 缺少调用顺序规则）；第4步交付含可用证据指示与临床标签的场景，参考工具调用序列列为缺项并逐条报告，不以猜测值填充。\n## 限制\n待确认：临床标签集合与证据类型集合需由使用者提供。\n参考工具调用序列须由对应临床工作流规则定义，若路径描述未提供则该项无法生成。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"scenario-dataset-construction\",\n    \"functionIds\": [\n      \"scenario-dataset-construction\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"场景构造为按临床标签与证据类型做 2^n−1 组合并附参考工具序列的数据生成规程，可由 currentModel 直接执行；目录候选不覆盖该组合式构造，移除它会缺少合成患者场景数据集。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This prompt-based design approach enabled the agent\\nto adapt to the clinical context without additional training or fine-tuning.\\nWe constructed a synthetic dataset of patient scenarios. Each scenario comprises a case-specific set of available clinical evidence, an associated clinical label,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"with the scenario-specific ground truth trajectory using the five deterministic metrics.\\n\\nFor the diagnostic pathway, we considered five medical evidence types: CT\\nscans, pathology slides, radiology reports, biopsy reports, and PET scans. Each\\nof the 48 diagnostic labels was paired with all 25 − 1 non-empty combinations of\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"these evidence types, corresponding to 31 combinations and yielding 1,488 scenarios. This combinatorial design provides systematic coverage of clinical labels\\nand evidence availability, allowing us to test whether the agent adjusts its tool\\nselection and invocation order when different information sources are present\\nor absent.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The screening dataset was generated using the same procedure and\\ncontains 122 scenarios. Its smaller size reflects the lower number of clinical states\\nand shorter reference trajectories in the screening pathway. As illustrated in Figure 1, the agent receives the case query, the available evidence indicators, and the\\nsystem prompt.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"临床标签集合与可用证据类型集合（如诊断路径的五类证据：CT 扫描、病理切片、放射学报告、活检报告、PET 扫描）。\",\n      \"steps\": [\n        \"对每个临床标签配对证据类型的全部非空组合（2^n−1 种）。\",\n        \"为每个组合生成一个场景：记录病例特定的可用临床证据指示与关联临床标签。\",\n        \"为每个场景附上由对应工作流定义的有序参考工具调用序列。\",\n        \"输出场景数据集，每个场景含可用证据指示、临床标签和参考工具调用序列三项。\"\n      ],\n      \"output\": \"场景数据集，每个场景含可用证据指示、临床标签和参考工具调用序列。\",\n      \"success\": \"对 n 类证据，每个临床标签生成 2^n−1 个场景；每个场景均含证据指示、临床标签和参考工具调用序列三项。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"dataset-construction\",\n        \"task\": \"scenario-combine\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-label\",\n            \"format\": \"list\"\n          },\n          {\n            \"type\": \"evidence-type\",\n            \"format\": \"list\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"scenario-dataset\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"these evidence types, corresponding to 31 combinations and yielding 1,488 scenarios. This combinatorial design provides systematic coverage of clinical labels\\nand evidence availability, allowing us to test whether the agent adjusts its tool\\nselection and invocation order when different information sources are present\\nor absent.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：临床标签集合与证据类型集合需由使用者提供。\",\n      \"参考工具调用序列须由对应临床工作流规则定义，若路径描述未提供则该项无法生成。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对 n 类证据，每个临床标签生成 2^n−1 个场景；每个场景均含证据指示、临床标签和参考工具调用序列三项。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：临床标签集合 L={标签A, 标签B}（m=2），证据类型集合 E={影像X, 报告Y, 扫描Z}（n=3），工作流规则 R 规定：先调用与可用影像证据对应的工具（顺序：影像X工具→扫描Z工具），再调用报告Y工具；若影像X与扫描Z均不可用，则只调用报告Y工具后结束。\\n第1步：E 的非空子集共 2^3−1=7 个，组合清单共 2×7=14 条。\\n第2步：每标签 7 个场景，证据指示分别对应七个非空子集，未提供查询则填占位查询。\\n第3步：依 R 为每场景得出序列：如可用集 {影像X, 报告Y}→调用[影像X工具, 报告Y工具]；可用集 {报告Y}→[报告Y工具]；可用集 {影像X, 扫描Z, 报告Y}→[影像X工具, 扫描Z工具, 报告Y工具]。\\n第4步：数据集共 14 条，每标签 7 条，每条含三项齐全，计数核对通过。\",\n  \"negative\": \"边界/缺条件合成输入 A：L={标签A}（m=1），E 为空集（n=0）。第1步发现 E 为空，无 2^n−1 个非空子集，停止并报告缺项：证据类型集合为空，未生成场景。\\n边界/缺条件合成输入 B：L={标签A}（m=1），E={影像X, 报告Y}（n=2），但工作流规则 R 只列出各工具存在性，未规定调用顺序或影像缺失时是否省略报告。第1、2步生成 2^2−1=3 个场景（可用集 {影像X}、{报告Y}、{影像X, 报告Y}），第3步因顺序不确定，三个场景的参考工具调用序列全部标为缺项（原因：R 缺少调用顺序规则）；第4步交付含可用证据指示与临床标签的场景，参考工具调用序列列为缺项并逐条报告，不以猜测值填充。\"\n}"
+    }
+  ]
+}

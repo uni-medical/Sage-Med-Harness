@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7d1e9cfeeef93d9a38561f6a",
+  "entryVersion": "bc719a0eb605781f260ada501ccca1c962af32edfbd4d04dd7eb9a8739035374",
+  "description": "上下文与记忆叠加插件（llmCtxMemory，不替换任何原生服务）。通过 systemPrompt.context 动态接入上下文组装：planner、researcher、coder、reporter 各自按当前检查表步骤、计划版本与预期产出代理过滤结构化交接件、产物索引和记忆。大工具输出存于插件内存并替换为短预览加稳定标识，可按标识取回完整内容。预算接近时按价值从低到高省略，可另行恢复的材料优先移除，必要时生成结构化摘要；活跃指令、当前步骤、用户澄清、技能指导和新检索证据受保护。只有已完成运行且带证据、代理/步骤/计划版本匹配的事实可写入会话记忆。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "25a5076090e98024dc1bd582f7aa2e90342d14145f53aaedc39058239c971510"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "35a9e48ad8f58c3514796dcd176e9e903e16964f807c6e32561afdfd9d8bbe87"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "84aef39b9bae35dcdc787e3f4ab1c2422ea83d4eb009ba2b8a6485961818b8c4"
+    }
+  ]
+}

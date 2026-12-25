@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d9cc40ab8a9b8b5cacc89029",
+  "entryVersion": "4733effdb09717ec92f5d1721f19f1c51b6a808cdb332b5e74db958ee488e0d1",
+  "description": "本插件是 Cordis/DSH 的单文件 permissions 角色插件，实现原文「隐藏工具暴露」下的发现门控（discovery gate）。在工具真正执行前，插件通过宿主工具守卫同步读取 exec.name、exec.arguments（以及可选的会话与路由信息），按会话级发现集合和固定暴露配置判定：隐藏模式启用时，除直接暴露例外（默认 update_plan）与发现接口工具（默认 tool_search、tool_describe）外，任务工具尚未被发现就拒绝；即使已发现，直接按名称调用仍拒绝；只有经 tool_call 且目标已在当前会话发现才放行。tool_call 缺少目标或目标未发现一律拒绝；直接暴露工具直接放行；配置为直接暴露基线时门控不生效。每次成功发现结果可经插件服务 permissionsDiscoveryGate.applyDiscoveryResult（与 session/event 监听共用提取逻辑）写入发现集合，也可由 recordDiscovered 登记；拒绝调用按会话计数并可查询。插件仅 inject tools，默认叠加且不替换任何原生服务，apply 返回 void，同步守卫放行返回 undefined、拒绝返回原因字符串，对缺信息或异常按拒绝处理。会话状态按 session id 隔离，在会话结束事件或插件卸载时清理。配置项包括 toolExposure/hiddenExposure/exposureMode、directExposedTools、discoveryTools、toolCallName；默认值属于实现映射而非原文阈值。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7153109a6854681edfbc8b6dc6cd6f1fc475bb4b2dbb0918770988df77d2082f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "74a5731866c74843e3e46ca29d81ad7d65f56cb5a85d14cade605370b53f33bb"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "99fc1b653883d1d05ac728db80242753be9444291ec91ad7dcdd9dd20bf6e569"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ca45fbd44c5eef98e612fa355c2584605a666516c42f6bc24968748b34f363da",
+    "type": "skill",
+    "name": "guideline-adherent-recommendation-workflow",
+    "description": "根据患者临床记录和NCCN NSCLC指南决策树，生成指南一致的决策路径及终端治疗推荐。需要指南文本时，先检索并获得其正文。适用于临床决策支持，以及检验路径是否符合指南，不对应真实治疗方案。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：生成路径所用 LLM 的具体模型与温度设置（原文默认温度 1.0）；当前以本会话模型执行，不复现原文数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-guideline",
+      "subdomain": "oncology",
+      "task": "pathway-generation",
+      "inputs": [
+        {
+          "type": "patient-notes",
+          "format": "text"
+        },
+        {
+          "type": "guideline-tree",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "predicted-pathway",
+          "format": "json"
+        },
+        {
+          "type": "treatment-recommendation",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/nccn_get_patient_guideline",
+      "condition": null,
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ned as a binary classifier\n\n\n\nMethods\n3.1. Guideline-Compliance Task\nFormalization\n\n\n\nOur objective is to minimize the expected classification loss\n \n \nmin E(x,y)∼D L(g(ϕ(x, ŷ, f )), 1{ŷ = y}) ,\n\nWe formalize guideline-compliant treatment prediction as a structured prediction problem. Let x ∈ X\ndenote patient notes and y ∈ Y the corresponding\nguideline-compliant pathway, where Y is the space of\ndecision graphs with nodes as clinical decisions and\nterminal nodes as treatments. An LLM f : X → Y\nproduces predictions ŷ = f (x).\nTo ground this formalization in clinical practice,\nwe leveraged o3’s vision capabilities (OpenAI, 2025c)\nto extract the NCCN NSCLC guideline decision tree\n(National Comprehensive Cancer Network, 2025) and\n\n\n\nwhere D denotes the distribution over patients and L\nis standard loss. This formulation enables evaluation\nof f in settings with limited or no access to humanlabeled (x, y) pairs, by leveraging model agreement,\nself-consistency, and benchmark proxy-derived features as signals for meta-classification.\n\n\nGenerating x̂ Two complementary strategies are\nused: Structured Generation fills empty struc",
+        "quote": "decision graphs with nodes as clinical decisions and\nterminal nodes as treatments. An LLM f : X → Y\nproduces predictions ŷ = f (x).\nTo ground this formalization in clinical practice,\nwe leveraged o3’s vision capabilities (OpenAI, 2025c)\nto extract the NCCN NSCLC guideline decision tree\n(National Comprehensive Cancer Network, 2025) and"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: guideline-adherent-recommendation-workflow\ndescription: \"根据患者临床记录和NCCN NSCLC指南决策树，生成指南一致的决策路径及终端治疗推荐。需要指南文本时，先检索并获得其正文。适用于临床决策支持，以及检验路径是否符合指南，不对应真实治疗方案。\"\n---\n\n# guideline-adherent-recommendation-workflow\n## 输入\n患者临床记录 x（含诊断结果与病史）、NCCN NSCLC 指南决策树（可由 nccn-guideline-retrieval 检索抓取指南文本，或由使用者直接提供）。\n## 固定工具映射\ntool:nccn-guideline-retrieval 可选 mcp:mims-harvard/tooluniverse/nccn_get_patient_guideline 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__NCCN_get_patient_guideline\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 确定两块输入：①患者记录 x，包括诊断结果和病史，可以是一条，也可以是多条，每条单独处理；②NCCN NSCLC指南决策树 T。把 T 的节点表示为临床决策，把终端节点表示为治疗。\n- 分支1：T 已由使用者提供时，直接把它作为 T，不再检索。\n- 分支2：T 未给出、但使用者提供了指南文本或链接时，先取得该全文，再按原句整理成 T。每条边只保留指南原句明确写出的条件。指南正文没有明确写出的阈值、优先级或分支（例如分期截止值、体能状态分级）不得自行补充，须记为“指南正文未给出”。\n- 分支3：两者都没有时，才调用指南检索工具获取最新 NCCN NSCLC 指南正文（优先采用非小细胞肺癌的治疗章节），生成 T 后再进入分支2。\n检索结果或指南正文为空或获取失败时，停止并向用户说明缺少 T；不得凭空编造决策树。\n   调用条件 使用者既未直接给出决策树 T，也未提供可获取的指南文本或链接时，调用指南检索工具获取最新 NCCN NSCLC 指南正文。优先所选版本中针对非小细胞肺癌治疗的章节。 调用 mcp__tooluniverse-7d627abe__NCCN_get_patient_guideline 需要传入指南名称“NCCN NSCLC”和版本或“最新”，具体参数名以工具自身说明为准。若使用者提供了指南链接，还需要传入该链接，参数名同样以工具自身说明为准。返回指南页面正文后，整理成节点为临床决策、终端节点为治疗的决策树 T。\n   预期 取得并整理出指南决策树 T，包含全部节点、各节点的临床决策描述、各边的指南原文条件，以及终端治疗节点。若使用者提供了 T，则原样返回 T。同时保留指南版本和来源，便于追溯。\n   失败时 指南检索工具不可用、返回空结果或返回异常，或提供的 T 缺少指南正文且无法整理时，停止流程并报告“缺少 NCCN NSCLC 指南决策树”，同时写明缺失原因。只有部分分支条件缺失时，可以继续，但要在 T 中把这些分支标为“指南正文未给出”，不得猜测补齐。\n2. 从 T 的根节点开始，为患者记录 x 逐一判断下一步走哪条边。每条边都写明当 x 满足该边的全部指南条件时，进入下一个节点；当 x 仅部分满足，或没有任何条件能满足时，都不沿该边前进。\n- 判断只能用 x 中已有的诊断结果和病史，以及 T 中写明的条件。对某条边，如果 x 缺少能决定这个分支的关键信息（例如分期、局限或转移、病理类型、基因检测结果），则这条边既不能确认，也不能排除。不要把“记录未提及”当成“不存在”或“阴性”。\n- 分支情形：(a) 存在唯一一条边，其条件被 x 完全满足，则从当前节点进入该边的下一节点，再把该节点作为新的当前节点，重复上述判断；(b) 没有任何一条边的条件被完全满足，或者有多条互斥的边同时被满足，则当前节点无法继续沿树选择，保留当前节点作为最后确认的决策节点，停止延伸，并把缺失或冲突的条件列入“未解决分支”；(c) 唯一被完全满足的边指向终端治疗节点时，到达终点。\n- 若当前节点没有任何从它出发的边，它就是终端治疗节点。\n- 沿树前进时，把每一步选中的节点按顺序记录下来。若在尚未到达终端时停止，下游节点和终端治疗都不得凭猜测补写。\n- 本方法由当前模型直接阅读患者记录、对照决策树条件来判断，不需要调用外部模型。指南或训练时使用的模型品牌、温度等参数不构成本步骤所需的外部依赖。\n   预期 得到结构化路径 ŷ。字段包括 node_id（每次选中的节点编号）、decision（该节点的临床决策描述）、edge_condition（到达该节点所依据的指南条件原文）、terminal（是否终端节点）。同时得到 status，取值为“reached_terminal”或“unresolved_branch”。若为后者，还包含 last_confirmed_node（最后确认的决策节点）以及 missing_or_conflicting（缺失的条件，或互相冲突的边）。路径中的每个节点都能对应到 T 中的某个决策节点。\n   失败时 若 x 为空，或缺少支撑任何一条边的关键信息，且没有任何一条边可被完全满足，则 status 记为“unresolved_branch”，并报告缺少哪些信息、停留在哪个节点。此时不交付终端治疗。若最后到达的节点没有指南条支持它作为终端，则不得把它当作终端治疗节点输出。\n3. 根据第2步的路径 ŷ 形成最终输出。\n- 若 ŷ 的 status 为“reached_terminal”，取路径最后的节点作为终端治疗节点，输出全部终端节点（至少一个），以及“终端治疗推荐”的完整列表。\n- 若 status 为“unresolved_branch”，最终治疗推荐明确写为“未确定”，并列出最后确认的决策节点和缺失条件。不得从其他相似病例或非终端节点推测治疗。\n- 每条输出另附决策树版本和来源（来自第1步），方便复核。结果只陈述指南决策树推导出的内容，不构成针对具体患者的诊疗承诺。\n   预期 最终交付决策路径 ŷ 和终端治疗推荐。ŷ 来自第2步。终端治疗推荐包含 terminal_nodes 和 recommended_treatments 两项，并可能附带未解决分支信息、指南版本和来源。成功条件是：每条输入记录都返回一条决策路径；路径至少包含一个可对应到 T 的节点。若 status 为 reached_terminal，则路径至少包含一个终端治疗节点；若为 unresolved_branch，则如实标注未确定。\n   失败时 第1步缺指南决策树或第2步输入无效时，停止并报告相应缺项。对某条记录未到达终端时，只对该记录的终端治疗推荐标注“未确定”，其他记录照常完成。\n## 输出\n预测的指南决策路径 ŷ 与最终治疗推荐。\n## 完成条件\n对每条输入患者记录都返回一条决策路径和至少一个终端治疗节点，路径节点可对应到 NCCN 决策树中的决策。\n对每条输入患者记录都返回一条决策路径和至少一个终端治疗节点，路径节点可对应到 NCCN 决策树中的决策。\n## 离线自检\n正常输入 合成输入：一名患者记录显示“病理为非小细胞肺癌，局限于胸腔，未发生远处转移；分期 II 期”。指南决策树 T 的根节点 R0 只有一条边，条件是“局限于胸腔且无远处转移”，指向 R1；R1 有一条边，条件是“分期为 II 期”，指向终端节点 T-“手术切除”。\n按步骤：第1步收到 T，不做检索。第2步在 R0：边条件被完全满足，进入 R1；在 R1：分期明确为 II 期，进入终端 T，status=reached_terminal。第3步输出终端治疗推荐，包含 terminal_nodes=[T] 和 recommended_treatments=[手术切除]，路径为 R0→R1→T。\n条件不满足 合成输入：一名患者记录显示“病理为非小细胞肺癌，局限于胸腔，未发生远处转移；分期未记录”。决策树与上例相同。\n按步骤：第1步收到 T。第2步在 R0 进入 R1；在 R1，边条件“分期为 II 期”需要分期信息，记录未提及分期，所以这条边既不能确认，也不能排除，R1 处没有任何一条边被完全满足；status=unresolved_branch，last_confirmed_node=R1，missing_or_conflicting=[分期]。第3步输出决策路径 R0→R1，终端治疗推荐标注“未确定”，并指出最后确认节点和缺失信息，不做任何推断。\n## 限制\n待确认：生成路径所用 LLM 的具体模型与温度设置（原文默认温度 1.0）；当前以本会话模型执行，不复现原文数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"guideline-adherent-recommendation-workflow\",\n    \"functionIds\": [\n      \"generate-guideline-adherent-recommendation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"当前模型可直接从患者临床记录与 NCCN NSCLC 指南决策树生成决策路径与终端治疗推荐；目录组件仅提供指南文本，不执行路径生成。以当前模型替代论文实验用 LLM，路径与治疗结果可能不同，不复现论文分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Guideline-Compliance Task\\nFormalization\\n\\n\\n\\nOur objective is to minimize the expected classification loss\\n \\n \\nmin E(x,y)∼D L(g(ϕ(x, ŷ, f )), 1{ŷ = y}) ,\\n\\nWe formalize guideline-compliant treatment prediction as a structured prediction problem. Let x ∈ X\\ndenote patient notes and y ∈ Y the corresponding\\nguideline-compliant pathway, where Y is the space of\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"decision graphs with nodes as clinical decisions and\\nterminal nodes as treatments. An LLM f : X → Y\\nproduces predictions ŷ = f (x).\\nTo ground this formalization in clinical practice,\\nwe leveraged o3’s vision capabilities (OpenAI, 2025c)\\nto extract the NCCN NSCLC guideline decision tree\\n(National Comprehensive Cancer Network, 2025) and\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者临床记录 x（含诊断结果与病史）、NCCN NSCLC 指南决策树（可由 nccn-guideline-retrieval 检索抓取指南文本，或由使用者直接提供）。\",\n      \"steps\": [\n        \"获取或接收 NCCN NSCLC 指南文本与决策树；若未直接给出，则先调用 nccn-guideline-retrieval 的目录/检索/抓取工具得到指南正文并据其整理决策树。\",\n        \"针对每条患者记录 x，在当前模型内沿决策树为患者选择临床决策节点序列，输出预测路径 ŷ 与至少一个终端治疗节点。\",\n        \"输出最终治疗推荐及其对应决策树节点。\"\n      ],\n      \"output\": \"预测的指南决策路径 ŷ 与最终治疗推荐。\",\n      \"success\": \"对每条输入患者记录都返回一条决策路径和至少一个终端治疗节点，路径节点可对应到 NCCN 决策树中的决策。\",\n      \"toolRefs\": [\n        \"tool:nccn-guideline-retrieval\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-guideline\",\n        \"subdomain\": \"oncology\",\n        \"task\": \"pathway-generation\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-notes\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"guideline-tree\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"predicted-pathway\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"treatment-recommendation\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Guideline-Compliance Task\\nFormalization\\n\\n\\n\\nOur objective is to minimize the expected classification loss\\n \\n \\nmin E(x,y)∼D L(g(ϕ(x, ŷ, f )), 1{ŷ = y}) ,\\n\\nWe formalize guideline-compliant treatment prediction as a structured prediction problem. Let x ∈ X\\ndenote patient notes and y ∈ Y the corresponding\\nguideline-compliant pathway, where Y is the space of\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:nccn-guideline-retrieval\",\n        \"condition\": null,\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"decision graphs with nodes as clinical decisions and\\nterminal nodes as treatments. An LLM f : X → Y\\nproduces predictions ŷ = f (x).\\nTo ground this formalization in clinical practice,\\nwe leveraged o3’s vision capabilities (OpenAI, 2025c)\\nto extract the NCCN NSCLC guideline decision tree\\n(National Comprehensive Cancer Network, 2025) and\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:nccn-guideline-retrieval\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"decision graphs with nodes as clinical decisions and\\nterminal nodes as treatments. An LLM f : X → Y\\nproduces predictions ŷ = f (x).\\nTo ground this formalization in clinical practice,\\nwe leveraged o3’s vision capabilities (OpenAI, 2025c)\\nto extract the NCCN NSCLC guideline decision tree\\n(National Comprehensive Cancer Network, 2025) and\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：生成路径所用 LLM 的具体模型与温度设置（原文默认温度 1.0）；当前以本会话模型执行，不复现原文数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每条输入患者记录都返回一条决策路径和至少一个终端治疗节点，路径节点可对应到 NCCN 决策树中的决策。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:nccn-guideline-retrieval\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/nccn_get_patient_guideline\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__NCCN_get_patient_guideline\"\n    }\n  ],\n  \"positive\": \"合成输入：一名患者记录显示“病理为非小细胞肺癌，局限于胸腔，未发生远处转移；分期 II 期”。指南决策树 T 的根节点 R0 只有一条边，条件是“局限于胸腔且无远处转移”，指向 R1；R1 有一条边，条件是“分期为 II 期”，指向终端节点 T-“手术切除”。\\n按步骤：第1步收到 T，不做检索。第2步在 R0：边条件被完全满足，进入 R1；在 R1：分期明确为 II 期，进入终端 T，status=reached_terminal。第3步输出终端治疗推荐，包含 terminal_nodes=[T] 和 recommended_treatments=[手术切除]，路径为 R0→R1→T。\",\n  \"negative\": \"合成输入：一名患者记录显示“病理为非小细胞肺癌，局限于胸腔，未发生远处转移；分期未记录”。决策树与上例相同。\\n按步骤：第1步收到 T。第2步在 R0 进入 R1；在 R1，边条件“分期为 II 期”需要分期信息，记录未提及分期，所以这条边既不能确认，也不能排除，R1 处没有任何一条边被完全满足；status=unresolved_branch，last_confirmed_node=R1，missing_or_conflicting=[分期]。第3步输出决策路径 R0→R1，终端治疗推荐标注“未确定”，并指出最后确认节点和缺失信息，不做任何推断。\"\n}"
+    }
+  ]
+}

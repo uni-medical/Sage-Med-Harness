@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/dd0aabd261e1d027e8f3b852",
+  "entryVersion": "c4e457f420a5d0d16e7ec467eea1bb3d92b4b9a8982ac11a7aa80957a5b72af7",
+  "description": "本插件为 PsyEvo 执行编排角色（orchestration）的 DSH 单文件叠加插件。它通过 session/event 监听会话开始与结束：某会话首次出现时，记录当时的活动适配器标识；会话完成时，在共享学习域内累计完成数，读取证据缓冲中完整候选组（保留边数、模态、生成策略版本），并按已载入策略判断是否具备更新资格、是否存在可接纳批次。默认 PsychEval 策略来自原文：5 个完成会话使更新具备资格；一批恰为 320 条保留偏好边、至少 32 个候选组、五个模态各至少占批次 20%；选择整图且不截断；不满足时缓冲保持原样并等待后续边界。具备资格、存在可接纳批次且后端端口齐备时，冻结所选证据、保留选中图，调用 optimize 生成独立候选检查点，再调用 validate 回调；只有验证接受，才把候选检查点登记为后续会话的活动引用；拒绝或异常时将保留图退回缓冲并维持旧引用。资格计数在真正发起更新尝试时归零；无批次、缺后端或未到资格不消耗资格，也不消费缓冲。会话进行中记录的标识不因后续接受而改变。插件提供 psyevoOrchestration 服务，用于宿主下游登记证据、注册或清除 optimize 与 validate 端口、开始会话、查询会话固定版本、等待空闲及读取状态。阈值可由 config.policy 显式覆盖；初始活动标识由 config.activeAdapterId 提供（缺省为 null）。Bpop 以完整候选组接收，空图、重复组、边计数不一致或非 JSON 组被拒收。插件不构造偏好图、不做候选评分、不写回跨会话记忆，也不实现模型训练与物理检查点加载；这些由调用方或后端回调负责。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b446e9007575c0a7f36852c9c2efe6926bd17eb71aaf6aadd2ebf9c49473a564"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8479f8c59cd3803106947cf91e4e5bad6bc2bc179a446ba3e081a913afa2595b"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "34c7543f72237127914e3bb09d175d172e423744b7abe0bdd8fc25655940238c"
+    }
+  ]
+}

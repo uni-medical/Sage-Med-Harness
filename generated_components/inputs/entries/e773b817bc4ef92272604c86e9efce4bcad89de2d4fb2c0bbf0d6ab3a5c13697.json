@@ -1,0 +1,62 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:03fe93861f690a2ea71a7d02c59d34be4ba9b1cf2b4062da09cfcc6ed6de9ed7",
+    "type": "skill",
+    "name": "multitask-joint-prediction-flow",
+    "description": "对同一患者遭遇的临床文本与胸部X光片，由模态专家代理生成胸部X光片摘要并与临床文本拼接，经聚合代理生成统一摘要，再由预测代理联合输出胸部与脊柱两个损伤严重度三分类标签（negative、minor/moderate、serious_or_greater）。适用于新遭遇的胸部与脊柱损伤严重度联合预测；预测代理需用胸部与脊柱两套标签微调，缺少微调环境与检查点入口时只能给出标注接口与缺项。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "预测代理需用胸部与脊柱两套标签微调并联合输出两个分类结果，目录与仓库无对应可执行入口，恢复条件为提供可用微调训练环境与检查点入口",
+      "需要同时具备胸部与脊柱的标注协议与标签（passageIds 24,25）",
+      "使用 currentModel 替代论文实验模型时结论有差异，不复现原实验分数"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "multimodal-prediction",
+      "task": "multitask-classification",
+      "inputs": [
+        {
+          "type": "clinical-text",
+          "format": "free-text"
+        },
+        {
+          "type": "medical-image",
+          "format": "chest-radiograph"
+        },
+        {
+          "type": "clinical-labels",
+          "format": "multitask-label-table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "prediction-label",
+          "format": "class-label"
+        },
+        {
+          "type": "aggregated-summary",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: multitask-joint-prediction-flow\ndescription: \"对同一患者遭遇的临床文本与胸部X光片，由模态专家代理生成胸部X光片摘要并与临床文本拼接，经聚合代理生成统一摘要，再由预测代理联合输出胸部与脊柱两个损伤严重度三分类标签（negative、minor/moderate、serious_or_greater）。适用于新遭遇的胸部与脊柱损伤严重度联合预测；预测代理需用胸部与脊柱两套标签微调，缺少微调环境与检查点入口时只能给出标注接口与缺项。\"\n---\n\n# multitask-joint-prediction-flow\n## 输入\n同一患者遭遇的临床文本与胸部X光片，以及按同一标注协议分别标注的胸部与脊柱两套严重度标签\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入为同一患者遭遇的一条临床文本 t 与一张胸部X光片 k，另附该遭遇的胸部与脊柱两套严重度标签（三分类 negative / minor_or_moderate / serious_or_greater，按 ACS/TQIP 的 AIS 标注协议分别对胸部与脊柱评定）用于预测代理微调与验收；预测时只需 t 与 k。\n- 若 t 为空或缺失，或 k 缺失/无法读取，停止并报告缺失项（不得用臆造内容补齐）。\n- 模态专家步骤（零样本，不改权重）：令当前代理对胸部X光片 k 生成简洁、任务对齐的胸部影像文本摘要 s，内容限于影像中可观察到的胸部相关所见（骨折、气胸、血胸、肺挫伤、纵隔/软组织异常、未见异常等），不给出分类标签。\n- 拼接：按 m = t ⊕ s（⊕ 为文本拼接）形成聚合代理输入，t 在前、s 在后。\n- 聚合：由当前模型作为聚合代理对 m 生成一段简明统一的贯穿胸部影像与临床文本的摘要。\n- 本技能无可执行的专业微调入口与检查点：若使用当前模型直接承担专家/聚合/预测代理，结果仅代表当前模型，与论文实验模型不同，不复现原实验分数；不得声称已复现论文结果。\n   预期 第1步产物：专家摘要 s（胸部影像文本摘要）与聚合摘要 a（整合临床文本与影像信息的统一摘要），字段为 chest_image_summary、aggregated_summary；若输入缺失则给出缺失字段清单。\n   失败时 临床文本缺失/为空或胸部X光片缺失/不可读时停止，报告缺失字段并不得生成预测；摘要生成中若当前模型无法给出与影像/文本相关的内容，报告失败并停止，不进入预测。\n2. - 输入为第1步产出的聚合摘要 a，以及该遭遇的两套严重度标签（用于微调预测代理）；预测任务为在 a 上同时输出 chest_severity 与 spine_severity 两个标签。\n- 预测代理方法：原文中预测代理为微调后的 Llama-3，取最后一 token 的隐藏状态经前馈层产生各任务最终 logit，并用 groundtruth 临床标签微调，胸部与脊柱两套标签分别监督；两个任务在同一多任务设定下联合输出。\n- 本环境缺项：无可执行的预测代理微调训练环境与微调检查点入口；因此仅在用户直接提供微调检查点/推理入口时才可产出原方法结果。若用户未提供，则由当前模型直接依据 a 对胸部与脊柱分别作三分类判断作为降级输出，并明确标注为当前模型判断、非论文微调预测代理结果，不复现原实验分数。\n- 标签三值固定为 negative、minor_or_moderate、serious_or_greater。两个字段各自独立判定并必须同时输出，均不得为 null；判定依据为 a 中与该部位（胸部 / 脊柱）相关、对应 AIS 严重度分层的损伤证据：无该部位损伤记为 negative；轻度/中度损伤记为 minor_or_moderate；严重及以上损伤记为 serious_or_greater。若 a 对某部位无任何可判断信息，该字段按缺项报告，不编造取值。\n- 一个部位的证据不得推断另一部位的取值：胸部与脊柱各自读取摘要中对应部位的内容。\n- 输出格式：仅返回两个字段，值取自三值集合。\n   预期 第2步产物：同一遭遇的两个预测字段 chest_severity 与 spine_severity，取值均为 negative / minor_or_moderate / serious_or_greater 之一；降级输出时附注记该结果由当前模型直接判断、未使用论文微调预测代理。\n   失败时 若用户既未提供可执行微调检查点/推理入口、a 中又缺少某一部位的可判断信息，则对缺信息的该字段报告缺项且不猜测；仍可输出另一部位字段；两部位均不可判断或摘要 a 缺失时停止并报告缺项。\n## 输出\n同一遭遇的胸部严重度与脊柱严重度两个预测标签\n## 完成条件\n对每个新遭遇同时输出胸部与脊柱两个严重度预测，且两者均落在各自预定义的类别集合内\n对每个新遭遇同时输出胸部与脊柱两个严重度预测，且两者均落在各自预定义的类别集合内\n## 离线自检\n正常输入 匿名合成遭遇：临床文本 t 记“患者跌落伤，胸部压痛，无神经症状”，胸部X光片 k 可见“多根肋骨骨折，未见气胸”。第1步：专家摘要 s 描述上述胸部影像所见；拼接 m = t ⊕ s；聚合摘要 a 整合为“跌落伤，胸部压痛伴多根肋骨骨折，无神经症状”。第2步：依据 a，胸部有肋骨骨折证据，按微调后的分类判定为 minor_or_moderate；脊柱在 a 中无损伤证据，记为 negative；同时输出 chest_severity = minor_or_moderate、spine_severity = negative。若当前模型直接判断则标注为降级输出。注：替代性推理，非真实实验分数。\n条件不满足 边界例：临床文本与影像合成的聚合摘要 a 仅包含胸部信息（一处严重肺挫伤），完全未提及脊柱。第2步分别判定两字段：胸部字段据严重损伤证据为 serious_or_greater；脊柱字段因 a 中无任何脊柱相关可判断信息，报告为缺项，不取 negative 猜测值，不因胸部结果推及脊柱。另若无可用微调检查点入口，则该输出明确标注为当前模型直接判断的降级结果，仅供接口演示，不复现原实验分数。\n## 限制\n预测代理需用胸部与脊柱两套标签微调并联合输出两个分类结果，目录与仓库无对应可执行入口，恢复条件为提供可用微调训练环境与检查点入口\n需要同时具备胸部与脊柱的标注协议与标签（passageIds 24,25）\n使用 currentModel 替代论文实验模型时结论有差异，不复现原实验分数\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"multitask-joint-prediction-flow\",\n    \"functionIds\": [\n      \"multitask-joint-prediction\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"同一 MoMA 流程可同时预测胸部与脊柱两个损伤严重度，可由 currentModel 按提示词完成双任务联合输出，但预测代理需用胸部与脊柱两套标签微调并输出两个分类结果，属专门训练权重环节，目录与仓库无对应可执行入口；若移除本项将缺少胸部与脊柱两个严重度预测结果，故无法交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Trauma Quality Improvement Program (TQIP) standards44 to calculate and\\nvalidate Abbreviated Injury Scale (AIS) scores and associated trauma\\nmetrics45. \\n\\nUsing the same cohort from the chest trauma severity stratiﬁcation\\ntask, we deﬁned a more complex multitask setting where models simultaneously predict injury severity for both the chest and spine.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Each encounter\\nis labeled using the same annotation protocol as the chest trauma severity\\nstratiﬁcation task, with injury severity assessed for the chest and spine. \\n\\nWe also validated MoMA in an unhealthy alcohol use screening task.\\n\\n\\nIn a prospective study, two research teams were deployed to screen,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"on the predictor agent, MoMA reduces the computational burden and data\\nrequirements typically associated with training large-scale multimodal\\nmodels. \\n\\nThe\\nﬁnal classiﬁcations are produced by feedforward layers applied to the state\\nembeddings of the predictor agent, and the predictor agent is ﬁne-tuned\\nusing groundtruth clinical labels.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"comprehensive and concise summary that integrates information from all\\navailable modalities. This summary is then passed to the predictor agent,\\nwhich uses it to make predictions. Formally, these steps are represented as\\nfollows:\\nb\\nyi ¼ PðAðmi ÞÞ\\nwhere A is the aggregator agent, P is the predictor agent, and b\\nyi is the output\\nprediction of sample i.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"同一患者遭遇的临床文本与胸部X光片，以及按同一标注协议分别标注的胸部与脊柱两套严重度标签\",\n      \"steps\": [\n        \"在同一 MoMA 流程中，由模态专家代理零样本将胸部X光片转为文本摘要并与原始临床文本拼接，经聚合代理零样本生成统一摘要\",\n        \"由预测代理在同一遭遇上联合输出胸部与脊柱两个严重度分类结果，两个结果分别落在各自预定义的类别集合内；预测代理需先用胸部与脊柱两套标签微调\"\n      ],\n      \"output\": \"同一遭遇的胸部严重度与脊柱严重度两个预测标签\",\n      \"success\": \"对每个新遭遇同时输出胸部与脊柱两个严重度预测，且两者均落在各自预定义的类别集合内\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"multimodal-prediction\",\n        \"task\": \"multitask-classification\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-text\",\n            \"format\": \"free-text\"\n          },\n          {\n            \"type\": \"medical-image\",\n            \"format\": \"chest-radiograph\"\n          },\n          {\n            \"type\": \"clinical-labels\",\n            \"format\": \"multitask-label-table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"prediction-label\",\n            \"format\": \"class-label\"\n          },\n          {\n            \"type\": \"aggregated-summary\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Trauma Quality Improvement Program (TQIP) standards44 to calculate and\\nvalidate Abbreviated Injury Scale (AIS) scores and associated trauma\\nmetrics45. \\n\\nUsing the same cohort from the chest trauma severity stratiﬁcation\\ntask, we deﬁned a more complex multitask setting where models simultaneously predict injury severity for both the chest and spine.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"预测代理需用胸部与脊柱两套标签微调并联合输出两个分类结果，目录与仓库无对应可执行入口，恢复条件为提供可用微调训练环境与检查点入口\",\n      \"需要同时具备胸部与脊柱的标注协议与标签（passageIds 24,25）\",\n      \"使用 currentModel 替代论文实验模型时结论有差异，不复现原实验分数\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每个新遭遇同时输出胸部与脊柱两个严重度预测，且两者均落在各自预定义的类别集合内\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成遭遇：临床文本 t 记“患者跌落伤，胸部压痛，无神经症状”，胸部X光片 k 可见“多根肋骨骨折，未见气胸”。第1步：专家摘要 s 描述上述胸部影像所见；拼接 m = t ⊕ s；聚合摘要 a 整合为“跌落伤，胸部压痛伴多根肋骨骨折，无神经症状”。第2步：依据 a，胸部有肋骨骨折证据，按微调后的分类判定为 minor_or_moderate；脊柱在 a 中无损伤证据，记为 negative；同时输出 chest_severity = minor_or_moderate、spine_severity = negative。若当前模型直接判断则标注为降级输出。注：替代性推理，非真实实验分数。\",\n  \"negative\": \"边界例：临床文本与影像合成的聚合摘要 a 仅包含胸部信息（一处严重肺挫伤），完全未提及脊柱。第2步分别判定两字段：胸部字段据严重损伤证据为 serious_or_greater；脊柱字段因 a 中无任何脊柱相关可判断信息，报告为缺项，不取 negative 猜测值，不因胸部结果推及脊柱。另若无可用微调检查点入口，则该输出明确标注为当前模型直接判断的降级结果，仅供接口演示，不复现原实验分数。\"\n}"
+    }
+  ]
+}

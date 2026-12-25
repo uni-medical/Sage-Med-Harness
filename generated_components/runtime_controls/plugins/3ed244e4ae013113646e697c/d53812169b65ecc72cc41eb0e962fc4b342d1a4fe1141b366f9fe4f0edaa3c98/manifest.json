@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3ed244e4ae013113646e697c",
+  "entryVersion": "d53812169b65ecc72cc41eb0e962fc4b342d1a4fe1141b366f9fe4f0edaa3c98",
+  "description": "本插件角色为 contextMemory（上下文与记忆），只实现原文（论文）的 provenance 筛选机制。上游在 ingestion 阶段为 VeritasRecord 参数写入 provenance tag 后，本插件在下游 specialist agent 的结构化提示/上下文组装前读取标签并筛选：仅保留 device-verified、patient-reported、EHR-derived 字段，结构性排除 inferred（LLM-generated）字段；不修改原始记录或字段值，也不重算 provenance。挂载方式：inject=['systemPrompt','tools']，默认叠加，不替换原生服务。apply(ctx, config={}) 注册带专属前缀的 systemPrompt.section（每次 assemble 时按会话键动态读取过滤结果并渲染为结构化文本）与工具 veritasProvenanceFilterContext（接收带 provenance tag 的参数数组或该数组的 JSON 字符串，每项含 name、value、provenanceTag；校验四类标签后按会话保存副本，无会话调用使用隔离的 default 桶）。工具返回 filteredParameters、filteredPrompt、excludedInferredCount。不实现 DirectorAgent 路由、specialist 临床规则、MetaSentinel 冲突聚合或人工确认分支。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "bfc3d27b1336a1d1f39a9aee419e23b3ba3752cd2876daa2fd814ea21b8c8044"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "93ff65cc3b324415e7ca4e5350a2de9242bd031fe18ff98d4382da288e1f90cf"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "e2751f322086225c24bb9b730568960094e933d4f593ee44698acd41c502b37f"
+    }
+  ]
+}

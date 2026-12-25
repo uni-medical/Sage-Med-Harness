@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/94df12a0ee20c40d0bf3a83b",
+  "entryVersion": "f0614e6ff4fa33e30b7de6c69bfedc8ebf091f5e699ecf1dd1104be94efad752",
+  "description": "实现原文提出的运行期 GET 返回条目截断：以独立 orchestration 插件 runtime-get-item-cap 注册宿主工具 runtimeGetItemCapQuery。执行侧可将资源查询交给该工具，通过 sourceTool 与 arguments，由宿主 ctx.tools.execute 调用源工具；也可输入合成条目列表。插件固定只保留前 200 条并返回，且不修改源查询工具及原数组。评测侧绕过该包装，直接读取同一份完整数据，仍可见全部条目；停用或卸载插件后，执行侧也回到完整结果。核心截断函数 capResourceQueryResult 与参数解析函数已导出，供 node:test 和 runtimeCheck 双层验证。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "3d1265890002ec2ee74e6b7b5d6cc3bffe87cafe69b03a73fc255f648776bc05"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "bd214152a4b62a6983370374882dfa58cf981712e3a85514a39f98c59cce95f4"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "cf1292dd10689cd8ad894e25bbbabde771ee96036f0b7cb6ba52086861a4955a"
+    }
+  ]
+}

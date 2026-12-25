@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c7c0774e6bf7b515d992699f",
+  "entryVersion": "ebbbd1590cc14c4fea996168bbdd33a6ea1bcc371fadb563e36db86f8e858032",
+  "description": "本插件落实论文可见的 CARENLI 反馈规则：Solver 候选 (y,τ) 在放行前接收核查器信号 v 与事实/模式批评 (cf,cp)；仅当 v=true 时按 cf、cp 对候选做最小且保持结构的编辑并交付修正结果，v=false 时忽略批评原样交付。在 DSH 中以默认叠加的提交工具与放行门工具实现，不替换原生服务：carenliEvalFeedbackSubmit 记录 {candidateId,candidate:{label,trace},v,cf,cp}；carenliEvalFeedbackGate 按同会话（无会话时用隔离默认键）读取记录，输出 allowed、action、changed 与最终候选。批评操作限定为 set-label、append、replace、remove，按 cf 后 cp 顺序只改被指出的 label/trace 位置。无核查记录的 gate 返回 allowed:false。可选配置 verifierToolName 时，通过 session/event 的 tool/result 捕获该上游工具的结构化结果并写入同一状态。v 的判定规则不在可见原文，本插件不生成 v，只执行原文给出的条件反馈与最小修正。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "07ca8b7d2da3f90b6aaf2c3af75500c17ebce197472353016de378f8166227e8"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5844a86a25d51df41f426809feaf9753d2899334cefc616ab2abbaf5281ab7d6"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "274afc9d21e54e8d81fa121babe6455efcc4287be8df146ea72a8121209e6ac8"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:d6e3e7d04f0e0d2bf17050b284e85419a391e61027a2f0982a665f61a41278f2",
+    "name": "py-carregar-termo-0488feb0bda6",
+    "source": {
+      "repository": "https://github.com/besoaresn/ClickPalmIA",
+      "revision": "7f8ed22a814cf9c5a8772797b6c7f94ca6825356"
+    },
+    "description": "py-carregar-termo-0488feb0bda6 --json <JSON 对象> · def carregar_termo(xlsx_path): Termo de consentimento -> {paciente_norm: Counter(categoria -> qtd)}.\nCada coluna é um paciente (linha 1); cada célula abaixo é um laudo cujo texto\nlista modalidades (uma por linha). Soma as ocorrências por categoria.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Termo de consentimento -> {paciente_norm: Counter(categoria -> qtd)}.\nCada coluna é um paciente (linha 1); cada célula abaixo é um laudo cujo texto\nlista modalidades (uma por linha). Soma as ocorrências por categoria.",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "xlsx_path"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "metrics-evaluation",
+      "subdomain": "consent",
+      "task": "carrregar-termo",
+      "inputs": [
+        {
+          "type": "xlsx-path",
+          "format": "path"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "consent-map",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/besoaresn/ClickPalmIA\",\n  \"revision\": \"7f8ed22a814cf9c5a8772797b6c7f94ca6825356\",\n  \"directory\": \"\",\n  \"bin\": \"py-carregar-termo-0488feb0bda6\",\n  \"python\": {\n    \"path\": \"calcular_metricas.py\",\n    \"sha256\": \"036f50a0a12528ccb9cea9fedb98856105bcddff75f12abfd8af5225af92177b\",\n    \"name\": \"carregar_termo\",\n    \"signature\": \"def carregar_termo(xlsx_path):\",\n    \"description\": \"Termo de consentimento -> {paciente_norm: Counter(categoria -> qtd)}.\\nCada coluna é um paciente (linha 1); cada célula abaixo é um laudo cujo texto\\nlista modalidades (uma por linha). Soma as ocorrências por categoria.\",\n    \"parameters\": [\n      {\n        \"name\": \"xlsx_path\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"calcular_metricas.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"app/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"app/core/__init__.py\",\n        \"sha256\": \"f7453bc2658f4a32f469158829584f7a3991bfedcfe419ae2db3498ff3542af2\"\n      },\n      {\n        \"path\": \"app/core/config.py\",\n        \"sha256\": \"52e84431f878e05e64a666aece85fe349135c92da700b8d735e270fd299c4075\"\n      },\n      {\n        \"path\": \"calcular_metricas.py\",\n        \"sha256\": \"036f50a0a12528ccb9cea9fedb98856105bcddff75f12abfd8af5225af92177b\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"dotenv\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

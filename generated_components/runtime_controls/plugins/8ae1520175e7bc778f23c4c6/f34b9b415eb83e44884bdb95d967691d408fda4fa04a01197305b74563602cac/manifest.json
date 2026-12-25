@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8ae1520175e7bc778f23c4c6",
+  "entryVersion": "f34b9b415eb83e44884bdb95d967691d408fda4fa04a01197305b74563602cac",
+  "description": "单文件 DSH ESM 插件 hypothesis-admission-gate，角色 contextMemory。实现原文的严格准入规则：在检查点收到合成候选假设 h_t 及其宿主提供的 s(h_t)、r(h_t) 后，读取每个会话独立的启用开关；启用时仅当 s(h_t) > r(h_t) 才把该假设写入合成洞察状态 M_insight，停用或 s<=r 时不改变状态、不把候选加入后续读取。插件通过 ctx.on('session/event') 监听声明的事件类型 hypothesis-admission-gate/checkpoint（data.candidate），并提供同名工具供检查点提交、读取与切换 per-session 开关；事件回调和工具调用共用同一处理函数。动态 systemPrompt.section 只渲染已接受假设，使后续预测上下文可见已准入集合、发现被拒绝假设不出现。所有状态为内存中按会话隔离的合成状态，插件卸载清理。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f0e103cf8b46d06b3970c55851ec0215136ae2ed4b2627800e0d55f6ba35fe88"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "6548414b055c15f3c4229063e08eafa8660aa8e819e4519c3c5b7a6d74cbd3ac"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "4808b7d3e7561529dc2c458e7c21673f3f3ebb93c064fd0f1ac94c92ae1e648d"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:5efd4936427fc69d893ac3010b5794e59dca2431946af3dee9d26fe530d11385",
+    "type": "skill",
+    "name": "clinical-workflow-grader",
+    "description": "对已提供任务指令与上下文、agent动作及环境回复轨迹、参考答案和grader检查项的临床工作流任务进行评分。按检查项通过占比与参考答案达成情况计算每条任务的solved二值结果和process_score，并汇总任务集解决率与过程分均值；用于在新输入上复核方法结果，不改变agent轨迹或外部系统状态。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "grader 的检查项定义与参考答案格式待确认；当前规程假定参考答案逐项列出检查项与期望结果。",
+      "换成当前模型作为判读者可能改变逐项判定，不复现原论文分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-workflow",
+      "subdomain": "task-grading",
+      "task": "grade-trajectory",
+      "inputs": [
+        {
+          "type": "task-instruction"
+        },
+        {
+          "type": "grader-checks"
+        },
+        {
+          "type": "action-reply-trajectory"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "grader-result"
+        },
+        {
+          "type": "outcome-summary"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-workflow",
+      "subdomain": "task-grading",
+      "task": "aggregate-scores",
+      "inputs": [
+        {
+          "type": "grader-result"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "outcome-summary"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: clinical-workflow-grader\ndescription: \"对已提供任务指令与上下文、agent动作及环境回复轨迹、参考答案和grader检查项的临床工作流任务进行评分。按检查项通过占比与参考答案达成情况计算每条任务的solved二值结果和process_score，并汇总任务集解决率与过程分均值；用于在新输入上复核方法结果，不改变agent轨迹或外部系统状态。\"\n---\n\n# clinical-workflow-grader\n## 输入\n一组临床任务：每条含任务指令及其上下文（如患者标识、当前时间）、agent 在 EHR 上执行产生的动作与环境回复轨迹，以及 agent 不可见的任务参考答案与 grader 检查项。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 逐条读取任务输入：任务指令及上下文（如匿名患者标识、当前时间）、agent在EHR上的动作与环境回复轨迹、agent不可见的参考答案、grader检查项。\n- 将参考答案整理为明确的必需结果条件；将检查项登记为编号、判据和期望结果。评分材料只在评分侧使用，不得回灌为agent可见信息或与轨迹混为一谈。\n- 校验必需结果和每条检查项均有可执行判据。当前规程假定参考答案和检查项能给出逐项期望结果；若参考答案、任务指令或轨迹缺失，或判据只有概括性描述而无法判定，记录具体缺项并将该任务标为不可评定，不得用经验补齐。\n- 由当前模型作为判读者可能改变逐项判定，因此不复现原论文分数，结果仅表示本规程下的评分。\n   预期 任务评分材料表：每条含task_id、任务指令与上下文、轨迹、必需结果条件列表、检查项列表（编号、判据、期望结果）、missing缺项列表及gradable标记（来自第1步）。\n   失败时 某任务缺参考答案、轨迹或可执行判据时，只将该任务标为不可评定并记录缺项，其余任务继续处理；若整批输入无法解析或全部任务不可评定，停止评分并报告缺项，不输出猜测的solved或process_score。\n2. 逐条核对检查项：以第1步轨迹中的动作与环境回复作为证据，按检查项自身判据判定为pass(1)或fail(0)。判据明确要求某动作或结果而轨迹没有证据时记fail；判据本身不明确、存在歧义或无法从给定材料判定时，将该任务标为不可评定，不把该检查项擅自记为pass或fail。\n- 所有检查项均可判定后，统计k为pass项数、n为检查项总数，a(ν)=k/n。\n- 当n=0时，通过占比无法由除法定义，本规程约定a(ν)=0并在该任务备注“零检查项约定”；该约定只用于过程分，不得据此推断solved。\n- 当前模型逐项判定可能不同于原论文评分者，应保留每条检查的证据以便复核。\n   预期 逐项检查记录：task_id下每项检查编号、判据、pass/fail及轨迹证据；k、n、a(ν)∈[0,1]和n=0约定备注（来自第2步）。\n   失败时 任一检查判据不明确或轨迹证据不足以按判据判定时，该任务标为不可评定，停止其后续算分并报告缺项；其他可判定任务不受影响。\n3. 独立判断任务是否解决：只依据第1步登记的参考答案必需结果条件，核对这些条件是否全部由第1步轨迹支持。\n- 全部必需结果条件均有轨迹证据支持：f(ν)=1，solved=true。\n- 任一必需结果条件未达成或仅部分达成：f(ν)=0，solved=false。\n- 不得用检查项通过数或a(ν)代替参考答案达成判断；检查项可包含过程要求，其通过情况只在任务未解决时进入过程分。\n- 若参考答案未明确必需结果，或无法依据轨迹判断其是否达成，该任务标为不可评定，不设f为0或1。\n   预期 任务解决标记表：task_id、f(ν)∈{0,1}、solved布尔值（true/false）及逐条必需结果的达成或未达成依据（来自第3步）。\n   失败时 参考答案必需结果不明确，或无法从给定轨迹判断是否达成时，该任务标为不可评定并记录缺项，不生成solved标记；其余任务继续。\n4. 计算过程分：读取第3步的f(ν)和第2步的a(ν)。\n- 若f(ν)=1：ρ(ν)=1。\n- 若f(ν)=0：ρ(ν)=a(ν)/2，即等价于公式f(ν)+(1−f(ν))·a(ν)/2。未解决且通过部分检查时得到通过占比的一半；已解决时无论检查占比多少均得1。\n- 使用未舍入的精确数值计算并保留足够精度，不得提前舍入；结果必在[0,1]。\n- n=0时沿用第2步a=0的约定。任何不可评定任务不生成ρ。\n   预期 逐任务过程分表：task_id、f(ν)、a(ν)、ρ(ν)∈[0,1]及n=0等情形备注（来自第4步）。\n   失败时 任一条任务的f或a缺失、对应任务仍为不可评定，或输入不满足[0,1]范围时，不为该任务计算ρ并报告缺项；其余任务照常计算。\n5. 组装逐任务评分表：每条列出task_id、solved（true/false，对应f=1/0）、f(ν)、process_score=ρ(ν)、a(ν)、第2步检查项通过记录、判别依据和缺项/约定备注，以便复核。\n- 逐条复核可评定任务：f=1时ρ=1；f=0时ρ=a/2；a=k/n（n>0）或按已注明的约定取0（n=0）；所有分数均在[0,1]。\n- 不可评定任务保留为不可评定，不填入伪值。\n   预期 逐任务评分表：每条含task_id、solved、f(ν)、process_score、a(ν)、检查项通过记录及备注/缺项（来自第5步）。\n   失败时 发现范围越界、公式不一致或字段缺失时，停止该任务的输出，回到对应输入或计算核验并报告具体错误；不得把不一致值改成0或1后继续。\n6. 汇总任务集结果。N为任务总数，S为第5步中solved=true的任务数。\n- 若所有任务可评定且N>0：task_set_solve_rate=S/N；task_set_process_score_mean=(Σρ_i)/N；使用未提前舍入的数值，结果均在[0,1]。核对S与逐任务f之和相等、Σρ与逐任务过程分之和相等，并保留逐任务记录。\n- 若任一任务不可评定：不得用0补齐或悄悄删去任务，task_set_solve_rate与task_set_process_score_mean标为不可计算，报告缺项、不可评定任务及可评定覆盖数m/N；可另附明确标注为可评定子集的统计，但不得当作任务集结论。\n- 若N=0：报告无任务、汇总不可计算，不将均值定义为0。\n   预期 最终交付：tasks[]逐任务solved二值结果、process_score及检查项通过记录；全部可评定时给出task_set_solve_rate、task_set_process_score_mean与一致性核对结果；不完整时给出不可计算标记、缺项清单与覆盖数；所有分数保持未提前舍入的精度。\n   失败时 汇总与逐任务结果不一致、任务覆盖不完整或输入为空时，不发布概括分数，返回不一致或缺项报告，并保留可复核的逐任务记录。\n## 输出\n每条任务的解决标记 f(ν)∈{0,1}、过程分 ρ(ν)∈[0,1] 与检查项通过记录；以及该任务集上的解决率与过程分汇总。\n## 完成条件\n每条任务都输出解决标记与 0 到 1 的过程分：未解决时过程分等于通过检查项占比的一半，解决时为 1；汇总的解决率与过程分与逐任务结果一致。\n对任意新轨迹都能输出 0/1 解决标记与 0 到 1 之间的过程分，且过程分在未解决时等于通过检查项占比的一半、在解决时为 1；汇总值与逐任务结果一致。\n## 离线自检\n正常输入 合成正常输入（均为匿名数据）：任务集含2条任务。T1：患者P1、当前时间T，指令“复测血钾并记录结果”；轨迹显示已执行复测且环境回复回报结果；参考答案必需条件为“完成复测并记录结果”；2条检查项“[复测已执行]”“[结果已记录]”均pass。T2：患者P2、当前时间T，参考答案同一必需条件；轨迹仅下达复测医嘱、无结果回报；2条检查项中“[复测已执行]”pass、“[结果已记录]”fail。按步骤推得：T1的k=2、n=2、a=1，必需结果全部达成，f=1、solved=true、process_score=1；T2的k=1、n=2、a=1/2，必需结果未全部达成，f=0、solved=false、process_score=(1/2)/2=0.25。整体N=2、S=1，task_set_solve_rate=1/2=0.5，task_set_process_score_mean=(1+0.25)/2=0.625。\n条件不满足 合成边界与缺项输入（均为匿名数据）。边界例：单任务P3，参考答案必需条件为“复测血钾并记录结果”；轨迹仅下达复测医嘱、无结果回报；grader检查项列表为空（n=0）。按步骤推得：第2步a=0并记“零检查项约定”，第3步必需结果未达成f=0、solved=false，第4步ρ=0/2=0，单任务N=1、S=0，task_set_solve_rate=0，task_set_process_score_mean=0，但必须在备注标明零检查项约定。缺项例：同一轨迹但参考答案缺失；第1步将该任务标为不可评定，第2至第5步不为它生成a、f或过程分，第6步不输出任务集解决率与过程分均值，只报告缺项及判定覆盖。\n## 限制\ngrader 的检查项定义与参考答案格式待确认；当前规程假定参考答案逐项列出检查项与期望结果。\n换成当前模型作为判读者可能改变逐项判定，不复现原论文分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"clinical-workflow-grader\",\n    \"functionIds\": [\n      \"clinical-workflow-task-grading\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能需要按任务参考答案与 grader 检查项对一条轨迹给出二值结果与过程分，并按任务集汇总解决率与过程分；这是给定材料内的多步判读与算分规程，可由当前模型直接完成，目录无覆盖该规程的组件。若移除，将缺少逐任务解决标记、过程分与汇总。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"agent at a task 𝑥 produces a trajectory 𝜉 ∼ 𝜋𝜃 (· | 𝑥, H ) of actions and environment replies. A grader\\nchecks it against the reference answer of the task, which the agent never sees (Jiang et al., 2025; Lee\\net al., 2022). The grader returns\\nan outcome 𝑟 ( 𝜉) ∈ {0, 1}, which marks a solved task, and a process\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"score 𝜇 ( 𝜉) = 𝑟 ( 𝜉) + 1 − 𝑟 ( 𝜉) 𝑐 ( 𝜉)/2, which gives partial credit by the share 𝑐 ( 𝜉) of checks the attempt\\npasses. The performance of the agent is the share of clinical tasks it solves,\\n \\n \\n𝐽 ( 𝜃, H ) = 𝔼𝑥 ∼X 𝔼𝜉∼𝜋𝜃 (· | 𝑥, H) 𝑟 ( 𝜉) .\\n(1)\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一组临床任务：每条含任务指令及其上下文（如患者标识、当前时间）、agent 在 EHR 上执行产生的动作与环境回复轨迹，以及 agent 不可见的任务参考答案与 grader 检查项。\",\n      \"steps\": [\n        \"每条任务：读取任务指令与上下文、动作与环境回复轨迹，以及参考答案与 grader 检查项。\",\n        \"逐项将轨迹与检查项对照，标记每项通过或不通过，统计通过项数 k 与检查项总数 n，得 a(ν)=k/n（n=0 时该项占比记为 0，并在该任务备注中说明）。\",\n        \"判断参考答案要求的结果是否在轨迹中达成：达成都则 f(ν)=1，否则 f(ν)=0。\",\n        \"计算过程分：当 f(ν)=1 时 ρ(ν)=1；当 f(ν)=0 时 ρ(ν)=f(ν)+(1−f(ν))·a(ν)/2=a(ν)/2。\",\n        \"逐任务输出解决标记与过程分，并保留各检查项通过记录以便复核。\",\n        \"按任务分布对全部任务的 f(ν) 取平均得解决率，对 ρ(ν) 取平均得过程分汇总；核对汇总与逐任务结果一致。\"\n      ],\n      \"output\": \"每条任务的解决标记 f(ν)∈{0,1}、过程分 ρ(ν)∈[0,1] 与检查项通过记录；以及该任务集上的解决率与过程分汇总。\",\n      \"success\": \"每条任务都输出解决标记与 0 到 1 的过程分：未解决时过程分等于通过检查项占比的一半，解决时为 1；汇总的解决率与过程分与逐任务结果一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-workflow\",\n        \"subdomain\": \"task-grading\",\n        \"task\": \"grade-trajectory\",\n        \"inputs\": [\n          {\n            \"type\": \"task-instruction\"\n          },\n          {\n            \"type\": \"grader-checks\"\n          },\n          {\n            \"type\": \"action-reply-trajectory\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"grader-result\"\n          },\n          {\n            \"type\": \"outcome-summary\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"agent at a task 𝑥 produces a trajectory 𝜉 ∼ 𝜋𝜃 (· | 𝑥, H ) of actions and environment replies. A grader\\nchecks it against the reference answer of the task, which the agent never sees (Jiang et al., 2025; Lee\\net al., 2022). The grader returns\\nan outcome 𝑟 ( 𝜉) ∈ {0, 1}, which marks a solved task, and a process\"\n        }\n      },\n      {\n        \"domain\": \"clinical-workflow\",\n        \"subdomain\": \"task-grading\",\n        \"task\": \"aggregate-scores\",\n        \"inputs\": [\n          {\n            \"type\": \"grader-result\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"outcome-summary\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"score 𝜇 ( 𝜉) = 𝑟 ( 𝜉) + 1 − 𝑟 ( 𝜉) 𝑐 ( 𝜉)/2, which gives partial credit by the share 𝑐 ( 𝜉) of checks the attempt\\npasses. The performance of the agent is the share of clinical tasks it solves,\\n \\n \\n𝐽 ( 𝜃, H ) = 𝔼𝑥 ∼X 𝔼𝜉∼𝜋𝜃 (· | 𝑥, H) 𝑟 ( 𝜉) .\\n(1)\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"grader 的检查项定义与参考答案格式待确认；当前规程假定参考答案逐项列出检查项与期望结果。\",\n      \"换成当前模型作为判读者可能改变逐项判定，不复现原论文分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新轨迹都能输出 0/1 解决标记与 0 到 1 之间的过程分，且过程分在未解决时等于通过检查项占比的一半、在解决时为 1；汇总值与逐任务结果一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（均为匿名数据）：任务集含2条任务。T1：患者P1、当前时间T，指令“复测血钾并记录结果”；轨迹显示已执行复测且环境回复回报结果；参考答案必需条件为“完成复测并记录结果”；2条检查项“[复测已执行]”“[结果已记录]”均pass。T2：患者P2、当前时间T，参考答案同一必需条件；轨迹仅下达复测医嘱、无结果回报；2条检查项中“[复测已执行]”pass、“[结果已记录]”fail。按步骤推得：T1的k=2、n=2、a=1，必需结果全部达成，f=1、solved=true、process_score=1；T2的k=1、n=2、a=1/2，必需结果未全部达成，f=0、solved=false、process_score=(1/2)/2=0.25。整体N=2、S=1，task_set_solve_rate=1/2=0.5，task_set_process_score_mean=(1+0.25)/2=0.625。\",\n  \"negative\": \"合成边界与缺项输入（均为匿名数据）。边界例：单任务P3，参考答案必需条件为“复测血钾并记录结果”；轨迹仅下达复测医嘱、无结果回报；grader检查项列表为空（n=0）。按步骤推得：第2步a=0并记“零检查项约定”，第3步必需结果未达成f=0、solved=false，第4步ρ=0/2=0，单任务N=1、S=0，task_set_solve_rate=0，task_set_process_score_mean=0，但必须在备注标明零检查项约定。缺项例：同一轨迹但参考答案缺失；第1步将该任务标为不可评定，第2至第5步不为它生成a、f或过程分，第6步不输出任务集解决率与过程分均值，只报告缺项及判定覆盖。\"\n}"
+    }
+  ]
+}

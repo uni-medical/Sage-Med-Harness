@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/4f668ab454cec175c9ff1d80",
+  "entryVersion": "a83c50cc40225ede8e65ec8c91bb9633e24754ceee1817f839d7218e6a0d74fd",
+  "description": "面向 DSH contextMemory 角色的叠加式自包含 ESM 插件（name=sbl-context-memory，inject=[systemPrompt,tools]，replaces 为空，apply 返回 void）。插件通过 systemPrompt.section 在每次上下文组装时动态注入预算化线性化片段：按查询相似度与节点成本计算边际 saliency-per-token，贪心选入资源并计入 episode 头部成本与 [GAP] 间隙成本，保持时间顺序；未选节点不输出全文，仅输出隐藏节点 ID 索引。预算不足时停止选入并保留已选骨架。注册 sbl_inspect_node、sbl_search_graph、sbl_follow_links、sbl_filter_time 四个宿主工具，返回节点元数据或完整 JSON；工具返回的节点标记为该会话已检索，下一轮 assemble 动态追加完整内容并移出隐藏索引。通过前缀服务 sblContextMemory 提供 loadGraph、setQuery、clear，供宿主按会话加载图和查询（或由 assembleCtx 的 query/graph 传入）。配置 tokenBudget（默认 4000，β）、episodeHeaderCost（默认 20）、gapCost（默认 10）、charsPerToken（默认 4）、sectionOrder（默认 80），均带空值保护。不替换原生上下文或存储服务，不实现编排侧 15 步上限，不发起外部调用或写业务数据。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8a64ab98721a6df80670a216989eb9307711bba5401aa870697f2153873e3044"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f5efd3f391e90e27930d6e1bb1af8f783ee36c101fd3a86627f061f06195cf20"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ade3bbac6117fc60620e236d55e5e22029523f16d6387c9bc7ac6c79c2c4783a"
+    }
+  ]
+}

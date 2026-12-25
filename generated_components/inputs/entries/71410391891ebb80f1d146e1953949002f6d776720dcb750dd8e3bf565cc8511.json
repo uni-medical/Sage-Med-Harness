@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:f779083358d9f60bab992da2ec9cb1fd830338bb0c0d1cc56247cd6302bf5a04",
+    "type": "skill",
+    "name": "llm-decision-eval",
+    "description": "对任意测试集的逐样本真实标签、预测标签（0=Continue、1=Soft、2=Stop）和模型预测延迟（秒）做统计：计算准确率、P95/P99 尾延迟、3×3混淆矩阵及Action 2假阳性/假阴性计数；适用于已有逐样本预测与延迟、需要量化分类性能与尾延迟风险时。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需使用者提供真实标签与模型预测结果；原文未给出完整混淆矩阵其余单元格。",
+      "论文实验数值（98.5%、0.227 s、0.255 s）仅为原实验记录，不得作为本流程产出。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "rehabilitation-control",
+      "subdomain": "llm-evaluation",
+      "task": "llm-decision-eval",
+      "inputs": [
+        {
+          "type": "label-set",
+          "format": "json"
+        },
+        {
+          "type": "latency-array",
+          "format": "number-list"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metrics-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: llm-decision-eval\ndescription: \"对任意测试集的逐样本真实标签、预测标签（0=Continue、1=Soft、2=Stop）和模型预测延迟（秒）做统计：计算准确率、P95/P99 尾延迟、3×3混淆矩阵及Action 2假阳性/假阴性计数；适用于已有逐样本预测与延迟、需要量化分类性能与尾延迟风险时。\"\n---\n\n# llm-decision-eval\n## 输入\n留出测试集（2000 条样本）的真实标签、模型预测标签，以及每条样本的推理延迟（秒）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 接收三个输入：true_labels（真实标签数组，每项∈{0,1,2}）、pred_labels（预测标签数组，每项∈{0,1,2}）、latencies_s（每样本模型预测延迟数组，单位秒，可为空；元素为数值或null/缺省）。\n- 校验true_labels与pred_labels长度相等，逐项标签均属于{0,1,2}；长度不等或存在非法标签时立即停止，按从1开始的下标报告冲突位置，不计算任何指标。\n- 延迟：若latencies_s省略或为空数组，记n_latency_observed=0，不视为错误；若非空，其长度必须等于样本数N，否则停止并报告长度不符。逐项保留有限且≥0的数值为观测；null/缺省视为未观测，不插补；出现非数值、NaN/Infinity或负数时停止并报告下标，不使用替换值。\n- 输出eval_input：true_labels、pred_labels、n_samples、latency_observations（仅保留有效数值观测的数组）、n_latency_observed、缺失延迟下标列表。\n- 不改写标签、不按结果筛选样本、不补造缺失样本。\n   预期 eval_input：包含校验后的true_labels、pred_labels、n_samples、latency_observations、n_latency_observed及缺失延迟下标列表，供第2、3、4步使用。\n   失败时 标签长度不一致、标签非0/1/2、延迟数组长度与样本数不符，或延迟含非数值/NaN/非有限数/负数时，停止整个流程，向用户报告具体下标、冲突类型及原始输入需修正；不得跳过坏样本或用猜测值计算。\n2. - 从第1步eval_input取true_labels与pred_labels。\n- 若n_samples=0，accuracy=null。\n- 若n_samples>0，逐样本比较pred_label_i与true_label_i是否完全相等；correct_count=count(pred_label_i == true_label_i)；accuracy=correct_count / n_samples，以0–1比例实数输出，不写成百分数，不做额外四舍五入。\n- 0=Continue、1=Soft、2=Stop三类同等计入；相邻类别之间的误判仍计为错误。\n- 输出accuracy_result：accuracy、correct_count、total_count（=n_samples）。\n   预期 accuracy_result：包含accuracy（0–1或n_samples=0时为null）、correct_count、total_count，供第5步使用。\n   失败时 若第1步已停止或eval_input缺失，本步不执行并沿用缺项报告；不得用0、默认值或已排除坏样本后的分母替代accuracy。n_samples=0是有效空集，按规则返回null而非报错。\n3. - 从第1步eval_input取latency_observations与n_latency_observed。\n- 若n_latency_observed=0，则p95_latency_s=null且p99_latency_s=null。\n- 若n_latency_observed=n>0，将观测按数值升序排列为x_1≤…≤x_n。采用最近秩法：rank_q = max(1, min(n, ceil(q/100 × n)))，其中ceil为向上取整；P95取x_{rank_95}，P99取x_{rank_99}，单位秒。等价地，rank_95=ceil(95n/100)，rank_99=ceil(99n/100)；例如n=20时rank_95=19、rank_99=20。\n- 输出latency_result：p95_latency_s、p99_latency_s、n_latency_observed、percentile_method=\"nearest-rank\"。\n   预期 latency_result：包含p95_latency_s、p99_latency_s（无观测时均为null）、n_latency_observed及分位数方法标识，供第5步使用。\n   失败时 若第1步因非法延迟已停止，本步不执行；若有效观测数为0，按规则返回null而非0；不得用均值、中位数或零值补造缺失分位数。\n4. - 从第1步eval_input取true_labels与pred_labels。\n- 建立3×3混淆矩阵M，行i为真实标签∈{0,1,2}，列j为预测标签∈{0,1,2}，初始全0；对每个样本执行M[true_i][pred_i] += 1。n_samples=0时矩阵保持全0。\n- 计算Action 2（Stop，标签2）相关计数：action2_false_positive_count = M[0][2] + M[1][2]（预测标签为2且真实标签不为2的样本数）；action2_false_negative_count = M[2][0] + M[2][1]（真实标签为2且预测标签不为2的样本数）。\n- 无对应样本时两计数均为0；其他类别误判仅进入混淆矩阵，不并入上述两个计数。\n- 输出confusion_result：confusion_matrix、action2_false_positive_count、action2_false_negative_count。\n   预期 confusion_result：包含3×3 confusion_matrix（行=真实0/1/2，列=预测0/1/2）及action2_false_positive_count、action2_false_negative_count，供第5步使用。\n   失败时 若第1步已停止或eval_input缺失，本步不执行；不得编造混淆矩阵或计数。合法空集时矩阵为全0、两计数为0。\n5. - 汇总第2步accuracy_result、第3步latency_result、第4步confusion_result，输出evaluation_summary作为最终交付结果。\n- accuracy：取第2步数值，为0–1比例；n_samples=0时为null。\n- p95_latency_s、p99_latency_s：取第3步数值，单位秒；无延迟观测时均为null。\n- action2_false_positive_count：取第4步的预测2且真实≠2的样本数。\n- action2_false_negative_count：取第4步的真实2且预测≠2的样本数。\n- confussion_matrix：取第4步3×3矩阵，行=真实0/1/2，列=预测0/1/2。\n- 仅汇总上游有效结果，不重新计算、不改写数值、不将null补为0；最终对象字段为accuracy、p95_latency_s、p99_latency_s、action2_false_positive_count、action2_false_negative_count、confusion_matrix。\n   预期 evaluation_summary：最终交付对象，包含accuracy、p95_latency_s、p99_latency_s、action2_false_positive_count、action2_false_negative_count与confusion_matrix，满足任意测试集的指标汇总要求。\n   失败时 任一上游必需结果缺失或上游已停止时，停止汇总并向用户报告缺失字段及上游失败原因，不输出不完整或猜测的指标；不得用0替代应为null的accuracy、p95_latency_s或p99_latency_s。\n## 输出\n准确率、P95/P99 延迟分位数、混淆矩阵计数（含 Action 2 假阳性/假阴性）\n## 完成条件\n对任意测试集输出与输入标签一致的准确率、尾延迟分位数与混淆矩阵计数\n对任意测试集，输出与输入标签一致的准确率、P95/P99 延迟和混淆矩阵计数\n## 离线自检\n正常输入 合成正常输入（N=20）。true_labels：S01–S10=2、S11–S15=1、S16–S20=0；pred_labels：S01–S10=2、S11–S14=1、S15=0、S16–S20=0；latencies_s=0.01,0.02,...,0.20（步长0.01）秒。\n第1步：标签合法且长度相等，20个延迟均有效。\n第2步：正确数=10+4+5=19（仅S15真实1被判0），accuracy=19/20=0.95。\n第3步：升序后n=20；rank_95=ceil(0.95×20)=19，得P95=0.19 s；rank_99=ceil(0.99×20)=20，得P99=0.20 s。\n第4步：M（行真实0/1/2，列预测0/1/2）=[[5,0,0],[1,4,0],[0,0,10]]；FP=M[0][2]+M[1][2]=0；FN=M[2][0]+M[2][1]=0。\n第5步汇总：accuracy=0.95，p95_latency_s=0.19，p99_latency_s=0.20，action2_false_positive_count=0，action2_false_negative_count=0，confusion_matrix=[[5,0,0],[1,4,0],[0,0,10]]。\n条件不满足 合成对照反例（N=20，真实标签分布同正例，但预测与尾延迟改变，出现Action 2误判且尾延迟更慢）。true_labels：S01–S10=2、S11–S15=1、S16–S20=0；pred_labels：S01–S08=2、S09–S10=1、S11–S12=2、S13–S15=1、S16=1、S17–S20=0；latencies_s=0.02,0.03,...,0.21（步长0.01）秒。\n第1步：标签合法且长度相等，20个延迟有效。\n第2步：正确数=8(S01–S08)+3(S13–S15)+4(S17–S20)=15；错误5例：S09–S10、S11–S12、S16；accuracy=15/20=0.75。\n第3步：n=20；rank_95=19，第19个延迟=0.20 s；rank_99=20，第20个延迟=0.21 s。\n第4步：M=[[4,1,0],[0,3,2],[0,2,8]]；FP=M[0][2]+M[1][2]=0+2=2（S11–S12预测2但真实1）；FN=M[2][0]+M[2][1]=0+2=2（S09–S10真实2但预测1）。\n第5步汇总：accuracy=0.75，p95_latency_s=0.20，p99_latency_s=0.21，action2_false_positive_count=2，action2_false_negative_count=2，confusion_matrix=[[4,1,0],[0,3,2],[0,2,8]]。\n## 限制\n需使用者提供真实标签与模型预测结果；原文未给出完整混淆矩阵其余单元格。\n论文实验数值（98.5%、0.227 s、0.255 s）仅为原实验记录，不得作为本流程产出。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"llm-decision-eval\",\n    \"functionIds\": [\n      \"llm-decision-eval\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"对已给测试集（2000 条样本）及模型预测结果的准确率、P95/P99 延迟与混淆矩阵计数为纯统计汇总，currentModel 可直接完成；目录无对应 CLI/MCP，故新建 skill。移除它将缺少评测指标与假阳性/假阴性计数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We evaluated the fine-tuned model on a held-out test set of 2000 samples. \\n\\nBeyond average performance, tail latency is critical for safety guarantees to prevent sporadic delays. The system achieved a P95 latency of [0.227] s and a P99 latency of [0.255] s.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We analyzed the confusion matrix directly to assess safety risks:\\nFalse Positives: Out of 1121 samples predicted as “Stop”, 4 were actually “Soft” cases.\\nFalse Negatives: Out of 1129 actual “Stop” cases, 12 were misclassified.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"留出测试集（2000 条样本）的真实标签、模型预测标签，以及每条样本的推理延迟（秒）\",\n      \"steps\": [\n        \"接收真实标签、预测标签与延迟数组。\",\n        \"统计准确率：预测标签与真实标签一致的样本数 / 总样本数。\",\n        \"对延迟数组降序/升序取分位数：P95 与 P99。\",\n        \"构建混淆矩阵，输出各类别对的计数；单独统计预测为 Stop 而实际为 Soft 的假阳性数，以及实际为 Stop 而被误判的假阴性数。\",\n        \"汇总输出准确率、P95/P99 延迟与混淆矩阵计数。\"\n      ],\n      \"output\": \"准确率、P95/P99 延迟分位数、混淆矩阵计数（含 Action 2 假阳性/假阴性）\",\n      \"success\": \"对任意测试集输出与输入标签一致的准确率、尾延迟分位数与混淆矩阵计数\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"rehabilitation-control\",\n        \"subdomain\": \"llm-evaluation\",\n        \"task\": \"llm-decision-eval\",\n        \"inputs\": [\n          {\n            \"type\": \"label-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"latency-array\",\n            \"format\": \"number-list\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"metrics-report\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We evaluated the fine-tuned model on a held-out test set of 2000 samples. \\n\\nBeyond average performance, tail latency is critical for safety guarantees to prevent sporadic delays. The system achieved a P95 latency of [0.227] s and a P99 latency of [0.255] s.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需使用者提供真实标签与模型预测结果；原文未给出完整混淆矩阵其余单元格。\",\n      \"论文实验数值（98.5%、0.227 s、0.255 s）仅为原实验记录，不得作为本流程产出。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意测试集，输出与输入标签一致的准确率、P95/P99 延迟和混淆矩阵计数\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（N=20）。true_labels：S01–S10=2、S11–S15=1、S16–S20=0；pred_labels：S01–S10=2、S11–S14=1、S15=0、S16–S20=0；latencies_s=0.01,0.02,...,0.20（步长0.01）秒。\\n第1步：标签合法且长度相等，20个延迟均有效。\\n第2步：正确数=10+4+5=19（仅S15真实1被判0），accuracy=19/20=0.95。\\n第3步：升序后n=20；rank_95=ceil(0.95×20)=19，得P95=0.19 s；rank_99=ceil(0.99×20)=20，得P99=0.20 s。\\n第4步：M（行真实0/1/2，列预测0/1/2）=[[5,0,0],[1,4,0],[0,0,10]]；FP=M[0][2]+M[1][2]=0；FN=M[2][0]+M[2][1]=0。\\n第5步汇总：accuracy=0.95，p95_latency_s=0.19，p99_latency_s=0.20，action2_false_positive_count=0，action2_false_negative_count=0，confusion_matrix=[[5,0,0],[1,4,0],[0,0,10]]。\",\n  \"negative\": \"合成对照反例（N=20，真实标签分布同正例，但预测与尾延迟改变，出现Action 2误判且尾延迟更慢）。true_labels：S01–S10=2、S11–S15=1、S16–S20=0；pred_labels：S01–S08=2、S09–S10=1、S11–S12=2、S13–S15=1、S16=1、S17–S20=0；latencies_s=0.02,0.03,...,0.21（步长0.01）秒。\\n第1步：标签合法且长度相等，20个延迟有效。\\n第2步：正确数=8(S01–S08)+3(S13–S15)+4(S17–S20)=15；错误5例：S09–S10、S11–S12、S16；accuracy=15/20=0.75。\\n第3步：n=20；rank_95=19，第19个延迟=0.20 s；rank_99=20，第20个延迟=0.21 s。\\n第4步：M=[[4,1,0],[0,3,2],[0,2,8]]；FP=M[0][2]+M[1][2]=0+2=2（S11–S12预测2但真实1）；FN=M[2][0]+M[2][1]=0+2=2（S09–S10真实2但预测1）。\\n第5步汇总：accuracy=0.75，p95_latency_s=0.20，p99_latency_s=0.21，action2_false_positive_count=2，action2_false_negative_count=2，confusion_matrix=[[4,1,0],[0,3,2],[0,2,8]]。\"\n}"
+    }
+  ]
+}

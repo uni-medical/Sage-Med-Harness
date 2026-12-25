@@ -1,0 +1,80 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:605168861f07d700ac785f244b23146fe2582a2b7fda5737e70b4e61f67d3dae",
+    "type": "skill",
+    "name": "transparent-replay-audit",
+    "description": "审计各阶段（Stage 0、1、2、IN）的六字段通信日志（Stage Number、F、Sa、Sb、Sc、T）：校合六字段、重放决策轨迹、定位出错阶段与字段并给出针对性纠正建议。适用于流程回放与错误溯源；共识判定规则与 Sa/Sb/Sc 定义由调用方输入提供，缺失则标为未核对。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：共识感知决策追踪的共识判定规则与阈值原文未给出，共识判定环节不得编造。",
+      "待确认：Sa、Sb、Sc 三个批次级显式信号的具体定义与取值来源原文未给出，需由调用方作为输入提供。",
+      "当前模型承担日志记录与回放审计任务，不声称复现原实验的数值或结果。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "audit",
+      "subdomain": "decision-tracing",
+      "task": "stagewise-log-replay",
+      "inputs": [
+        {
+          "type": "stage-communication-log",
+          "format": "text"
+        },
+        {
+          "type": "decision-trace",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "replay-trace",
+          "format": "text"
+        },
+        {
+          "type": "error-localization",
+          "format": "text"
+        },
+        {
+          "type": "correction-proposal",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "audit",
+      "subdomain": "decision-tracing",
+      "task": "log-record-check",
+      "inputs": [
+        {
+          "type": "stage-record",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "communication-log",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: transparent-replay-audit\ndescription: \"审计各阶段（Stage 0、1、2、IN）的六字段通信日志（Stage Number、F、Sa、Sb、Sc、T）：校合六字段、重放决策轨迹、定位出错阶段与字段并给出针对性纠正建议。适用于流程回放与错误溯源；共识判定规则与 Sa/Sb/Sc 定义由调用方输入提供，缺失则标为未核对。\"\n---\n\n# transparent-replay-audit\n## 输入\n各阶段（0、1、2、IN）产生的阶段编号、奖励函数 F、批次级显式信号 S=(Sa,Sb,Sc)、元评审文本 T；已记录的跨阶段通信日志序列（含各阶段六字段）以及待审计的决策轨迹。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从输入通信日志序列中逐条读取 Stage Number、F、Sa、Sb、Sc、T 六字段（如需，去除首尾空白，保留原值），按字段顺序对每条日志核验：\n1) 阶段编号 Stage Number 属于 {0,1,2,IN}（0/1/2 按数字或等值字符串视为同一阶段）；\n2) 六字段均出现且去空白后非空；\n3) Sa/Sb/Sc 若原为数值按原值保留，不自行解释其含义。\n- 六个字段齐全、非空且阶段合法：该条记为合规记录。\n- 任一字段缺省或为空字符串/仅空白：该条记为不合规记录，逐个列出缺失/为空的字段名。\n- 阶段编号不在 {0,1,2,IN}：该条记为不合规记录，记录越界取值及合法集合。\n同一日志可同时命中多种不合规原因。不得用推测值补齐缺字段。\n   预期 日志校验表：每条日志的原六字段值、序号、合规标记及全部不合规原因（越界阶段、缺省或空字段名）；以及仅由合规记录构成的合规日志序列。\n   失败时 输入不是日志序列、某条日志不是字段映射或输入为空：停止后续步骤，报告输入不可解析或为空。个别日志不合规不停止，记入校验表并保留于不合规清单。\n2. 对已通过校验的日志按其在序列中的先后写入通信日志序列；对不合规日志，先按原样写入并保留其不合规标记，不修正字段值。每条日志固定输出六字段：Stage Number、F、Sa、Sb、Sc、T，顺序固定，并保存阶段顺序与原值，使其可被后续阶段读取。\n- 若某条日志缺失某字段，记录中仅出现原字段，并标注缺失，不填默认值。\n- 若同一条在序列中重复出现（完全相同的六字段），保留原序不去重，并记录重复位置供后续一致性核对。\n   预期 按阶段顺序累积的通信日志序列：每条含 Stage Number、F、Sa、Sb、Sc、T 六字段原值及合规标记；可原样交给后续阶段读取。\n   失败时 若无可写入的日志（全部不合规或输入为空）：不生成伪造日志，报告无合规日志，并把该结果带入后续步骤作为未完成项。\n3. 核对“下一条日志读取到的上一条日志”与本步骤（按写入顺序紧邻的前一条日志）写入内容是否一致：\n- 以每条日志记录中声明的上一条读取源（若输入附带读取记录）或直接按序列相邻关系，比较后条读取到的前一条日志六字段（Stage Number、F、Sa、Sb、Sc、T）与前一条写入内容逐字段是否完全相同。\n- 六字段全部一致：该次传递一致。\n- 任一字段不一致或缺失：记为传递错误，列出后条阶段编号、后条声明的读取内容、前条实际写入值及不一致字段名。\n- 输入未提供读取记录且无法由相邻关系判定读取来源：该条传递一致性标为未核对，不假设一致。\n   预期 传递一致性核对表：每对相邻日志（写入值、读取值、一致标记或未核对标记）及传递错误清单（后条阶段、不一致字段）。\n   失败时 没有任何可配对的相邻日志（仅一条或为空）：传递一致性标为不适用/未核对并如实报告，不视为通过。\n4. 按阶段顺序重放各阶段决策过程。对每条合规日志，逐阶段读取其六字段，按 Stage Number 定位阶段，依 F、Sa、Sb、Sc、T 内容复现该阶段声明的决策记录（若日志附有决策条目则按原样复现其动作与依据字段；若只有六字段，则复现该阶段所产生的六字段记录本身）。\n- 重放轨迹逐阶段累积：每条轨迹项须带阶段序号、Stage Number 与该阶段日志六字段值与所基于的日志条目。\n- 不合规日志也按其原样进入轨迹但在项上标出不合规，不补造字段。\n- 若日志声明的共识判定规则与阈值由调用方输入提供，则按该明文规则在对应阶段执行判定；若未提供，不得编造共识判定或阈值，在该阶段标“共识判定未核对”。\n- Sa、Sb、Sc 具体定义与取值来源若未由输入提供，只在轨迹中按原值转述，标“定义未核对”。\n   预期 可回放的决策轨迹：按阶段有序的轨迹项集合，每项含阶段序号、Stage Number、该阶段六字段记录、是否合规及“共识判定未核对/定义未核对”标记（在需要时）。\n   失败时 若中途阶段日志不合规导致该阶段决策无法按声明依据复现：该轨迹项标为无法复现并记录原因，其余阶段照常重放；共识规则与阈值缺失仅使对应项标未核对，不停止流程。\n5. 将重放轨迹逐项对照通信日志中的决策记录与六字段，定位出错阶段与错误来源。只依据以下可核对的不一致定位错误：\n1) 某阶段轨迹项复现出的 Stage Number、F、Sa、Sb、Sc、T 任一字段与源日志不一致；\n2) 日志校验表标为不合规（缺省、为空、阶段越界）；\n3) 传递一致性核对表标为传递错误（后条读取值与前一阶段写入值不一致）；\n4) 轨迹项标“无法复现”。\n每个被指出的错误必须对应到具体 Stage Number（或日志序号与阶段）与具体日志字段名（Stage Number/F/Sa/Sb/Sc/T）或传递环节；仅当字段全部一致时该阶段记为一致。不得输出没有对应阶段和字段的笼统描述。\n共识判定未核对、Sa/Sb/Sc 定义未核对不记为错误，单列为未决项。\n   预期 错误定位结果：逐条错误含出错阶段编号、日志序号、具体字段名（或传递不一致的字段对）、日志原值与轨迹/读取值的差异和可核对原因；以及各阶段一致/不合规/未复现状态。\n   失败时 若无法从轨迹与日志得出任何可核对的阶段字段对应：报告“无法定位”，不编造错误或阶段；未提供共识规则或信号定义的项明示为未核对而非错误。\n6. 依据错误定位结果给出系统性纠正建议，每条建议必须指明被定位的 Stage Number 与日志字段，并说明应按日志记录的何处修正（或传递环节应恢复为该阶段写入值）：\n- 缺省/为空字段：指向该日志的 Stage Number 和缺失字段名，要求补录真实值，不由审计者代填。\n- 阶段编号越界：指明该日志与 Stage Number，要求改为 {0,1,2,IN} 中真实阶段。\n- 字段与轨迹不一致：指明阶段、字段名以及两者差异，要求对齐源日志或修正该阶段产生逻辑。\n- 传递读取不一致：指明后条阶段读取到的字段、应一致的 prior 阶段及写入值，要求恢复读取链路。\n- 未核对项（共识判定规则/阈值、Sa/Sb/Sc 定义或取值来源）仅列出需由调用方补充的规则，不给出自行推断的修正。\n无对应定位错误的阶段不生成泛泛建议。\n   预期 系统性纠正建议清单：每条含被定位阶段 Stage Number、对应日志字段、错误类别与针对该处的修正动作；未决项单列。\n   失败时 若错误定位结果为空（无定位错误），不生成纠正建议并明示“无定位错误”；若只有未核对项，建议中只列需调用方提供的规则，不编造规则。\n7. 对全部产出做成功核对，逐项独立判定并写明达成/未达成：\n1) 轨迹可逐阶段复现日志中的决策记录：每条轨迹项的六字段与对应日志一致性核对通过记达成；任一项不一致、无法复现或缺失该核对记未达成。\n2) 每个被指出的错误均对应到具体 Stage Number 与日志字段：统计错误总数与带阶段+字段的条数，全部对应记达成；否则记未达成并列出无对应项。\n3) 每条合规日志六字段非空且阶段在 {0,1,2,IN}：仅当所有日志均合规记达成；存在不合规记录记未达成并列出。\n4) 传递读取一致：所有相邻日志核对一致记达成；存在传递错误记未达成；存在未核对项记部分未核对。\n5) 每条纠正建议指向被定位阶段与字段：逐条核对，缺失记未达成。\n未满足项明示为“未完成”，不补造数据或结论。\n   预期 成功核对表：各项达成/未达成状态及对应证据；完整交付物包括通信日志序列、可回放决策轨迹、错误定位结果、系统性纠正建议和核对表。\n   失败时 任何核对项未达成或无法核对：照实标记未完成并列出具体项，不将流程报告为全部通过；已完成的输出照常交付。\n8. 识别并说明未决变量：\n- 共识感知决策追踪所需的共识判定规则与阈值：若调用方输入未提供，仅完成日志记录与一致性检查，不自行编造该判定或阈值，在输出标“共识判定未核对”。\n- Sa、Sb、Sc 三个批次级显式信号的具体定义与取值来源：若输入未提供，则按原值记录与传递，不推断其含义或来源，在输出标“Sa/Sb/Sc 定义未核对”。\n- 若调用方提供了上述规则，则注明已按提供内容使用。不声称复现原实验数值或结果。\n   预期 未决变量说明：已提供/未提供状态，以及所有未核对项清单（若存在），随最终产出交付。\n   失败时 若无法判定某项规则是否已提供：标为未决变量并注明需调用方确认，不默认已提供也不自行补定义。\n## 输出\n按阶段顺序累积的通信日志序列（每条含 Stage Number、F、Sa、Sb、Sc、T 六字段），可回放的决策轨迹，错误定位结果（指出出错阶段与对应日志字段），以及指向被定位阶段的系统性纠正方案。\n## 完成条件\n回放轨迹逐阶段复现日志中的决策记录；每个被指出的错误对应到具体 Stage Number 与日志字段；纠正建议指向被定位的阶段而非泛泛描述；每条日志六字段非空且阶段编号取自 {0,1,2,IN}；后续阶段读取到的上一条日志与本阶段写入内容一致。\n回放轨迹能逐阶段复现日志中的决策记录；每个被指出的错误都对应到具体 Stage Number 与日志字段；纠正建议指向被定位的阶段而非泛泛描述。\n每条日志都包含 Stage Number、F、Sa、Sb、Sc、T 六个字段且取值非空；阶段编号取自 {0,1,2,IN}；后续阶段读取到的上一条日志与本阶段写入内容一致。\n## 离线自检\n正常输入 合成输入：按序三条日志：L1{Stage Number:0,F:\"f0(x)\",Sa:0.2,Sb:0.3,Sc:0.5,T:\"stage0 review\"}, L2{Stage Number:1,F:\"f1(x)\",Sa:0.25,Sb:0.3,Sc:0.45,T:\"stage1 review\"}, L3{Stage Number:IN,F:\"f_loop(x)\",Sa:0.2,Sb:0.35,Sc:0.45,T:\"inner review\"}；读取记录：L2 读取到的 L1 与 L1 六字段相同，L3 读取到的 L2 与 L2 相同；输入未给共识判定规则与 Sa/Sb/Sc 定义。按步骤：每条日志六字段非空、阶段在集合内，全部合规，按序写入六字段通信日志序列；传递核对两次均一致；重放逐阶段复现 L1/L2/L3 六字段，轨迹项六字段与日志一致，共识判定与信号定义标未核对；无任何字段不一致、不合规、传递错误或无法复现项，错误定位结果为空；不生成纠正建议；成功核对五项全达成（含传递一致全部一致）；未决变量标注“共识判定未核对”“Sa/Sb/Sc 定义未核对”。交付四条产出加核对表与未决变量说明。\n条件不满足 合成输入：L1{Stage Number:0,F:\"f0(x)\",Sa:0.2,Sb:0.3,Sc:0.5,T:\"stage0 review\"}；L2{Stage Number:\"X\",F:\"f1(x)\",Sa:\"\",Sb:0.3,Sc:0.45,T:\"stage1 review\"}；L3{Stage Number:IN,F:\"f_loop(x)\",Sa:0.2,Sb:0.35,T:\"inner review\"}。L3 读取到的前一阶段日志中 F 为\"f1_old(x)\"，L2 实际写入 F 为\"f1(x)\"；输入未给共识规则与信号定义。按步骤：校验得 L1 合规；L2 不合规（Stage Number 越界 X；Sa 为空）；L3 不合规（缺省 Sc）；按序保留原样写入并保留标记；传递核对 L2 读取 L1 一致，L3 读取 L2 的 F 不一致，记传递错误（后条阶段 IN，字段 F）；重放逐阶段累积轨迹，L2、L3 项标不合规，共识与信号定义未核对；错误定位给出：L2（日志序号2）Stage Number 越界、Sa 字段为空；L3（日志序号3）Sc 字段缺省；IN 阶段读取上一条（L2）的 F 字段与 L2 写入值不一致；对 L2 的 Stage Number 与 Sa、对 L3 的 Sc、对传递环节的 F 各给指向阶段和字段的纠正建议，不代填；成功核对中原日志六字段非空且阶段合法一项未达成、传递一致一项未达成（因 F 不一致，非未核对），纠正建议指向阶段字段记达成；未决变量照实标注未核对。\n## 限制\n待确认：共识感知决策追踪的共识判定规则与阈值原文未给出，共识判定环节不得编造。\n待确认：Sa、Sb、Sc 三个批次级显式信号的具体定义与取值来源原文未给出，需由调用方作为输入提供。\n当前模型承担日志记录与回放审计任务，不声称复现原实验的数值或结果。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"transparent-replay-audit\",\n    \"functionIds\": [\n      \"transparent-replay-audit\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文方法的核心是按阶段（0、1、2、IN）读写含六字段（Stage Number、F、Sa、Sb、Sc、T）的通信日志，并据此按阶段顺序回放决策轨迹、定位出错阶段与来源、给出纠正建议。目录 cli/MCP 无对应入口，该流程可由 currentModel 直接完成，故新建 Skill。移除它会缺少跨阶段日志记录、轨迹回放与错误定位这一独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Stepwise explainability and auditability via transparent logs, replay traces, and consensusaware decision tracking across all agents, overcoming black-box limitations of AI models, introducing explainability, and enabling error localization and systematic correction.\\n\\n\\nAt each stage, it reads\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"logs from the previous stage, including the current stage index, the reward function F , batch-level\\nexplicit signals S = (Sa , Sb , Sc ), and meta-review text T . \\n\\nCommunication Logs. \\n\\nEach log contains six fields: Stage\\nNumber (0, 1, 2, or IN , where IN denotes inner-loop sandbox logs), reward function (F ), Sa , Sb ,\\nSc and T .\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"各阶段（0、1、2、IN）产生的阶段编号、奖励函数 F、批次级显式信号 S=(Sa,Sb,Sc)、元评审文本 T；已记录的跨阶段通信日志序列（含各阶段六字段）以及待审计的决策轨迹。\",\n      \"steps\": [\n        \"对每个阶段读取上一阶段日志，核对其中 Stage Number 属于 {0,1,2,IN} 且 F、Sa、Sb、Sc、T 五字段取值非空；缺字段或取值越界的日志标记为不合规记录。\",\n        \"按固定六字段结构为当前阶段写入一条通信日志：Stage Number（0、1、2 或 IN）、reward function F、Sa、Sb、Sc、T，六个字段均须非空，形成可传递的日志序列。\",\n        \"检查后续阶段读取到的上一条日志与本阶段写入内容一致，不一致则记录为传递错误。\",\n        \"按阶段顺序重放各 agent 的决策过程，逐阶段复现日志中的决策记录，形成可回放的决策轨迹。\",\n        \"对照回放轨迹与日志中的决策记录，定位出错阶段与错误来源：每个被指出的错误须对应到具体 Stage Number 与日志字段，不得泛泛描述。\",\n        \"依据定位出的阶段与字段给出系统性纠正建议，建议须指向被定位的阶段而非泛泛描述。\",\n        \"对产出做成功核对：轨迹能逐阶段复现决策记录；每个错误都对应到 Stage Number 与字段；每条日志六字段非空且阶段编号在允许集合内；读取一致。未满足项明示为未完成而非补造。\",\n        \"说明未决变量：共识判定规则、阈值及 Sa/Sb/Sc 的具体定义与取值来源在原文未给出，若输入未提供这些规则，则仅完成日志记录与一致性检查，不得自行编造共识判定或信号取值，并在输出中标明该项未核对.\"\n      ],\n      \"output\": \"按阶段顺序累积的通信日志序列（每条含 Stage Number、F、Sa、Sb、Sc、T 六字段），可回放的决策轨迹，错误定位结果（指出出错阶段与对应日志字段），以及指向被定位阶段的系统性纠正方案。\",\n      \"success\": \"回放轨迹逐阶段复现日志中的决策记录；每个被指出的错误对应到具体 Stage Number 与日志字段；纠正建议指向被定位的阶段而非泛泛描述；每条日志六字段非空且阶段编号取自 {0,1,2,IN}；后续阶段读取到的上一条日志与本阶段写入内容一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"audit\",\n        \"subdomain\": \"decision-tracing\",\n        \"task\": \"stagewise-log-replay\",\n        \"inputs\": [\n          {\n            \"type\": \"stage-communication-log\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"decision-trace\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"replay-trace\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"error-localization\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"correction-proposal\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"logs from the previous stage, including the current stage index, the reward function F , batch-level\\nexplicit signals S = (Sa , Sb , Sc ), and meta-review text T . \\n\\nCommunication Logs. \\n\\nEach log contains six fields: Stage\\nNumber (0, 1, 2, or IN , where IN denotes inner-loop sandbox logs), reward function (F ), Sa , Sb ,\\nSc and T .\"\n        }\n      },\n      {\n        \"domain\": \"audit\",\n        \"subdomain\": \"decision-tracing\",\n        \"task\": \"log-record-check\",\n        \"inputs\": [\n          {\n            \"type\": \"stage-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"communication-log\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"logs from the previous stage, including the current stage index, the reward function F , batch-level\\nexplicit signals S = (Sa , Sb , Sc ), and meta-review text T . \\n\\nCommunication Logs. \\n\\nEach log contains six fields: Stage\\nNumber (0, 1, 2, or IN , where IN denotes inner-loop sandbox logs), reward function (F ), Sa , Sb ,\\nSc and T .\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：共识感知决策追踪的共识判定规则与阈值原文未给出，共识判定环节不得编造。\",\n      \"待确认：Sa、Sb、Sc 三个批次级显式信号的具体定义与取值来源原文未给出，需由调用方作为输入提供。\",\n      \"当前模型承担日志记录与回放审计任务，不声称复现原实验的数值或结果。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"回放轨迹能逐阶段复现日志中的决策记录；每个被指出的错误都对应到具体 Stage Number 与日志字段；纠正建议指向被定位的阶段而非泛泛描述。\\n每条日志都包含 Stage Number、F、Sa、Sb、Sc、T 六个字段且取值非空；阶段编号取自 {0,1,2,IN}；后续阶段读取到的上一条日志与本阶段写入内容一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：按序三条日志：L1{Stage Number:0,F:\\\"f0(x)\\\",Sa:0.2,Sb:0.3,Sc:0.5,T:\\\"stage0 review\\\"}, L2{Stage Number:1,F:\\\"f1(x)\\\",Sa:0.25,Sb:0.3,Sc:0.45,T:\\\"stage1 review\\\"}, L3{Stage Number:IN,F:\\\"f_loop(x)\\\",Sa:0.2,Sb:0.35,Sc:0.45,T:\\\"inner review\\\"}；读取记录：L2 读取到的 L1 与 L1 六字段相同，L3 读取到的 L2 与 L2 相同；输入未给共识判定规则与 Sa/Sb/Sc 定义。按步骤：每条日志六字段非空、阶段在集合内，全部合规，按序写入六字段通信日志序列；传递核对两次均一致；重放逐阶段复现 L1/L2/L3 六字段，轨迹项六字段与日志一致，共识判定与信号定义标未核对；无任何字段不一致、不合规、传递错误或无法复现项，错误定位结果为空；不生成纠正建议；成功核对五项全达成（含传递一致全部一致）；未决变量标注“共识判定未核对”“Sa/Sb/Sc 定义未核对”。交付四条产出加核对表与未决变量说明。\",\n  \"negative\": \"合成输入：L1{Stage Number:0,F:\\\"f0(x)\\\",Sa:0.2,Sb:0.3,Sc:0.5,T:\\\"stage0 review\\\"}；L2{Stage Number:\\\"X\\\",F:\\\"f1(x)\\\",Sa:\\\"\\\",Sb:0.3,Sc:0.45,T:\\\"stage1 review\\\"}；L3{Stage Number:IN,F:\\\"f_loop(x)\\\",Sa:0.2,Sb:0.35,T:\\\"inner review\\\"}。L3 读取到的前一阶段日志中 F 为\\\"f1_old(x)\\\"，L2 实际写入 F 为\\\"f1(x)\\\"；输入未给共识规则与信号定义。按步骤：校验得 L1 合规；L2 不合规（Stage Number 越界 X；Sa 为空）；L3 不合规（缺省 Sc）；按序保留原样写入并保留标记；传递核对 L2 读取 L1 一致，L3 读取 L2 的 F 不一致，记传递错误（后条阶段 IN，字段 F）；重放逐阶段累积轨迹，L2、L3 项标不合规，共识与信号定义未核对；错误定位给出：L2（日志序号2）Stage Number 越界、Sa 字段为空；L3（日志序号3）Sc 字段缺省；IN 阶段读取上一条（L2）的 F 字段与 L2 写入值不一致；对 L2 的 Stage Number 与 Sa、对 L3 的 Sc、对传递环节的 F 各给指向阶段和字段的纠正建议，不代填；成功核对中原日志六字段非空且阶段合法一项未达成、传递一致一项未达成（因 F 不一致，非未核对），纠正建议指向阶段字段记达成；未决变量照实标注未核对。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:17e645a4a89e8cae9f359cc2012ffe71142eea71cf36deef45ac4e59695fd365",
+    "type": "skill",
+    "name": "double-agent-hypothesis-proposal-workflow",
+    "description": "针对需多步推理的问题，用两个记忆日志互不可见的独立会话分别生成并修订假设提案，结合文章证据、文章间关系与 triplets 扩展推理轨迹；达到最大允许迭代次数时，把待提取模块的完整记忆日志交给 LLM extractor 选出最终假设提案。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要两个彼此不能读取对方动作或观察的独立会话/记忆日志；当前目录与仓库没有可绑定的隔离入口，须由外部会话/记忆隔离环境提供，且当前仅能以角色扮演代替真实隔离。",
+      "原文未给出最大允许迭代次数的具体取值，也需调用方传入明确规则。",
+      "原文未说明 LLM extractor 的调用方式与输入格式；当前以 currentModel 直接基于完整记忆日志提取，更换为 extractor 时的输入组织方式待确认。",
+      "独立会话隔离与具体 LLM extractor 实现未在当前会话中实际配置，选用 currentModel 替代实验模型时所述结果不可视为复现论文数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "hypothesis",
+      "subdomain": "proposal-revision",
+      "task": "agent-hypothesis-proposal-revision",
+      "inputs": [
+        {
+          "type": "question",
+          "format": "text"
+        },
+        {
+          "type": "article-evidence",
+          "format": "json"
+        },
+        {
+          "type": "memory-log",
+          "format": "json"
+        },
+        {
+          "type": "max-iterations",
+          "format": "integer"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "memory-log",
+          "format": "json"
+        },
+        {
+          "type": "hypothesis-proposal",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: double-agent-hypothesis-proposal-workflow\ndescription: \"针对需多步推理的问题，用两个记忆日志互不可见的独立会话分别生成并修订假设提案，结合文章证据、文章间关系与 triplets 扩展推理轨迹；达到最大允许迭代次数时，把待提取模块的完整记忆日志交给 LLM extractor 选出最终假设提案。\"\n---\n\n# double-agent-hypothesis-proposal-workflow\n## 输入\n一个需要多步推理的问题；由调用方提供的文章证据集合（包含文章间关系与 triplets）；最大允许迭代次数；以及两个相互隔离、彼此不可访问对方记忆日志的会话/记忆日志。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从调用方输入中确认起步条件并建立两套隔离记忆日志：\n- 问题：一个需要多步推理的问题文本。\n- 文章证据集合：各文章的内容/元数据（如 PubMed ID 对应的 title、abstract），以及文章间关系与 triplets；记录每项证据可引用的标识。\n- 最大允许迭代次数：须由调用方明确给出具体整数；若未给出，不得自行设定默认值，记为该参数缺失并报告，可先进行第1轮但不得在无依据时宣告已达到上限。\n- 两个相互隔离、彼此不可访问对方记忆日志的独立会话/记忆日志环境（会话 A 与会话 B）。\n若已存在可绑定的独立会话/记忆日志隔离入口，则分别在其中创建 memoryLog_A 与 memoryLog_B，每条记录写为 {轮次, 模块, 动作, 观察, 采用的证据标识(含关系/triplets 标识), 本轮假设提案}；严格禁止任一方读取或写入对方日志。若当前环境无可绑定的隔离入口，不得用一次角色扮演冒充真实隔离：照常完成推理与修订，但在产出中标注“隔离未落实（依赖缺口）”，并说明需外部会话隔离环境。两个会话均从同一问题与同一证据集合起步，各自独立生成初始假设提案并写入自身日志。\n   预期 初始化状态：问题文本、证据集合（含文章间关系与 triplets 索引）、最大允许迭代次数 M（或标注缺失）、memoryLog_A 与 memoryLog_B（仅各含模块自身的初始动作、观察、证据引用与初始假设提案）、隔离状态标记（已落实/未落实及原因）。\n   失败时 若问题或文章证据集合缺失，停止并向用户报告缺失的输入；若最大允许迭代次数缺失，不编造默认值，标记参数缺失并仅保留已可进行的轮次；若无隔离入口，不停止推理但必须标注隔离缺口，不得宣称两个日志已相互隔离。\n2. 每一轮中，模块 A 与模块 B 各自仅依据自身 memoryLog（不含对方任何内容）、已采纳的修订提案与可用文章证据（含文章间关系与 triplets）完成：\n- 对当前问题形成或修订一份假设提案。\n- 对引入的每项文章证据，写出引用标识并说明其与假设的关系；使用文章间关系与 triplets 把证据连接成推理链（例如由关系/triplet 从一篇文章导出对另一篇文章的预期，再与证据内容核对），据此扩展推理轨迹，避免只依赖单一数据源。\n- 新证据与本题无关、质量不足或不能支持/反驳当前提案时，明确写出“证据不足/无关”及理由，保留原有推断，不得退化为仅对证据文本做摘要。\n- 每轮结束把本轮动作、观察、引用证据与更新后的假设提案追加到自己的日志。\n本轮两模块互不参照对方本轮或以往输出。\n   预期 本轮各模块的新假设提案、证据引用清单（含文章间关系与 triplets 使用说明）、保留原推断的理由（如有），以及已追加更新记录的 memoryLog_A 与 memoryLog_B。\n   失败时 若某模块本轮找不到可用证据或证据均无关/质量不足，则该模块保留原假设与推断并写明理由，不视为流程失败；若需要引用某关系的端点或证据内容却在证据集合中缺失，注明缺项并只使用能核实部分，不得臆造证据内容。\n3. 在达到最大允许迭代次数之前，判定需要修订的次优假设提案并记录：\n- 每个模块独立检查自身日志中的假设提案，判断其是否为次优：即存在更合理的候选、被后续证据（含关系/triplets 推出的推断）削弱、内部与引用证据不一致，或明显不如同一模块另一候选有把握。\n- 对被判为次优的提案，在该模块自身日志中写入修订记录：原提案、次优理由、修订后的提案、所依据的证据与关系/triplets 标识。\n- 未被判为次优的提案保持原值，不写入改动。\n- 若当前轮次已达到 M，则不再进行常规修订轮，转入第4步；若 M 未设定，继续的轮数规则属于待确认项，不得自行假定 M，应在日志中标注并在可确认的轮次后提请调用方给出上限。\n- 轮次计数与到达上限的判据只依据调用方给出的 M，与提案质量或证据数量无关。\n   预期 更新后的 memoryLog_A 与 memoryLog_B，其中包含每个次优提案的修订记录（原提案、理由、修订后提案、证据与关系/triplets 引用）以及保留未改的提案；当前轮次与 M 的比较结果。\n   失败时 若无法判定某提案是否次优（缺证据或判据冲突），不强行改写，记录为“未判定”及原因；若 M 缺失则无法判定是否达到上限，停止进入第4步的“达到上限”分支并向用户报告待确认的最大迭代次数。\n4. 仅在轮次达到调用方给定的最大允许迭代次数 M 时，选择待提取模块：优先选择在日志中形成并修订了更合理且更有把握假设提案的模块；若无足够依据区分，则分别对两个模块执行提取并报告两者结果，不擅自合并。随后把该被选模块的完整记忆日志（含全部轮次的动作、观察、假设提案与修订记录，而非该模块的口头结论）作为输入交给 LLM extractor：\n- 当环境提供可绑定的独立 LLM extractor 时调用它；未绑定时由当前 DSH 模型直接依据完整记忆日志执行提取。\n- 提取规则：从头到尾审阅日志中的每次假设提案与修订，比对支持各提案的文章证据、文章间关系与 triplets 引用；若某提案反驳了日志中已有证据或缺少证据支持则降低其把握；选出在最合理性与把握度上综合最优的一份假设提案作为最终答案，并写明取舍理由。\n- 输出：最终假设提案；支撑它的文章证据标识及引用的关系/triplets；所用完整记忆日志的所属模块与关键修订记录；若使用了替代提取器或替代模型，注明该差异及其对可复现性的影响。\n   预期 最终答案对象：{final_hypothesis, supporting_evidence(含关系与 triplets), source_module, cited_revisions, extractor_type(独立extractor或当前模型替代), reproducibility_note}。\n   失败时 若轮次未达到 M，不进入本步的提取分支，须先按第3步规则继续；若被选模块完整记忆日志不完整或不可读取，停止提取并报告缺失日志与模块；若 LLM extractor 不可用且无法由当前模型替代，报告工具缺口并停止，不得由任一模块直接宣告最终答案。\n## 输出\n最终答案：一种假设提案，由 LLM extractor 依据完整记忆日志中的修订记录与证据支持选出；并附上支撑它的文章证据及关系/triplets。\n## 完成条件\n两次独立会话的记忆日志保持隔离，任一方无法读取对方的动作或观察；推理中确有对假设提案的修订，且修订过程使用了文章证据、关系与 triplets；达到最大允许迭代次数后，最终答案由 LLM extractor 基于完整记忆日志给出，而不是由任一模块直接宣告。\n两个模块的记忆日志相互隔离，任一方都无法读取对方的动作或观察；推理过程中存在对假设提案的修订，且修订时结合了文章证据、关系与 triplets；达到最大迭代次数时，最终答案由 LLM extractor 基于完整记忆日志给出，而非由任一模块直接给出\n## 离线自检\n正常输入 合成正常输入：问题“Q1：某代谢物与炎症通路是否存在关联”，证据集合含两篇文章 E1、E2 及关系 R1/triplet T1（E1 报告某代谢物升高，T1 将之与 E2 中的炎症标记关联），调用方给定 M=3，并提供真实隔离的会话 A、B。按步骤推演：第1步两日志各自生成初始提案且互不可见；第2步 A 用 E1+T1 推出关联并引用 R1/T1，B 引入 E2 但认为证据质量不足而保留原推断并写明理由；第3步 A 日志中较早的无证据提案被判为次优并写入含 E1/T1 的修订记录，B 未次优的提案保持不变；轮次计数到达 M=3；第4步由 LLM extractor 依据完整日志选出 A 的修订后提案为最终答案，并附 E1、E2 与 T1 支撑及修订记录引用。\n条件不满足 边界/缺条件合成输入一：调用方未给出 M。按步骤，第1步记录参数缺失且不设定默认值，可完成第1、2轮并保留日志；到第3步因无法判定是否达到上限，停止进入第4步的“达到上限”分支并报告待确认 M，不产出最终提取答案。异常输入二：两模块之一的新证据 E3 与本问题无关，按第2步该模块保留原假设并写明“证据不足/无关”，不视为失败；若整个环境无隔离会话入口，则在结果中标注“隔离未落实”并要求外部隔离环境，不得以角色扮演宣称隔离成功；若轮次已达 M 但某模块完整记忆日志不可读取，第4步停止并报告缺失日志，不由任一模块直接宣告最终答案。\n## 限制\n需要两个彼此不能读取对方动作或观察的独立会话/记忆日志；当前目录与仓库没有可绑定的隔离入口，须由外部会话/记忆隔离环境提供，且当前仅能以角色扮演代替真实隔离。\n原文未给出最大允许迭代次数的具体取值，也需调用方传入明确规则。\n原文未说明 LLM extractor 的调用方式与输入格式；当前以 currentModel 直接基于完整记忆日志提取，更换为 extractor 时的输入组织方式待确认。\n独立会话隔离与具体 LLM extractor 实现未在当前会话中实际配置，选用 currentModel 替代实验模型时所述结果不可视为复现论文数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"double-agent-hypothesis-proposal-workflow\",\n    \"functionIds\": [\n      \"double-agent-hypothesis-proposal\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"本次唯一功能需要由两个记忆日志彼此不可访问的独立会话分别生成并修订假设提案，结合文章证据、关系与 triplets 扩展推理轨迹，并在达到最大允许迭代次数时由 LLM extractor 从被选模块的完整记忆日志中提取最终提案。该流程没有单一目录组件或仓库命令可承担；假设生成、修订与提取可由 currentModel 完成，但独立会话隔离在当前目录与仓库中没有可绑定的入口，因此必须以 skill 主项交付，并在 gaps 中记录隔离依赖与待确认规则。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Returns metadata (title, abstract) for given PubMed IDs.\\n\\n\\n2) Double Agent: The two modules have separate memory logs\\nwith no access to each other’s past actions or observations. \\n\\nOtherwise, if maximum allowable iterations is reached, the agent’s entire\\nmemory log is sent to a LLM extractor that returns the most reasonable and confident hypothesis\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"proposal as the final answer.\\n\\n\\n\\nBy revising suboptimal hypotheses proposals\\nand incorporating article evidence alongside relations and triplets, Double Agent expands its reasoning\\ntrajectory and reduces reliance on a single data source.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一个需要多步推理的问题；由调用方提供的文章证据集合（包含文章间关系与 triplets）；最大允许迭代次数；以及两个相互隔离、彼此不可访问对方记忆日志的会话/记忆日志。\",\n      \"steps\": [\n        \"在会话 A 与独立会话 B 中分别从同一问题起步，各自维护只含本模块过往动作与观察的记忆日志，不向对方暴露任何日志内容。\",\n        \"每一轮中，各模块基于自身记忆日志、已采纳的修订提案与可用文章证据（含文章间关系与 triplets）提出或修订一份假设提案；新证据与本题无关或质量不足时保留原有推断并写明理由，不得退化为仅读证据文本的摘要。\",\n        \"在达到最大允许迭代次数之前（轮数规则待确认），按各会话自身日志与证据质量判断哪些次优假设提案需要修订，并写入对应日志。\",\n        \"达到最大允许迭代次数时，将待提取模块的完整记忆日志（而非任一模块的口头结论）交给 LLM extractor，由 extractor 依据其中的修订记录与证据支持返回最合理且最有把握的假设提案作为最终答案。\"\n      ],\n      \"output\": \"最终答案：一种假设提案，由 LLM extractor 依据完整记忆日志中的修订记录与证据支持选出；并附上支撑它的文章证据及关系/triplets。\",\n      \"success\": \"两次独立会话的记忆日志保持隔离，任一方无法读取对方的动作或观察；推理中确有对假设提案的修订，且修订过程使用了文章证据、关系与 triplets；达到最大允许迭代次数后，最终答案由 LLM extractor 基于完整记忆日志给出，而不是由任一模块直接宣告。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"hypothesis\",\n        \"subdomain\": \"proposal-revision\",\n        \"task\": \"agent-hypothesis-proposal-revision\",\n        \"inputs\": [\n          {\n            \"type\": \"question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"article-evidence\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"memory-log\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"max-iterations\",\n            \"format\": \"integer\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"memory-log\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"hypothesis-proposal\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"proposal as the final answer.\\n\\n\\n\\nBy revising suboptimal hypotheses proposals\\nand incorporating article evidence alongside relations and triplets, Double Agent expands its reasoning\\ntrajectory and reduces reliance on a single data source.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要两个彼此不能读取对方动作或观察的独立会话/记忆日志；当前目录与仓库没有可绑定的隔离入口，须由外部会话/记忆隔离环境提供，且当前仅能以角色扮演代替真实隔离。\",\n      \"原文未给出最大允许迭代次数的具体取值，也需调用方传入明确规则。\",\n      \"原文未说明 LLM extractor 的调用方式与输入格式；当前以 currentModel 直接基于完整记忆日志提取，更换为 extractor 时的输入组织方式待确认。\",\n      \"独立会话隔离与具体 LLM extractor 实现未在当前会话中实际配置，选用 currentModel 替代实验模型时所述结果不可视为复现论文数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"两个模块的记忆日志相互隔离，任一方都无法读取对方的动作或观察；推理过程中存在对假设提案的修订，且修订时结合了文章证据、关系与 triplets；达到最大迭代次数时，最终答案由 LLM extractor 基于完整记忆日志给出，而非由任一模块直接给出\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：问题“Q1：某代谢物与炎症通路是否存在关联”，证据集合含两篇文章 E1、E2 及关系 R1/triplet T1（E1 报告某代谢物升高，T1 将之与 E2 中的炎症标记关联），调用方给定 M=3，并提供真实隔离的会话 A、B。按步骤推演：第1步两日志各自生成初始提案且互不可见；第2步 A 用 E1+T1 推出关联并引用 R1/T1，B 引入 E2 但认为证据质量不足而保留原推断并写明理由；第3步 A 日志中较早的无证据提案被判为次优并写入含 E1/T1 的修订记录，B 未次优的提案保持不变；轮次计数到达 M=3；第4步由 LLM extractor 依据完整日志选出 A 的修订后提案为最终答案，并附 E1、E2 与 T1 支撑及修订记录引用。\",\n  \"negative\": \"边界/缺条件合成输入一：调用方未给出 M。按步骤，第1步记录参数缺失且不设定默认值，可完成第1、2轮并保留日志；到第3步因无法判定是否达到上限，停止进入第4步的“达到上限”分支并报告待确认 M，不产出最终提取答案。异常输入二：两模块之一的新证据 E3 与本问题无关，按第2步该模块保留原假设并写明“证据不足/无关”，不视为失败；若整个环境无隔离会话入口，则在结果中标注“隔离未落实”并要求外部隔离环境，不得以角色扮演宣称隔离成功；若轮次已达 M 但某模块完整记忆日志不可读取，第4步停止并报告缺失日志，不由任一模块直接宣告最终答案。\"\n}"
+    }
+  ]
+}

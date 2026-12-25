@@ -1,0 +1,84 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:46f5d96786b308ec32c38740cc9e87cbfa5401f52b3912ec7ce12218821de2e1",
+    "name": "py-baseevidencecontroller-slide-llm-answer-03af8e7fb599",
+    "source": {
+      "repository": "https://github.com/bryanwong17/BEACON",
+      "revision": "a5e8774c183c25224634280d89be5dd5eb9f8a4e"
+    },
+    "description": "py-baseevidencecontroller-slide-llm-answer-03af8e7fb599 --json {\"init\":{...},\"args\":{...}} ·     def slide_llm_answer(\n        self,\n        descriptions_text: str,\n        question: str,\n        choices: Optional[List[str]] = None,\n        magnification: Optional[int] = None,\n        case_name: Optional[str] = None,\n    ) -> Dict[str, str]: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "BaseEvidenceController.slide_llm_answer",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "args/descriptions_text"
+          },
+          {
+            "type": "str",
+            "format": "args/question"
+          },
+          {
+            "type": "Optional[List[str]]",
+            "format": "args/choices"
+          },
+          {
+            "type": "Optional[int]",
+            "format": "args/magnification"
+          },
+          {
+            "type": "Optional[str]",
+            "format": "args/case_name"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, str]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "answer",
+      "task": "slide-llm-answer",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "str"
+        },
+        {
+          "type": "choices",
+          "format": "list-str"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "answer",
+          "format": "dict"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/bryanwong17/BEACON\",\n  \"revision\": \"a5e8774c183c25224634280d89be5dd5eb9f8a4e\",\n  \"directory\": \"\",\n  \"bin\": \"py-baseevidencecontroller-slide-llm-answer-03af8e7fb599\",\n  \"python\": {\n    \"path\": \"pipeline/evidence_controller.py\",\n    \"sha256\": \"4f257b46ad894222202f392b1ca9d1009360157eae9e5734f14316c62ec41a3c\",\n    \"name\": \"BaseEvidenceController.slide_llm_answer\",\n    \"signature\": \"    def slide_llm_answer(\\n        self,\\n        descriptions_text: str,\\n        question: str,\\n        choices: Optional[List[str]] = None,\\n        magnification: Optional[int] = None,\\n        case_name: Optional[str] = None,\\n    ) -> Dict[str, str]:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"descriptions_text\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"question\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"choices\",\n        \"annotation\": \"Optional[List[str]]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"magnification\",\n        \"annotation\": \"Optional[int]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"case_name\",\n        \"annotation\": \"Optional[str]\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"Dict[str, str]\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"\",\n      \"constructorParameters\": []\n    }\n  },\n  \"project\": {\n    \"entry\": \"pipeline/evidence_controller.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"data_utils/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"data_utils/utils.py\",\n        \"sha256\": \"7f3a63d88688b5d78405b28a51ee6aaf18d74440ca28932b9d085b1dbeef5b95\"\n      },\n      {\n        \"path\": \"pipeline/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"pipeline/evidence_controller.py\",\n        \"sha256\": \"4f257b46ad894222202f392b1ca9d1009360157eae9e5734f14316c62ec41a3c\"\n      },\n      {\n        \"path\": \"utils/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"utils/json_utils.py\",\n        \"sha256\": \"f549c8c4dd103a8d6d1255161d92feb2f2e484405b9bfc6e083a387c87ca971e\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

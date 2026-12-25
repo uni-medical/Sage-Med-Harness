@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/84deeef6868bcf8a81ffe423",
+  "entryVersion": "3fae8c9f84f9f25bf3ef14f58dcacfe3b6efbb93b716dfc4a55326de2343b995",
+  "description": "max-round-forced-conclusion 是 Cordis 宿主会话运行控制插件。它通过 global agent/created 跟踪新会话及其当前 Agent，通过 global session/event 监听每个会话的 turn/end 作为交互轮结束；同时向宿主提供最大轮数强制结案服务，供轮事件不在 turn/end 的编排或显式状态输入使用。每会话独立维护轮数、是否已有结论性诊断和 running/forcing/ended 阶段。达到显式配置的 maxInteractionRounds 且尚无结论性诊断时，仅一次向当前 Agent 的会话上下文注入配置的终局提示（agent.followup，要求仅凭现有信息给出最佳可能诊断）；该最终回答的下一轮 turn/end 到达后调用 agent.cancel 结束会话并清理状态，不再进入下一轮。已有结论性诊断（markConclusive(true)）或未达上限时，不注入、不结束，原会话流程不变。配置 maxInteractionRounds 与 conclusionPrompt 原文未给定，插件无默认值；缺失或非法时保持停用，getStatus/configure 报告缺少字段。插件不生成问答或诊断内容、不判定诊断是否结论、不注册工具或提示段。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5401a26d6481daea100b6a62516536b30b3913318acc6280f7548bff67bf149c"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "01f069b7951e6cbaaa54abe25d09edc82dac6d4c0804787377a64cd972588052"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d19b14435830704d9ebe1fd4686fc76b969b0ff5bed8d7bceb1e3b11aababfd0"
+    }
+  ]
+}

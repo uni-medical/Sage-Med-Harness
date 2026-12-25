@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3fea589b0610318baa4dda58f6c12c82f1a1cc1b0afa5a8c02139ebbfff40e5c",
+    "type": "skill",
+    "name": "call-duration-measure",
+    "description": "读取AI照护代理与患者的通话记录（含起止时间）及可用的协议互动事件，计算每次通话时长（分钟），并按患者在完整交互协议结束前是否挂断判定为“已完成”或“部分完成”。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：完整 AI 交互协议的结束判定标准，原文仅说明“患者全程在线走完完整 AI 交互协议”为已完成、预期结束前挂断为部分完成。",
+      "模型差异：原文时长与完成状态为运营记录字段，改用当前模型读取记录计算可能引入差异。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "health-care",
+      "subdomain": "call-evaluation",
+      "task": "duration-measuring",
+      "inputs": [
+        {
+          "type": "call-record",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "call-duration",
+          "format": "number"
+        },
+        {
+          "type": "call-completion-status",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: call-duration-measure\ndescription: \"读取AI照护代理与患者的通话记录（含起止时间）及可用的协议互动事件，计算每次通话时长（分钟），并按患者在完整交互协议结束前是否挂断判定为“已完成”或“部分完成”。\"\n---\n\n# call-duration-measure\n## 输入\n一次 AI 照护代理与患者的通话记录（含通话起止时间）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入为 plan.input 给出的一条或多条通话记录，每条至少含：通话标识 call_id、发起时间 initiation、终止时间 termination；可包含协议过程字段（如 full_protocol_completed 布尔标志、protocol_conclusion_time 预期结论时间、逐条带时戳的互动事件、是否挂断标志），以及可选的报告精度 decimals（默认两位小数）、时长取整方式 rounding（默认：不取整，保留两位小数）。\n- 本步只做字段读取与校验，不计算时长、不做状态判定。\n- 校验规则：起止时间必须可解析为绝对时间点（ISO 8601 格式或带明确日期与时区的时戳）；含日期只有?的仅时刻（无法确定跨日）视为信息不足。termination 不早于 initiation，否则该条记为“异常记录”。\n- 协议判定所需字段按记录逐条清点并原样保留；缺少的字段留空并在后续步骤按缺项处理，不得补造。\n- 每条记录另输出一个字段清单 has_protocol_fields，列出实际存在的协议过程字段名。\n- 不修改、不合并记录；同一患者多条通话各自独立成行。\n   预期 规范化通话表 calls_table：含 call_id、initiation、termination 的解析结果（绝对时间）、协议过程字段（原样）、decimals、rounding、用于标记异常的字段（若起止时间不可解析或终止早于发起，标 usable_time=false，否则为 true）。\n   失败时 若输入为空或无任何可解析起止时间的记录，停止整个流程并报告缺少通话起止时间；若单条记录的起止时间缺失、不可解析或终止早于发起，仅将该条标为 usable_time=false 并继续处理其余记录，不得为该条编造时间。\n2. 对 calls_table 中每条 usable_time=true 的通话，按原文规则计算时长：duration_minutes = (termination − initation) 换算为分钟（终止瞬间减发起瞬间，代表患者与 AI 照护代理交互的总时间）。换算：整秒差 / 60.0；若以整毫秒为单位则 / 60000.0。\n- 取整：rounding 未指定或为“不取整”时保留两位小数；rounding=“向上取整”时 ceil；为“四舍五入”时按最接近整数。decimals 字段指定时按该位数。不得夹带负值。\n- 为可审核性同时输出原始的秒差 elapsed_seconds = termination − initiation（秒）。\n- usable_time=false 的记录直接沿用，不产出数值时长，不估算。\n- 不把时长与后续完成状态互相推导；本步不分“已完成/部分完成”。\n   预期 时长表 duration_table：每条记录含 call_id、elapsed_seconds（usable_time=false 时为空）、duration_minutes（usable_time=false 时为空，否则为按上述换算与取整后得到的分钟数值）。\n   失败时 若某条之所以 termination 早于 initiation 或时间为空，则该条 duration_minutes 留空并标原因，其余记录照常完成；全部记录不可算时，不输出任何猜测的时长，并报告全部时长不可算的原因。\n3. 对每条记录独立判定完整状态 status ∈ {“已完成”,“部分完成”, “待确认(缺少协议结束标准)”}，依据是原文定义：患者在完整 AI 交互协议全程保持在线则标“已完成”；患者在预期结束（protocol 的预定结论）之前挂断则标“部分完成”。\n- 判据优先级（各条独立）：(a) 记录有明确的协议完成标志且为真、或患者在线直到预期结论时刻并未提前挂断并能证实 → “已完成”；(b) 记录有挂断事时刻且该时刻早于协议预期结论时刻，或记录明确标注早挂断/提前终止 → “部分完成”；(c) 记录同时有协议完成标志为假但无挂断时刻、无预期结论时刻，或两者都没有时，不满上述任一触发条件 → 输出“待确认(缺少协议结束标准)”。\n- 原文只说明“全程在线走完完整协议”为已完成、“在预期结论前挂断”为部分完成，未给出协议结束的判定标准与预期时长，因此本步不得自行编造阈值、默认协议时长或根据通话时长长短推断是否完成。\n- 任何记录不得由 duration_minutes 的大小反推状态；无协议过程字段时状态不判作“已完成”或“部分完成”。\n- 每条输出 status 与其采用的依据字段；未使用的字段留空。\n   预期 状态表 status_table：每条记录含 call_id、status（已完成/部分完成/待确认(缺少协议结束标准)）、依据字段与依据值。\n   失败时 若所有记录都缺少协议过程字段，仍对每条输出待确认状态，不阻断流程，但在汇总中报告“所有记录均缺完整协议结束判定标准，状态无法判定”；单条缺字段只影响该条状态，其余记录按其自身字段判定。\n4. 合并前步产出的时长表（第 2 步）与状态表（第 3 步）为每条记录一行，逐条核对两个输出均存在：\n- 每行包含：call_id、duration_minutes（分钟；不可算时为空并写原因）、status（已完成/部分完成/待确认）、le_basis（时长依据：秒差与起止时戳，含时区）、status_basis。\n- 汇总部分：记录总数、可用时长记录数、按状态各计若干（已完成数、部分完成数、待确认数），以及缺项列表（如不可算时长的记录、缺协议结束判定标准的记录）。\n- 逐行检查：usable_time=true 的行必须有以分钟计的时长；status 只允许三值之一；不得把“待确认”当作已完成或部分完成计入。\n- 原文备注：时长与完成状态在原文中来自运营记录字段，改用模型读取记录计算公式可能引入差异，分析时需注意。\n- 最终输出即完整交付物，不再增删步骤。\n   预期 通话结果表 call_outcomes（每条含 call_id、duration_minutes、status、le_basis、status_basis）与汇总 summary（总数、可用时长数、各状态计数、缺项列表）。\n   失败时 若前步缺失任一必需表，或存在行无法对应到第 1 步的 call_id，则该条在最终表中留空并列入缺项，不编造；流程仍交付已能确定的行。所有行缺字段时，交付空的时长/状态表并明确列出缺项与原因。\n## 输出\n每次通话的时长（分钟）及完成状态（已完成/部分完成）。\n## 完成条件\n每条通话记录都产出以分钟计的时长；每条通话都被标为已完成或部分完成，且判定依据是患者是否在完整协议结束前挂断。\n每条通话记录都产出以分钟计的时长；每条通话都被标为已完成或部分完成，且判定依据是患者是否在完整协议结束前挂断。\n## 离线自检\n正常输入 合成输入：两条通话记录。记录 C1：initiation=2026-01-10T09:00:00Z，termination=2026-01-10T09:12:36Z，full_protocol_completed=true，protocol_conclusion_time=2026-01-10T09:12:36Z，decirams 两位不取整。记录 C2：initiation=2026-01-10T10:00:00Z，termination=2026-01-10T10:04:06Z，挂断时刻 disconnect_time=2026-01-10T10:04:06Z，protocol_conclusion_time=2026-01-10T10:10:00Z。\n按步骤推得：C1 秒差 756 s → duration_minutes=12.60，因患者全程在线走完完整协议 → status=已完成。C2 秒差 246 s → 4.10 分钟，挂断早于预期结论 10:10:00 → status=部分完成。最终表两行分别为 (C1, 12.60, 已完成) 与 (C2, 4.10, 部分完成)，汇总总数 2、可用时长 2、已完成 1、部分完成 1、待确认 0。\n条件不满足 边界情形 A（缺协议结束标准）：记录 C3 initiation=2026-01-10T11:00:00Z，termination=2026-01-10T11:03:30Z，有挂断标志但无 protocol_conclusion_time、无 full_protocol_completed 标志。按步骤推得：时长 210 s → 3.50 分钟可算；但无预期结论时间无法判断是否“在预期结束前挂断”，也不满“全程走完”，状态为待确认(缺少协议结束标准)，不得凭 3.50 分钟较短或挂断标志就判部分完成。\n边界情形 B（异常时间）：记录 C4 initiation=2026-01-10T12:05:00Z，termination=2026-01-10T12:04:00Z（终止早于发起）。按步骤 1 予以 usable_time=false，duration_minutes 留空并标原因，但仍可依其协议字段独立判状态；其余记录照常完成。不得把负值时长或 0 分钟填入结果。\n## 限制\n待确认：完整 AI 交互协议的结束判定标准，原文仅说明“患者全程在线走完完整 AI 交互协议”为已完成、预期结束前挂断为部分完成。\n模型差异：原文时长与完成状态为运营记录字段，改用当前模型读取记录计算可能引入差异。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"call-duration-measure\",\n    \"functionIds\": [\n      \"call-duration-measure\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"从通话记录起止时间计算分钟时长、按患者是否在完整协议结束前挂断判定已完成/部分完成，可由 currentModel 按给定记录直接完成；若移除它将缺少“每次通话时长与完成状态”这一独立结果。原文未给出“完整 AI 交互协议的结束判定标准”，属规则缺口，已在 gaps 标注。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"references within conversations, including guardrails to avoid\\nawkward, forced, or irrelevant memory usage and to prioritize\\nclinically relevant recall.\\n\\nOutcome Measures\\nWe assessed both engagement-related and satisfaction-related outcomes to comprehensively evaluate the impact of\\nmulticall memory usage on the patient experience. \\n\\nCall duration was\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"measured in minutes from call initiation to call termination,\\nrepresenting the total time patients spent interacting with the\\nAI care agent. This metric captured patient engagement and\\nwillingness to participate in extended conversations with the\\nsystem.\\nSecondary outcomes examined patient-reported satisfaction and likelihood of recommendation.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"awkward, forced, or irrelevant memory usage; and to provide\\nclinical utility (such as recalling a patient’s clinical preferences or environmental factors that could affect their care).\\nCalls were classified as “completed” if the patient\\nremained on the line throughout the full AI interaction\\nJMIR Form Res 2026 | vol. \\n\\n3\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(page number not for citation purposes)\\n\\n\\n\\n\\nJMIR FORMATIVE RESEARCH\\nprotocol and “partially completed” if the patient disconnected\\nbefore the intended conclusion of the call.\\n\\nMemory System Architecture\\nThe multicall memory system was implemented as a modular\\ncomponent within the Polaris 3.0 (Hippocratic AI, Inc) AI\\ncare agent platform.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次 AI 照护代理与患者的通话记录（含通话起止时间）。\",\n      \"steps\": [\n        \"读取通话记录的起止时间。\",\n        \"从通话发起到通话终止计量通话时长，换算并输出为分钟。\",\n        \"依据患者在完整 AI 交互协议结束前是否挂断判定完成状态：患者全程在线走完完整协议标为“已完成”，在预期结束前挂断标为“部分完成”。\",\n        \"输出每次通话的时长（分钟）及完成状态。\"\n      ],\n      \"output\": \"每次通话的时长（分钟）及完成状态（已完成/部分完成）。\",\n      \"success\": \"每条通话记录都产出以分钟计的时长；每条通话都被标为已完成或部分完成，且判定依据是患者是否在完整协议结束前挂断。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"health-care\",\n        \"subdomain\": \"call-evaluation\",\n        \"task\": \"duration-measuring\",\n        \"inputs\": [\n          {\n            \"type\": \"call-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"call-duration\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"call-completion-status\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"measured in minutes from call initiation to call termination,\\nrepresenting the total time patients spent interacting with the\\nAI care agent. This metric captured patient engagement and\\nwillingness to participate in extended conversations with the\\nsystem.\\nSecondary outcomes examined patient-reported satisfaction and likelihood of recommendation.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：完整 AI 交互协议的结束判定标准，原文仅说明“患者全程在线走完完整 AI 交互协议”为已完成、预期结束前挂断为部分完成。\",\n      \"模型差异：原文时长与完成状态为运营记录字段，改用当前模型读取记录计算可能引入差异。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条通话记录都产出以分钟计的时长；每条通话都被标为已完成或部分完成，且判定依据是患者是否在完整协议结束前挂断。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：两条通话记录。记录 C1：initiation=2026-01-10T09:00:00Z，termination=2026-01-10T09:12:36Z，full_protocol_completed=true，protocol_conclusion_time=2026-01-10T09:12:36Z，decirams 两位不取整。记录 C2：initiation=2026-01-10T10:00:00Z，termination=2026-01-10T10:04:06Z，挂断时刻 disconnect_time=2026-01-10T10:04:06Z，protocol_conclusion_time=2026-01-10T10:10:00Z。\\n按步骤推得：C1 秒差 756 s → duration_minutes=12.60，因患者全程在线走完完整协议 → status=已完成。C2 秒差 246 s → 4.10 分钟，挂断早于预期结论 10:10:00 → status=部分完成。最终表两行分别为 (C1, 12.60, 已完成) 与 (C2, 4.10, 部分完成)，汇总总数 2、可用时长 2、已完成 1、部分完成 1、待确认 0。\",\n  \"negative\": \"边界情形 A（缺协议结束标准）：记录 C3 initiation=2026-01-10T11:00:00Z，termination=2026-01-10T11:03:30Z，有挂断标志但无 protocol_conclusion_time、无 full_protocol_completed 标志。按步骤推得：时长 210 s → 3.50 分钟可算；但无预期结论时间无法判断是否“在预期结束前挂断”，也不满“全程走完”，状态为待确认(缺少协议结束标准)，不得凭 3.50 分钟较短或挂断标志就判部分完成。\\n边界情形 B（异常时间）：记录 C4 initiation=2026-01-10T12:05:00Z，termination=2026-01-10T12:04:00Z（终止早于发起）。按步骤 1 予以 usable_time=false，duration_minutes 留空并标原因，但仍可依其协议字段独立判状态；其余记录照常完成。不得把负值时长或 0 分钟填入结果。\"\n}"
+    }
+  ]
+}

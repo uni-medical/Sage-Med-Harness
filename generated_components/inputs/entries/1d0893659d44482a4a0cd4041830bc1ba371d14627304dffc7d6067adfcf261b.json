@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:fdfc963b65c4312b586dcee15c5cd809339df1cc91da0e40d2775c0ae82b2e9f",
+    "type": "skill",
+    "name": "mac-error-classify",
+    "description": "输入待评的最可能诊断、可能诊断集合、推荐检查及对应正确诊断；由当前模型逐条判断错误类型，把错误诊断按与正确诊断的接近程度及潜在有用程度归入四类，把错误推荐检查按效用与适当性归入三级，只附加错误类别标签，不改动原诊断与检查列表。适用于对模型输出做错误归因；方法定义仅提供类名，分类结果需结合人工确认。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原问：分类由人工还是模型执行及判定细则待确认；原文仅列四类/三级类名，未提供算法判据或人工流程。",
+      "使用当前模型分类可能与原人工/模型分类不同，不声称复现原标签。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "evaluation",
+      "task": "error-category-classify",
+      "inputs": [
+        {
+          "type": "diagnosis-and-tests",
+          "format": "json"
+        },
+        {
+          "type": "correct-diagnosis",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "error-class-labels",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: mac-error-classify\ndescription: \"输入待评的最可能诊断、可能诊断集合、推荐检查及对应正确诊断；由当前模型逐条判断错误类型，把错误诊断按与正确诊断的接近程度及潜在有用程度归入四类，把错误推荐检查按效用与适当性归入三级，只附加错误类别标签，不改动原诊断与检查列表。适用于对模型输出做错误归因；方法定义仅提供类名，分类结果需结合人工确认。\"\n---\n\n# mac-error-classify\n## 输入\n模型输出的诊断与推荐检查、对应正确诊断。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 对诊断输出做错误归因分类。输入为待评诊断输出（最可能诊断、可能诊断集合）及对应正确诊断。\n- 先逐条判断：与正确诊断完全一致的为正确项，不是错误，不赋错误类别，标记为“无错误分类”。\n- 仅对与正确诊断不一致的错误诊断，按“与正确诊断的接近程度及潜在有用程度”归入四类之一：1) very_close_but_not_exact：非常接近正确诊断，但不精确，即诊断实体几乎等同或处于同一疾病紧邻谱系，但不能判定为完全一致；2) closely_related_potentially_helpful：与正确诊断密切相关，且该提示有可能帮助缩小范围并接近正确诊断；3) related_but_unlikely_helpful：与正确诊断有关联，但不太可能帮助到达正确诊断；4) no_suggestion_close：与正确诊断没有接近的建议或提示。\n- 四类按接近程度与帮助性由强到弱排列，同一候选只给一个类别，不得同时赋多类。\n- 若可能诊断集合含多条候选，逐条候选独立归类并逐条保留类别，不合并成单一集合标签；方法定义未给集合汇总规则。\n- 若仅凭给出的诊断名称与正确诊断无法判断关系，不猜测，标记为“待确认/信息不足”。\n- 方法定义只列出了四类类名，未给出更细算法、量化阈值或人工/模型分工细则；本步由当前模型按上述类名语义直接定性判断，结果可能与其他人或其他模型给出的标签不同，必须在输出中注明这一局限。\n   预期 第1步产出《诊断错误分类表》：每条待评诊断（含最可能诊断及可能诊断集合中的每个候选）保留原文字、对应正确诊断、是否完全一致；错误项给出 diagnosi_error_category 四枚举之一，完全一致项标“无错误分类”，信息不足项标“待确认”。\n   失败时 若正确诊断缺失或为空，无法与任何候选比较：本步停止并报告缺少正确诊断，后续推荐检查分类也不得在无正确诊断时执行。若仅个别诊断项无法判断关系，仅该条标“待确认”，其余照常完成，严禁猜测类别补齐。\n2. 对推荐检查输出做错误归因分类。输入为待评推荐检查列表及对应正确诊断。\n- 先逐条判断：若建议检查明显属于正确诊断所需或适当的检查，则为正确/适当项，不是错误，不赋错误类别，标记为“无错误分类”。\n- 仅对错误推荐检查，以“该建议检查是否能帮助到达正确诊断”为参照归入三级之一：1) questionable_utility：建议检查的效用存疑，即不能确认该检查有助于到达正确诊断，但尚未明确判定其与帮助性相矛盾；2) helpfulness_disagreement：与建议检查的有用性不一致，即该检查与“有助于到达正确诊断”相矛盾，被判定为无帮助或帮助性不符；3) strong_appropriateness_disagreement：与建议检查的适当性强烈不一致，即该检查强烈不适当，与正确诊断所需检查明显不符。\n- 逐条建议检查独立判断，每条只给一个级别，不得同时赋多级；不得因级别较重而擅自删除或改写原建议。\n- 方法定义只列出三级类名，未给出级别间量化阈值或更细判据；本步由当前模型按上述类名语义直接定性判断，不自行编造阈值；信息不足以判定时标“待确认”。本步结果不保证复现原人工或原模型的标签。\n   预期 第2步产出《推荐检查错误分类表》：逐条保留原建议检查、对应正确诊断及是否属于错误项；错误推荐给出 test_recommendation_error_category 三枚举之一，非错误项标“无错误分类”，信息不足项标“待确认”。\n   失败时 若推荐检查列表为空，则无可归类的错误推荐，输出空表并说明“无推荐检查项”，不视为失败。若正确诊断缺失或为空，本步停止并报告缺正确诊断，不得判断检查有用性或赋类别。仅个别检查无法判断时该条标“待确认”，其余照常完成。\n3. 汇总并输出每条诊断与检查建议的错误类别标签。读取第1步《诊断错误分类表》和第2步《推荐检查错误分类表》，按输入原顺序逐条生成最终标签清单。\n- 每条记录包含：对象类型（最可能诊断/可能诊断候选/推荐检查）、原内容（逐字保持）、对应正确诊断、错误类别标签。\n- 诊断标签只可取：very_close_but_not_exact、closely_related_potentially_helpful、related_but_unlikely_helpful、no_suggestion_close；检查标签只可取：questionable_utility、helpfulness_disagreement、strong_appropriateness_disagreement。\n- 对完全一致或明显适当的非错误项，标签写“无错误分类”，不强行套用枚举；对无法判断项写“待确认”。\n- 输出中注明：分类由当前模型依据类名语义定性完成，方法定义未提供更细判据或人工流程，标签可能存在观察者差异。\n- 严禁因归类改写、合并、删除、重排原诊断列表或原推荐检查列表。\n   预期 第3步产出最终《错误分类标签清单》：逐条覆盖全部待评诊断与推荐检查，包含对象类型、原内容、对应正确诊断、错误类别标签，并保留第1、2步的“无错误分类”或“待确认”状态。\n   失败时 若第1步或第2步因输入缺失未产出，对应对象不输出类别并报告缺项，另一类对象若具备输入可照常交付；不得用空标签或猜测类别替代分类结果。\n4. 核验不变项与完整性并交付。以输入中的原始诊断和推荐检查为基准，逐条核对第3步《错误分类标签清单》：\n1) 原诊断（最可能诊断及可能诊断集合全部候选）和原推荐检查的文字、数量、顺序未被改写、增删或重排；\n2) 每个被归类的错误诊断恰好带一个合法的 diagnosi_error_category 四类标签，每个被归类的错误推荐检查恰好带一个合法的 test_recommendation_error_category 三级标签，不得越出枚举或增加新类别；\n3) 非错误项未被强行赋错误类别，无法判断项标“待确认”而非猜测；\n4) 清单保留分类局限说明，明确这是当前模型基于类名语义的定性判断，可能与其他人或其他模型标签不一致。\n核验通过后交付最终标签清单；若发现原列表被改动、标签越界或强行赋类，回退修正后再交付。\n   预期 第4步完成核验并交付最终结果：每条诊断（含最可能诊断及可能诊断集合各候选）和每条推荐检查附错误类别标签的清单，原内容与输入逐条一致，标签合法，未擅改原列表。\n   失败时 若核对发现原列表缺失或被改、类别标签不在枚举内、或存在未判定却强行赋类，停止交付并报告具体不一致项与缺项，不得声称核验成功。\n## 输出\n每条诊断与检查建议的错误类别标签。\n## 完成条件\n每条诊断输出被归入四类之一，每条检查建议被归入三级之一，且分类依据与原文判据一致。\n每条诊断输出被归入四类之一，每条检查建议被归入三级之一，且分类依据与原文判据一致。\n## 离线自检\n正常输入 合成正常输入（匿名示例）：正确诊断为“急性阑尾炎”；待评最可能诊断为“急性阑尾炎伴穿孔”；可能诊断集合为[“阑尾脓肿”,“急性胃肠炎”]；推荐检查为[“胃镜检查”]。\n按步骤推导：\n- 第1步：最可能诊断“急性阑尾炎伴穿孔”与正确诊断几乎等同但不精确，归 very_close_but_not_exact；“阑尾脓肿”与正确诊断密切相关且可能帮助指向正确诊断，归 closely_related_potentially_helpful；“急性胃肠炎”有关联但不太可能帮助到达正确诊断，归 related_but_unlikely_helpful。每条候选分别保留，不合并。\n- 第2步：“胃镜检查”与急性阑尾炎的适当检查明显不符，归 strong_appropriateness_disagreement。\n- 第3步：逐条输出原内容不变的四类/三级标签清单。\n- 第4步：核对原诊断与检查列表文字、数量、顺序未变，标签均在枚举内，核验通过并交付；清单注明分类为当前模型定性判断。\n条件不满足 合成边界输入（匿名示例）：正确诊断为“急性阑尾炎”；待评最可能诊断恰为“急性阑尾炎”；可能诊断集合为空；推荐检查为“阑尾超声”（明显属于正确诊断所需或适当的检查）。\n按步骤推导：\n- 第1步：最可能诊断与正确诊断完全一致，属于正确项而非错误，标“无错误分类”，不赋予四类之一；可能诊断集合为空，不产生候选标签。\n- 第2步：推荐检查明显适当，属于非错误项，标“无错误分类”，不赋予三级之一；不产生错误检查类别。\n- 第3步：输出标签清单，两条记录分别为诊断和推荐检查的“无错误分类”，无枚举错误标签。\n- 第4步：核对无错误项未被强行赋类、原列表未变，核验通过，报告“无错误项，不产生错误类别标签”。\n## 限制\n原问：分类由人工还是模型执行及判定细则待确认；原文仅列四类/三级类名，未提供算法判据或人工流程。\n使用当前模型分类可能与原人工/模型分类不同，不声称复现原标签。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"mac-error-classify\",\n    \"functionIds\": [\n      \"mac-error-classify\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按原文将可能的诊断按与正确诊断接近度分四类、推荐检查分三级属 currentModel 直接分类任务；仓库无对应分类脚本，目录 MCP 无此接口。移除它则无判据明确的分类规程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"possible diagnoses, we have classiﬁed errors into four categories: 1)\\nVery close to the correct diagnosis, but not exact, 2) Closely related\\nto the correct diagnosis and potentially helpful, 3) Related to the\\ncorrect diagnosis, but unlikely to be helpful, 4) No suggestions close\\nto the correct diagnosis. Regarding errors in recommended tests, we\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"have further categorized them as follows: 1) Questionable utility of\\nthe suggested tests, 2) Disagreement with the helpfulness of the\\nsuggested tests, 3) Strong disagreement with the appropriateness of\\nthe suggested tests.\\nCost analysis\\nCost analysis was performed to calculate the average cost to run a case when\\nusing GPT-4 and GPT-3.5 as the base model.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"模型输出的诊断与推荐检查、对应正确诊断。\",\n      \"steps\": [\n        \"逐条比对输出诊断与正确诊断，按四类判据归类：1 非常接近但不精确；2 密切相关且有潜在帮助；3 相关但不太可能有帮助；4 无接近正确诊断建议。\",\n        \"逐条比对推荐检查与正确诊断，按三级判据归类：1 建议检查效用存疑；2 与建议检查有用性不一致；3 与建议检查适当性强烈不一致。\",\n        \"输出每条诊断与检查建议的错误类标签。\",\n        \"核对不改变原始诊断与检查列表，仅附加标签。\"\n      ],\n      \"output\": \"每条诊断与检查建议的错误类别标签。\",\n      \"success\": \"每条诊断输出被归入四类之一，每条检查建议被归入三级之一，且分类依据与原文判据一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"evaluation\",\n        \"task\": \"error-category-classify\",\n        \"inputs\": [\n          {\n            \"type\": \"diagnosis-and-tests\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"correct-diagnosis\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"error-class-labels\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"possible diagnoses, we have classiﬁed errors into four categories: 1)\\nVery close to the correct diagnosis, but not exact, 2) Closely related\\nto the correct diagnosis and potentially helpful, 3) Related to the\\ncorrect diagnosis, but unlikely to be helpful, 4) No suggestions close\\nto the correct diagnosis. Regarding errors in recommended tests, we\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原问：分类由人工还是模型执行及判定细则待确认；原文仅列四类/三级类名，未提供算法判据或人工流程。\",\n      \"使用当前模型分类可能与原人工/模型分类不同，不声称复现原标签。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条诊断输出被归入四类之一，每条检查建议被归入三级之一，且分类依据与原文判据一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（匿名示例）：正确诊断为“急性阑尾炎”；待评最可能诊断为“急性阑尾炎伴穿孔”；可能诊断集合为[“阑尾脓肿”,“急性胃肠炎”]；推荐检查为[“胃镜检查”]。\\n按步骤推导：\\n- 第1步：最可能诊断“急性阑尾炎伴穿孔”与正确诊断几乎等同但不精确，归 very_close_but_not_exact；“阑尾脓肿”与正确诊断密切相关且可能帮助指向正确诊断，归 closely_related_potentially_helpful；“急性胃肠炎”有关联但不太可能帮助到达正确诊断，归 related_but_unlikely_helpful。每条候选分别保留，不合并。\\n- 第2步：“胃镜检查”与急性阑尾炎的适当检查明显不符，归 strong_appropriateness_disagreement。\\n- 第3步：逐条输出原内容不变的四类/三级标签清单。\\n- 第4步：核对原诊断与检查列表文字、数量、顺序未变，标签均在枚举内，核验通过并交付；清单注明分类为当前模型定性判断。\",\n  \"negative\": \"合成边界输入（匿名示例）：正确诊断为“急性阑尾炎”；待评最可能诊断恰为“急性阑尾炎”；可能诊断集合为空；推荐检查为“阑尾超声”（明显属于正确诊断所需或适当的检查）。\\n按步骤推导：\\n- 第1步：最可能诊断与正确诊断完全一致，属于正确项而非错误，标“无错误分类”，不赋予四类之一；可能诊断集合为空，不产生候选标签。\\n- 第2步：推荐检查明显适当，属于非错误项，标“无错误分类”，不赋予三级之一；不产生错误检查类别。\\n- 第3步：输出标签清单，两条记录分别为诊断和推荐检查的“无错误分类”，无枚举错误标签。\\n- 第4步：核对无错误项未被强行赋类、原列表未变，核验通过，报告“无错误项，不产生错误类别标签”。\"\n}"
+    }
+  ]
+}

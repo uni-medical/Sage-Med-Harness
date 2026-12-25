@@ -1,0 +1,80 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:542862d678a1bfc429637cedd42424e01ac87538b3d20d51f901af0da9b6cdbe",
+    "name": "py-setup-c9a68df68af7",
+    "source": {
+      "repository": "https://github.com/RadOnc-AI-group/brain-mri-agents",
+      "revision": "afea1424098c1053e863bdd8a56e9030e1adfcb4"
+    },
+    "description": "py-setup-c9a68df68af7 --json <JSON 对象> · def setup(agent_type: str, llm_model: str, temperature: float = 0.0, task: int = None) -> Tuple[Agent, Path]: Sets up the environment variables and instantiates the chosen agent.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Sets up the environment variables and instantiates the chosen agent.",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "agent_type"
+          },
+          {
+            "type": "str",
+            "format": "llm_model"
+          },
+          {
+            "type": "float",
+            "format": "temperature"
+          },
+          {
+            "type": "int",
+            "format": "task"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Tuple[Agent, Path]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "agent-orchestration",
+      "subdomain": "multi-agent",
+      "task": "agent-instantiation",
+      "inputs": [
+        {
+          "type": "agent-architecture",
+          "format": "enum"
+        },
+        {
+          "type": "model-name",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "agent-instance",
+          "format": "object"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/RadOnc-AI-group/brain-mri-agents\",\n  \"revision\": \"afea1424098c1053e863bdd8a56e9030e1adfcb4\",\n  \"directory\": \"\",\n  \"bin\": \"py-setup-c9a68df68af7\",\n  \"python\": {\n    \"path\": \"run_single.py\",\n    \"sha256\": \"a148547d0366e93e5fd5599c42a1bed598ec8d65c7e5144a080c4f6574a31c40\",\n    \"name\": \"setup\",\n    \"signature\": \"def setup(agent_type: str, llm_model: str, temperature: float = 0.0, task: int = None) -> Tuple[Agent, Path]:\",\n    \"description\": \"Sets up the environment variables and instantiates the chosen agent.\",\n    \"parameters\": [\n      {\n        \"name\": \"agent_type\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"llm_model\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"temperature\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"task\",\n        \"annotation\": \"int\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"Tuple[Agent, Path]\"\n  },\n  \"project\": {\n    \"entry\": \"run_single.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"agent_zoo/__init__.py\",\n        \"sha256\": \"fd76bc394e40544eb4814abb02ba1981d9bbfadd27724568cdb945c72f9810ab\"\n      },\n      {\n        \"path\": \"agent_zoo/multi_agent_as_tools.py\",\n        \"sha256\": \"e4952f9c1e2ab3345ede1a44be4b7dade1fd4e398b5cfd757df9954df285dcbf\"\n      },\n      {\n        \"path\": \"agent_zoo/multi_agent_handoffs.py\",\n        \"sha256\": \"0ecf22e48f84d9ddb46bff882a822bbfe92157b0cc2df8b53644c86fd17cb840\"\n      },\n      {\n        \"path\": \"agent_zoo/single_agent.py\",\n        \"sha256\": \"185711c59ec37de745c82eaeb289e8969989b94367889cde9eac9bf3e084fcf3\"\n      },\n      {\n        \"path\": \"run_single.py\",\n        \"sha256\": \"a148547d0366e93e5fd5599c42a1bed598ec8d65c7e5144a080c4f6574a31c40\"\n      },\n      {\n        \"path\": \"tools/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"tools/matching.py\",\n        \"sha256\": \"3da8892debc0717b098610712d90d752d30f5e5b699b258157f837a7c5592846\"\n      },\n      {\n        \"path\": \"tools/missing_modality.py\",\n        \"sha256\": \"8d1abda3646394d9cb304c4bcd5a73efd64e9e34a9211ff12593630524b347fb\"\n      },\n      {\n        \"path\": \"tools/radiomics.py\",\n        \"sha256\": \"8a3fcc9727b084125a7864525b557f56445b22457c2d1f0e3cfa7aa3691984f7\"\n      },\n      {\n        \"path\": \"tools/register.py\",\n        \"sha256\": \"fb2d1ed96bb62643f29cf4715a3aa50297f8c383326d87824e39eb1b28b953e6\"\n      },\n      {\n        \"path\": \"tools/segment.py\",\n        \"sha256\": \"97a05ef3a735aab9b21223105c444d01222605d389a6c383f4e12738b3e97067\"\n      },\n      {\n        \"path\": \"tools/skullstripping.py\",\n        \"sha256\": \"40f743ccc8bc104b05e146c4a601a0689d8bbbb5bc80b42a02d79765d46dc9af\"\n      },\n      {\n        \"path\": \"tools/volumetry.py\",\n        \"sha256\": \"6fa80e5f016e0bbcb6057c36395333dbd06275789a69f94520d351ccbed6ab9e\"\n      },\n      {\n        \"path\": \"util/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"util/context_manager.py\",\n        \"sha256\": \"37e64afbdc4d1b25f01a1f761bfaff1456957b8f7e1afd952cc233e3cbbc2763\"\n      },\n      {\n        \"path\": \"util/data_types.py\",\n        \"sha256\": \"1400386d1020505e99d50b9d848a133f078c0d3cdd107936975f2af98cd67bbd\"\n      },\n      {\n        \"path\": \"util/helpers.py\",\n        \"sha256\": \"5b8b3f0238fd029e601892a6d786a22e25be6c8c658514901b0f23092ecef6c3\"\n      },\n      {\n        \"path\": \"data/brats_classes.json\",\n        \"sha256\": \"b015b74cff52e732123f226158fb108e058efaa31e40b5fc885e1e254b5e461f\"\n      },\n      {\n        \"path\": \"data/synthseg_classes.json\",\n        \"sha256\": \"870f9535717315dfece8610f14f0c86316379b73c1848f6444063b93ecd4db83\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"agents\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"ants\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"brats\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"brats==0.0.15\"\n        }\n      },\n      {\n        \"module\": \"lmstudio\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"lmstudio==1.5.0\"\n        }\n      },\n      {\n        \"module\": \"loguru\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"loguru==0.7.3\"\n        }\n      },\n      {\n        \"module\": \"nibabel\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"nibabel==5.3.3\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"numpy==1.26.4\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"openai==2.21.0\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"pandas==2.3.3\"\n        }\n      },\n      {\n        \"module\": \"panoptica\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"panoptica==1.5.1\"\n        }\n      },\n      {\n        \"module\": \"pydantic\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"pydantic==2.12.5\"\n        }\n      },\n      {\n        \"module\": \"radiomics\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"rich\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"rich==13.6.0\"\n        }\n      },\n      {\n        \"module\": \"skimage\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"torchio\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"torchio==0.19.1\"\n        }\n      },\n      {\n        \"module\": \"weave\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"weave==0.52.28\"\n        }\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

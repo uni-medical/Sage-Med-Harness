@@ -1,0 +1,66 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:d29981ca2753a1774eba833eb45f3dc4f53a34e6dcbd0a23e82cc2183905d71b",
+    "type": "skill",
+    "name": "nlq-text-to-cypher",
+    "description": "将自然语言问题结合用户提供的图谱完整 schema 与 few-shot 示例，由当前模型生成 Cypher 查询，并逐项核对 schema 后交付查询文本与自检结论。适用于需从自然语言构造图谱查询的场景；经 schema 感知 NLQ 端点执行并返回结果行集的本环境无已核实入口，属缺项，不在此流程内完成。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "缺少 schema 感知 NLQ 端点的调用入口：原文（passageId 11）要求经 NLQ 端点执行 text-to-Cypher（GPT-4o，完整 schema 作系统提示并附 few-shot 示例），但本仓库无已核实的 bin/MCP/skill 入口；catalog:19 仅执行给定 Cypher 查询（EveryCure Neo4j 专用）且不承担自然语言→Cypher 转换，不能替代。",
+      "因缺 NLQ 端点入口，无法在本流程内完成“经端点执行并返回结果行集”的步骤；仅能由 currentModel 完成自然语言→Cypher 文本及 schema 自检，结果行集需由用户接入实际端点后获得。",
+      "待确认：NLQ 端点的调用入口（端点地址/鉴权/请求格式）与 few-shot 示例集来源（needs 约束中标注的待确认项）。",
+      "模型差异：原文使用 GPT-4o 作 NLQ 服务端模型；本次由 currentModel 直接完成转换步骤，原文报告的 85% 正确率与 81-query/216-query 套件结果不复现。",
+      "原文 6 类失败（3 个 schema 幻觉、1 个 exact-vs-CONTAINS 不匹配、1 个内联属性变量、1 个正确空结果）已作为自检项计入步骤4，但端点侧超参数与缓存行为无法在当前环境验证。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "knowledge-graph",
+      "subdomain": "query-generation",
+      "task": "text-to-cypher",
+      "inputs": [
+        {
+          "type": "natural-language-question",
+          "format": "text"
+        },
+        {
+          "type": "graph-schema",
+          "format": "json"
+        },
+        {
+          "type": "few-shot-examples",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cypher-query",
+          "format": "text"
+        },
+        {
+          "type": "query-result-rows",
+          "format": "table"
+        }
+      ],
+      "database": [
+        "graph-schema"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: nlq-text-to-cypher\ndescription: \"将自然语言问题结合用户提供的图谱完整 schema 与 few-shot 示例，由当前模型生成 Cypher 查询，并逐项核对 schema 后交付查询文本与自检结论。适用于需从自然语言构造图谱查询的场景；经 schema 感知 NLQ 端点执行并返回结果行集的本环境无已核实入口，属缺项，不在此流程内完成。\"\n---\n\n# nlq-text-to-cypher\n## 输入\n自然语言问题、图谱完整 schema（节点标签、边类型、属性）与 few-shot 示例集；可选：已生成 Cypher 及目标 KG 租户/快照信息\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 校验输入是否齐备：\n- 必须同时具备三项：用户提供的自然语言问题文本、图谱完整 schema（节点标签、边类型、属性清单）、用户提供的 few-shot 示例集。\n- 三项全齐：进入下一步，记录三项来源。\n- 任一缺失：标出缺失项（问题文本／完整 schema／few-shot 示例），停止后续转换；不得自行从问题、常识或命名习惯推断图谱结构。\n- 仅部分 schema（缺少节点标签、边类型或属性中任一类）按缺失处理。\n   预期 输入校验结论：字段 input_ok（true／false）、missing（缺失项列表）。为 true 时附带问题文本、完整 schema 与 few-shot 示例集三项的原文引用。\n   失败时 任一必需输入缺失或不完整时，input_ok=false，停止整个转换流程并向用户报告缺失项名称，不生成 Cypher。\n2. 构建 NLQ 请求上下文：\n- 系统提示：置入第 1 步的完整 schema（全部节点标签、边类型、属性），不裁剪、不补写。\n- 附上用户提供的全部 few-shot 示例（问题→Cypher 示例对）。\n- 加入待转换的自然语言问题。\n- 若 schema 与示例对同一标签／边／属性的名称写法不一致，原样保留并记录该不一致，不擅自统一。\n   预期 NLQ 请求上下文对象 nlq_context：字段 system_prompt（含完整 schema）、few_shot（示例对列表）、question（自然语言问题）、schema_example_conflicts（记录的不一致项，可为空）。\n   失败时 schema 无法与示例一并放入上下文，或示例格式无法读取时，停止并报告具体不可用项，不删减 schema 或示例后继续。\n3. 由当前模型直接生成 Cypher 查询：\n- 仅允许使用第 2 步上下文 schema 中存在的节点标签、边类型和属性名。\n- 问题涉及的实体名称或关系在 schema 中未覆盖时，显式记录到 uncovered 列表，不得编造边、标签或属性。\n- 遵循 few-shot 示例的查询书写风格。\n- 本步为 GPT-4o 服务端模型所做转换的替代，由当前模型直接完成，不声称复现原论文数值。\n   预期 产物 cypher_draft：字段 query（Cypher 查询文本）、uncovered（schema 未覆盖项列表，可为空）。\n   失败时 若问题语义无法映射到 schema 中任何标签或边，记录 uncovered 并标记 query 为空，交第 4 步判断；不编造查询。\n4. 对第 3 步的 cypher_draft 逐项做 schema 自检（对应原文 6 类错误）：\n- 节点标签、边类型、属性逐一到第 1 步 schema 中核对：任一不存在即属 schema 幻觉，标记并回到第 3 步重写或将该部分列入 uncovered；重写后仍无法消除的，标记 query_invalid。\n- 对问题中精确匹配与包含（CONTAINS）类语义，核对查询得运算词是否与问题语义一致；不一致时记为 exact-vs-CONTAINS 不匹配并重写。\n- 检查是否存在内联属性变量等无依据写法；出现即标记并重写。\n- 查询结构合法且所有名称均存在于 schema：schema_check=pass；否则 fail。\n- 空结果判定：零行结果本身不算失败，但需与 query_invalid 区分。\n   预期 产物 cypher_final：字段 query（最终 Cypher 文本，来自第 3 步或重写版）、schema_check（pass／fail）、issues（发现的幻觉、不匹配、内联变量列表）、uncovered（来自第 3 步的未覆盖项，保持不变）。\n   失败时 重写后仍存在 schema 中不存在的边、标签或属性时，schema_check=fail，交付时显式标注不可直接执行，并列出全部问题项；不静默改写成其他查询。\n5. （需外部执行，本环境缺入口）原方法要求把问题连同完整 schema 与 few-shot 示例提交给 schema 感知的 NLQ 端点，由端点完成转换并执行，返回结果行集。\n- 本环境未核实到可用的 NLQ 端点调用入口（地址、鉴权、请求格式待确认），catalog:19 仅执行给定 Cypher 且绑定特定 Neo4j，不承担自然语言转换，不能代替。\n- 因此本步不执行调用；只向用户说明：如需结果行集，须由用户自行接入实际端点，提交第 2 步的 nlq_context（或第 4 步的 cypher_final.query）。\n- 不得以模拟返回值或论文数值替代结果。\n   预期 产物 nlq_status：字段 endpoint_available=false、reason（缺少已核实的 NLQ 端点调用入口）、pending（端点地址、鉴权、请求格式、few-shot 示例来源待确认）、submission（可提交的 nlq_context 与 cypher_final.query）。\n   失败时 本步因端点入口缺失而无法完成执行；报告缺项并停止本分支，不影响第 4 步查询文本与自检结论的交付。\n6. 交付与收尾：\n- 向用户交付第 4 步 cypher_final（查询文本、schema_check、issues、uncovered）与第 5 步 nlq_status。\n- 明确区分：查询文本与自检结论由本流程产生；结果行集须由用户接入实际 NLQ 端点后获得，本流程不提供。\n- 若用户后续自行经端点执行，其结果行集原样交回用户；零行结果照实报告，不改写、不以固定基准数值替代。\n- 报告本流程与原文差异：原文由 GPT-4o 服务端完成转换并报告 85% 等数值，本流程由当前模型替代转换，不复现该数值。\n   预期 最终交付物：cypher_final（来自第 4 步）与 nlq_status（来自第 5 步），附带结果行集来源说明与模型差异说明。\n   失败时 若第 4 步 schema_check=fail，交付时显式标注该查询不可直接执行并列问题项；若第 5 步端点不可用，显式标注结果行集未获取，不伪造行集。\n## 输出\nCypher 查询文本（附 schema 自检结论）；若 NLQ 端点已接入，则为端点返回的查询结果行集（含零行结果）\n## 完成条件\n查询中不出现 schema 中不存在的边或属性；经端点执行后返回与图谱数据一致的查询结果行集（讨论的 85% 与 81-query 套件数值仅属原文实验记录，本次不复现）。\n对给定问题返回与图谱数据一致的查询结果；查询中不出现 schema 中不存在的边或属性\n## 离线自检\n正常输入 合成输入：问题“列出与药物 X 存在 TREATS 关系的疾病名称”；schema 含节点标签 Drug、Disease，边类型 TREATS（Drug→Disease），属性 name；few-shot 示例展示 Drug-TREATS->Disease 的匹配查询写法。\n第1步：三项齐备，input_ok=true。\n第2步：nlq_context 含完整 schema、示例对与问题，无冲突。\n第3步：生成形如 MATCH (d:Drug)-[:TREATS]->(di:Disease) WHERE d.name = 'X' RETURN di.name 的查询，uncovered 为空。\n第4步：逐项核对，Drug、TREATS、Disease、name 均存在于 schema，语义为精确匹配一致，无内联属性变量，schema_check=pass，issues 为空。\n第5步：endpoint_available=false，报告缺少 NLQ 端点入口，submission 附 nlq_context 与查询文本。\n第6步：交付 cypher_final 与 nlq_status，标注结果行集未获取。\n条件不满足 合成输入：问题“找出药物 X 的所有副作用及涉及的基因”，schema 仅含节点标签 Drug、Disease 与边类型 TREATS，无基因类标签与副作用类边，无 side-effect 边，few-shot 示例齐备。\n第1步：三项齐备，input_ok=true。\n第2步：nlq_context 构建，无冲突。\n第3步：生成仅涉及 Drug、TREATS、Disease 的 Cypher 查询，副作用与相关关系写入 uncovered，不编造边。\n第4步：核对查询中出现的名称均在 schema 内，无 CONTAINS 与精确匹配不一致、无内联属性变量，schema_check=pass，issues 为空，uncovered 含副作用与相关关系；同时记录空结果判定须与实际端点行集区分。\n第5步：端点入口未核实，endpoint_available=false，报告缺项并停止执行分支。\n第6步：交付查询文本与 nlq_status，显式注明副作用及相关关系未被 schema 覆盖、结果行集未获取。\n若问题被错误改写为包含不存在的 TREATS_SIDE_EFFECT 边，则第 4 步标记 schema 幻觉，回到第 3 步重写或列入 uncovered；重写仍失败时 schema_check=fail 并标注不可直接执行。\n## 限制\n缺少 schema 感知 NLQ 端点的调用入口：原文（passageId 11）要求经 NLQ 端点执行 text-to-Cypher（GPT-4o，完整 schema 作系统提示并附 few-shot 示例），但本仓库无已核实的 bin/MCP/skill 入口；catalog:19 仅执行给定 Cypher 查询（EveryCure Neo4j 专用）且不承担自然语言→Cypher 转换，不能替代。\n因缺 NLQ 端点入口，无法在本流程内完成“经端点执行并返回结果行集”的步骤；仅能由 currentModel 完成自然语言→Cypher 文本及 schema 自检，结果行集需由用户接入实际端点后获得。\n待确认：NLQ 端点的调用入口（端点地址/鉴权/请求格式）与 few-shot 示例集来源（needs 约束中标注的待确认项）。\n模型差异：原文使用 GPT-4o 作 NLQ 服务端模型；本次由 currentModel 直接完成转换步骤，原文报告的 85% 正确率与 81-query/216-query 套件结果不复现。\n原文 6 类失败（3 个 schema 幻觉、1 个 exact-vs-CONTAINS 不匹配、1 个内联属性变量、1 个正确空结果）已作为自检项计入步骤4，但端点侧超参数与缓存行为无法在当前环境验证。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"nlq-text-to-cypher\",\n    \"functionIds\": [\n      \"nlq-text-to-cypher\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"功能目标是把自然语言问题经 schema 感知的 NLQ 端点转为 Cypher 查询并返回结果行集。当前模型可依据给定问题、完整 schema 与 few-shot 示例完成自然语言→Cypher 的转换（步骤1-3、5-6）；但原文的关键环节是经由服务端 NLQ 端点执行查询（传入完整 schema 作系统提示并附 few-shot 示例），该端点在本仓库无核实入口，catalog:19 仅执行给定 Cypher 且绑定 EveryCure Neo4j，不能替代。因此实际查询执行与结果行集返回缺失，保留可做的转换在 skill 步骤中并记录阻断。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Snapshot import uses gzip-compressed JSON-lines format. \\n\\nWe compare three approaches: domain-specific MCP tools (parameterized\\nCypher templates), text-to-Cypher via the schema-aware NLQ endpoint (GPT-4o with full schema\\n\\n\\n\\nsystem prompt and few-shot examples), and standalone GPT-4o (no database access). \\n\\nApproach\\nGPT-4o standalone\\nText-to-Cypher (NLQ)\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"MCP tools\\n\\n\\n\\nText-to-Cypher achieves 85% with a schema-aware NLQ pipeline (full schema in system prompt,\\nfew-shot examples). Its 6 failures are: 3 schema hallucinations (non-existent edge traversals), 1\\nexact-vs-CONTAINS mismatch, 1 inline property variable, and 1 correct empty result. MCP tools\\neliminate schema errors entirely.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(† Token count is 0 because the NLQ endpoint handles the LLM\\ncall server-side.)\\n\\n\\n\\nWe evaluate three reproducible benchmarks over this ecosystem (logs and oracles published in\\nbiomedqa):\\n• Frozen 81-query suite: 80 of 81 queries pass (98.8%), with 79 returning non-empty\\nrows (up from 62 in Run 5) plus 1 pre-registered zero-result query.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"自然语言问题、图谱完整 schema（节点标签、边类型、属性）与 few-shot 示例集；可选：已生成 Cypher 及目标 KG 租户/快照信息\",\n      \"steps\": [\n        \"校验输入：确认问题文本、完整 schema 与 few-shot 示例均已由用户提供；若 schema 或示例缺失，标出缺项并停止转换，不自行推断图谱结构。\",\n        \"构建 NLQ 请求上下文：把完整 schema 放入系统提示，附上用户提供的 few-shot 示例，并加入自然语言问题。\",\n        \"由 currentModel 生成 Cypher 查询：只允许使用 schema 中存在的节点标签、边类型和属性；遇到 schema 未覆盖的名称或关系时显式记录，不编造边或属性。\",\n        \"对生成查询做 schema 自检：逐个核对每个节点标签、边类型、属性是否出现在提供 schema 中；对精确匹配与 CONTAINS 等运算词按用户问题语义复核；发现疑似 schema 幻觉（不存在的边遍历或无依据的内联属性变量）时回退重写或标记为未覆盖。\",\n        \"（需外部执行）调用 schema 感知的 NLQ 端点（如 GPT-4o 服务端管线）提交问题与 schema/示例，由端点完成转换与执行；该端点入口在当前环境未核实，若不可用则不得以模拟或论文数值替代结果。\",\n        \"（需外部执行）接收 NLQ 端点返回的查询结果行集（含零行结果判定），原样交回用户；不自行改写结果、不用固定 benchmark 数值替代。\"\n      ],\n      \"output\": \"Cypher 查询文本（附 schema 自检结论）；若 NLQ 端点已接入，则为端点返回的查询结果行集（含零行结果）\",\n      \"success\": \"查询中不出现 schema 中不存在的边或属性；经端点执行后返回与图谱数据一致的查询结果行集（讨论的 85% 与 81-query 套件数值仅属原文实验记录，本次不复现）。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"knowledge-graph\",\n        \"subdomain\": \"query-generation\",\n        \"task\": \"text-to-cypher\",\n        \"inputs\": [\n          {\n            \"type\": \"natural-language-question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"graph-schema\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"few-shot-examples\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"cypher-query\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"query-result-rows\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [\n          \"graph-schema\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Snapshot import uses gzip-compressed JSON-lines format. \\n\\nWe compare three approaches: domain-specific MCP tools (parameterized\\nCypher templates), text-to-Cypher via the schema-aware NLQ endpoint (GPT-4o with full schema\\n\\n\\n\\nsystem prompt and few-shot examples), and standalone GPT-4o (no database access). \\n\\nApproach\\nGPT-4o standalone\\nText-to-Cypher (NLQ)\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"缺少 schema 感知 NLQ 端点的调用入口：原文（passageId 11）要求经 NLQ 端点执行 text-to-Cypher（GPT-4o，完整 schema 作系统提示并附 few-shot 示例），但本仓库无已核实的 bin/MCP/skill 入口；catalog:19 仅执行给定 Cypher 查询（EveryCure Neo4j 专用）且不承担自然语言→Cypher 转换，不能替代。\",\n      \"因缺 NLQ 端点入口，无法在本流程内完成“经端点执行并返回结果行集”的步骤；仅能由 currentModel 完成自然语言→Cypher 文本及 schema 自检，结果行集需由用户接入实际端点后获得。\",\n      \"待确认：NLQ 端点的调用入口（端点地址/鉴权/请求格式）与 few-shot 示例集来源（needs 约束中标注的待确认项）。\",\n      \"模型差异：原文使用 GPT-4o 作 NLQ 服务端模型；本次由 currentModel 直接完成转换步骤，原文报告的 85% 正确率与 81-query/216-query 套件结果不复现。\",\n      \"原文 6 类失败（3 个 schema 幻觉、1 个 exact-vs-CONTAINS 不匹配、1 个内联属性变量、1 个正确空结果）已作为自检项计入步骤4，但端点侧超参数与缓存行为无法在当前环境验证。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对给定问题返回与图谱数据一致的查询结果；查询中不出现 schema 中不存在的边或属性\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：问题“列出与药物 X 存在 TREATS 关系的疾病名称”；schema 含节点标签 Drug、Disease，边类型 TREATS（Drug→Disease），属性 name；few-shot 示例展示 Drug-TREATS->Disease 的匹配查询写法。\\n第1步：三项齐备，input_ok=true。\\n第2步：nlq_context 含完整 schema、示例对与问题，无冲突。\\n第3步：生成形如 MATCH (d:Drug)-[:TREATS]->(di:Disease) WHERE d.name = 'X' RETURN di.name 的查询，uncovered 为空。\\n第4步：逐项核对，Drug、TREATS、Disease、name 均存在于 schema，语义为精确匹配一致，无内联属性变量，schema_check=pass，issues 为空。\\n第5步：endpoint_available=false，报告缺少 NLQ 端点入口，submission 附 nlq_context 与查询文本。\\n第6步：交付 cypher_final 与 nlq_status，标注结果行集未获取。\",\n  \"negative\": \"合成输入：问题“找出药物 X 的所有副作用及涉及的基因”，schema 仅含节点标签 Drug、Disease 与边类型 TREATS，无基因类标签与副作用类边，无 side-effect 边，few-shot 示例齐备。\\n第1步：三项齐备，input_ok=true。\\n第2步：nlq_context 构建，无冲突。\\n第3步：生成仅涉及 Drug、TREATS、Disease 的 Cypher 查询，副作用与相关关系写入 uncovered，不编造边。\\n第4步：核对查询中出现的名称均在 schema 内，无 CONTAINS 与精确匹配不一致、无内联属性变量，schema_check=pass，issues 为空，uncovered 含副作用与相关关系；同时记录空结果判定须与实际端点行集区分。\\n第5步：端点入口未核实，endpoint_available=false，报告缺项并停止执行分支。\\n第6步：交付查询文本与 nlq_status，显式注明副作用及相关关系未被 schema 覆盖、结果行集未获取。\\n若问题被错误改写为包含不存在的 TREATS_SIDE_EFFECT 边，则第 4 步标记 schema 幻觉，回到第 3 步重写或列入 uncovered；重写仍失败时 schema_check=fail 并标注不可直接执行。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ded1885c93a3b3175cf1bfef",
+  "entryVersion": "532ae691b927b9abd204f90ac3b43bf52922d0d69ff0da7c10f1c0a29aefa334",
+  "description": "auto-load-skills 是一个不替换原生服务的上下文装配插件。它挂载 systemPrompt 动态 section，按会话保存当前工作上下文摘要、技能库与自动加载开关。宿主通过公有服务 medAutoLoadSkills.setInputs({sessionId?, autoLoad, context, skills}) 提交新输入，通过 setMatcher(fn) 或 apply 配置项的 matcher 提供同步匹配策略 fn({description, context}) => boolean。每次 ctx.systemPrompt.assemble 时，若 autoLoad=true，则逐模块只用 description 与 context 调用宿主 matcher，仅将命中模块的结构化 content 以 JSON 参考块追加到 system prompt；未命中不追加；autoLoad=false 时在匹配前即返回，不调用 matcher 也不追加。切换开关或修改模块描述会立即改变下一次 assemble 的文本，技能库与合成上下文对象不被改写。原文未定义匹配算法与阈值，插件不内置相似度判据；matcher 缺失、抛错或返回非布尔时阻塞，并在结果中报告缺少 matcher。服务还提供 clearSession(sessionId) 与 reset()。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a1758cd6105a063a2b8e770c53744cad660066b73b69326bcc355eb203806f06"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "42a6267a911a3c17e6a0bc6de286640b757aa8262d20b003187f86f6937c00fe"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "265054b2d41b8b54713323fe76340e02f0b2a129d5e46c2e2645fd9020b4f4d3"
+    }
+  ]
+}

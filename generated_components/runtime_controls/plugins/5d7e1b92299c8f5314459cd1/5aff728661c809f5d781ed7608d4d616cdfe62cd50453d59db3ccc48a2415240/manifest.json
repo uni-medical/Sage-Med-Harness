@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5d7e1b92299c8f5314459cd1",
+  "entryVersion": "5aff728661c809f5d781ed7608d4d616cdfe62cd50453d59db3ccc48a2415240",
+  "description": "role-access-control 是默认叠加式 DSH 权限门控插件（replaces 为空），在工具真实执行前用 ctx.tools.guard 同步按显式策略判定放行或拒绝，不改写调用参数、不覆写原生服务。策略由 config.policy 或插件自有服务 roleAccessControl.setPolicy 提供：controlledTools 列出受控工具，roles[role].tasks[task].tools 列出该角色任务允许的工具，necessaryData 列出完成任务所需数据字段。受控调用需在参数中携带 role、task、fields；角色、任务或工具未获授权，或请求字段超出 necessaryData、缺少必要信息时，门控返回原因并阻止调用，不向上下文传递数据。角色任务获准且仅请求必要字段时放行。插件还注册由同一门控保护的抽象读取工具 role-access-control-read；它只从内存合成记录中返回 fields 所列字段，供真实核验上下文最小化。服务提供 setPolicy、getPolicy、clearPolicy、setData、deleteData。未列入 controlledTools 的工具或策略为空时按宿主原生流程放行；不存在默认许可或内置角色。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9940886564d5763d69261aa2ce1dec0bc8714e28a75328c2a7b566d6f97426ed"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "dff66bd35cecf72183cc1a289420c81c5ff076c110e42067770ef15e2f9793ac"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "e0f49ead6bd80febfb2863484f381a1593e4accdf0d2298543d26d63746bdfd0"
+    }
+  ]
+}

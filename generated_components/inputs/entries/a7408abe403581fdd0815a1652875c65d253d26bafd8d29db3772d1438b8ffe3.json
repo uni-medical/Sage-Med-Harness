@@ -1,0 +1,68 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:d14c533138d61454d88ea19c6929339dc5e8110c5658854933cd01c2475d13b7",
+    "type": "skill",
+    "name": "source-comparison-temporal-analysis",
+    "description": "对同一组药物/不良事件在多个来源（如社区、评论、FDA）报告中带时间字段的记录，按来源统计各不良事件出现时间分布、比较同一事件在不同来源中谁更早出现，并计算各来源计数的分布熵与归一化均匀度（Evenness，0–1）；需要显著性检验时经由已绑定的统计检验调用完成。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "Composition Entropy 的具体计算公式与 Evenness 归一化方式原文未给出，待确认。",
+      "需要报告记录带可比较的时间信息。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pharmacovigilance",
+      "subdomain": "temporal-analysis",
+      "task": "source-comparison",
+      "inputs": [
+        {
+          "type": "report-records"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "temporal-comparison-result"
+        },
+        {
+          "type": "entropy-eveness"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/statistics_test",
+      "condition": "需要来源间时间分布比较的统计检验时调用",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ing System (FAERS), a large, long-standing\nnational pharmacovigilance database with millions of post-marketing reports and broad regulatory\nprestige. \n\nGraph schema.\n\n\nPost nodes are lightweight anchor nodes containing only a unique\nidentifier and minimal metadata; full post text is stored in a linked SQLite sidecar database with\nfull-text search indexing (see Appendix G). \n\nIn addition, MENTIONS\nedges link each Post node to all domain entities referenced in that post, preserving direct provenance\nlinkage for evidence-traced retrieval. \n\nThis temporal analysis was used to assess whether some adverse effects\ntended to appear earlier in community reporting streams than in FDA, or vice versa.\n\n\nRetrieved evidence from each graph is passed to the Summarization Agent, which produces\nindependent source-specific summaries preserving provenance tags. \n\nThe graph encodes four main typed edge classes—\nTREATS, CAUSES, CAUSES_BY_WITHDRAW, and COMORBID_WITH—along with\nMENTIONS edges that preserve direct provenance linkage between entity nodes and the Reddit\nposts in which they appear, enabling ",
+        "quote": "edges link each Post node to all domain entities referenced in that post, preserving direct provenance\nlinkage for evidence-traced retrieval. \n\nThis temporal analysis was used to assess whether some adverse effects\ntended to appear earlier in community reporting streams than in FDA, or vice versa."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: source-comparison-temporal-analysis\ndescription: \"对同一组药物/不良事件在多个来源（如社区、评论、FDA）报告中带时间字段的记录，按来源统计各不良事件出现时间分布、比较同一事件在不同来源中谁更早出现，并计算各来源计数的分布熵与归一化均匀度（Evenness，0–1）；需要显著性检验时经由已绑定的统计检验调用完成。\"\n---\n\n# source-comparison-temporal-analysis\n## 输入\n同一组药物/不良事件在多个来源（如社区报告与 FDA 报告）中含时间字段的报告记录。\n## 固定工具映射\ntool:statistics-test 可选 mcp:mims-harvard/tooluniverse/statistics_test 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__Statistics_test\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 1) 读取输入：同一组药物与目标不良事件在多个来源（例如社区/Reddit 报告、WebMD 评论、FDA 报告）中的报告记录，每条记录需含来源标签、不良事件名称、可比较的时间字段（日期或日期时间；只有年份或月份时统一解析到该粒度再比较）。来源数记为 S≥2（计划描述为三个来源，但通用化到 S 个来源，S 至少 2）。\n2) 校验：对每条记录检查三项必需字段——来源非空、不良事件非空、时间字段可解析为合法日期。任一记录缺时间字段或不合法时，该记录不计入时间分布统计（不猜测时间），在警告列表列出其标识与原因；来源或事件字段缺失的记录无法归入任何比较，同样记入警告。\n3) 若全部记录都无合法时间，时间分布部分无法计算，仍继续做第3步的计分布均匀度（若来源与事件齐全）。\n4) 对每个（药物, 不良事件）组合，按来源分组，汇总该来源的记录时间列表。\n5) 产出：valid_records（含归一化时间戳的记录及来源/事件）与 warnings（被剔除记录及原因）。\n   预期 第1步产物 records_validated：按（药物, 不良事件）分组、每组内按来源分列的可解析时间列表，以及 warnings 列表（被剔除记录标识与原因）、时间粒度说明（若输入粒度不同则注明）。\n   失败时 若输入为空、或所有记录均缺少来源或不良事件字段导致无法形成任何（药物, 不良事件）×来源计数，则停止并报告缺字段清单，不产出任何结果。若仅部分记录缺时间，只跳过时间分布部分受影响的记录并照常完成其余记录与第3步均匀度，在 warnings 中列出。\n2. 1) 输入为第1步的 records_validated。对每个（药物, 不良事件）组合，在每个有合法时间记录的来源内，计算出现时间的分布统计：记录数 n、最早时间 min、最晚时间 max、中位时间 median（按记录排序取中位；偶数条时取中间两条中位值的平均或取靠前一条并注明）、四分位 Q1/Q3（采用线性插值法或以在记录序中的位置定义，须注明所用定义）、平均时间 mean（以最早记录为原点的相对天数/月数表示）。\n2) 若某来源在该事件上 n=0，该来源时间分布记为“无数据”，不参与该事件先后比较。\n3) 比较同一事件在各来源间的先后：对每一对来源（A,B），若两侧均 n≥1，以两来源的记录合并排序后，比较两来源时间分布的典型位置（优先比较中位数位置：若 A 的中位时间早于 B 且两分布按秩检验方向一致，则记 A 先于 B；若分布重叠显著则以秩检验结果为准）。需要显著性判定时，进入第2.4条调用统计检验。\n4) 若该事件仅在单一来源有记录（其它来源 n=0），结论记为“无法比较（仅来源X有记录）”，不推定先后。\n5) 对每个事件的每对来源输出：来源名、n、最早/最晚/中位/四分位/均值时间，以及方向描述“更早/更晚/无显著差异/无法比较”。在统计检验调用成功时，把检验统计量与 p 值加入同一事件结果。\n   调用条件 当第2.2条中某（药物, 不良事件）在至少两个来源各有 n≥1 条合法时间记录，且需要判定两来源时间先后有无统计学依据（或用户要求给出检验统计量与 p 值）时，对每一对来源调用一次；输入为该事件在这一对来源下的时间列表（来自第1步 records_validated）。 调用 mcp__tooluniverse-7d627abe__Statistics_test 传入该（药物, 不良事件）在这一对来源下的两组时间值列表及各组来源名称、事件名称（参数名以工具自身说明为准）；数据取自第1步产物 records_validated 中按事件与来源过滤出的时间字段，不另行构造或改写原时间值。\n   预期 第2步产物 temporal_result：每个（药物, 不良事件）一组来源级时间分布（来源、n、最早、最晚、中位、Q1、Q3、均值）与来源对级的先后结论（更早/更晚/无显著差异/无法比较，附统计检验统计量与 p 值或注明未调用）；含四分位定义与时间粒度说明。\n   失败时 若某事件所有来源均无合法时间，则该事件时间分布部分输出缺项“时间字段不可用”，不阻止后续步骤；若统计检验调用失败、返回异常或空结果，则在对应来源对的方向结论中写明“检验未完成”，只输出基于分布的描述性比较（并注明为描述性、非显著性结论），不编造统计量或 p 值；其余事件照常完成。\n3. 1) 输入为第1步的 records_validated 或原始给定记录中各来源的计数：对每个（药物, 不良事件）组合，统计各来源的报告条数 c_s（s=1..S；按来源分组的计数值，只要有来源标签即可计，不依赖时间字段）。\n2) 计算分布熵（Composition Entropy，自然对数尺度）：令 N = Σ_s c_s 为总条数；当 N>0 且参与的来源集合为计数值考虑的全部 S 个来源时，E = −Σ_{s: c_s>0} (c_s/N)·ln(c_s/N)，单位为 nat；若 c_s=0 则该项取 0。\n3) 归一化均匀度 Evenness：最大值 H_max = ln(S)（S 为纳入统计的来源数）；Evenness = E / ln(S)。当 S=1 或 ln(S)=0 时均匀度无定义，记为“不适用（仅单一来源）”；当 N=0 时该事件不产出均匀度，记为“无记录”。Evenness 取值应在 0–1 之间（仅一个来源有条目时 Evenness=0，各来源条数完全相等时 Evenness=1）。\n4) 若在统计中某来源对同一（药物, 不良事件）没有条数记录，按 c_s=0 计入 S 个来源的分母（即仍视为该来源条数为零），并在结果中写明所用来源全集。注意该熵公式与 Evenness 归一化方式在提供材料中未给出显式定义，本步按“香农熵除以等概率分布熵 ln(S)”作为工作定义；当需要与原始文献口径对齐时，须在结果中标注所用定义。\n5) 输出每个事件的各来源计数 c_s、总 N、E（nat）、Evenness（0–1）以及所用来源数与定义说明。\n   预期 第3步产物 entropy_result：每个（药物, 不良事件）的 c_s 列表、总计数 N、熵 E（自然对数尺度）、Evenness 值（0–1 或明确的不适用/无记录标记）、纳入来源数与均匀度定义说明。\n   失败时 若输入缺少来源标签使任何来源计数无法归组，则该事件不产出熵与均匀度并记为缺项；若某事件 N=0 则记为“无记录”、不计算；若 S=1 则 Evenness 记为“不适用”，只保留 E；这些情况均不阻断其他事件的均匀度输出。\n4. 1) 输入为第2步 temporal_result、第3步 entropy_result，并且如已调用统计检验，纳入其统计量与 p 值。\n2) 对每个（药物, 不良事件）汇总为一条记录，字段包括：药物、不良事件、各来源时间分布（来自第2步，含 n 及时间统计量）、来源两两比较的先后结论与检验统计量/p 值（若有）、各来源计数 c_s、熵 E 与 Evenness（来自第3步，含定义与不适用标记）、数据缺项列表（无时间、来源缺失、检验未完成等）。\n3) 汇总表须保留每个事件的来源清单与计数，保证事件可从原始输入复算。\n4) 若某事件仅部分子项可算（有时间无熵，或有熵无时间），骨架上照常输出可得子项并明示缺项，不猜测补齐、不以默认值填充。\n   预期 第4步产物 summary_table：每个（药物, 不良事件）一行的完整汇总，含来源时间分布、先后结论（含检验结果或未完成标记）、熵与均匀度、缺项与定义说明，可供直接读取与后续复核。\n   失败时 若某事件在时间分布与均匀度两部分均无可用数据，则该事件仅列入缺项报告而不产出结论；汇总表仍由其余可算事件组成并指明缺项。\n5. 1) 输入为第4步的 summary_table 与第1步 valid_records 及原始记录。复核每个被比较事件的先后结论是否可由输入记录的时间字段复算：对每一来源对，重新取两来源该事件的全部合法时间字段，验证（a）每个来源的时间分布统计量与原始记录一致；（b）方向结论（更早/更晚）与对应时间分布排序一致（更早=中位时间更早且按所用统计方法方向一致）；（c）统计量/p 值若来自统计检验调用则原样保留、未重新计算。\n2) 复核 Everyness：用各来源计数重算 E 与 Evenness，确认 E 与 Evenness 在 0–1 范围、与第3步一致、定义说明可查。\n3) 若某事件的时间结论与复算不符、或 Evenness 超出 0–1、或缺失项被标为结论，则标记该事件为“复核不一致/缺项”并在结果中写明原因，不以修正后的猜测值替换原始复算。\n4) 最终交付：对每个被比较事件给出各来源时间分布、来源间先后结论（含检验统计量/p 值或未完成说明）与 Evenness 值，以及复核清单；仅列出实际可复核的数据。\n   预期 第5步产物 final_report：包含 summary_table（各事件各来源时间分布、先后结论、Evenness）与复核清单（复算是否一致、缺项与定义说明），满足每个被比较事件均有时间分布、先后结论与 0–1 范围 Evenness 值的要求。\n   失败时 若某事件时间结论无法复算或 Evenness 越界，将该事件在复核清单中标注不一致并暂停交付其结论，报告具体差异；其余事件照常交付。若原始记录未保留时间字段导致无法复核，则写明“不可复核（输入未保留时间字段）”并说明依据不足。\n## 输出\n每个不良事件的来源间时间先后比较结果，以及各来源不良事件计数分布的熵/均匀度数值。\n## 完成条件\n每个被比较的不良事件都给出各来源时间分布与先后结论，并给出 0–1 范围内的 Evenness 值；结论可由输入记录时间字段复核。\n对任意新报告集，输出中每个被比较的不良事件都给出各来源的时间分布与先后结论，并给出 0–1 范围内的 Evenness 值；结论可由输入记录的时间字段复核。\n## 离线自检\n正常输入 合成输入：两个来源 A、B，一个药物，一个不良事件 X。A 有 3 条记录时间为 2020-01-01、2020-01-03、2020-01-05；B 有 3 条记录时间为 2020-02-01、2020-02-03、2020-02-05。按步骤：第1步三字段齐全，全部有效；第2步 A 的中位 01-03 早于 B 的中位 02-03，方向为“A 更早于 B”，n=3、最早/最晚/四分位与均值均可复算；第3步 c_A=3、c_B=3、N=6，每项比例 0.5，E=−2×0.5×ln0.5=ln2，S=2、ln(S)=ln2，Evenness=1.0（恰好完全均匀）；第4步汇总一行；第5步复算方向一致、Evenness∈[0,1]。\n条件不满足 合成输入：来源 A 有 2 条不良事件 Y 的时间记录（仅有时间字段、药物/事件齐全）；来源 B 无任何 Y 记录，且另有一条写出源 B 的事件 Y 记录时间为“未知/空”。按步骤：第1步该条空时间记录被剔除并列入 warnings；第2步 Y 仅 A 有记录，结论为“无法比较（仅来源A有记录）”，不推定先后；第3步 c_A=2、c_B=0、N=2，比例 1 与 0，E=0，S=2，Evenness=0/ln2=0（在 0–1 内）；第5步复算 Evenness=0、方向为无法比较且缺项被明示。若再遇仅单一来源 S=1 时 Evenness 记为“不适用”，不伪造为 0 或 1。\n## 限制\nComposition Entropy 的具体计算公式与 Evenness 归一化方式原文未给出，待确认。\n需要报告记录带可比较的时间信息。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"source-comparison-temporal-analysis\",\n    \"functionIds\": [\n      \"source-comparison-temporal-analysis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"单一目录候选无法交付时间分布比较与熵计算全套结果；由当前模型按规程按来源统计各不良事件时间分布、比较先后并计算分布均匀度，统计检验可经已获准的 Statistics test 入口承担。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"edges link each Post node to all domain entities referenced in that post, preserving direct provenance\\nlinkage for evidence-traced retrieval. \\n\\nThis temporal analysis was used to assess whether some adverse effects\\ntended to appear earlier in community reporting streams than in FDA, or vice versa.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Composition Entropy (natural log\\nscale) summarizes how evenly AE counts are distributed across the three sources; Evenness ranges 0–1.\\n\\n\\n\\nRather, it indicates that community platforms capture symptom salience, everyday language, and reporting incentives that are less visible in formally coded safety records.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"同一组药物/不良事件在多个来源（如社区报告与 FDA 报告）中含时间字段的报告记录。\",\n      \"steps\": [\n        \"按来源分别统计各不良事件的出现时间分布。\",\n        \"比较同一不良事件在不同来源中是否更早出现，给出先后结论；需要统计检验时调用 Statistics test 入口。\",\n        \"计算各来源间不良事件计数的分布均匀度（Composition Entropy，自然对数尺度；Evenness 取值 0–1）；该公式与归一化原文未给出，须核实后再计算。\",\n        \"汇总每个不良事件的各来源时间分布、先后结论与 Evenness 值。\",\n        \"校验结论可由输入记录的时间字段复核。\"\n      ],\n      \"output\": \"每个不良事件的来源间时间先后比较结果，以及各来源不良事件计数分布的熵/均匀度数值。\",\n      \"success\": \"每个被比较的不良事件都给出各来源时间分布与先后结论，并给出 0–1 范围内的 Evenness 值；结论可由输入记录时间字段复核。\",\n      \"toolRefs\": [\n        \"tool:statistics-test\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"pharmacovigilance\",\n        \"subdomain\": \"temporal-analysis\",\n        \"task\": \"source-comparison\",\n        \"inputs\": [\n          {\n            \"type\": \"report-records\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"temporal-comparison-result\"\n          },\n          {\n            \"type\": \"entropy-eveness\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"edges link each Post node to all domain entities referenced in that post, preserving direct provenance\\nlinkage for evidence-traced retrieval. \\n\\nThis temporal analysis was used to assess whether some adverse effects\\ntended to appear earlier in community reporting streams than in FDA, or vice versa.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:statistics-test\",\n        \"condition\": \"需要来源间时间分布比较的统计检验时调用\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"edges link each Post node to all domain entities referenced in that post, preserving direct provenance\\nlinkage for evidence-traced retrieval. \\n\\nThis temporal analysis was used to assess whether some adverse effects\\ntended to appear earlier in community reporting streams than in FDA, or vice versa.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:statistics-test\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"edges link each Post node to all domain entities referenced in that post, preserving direct provenance\\nlinkage for evidence-traced retrieval. \\n\\nThis temporal analysis was used to assess whether some adverse effects\\ntended to appear earlier in community reporting streams than in FDA, or vice versa.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"Composition Entropy 的具体计算公式与 Evenness 归一化方式原文未给出，待确认。\",\n      \"需要报告记录带可比较的时间信息。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新报告集，输出中每个被比较的不良事件都给出各来源的时间分布与先后结论，并给出 0–1 范围内的 Evenness 值；结论可由输入记录的时间字段复核。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:statistics-test\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/statistics_test\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__Statistics_test\"\n    }\n  ],\n  \"positive\": \"合成输入：两个来源 A、B，一个药物，一个不良事件 X。A 有 3 条记录时间为 2020-01-01、2020-01-03、2020-01-05；B 有 3 条记录时间为 2020-02-01、2020-02-03、2020-02-05。按步骤：第1步三字段齐全，全部有效；第2步 A 的中位 01-03 早于 B 的中位 02-03，方向为“A 更早于 B”，n=3、最早/最晚/四分位与均值均可复算；第3步 c_A=3、c_B=3、N=6，每项比例 0.5，E=−2×0.5×ln0.5=ln2，S=2、ln(S)=ln2，Evenness=1.0（恰好完全均匀）；第4步汇总一行；第5步复算方向一致、Evenness∈[0,1]。\",\n  \"negative\": \"合成输入：来源 A 有 2 条不良事件 Y 的时间记录（仅有时间字段、药物/事件齐全）；来源 B 无任何 Y 记录，且另有一条写出源 B 的事件 Y 记录时间为“未知/空”。按步骤：第1步该条空时间记录被剔除并列入 warnings；第2步 Y 仅 A 有记录，结论为“无法比较（仅来源A有记录）”，不推定先后；第3步 c_A=2、c_B=0、N=2，比例 1 与 0，E=0，S=2，Evenness=0/ln2=0（在 0–1 内）；第5步复算 Evenness=0、方向为无法比较且缺项被明示。若再遇仅单一来源 S=1 时 Evenness 记为“不适用”，不伪造为 0 或 1。\"\n}"
+    }
+  ]
+}

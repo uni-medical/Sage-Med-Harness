@@ -1,0 +1,71 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e6e1363b6ea23604790b563148848168e7d9ae74ffb5af15ba691fa30b3e1cc9",
+    "type": "skill",
+    "name": "conversation-summary-for-pcp",
+    "description": "依据已完成的患者-AI 就诊前对话记录（含内部状态与结尾评估），抽取事实、缺口、工作鉴别诊断与可能诊断/下一步，按固定字段生成有出处的对话摘要，与对话记录一并交付接诊 PCP。不适用于未完成对话或精神病性主诉会话。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "摘要的字段结构与长度要求原文未规定，需自行确定",
+      "输入依赖前一步产出的对话记录与内部状态，不假定用户持有该中间产物"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "previsit-summary",
+      "task": "conversation-summarization",
+      "inputs": [
+        {
+          "type": "conversation-transcript",
+          "format": "text"
+        },
+        {
+          "type": "working-differential",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "conversation-summary",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "skill:user/added/f066e2e2d75a1834557ff0fd",
+      "condition": "缺少已完成并含内部状态的对话记录时无法生成摘要",
+      "target": {
+        "source": {
+          "repository": "user-inventory:f066e2e2d75a1834557ff0fd",
+          "revision": "5a4075e173b3a754c12b9a9b52a2d3f2bdd1cd1936ada478571eba2c70f0e98a"
+        },
+        "componentId": "user:f066e2e2d75a1834557ff0fd"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ise hypotheses as needed, prior to sharing its assessment. Before proceeding,\nthe agent also summarizes its understanding to the patient, inviting corrections or clarifications\nto ensure data accuracy.\n\n\nGiven the real-world context of this study, these outputs are framed tentatively—accompanied by\nclear disclaimers—as possible diagnoses or next steps for the patient to discuss with a provider.\n\n\nAfter completing a consultation, AMIE generates a conversation summary, which, along with the\nconversation transcript, was shared with PCPs in our study. \n\nREDCap (Research Electronic Data Capture) is a secure, web-based software\nplatform designed to support data capture for research studies, providing 1) an intuitive interface\nfor validated data capture; 2) audit trails for tracking data manipulation and export procedures; 3)\nautomated export procedures for seamless data downloads to common statistical packages; and 4)\nprocedures for data integration and interoperability with external sources [25, 26]. \n\nWe also excluded mental health-related chief complaints as\nthe AMIE system has not been validated for psychiatric co",
+        "quote": "After completing a consultation, AMIE generates a conversation summary, which, along with the\nconversation transcript, was shared with PCPs in our study. \n\nREDCap (Research Electronic Data Capture) is a secure, web-based software\nplatform designed to support data capture for research studies, providing 1) an intuitive interface"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: conversation-summary-for-pcp\ndescription: \"依据已完成的患者-AI 就诊前对话记录（含内部状态与结尾评估），抽取事实、缺口、工作鉴别诊断与可能诊断/下一步，按固定字段生成有出处的对话摘要，与对话记录一并交付接诊 PCP。不适用于未完成对话或精神病性主诉会话。\"\n---\n\n# conversation-summary-for-pcp\n## 输入\n已完成的患者-AMIE 对话记录（含内部状态与最终评估）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 仅基于 plan.input 提供的“已完成对话记录”起步，不索取对话之外的材料，不重演对话。先做完整性与范围核对：\n- 记录必须包含：① 患者与 AI 的逐轮对话文本；② 各轮内部状态，至少含患者摘要、工作鉴别诊断、信息缺口、管理计划草稿；③ 结尾评估，含对病史理解的复述、可能诊断与下一步。三项齐备方可继续；若记录为空、无逐轮对话、或缺少所需部分，则停止并报告缺项，不得凭记忆或猜测补写。\n- 主诉为精神心理健康相关（如抑郁、焦虑发作、自伤意念为主诉）时，该方法不适用于此类会话，应注明不适用并停止生成摘要，不给出内容。\n- 建立事实台账 F：逐条记录“对话轮次 + 说话方原文要点”，只摘录记录中实际出现的患者自述、AI 追问与患者回答；AI 内部状态与结尾评估作为推导层 S，单独登记其出现位置。\n本步不生成摘要正文。\n   预期 事实台账 F（逐条含轮次、说话方、原文要点）与状态台账 S（各轮患者摘要/工作鉴别诊断/信息缺口/管理计划草稿、结尾复述/可能诊断/下一步的出处），以及范围核对结论（可继续 或 缺项/不适用）。\n   失败时 记录为空或缺少逐轮对话、内部状态、结尾评估之一：停止，报告缺失的具体部分，不生成摘要；主诉属精神心理健康范畴：标注不适用并停止；不对记录中缺失内容做任何推断性补齐。\n2. 从第 1 步的事实台账 F 与状态台账 S 中抽取五组内容，每个条目都必须标明出处（对话轮次或状态所在轮次），无出处的条目不进入后续：\n- 主诉：患者最初呈现的就诊原因及其持续时间、起病方式（只取患者明确说过的）。\n- 关键病史：现病史要点、相关既往史/用药/过敏/家族史中患者实际提及者；未提及的写“记录中未提及”，不得用常见病史补空。\n- 信息缺口：取末轮内部状态的“信息缺口”字段；若末轮该字段为空但早轮仍列缺口，如实注明“早轮曾列、末轮为空（可能已补全）”，不自行判定已解决。\n- 工作鉴别诊断：取各轮工作鉴别诊断，按假设被修订的顺序呈现；若某假设被后续轮次修改或删除，标明“第 k 轮曾列入，第 m 轮修订为/移除”，不把最终列表当作唯一历史。\n- 结尾可能诊断与下一步：取结尾评估中明确标为“可能诊断/供讨论的诊断”的条目，以及“供与医生讨论的下一步”条目；区分这是供患者与接诊医生讨论的建议，不是治疗决定；若记录中结尾评估未给出（如对话未达结束条件即终止），该项写“本次对话未产生结尾评估”，不得补写。\n全部只做抽取与归类，不新增医学判断，不引入记录之外的检验、阈值或指南内容。\n   预期 五组抽取结果：主诉、关键病史、信息缺口、按假设修订历史呈现的工作鉴别诊断、结尾可能诊断与下一步；每条附出处引用。\n   失败时 某组在记录中确实不存在：该组写“记录中未提及/未产生”，不省略该组、不编造；若整体引用无法对应到任何轮次，停止并报告记录格式不足。\n3. 按固定字段把第 2 步抽取结果组织为对话摘要。固定字段及其内容规则：\n1. 会话基本信息：会话是否完整结束、是否经过结尾复述与评估；引用记录中的时间/轮次数（若有）。\n2. 主诉。\n3. 关键病史（按系统或时间顺序排列，只列记录中出现的）。\n4. 信息缺口（末轮状态为准，附历史变动说明）。\n5. 工作鉴别诊断演变（按假设修订顺序，保留被修正或移除的假设）。\n6. 结尾可能诊断与供医生讨论的下一步（标明为与医生讨论的建议，不越权给出治疗决定）。\n7. 出处索引：每个字段对应的对话轮次清单。\n写法约束：只使用记录中实际出现的原文要点或直接转述；不得引入记录外信息；不给出新的诊断结论、不给出用药或治疗建议、不做临床承诺；患者身份信息不补充，若记录中有姓名等标识，原样保留或按“患者”代称处理均可，但不从记录外补全身份。字段长度为表达清楚服务，记录未涉及则写“未提及”。按顺序输出摘要。\n   预期 对话摘要文本（固定 7 字段结构，含出处索引），以及“未提及/未产生”标注清单。\n   失败时 若第 2 步某组缺失且未按“未提及/未产生”落位，先补齐标注再输出；不得为凑字段编造内容。记录中若存在自相矛盾（如早轮与末轮诊断不同且无修订说明），在“工作鉴别诊断演变”中并列标出矛盾，不替记录做裁决。\n4. 把第 3 步的对话摘要与第 1 步核对的完整对话记录（逐轮对话文本、各轮内部状态、结尾评估）一并封装交付，并附交付说明：\n- 交付物清单：对话摘要、对话记录（原件不改动）。\n- 使用提示：摘要为对话记录的精简导航，供 PCP 就诊前查阅；遇到摘要与对话记录表述不一致时，以对话记录为准；摘要中的可能诊断与下一步是供与患者讨论的建议，不构成诊断或治疗决定。\n- 未解决缺口提示：将信息缺口字段中的条目与“未产生结尾评估”等未完成项一并列出，提示 PCP 需自行核实。\n- 对照校验：按摘要中每个字段的出处索引回查对话记录，确保每个摘要字段均能在对话记录中找到对应轮次；发现无法对应的条目则从摘要移除并在交付说明中记录。\n本步只打包、校验与交付，不新增内容；最终交付内容须与对话记录一致。\n   预期 交付包：对话摘要（第 3 步产物）、对话记录、交付说明（交付物清单、以对话记录为准的提示、未解决缺口清单、对照校验结果）。\n   失败时 若回查发现摘要有无法对应记录来源的条目：移除该条目并重新输出摘要，交付说明中记录被移除项；若对话记录本身不可交付（如缺失或仅片段）：报告缺项并停止交付，不单独交付无对应记录的摘要。\n## 输出\n对话摘要（与对话记录一起交付给 PCP）\n## 完成条件\n摘要与对话记录一并产出并可交付；摘要内容与对话记录一致，不引入记录中不存在的信息\n摘要与对话记录一并产出并可交付；摘要内容与对话记录一致，不引入记录中不存在的信息\n## 离线自检\n正常输入 合成正常输入：一位匿名成年人已完成多轮对话的门诊前会话——主诉“2天来咽痛伴低热”，经若干轮追问后信息补全；各轮内部状态含患者摘要、工作鉴别诊断与信息缺口（末轮为空），末尾对病史理解复述后给出试探性的可能诊断与供讨论的下一步。按步骤推得：第1步核对三项齐备并建台账；第2步抽取主诉、关键病史（仅患者说过者）、缺口“末轮为空”、工作鉴别诊断按假设先后呈现、结尾可能诊断与下一步（标记为供讨论）；第3步按 7 个固定字段成稿并附出处；第4步经回查校验后与对话记录、交付说明一并交付，摘要不含记录外信息。\n条件不满足 合成异常/边界输入：候选一——记录缺少结尾评估（对话未完成即终止）但有逐轮对话与部分内部状态：第1步不判缺项而继续但标注结尾缺失，第2步“结尾可能诊断与下一步”写“本次对话未产生结尾评估”，不补写可能诊断；随后摘要照常生成并在交付说明中列为未解决项。候选二——主诉为抑郁/焦虑类精神心理健康问题：第1步判定不适用并停止生成摘要。候选三——摘要初稿中出现某条记录里查无出处的用药建议：第4步回查发现无法对应轮次，移除该条并在交付说明记录，不保留无出处内容。\n## 限制\n摘要的字段结构与长度要求原文未规定，需自行确定\n输入依赖前一步产出的对话记录与内部状态，不假定用户持有该中间产物\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"conversation-summary-for-pcp\",\n    \"functionIds\": [\n      \"conversation-summary-for-pcp\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文在对话结束后生成对话摘要，与对话记录一并提供给接诊 PCP。目录无对话摘要接口，catalog:10/12 类结构摘要检索不匹配，故由新建 Skill 依据已完成的对话记录与内部状态生成摘要。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"After completing a consultation, AMIE generates a conversation summary, which, along with the\\nconversation transcript, was shared with PCPs in our study. \\n\\nREDCap (Research Electronic Data Capture) is a secure, web-based software\\nplatform designed to support data capture for research studies, providing 1) an intuitive interface\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"patient saw a primary care physician (PCP) in person or via telehealth up to five days after the AMIE\\nchat, with the PCP having access to the AMIE chat transcript and summary; (3) eight weeks after the\\nprovider visit, the final diagnosis was extracted from the patient’s chart and three independent clinical\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"已完成的患者-AMIE 对话记录（含内部状态与最终评估）\",\n      \"steps\": [\n        \"读取完整对话记录、各轮内部状态与最终评估\",\n        \"抽取主诉、关键病史、信息缺口、依假设修订后的工作鉴别诊断草稿、供 PCP 讨论的可能诊断与下一步\",\n        \"按固定字段组织成摘要，只使用记录中实际出现的内容，不引入记录外信息\",\n        \"与对话记录一并输出供 PCP 查阅\"\n      ],\n      \"output\": \"对话摘要（与对话记录一起交付给 PCP）\",\n      \"success\": \"摘要与对话记录一并产出并可交付；摘要内容与对话记录一致，不引入记录中不存在的信息\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"previsit-summary\",\n        \"task\": \"conversation-summarization\",\n        \"inputs\": [\n          {\n            \"type\": \"conversation-transcript\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"working-differential\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"conversation-summary\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"After completing a consultation, AMIE generates a conversation summary, which, along with the\\nconversation transcript, was shared with PCPs in our study. \\n\\nREDCap (Research Electronic Data Capture) is a secure, web-based software\\nplatform designed to support data capture for research studies, providing 1) an intuitive interface\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:previsit-history-ddx-chat\",\n        \"condition\": \"缺少已完成并含内部状态的对话记录时无法生成摘要\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"After completing a consultation, AMIE generates a conversation summary, which, along with the\\nconversation transcript, was shared with PCPs in our study. \\n\\nREDCap (Research Electronic Data Capture) is a secure, web-based software\\nplatform designed to support data capture for research studies, providing 1) an intuitive interface\"\n        }\n      }\n    ],\n    \"declarations\": [],\n    \"gaps\": [\n      \"摘要的字段结构与长度要求原文未规定，需自行确定\",\n      \"输入依赖前一步产出的对话记录与内部状态，不假定用户持有该中间产物\"\n    ],\n    \"requires\": [\n      \"previsit-history-ddx-chat\"\n    ],\n    \"expected\": [\n      \"摘要与对话记录一并产出并可交付；摘要内容与对话记录一致，不引入记录中不存在的信息\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：一位匿名成年人已完成多轮对话的门诊前会话——主诉“2天来咽痛伴低热”，经若干轮追问后信息补全；各轮内部状态含患者摘要、工作鉴别诊断与信息缺口（末轮为空），末尾对病史理解复述后给出试探性的可能诊断与供讨论的下一步。按步骤推得：第1步核对三项齐备并建台账；第2步抽取主诉、关键病史（仅患者说过者）、缺口“末轮为空”、工作鉴别诊断按假设先后呈现、结尾可能诊断与下一步（标记为供讨论）；第3步按 7 个固定字段成稿并附出处；第4步经回查校验后与对话记录、交付说明一并交付，摘要不含记录外信息。\",\n  \"negative\": \"合成异常/边界输入：候选一——记录缺少结尾评估（对话未完成即终止）但有逐轮对话与部分内部状态：第1步不判缺项而继续但标注结尾缺失，第2步“结尾可能诊断与下一步”写“本次对话未产生结尾评估”，不补写可能诊断；随后摘要照常生成并在交付说明中列为未解决项。候选二——主诉为抑郁/焦虑类精神心理健康问题：第1步判定不适用并停止生成摘要。候选三——摘要初稿中出现某条记录里查无出处的用药建议：第4步回查发现无法对应轮次，移除该条并在交付说明记录，不保留无出处内容。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:36d71785ac353da0b58ed78f2732e625fa3dcd800f70e3635c6eb16d0d97ae47",
+    "type": "skill",
+    "name": "medco-peer-discussion-flow",
+    "description": "两名医学学生角色在同一新病例上，各自从自己的记忆检索建议与知识，围绕各自初诊展开同伴讨论，整合双方见解后形成讨论后的诊断报告。当前模型直接生成，不含持久化检索工具。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要两个相互独立的学生角色会话且各自持有独立记忆检索结果，本机未配置持久化记忆入口。",
+      "讨论轮次与终止条件待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-education",
+      "subdomain": "peer-discussion",
+      "task": "two-student-diagnosis-integration",
+      "inputs": [
+        {
+          "type": "diagnostic-reports",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "diagnostic-report",
+          "format": "text"
+        }
+      ],
+      "database": [
+        "memory-store"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: medco-peer-discussion-flow\ndescription: \"两名医学学生角色在同一新病例上，各自从自己的记忆检索建议与知识，围绕各自初诊展开同伴讨论，整合双方见解后形成讨论后的诊断报告。当前模型直接生成，不含持久化检索工具。\"\n---\n\n# medco-peer-discussion-flow\n## 输入\n两名学生角色各自对同一病例的初步诊断报告与各自检索到的建议和知识\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 核对输入：必须同时具备(a)同一份新病例的两个学生初诊报告（学生甲、学生乙各一份，含各自初步诊断与推理要点）；(b)两人各自持有的记忆检索结果（各自检索到的建议与知识摘要）。缺任一角色报告或任一记忆检索结果，均记入缺项并停止，不得以角色扮演替代。\n- 为两学生分别建立相互独立的会话上下文：学生甲只能使用自己的初诊报告和自己的记忆检索结果；学生乙同理，相互不得引用对方条目。\n- 对每名学生的记忆结果按其条目所附的症状关键词/病例编号与本病例临床表现做匹配，列出“相关条目”与“不相关条目”；无匹配依据的条目标注“相关性未判定”，不剔除也不默认纳入。\n- 输出两份检索结果清单及独立性核对记录；本步不修改诊断。\n   预期 step1_independent_retrieval：含studentA/studentB两套独立会话上下文，各列出相关条目、不相关条目、相关性未判定条目；独立性核对记录。\n   失败时 缺任一学生初诊报告或记忆检索结果时停止并报告缺失项；两学生会话出现交叉引用时，判失败并重做隔离会话。\n2. - 依据两份初诊报告与各自step1检索清单，组织同伴讨论：学生甲先陈述其初诊依据并援引自己相关的检索条目；学生乙随后陈述并把两人对关键症状、鉴别诊断的分歧列明（一致点、分歧点、各自依据）。\n- 学生甲回应学生乙的核心异议，学生乙再回应学生甲的核心异议；对每条保留或放弃的鉴别诊断，写清是哪一方的哪条依据促成修改，或双方依据不足而保留原判但不承诺结论。\n- 整合规则：若双方一致且依据来自至少一方的相关检索条目，保留该诊断；若一方有理有据、另一方无反向依据，采纳有据方；若双方均缺依据，标为“依据不足，待补充信息”，不得编造依据或阈值。\n- 讨论轮次：默认进行上述“初陈述—回应—再回应”一轮；双方对关键鉴别诊断无新增依据分歧时终止；若仍有一方提出有新依据的异议，可再追加一轮，但不少于一轮，直到双方无新依据或达到三轮（第3轮结束后仍分歧，则在报告中并列双方主张、依据及分歧点，不给单方结论）。\n- 讨论必须真实引用两人各自的检索条目，整合结果不得只复述任一方原文。\n   预期 step2_peer_discussion：逐条列出关键症状与鉴别诊断的一致点、分歧点、各自主张及援引的记忆条目、每条的整合决议（保留/改判/并列分歧/依据不足）；含实际讨论轮次与终止原因。\n   失败时 未产生双方援引各自检索条目的实际讨论内容时停止并报告；讨论轮次未达一轮或终止原因不明时判失败并重做。\n3. - 依据step2的整合决议（保留/改判/并列分歧/依据不足）与step1的两份独立检索结果，撰写讨论后的诊断报告，必须包含：两份初诊报告摘要、双方各自检索结果（相关条目及其引用位置）、讨论中一致点与分歧点、每条鉴别诊断的整合决议及依据来源、最终诊断或并列诊断及依据、信息不足需补充的项目。\n- 报告须可追溯：每个结论旁标注其来自哪方初诊报告或哪条记忆检索条目；无法追溯的结论不得写入。\n- 报告不得给出临床诊疗承诺；仅供方法输出展示。\n- 交付前复核：若step2存在“并列分歧”或“依据不足”的鉴别诊断，报告不得把它们并入唯一最终诊断；若不存在，按整合决议给出讨论后的诊断结论。\n   预期 step3_post_discussion_report：包含初始诊断摘要、双方检索结果、讨论过程记录、整合后的最终诊断/并列诊断、信息不足清单；满足双方见解整合要求。\n   失败时 若报告遗漏双方任一方的检索依据或无法追溯到step1/step2，判失败并修改重写；若存在未解分歧却被写成唯一结论，判失败并改为并列呈现。\n## 输出\n经同伴讨论整合后的诊断报告\n## 完成条件\n新病例下两名学生各自检索并产生讨论内容，讨论后报告体现双方见解整合\n新病例下，两名学生各自检索到建议/知识并产生讨论内容，讨论后的诊断报告体现双方见解的整合。\n## 离线自检\n正常输入 匿名合成输入：新病例“成人发热伴右下腹痛”，学生甲初诊“急性阑尾炎”，记忆检索得建议“查白细胞与阑尾彩超”，学生乙初诊“肠胃炎”，记忆检索得知识“右下腹固定压痛的鉴别要点”。步骤1：两套独立会话，各自清单分别含相关条目。步骤2：甲陈述后乙指出固定压痛哭的鉴别要点，甲回应同意补充彩超；分歧点为阑尾炎与肠胃炎，整合决议：阑尾炎保留并建议补充彩超，肠胃炎降为鉴别观察并注明依据不足。一轮讨论终止。步骤3：报告列出双方初诊、各自检索条目及引用、一致与分歧、最终以阑尾炎为主、并列鉴别肠胃炎及待补信息，结论均可追溯。\n条件不满足 匿名合成输入：新病例“成人头痛”，学生甲初诊“偏头痛”并附记忆条目；学生乙未提供记忆检索结果（或学生乙报告缺失）。步骤1判定缺少一方记忆检索结果，记入缺项并停止，不进入讨论，不编造检索条目；若仅学生乙记忆条目与本病例症状无匹配依据，则标为“相关性未判定”不默认纳入，报告仅呈现甲的依据并明示乙侧依据缺失。另测试分歧边界：双方对“紧张性头痛”与“偏头痛”各持依据、三轮后仍互不认同，步骤3报告必须并列两者及依据，不得写唯一结论。\n## 限制\n需要两个相互独立的学生角色会话且各自持有独立记忆检索结果，本机未配置持久化记忆入口。\n讨论轮次与终止条件待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"medco-peer-discussion-flow\",\n    \"functionIds\": [\n      \"medco-peer-discussion\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"两名学生各自检索建议/知识并就诊断讨论整合可由当前模型按原文提示完成；需两个独立会话与各自记忆检索结果，依赖持久化记忆存储，目录无入口。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(3) Further Inquiry and Diagnosis: Based on the additional questions,\\nthe agentic student inquires the patient and radiologist to gather more differential information for the final diagnosis. Table 12 shows the prompt for this\\ninquiry.\\n(4) Peer Discussion: In scenarios with two agentic students, each retrieves\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"relevant suggestions and knowledge respectively in step (2). \\n\\nin a discussion about their diagnosis to improve themselves, where the prompt is\\noutlined in Table 15. This collaboration enhances clinical reasoning and decisionmaking by integrating their insights.\\nFigures 8 and 9 illustrate an interactive diagnosis case that demonstrates the\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"两名学生角色各自对同一病例的初步诊断报告与各自检索到的建议和知识\",\n      \"steps\": [\n        \"两名学生分别从记忆检索相关建议与知识\",\n        \"就各自诊断展开讨论，整合双方见解改进推理与决策\",\n        \"形成讨论后的诊断\"\n      ],\n      \"output\": \"经同伴讨论整合后的诊断报告\",\n      \"success\": \"新病例下两名学生各自检索并产生讨论内容，讨论后报告体现双方见解整合\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-education\",\n        \"subdomain\": \"peer-discussion\",\n        \"task\": \"two-student-diagnosis-integration\",\n        \"inputs\": [\n          {\n            \"type\": \"diagnostic-reports\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"diagnostic-report\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [\n          \"memory-store\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"relevant suggestions and knowledge respectively in step (2). \\n\\nin a discussion about their diagnosis to improve themselves, where the prompt is\\noutlined in Table 15. This collaboration enhances clinical reasoning and decisionmaking by integrating their insights.\\nFigures 8 and 9 illustrate an interactive diagnosis case that demonstrates the\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要两个相互独立的学生角色会话且各自持有独立记忆检索结果，本机未配置持久化记忆入口。\",\n      \"讨论轮次与终止条件待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"新病例下，两名学生各自检索到建议/知识并产生讨论内容，讨论后的诊断报告体现双方见解的整合。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：新病例“成人发热伴右下腹痛”，学生甲初诊“急性阑尾炎”，记忆检索得建议“查白细胞与阑尾彩超”，学生乙初诊“肠胃炎”，记忆检索得知识“右下腹固定压痛的鉴别要点”。步骤1：两套独立会话，各自清单分别含相关条目。步骤2：甲陈述后乙指出固定压痛哭的鉴别要点，甲回应同意补充彩超；分歧点为阑尾炎与肠胃炎，整合决议：阑尾炎保留并建议补充彩超，肠胃炎降为鉴别观察并注明依据不足。一轮讨论终止。步骤3：报告列出双方初诊、各自检索条目及引用、一致与分歧、最终以阑尾炎为主、并列鉴别肠胃炎及待补信息，结论均可追溯。\",\n  \"negative\": \"匿名合成输入：新病例“成人头痛”，学生甲初诊“偏头痛”并附记忆条目；学生乙未提供记忆检索结果（或学生乙报告缺失）。步骤1判定缺少一方记忆检索结果，记入缺项并停止，不进入讨论，不编造检索条目；若仅学生乙记忆条目与本病例症状无匹配依据，则标为“相关性未判定”不默认纳入，报告仅呈现甲的依据并明示乙侧依据缺失。另测试分歧边界：双方对“紧张性头痛”与“偏头痛”各持依据、三轮后仍互不认同，步骤3报告必须并列两者及依据，不得写唯一结论。\"\n}"
+    }
+  ]
+}

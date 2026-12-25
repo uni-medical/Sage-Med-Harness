@@ -1,0 +1,76 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:39e0b691f3baff4b82d95725a3fbb8e5661a6e40493d5e227db43dbcc1495401",
+    "name": "py-nifti-center-slices-to-mosaic-png-5d87042b766f",
+    "source": {
+      "repository": "https://github.com/xlwang208/VLM-SC-Med",
+      "revision": "afd0e10854562bc46cc70cdd428b3b6f291fa433"
+    },
+    "description": "py-nifti-center-slices-to-mosaic-png-5d87042b766f --json <JSON 对象> · def nifti_center_slices_to_mosaic_png(\n    nii_path: str,\n    out_png: str,\n    *,\n    clip_percentiles: Tuple[float, float] = (1.0, 99.0),\n    max_side: int = 512,\n) -> str: Create a 2D mosaic PNG from a 3D CT NIfTI volume:\n  - center coronal slice\n  - center axial slice\nand concatenate them side-by-side.\n\nNotes:\n- This utility is provided for convenience. Your own preprocessing pipeline may differ.\n- We do not",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Create a 2D mosaic PNG from a 3D CT NIfTI volume:\n  - center coronal slice\n  - center axial slice\nand concatenate them side-by-side.\n\nNotes:\n- This utility is provided for convenience. Your own preprocessing pipeline may differ.\n- We do not",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "nii_path"
+          },
+          {
+            "type": "str",
+            "format": "out_png"
+          },
+          {
+            "type": "Tuple[float, float]",
+            "format": "clip_percentiles"
+          },
+          {
+            "type": "int",
+            "format": "max_side"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "str"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging",
+      "subdomain": "ct-volume",
+      "task": "center-slice-mosaic",
+      "inputs": [
+        {
+          "type": "nifti-volume",
+          "format": "file"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "mosaic-image",
+          "format": "png"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/xlwang208/VLM-SC-Med\",\n  \"revision\": \"afd0e10854562bc46cc70cdd428b3b6f291fa433\",\n  \"directory\": \"\",\n  \"bin\": \"py-nifti-center-slices-to-mosaic-png-5d87042b766f\",\n  \"python\": {\n    \"path\": \"src/vlm_sc_med/nii_utils.py\",\n    \"sha256\": \"53f8fc513251c70b46bcf991dd14c7e8632a645ff8c5e40c31204c7d1919e2e8\",\n    \"name\": \"nifti_center_slices_to_mosaic_png\",\n    \"signature\": \"def nifti_center_slices_to_mosaic_png(\\n    nii_path: str,\\n    out_png: str,\\n    *,\\n    clip_percentiles: Tuple[float, float] = (1.0, 99.0),\\n    max_side: int = 512,\\n) -> str:\",\n    \"description\": \"Create a 2D mosaic PNG from a 3D CT NIfTI volume:\\n  - center coronal slice\\n  - center axial slice\\nand concatenate them side-by-side.\\n\\nNotes:\\n- This utility is provided for convenience. Your own preprocessing pipeline may differ.\\n- We do not\",\n    \"parameters\": [\n      {\n        \"name\": \"nii_path\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"out_png\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"clip_percentiles\",\n        \"annotation\": \"Tuple[float, float]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"max_side\",\n        \"annotation\": \"int\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"str\"\n  },\n  \"project\": {\n    \"entry\": \"src/vlm_sc_med/nii_utils.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/vlm_sc_med/__init__.py\",\n        \"sha256\": \"563166402f5ca39af6f1669156e72b9beb7e71ec320f7aee795d38b4ad37bafb\"\n      },\n      {\n        \"path\": \"src/vlm_sc_med/nii_utils.py\",\n        \"sha256\": \"53f8fc513251c70b46bcf991dd14c7e8632a645ff8c5e40c31204c7d1919e2e8\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"nibabel\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c1d1482aec3462ad83ed074c16a548d2082046b0b320b2ad913756eb731a2578\",\n          \"requirement\": \"nibabel\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c1d1482aec3462ad83ed074c16a548d2082046b0b320b2ad913756eb731a2578\",\n          \"requirement\": \"numpy\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

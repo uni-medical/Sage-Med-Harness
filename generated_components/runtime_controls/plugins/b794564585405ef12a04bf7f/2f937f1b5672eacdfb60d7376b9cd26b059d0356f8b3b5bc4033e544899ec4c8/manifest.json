@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b794564585405ef12a04bf7f",
+  "entryVersion": "2f937f1b5672eacdfb60d7376b9cd26b059d0356f8b3b5bc4033e544899ec4c8",
+  "description": "该插件实现 ToxMCP 报告的守卫层编排器「执行前策略核验 + 审计打包」机制中归 permissions 的动态门控：在工具调用进入确定性内核之前，按静态载入的策略集判定放行（allow）、对关键操作挂起待人工显式确认（needs-confirmation），或 fail-closed 拒绝（即“拒绝执行”）。策略内容包括工具许可矩阵、科学适用性域、安全分级、限速、关键操作分级（如 PBPK run/edit、报告导出）与 RBAC 角色访问控制。插件在服务器/插件初始化时从 config 静态载入策略、全程不变，运行中不更新。门控真实挂载在 host 工具解析/执行路径上（ctx.tools.register 的 filter 拦截 + 本插件自有工具 host-tools 的重写委托），放行时委托真实宿主 registry.execute 推进执行，未放行时不调用内核、不产生科学输出；rbac 在 ctx.tools.definitions() 中剔除角色未授权工具。每次决定连同输入、规则与结果追加到插件自有审计记录并与溯源对象合并输出。默认叠加（replaces=[]），不替换 sandboxPolicy 与 userApproval。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b4875692448293c5684c71aa96b53210261a821f6d5a8f0e5ee9e27995729736"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "db4eb2d383ecacd30cd9de51493013310e135bf35623196a6fa22dd8526fbe4a"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "4e3835b4eefbd3b65cbf68414b44c4d8ae7d8b369ff2d0a6b51ade0bb0aba198"
+    }
+  ]
+}

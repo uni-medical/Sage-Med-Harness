@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e228fc01027436ddd0d67588",
+  "entryVersion": "e76befbf6aee1ecdaec891912a429655829eb516e62ab758fd84152e4badb252",
+  "description": "本插件（session-interrupt-control，inject 仅 tools）是 DSH/Cordis 的通用运行控制插件。它注册全局 session/event 与 agent/created 监听，并注册工具 sessionInterruptControl，维护控制启停、当前活动合成会话与各合成会话是否已中断的合成状态。工具动作：setEnabled 设置控制启停；registerSession 显式登记合成会话 ID；stop 注入外部抽象停止信号，可随调用携带目标 Agent；status 读取合成会话状态。当控制启用、停止信号的目标与当前活动的已登记合成会话匹配且该会话尚未中断时，插件立即调用该会话 Agent 的 cancel() 中止后续轮次，并把会话记录为 interrupted；禁用、未登记、非活动、会话不匹配或未收到停止信号时不做中断。另支持 config.stopEventType 指定的宿主 session/event 停止事件类型，与工具共用同一判定和取消路径。插件不解释原文四类临床停止标准，不作临床判断，不生成临床内容，也不改动其他会话。config 支持 enabled（默认 false）、syntheticSessionIds、stopEventType；缺省安全。导出的纯函数用于状态转换单元测试。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "552378a4897eaa19521f12c9d1bf6600e9ece0533ec2323a984bc5d8d84cdcb5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8a4150e57d4cda11606afa18c7901cbcaabb44fc7b50bb9961ef4e928a19fbe7"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "1f9f97f490cbcea98811fbee2c177a1c4d920214685d84a7bd77de317d6d3709"
+    }
+  ]
+}

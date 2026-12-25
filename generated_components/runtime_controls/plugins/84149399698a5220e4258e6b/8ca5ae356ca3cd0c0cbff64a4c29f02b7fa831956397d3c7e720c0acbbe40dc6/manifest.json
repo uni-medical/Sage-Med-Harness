@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/84149399698a5220e4258e6b",
+  "entryVersion": "8ca5ae356ca3cd0c0cbff64a4c29f02b7fa831956397d3c7e720c0acbbe40dc6",
+  "description": "本插件是 DSH/Cordis 的 evaluationFeedback 机制插件，实现 review-answer-control：在会话级状态中保存当前证据—答案对、协调器草案、复核开关和已采用版本记录，并注册 medReviewAnswerControl 与 medReviewGate 两个自有工具。medReviewAnswerControl 接收证据—答案对 pair（evidence 为专家推理链，answer 为最终答案）和必填布尔 reviewEnabled。启用且提供协调器判定 verdict 时：一致则保留原对；不一致且有 draft 或 verdict.correctedAnswer/correctedEvidence 时改写为修订对；不一致且无修正则挂起并拒绝下发。启用但未提供 verdict 时，只调用显式配置/入参指定且已注册的 reviewTool（若存在）获取判定；都没有则停止并报告 missing-verdict，不自行设阈值、不判定临床正确性。停用时跳过一致性检查与任何改答，原对原样通过。medReviewGate 读取同一会话状态：pending 时 allowed=false，否则返回当前采用的修订对或原对，从而改变后续门控。另通过 ctx.on('session/event') 关联 tool/call 与 tool/result，对显式配置 exspertTools 的专家工具 JSON 结果走同一处理路径；开关未在会话显式设置时不自动干预。所有状态按 session id 隔离，无 agent 的工具调用使用隔离默认状态；插件卸载清理状态。原文未给出的不一致判据、重调专家或协调器自行修正的选择规则及最大复核轮次均不硬编码，须由 verdict/action、reviewTool 或多次调用显式决定。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c55342a3ee58747fa2983c7b757c5bcef850a0e8d7550c08054ac0f161f24ec5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "009d53aa518796350430c0f62e044e180021b469e37bc9cd932b71a258dba3b9"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b492dae72605e6dcfc403776f4ca1fa7a5ebd285aedca2ffe659c54264249efc"
+    }
+  ]
+}

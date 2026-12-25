@@ -1,0 +1,61 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e67923fe7048fad4483de55151ee86c30481c3beb34d12820ce68355b28d7979",
+    "type": "skill",
+    "name": "corroborated-regulator-candidates",
+    "description": "对候选调控因子清单逐项核对 RegNetAgents 网络拓扑证据与 CASCADE 四个独立功能证据来源的状态，按两类独立证据是否一致确认归类，并标注单一阳性来源，输出确认清单与逐候选证据计数表。仅做证据核对，不推导原始证据。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "CASCADE 四个独立功能证据来源的具体名称与获取方式原文仅称 Section 2.3，未给出；本 skill 只能按候选已有或外部提供的四来源状态判定，未自动获取时需用户或上游给出。",
+      "RegNetAgents 网络拓扑证据需由外部数据或候选已有标记提供；本流程不含该数据的重新推导。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "bioinformatics",
+      "subdomain": "gene-regulation",
+      "task": "evidence-corroboration",
+      "inputs": [
+        {
+          "type": "candidate-regulators",
+          "format": "list"
+        },
+        {
+          "type": "network-topology-evidence",
+          "format": "status-table"
+        },
+        {
+          "type": "cascade-function-evidence",
+          "format": "status-table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "corroborated-candidate-list",
+          "format": "list"
+        },
+        {
+          "type": "evidence-source-counts",
+          "format": "status-table"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: corroborated-regulator-candidates\ndescription: \"对候选调控因子清单逐项核对 RegNetAgents 网络拓扑证据与 CASCADE 四个独立功能证据来源的状态，按两类独立证据是否一致确认归类，并标注单一阳性来源，输出确认清单与逐候选证据计数表。仅做证据核对，不推导原始证据。\"\n---\n\n# corroborated-regulator-candidates\n## 输入\n候选调控因子列表；各候选在 RegNetAgents 网络拓扑证据上的状态；各候选在 CASCADE Section 2.3 四个独立功能证据来源上的各自状态（四个来源分别给出或对四个来源的调用方式）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从输入中读取候选调控因子列表（每项含唯一标识符，可为基因名等），按标识符去重：同一候选的不同文本写法如可确认指向同一标识符，合并为一条记录；无法确认是否同一的保持分开并注明。每个候选初始化一条证据记录，字段：candidate（标识符）、occurrences（出现次数）、network_topology（待填，有/无/未提供）、cascade_sources（四个来源各自的阳/阴/未提供，来源名沿用输入给出的名称，最多四个，不得自行命名或新增来源）、cascade_pos_count（待算）、total_pos_count（待算）、status（待判定）、reason（待填）。若输入未提供网络拓扑证据或未提供四个 CASCADE 来源中的任一项状态，先记录为“未提供”，不得猜测或用其他候选数据补齐。\n   预期 候选证据记录表：每个唯一候选一条记录，含 candidate、occurrences 及初始化为“未提供”的网络拓扑与四来源状态字段；去重说明。\n   失败时 输入缺少候选列表、或候选标识符为空/无法区分时，停止并报告缺失项；单个候选的某来源状态缺失不清空该候选记录，标记为“未提供”并继续。\n2. 对每个候选取得 RegNetAgents 网络拓扑证据状态：若输入已给出该候选的网络拓扑证据标记（有/无）或其来源标签，直接采用并保留来源标签；若输入以表格或映射形式给出“候选→拓扑证据”的清单，按标识符匹配填写；未给出的保持“未提供”。不得由 CASCADE 证据、同名基因或其他候选的状态推断本候选的网络拓扑状态。\n   预期 更新后的候选证据记录表：network_topology 字段为“有/无/未提供”并带来源标签（提交本次输入的来源名称或输入上标注的来源）。\n   失败时 若整个输入完全未包含网络拓扑证据，所有候选该字段为“未提供”；在后续判定中该候选无法判定为一致确认，报告“缺少 RegNetAgents 网络拓扑证据”，其余可做的记录照常整理。\n3. 对每个候选取得 CASCADE 四个独立功能证据来源中每一个的阳/阴状态：按来源逐个填入 cascade_sources 下的四个槽位（来源名用输入给出的名称，不足四个的槽位记“未提供”）；输入若以每候选对应四个布尔/文本值的形式给出，按顺序一一填入。判定规则：仅当某来源明确为阳时计该来源为阳；任一来源为阴记阴；缺失记“未提供”。单一阳性来源只表示该候选在四个来源之一有证据，不得据此记为一致确认。\n   预期 更新后的候选证据记录表：cascade_sources 每个来源阳/阴/未提供状态齐全（缺失项明示“未提供”）。\n   失败时 若输入未给出任何候选的四个来源状态，全部记为“未提供”并报告“缺少 CASCADE 功能证据来源状态”；若某候选仅给出少于四个来源，缺失来源记“未提供”，该候选仍可记录已知来源，但不得把“来源数不足”当作阴性。\n4. 对每个候选分别计算：cascade_pos_count = 四个来源中状态为“阳”的来源个数；total_pos_count = cascade_pos_count + (1 若 network_topology=“有”，否则 0)。分别独立判定，互不借用：①一致确认：network_topology=“有” 且 cascade_pos_count>=1（两类独立证据同时为阳）；②单一来源证据：cascade_pos_count=1 且 network_topology=“无”（明确标注为仅在四个来源之一有证据，不并入一致确认）；③其他非确认情形逐条写 reason：network_topology=“无”且 cascade_pos_count=0（无证据）；cascade_pos_count>=2 但对拓扑为“无”（仅有功能侧多来源阳性而缺拓扑证据，不构成两类一致）；network_topology=“有”且 cascade_pos_count=0（仅有拓扑证据无功能证据）；任一项“未提供”则标 status=“不可判定”并在 reason 写明缺失项。不得用示例结论或阈值代替上述按字段的判定。\n   预期 带计数与判定的候选证据记录表：每项含 cascade_pos_count、total_pos_count、status（一致确认/单一来源证据/非确认/不可判定）及 reason。\n   失败时 判定所需字段为“未提供”的候选标为“不可判定”并报告缺项，不影响其他候选的计数与分类；不得为不可判定候选补默认值。\n5. 按 status 汇总输出：1）确认候选清单 = 所有 status=“一致确认”的候选，每项列 candidate、network_topology 来源标签、cascade 阳性的具体来源名、cascade_pos_count、total_pos_count；2）逐候选证据来源计数/状态表 = 全部候选的上述字段加 status 与 reason；3）单一来源标注清单 = status=“单一来源证据”的候选及其唯一阳性来源名，明示不作为一致确认；4）不可判定与非确认清单及缺失/原因。输出中保留来源标签；不因 total_pos_count 数值大小改变类别判定。\n   预期 最终交付物：(a) 一致确认候选调控因子清单及每项的两类证据来源与计数；(b) 各候选证据来源计数与状态表（含单一来源标注为“单一来源证据”而非一致确认）；(c) 未确认/不可判定候选及原因。\n   失败时 若没有任何候选满足“一致确认”条件，明确输出空确认清单并照常交付状态表，不视为运行失败；若因关键证据字段整体缺失导致无法产生任何判定，则报告缺项并交付标记为“未提供/不可判定”的状态表。\n## 输出\n经 RegNetAgents 网络拓扑证据与 CASCADE 功能证据一致确认的候选调控因子清单，以及各候选的证据来源计数与状态（含单一来源标注）。\n## 完成条件\n每个输出候选同时具备 RegNetAgents 网络拓扑证据与 CASCADE 功能证据的一致支持；仅有一个证据来源阳性的候选被明确标为单一来源证据，不被当作一致确认。\n每个输出候选都同时具备 RegNetAgents 网络拓扑证据与 CASCADE 功能证据的一致支持；仅有一个证据来源阳性的候选被明确标注为单一来源证据，不被当作一致确认\n## 离线自检\n正常输入 合成输入：候选A（网络拓扑=有，来源标签R1；四来源s1=阳,s2=阴,s3=阴,s4=阴）；候选B（网络拓扑=无；s1=阳,s2=阴,s3=阴,s4=阴）；候选C（网络拓扑=有；s1=阳,s2=阳,s3=阴,s4=阴）；候选A重复出现1次。按步骤：去重后A、B、C各一条。A:cascade_pos_count=1,total_pos_count=2,status=一致确认；B:cascade_pos_count=1,total_pos_count=1,status=单一来源证据（不并入确认）；C:cascade_pos_count=2,total_pos_count=3,status=非确认（缺网络拓扑源的无依据，不能作一致确认，原因=无网络拓扑证据）。产出：确认清单=[A]，单一来源标注=[B]，状态表含三者计数与来源。\n条件不满足 合成输入：候选D（网络拓扑=有；四个来源中仅给出s1=阳，s2=阳，s3/s4未提供）；候选E（网络拓扑=未提供；s1=阳,s2=阴,s3=阴,s4=阴）；候选F（网络拓扑=无；s1=阴,s2=阴,s3=阴,s4=阴）。按步骤：D的cascade_pos_count=2(仅已知两来源阳，s3/s4为未提供)，不因来源缺失推断其余，status=不可判定? 否：拓扑=有且cascade_pos_count>=1，依据已知阳性统计仍满足一致确认但须在reason注明s3/s4缺失（若要求四来源齐全方可判定则标不可判定——以第3步“缺失不作阴性”为准，按计数只统计阳，记录缺失）；E因网络拓扑未提供标不可判定并报缺项；F标非确认（无证据）。输出不把E当作单一来源证据或一致确认，明确报告缺失项，确认清单只含D并标注证据未全。\n## 限制\nCASCADE 四个独立功能证据来源的具体名称与获取方式原文仅称 Section 2.3，未给出；本 skill 只能按候选已有或外部提供的四来源状态判定，未自动获取时需用户或上游给出。\nRegNetAgents 网络拓扑证据需由外部数据或候选已有标记提供；本流程不含该数据的重新推导。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"corroborated-regulator-candidates\",\n    \"functionIds\": [\n      \"corroborated-regulator-candidates\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"对每个候选分别取得 RegNetAgents 网络拓扑证据与 CASCADE 四个独立功能来源证据，按来源计数做一致性判定并保留单一来源标注；目录与仓库均无此入口，无此新建 skill 则无法交付一致确认候选清单。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Orchestra’s central architectural claim is that requiring RegNetAgents’ network-topology evidence\\nand CASCADE’s independent functional evidence to agree on a candidate regulator yields a\\nmore trustworthy candidate than either system alone. \\n\\nThis paper reports four robustness checks applied to the core ≥ 2 finding:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(Section 3.8), and the stratified and logistic-regression tests of Section 3.9 – are reported individually\\nrather than pooled with the primary comparisons. \\n\\nA single positive source means\\nonly that a candidate has some evidence in one of the four. \\n\\nWith two positives it does not survive correction and is not evidence of\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The ground truth and the network evidence share a data lineage. \\n\\nration evidence sources of Section 2.3.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"候选调控因子列表；各候选在 RegNetAgents 网络拓扑证据上的状态；各候选在 CASCADE Section 2.3 四个独立功能证据来源上的各自状态（四个来源分别给出或对四个来源的调用方式）。\",\n      \"steps\": [\n        \"读取候选调控因子列表，逐个候选建立证据记录，避免重复候选被计为多次。\",\n        \"对每个候选取得 RegNetAgents 的网络拓扑证据状态（有/无），并保留其来源标签。\",\n        \"对每个候选取得 CASCADE 四个独立功能证据来源中每一个的阳/阴状态；单一阳性仅记为四个来源之一有证据，不作一致确认。\",\n        \"统计每个候选的 CASCADE 阳性来源数与总阳性来源数，标注为一致确认（网络拓扑证据与 CASCADE 功能证据同时阳）或单一来源证据。\",\n        \"按两类独立证据一致的条件筛选并输出确认候选清单；对不一致候选输出原因，对仅单一来源阳性的候选明确标注，不并入确认结果。\"\n      ],\n      \"output\": \"经 RegNetAgents 网络拓扑证据与 CASCADE 功能证据一致确认的候选调控因子清单，以及各候选的证据来源计数与状态（含单一来源标注）。\",\n      \"success\": \"每个输出候选同时具备 RegNetAgents 网络拓扑证据与 CASCADE 功能证据的一致支持；仅有一个证据来源阳性的候选被明确标为单一来源证据，不被当作一致确认。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"bioinformatics\",\n        \"subdomain\": \"gene-regulation\",\n        \"task\": \"evidence-corroboration\",\n        \"inputs\": [\n          {\n            \"type\": \"candidate-regulators\",\n            \"format\": \"list\"\n          },\n          {\n            \"type\": \"network-topology-evidence\",\n            \"format\": \"status-table\"\n          },\n          {\n            \"type\": \"cascade-function-evidence\",\n            \"format\": \"status-table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"corroborated-candidate-list\",\n            \"format\": \"list\"\n          },\n          {\n            \"type\": \"evidence-source-counts\",\n            \"format\": \"status-table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Orchestra’s central architectural claim is that requiring RegNetAgents’ network-topology evidence\\nand CASCADE’s independent functional evidence to agree on a candidate regulator yields a\\nmore trustworthy candidate than either system alone. \\n\\nThis paper reports four robustness checks applied to the core ≥ 2 finding:\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"CASCADE 四个独立功能证据来源的具体名称与获取方式原文仅称 Section 2.3，未给出；本 skill 只能按候选已有或外部提供的四来源状态判定，未自动获取时需用户或上游给出。\",\n      \"RegNetAgents 网络拓扑证据需由外部数据或候选已有标记提供；本流程不含该数据的重新推导。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个输出候选都同时具备 RegNetAgents 网络拓扑证据与 CASCADE 功能证据的一致支持；仅有一个证据来源阳性的候选被明确标注为单一来源证据，不被当作一致确认\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：候选A（网络拓扑=有，来源标签R1；四来源s1=阳,s2=阴,s3=阴,s4=阴）；候选B（网络拓扑=无；s1=阳,s2=阴,s3=阴,s4=阴）；候选C（网络拓扑=有；s1=阳,s2=阳,s3=阴,s4=阴）；候选A重复出现1次。按步骤：去重后A、B、C各一条。A:cascade_pos_count=1,total_pos_count=2,status=一致确认；B:cascade_pos_count=1,total_pos_count=1,status=单一来源证据（不并入确认）；C:cascade_pos_count=2,total_pos_count=3,status=非确认（缺网络拓扑源的无依据，不能作一致确认，原因=无网络拓扑证据）。产出：确认清单=[A]，单一来源标注=[B]，状态表含三者计数与来源。\",\n  \"negative\": \"合成输入：候选D（网络拓扑=有；四个来源中仅给出s1=阳，s2=阳，s3/s4未提供）；候选E（网络拓扑=未提供；s1=阳,s2=阴,s3=阴,s4=阴）；候选F（网络拓扑=无；s1=阴,s2=阴,s3=阴,s4=阴）。按步骤：D的cascade_pos_count=2(仅已知两来源阳，s3/s4为未提供)，不因来源缺失推断其余，status=不可判定? 否：拓扑=有且cascade_pos_count>=1，依据已知阳性统计仍满足一致确认但须在reason注明s3/s4缺失（若要求四来源齐全方可判定则标不可判定——以第3步“缺失不作阴性”为准，按计数只统计阳，记录缺失）；E因网络拓扑未提供标不可判定并报缺项；F标非确认（无证据）。输出不把E当作单一来源证据或一致确认，明确报告缺失项，确认清单只含D并标注证据未全。\"\n}"
+    }
+  ]
+}

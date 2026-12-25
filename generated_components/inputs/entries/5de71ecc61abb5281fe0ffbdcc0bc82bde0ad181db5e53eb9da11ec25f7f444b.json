@@ -1,0 +1,71 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:1284d2e4bd4bb33aed96abeaf360c8fb4974c59f1943981b00524f8413cf4d53",
+    "type": "skill",
+    "name": "dataset-validate-vs-spec",
+    "description": "将 ADaM 域 XPT 数据集经已绑定的 load-adam-cli 载入为大写列名 DataFrame，并与用户提供的规格表逐变量比对比对类型、格式名、取值范围与派生规则，输出逐变量匹配或不匹配清单及汇总；未发布规格的域记录无法比对。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文 SK-006 仅 ADSL 域有完整机器可读的专家规格，其余域缺参考规格无法逐变量核对完整",
+      "规格表解析与取值比对规则需由用户在规格表中给出；当前比对由模型执行，模型差异可能影响比对结论"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-programming",
+      "subdomain": "data-validation",
+      "task": "dataset-validate-vs-spec",
+      "inputs": [
+        {
+          "type": "adam-dataset",
+          "format": "xpt"
+        },
+        {
+          "type": "adam-specification",
+          "format": "excel"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "variable-validation-roster",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/28c92521b33c7e81763dd569",
+      "condition": "缺少 load_adam 读取 ADaM 域 XPT 数据集并返回大写列名 DataFrame 的步骤，逐变量比对没有数据源",
+      "target": {
+        "source": {
+          "repository": "https://github.com/yanmingyu92/ClinAgent",
+          "revision": "a0938bfa2987fffb991f7f025448ef0c406e812f"
+        },
+        "componentId": "user:28c92521b33c7e81763dd569"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": ": str) -> Path:\n    \"\"\"Return the path to an ADaM XPT file for *domain*.\"\"\"\n    if domain not in ADAM_DOMAINS:\n        raise ValueError(\n            f\"Unknown ADaM domain '{domain}'; allowed: {ADAM_DOMAINS}\"\n        )\n    return SUBMODULE_ROOT / f\"05_adam/datasets/{domain}.xpt\"\n\n\n# ---------------------------------------------------------------------------\n# Loaders (lazy — no I/O at import time)\n# ---------------------------------------------------------------------------\ndef load_sdtm(domain: str) -> pd.DataFrame:\n    \"\"\"Load a SDTM domain XPT and return a DataFrame with upper-cased columns.\"\"\"\n    df, _ = pyreadstat.read_xport(str(sdtm_xpt(domain)))\n    df.columns = [c.upper() for c in df.columns]\n    return df\n\n\ndef load_adam(domain: str) -> pd.DataFrame:\n    \"\"\"Load an ADaM domain XPT and return a DataFrame with upper-cased columns.\"\"\"\n    df, _ = pyreadstat.read_xport(str(adam_xpt(domain)))\n    df.columns = [c.upper() for c in df.columns]\n    return df\n",
+        "quote": "# ---------------------------------------------------------------------------\ndef load_sdtm(domain: str) -> pd.DataFrame:\n    \"\"\"Load a SDTM domain XPT and return a DataFrame with upper-cased columns.\"\"\"\n    df, _ = pyreadstat.read_xport(str(sdtm_xpt(domain)))\n    df.columns = [c.upper() for c in df.columns]\n    return df"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: dataset-validate-vs-spec\ndescription: \"将 ADaM 域 XPT 数据集经已绑定的 load-adam-cli 载入为大写列名 DataFrame，并与用户提供的规格表逐变量比对比对类型、格式名、取值范围与派生规则，输出逐变量匹配或不匹配清单及汇总；未发布规格的域记录无法比对。\"\n---\n\n# dataset-validate-vs-spec\n## 输入\nADaM 数据集域名与用户提供的规格表/规格文件\n## 固定工具映射\nbin:load-adam-cli 必需 cli:user/added/28c92521b33c7e81763dd569 e98d08e7f1ad70e4aa39a729001fc104a58774d6195034ab1fa040e508e5b8f2 bash py-load-adam-62e367656d45\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 参数校验：域名 domain 必填且非空；缺失或为空时视为输入缺失，不进入下一步。\n- 调用已绑定的 load-adam-cli，仅传入该 domain。\n- 成功判定：工具正常返回且结果可解析为非空数据集对象（记录集与列元数据）；若工具不可用、返回空/异常、domain 不受支持或数据集文件不存在，则停止整个流程，报告域名称、工具返回的原始错误信息与缺失项，不以空表或占位数据继续把后续变量判为不匹配。\n- 列名规范化：对返回数据集的所有列名转为大写，保持行数与各列取值不变，不做类型转换或取值改写。\n- 失败时仅报告缺项，不推测其他域的规格。\n   调用条件 始终（在域名非空校验通过后） 调用 bash py-load-adam-62e367656d45 domain：用户指定的 ADaM 域名字符串（大写，如 ADSL）；若为用户提供的任务输入中的领域字段则按其字面值传入，不猜补其他域名。\n   预期 adsl_dataset_df：大写列名的 ADaM 域数据集 DataFrame（来自第 1 步），含全部观测行与列名列表 column_names；以及已核对可用的 load-adam-cli 原始返回说明（域路径/记录数）。\n   失败时 domain 缺失或为空、load-adam-cli 不可用、返回空/异常或域文件不存在时停止流程，向用户报告缺少的项目（域名称、工具错误原文），不产生数据集与后续校验结论。\n2. - 输入来源：用户提供的规格表（规格文件或可读规格表），以及第 1 步得到的 adsl_dataset_df 列清单 column_names。\n- 解析规格表为逐变量记录：对表中每个变量名（统一转大写作为匹配主键）提取可用的规格元数据列；如存在则包括：类型/数据类型（数值/字符）、格式名（FORMAT/FORMAT或等价列）、取值范围、允许值/编码、派生或计算规则。\n- 解析规则：空单元格视为该属性未在规格中声明，不做默认填充；同一变量重复出现且属性冲突时，记录为规格表内部冲突并保留两行供第 3 步标为不匹配/需人工确认，不自行择一。\n- 规格表缺失、不可读、无表头或整个规格表无任何可识别变量行时视为输入缺失，停止并报告，不可把缺规格当作全部匹配。\n- 说明：仅当某域有完整可机器读取的规格（如 ADSL）时可完成变量级核对；未发布规格的域在汇总中记录“无法比对”，不虚构规格。\n   预期 spec_records：逐变量规格记录列表，每项含 spec_var_name（大写）、declared_type、declared_format、declared_values、declared_derivation（未声明则 None），以及 spec_conflicts 列表和 source_spec_name。\n   失败时 规格表缺失、不可读或解析不出任何变量行时停止流程并向用户报告缺项；某变量缺属性时按未声明处理，不判为不匹配，但在结论中注明未声明属性。\n3. - 比对方向与范围：以规格表中每个变量为基准，逐变量核对 (a) 数据集是否存在该列（存在于 column_names）；(b) 数据类型是否与规格声明一致（数值对数值、字符对字符；不做隐式强转，类型不可由数据集直接判定时注明未核实）；(c) 格式名是否存在并与规格声明相等（若规格未声明格式，保留“规格未声明”而不判不匹配）；(d) 取值/取值范围：若规格声明允许值或范围，则取该列全部非缺失值逐个核对是否在范围内/属于允许值集合；对空值或缺失值按缺失处理，不因缺失本身判越界（除非规格明确将缺失列为禁止，才判不匹配）；若规格声明派生/计算规则，则按该规则描述核对（规则含可明确计算公式时，可复算并逐行比对；仅定性描述无法复算时记为“无法核实”）。\n- 结论分类：每个变量独立给结论：全部已声明属性均匹配则“匹配”；任一已声明属性不符或数据集缺列则“不匹配”（并列明不符项与期望/实际）；规格属性全部未声明或规则不可复算且仅此类则记“部分未核实/信息不足”；存在规格表冲突记“规格冲突/不匹配待确认”。\n- 区分全局结论与局部缺项：一个变量未核实不改变其他变量已经得出的匹配/不匹配结论。\n- 结果表达：输出逐变量行，列包含变量名、存在性结论、类型结论、格式结论、取值核对结论、派生核对结论、综合结论（匹配/不匹配/信息不足/规格冲突）、不符明细。\n   预期 variable_results：逐变量比对结果表，每行包含 var_name、exists、type_status、format_status、value_status（含不匹配取值示例与计数）、derivation_status、overall_status（匹配/不匹配/信息不足/规格冲突）与mismatch_details。\n   失败时 某变量列缺失或读取其取值异常时，仅该变量记为不匹配并写原因，继续处理其他变量；若整个数据集为空（0行）时，所有存在列的存在性/类型/格式仍可按列元数据核对，取值核对标为“无观测值，无法验证”；不因局部异常终止整个流程。\n4. - 汇总：统计 declared_variables 总数，matched_count（综合结论=匹配）、mismatched_count（不匹配或规格冲突）、insufficient_count（信息不足/部分未核实）、undclared_spec_attributes_count（存在规格未声明属性的变量数）。\n- 未发布规格的域或未在规格表出现的变量在汇总中按“无法比对”明细列出（例如数据集列不在规格表的情况作为规格外变量报告，不直接判不匹配规格，但单列报告供审阅；反之以规格为基准的无匹配变量列入不匹配）。\n- 最终交付：变量级校验结果——逐变量匹配/不匹配清单（variable_results 表格）+汇总块（matched/mismatched/insufficient/规格外变量/未发布规格域列表）+方法与限制说明（规格表为准、未声明不默认、类型无法判定注明）。\n- 成功判据：当所有被规格声明覆盖的变量均给出明确匹配或不匹配结论（未核实项明确计数）时输出完成，并在存在不匹配时清晰列出。\n   预期 validation_report：最终变量级校验结果，包含 variable_results 表（逐变量匹配/不匹配/信息不足/冲突清单明细）与 summary（变量总数、匹配数、不匹配数、信息不足数、规格外变量、未发布规格域记录、限制说明）。\n   失败时 前序步骤缺项（无数据集或无规格）已在对应步骤停止，本步不再补造；若汇总时发现规格与数据集任一一方无法产生（如空表列清单缺失）则标记相应部分为缺项但仍报告已核实的其余变量结论，绝不把未核实计为匹配。\n## 输出\n变量级校验结果（匹配/不匹配清单）\n## 完成条件\n每个变量的取值与规格一致，输出逐变量匹配结论\n每个变量的取值与规格一致，输出逐变量匹配结论\n## 离线自检\n正常输入 合成正常输入：domain='SYN'，用户提供合成规格表含变量 A（类型数值、允许范围 0-9、无派生）、B（字符、允许值 {Y,N}）、C（数值、派生规则 C=A+B）；load-adam-cli 返回大写列名 DataFrame 列 A,B,C，其中 C 等于 A+B 且 A∈0-9、B∈{Y,N}。\n逐步推得：第1步产生 adsl_dataset_df（列 A,B,C）；第2步 spec_records 三个变量；第3步 A、B、C 的全部已声明属性均匹配 -> 综合结论均为“匹配”；第4步 summary：declared_variables=3、matched_count=3、mismatched_count=0、insufficient_count=0，validation_report 输出逐变量匹配清单与汇总。\n条件不满足 合成边界输入：domain='SYN'，规格表声明变量 A（数值、允许范围 0-9）与 D（字符）；load-adam-cli 返回 DataFrame 只含列 A 且取值含 12 与 5，缺列 D；另有一列 E 不在规格表。\n逐步推得：第1步成功；第2步 spec_records={A,D}；第3步 A 取值 12 超出范围 -> 不匹配（不匹配明细列出 12），D 数据集缺列 -> 不匹配，E 作为规格外变量报告不占规格基准；第4步 summary：declared_variables=2、matched_count=0、mismatched_count=2，输出不匹配清单与规格外变量 E 的明细。\n另一缺条件边界：若 load-adam-cli 返回空/异常或域文件不存在，则第1步停止并报告缺项（域名称与工具错误原文），不产出校验结论；若规格表缺失，第2步停止并报告缺项，不以全部匹配补齐。\n## 限制\n原文 SK-006 仅 ADSL 域有完整机器可读的专家规格，其余域缺参考规格无法逐变量核对完整\n规格表解析与取值比对规则需由用户在规格表中给出；当前比对由模型执行，模型差异可能影响比对结论\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"dataset-validate-vs-spec\",\n    \"functionIds\": [\n      \"dataset-validate-vs-spec\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"仓库只有 load_adam/load_sdtm 可把 ADaM 数据集读成 DataFrame，无逐变量与规格表比对的现成命令；比对逻辑由当前模型按用户提供的规格表直接完成，由新建规程完成；移除本项将缺少变量级匹配/不匹配清单。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For the SK-006 variable-validation evaluation, ground truth values were extracted programmatically from the released specification spreadsheet; only ADSL was evaluated at the variable level because it was the single domain with a fully released, machine-readable expert specification.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Our validation demonstrates that the agent-augmentation model (providing domain tools to existing AI agents rather than building a new agent) is viable: (i) all nine skills passed validation, confirming deterministic rule engines and parsers produce correct outputs; (ii) skills successfully expose functionality via MCP, enabling any compatible agent to use C\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"# ---------------------------------------------------------------------------\\ndef load_sdtm(domain: str) -> pd.DataFrame:\\n    \\\"\\\"\\\"Load a SDTM domain XPT and return a DataFrame with upper-cased columns.\\\"\\\"\\\"\\n    df, _ = pyreadstat.read_xport(str(sdtm_xpt(domain)))\\n    df.columns = [c.upper() for c in df.columns]\\n    return df\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"def load_adam(domain: str) -> pd.DataFrame:\\n    \\\"\\\"\\\"Load an ADaM domain XPT and return a DataFrame with upper-cased columns.\\\"\\\"\\\"\\n    df, _ = pyreadstat.read_xport(str(adam_xpt(domain)))\\n    df.columns = [c.upper() for c in df.columns]\\n    return df\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"ADaM 数据集域名与用户提供的规格表/规格文件\",\n      \"steps\": [\n        \"调用 bin:load-adam-cli 传入域名，将 ADaM 数据集加载为 DataFrame（列名大写）\",\n        \"从用户提供的规格表读取变量名、类型、格式、取值/派生规则\",\n        \"逐变量比对数据集存在与类型/格式/取值是否与规格一致，每个变量给出匹配或不匹配结论\",\n        \"输出逐变量匹配/不匹配清单及汇总，未发布的规格域记录无法比对\"\n      ],\n      \"output\": \"变量级校验结果（匹配/不匹配清单）\",\n      \"success\": \"每个变量的取值与规格一致，输出逐变量匹配结论\",\n      \"toolRefs\": [\n        \"bin:load-adam-cli\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-programming\",\n        \"subdomain\": \"data-validation\",\n        \"task\": \"dataset-validate-vs-spec\",\n        \"inputs\": [\n          {\n            \"type\": \"adam-dataset\",\n            \"format\": \"xpt\"\n          },\n          {\n            \"type\": \"adam-specification\",\n            \"format\": \"excel\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"variable-validation-roster\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"# ---------------------------------------------------------------------------\\ndef load_sdtm(domain: str) -> pd.DataFrame:\\n    \\\"\\\"\\\"Load a SDTM domain XPT and return a DataFrame with upper-cased columns.\\\"\\\"\\\"\\n    df, _ = pyreadstat.read_xport(str(sdtm_xpt(domain)))\\n    df.columns = [c.upper() for c in df.columns]\\n    return df\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:load-adam-cli\",\n        \"condition\": \"缺少 load_adam 读取 ADaM 域 XPT 数据集并返回大写列名 DataFrame 的步骤，逐变量比对没有数据源\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"# ---------------------------------------------------------------------------\\ndef load_sdtm(domain: str) -> pd.DataFrame:\\n    \\\"\\\"\\\"Load a SDTM domain XPT and return a DataFrame with upper-cased columns.\\\"\\\"\\\"\\n    df, _ = pyreadstat.read_xport(str(sdtm_xpt(domain)))\\n    df.columns = [c.upper() for c in df.columns]\\n    return df\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:load-adam-cli\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"# ---------------------------------------------------------------------------\\ndef load_sdtm(domain: str) -> pd.DataFrame:\\n    \\\"\\\"\\\"Load a SDTM domain XPT and return a DataFrame with upper-cased columns.\\\"\\\"\\\"\\n    df, _ = pyreadstat.read_xport(str(sdtm_xpt(domain)))\\n    df.columns = [c.upper() for c in df.columns]\\n    return df\"\n        }\n      },\n      {\n        \"kind\": \"read-file\",\n        \"resourceRef\": \"repo:1\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"def load_adam(domain: str) -> pd.DataFrame:\\n    \\\"\\\"\\\"Load an ADaM domain XPT and return a DataFrame with upper-cased columns.\\\"\\\"\\\"\\n    df, _ = pyreadstat.read_xport(str(adam_xpt(domain)))\\n    df.columns = [c.upper() for c in df.columns]\\n    return df\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"原文 SK-006 仅 ADSL 域有完整机器可读的专家规格，其余域缺参考规格无法逐变量核对完整\",\n      \"规格表解析与取值比对规则需由用户在规格表中给出；当前比对由模型执行，模型差异可能影响比对结论\"\n    ],\n    \"requires\": [\n      \"load-adam-cli\"\n    ],\n    \"expected\": [\n      \"每个变量的取值与规格一致，输出逐变量匹配结论\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:load-adam-cli\",\n      \"entryId\": \"cli:user/added/28c92521b33c7e81763dd569\",\n      \"version\": \"e98d08e7f1ad70e4aa39a729001fc104a58774d6195034ab1fa040e508e5b8f2\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-load-adam-62e367656d45\"\n    }\n  ],\n  \"positive\": \"合成正常输入：domain='SYN'，用户提供合成规格表含变量 A（类型数值、允许范围 0-9、无派生）、B（字符、允许值 {Y,N}）、C（数值、派生规则 C=A+B）；load-adam-cli 返回大写列名 DataFrame 列 A,B,C，其中 C 等于 A+B 且 A∈0-9、B∈{Y,N}。\\n逐步推得：第1步产生 adsl_dataset_df（列 A,B,C）；第2步 spec_records 三个变量；第3步 A、B、C 的全部已声明属性均匹配 -> 综合结论均为“匹配”；第4步 summary：declared_variables=3、matched_count=3、mismatched_count=0、insufficient_count=0，validation_report 输出逐变量匹配清单与汇总。\",\n  \"negative\": \"合成边界输入：domain='SYN'，规格表声明变量 A（数值、允许范围 0-9）与 D（字符）；load-adam-cli 返回 DataFrame 只含列 A 且取值含 12 与 5，缺列 D；另有一列 E 不在规格表。\\n逐步推得：第1步成功；第2步 spec_records={A,D}；第3步 A 取值 12 超出范围 -> 不匹配（不匹配明细列出 12），D 数据集缺列 -> 不匹配，E 作为规格外变量报告不占规格基准；第4步 summary：declared_variables=2、matched_count=0、mismatched_count=2，输出不匹配清单与规格外变量 E 的明细。\\n另一缺条件边界：若 load-adam-cli 返回空/异常或域文件不存在，则第1步停止并报告缺项（域名称与工具错误原文），不产出校验结论；若规格表缺失，第2步停止并报告缺项，不以全部匹配补齐。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/89e9b9f4d3a20483fb50d26a",
+  "entryVersion": "0d2edc1db8346f79aeae3846d619e1e851c04c58036984c82fbbd982e125b4fe",
+  "description": "EGIP 运行时动作守卫与历史编排插件（纯叠加，默认挂载）。按原文第3.2节实现每轮动作解析与守卫：把重复的有效检查请求、显式提前诊断标记替换为固定澄清问题；患者提问路由到模拟器的对话响应；有效检查请求以完整检查目录（而非当前展示子集）校验后查询记录，返回存储结果或不可用提示；非法请求只返回接口反馈、不产生临床观察。每轮把(a_t, r_t)按序追加进交互历史 h_{t+1}=h_t ⧺ [(a_t,r_t)]，不删除，供下一轮输入(x_t=R(s0,K,h_t,A_menu_t))与证据接口消费。实现为 ctx.on('session/event') 监听带 doctor/interface 动作标记的会话事件（默认类型 'tool/call'，可配置），改写事件 data 中的动作与响应，并以生效动作改写宿主执行入参；重复/提前诊断触发后经 ctx.agents.create + agent.followup 入队固定澄清提示并在外部 await agent.whenIdle()，受 followupCap 上限与 turn/end 清理约束。通过带前缀的服务 egipRuntime 暴露 resolveAction/commitObservation/history 等纯逻辑；工具 egip_record_observation 允许宿主写入非动作观察。仅作用于本案例并隔离在 session 状态中，默认叠加不替换任何原生循环。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "eecd2bef77c48da92f395557f14ca1dc6c5ddb229cea786e93ba4ea9a74e97a3"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f501416cd670169d02ea3d8f84c21f11c8aac081d700b90f91d87f59dbb7f7b2"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "62baf784fac4110a8fbf1bcf39f37a5e6071736d45fb36be8c87beedc5fa5728"
+    }
+  ]
+}

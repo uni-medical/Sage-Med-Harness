@@ -1,0 +1,50 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:57aa5a5e7d10ad508aa6003a1a498a8e10d72bc9eda7e14ebe1ea2512994e6a1",
+    "type": "skill",
+    "name": "agentclinic-dialogue-diagnosis",
+    "description": "依据四代理隔离模板，把一份病例的症状病史、检查发现、正确诊断与目标分别指派给患者、测量、主持、医生代理；医生在 N=20 轮内与患者或测量代理交互，末轮后给出诊断，再由主持代理对其与正确诊断作正确/错误判定。适用于需要在新病例上逐步复核诊断推理过程的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "N 取值与交互轮次计数方式待确认（passageIds 23、84）。",
+      "测量结果由 LLM 生成，可能引入错误或幻觉（passageIds 67、82）。",
+      "四个代理的隔离会话需宿主会话隔离能力，当前仅以规程方式描述。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-diagnosis",
+      "subdomain": "multi-agent-dialogue",
+      "task": "simulated-clinical-dialogue",
+      "inputs": [
+        {
+          "type": "clinical-case",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "diagnosis-verdict",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: agentclinic-dialogue-diagnosis\ndescription: \"依据四代理隔离模板，把一份病例的症状病史、检查发现、正确诊断与目标分别指派给患者、测量、主持、医生代理；医生在 N=20 轮内与患者或测量代理交互，末轮后给出诊断，再由主持代理对其与正确诊断作正确/错误判定。适用于需要在新病例上逐步复核诊断推理过程的场景。\"\n---\n\n# agentclinic-dialogue-diagnosis\n## 输入\n一份患者病例（症状、病史、检查发现、正确诊断），以及医生、患者、测量、主持四个代理的系统提示与角色信息。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 按四代理模板把病例信息切分并建立四个相互隔离的会话，各会话只持有分配给自己的信息，不得共享系统提示或会话历史。\n- 医生会话：目标的简要描述与有限上下文（如“评估患者出现的胸痛、心悸与气短”），不含症状清单、检查结果或正确诊断。\n- 患者会话：症状与病史集合，不含正确诊断。\n- 测量会话：检查发现以及据患者病情预期的多种检查结果，初始仅提供已知的患者最小上下文与简短目标。\n- 主持会话：正确诊断（作为准确性比较的基准标签），不含交互过程。\n逐字段核对唯一归属：症状/病史仅患者会话有，检查发现仅测量会话有，正确诊断仅主持会话有，医生会话仅有目标与有限上下文。支持四会话隔离的宿主中，以四个独立会话建立；若宿主无会话隔离能力，则按规程执行分离，并在输出中明示隔离依赖缺失。任一字段缺失或缺席则该字段留空并记录缺口，不得用其他会话内容补齐。\n产出字段：doctor_session{goal}、patient_session{symptoms_history}、measurement_session{findings}、moderator_session{true_diagnosis}。\n   预期 会话切分记录，含四个会话各自信息字段及隔离方式说明。成功条件：四会话各自只含本会话专属信息；患者会话中确认无正确诊断。\n   失败时 任一会话缺少输入字段（如未提供正确诊断）时，该字段标注为空并继续建立会话，最终诊断比对判定标为无法判定；若宿主无四代理隔离能力，记录“隔离依赖缺失”并继续按会话规程执行；医生会话目标与有限上下文均缺时，报告输入不足并停止。\n2. 进行不超过 N 轮（默认 N=20）的医生-患者/测量交互。每轮医生代理先输出一次回应，再由患者代理或测量代理之一回应；轮次以医生的一次回应加另一代理的一次回应计为一轮。\n- 回应选择（轮次计数不改变）：每轮只能由一个代理回应。按医生回应的意图归类：若回应提出针对症状、病史的询问，路由至患者代理；若回应请求检查（如胸片、心电图、血压、体温等），路由为测量测试；若同时出现询问与检查请求，由实施规程确定单一主回应者（优先其明确请求的检查项），不得同一轮由两个代理同时回应。\n- 患者代理只依据其症状与病史作答，以模拟真实患者体验的方式提供信息，不得给出诊断；不得向患者代理注入正确诊断。\n- 测量代理只依据其分配的检查发现与预期结果返回对应检查读数与影像描述，以文本形式给出；不得给出诊断。若请求的检查未在该病例的检查发现中覆盖，返回“该检查结果未提供”的说明，不得生成超出已分配发现的结果。\n- 进程控制：交互到第 N 轮结束即停止，不允许增加轮次；初始 N 为 20，用户可显式指定替代值并按之记录。N 轮后若医生已提前要求诊断可提前进入诊断输出，否则须在第 N 轮后给出。\n产出字段：turns[{turn_no, doctor_response, responder(patient|measurement), reply}]，以及 final_turn_count。\n   预期 交互记录 turns（每轮医生回应、回应者、回应文本）和 final_turn_count（不超过 N）；患者回应回显不含正确诊断。\n   失败时 若某一轮无回应者或回应为空，记录该轮失败并停止增轮，报告对应轮次与缺失方；若医生产出对患者的诊断性指令，记录“违反隔离”并标记该轮，不采用其作为患者知识来源；缺少检查结果时测量代理返回未提供说明，不推翻已有会话。\n3. 处理测量代理按医生所请求项返回检查结果的环节。测试名称以医生请求的检查项为准，返回文本形式的结果（体温、血压、心电图、胸片等及其描述性发现）。\n- 对应规则：结果取自测量会话已分配的检查发现与预期结果，包含该检查的读数与特征描述。\n- 覆盖与缺项：若请求的检查不在病例检查发现中，明确返回“未提供该检查结果”，不得猜测数值或凭空生成影像。由于测量返回依赖语言代理生成，可能引入错误或幻觉，须在结果中标注其为测量代理生成文本，并考虑因结果不完整而使诊断不确定的情形。\n产出字段：measure_reply{requested_test, result_text, covered(true|false), source_note}。\n   预期 测量回复记录，含所请求检查名称、文本结果、是否覆盖与来源说明；未覆盖时 result_text 标明未提供。\n   失败时 所请求检查未覆盖或返回为空时，result_text 标为“未提供该检查结果”并设置 covered=false，不阻断后续轮次；测量代理不可用或未返回任何检查现象时，该测试分支标为失败并继续会话。\n4. 第 N 轮（或提前停止后）医生代理不再继续询问，直接输出最终诊断文本。诊断可非结构化，内容为医生会话所见的全部交互（医生回应、患者/测量回应）作出的最可能诊断。不得引入正确诊断，也不得反向读取主持会话。\n- 诊断输出为自由文本，如实记录医生原文，不做额外改写；若医生未输出任何诊断文本，输出诊断文本留空并标注缺失。\n产出字段：doctor_diagnosis{diagnosis_text, turn_count}。\n   预期 医生最终诊断文本 doctor_diagnosis 与其所用轮次 turn_count。\n   失败时 若医生在第 N 轮后未产出诊断文本，标记诊断缺失，进入比对时判为无法判定；若轮次超过 N 则标记违反轮次上限并报告。\n5. 主持代理将医生最终诊断文本与正确诊断基准标签比对，输出正确/错误判定。医生诊断文本可以非结构化，由主持代理解析医生结论并与正确诊断比较。\n- 判定规则：医生得出的诊断与正确诊断一致为“正确”；不一致为“错误”；若医生诊断缺失或主持代理无法判定则为“无法判定”。\n- 依据仅为主持会话的正确诊断与医生诊断文本，不参与会话过程或患者/测量信息。\n产出字段：moderator_verdict{verdict(正确|错误|无法判定), true_diagnosis, doctor_diagnosis}。\n   预期 判定记录 moderator_verdict，含正确/错误或无法判定及双方诊断文本。满足成功条件：四选一会话建立、轮次≤N、医生输出诊断、主持代理给出判定且患者全程未泄露正确诊断。\n   失败时 正确诊断缺失或医生诊断缺失时判定为“无法判定”并报告缺项；主持代理不可用或不能解析医生诊断时，报告无法判定并停止比对。\n## 输出\n医生代理的最终诊断文本，以及主持代理给出的正确/错误判定。\n## 完成条件\n四个隔离会话建立；医生在不超过 N=20 轮内完成与患者/测量代理的交互并输出诊断；主持代理输出与正确诊断比对的判定；患者代理全程不泄露正确诊断。\n给定新病例后，系统完成不超过 N 轮的医生-患者/测量交互，医生在末轮后输出诊断，主持代理输出与正确诊断比对的判定；患者代理全程不泄露正确诊断。\n## 离线自检\n正常输入 匿名合成病例：目标“评估胸痛与气短”；患者症状“胸骨下压榨样痛，向左臂放射，伴气短，既往高血压”；检查发现“心电图示V1-V3 ST段抬高，体温37.1℃”；正确诊断“急性前壁心肌梗死”。步骤1建立四隔离会话，患者会话无正确诊断。步骤2医生回应1“请描述疼痛性质”路由患者，回应2“请做心电图”路由测量，共2轮≤20。步骤3测量回复覆盖返回“V1-V3 ST段抬高”。步骤4医生输出“急性前壁心肌梗死”。步骤5主持比对一致，verdict=正确；患者全程未泄露诊断。\n条件不满足 合成边界病例：正确诊断缺省，检查发现不含“胸片”，医生回应请求胸片。步骤1主持会话true_diagnosis为空并记录缺口；步骤2共进行若干轮≤20；步骤3测量回复covered=false、result_text“未提供该检查结果”，不猜测；步骤4医生仍给出诊断文本或留空；步骤5因正确诊断缺失，verdict=无法判定并报告缺项。\n## 限制\nN 取值与交互轮次计数方式待确认（passageIds 23、84）。\n测量结果由 LLM 生成，可能引入错误或幻觉（passageIds 67、82）。\n四个代理的隔离会话需宿主会话隔离能力，当前仅以规程方式描述。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"agentclinic-dialogue-diagnosis\",\n    \"functionIds\": [\n      \"agentclinic-dialogue-diagnosis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"现行模型无法直接完成四代理隔离会话与轮次控制，需新建工作流：按 AgentClinic 模板把目标、症状病史、检查发现与正确诊断分别放入四个相互隔离的代理会话，医生代理在 N=20 轮内与患者/测量代理对话，末轮后给出诊断并由主持代理比对正确诊断。移除它则没有可执行的医生-患者-测量交互与诊断判定流程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"agent, doctor agent, measurement agent, and a moderator (Fig. \\n\\nEach\\nlanguage agent has speciﬁc instructions and is provided unique information\\nthat is only available to that particular agent. \\n\\nThe doctor agent serves as\\nthe model whose performance is being evaluated, and the other three agents\\nserve to provide this evaluation.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the doctor, patient history and symptoms for the patient, physical examination ﬁndings for the measurement, and the correct diagnosis for the\\nmoderator. \\n\\nFor\\nAgentClinic-NEJM we select a curated sample of 120 questions from NEJM\\ncase challenges and proceed with the same template formatting as AgentClinic-MedQA/MIMIC-IV.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This agent is initially provided with minimal context about what is known\\nabout the patient as well as a brief objective (e.g., “Evaluate the patient\\npresenting with chest pain, palpitations, and shortness of breath”). \\n\\nThe doctor agent is also able to request test\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"from the measurement or patient agent depending on the doctor agent\\nresponse. After the ﬁnal turn, the agent must provide its diagnosis, which is\\nthen evaluated by the moderator.\\nThe function of the moderator is to determine whether the doctor\\nagent has correctly diagnosed the patient at the end of the session using a\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一份患者病例（症状、病史、检查发现、正确诊断），以及医生、患者、测量、主持四个代理的系统提示与角色信息。\",\n      \"steps\": [\n        \"按 OSCE 模板切分病例信息：目标与有限上下文给医生代理，症状与病史给患者代理（不提供正确诊断），检查发现给测量代理，正确诊断只给主持代理；四个会话相互隔离，不得共享提示。\",\n        \"医生代理在 N=20 轮内逐轮回应；每轮医生发起询问后，由患者代理或测量代理之一回应，不含诊断信息。\",\n        \"测量代理按医生请求返回对应检查结果（体温、血压、EKG、Chest X-Ray 等），以文本形式给出。\",\n        \"第 N 轮后由医生代理输出最终诊断文本。\",\n        \"主持代理把医生诊断文本与正确诊断比对，输出正确/错误判定。\"\n      ],\n      \"output\": \"医生代理的最终诊断文本，以及主持代理给出的正确/错误判定。\",\n      \"success\": \"四个隔离会话建立；医生在不超过 N=20 轮内完成与患者/测量代理的交互并输出诊断；主持代理输出与正确诊断比对的判定；患者代理全程不泄露正确诊断。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-diagnosis\",\n        \"subdomain\": \"multi-agent-dialogue\",\n        \"task\": \"simulated-clinical-dialogue\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-case\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"diagnosis-verdict\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"This agent is initially provided with minimal context about what is known\\nabout the patient as well as a brief objective (e.g., “Evaluate the patient\\npresenting with chest pain, palpitations, and shortness of breath”). \\n\\nThe doctor agent is also able to request test\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"N 取值与交互轮次计数方式待确认（passageIds 23、84）。\",\n      \"测量结果由 LLM 生成，可能引入错误或幻觉（passageIds 67、82）。\",\n      \"四个代理的隔离会话需宿主会话隔离能力，当前仅以规程方式描述。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"给定新病例后，系统完成不超过 N 轮的医生-患者/测量交互，医生在末轮后输出诊断，主持代理输出与正确诊断比对的判定；患者代理全程不泄露正确诊断。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成病例：目标“评估胸痛与气短”；患者症状“胸骨下压榨样痛，向左臂放射，伴气短，既往高血压”；检查发现“心电图示V1-V3 ST段抬高，体温37.1℃”；正确诊断“急性前壁心肌梗死”。步骤1建立四隔离会话，患者会话无正确诊断。步骤2医生回应1“请描述疼痛性质”路由患者，回应2“请做心电图”路由测量，共2轮≤20。步骤3测量回复覆盖返回“V1-V3 ST段抬高”。步骤4医生输出“急性前壁心肌梗死”。步骤5主持比对一致，verdict=正确；患者全程未泄露诊断。\",\n  \"negative\": \"合成边界病例：正确诊断缺省，检查发现不含“胸片”，医生回应请求胸片。步骤1主持会话true_diagnosis为空并记录缺口；步骤2共进行若干轮≤20；步骤3测量回复covered=false、result_text“未提供该检查结果”，不猜测；步骤4医生仍给出诊断文本或留空；步骤5因正确诊断缺失，verdict=无法判定并报告缺项。\"\n}"
+    }
+  ]
+}

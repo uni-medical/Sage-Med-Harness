@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3c4b37f58015b0c418a3dab1c3eb7a300d800d2b227dc151990f1ff47e41c8bf",
+    "type": "skill",
+    "name": "ad-hoc-doc-summary-authoring",
+    "description": "依据用户提供的在线 RosettaScripts 文档全文与代理反复出错或最易混淆的方面清单，产出逐条对应、与文档原文一致的 ad-hoc 摘要，供代理生成动作时参考。适用于需针对一批易错点专门整理文档、替代直接阅读全文时；无原文依据的条目单独标注，不臆造规则。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：摘要的生成方式、覆盖范围与更新触发条件（need.constraints）。",
+      "原文仅说明面向代理最易错的方面撰写摘要，未给出摘要的具体格式与粒度，需由使用者确认。",
+      "在线 RosettaScripts 文档的获取方式未在原文写明；本项以用户提供或代理可读取的文档全文为输入。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "agent-prompt-support",
+      "subdomain": "tool-doc-summary",
+      "task": "condense-doc-by-struggling-aspects",
+      "inputs": [
+        {
+          "type": "document",
+          "format": "text"
+        },
+        {
+          "type": "struggle-list",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "doc-summary",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ad-hoc-doc-summary-authoring\ndescription: \"依据用户提供的在线 RosettaScripts 文档全文与代理反复出错或最易混淆的方面清单，产出逐条对应、与文档原文一致的 ad-hoc 摘要，供代理生成动作时参考。适用于需针对一批易错点专门整理文档、替代直接阅读全文时；无原文依据的条目单独标注，不臆造规则。\"\n---\n\n# ad-hoc-doc-summary-authoring\n## 输入\n在线 RosettaScripts 文档（或用户提供的对应全文）与代理在任务中反复出错或最易混淆的方面清单。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 接收并核对两项输入：①用户提供或代理可直接读取的 RosettaScripts 在线文档全文；②代理反复出错或最易混淆的方面清单（每项写明出错表现）。\n- 若任一输入缺失或文档全文为空，停止并报告缺失的输入项，不臆造条目。\n- 逐条列出易错点清单每项，按出错表现归纳关键词，在文档全文中定位对应说明段落；记录段落的原文摘录（含语法约束、字段格式、报错与修正规则等原句）。\n- 判断：找到至少一处直接说明该方面的段落，记“有对应”，并记录原文摘录；只在文档中找到间接提及、未直接规定的，记“仅间接提及”；全文中找不到任何说明的，记“无原文说明”，不补写规则。\n- 易错点条数由用户清单决定，可任意更换，不固定类别。\n   预期 输入核对记录与定位清单：逐条列出易错点编号、出错表现、定位状态（有对应/仅间接提及/无原文说明）及对应段落原文摘录。\n   失败时 易错点清单或文档全文缺失时停止并报告缺失项；某条易错点未定位到段落时保留该条并标记“无原文说明/仅间接提及”，其余条目照常处理。\n2. - 对定位清单中状态为“有对应”的每一条，从摘录的原文段落提取要点，按易错点写成摘要条目：保留原文的语法约束、字段必须以什么形式出现、报错时按错误消息修正等规定；不改动量词、比较符号和限定条件。\n- 摘要只陈述原文该段落写明的内容，不补充原文未写的示例规则、默认值或格式约定；可引用原文原句作为依据。\n- 状态为“仅间接提及”或“无原文说明”的条目，不写规则性摘要，分别标注“文档仅间接提及，未给出直接规定”或“文档无对应说明，易错点清单给出该项但文档未规定”。\n- 若易错点表现为动作响应格式不符、未满足 RosettaScripts 语法或运行时报错，摘要只按原文已有说明写出对应约束与按错误消息修正的要点，不新增检查逻辑。\n   预期 面向易错点的草稿摘要：逐条对应易错点编号，含摘要要点与所依据的原文摘录；无原文依据的条目已标出状态，不写规则内容。\n   失败时 若某条摘录不足以提取规定（例如摘录不完整），将该条标记为“依据不完整，待补原文”并保留，其余条目照常完成；不得以推测补齐。\n3. - 逐条核对草稿摘要与所引原文摘录：摘要每一点须能在原句中找到对应表述；删除与原文矛盾或超出原文的表述，限缩回原文范围。\n- 核对状态标注：有对应且核对通过的条目标“已核对”；含删改后仍与原文一致的可标“已核对（已删改超出表述）”；无原文说明或仅间接提及的保持其标注。\n- 输出最终摘要，供代理生成动作时参考：每条含易错点编号、出错表现、定位状态、核对状态、摘要要点及原文摘录位置。若用户未指定摘要格式与粒度，以逐条对应易错点为默认形式并在输出中说明。\n   预期 最终 ad-hoc 文档摘要：逐条对应易错点，含摘要要点、原文依据、定位状态与核对状态；无原文依据的条目单独标注。\n   失败时 核对中发现无法与原文对照的条目，删除其规则表述并改标“无原文说明”，不猜测补齐；其他条目照常交付并在摘要末尾汇总标注条目数。\n## 输出\n面向代理易错点的 ad-hoc 文档摘要（逐条对应易错点，并标注无原文依据的条目）。\n## 完成条件\n换一批易错点后，能产出针对这些方面的摘要，且每条摘要内容与在线文档对应说明一致、可直接供代理参考。\n换一批易错点后，能产出针对这些方面的摘要，且摘要内容与在线 RosettaScripts 文档中的对应说明一致、可直接供代理参考。\n## 离线自检\n正常输入 合成输入：文档全文含“若动作不匹配预期响应格式、不满足 RosettaScripts 语法或运行报错，则把错误消息提示给代理以修正”、“[CLI] 行以工具块标记开头”、“每个 [CLI] 行含 JSON 字典，print 或 tools 字段至少一个，tools 列表元素为工具名加参数名加值”等句；易错点清单为“E1 响应格式不符”“E2 字典字段缺失”“E3 数值精度设置”。步骤1：E1、E2 定位到段落，E3 无说明。步骤2：E1 摘要为格式不符/语法不符/运行报错时按错误消息修正，E2 摘要为 [CLI] 行格式与必含字段，E3 标“无原文说明”。步骤3：三条核对一致，标“已核对”，E3 保持标注，最终摘要含三条及依据。\n条件不满足 合成输入：同一类文档（不含“数值精度”“四舍五入”等说明），易错点清单为“F1 数值精度设置”“F2 工具名大小写”。F2 在文档中找到工具名区分大小写的原句。步骤1：F1 标“无原文说明”，F2 标“有对应”。步骤2：F1 标注为文档无对应说明、不写规则；F2 写出摘要要点。步骤3：F1 保持标注、F2 标“已核对”，交付并汇总 1 条无原文依据。若清单缺失，步骤1停止并报告缺项，不产出摘要。\n## 限制\n待确认：摘要的生成方式、覆盖范围与更新触发条件（need.constraints）。\n原文仅说明面向代理最易错的方面撰写摘要，未给出摘要的具体格式与粒度，需由使用者确认。\n在线 RosettaScripts 文档的获取方式未在原文写明；本项以用户提供或代理可读取的文档全文为输入。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ad-hoc-doc-summary-authoring\",\n    \"functionIds\": [\n      \"ad-hoc-doc-summarization\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该流程需要把在线 RosettaScripts 文档与代理易错点对照，产出面向易错点的 ad-hoc 摘要。目录与仓库均无此入口；输入的文档与易错点本身可由本模型直接比对改写作摘要，无需专用权重或外部服务。移除它会缺少针对代理易错点的文档摘要这一独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"exposure to Rosetta and RosettaScripts during training. \\n\\nInstead of the online RosettaScript’s documentation,\\nwe wrote ad-hoc summaries to clarify the aspects the agent struggles the most with.\\n\\n\\nIf the action did not match the\\nexpected response format, it did not satisfy RosettaScripts syntax, or it encountered runtime errors,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"在线 RosettaScripts 文档（或用户提供的对应全文）与代理在任务中反复出错或最易混淆的方面清单。\",\n      \"steps\": [\n        \"逐条列出用户给出的易错点，并在在线文档中定位对应说明段落；找不到对应说明的易错点单独标记，不臆造规则。\",\n        \"对每一条易错点，从文档对应段落提取要点，保留语法约束、字段格式与报错修正规则等原文内容，写成可直接给代理参考的摘要条目。\",\n        \"核对每条摘要与所引文档原文一致，删除与原文矛盾或超出原文的表述，标注无法对照到原文的条目。\"\n      ],\n      \"output\": \"面向代理易错点的 ad-hoc 文档摘要（逐条对应易错点，并标注无原文依据的条目）。\",\n      \"success\": \"换一批易错点后，能产出针对这些方面的摘要，且每条摘要内容与在线文档对应说明一致、可直接供代理参考。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"agent-prompt-support\",\n        \"subdomain\": \"tool-doc-summary\",\n        \"task\": \"condense-doc-by-struggling-aspects\",\n        \"inputs\": [\n          {\n            \"type\": \"document\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"struggle-list\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"doc-summary\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"exposure to Rosetta and RosettaScripts during training. \\n\\nInstead of the online RosettaScript’s documentation,\\nwe wrote ad-hoc summaries to clarify the aspects the agent struggles the most with.\\n\\n\\nIf the action did not match the\\nexpected response format, it did not satisfy RosettaScripts syntax, or it encountered runtime errors,\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：摘要的生成方式、覆盖范围与更新触发条件（need.constraints）。\",\n      \"原文仅说明面向代理最易错的方面撰写摘要，未给出摘要的具体格式与粒度，需由使用者确认。\",\n      \"在线 RosettaScripts 文档的获取方式未在原文写明；本项以用户提供或代理可读取的文档全文为输入。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"换一批易错点后，能产出针对这些方面的摘要，且摘要内容与在线 RosettaScripts 文档中的对应说明一致、可直接供代理参考。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：文档全文含“若动作不匹配预期响应格式、不满足 RosettaScripts 语法或运行报错，则把错误消息提示给代理以修正”、“[CLI] 行以工具块标记开头”、“每个 [CLI] 行含 JSON 字典，print 或 tools 字段至少一个，tools 列表元素为工具名加参数名加值”等句；易错点清单为“E1 响应格式不符”“E2 字典字段缺失”“E3 数值精度设置”。步骤1：E1、E2 定位到段落，E3 无说明。步骤2：E1 摘要为格式不符/语法不符/运行报错时按错误消息修正，E2 摘要为 [CLI] 行格式与必含字段，E3 标“无原文说明”。步骤3：三条核对一致，标“已核对”，E3 保持标注，最终摘要含三条及依据。\",\n  \"negative\": \"合成输入：同一类文档（不含“数值精度”“四舍五入”等说明），易错点清单为“F1 数值精度设置”“F2 工具名大小写”。F2 在文档中找到工具名区分大小写的原句。步骤1：F1 标“无原文说明”，F2 标“有对应”。步骤2：F1 标注为文档无对应说明、不写规则；F2 写出摘要要点。步骤3：F1 保持标注、F2 标“已核对”，交付并汇总 1 条无原文依据。若清单缺失，步骤1停止并报告缺项，不产出摘要。\"\n}"
+    }
+  ]
+}

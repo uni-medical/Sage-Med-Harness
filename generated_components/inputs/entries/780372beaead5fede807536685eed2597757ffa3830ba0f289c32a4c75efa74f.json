@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:137ea3e59b27be78a03bf87b6dc7073e9124a774cb5c26ec8063fd24f1f6290b",
+    "type": "skill",
+    "name": "align-diagnosis-output-style",
+    "description": "对重排或多智能体阶段产出的诊断与治疗建议文本，先从训练数据中的真实医生回复归纳术语、格式及必要诊断与治疗信息的对齐规则，再按该规则改写成简洁、可执行的临床风格文本；仅做字符串级风格对齐，可重复使用，不涉及专有模型权重。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要训练数据中的真实医生回复作为 APO 的训练输入（本机是否提供待确认）。",
+      "APO 学习到的规则集如何持久化与复用待确认；当前仅在流程内归纳使用。",
+      "原文使用 GPT-4V 执行 APO 与改写，当前模型为 DeepSeek，不复现原 DeltaBLEU 数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "dermatology",
+      "subdomain": "style-alignment",
+      "task": "apo-prompt-optimization",
+      "inputs": [
+        {
+          "type": "diagnosis-text",
+          "format": "text"
+        },
+        {
+          "type": "doctor-response",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "aligned-diagnosis-plan",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: align-diagnosis-output-style\ndescription: \"对重排或多智能体阶段产出的诊断与治疗建议文本，先从训练数据中的真实医生回复归纳术语、格式及必要诊断与治疗信息的对齐规则，再按该规则改写成简洁、可执行的临床风格文本；仅做字符串级风格对齐，可重复使用，不涉及专有模型权重。\"\n---\n\n# align-diagnosis-output-style\n## 输入\n重排/多智能体阶段产生的诊断与治疗建议文本，以及训练数据中的真实医生回复\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入为已经产出的诊断与治疗建议文本，以及用户持有的训练集中真实医生回复原文。执行者直接阅读全部材料，只在材料内归纳，不调用外部模型。\n- 逐份比较医生回复与该文本，按以下五项分别归纳规则并写成可逐条核对的陈述：\n  1) 疾病名称的专业术语及同义表述（如把“可能为慢性湿疹”写为直接点明“湿疹”）；\n  2) 结构或格式：句式长短、先后顺序、是否带前缀、分句方式；\n  3) 正文中必须出现的诊断判断（先说最可能的病名，必要时用“考虑/应视为”类措辞）；\n  4) 正文中必须出现的治疗或处理信息（用药、护理、检查或随访建议）；\n  5) 基于病史或皮损表现的依据提示（如对称分布、好发部位等形态或部位线索）。\n- 只有多数或多份医生回复共同体现的做法才写成规则，并保留支持它的医生回复编号；仅出现在个别回复中的细节列为“可选”，不升为必选。某项在材料中无共同依据时明示为“缺失规则”，不得自行补造。\n- 产出为 aligner_rules，逐条写规则编号、五类中所属类、必需或可选、依据的医生回复编号。\n   预期 aligner_rules：按术语、格式、必需诊断信息、必需治疗信息、依据提示五类列出的规则清单，每条含编号、必需/可选标注及依据的医生回复编号；空缺类明确标为缺失规则。\n   失败时 诊断与治疗建议文本未能获取或医生回复材料为空、无法形成任何共同规则时，不进入改写，向用户报告缺少哪项输入或哪类规则，并停止流程；不得编造规则。\n2. - 输入为第1步交付的诊断与治疗建议文本和 aligner_rules。执行者直接据此改写，仅做表述与结构层面的对齐，不添加未在原文本出现的诊断、药物、剂量、频次或预后判断。\n- 按规则逐项处理：用 aligner_rules 中必选的术语规则替换口语化病名；按格式规则调整句长、分句和顺序；文本缺少诊断信息时从原文本已有依据中压缩出明确病名，缺少治疗信息时保留或提亮原文本已有处理建议，原文本本身没有治疗信息时标注“原文未含治疗信息”，不得臆补。\n- 只在原文本与规则冲突时以规则替换措辞；规则与临床事实相矛盾时保留原文本措辞并在附注中标明冲突规则编号。\n- 遵守表述边界：输出定位为风格化参考文本，不写确诊、治愈或疗效承诺，不出现真实患者可识别信息。\n   预期 aligned_draft：按 aligner_rules 改写的诊断与治疗计划草稿，并在附注中列出使用到的规则编号、保留未改之处与冲突标注。\n   失败时 第1步无 aligner_rules 时停止；改写中发现规则彼此矛盾或与临床事实矛盾时，跳过矛盾项、在附注标明编号，其余照常完成；原文本缺失治疗信息时不补造，仅标注缺项。\n3. - 输入为第1步的 aligner_rules 与第2步的 aligned_draft。逐条核对每项必选规则：术语已依规则替换即通过；格式已依规则调整即通过；诊断信息给出明确病名或“考虑”措辞即通过；治疗信息含原文本提供的处理建议即通过；依据提示在原文本存在对应线索时写出即通过。\n- 任一项不通过且原文本确有可用的依据或内容时，修订该处后再核对一次；原文本本就没有治疗或依据内容，则不改文本并在附注写明“原文未含……”。\n- 全部必选项通过后定稿为最终文本，不更改诊断结论与用药内容。\n   预期 aligned_diagnosis_and_treatment：风格对齐后的诊断与治疗计划文本，含诊断信息、治疗信息及未满足项的注记；附注列出通过的规则编号与标注为缺失的规则类。\n   失败时 修订后仍有必选规则不满足且材料中没有可据以修订的内容时，交付现有文本并在附注逐条标示未通过规则编号与原因，不虚构补齐；向用户报告缺项类别。\n## 输出\n风格对齐后的诊断与治疗计划文本\n## 完成条件\n每份新输入均输出包含诊断与治疗建议的文本，且术语与结构符合从真实医生回复中学到的对齐规则。\n对每份新输入，输出文本包含诊断与治疗建议，且其术语与结构符合从真实医生回复中学到的对齐规则。\n## 离线自检\n正常输入 合成输入：诊断与治疗建议文本为“基于视觉描述，最可能的病症是慢性湿疹，建议规律涂抹外用类固醇与保湿剂治疗。”医生回复编号 D1、D2、D3 分别为“应双侧对称出现，考虑湿疹。规律使用保湿剂与外用类固醇。”“考虑湿疹，双耳对称分布，用过保湿剂和外用类固醇治疗。”“对称发作，按湿疹处理，保湿剂加外用类固醇规律用。”第1步归纳出必选规则：术语直接写“湿疹”；格式为先给依据、再点病名、后给治疗，句短分句；诊断信息必含病名；治疗信息必含保湿剂与外用类固醇的规律使用；依据提示写对称分布。第2步改写为“应考虑湿疹。双侧对称出现与之相符。规律使用保湿剂与外用类固醇。”第3步逐条核对全部通过，交付该文本并附注全部规则编号。\n条件不满足 合成输入一：同上的诊断与治疗建议文本，但医生回复全部只谈诊断、未出现任何治疗内容。第1步将治疗类标为缺失规则；第2步保留原文本中的外用类固醇与保湿剂建议，不添新药；第3步交付含诊断与治疗的文本，附注写明治疗类规则缺失。合成输入二：诊断与治疗建议文本为“可能是湿疹，需规律用药。”医生回复要求必须给出具体处理方法，但文本自身无任何治疗细节。第1、2步不臆补治疗建议；第3步定稿后在附注写明“原文未含治疗信息”，标注未通过的规则编号并向用户报告该缺项。\n## 限制\n需要训练数据中的真实医生回复作为 APO 的训练输入（本机是否提供待确认）。\nAPO 学习到的规则集如何持久化与复用待确认；当前仅在流程内归纳使用。\n原文使用 GPT-4V 执行 APO 与改写，当前模型为 DeepSeek，不复现原 DeltaBLEU 数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"align-diagnosis-output-style\",\n    \"functionIds\": [\n      \"align-diagnosis-output-style\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"目录无 APO 风格对齐入口，仅获批 skill/generate。本项为 align-diagnosis-output-style 的唯一主项，以训练数据中真实医生回复为 APO 训练输入归纳术语/格式/必要诊断与治疗信息等对齐规则，再据此改写重排/多智能体阶段产生的诊断与治疗建议文本；移除它则风格对齐后的诊断与治疗计划无结果。当前模型执行 APO 与改写，不复现原论文 DeltaBLEU 数值。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The Aligner Module represents the final step in\\nour diagnostic process, focusing on optimizing the\\nmodel’s output to ensure it aligns with clinical standards and expectations. This involves adjusting the\\nprompt to refine the model’s language and structure, aiming to emulate the concise, informative\\nstyle characteristic of professional medical advice.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The optimization process is guided by analyzing\\nreal doctor responses in the dataset, identifying\\nkey elements such as terminology, format, and the\\ninclusion of essential diagnostic and treatment information. The goal is to produce a diagnosis and\\ntreatment plan that not only accurately identifies\\n5\\n\\n\\nFigure 2: Multi-Agent Conversation (MAC) Setup\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"model’s weights is not an option, recent methods\\nhave explored the use of Automatic Prompt Optimization (APO) to improve prompts, assuming\\naccess to training data and an LLM API (Prasad\\net al., 2022; Pryzant et al., 2023). Recent studies\\nhave also applied APO in the clinical domain to\\nassist doctors in generating better note-generation\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"prompts (Yao et al., 2023). Inspired by these efforts, we use human responses from training data as\\nAPO’s training input, allowing the LLM to derive\\nappropriate aligner prompts to facilitate the final\\nstep of style transfer. The final prompt generated\\nby APO can be found in Table 17.\\n\\nRecent work has introduced aligners to assist\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"• Before Alignment: \\\"Based on the visual descriptions, it seems like the most probable\\ncondition is Chronic Eczema. I recommend\\napplying topical steroids and moisturizers regularly for treatment.\\\"\\n• After Alignment: \\\"Consider Eczema, which\\nshould manifest similarly on both sides. Treat\\nit with regular use of moisturizers and topical\\nsteroids.\\\"\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"重排/多智能体阶段产生的诊断与治疗建议文本，以及训练数据中的真实医生回复\",\n      \"steps\": [\n        \"分析训练数据中的真实医生回复，识别并归纳术语、格式与必要诊断及治疗信息等对齐规则（即 APO 生成的 aligner prompt）。\",\n        \"以归纳出的对齐规则改写模型输出的诊断与治疗计划文本，使其符合临床风格。\",\n        \"输出风格对齐后的诊断与治疗计划文本，包含诊断与治疗建议。\"\n      ],\n      \"output\": \"风格对齐后的诊断与治疗计划文本\",\n      \"success\": \"每份新输入均输出包含诊断与治疗建议的文本，且术语与结构符合从真实医生回复中学到的对齐规则。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"dermatology\",\n        \"subdomain\": \"style-alignment\",\n        \"task\": \"apo-prompt-optimization\",\n        \"inputs\": [\n          {\n            \"type\": \"diagnosis-text\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"doctor-response\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"aligned-diagnosis-plan\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The Aligner Module represents the final step in\\nour diagnostic process, focusing on optimizing the\\nmodel’s output to ensure it aligns with clinical standards and expectations. This involves adjusting the\\nprompt to refine the model’s language and structure, aiming to emulate the concise, informative\\nstyle characteristic of professional medical advice.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要训练数据中的真实医生回复作为 APO 的训练输入（本机是否提供待确认）。\",\n      \"APO 学习到的规则集如何持久化与复用待确认；当前仅在流程内归纳使用。\",\n      \"原文使用 GPT-4V 执行 APO 与改写，当前模型为 DeepSeek，不复现原 DeltaBLEU 数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每份新输入，输出文本包含诊断与治疗建议，且其术语与结构符合从真实医生回复中学到的对齐规则。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：诊断与治疗建议文本为“基于视觉描述，最可能的病症是慢性湿疹，建议规律涂抹外用类固醇与保湿剂治疗。”医生回复编号 D1、D2、D3 分别为“应双侧对称出现，考虑湿疹。规律使用保湿剂与外用类固醇。”“考虑湿疹，双耳对称分布，用过保湿剂和外用类固醇治疗。”“对称发作，按湿疹处理，保湿剂加外用类固醇规律用。”第1步归纳出必选规则：术语直接写“湿疹”；格式为先给依据、再点病名、后给治疗，句短分句；诊断信息必含病名；治疗信息必含保湿剂与外用类固醇的规律使用；依据提示写对称分布。第2步改写为“应考虑湿疹。双侧对称出现与之相符。规律使用保湿剂与外用类固醇。”第3步逐条核对全部通过，交付该文本并附注全部规则编号。\",\n  \"negative\": \"合成输入一：同上的诊断与治疗建议文本，但医生回复全部只谈诊断、未出现任何治疗内容。第1步将治疗类标为缺失规则；第2步保留原文本中的外用类固醇与保湿剂建议，不添新药；第3步交付含诊断与治疗的文本，附注写明治疗类规则缺失。合成输入二：诊断与治疗建议文本为“可能是湿疹，需规律用药。”医生回复要求必须给出具体处理方法，但文本自身无任何治疗细节。第1、2步不臆补治疗建议；第3步定稿后在附注写明“原文未含治疗信息”，标注未通过的规则编号并向用户报告该缺项。\"\n}"
+    }
+  ]
+}

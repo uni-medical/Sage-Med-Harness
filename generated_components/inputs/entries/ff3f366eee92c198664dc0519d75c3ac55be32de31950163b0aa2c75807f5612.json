@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2a73540ad22de13fc872d22750b61b41c8170fbeb3e624d38a2ec10bda536e41",
+    "type": "skill",
+    "name": "custom-analysis-workflow-skill",
+    "description": "用于定制化分析工作流：Supervisor 读取元数据、任务规格与摘要结果，拆解子任务并调度标准化流水线子代理执行，汇总核验后输出分析结果与可复现的工作流执行记录。不直接读取或修改用户原始数据。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "Supervisor Agent 与子代理的具体实现方式、LLM 调用入口（哪个模型/接口）以及工具接口尚未确定",
+      "用户数据的存放位置与元数据格式未定，需用户在任务规格中给出",
+      "原文未规定可复现执行记录的字段格式，需要实现时约定",
+      "以当前 DSH 模型充当 Supervisor 与子代理执行者，不复现原论文实验中的具体分数"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "data-analysis",
+      "subdomain": "llm-workflow-orchestration",
+      "task": "supervisor-planning-and-dispatch",
+      "inputs": [
+        {
+          "type": "task-specification"
+        },
+        {
+          "type": "metadata"
+        },
+        {
+          "type": "summary-result"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "analysis-result"
+        },
+        {
+          "type": "workflow-execution-record"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: custom-analysis-workflow-skill\ndescription: \"用于定制化分析工作流：Supervisor 读取元数据、任务规格与摘要结果，拆解子任务并调度标准化流水线子代理执行，汇总核验后输出分析结果与可复现的工作流执行记录。不直接读取或修改用户原始数据。\"\n---\n\n# custom-analysis-workflow-skill\n## 输入\n用户的分析需求、任务规格（含所需数据/元数据说明）与可用 LLM/工具接口清单；后续每轮由用户新提供的任务与元数据\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 接收用户的分析需求、任务规格与可用 LLM/工具接口清单，以及本轮的元数据（用户数据的存放位置、字段/格式说明与只读访问方式）和已有摘要结果。\n- 界定职责边界：Supervisor 只处理元数据、任务规格与摘要结果，不得读取或改动用户原始数据，也不得代替子代理执行标准化流水线。\n- 将任务规格解析为可核对的分析问题、目标输出与约束，并把需求拆解为有序子任务（每个子任务只对应一个可由标准化流水线或现有工具完成的分析动作）。\n- 元数据须至少说明数据位置与字段格式；规格须至少说明分析目标。任一缺失即判定为缺项，不猜测文件路径、列名或阈值，明确报告缺失项并暂停后续调度。\n- 若需求为空或错误类任务（如试图修改用户数据），直接拒绝执行并说明原因，不产出分析结果。\n- 记录每项子任务对应的子代理类型与流水线。\n- 将阶段产物写入工作流执行记录中的规划部分，只含元数据、任务规格与摘要结果，不复制用户原始数据。\n   预期 得到任务拆解与调度计划，包含 tasks（子任务列表）、subagents（每个子任务指定的 utility-oriented 子代理类型与所需流水线）、specCheck（规格与元数据完整性核对结果）；同时生成可复现工作流记录的规划段，含每步的输入规格说明与摘要结果。有效返回结构为 tasks/subagents/specCheck 三字段齐全的计划对象。\n   失败时 若需求、任务规格或元数据缺失或格式无法解析，停止调度并报告具体缺失项；若需求要求修改用户原始数据，直接拒绝并说明原因；只跳过受影响子任务而不替其编造参数。不得在失败时输出猜测的分析结果。\n2. - 对第1步 tasks 中的每个子任务独立判定触发与路由：\n  - 若该子任务可由已接入的标准化流水线（如文献检索、统计检验、报告撰写）完成且规格已给出必需参数，则路由到对应流水线并由指定子代理执行；\n  - 若该子任务全部参数已由任务规格直接确定且不存在任何原文未规定的阈值或判据，则允许由 Supervisor 依据明确规则做汇总或只读计算；\n  - 若该子任务缺少必需参数、原文未规定的阈值/判据、数据字段或可用流线，则标记为缺项并跳过该子任务。\n- 按依赖顺序排列子任务（后一项依赖前一项摘要结果时必须串行），对无依赖的子任务并行调度。\n- 每个子代理只接收其子任务所需的最小元数据与输入规格，不从 Supervisor 处接收用户原始数据。\n- 记录调度顺序、子代理标识与流水线绑定。\n   预期 得到调度执行计划，包含 orderedSubtasks（按依赖排序的子任务及并行标记）、routing（每个子任务的流水线或 Supervisor 直接执行判定）、skippedGaps（缺项子任务及原因）。\n   失败时 若某子任务无法路由或必需参数缺失，仅将该子任务记入 skippedGaps 并继续其余可执行子任务；若全部子任务均缺项，停止执行并报告缺项清单，不输出分析结论。\n3. - 按第2步有序计划逐项调度子代理执行；每个子代理经其绑定的标准化流水线完成任务。\n- 子代理对用户原始数据的读取/计算仅限只读访问，不得修改用户数据；Supervisor 自身不直接读取或修改用户数据。\n- 子代理只向 Supervisor 回传摘要结果及可复现所需的输入规格、调用流水线与参数记录，不得整份回传用户原始数据。\n- 若流水线不可用、返回空结果或异常，则记录失败并停止该子任务的后续依赖项，向用户报告缺项，不伪造或替换工具输出。\n- 若可用接口含 LLM 调用入口，按任务规格指定入口调用；未指定时以当前 DSH 模型执行子代理推理，并在记录中标明所用模型与版本，不声称复现原论文实验分数。\n- 将每次调度的时间、输入规格、子代理、流水线与摘要结果追加到工作流执行记录。\n   预期 得到各子任务的摘要结果集合 subtaskResults，每项含 subtaskId、pipeline、subagent、inputSpec、summary；工作流执行记录追加调度段。\n   失败时 若任一流水线调用失败、返回空/异常或前提缺失，停止该子任务及其依赖项，保留已完成摘要结果并在记录中标记失败原因；不得把模拟回执或角色扮演当作成功调用，也不得用猜测值补齐结果。\n4. - 汇总第3步 subtaskResults，逐项核对与第1步任务规格的一致性：检查目标输出是否被覆盖、参数与判据是否与规格一致、是否存在缺项或失败子任务。\n- 一致性判定分三支：\n  - 全部一致且无缺项：进入第5步输出分析结果。\n  - 部分一致或个别子任务失败：对可回退的子任务回到第2步调整路由或补取元数据后重调度；若仅为个别缺项且不影响核心结论，则在结果中明示缺项范围后继续。\n  - 规格不支持任何结论或全部缺项：停止并回到第1步重新核对任务拆解，不输出分析结果。\n- 核对工作流执行记录是否完整覆盖规划、调度、执行与结果各段，字段缺失时补记。\n   预期 得到核对结论 verification，含 consistency（一致/部分一致/不一致）、gaps（缺项或失败项清单）、recordComplete（工作流记录完整性）；记录追加核验段。\n   失败时 若规格不支持、核心子任务缺项或结果与规格不一致且无法通过回退修正，停止并报告冲突项与缺失规则；不得以猜测结论替代核验结论。\n5. - 若第4步结论为可输出，交付面向该需求的分析结果（整合各子任务摘要结果，逐项标注其对应的子任务与流水线）以及可复现的工作流执行记录（含每步输入规格、调度子代理、调用流水线与摘要结果）。\n- 在工作流记录中声明 Supervisor 未直接修改用户数据，用户数据读取均经只读访问由子代理经流水线完成。\n- 同一任务的历史执行记录保存为可复现文件（结构、字段与输入规格记录），使后续可据此再次执行并核对差异。\n- 若第4步判定为缺项/不一致，仅输出已核实部分并明示缺项清单与无法完成的部分，不补全。\n   预期 得到最终交付物：analysisResult（分析结果与逐项来源标注）与 workflowRecord（可复现的工作流执行记录，含规划段、调度段、执行段、核验段）；该记录的字段结构与历史记录一致。\n   失败时 若最终交付物无法写入或字段不完整，向用户报告缺失内容并保留已生成部分；若核验结论为不一致或全部缺项，则只输出缺项报告而不冒充分析结果。\n## 输出\n面向该需求的分析结果，以及可复现的工作流执行记录\n## 完成条件\n换一份新需求后能产出对应分析结果；Supervisor 全程未直接修改用户数据，只处理元数据、任务规格与摘要结果；同一任务的历史执行记录可被后续复现\n换一份新需求后，能产出对应分析结果；Supervisor 全程未直接修改用户数据，仅处理元数据、任务规格与摘要结果；工作流可被复现\n## 离线自检\n正常输入 合成输入：用户需求为“对一份匿名元数据（/data/anon.csv，字段：组别、得分）比较两组得分差异并输出摘要”；任务规格给出分析目标、比较方法与显著性阈值0.05；元数据说明文件位置与字段格式；LLM 入口指定当前 DSH 模型；可用流水线含统计检验与报告撰写。第1步拆解为“统计检验组间差异”与“撰写摘要”两子任务，元数据与规格齐全。第2步路由：统计检验子任务需给定比较方法且参数齐备，路由至统计检验流水线；报告撰写子任务路由至报告撰写流水线，报告依赖统计检验摘要故串行。第3步调度子代理执行，统计检验流水线返回摘要（替身返回值，仅用于离线自检：p值0.03、组均值差1.2）；报告流水线据此生成摘要。第4步核对目标输出覆盖、参数一致、无缺项，判定一致。第5步输出分析结果（含摘要与来源标注）及工作流执行记录（规划/调度/执行/核验四段），记录中 Supervisor 写入用户数据次数为0。\n条件不满足 合成输入：用户需求为“比较一组与二组得分差异并给出结论”；任务规格只给分析目标，未给出比较方法或显著性阈值，元数据说明给出文件位置但未列字段格式，且可用接口未提供统计检验流水线。第1步发现元数据缺字段格式、规格缺判据阈值，记为缺项。第2步统计检验子任务缺流水线与必需参数，记入 skippeGaps 并跳过；报告子任务依赖统计检验摘要，无法触发。若全部子任务均缺项，则第3步不执行任何流水线，不输出统计结论；第4步判定不一致或全部缺项，回退至第1步仍无法补齐；第5步仅输出缺项清单（缺字段格式、缺阈值、缺统计检验流水线）而不伪造分析结果，工作流记录中标注跳过项，未写入用户数据。\n## 限制\nSupervisor Agent 与子代理的具体实现方式、LLM 调用入口（哪个模型/接口）以及工具接口尚未确定\n用户数据的存放位置与元数据格式未定，需用户在任务规格中给出\n原文未规定可复现执行记录的字段格式，需要实现时约定\n以当前 DSH 模型充当 Supervisor 与子代理执行者，不复现原论文实验中的具体分数\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"custom-analysis-workflow-skill\",\n    \"functionIds\": [\n      \"custom-analysis-workflow\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"新建 Skill 由当前模型作为 Supervisor，读取元数据、任务规格与摘要结果并规划、调度 utility-oriented 子代理执行定制分析；子代理可接入已有标准化流水线（如文献检索、统计检验、报告撰写等目录工具）以提升准确性与可复现性。移除它则没有任何入口能完成 Supervisor 规划、子代理调度与可复现工作流记录的交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Notably, the Supervisor Agent operates with no direct access to modify user data,\\nprocessing only metadata, task specifications, and summarized results. \\n\\nNo reuse allowed without permission.\\n\\n\\n\\nutility-oriented sub-agents can be added to incorporate standardized pipelines, improve\\naccuracy, reproducibility, and enhance user experience.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"No reuse allowed without permission.\\n\\n\\n\\nToolsGenie 2.0 addresses the growing need for\\ncustomizable analyses by offering extensibility, reproducibility, improved accuracy, and\\nease of use. \\n\\nNo reuse allowed without permission.\\n\\n\\n\\nNo reuse allowed without permission.\\n\\n\\n\\nBuilding on ToolsGenie 1.013, its key\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户的分析需求、任务规格（含所需数据/元数据说明）与可用 LLM/工具接口清单；后续每轮由用户新提供的任务与元数据\",\n      \"steps\": [\n        \"Supervisor 读取元数据、任务规格与已有摘要结果，仅对三类信息做规划，不直接读取或修改用户原始数据\",\n        \"Supervisor 将需求拆解为子任务，为每个子任务指定 utility-oriented 子代理与所需标准化流水线，形成调度计划\",\n        \"Supervisor 按计划调度子代理执行；子代理经已绑定的标准化流水线（文献检索、统计检验、报告撰写）完成任务，只把摘要结果回传 Supervisor\",\n        \"Supervisor 汇总各子代理摘要结果，检查与任务规格一致性；如规格不支持则回退到规划步骤\",\n        \"输出分析结果并记录可复现的工作流执行轨迹（每步的输入规格、调度子代理、调用流水线与摘要结果）\"\n      ],\n      \"output\": \"面向该需求的分析结果，以及可复现的工作流执行记录\",\n      \"success\": \"换一份新需求后能产出对应分析结果；Supervisor 全程未直接修改用户数据，只处理元数据、任务规格与摘要结果；同一任务的历史执行记录可被后续复现\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"data-analysis\",\n        \"subdomain\": \"llm-workflow-orchestration\",\n        \"task\": \"supervisor-planning-and-dispatch\",\n        \"inputs\": [\n          {\n            \"type\": \"task-specification\"\n          },\n          {\n            \"type\": \"metadata\"\n          },\n          {\n            \"type\": \"summary-result\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"analysis-result\"\n          },\n          {\n            \"type\": \"workflow-execution-record\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"No reuse allowed without permission.\\n\\n\\n\\nToolsGenie 2.0 addresses the growing need for\\ncustomizable analyses by offering extensibility, reproducibility, improved accuracy, and\\nease of use. \\n\\nNo reuse allowed without permission.\\n\\n\\n\\nNo reuse allowed without permission.\\n\\n\\n\\nBuilding on ToolsGenie 1.013, its key\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"Supervisor Agent 与子代理的具体实现方式、LLM 调用入口（哪个模型/接口）以及工具接口尚未确定\",\n      \"用户数据的存放位置与元数据格式未定，需用户在任务规格中给出\",\n      \"原文未规定可复现执行记录的字段格式，需要实现时约定\",\n      \"以当前 DSH 模型充当 Supervisor 与子代理执行者，不复现原论文实验中的具体分数\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"换一份新需求后，能产出对应分析结果；Supervisor 全程未直接修改用户数据，仅处理元数据、任务规格与摘要结果；工作流可被复现\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：用户需求为“对一份匿名元数据（/data/anon.csv，字段：组别、得分）比较两组得分差异并输出摘要”；任务规格给出分析目标、比较方法与显著性阈值0.05；元数据说明文件位置与字段格式；LLM 入口指定当前 DSH 模型；可用流水线含统计检验与报告撰写。第1步拆解为“统计检验组间差异”与“撰写摘要”两子任务，元数据与规格齐全。第2步路由：统计检验子任务需给定比较方法且参数齐备，路由至统计检验流水线；报告撰写子任务路由至报告撰写流水线，报告依赖统计检验摘要故串行。第3步调度子代理执行，统计检验流水线返回摘要（替身返回值，仅用于离线自检：p值0.03、组均值差1.2）；报告流水线据此生成摘要。第4步核对目标输出覆盖、参数一致、无缺项，判定一致。第5步输出分析结果（含摘要与来源标注）及工作流执行记录（规划/调度/执行/核验四段），记录中 Supervisor 写入用户数据次数为0。\",\n  \"negative\": \"合成输入：用户需求为“比较一组与二组得分差异并给出结论”；任务规格只给分析目标，未给出比较方法或显著性阈值，元数据说明给出文件位置但未列字段格式，且可用接口未提供统计检验流水线。第1步发现元数据缺字段格式、规格缺判据阈值，记为缺项。第2步统计检验子任务缺流水线与必需参数，记入 skippeGaps 并跳过；报告子任务依赖统计检验摘要，无法触发。若全部子任务均缺项，则第3步不执行任何流水线，不输出统计结论；第4步判定不一致或全部缺项，回退至第1步仍无法补齐；第5步仅输出缺项清单（缺字段格式、缺阈值、缺统计检验流水线）而不伪造分析结果，工作流记录中标注跳过项，未写入用户数据。\"\n}"
+    }
+  ]
+}

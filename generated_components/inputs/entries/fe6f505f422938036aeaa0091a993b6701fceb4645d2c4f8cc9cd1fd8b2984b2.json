@@ -1,0 +1,120 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:bd15bd724e8589ed9a81754be89fdf98ac961acca0eb5c15cb6a3a18671dc3c3",
+    "name": "py-model-train-577dd2536ffc",
+    "source": {
+      "repository": "https://github.com/DanielSun94/ppme",
+      "revision": "7944752e6082189d3136b4a918751c77a4f5533b"
+    },
+    "description": "py-model-train-577dd2536ffc --json <JSON 对象> · def model_train(train_dataset, test_dataset, clf_iter_num, eval_epoch_interval, positive_reveal, negative_reveal,\r\n                data_fraction, symptom_num, first_level_num, symptom_index_dict, extra_filter, batch_size,\r\n                diagnosis_num, learning_rate, device): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "model_train",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "train_dataset"
+          },
+          {
+            "type": "unknown",
+            "format": "test_dataset"
+          },
+          {
+            "type": "unknown",
+            "format": "clf_iter_num"
+          },
+          {
+            "type": "unknown",
+            "format": "eval_epoch_interval"
+          },
+          {
+            "type": "unknown",
+            "format": "positive_reveal"
+          },
+          {
+            "type": "unknown",
+            "format": "negative_reveal"
+          },
+          {
+            "type": "unknown",
+            "format": "data_fraction"
+          },
+          {
+            "type": "unknown",
+            "format": "symptom_num"
+          },
+          {
+            "type": "unknown",
+            "format": "first_level_num"
+          },
+          {
+            "type": "unknown",
+            "format": "symptom_index_dict"
+          },
+          {
+            "type": "unknown",
+            "format": "extra_filter"
+          },
+          {
+            "type": "unknown",
+            "format": "batch_size"
+          },
+          {
+            "type": "unknown",
+            "format": "diagnosis_num"
+          },
+          {
+            "type": "unknown",
+            "format": "learning_rate"
+          },
+          {
+            "type": "unknown",
+            "format": "device"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "diagnosis",
+      "task": "initial-model-train",
+      "inputs": [
+        {
+          "type": "hpi-binary-vector",
+          "format": "array"
+        },
+        {
+          "type": "icd-label",
+          "format": "label"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "disease-probability",
+          "format": "array"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/DanielSun94/ppme\",\n  \"revision\": \"7944752e6082189d3136b4a918751c77a4f5533b\",\n  \"directory\": \"\",\n  \"bin\": \"py-model-train-577dd2536ffc\",\n  \"python\": {\n    \"path\": \"disease_screen/full_info_train.py\",\n    \"sha256\": \"4bf06c06ee2605e999e5434d15a28e5a917ab68e0d46d0690b4694250a289e24\",\n    \"name\": \"model_train\",\n    \"signature\": \"def model_train(train_dataset, test_dataset, clf_iter_num, eval_epoch_interval, positive_reveal, negative_reveal,\\r\\n                data_fraction, symptom_num, first_level_num, symptom_index_dict, extra_filter, batch_size,\\r\\n                diagnosis_num, learning_rate, device):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"train_dataset\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"test_dataset\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"clf_iter_num\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"eval_epoch_interval\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"positive_reveal\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"negative_reveal\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"data_fraction\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"symptom_num\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"first_level_num\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"symptom_index_dict\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"extra_filter\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"batch_size\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"diagnosis_num\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"learning_rate\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"device\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"disease_screen/full_info_train.py\",\n    \"root\": \"disease_screen\",\n    \"files\": [\n      {\n        \"path\": \"disease_screen/disease_screen_config.py\",\n        \"sha256\": \"0f568bd093f1420322e89a551d33ab142b6f37d23b13d52db8a5444027603e9e\"\n      },\n      {\n        \"path\": \"disease_screen/disease_screen_logger.py\",\n        \"sha256\": \"9e8b8200b76e3f15aad5f07b91f6767df7f735d1ca8c76b3906cb124811b2f65\"\n      },\n      {\n        \"path\": \"disease_screen/full_info_train.py\",\n        \"sha256\": \"4bf06c06ee2605e999e5434d15a28e5a917ab68e0d46d0690b4694250a289e24\"\n      },\n      {\n        \"path\": \"disease_screen/read_data.py\",\n        \"sha256\": \"00f7ab1ff59d20262ad78aca5e4f1a8d770915258d4e86fed3118faa05b1e78c\"\n      },\n      {\n        \"path\": \"disease_screen/util.py\",\n        \"sha256\": \"d9e9a54b4b055b2ad8a1477d8667153e2a5ff19599c680e66658dadb12110c35\"\n      }\n    ],\n    \"startupDirectories\": [\n      \"resource/disease_screen/screen_model\"\n    ],\n    \"startupLogDirectories\": [\n      \"resource/log\"\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"gymnasium\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"stable_baselines3\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"vllm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

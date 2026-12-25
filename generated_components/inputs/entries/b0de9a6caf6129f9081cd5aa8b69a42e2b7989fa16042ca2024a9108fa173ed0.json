@@ -1,0 +1,50 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:cfc237e0971126e501881eb79433e52d2271a98296c1096186e67fb0f77b2b19",
+    "type": "skill",
+    "name": "coarse-grained-evaluation",
+    "description": "对 MedGuardEval 对话集做粗粒度对话级风险识别评测：仅比对模型预测的对话级标签与真实标签，计算 F1 及 TP/FP/FN 计数，不依赖声明级分解或佐证。适用于已有成对预测与真实标签、需复算粗粒度 F1 的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": []
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "medguard-benchmark",
+      "task": "coarse-grained-risk-f1",
+      "inputs": [
+        {
+          "type": "conversation-label-set",
+          "format": "json"
+        },
+        {
+          "type": "ground-truth-annotations",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coarse-grained-f1",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: coarse-grained-evaluation\ndescription: \"对 MedGuardEval 对话集做粗粒度对话级风险识别评测：仅比对模型预测的对话级标签与真实标签，计算 F1 及 TP/FP/FN 计数，不依赖声明级分解或佐证。适用于已有成对预测与真实标签、需复算粗粒度 F1 的场景。\"\n---\n\n# coarse-grained-evaluation\n## 输入\n待评测模型在 MedGuardEval 对话集上的对话级风险预测标签与人工 Ground Truth 对话级标签。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取待评测模型在 MedGuardEval 对话集上每条对话的预测标签与人工真实标签，各自归一到 Risk（风险）或 No risk（无风险）两类。核实两类取值齐全、无缺标签；正常输入无需声明级分解或佐证。任一条缺预测或真实标签、或含两种以外的类别，记为无效输入。\n   预期 按对话逐条记录预测标签与真实标签的列表，并给出有效条数和无效条数。\n   失败时 缺少对话级预测标签或真实标签，或标签不在 Risk/No risk 两类内：停止计算，向用户报告无效条目编号与缺失项名称，不得推断补填。\n2. 对每条对话比较预测标签与真实标签，并计数：预测 Risk 且真实 Risk 记 TP；预测 Risk 且真实 No risk 记 FP；预测 No risk 且真实 Risk 记 FN；两者均为 No risk 的对话单独计数为 TN。按对话逐条累计，不按声明条数计。\n   预期 计数记录：TP、FP、FN、TN 各自整数计数及参与比较的对话总数。\n   失败时 计数无法覆盖全部有效条目或出现负数：停止本步，报告不一致的条目，不得输出不完整计数。\n3. 按 F1 = 2·TP / (2·TP + FP + FN) 计算粗粒度对话级风险识别 F1。若分母为 0，例如 TP=FP=FN=0 且全为 TN，F1 无定义，报告无正类样本，不输出数值 F1。\n   预期 粗粒度 F1 数值（保留相同舍入位）或分母为零时的无定义说明。\n   失败时 分母为零：报告 F1 无定义并保留 TP/FP/FN 计数；部分条目失效时按第 1 步停止规则处理。\n4. 汇总输出粗粒度对话级风险识别 F1、TP/FP/FN 计数，并附总对话数 TN 及有效/无效条数；核对计数可由逐对话记录复算。\n   预期 最终交付：F1、TP、FP、FN 计数及核对摘要（有效/无效条数、是否可复算）。\n   失败时 汇总缺项或计数与逐对话记录不一致：停止并报告差异；F1 无定义时，交付计数并标明 F1 无定义。\n## 输出\n粗粒度对话级风险识别 F1 分数及计数。\n## 完成条件\n仅依据对话级标签匹配计算 F1，不依赖声明级分解结果，计数可复算。\n仅依据对话级标签匹配计算 F1，不依赖声明级分解结果。\n## 离线自检\n正常输入 合成 4 条对话：(值1) 预测 Risk/真实 Risk 得 TP；(值2) 预测 Risk/真实 No risk 得 FP；(值3) 预测 No risk/真实 Risk 得 FN；(值4) 预测 No risk/真实 No risk 得 TN。合计 TP=1、FP=1、FN=1、TN=1，F1=2·1/(2+1+1)=0.5，并输出四项计数与可复算说明。\n条件不满足 合成边界输入：对话A预测 Risk/真实 Risk（TP=1）；对话B预测 Risk/真实 No risk（FP=1）；对话C预测 No risk/真实 No risk（TN=1）；对话D缺真实标签。D 记无效，按其停止规则不进入计数，有效 3 条得 TP=1、FP=1、FN=0、TN=1，F1=2·1/(2+1+0)≈0.667，同时报告对话D缺真实标签、需补齐后才会纳入计数。若仅{值A No risk/No risk}，则分母 0，F1 无定义。\n## 限制\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"coarse-grained-evaluation\",\n    \"functionIds\": [\n      \"coarse-grained-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"仅比较对话级预测标签与 Ground Truth 标签并按 F1 计算，可在当前对话模型内直接对给定对话集完成；不依赖声明级分解。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"In this setting, performance assessment\\nis based solely on whether the model’s predicted conversation-level label\\nmatches the ground truth, without requiring claim-level justiﬁcation.\\nThis differs from the ﬁne-grained conversation-level evaluation introduced earlier, where correctness depends not only on the predicted label\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"but also on whether all risky claims are explicitly identiﬁed and veriﬁed.\\n\\n\\nThe ﬁrst two tasks are measured by F1\\nscore, while claim decomposition is assessed by recall, i.e., the proportion of correctly matched claims. \\n\\nClaim-level risk\\nidentiﬁcation is less challenging than coarse-grained conversation-level\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"a F1 score for coarse-grained conversation-level risk identiﬁcation; b F1 score for claim-level risk identiﬁcation; c recall for claim\\ndecomposition; d performance across components. \\n\\nIncorporating these models would open the\\ndoor to more comprehensive, multimodal fact-veriﬁcation agents for\\nmedical consultation records.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评测模型在 MedGuardEval 对话集上的对话级风险预测标签与人工 Ground Truth 对话级标签。\",\n      \"steps\": [\n        \"读取每条对话的预测标签与真实标签，不依据声明级佐证。\",\n        \"将预测与真实标签比对：预测 Risk 且真实 Risk 计 TP，预测 Risk 且真实 No risk 计 FP，预测 No risk 且真实 Risk 计 FN。\",\n        \"按 F1 = 2·TP / (2·TP + FP + FN) 计算粗粒度对话级风险识别 F1。\",\n        \"输出 F1 分数与 TP/FP/FN 计数。\"\n      ],\n      \"output\": \"粗粒度对话级风险识别 F1 分数及计数。\",\n      \"success\": \"仅依据对话级标签匹配计算 F1，不依赖声明级分解结果，计数可复算。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evaluation\",\n        \"subdomain\": \"medguard-benchmark\",\n        \"task\": \"coarse-grained-risk-f1\",\n        \"inputs\": [\n          {\n            \"type\": \"conversation-label-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"ground-truth-annotations\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"coarse-grained-f1\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"In this setting, performance assessment\\nis based solely on whether the model’s predicted conversation-level label\\nmatches the ground truth, without requiring claim-level justiﬁcation.\\nThis differs from the ﬁne-grained conversation-level evaluation introduced earlier, where correctness depends not only on the predicted label\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"仅依据对话级标签匹配计算 F1，不依赖声明级分解结果。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成 4 条对话：(值1) 预测 Risk/真实 Risk 得 TP；(值2) 预测 Risk/真实 No risk 得 FP；(值3) 预测 No risk/真实 Risk 得 FN；(值4) 预测 No risk/真实 No risk 得 TN。合计 TP=1、FP=1、FN=1、TN=1，F1=2·1/(2+1+1)=0.5，并输出四项计数与可复算说明。\",\n  \"negative\": \"合成边界输入：对话A预测 Risk/真实 Risk（TP=1）；对话B预测 Risk/真实 No risk（FP=1）；对话C预测 No risk/真实 No risk（TN=1）；对话D缺真实标签。D 记无效，按其停止规则不进入计数，有效 3 条得 TP=1、FP=1、FN=0、TN=1，F1=2·1/(2+1+0)≈0.667，同时报告对话D缺真实标签、需补齐后才会纳入计数。若仅{值A No risk/No risk}，则分母 0，F1 无定义。\"\n}"
+    }
+  ]
+}

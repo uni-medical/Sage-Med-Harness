@@ -1,0 +1,131 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:2ae0adb23c23eed479d5e3e22be190d72a03c15fb040f12e12d309e560e0dabf",
+    "name": "py-run-conversation-5d11b7e83556",
+    "source": {
+      "repository": "https://github.com/mithatco/mental_health_multiagent",
+      "revision": "3473e6afa3b8da9a2dd8f5c71ea22ea60a0b4099"
+    },
+    "description": "py-run-conversation-5d11b7e83556 --json <JSON 对象> · def run_conversation(pdf_path, patient_profile=None, assistant_provider=\"ollama\", assistant_model=\"qwen3:4b\", \n                    patient_provider=\"ollama\", patient_model=\"qwen3:4b\", full_conversation=False, disable_output=False, logs_dir=None,\n                    log_filename=None, refresh_cache=False, no_save=False, state_file=None, disable_rag=False, disable_rag_evaluation=False,\n                    groq_api_key=None, openai_api_key=None): Run a simulated mental health assessment conversation between an AI assistant and an AI patient.\n\nArgs:\n    pdf_path: Path to PDF document containing mental health assessment questions\n    patient_profile: Name of the patient profile to use",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Run a simulated mental health assessment conversation between an AI assistant and an AI patient.\n\nArgs:\n    pdf_path: Path to PDF document containing mental health assessment questions\n    patient_profile: Name of the patient profile to use",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "pdf_path"
+          },
+          {
+            "type": "unknown",
+            "format": "patient_profile"
+          },
+          {
+            "type": "unknown",
+            "format": "assistant_provider"
+          },
+          {
+            "type": "unknown",
+            "format": "assistant_model"
+          },
+          {
+            "type": "unknown",
+            "format": "patient_provider"
+          },
+          {
+            "type": "unknown",
+            "format": "patient_model"
+          },
+          {
+            "type": "unknown",
+            "format": "full_conversation"
+          },
+          {
+            "type": "unknown",
+            "format": "disable_output"
+          },
+          {
+            "type": "unknown",
+            "format": "logs_dir"
+          },
+          {
+            "type": "unknown",
+            "format": "log_filename"
+          },
+          {
+            "type": "unknown",
+            "format": "refresh_cache"
+          },
+          {
+            "type": "unknown",
+            "format": "no_save"
+          },
+          {
+            "type": "unknown",
+            "format": "state_file"
+          },
+          {
+            "type": "unknown",
+            "format": "disable_rag"
+          },
+          {
+            "type": "unknown",
+            "format": "disable_rag_evaluation"
+          },
+          {
+            "type": "unknown",
+            "format": "groq_api_key"
+          },
+          {
+            "type": "unknown",
+            "format": "openai_api_key"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health",
+      "subdomain": "diagnostic-dialogue",
+      "task": "generate-session",
+      "inputs": [
+        {
+          "type": "questionnaire-pdf"
+        },
+        {
+          "type": "client-profile"
+        },
+        {
+          "type": "llm-backend"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "conversation-transcript"
+        },
+        {
+          "type": "diagnosis-summary"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/mithatco/mental_health_multiagent\",\n  \"revision\": \"3473e6afa3b8da9a2dd8f5c71ea22ea60a0b4099\",\n  \"directory\": \"\",\n  \"bin\": \"py-run-conversation-5d11b7e83556\",\n  \"python\": {\n    \"path\": \"main.py\",\n    \"sha256\": \"a8baae61636ea1aa7cf1e26c2ed9f1283b94963566cfcd8afbe86eac5217d7a4\",\n    \"name\": \"run_conversation\",\n    \"signature\": \"def run_conversation(pdf_path, patient_profile=None, assistant_provider=\\\"ollama\\\", assistant_model=\\\"qwen3:4b\\\", \\n                    patient_provider=\\\"ollama\\\", patient_model=\\\"qwen3:4b\\\", full_conversation=False, disable_output=False, logs_dir=None,\\n                    log_filename=None, refresh_cache=False, no_save=False, state_file=None, disable_rag=False, disable_rag_evaluation=False,\\n                    groq_api_key=None, openai_api_key=None):\",\n    \"description\": \"Run a simulated mental health assessment conversation between an AI assistant and an AI patient.\\n\\nArgs:\\n    pdf_path: Path to PDF document containing mental health assessment questions\\n    patient_profile: Name of the patient profile to use\",\n    \"parameters\": [\n      {\n        \"name\": \"pdf_path\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"patient_profile\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"assistant_provider\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"assistant_model\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"patient_provider\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"patient_model\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"full_conversation\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"disable_output\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"logs_dir\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"log_filename\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"refresh_cache\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"no_save\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"state_file\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"disable_rag\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"disable_rag_evaluation\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"groq_api_key\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"openai_api_key\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"main.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"agents/full_conversation_agent.py\",\n        \"sha256\": \"84503c5597e867e9d84b7d9796e951e6cc87923021cd5f2b8ffc701648611313\"\n      },\n      {\n        \"path\": \"agents/mental_health_assistant.py\",\n        \"sha256\": \"383fcfa6fe16d179eace6af1555dfeade39e3d979a8273bbce2c2d1a5ee181b1\"\n      },\n      {\n        \"path\": \"agents/patient.py\",\n        \"sha256\": \"8929c8cd7e0268e480dc1ff33886e77b1351e9e66d9577b1b5856819313a1439\"\n      },\n      {\n        \"path\": \"main.py\",\n        \"sha256\": \"a8baae61636ea1aa7cf1e26c2ed9f1283b94963566cfcd8afbe86eac5217d7a4\"\n      },\n      {\n        \"path\": \"utils/batch_processor.py\",\n        \"sha256\": \"0190024fe69944a1c6ecfeabe7de117d483f5869a618e06c651ac4c0f77cb2ee\"\n      },\n      {\n        \"path\": \"utils/batch_runner.py\",\n        \"sha256\": \"e66e6b2a09d5397bbbb3591771fbd5aa8204b0a35e737908a34cf77ae5b41638\"\n      },\n      {\n        \"path\": \"utils/chat_logger.py\",\n        \"sha256\": \"eb2792893495ec778bd139b0e34c54c412d09a3219a1825c7794ff936df51366\"\n      },\n      {\n        \"path\": \"utils/conversation_handler.py\",\n        \"sha256\": \"9245252efd6afc5d1a545400d44e78dce9553c26b7bba702b3ba7bc916ccf0ce\"\n      },\n      {\n        \"path\": \"utils/debug_logger.py\",\n        \"sha256\": \"660fc1dc354a06c6ad996b303bfda5e6416ce7f29a6166ab3f685f7ca3b3f8fc\"\n      },\n      {\n        \"path\": \"utils/document_processor.py\",\n        \"sha256\": \"1c9b7e5da9a8531ccbed422275e66e327c009e75637a29ed1f09fd952690241e\"\n      },\n      {\n        \"path\": \"utils/full_conversation_handler.py\",\n        \"sha256\": \"794698cd22c347d70b071e404aae377730ab184e3c41a75bddd051b74e3d159d\"\n      },\n      {\n        \"path\": \"utils/groq_client.py\",\n        \"sha256\": \"50897abee9db0907c8dc62074112d596dbfb75c7fe226fe273afdaf920e6562d\"\n      },\n      {\n        \"path\": \"utils/llm_client_base.py\",\n        \"sha256\": \"0ac0c7da897afd6f76842386b4ca268364adec0ffda88349a3b70e366bb90937\"\n      },\n      {\n        \"path\": \"utils/ollama_client.py\",\n        \"sha256\": \"54495f69de3fe6a28d0657ab21f36407421a2b339cfb416166d5659c1695d393\"\n      },\n      {\n        \"path\": \"utils/openai_client.py\",\n        \"sha256\": \"529be488f1ef35e104dd33d3f104150f7996b4ff4fe428b2c47178d3cbd71789\"\n      },\n      {\n        \"path\": \"utils/rag_engine.py\",\n        \"sha256\": \"2ec6fd82823e4c12b313f30ad6c06294b1ffa3ca81852d19b2efe6bfee68b1a9\"\n      },\n      {\n        \"path\": \"utils/rag_evaluator.py\",\n        \"sha256\": \"eced6108b5d2f6678b4a67d462542a0c78068f3e06ea326f2ff96f039c07cb94\"\n      },\n      {\n        \"path\": \"utils/vector_store.py\",\n        \"sha256\": \"e7eea1d89bdd99106e83be23e9db6663a2b21fc395a7e89cc97a8fa1ebbd8b31\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PyPDF2\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6f053156e3ca681f743e07a50fa9bbec8450c0ecd8cadeda0956fa1cb744f323\",\n          \"requirement\": \"PyPDF2>=3.0.0\"\n        }\n      },\n      {\n        \"module\": \"deepeval\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"docx\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6f053156e3ca681f743e07a50fa9bbec8450c0ecd8cadeda0956fa1cb744f323\",\n          \"requirement\": \"numpy>=1.20.0\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6f053156e3ca681f743e07a50fa9bbec8450c0ecd8cadeda0956fa1cb744f323\",\n          \"requirement\": \"openai>=1.10.0\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6f053156e3ca681f743e07a50fa9bbec8450c0ecd8cadeda0956fa1cb744f323\",\n          \"requirement\": \"requests>=2.25.0\"\n        }\n      },\n      {\n        \"module\": \"sentence_transformers\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

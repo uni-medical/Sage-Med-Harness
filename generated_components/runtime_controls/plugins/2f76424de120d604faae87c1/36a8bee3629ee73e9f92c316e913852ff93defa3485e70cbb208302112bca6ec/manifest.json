@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/2f76424de120d604faae87c1",
+  "entryVersion": "36a8bee3629ee73e9f92c316e913852ff93defa3485e70cbb208302112bca6ec",
+  "description": "本插件实现 MACD 人机协作讨论循环的编排控制。它通过唯一编排服务 macdHumanCollabOrchestrator 与工具 macd_human_collab_orchestrate，按 sessionId 隔离维护讨论工作流：用 begin 显式提供病例、自学习知识与无默认值的 maxRounds，并发出第 1 轮 round-request 事件；由外部三位 diagnostician 与 judge 子代理完成每轮诊断和共识判定后，把合成的轮次结果（consensState、diagnosisResults、agreedDiagnosis、diffReport）经服务或工具提交。裁决规则：达成共识即停止、删除该会话工作流并返回一致诊断作为 finalOutput，不再触发下一轮；未共识且未达 maxRounds 时，若尚无 judge/currentModel 产出的 diffReport，则以 need-diff-report 阻塞并要求报告，不自行编造报告；收到 diffReport 后将其与病例、自学习知识及全部冲突结果组装为匿名化增强上下文，发出下一轮 round-request 并返回 nextRoundTrigger=true、diffReportPayload；达到 maxRounds 仍未共识则停止并发出 handoff 事件，把最后一轮诊断结果作为最终有效意见提交人类医师，明确 isSystemFinalDiagnosis=false，不冒充人类最终诊断。插件 active=false 时所有入口无干预。插件以真实 Cordis 服务、工具和自定义编排事件接入宿主，不调用外部模型。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ceffe3e9af6790e082541019f38a7b84cc32c57d6cc1611bfb51e6409cbf9958"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "313abb044cd536548f5b042cd19a12a48a0bc16f0ab1badc847c330cc7b4a306"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "142f473d03e15911229520ec2a4d6d9889ffb733578c450bfeafc627ba38e4f3"
+    }
+  ]
+}

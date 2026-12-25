@@ -1,0 +1,94 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:17c0e805a024de4d52fe9deccb56761937ce70e53b5d22571aeac56d7b71a571",
+    "name": "py-get-metrics-d7dc360e4de8",
+    "source": {
+      "repository": "https://github.com/nec-research/meddxagent",
+      "revision": "b62a451a6a1fcc9a4f8b7fd3f338af2b29c7a323"
+    },
+    "description": "py-get-metrics-d7dc360e4de8 --json <JSON 对象> · def get_metrics(results: dict, weak: bool = False) -> Dict[str, float]: Calculate and return the metrics for this benchmark.\nSet weak=True for weak (substring) matching, False for strict (exact) matching.\nParams:\n    results: a dictionary of results in this format\n     {\n            \"patient\" (dict): dictionary",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Calculate and return the metrics for this benchmark.\nSet weak=True for weak (substring) matching, False for strict (exact) matching.\nParams:\n    results: a dictionary of results in this format\n     {\n            \"patient\" (dict): dictionary",
+        "inputs": [
+          {
+            "type": "dict",
+            "format": "results"
+          },
+          {
+            "type": "bool",
+            "format": "weak"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, float]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "differential-diagnosis",
+      "task": "compute-evaluation-metrics",
+      "inputs": [
+        {
+          "type": "case-labels",
+          "format": "json"
+        },
+        {
+          "type": "ranked-diagnoses",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evaluation-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical",
+      "subdomain": "differential-diagnosis",
+      "task": "compute-progress-rate",
+      "inputs": [
+        {
+          "type": "intermediate-diagnoses",
+          "format": "json"
+        },
+        {
+          "type": "case-labels",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evaluation-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/nec-research/meddxagent\",\n  \"revision\": \"b62a451a6a1fcc9a4f8b7fd3f338af2b29c7a323\",\n  \"directory\": \"\",\n  \"bin\": \"py-get-metrics-d7dc360e4de8\",\n  \"python\": {\n    \"path\": \"ddxdriver/benchmarks/metrics.py\",\n    \"sha256\": \"c8f1c834dd34bd0e03f775a9c63896cb4d4b923210bcddc4a2d9436247f121b9\",\n    \"name\": \"get_metrics\",\n    \"signature\": \"def get_metrics(results: dict, weak: bool = False) -> Dict[str, float]:\",\n    \"description\": \"Calculate and return the metrics for this benchmark.\\nSet weak=True for weak (substring) matching, False for strict (exact) matching.\\nParams:\\n    results: a dictionary of results in this format\\n     {\\n            \\\"patient\\\" (dict): dictionary\",\n    \"parameters\": [\n      {\n        \"name\": \"results\",\n        \"annotation\": \"dict\",\n        \"required\": true\n      },\n      {\n        \"name\": \"weak\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"Dict[str, float]\"\n  },\n  \"project\": {\n    \"entry\": \"ddxdriver/benchmarks/metrics.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"ddxdriver/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"ddxdriver/benchmarks/__init__.py\",\n        \"sha256\": \"307057956cee95f9ce0df04ba626b17cce065cb76a550b09fb7daa83050e5213\"\n      },\n      {\n        \"path\": \"ddxdriver/benchmarks/_fewshot_utils.py\",\n        \"sha256\": \"d327acfd3906eb92701a55fae6b2d2cf57dd47f2e04ec8e545511dd253b1259c\"\n      },\n      {\n        \"path\": \"ddxdriver/benchmarks/_knn_search.py\",\n        \"sha256\": \"0f12d17f6f235f5fbd47bd0b52964da8867aa98026fdb6c7ad9326254320ae43\"\n      },\n      {\n        \"path\": \"ddxdriver/benchmarks/base.py\",\n        \"sha256\": \"73f1c5a9b7504865b7b61c0379158942152d2c36de5664abaee83a19b96f7214\"\n      },\n      {\n        \"path\": \"ddxdriver/benchmarks/metrics.py\",\n        \"sha256\": \"c8f1c834dd34bd0e03f775a9c63896cb4d4b923210bcddc4a2d9436247f121b9\"\n      },\n      {\n        \"path\": \"ddxdriver/logger.py\",\n        \"sha256\": \"b54eaa8e9ff18435ef5dc3e7b4fe2ed9b0016490f00c92f8c756acec0c106524\"\n      },\n      {\n        \"path\": \"ddxdriver/utils.py\",\n        \"sha256\": \"75953a87d1e497cc13e897e1c7143b4a6b42012adf2e93dd0d1e836251b7b4c6\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"datasets\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"a0dc7255a7cadebbf20400bc62feed989ddcd9600bfaa0722e6c23ad3cf3a360\",\n          \"requirement\": \"datasets>=2.20.0\"\n        }\n      },\n      {\n        \"module\": \"faiss\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"a0dc7255a7cadebbf20400bc62feed989ddcd9600bfaa0722e6c23ad3cf3a360\",\n          \"requirement\": \"numpy>=1.26.4\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"a0dc7255a7cadebbf20400bc62feed989ddcd9600bfaa0722e6c23ad3cf3a360\",\n          \"requirement\": \"transformers>=4.43.1\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

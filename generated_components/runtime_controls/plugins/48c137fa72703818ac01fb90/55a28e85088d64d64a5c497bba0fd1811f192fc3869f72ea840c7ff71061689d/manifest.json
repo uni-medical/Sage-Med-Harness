@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/48c137fa72703818ac01fb90",
+  "entryVersion": "55a28e85088d64d64a5c497bba0fd1811f192fc3869f72ea840c7ff71061689d",
+  "description": "本插件仅实现原文外置的“治疗完成”子代理分派，不实现分诊优先级或诊断形成子代理。宿主经 medSubagentSyncPatient 为当前会话提交抽象患者快照、固定手册 M0 文本、acting/advisory 变体（默认 acting）和启用开关（默认 true）。插件用 evaluateTreatmentCompletion 核对启用状态、固定手册与已形成工作诊断。条件满足时，可在真实父会话的 turn/start、turn/end 事件触发，或在真实父会话工具调用中经 exec.agent.id（兼容 agent.session.id）绑定后立即触发。插件调用 ctx.agents.create 创建独立会话的治疗完成子代理，用 followup 发送仅含固定 M0、患者快照和非医学结构协议的提示，并在派发路径等待其 whenIdle 完成后收尾。acting 子代理可调用受限工具 medSubagentPlaceOrder，仅允许 test、medication、procedure，且仅限已登记活动子会话的同一 patientId；订单写入父会话合成患者状态。advisory 子代理不得下单，其最终文本建议在子会话结束时经 ctx.sessionQuery.readSession 收回。medSubagentCollect 返回合成订单与待处理建议；medSubagentResetSession 释放子代理并清理会话状态。插件按快照 revision 去重，会话释放或插件卸载时清理子代理。缺失项内容由子代理依固定 M0 识别；插件不内置医学知识，不接入真实 EHR/MCP，不产生真实医嘱。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "67cbc2f8f6f75e12f81bffb30cc909cf85d3c4ec22b30293388f9e59dfb0605d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8b2f0bf94c65c1182bf2d8642640e6c068342a861fc6e83299a467a5325cc9ff"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "eb0dd9177f706839348b05bea4bfddc447fda95d25551f29ec3c72cf86f12335"
+    }
+  ]
+}

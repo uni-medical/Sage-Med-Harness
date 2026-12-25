@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/08efc9ea3b5cf8d07997b223",
+  "entryVersion": "6562bc4957afe48103efb4d5e9b123c120d23c208530ca0a8f37423bf79c649f",
+  "description": "该单文件 ESM 插件实现证据流水线的“上游判定不相关即移除、下游不再接收”控制。apply 以单参数注册工具 medgate-drop-irrelevant-pipeline，并挂载全局 session/event 监听；监听 medgate/evidence/relevance-assessed（别名 evidence/relevance-assessed）与 medgate/evidence/irrelevant（别名 evidence/irrelevant）。插件按 session.id 维护流水线保留 Map 与 removed Set；无会话的工具调用使用隔离的默认状态。事件路径与工具路径统一经 eventToPipelineInput→processPipeline 处理。证据条目至少含非空字符串 id，可用 relevant:false 或 irrelative 为 true 等上游标记；事件或工具也可用 irreleventIds 显式指定不相关证据。启用时，不相关证据被记入 removed 并从流水线与下游结果排除，移除状态持久（同一 id 后续再现仍不送给下游），保留证据保持原顺序；工具返回 downstreamEvidence、excludedIds、removedIds 与 enabeld。停用（config.enabled=false）时不写 removed 也不过滤，证据全部保留。会话结束事件或插件卸载时清理按会话状态。插件只消费上游相关性标记，不做相关性判断，不接入外部服务。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9d404ae35de2cf7477403bfb513ea17b31f32104ca48035f797b7c027d70ba62"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "54776f1eb07bbcf1b9dc052f277d7d21ef365d0b3262f0ef4a07c0080c273055"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "4340a40dafc608247f169e852021993b37ff1ba77329d2546954327406cf8b50"
+    }
+  ]
+}

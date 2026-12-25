@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/20bf7a27acb901f115829abb",
+  "entryVersion": "ef5fb99b8a00ab00b4a1ca416377a7487ac37485d47355d31719860efe0a97b5",
+  "description": "orchestration 角色的默认叠加插件（replaces 为空），为 Cordis 运行时提供跨步执行编排。它不替换原生 ReAct 循环，只叠加在宿主生命周期上。机制依据原文 harness 的三元定义 h=(Ch,Uh,Th)：每轮检查 Th(st)，即剩余步数、剩余时间预算、每工具循环检测，以及已声明的计划是否全部完成；未停止时由 Ch 组装下一轮上下文，把当前计划注入提示，执行工具后由 Uh 更新计划进度。插件提供 update_plan 工具写入步骤计划，通过 systemPrompt.section 每轮把计划展示给模型，使未完成步骤显式可见；在 session/event 的 tool/call 记录循环检测，在 turn/start 前检查步数与一小时截止，命中时用 steer 干预宿主回合并给出停止原因；turn/end 时落盘可观测的终止与去重记录。它兼容运行时无输入唤醒产生的空回合，不自行发起无限回合；每会话状态隔离，卸载时清理。配置中暴露步数上限、时间上限、循环阈值等参数，默认值取自原文执行限制，非原文规定的默认值在 limitations 中注明。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7a0b8fc70d6d065be2b78f16c2065d29c69ed30ba1bacb070848ee77c005d4c8"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "eb7b9f922e298947d8c16edf7285a9f69df5cffe6a247d7ad8acd291c55cce15"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "cea1271413e7cb85b7c18ec4efb3bf05aba03b9bf4828186ab921f31dae1b94b"
+    }
+  ]
+}

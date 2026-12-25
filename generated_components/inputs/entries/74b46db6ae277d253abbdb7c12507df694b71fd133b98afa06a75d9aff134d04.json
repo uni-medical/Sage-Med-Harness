@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:c84bdc34532b4d0389ac3f3740d7b38144ed21eaf1a912b4244d66dc73edece9",
+    "name": "py-mimetricsevaluator-compute-complex-reflect-af1b1a7be167",
+    "source": {
+      "repository": "https://github.com/Beren-sds/StoryMI",
+      "revision": "330c9a300e7b31cf4a3cb74e6d4385474ab04ba7"
+    },
+    "description": "py-mimetricsevaluator-compute-complex-reflect-af1b1a7be167 --json {\"init\":{...},\"args\":{...}} ·     def compute_complex_reflection_ratio_from_scores(self, \n                                                      depth_scores: List[float],\n                                                      similarities: Optional[List[float]] = None,\n                                                      info_gains: Optional[List[float]] = None) -> float: Compute percentage of reflections that are complex (paraphrase or summarize).\n\nUses improved classification when similarity and info_gain are available.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Compute percentage of reflections that are complex (paraphrase or summarize).\n\nUses improved classification when similarity and info_gain are available.",
+        "inputs": [
+          {
+            "type": "List[float]",
+            "format": "args/depth_scores"
+          },
+          {
+            "type": "Optional[List[float]]",
+            "format": "args/similarities"
+          },
+          {
+            "type": "Optional[List[float]]",
+            "format": "args/info_gains"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "float"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "mi-strategy-metrics",
+      "task": "complext-reflection-ratio-computation",
+      "inputs": [
+        {
+          "type": "depth-scores",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ratio-value",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Beren-sds/StoryMI\",\n  \"revision\": \"330c9a300e7b31cf4a3cb74e6d4385474ab04ba7\",\n  \"directory\": \"\",\n  \"bin\": \"py-mimetricsevaluator-compute-complex-reflect-af1b1a7be167\",\n  \"python\": {\n    \"path\": \"src/evaluate/evaluate_mi_metrics.py\",\n    \"sha256\": \"848fd4e79a03ffd9b7c0a3efe3db1ae147c840fe665c55c159dc9180df755feb\",\n    \"name\": \"MIMetricsEvaluator.compute_complex_reflection_ratio_from_scores\",\n    \"signature\": \"    def compute_complex_reflection_ratio_from_scores(self, \\n                                                      depth_scores: List[float],\\n                                                      similarities: Optional[List[float]] = None,\\n                                                      info_gains: Optional[List[float]] = None) -> float:\",\n    \"description\": \"Compute percentage of reflections that are complex (paraphrase or summarize).\\n\\nUses improved classification when similarity and info_gain are available.\",\n    \"parameters\": [\n      {\n        \"name\": \"depth_scores\",\n        \"annotation\": \"List[float]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"similarities\",\n        \"annotation\": \"Optional[List[float]]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"info_gains\",\n        \"annotation\": \"Optional[List[float]]\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"float\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self):\",\n      \"constructorParameters\": []\n    }\n  },\n  \"project\": {\n    \"entry\": \"src/evaluate/evaluate_mi_metrics.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"src/__init__.py\",\n        \"sha256\": \"8fbc5838c5be30fbe6a5abd61ac53b2b92d78ac8ca62f10892cd0c9f406bd9a0\"\n      },\n      {\n        \"path\": \"src/evaluate/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"src/evaluate/evaluate_mi_metrics.py\",\n        \"sha256\": \"848fd4e79a03ffd9b7c0a3efe3db1ae147c840fe665c55c159dc9180df755feb\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"sentence_transformers\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"sentence_transformers==3.3.1\"\n        }\n      },\n      {\n        \"module\": \"spacy\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

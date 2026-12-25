@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/14d83b7b1d04e7cc26d5552f",
+  "entryVersion": "1be8e3a1493755a864e0e7949f2ec2be276923b8a249446bb6be3074801981c6",
+  "description": "本插件实现抽取候选的引文一致性门控与低置信度确认请求，不计算领域结论。宿主抽取步骤给出 field/status/value/unit/quote/confidence 以及调用方提供的 decisionCritical 时，对 status 为 present 或 absent 的声明要求 quote 是原输入文本 note 中的精确且非空子串；一旦校验失败，就拒绝该声明，把该项改写为 unknown 并清空 value/unit，并让后续读取方看到改写后的状态。检查可在工具 `evalFeedbackGroundingVerify` 中显式执行并写入会话状态；同时通过 `ctx.on('session/event')` 监听真实 tool/call 与 tool/result，在结果 JSON 同时含 note 与 candidates/claims 时自动执行同一规则并更新状态。`evalFeedbackGroundingState` 读取当前门控状态；`evalFeedbackGroundingConfirm` 接受归一化回答并回写已知候选，清除待确认请求。对 decisionCritical=true 且校准置信度严格低于阈值（默认 0.9，可由 config.confirmThreshold 覆盖）的已知候选，只发出确认请求，不直接转为 unknown。状态按 session.id 隔离；没有会话上下文时使用 default 桶。插件不生成问题顺序、不终止流程、不执行权限判断，也不生成医疗或领域决策。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "cd5b78419de9b020c1203729b9c60bb03d3108a9c5a0bbb798d34c9e2906ec9d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "428d2f5ddb23e55be0fcccb58883d5dd7a7bf37e5d27f8bdfdda0c0d590cc10f"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ce9a0f6a3ab339de5ce1003d1d3b029529e4989d283aa18ccf9c72e30969be61"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e4cd204b9e733045da45a723",
+  "entryVersion": "e48aba1c268bc2b2477f4c0e42fa34c2f372c7b438533ed855432b1d25876640",
+  "description": "本插件实现 contextMemory 机制：评估器给出正确性与后果后，宿主调用自建服务 medCtxMemory.recordEvaluationBatch(batch)，插件只消费上游已判定为高优先级的失败事件，按 task、modalities、failedIntermediateOperations、toolUsePatterns 聚类，并生成供下一反思或改进步骤使用的上下文包。batch.cases 每项需含 caseId、task、modalities、failedIntermediateOperations、toolUsePatterns、highPriority（仅 true 参与，插件不计算优先级）、priority（上游排序值，越大越优先）、resolutionStatus（resolved 或 unresolved）、modelPrediction（已提交预测）、referenceLabel、consequence（含 score 与 justification）以及 runRecord；runRecord 中只抽取 toolVersions、toolCalls、returnedMeasurements、evidenceSummary、finalPrediction、excerpt 等片段。插件不计算正确性或后果评分，不设阈值：标记为 unresolved 或缺少必需字段的高优先级案例进入 pendingCaseIds，暂不进入聚类和注入，直至宿主再次提交已裁决记录。每个聚类输出代表案例、案例列表、参考标签、执行片段、后果评分及证据关联理由；注入顺序为每簇最高优先级代表在前，随后按优先级排列低排序案例。没有可聚类的高优先级失败时 contextPackage 为 null 且不注入。插件按会话隔离状态，支持可选 sessionId、clearSession，新批次无可注入内容时会清除旧注入。通过 systemPrompt.section 动态注入文本，服务实例可用 ctx.reflect.get('medCtxMemory') 获取；不注册工具、不训练模型、不修改稳定工具、不调度阶段、不作执行前权限判断。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "df5cf659d9ad95b47bc3fff744a7ee4e87506fa91b464f6086da9349b90f96ee"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "261129d2a3f19d2816bfa3bb6412113c2bea39704e2019722ed044733b9ec4ed"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "f5c51b7d13abbc6d6743250bb20314e4a750b1e5062035d61a70d4f4145d4b91"
+    }
+  ]
+}

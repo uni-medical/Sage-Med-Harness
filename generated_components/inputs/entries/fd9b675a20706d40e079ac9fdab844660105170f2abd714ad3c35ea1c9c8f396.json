@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3cc1c68e18404e972943ea5a308fe70009d04b6b9c22c306ace522018b84e839",
+    "type": "skill",
+    "name": "citation-allocation-scoring",
+    "description": "根据各系统综述报告与任务参考综述的实际引用分配，计算参考侧章节放置比例、系统证据集广播比例、co-location recall 与 F1，并标记把整份证据集广播到几乎所有顶层章节的系统。适用于按报告实际引用（而非声明）评估引用分配质量。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：报告引用标记的解析格式与顶层 section 对齐规则（标题模糊匹配与共享 claim）。",
+      "待确认：co-location recall 与 F1 的精确公式与证据集界定；仓库中 windowbench.allocation_score 与 allocation_pairs 未在已核实入口中单独列出。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "benchmark",
+      "subdomain": "citation",
+      "task": "allocation-scoring",
+      "inputs": [
+        {
+          "type": "report-citation-allocation",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "allocation-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: citation-allocation-scoring\ndescription: \"根据各系统综述报告与任务参考综述的实际引用分配，计算参考侧章节放置比例、系统证据集广播比例、co-location recall 与 F1，并标记把整份证据集广播到几乎所有顶层章节的系统。适用于按报告实际引用（而非声明）评估引用分配质量。\"\n---\n\n# citation-allocation-scoring\n## 输入\n生成综述报告（含顶层 section 标题与引用标记）与任务参考综述的引用分配；参考综述各顶层 section 实际引用的论文集合。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入：每份系统综述报告（含顶层 section 标题与引用标记）与对应任务参考综述（含顶层 section 标题与引用标记）。\n- 顶层 section 只取最外层标题（# / ## 层级或文档结构最高层），子小节归入其顶层 section；若报告无明确层级，把同级最高层标题全部视为顶层 section。\n- 从每个顶层 section 正文与标题区域提取被引用的论文标识（如 [P12]、[Smith2020]、DOI 或参考文献键）。\n- 若引用标记格式未声明，按报告中实际出现的引用语法解析；标题与参考综述不要求逐字匹配。\n- 输出：每个系统在任务 t 上的映射 D_s,t(p) = 论文 p 被系统 s 放入的顶层 section 集合；参考映射 D_ref,t(p) 同理。\n- 某论文只在系统报告子小节出现时，归入其顶层 section；某论文在报告中完全未出现时，D_s,t(p) 为空集。\n- 某系统报告缺失或某任务无参考综述时，该 (系统, 任务) 不参与后续计算并记缺项；不得用声明性引用列表代替正文中的实际引用。\n   预期 引用分配映射表：每个 (系统, 任务, 论文) 的顶层 section 集合，含系统侧与参考侧。\n   失败时 报告或参考综述缺顶层 section、引用标记无法解析或某任务无参考综述时，只跳过受影响的 (系统, 任务)，其余照常计算，并在结果中列出缺项。\n2. 对每个任务 t 与每篇论文 p 计算放置比例。\n- 记 |S_t| 为参考综述顶层 section 总数。\n- 参考侧放置比例：r_ref,t(p) = |D_ref,t(p)| / |S_t|，即人工把该论文放入参考综述顶层 section 的比例；跨任务、跨论文可报均值，并单独报人工整体均值以便核对量级（原文示例：人工约 0.14）。\n- 系统侧：记 E_s,t 为该系统的证据集（报告实际引用的论文集，或任务给定的证据集）。系统对整个证据集的广播比例：b_s,t = 平均_{e∈E_s,t} |D_s,t(e)| / |S_t|，即证据集每篇论文平均被放入的顶层 section 比例。\n- 单个 (系统, 任务) 有多个报告时，先各自算 b，再取均值。\n- 输出：每系统每任务的 b_s,t 与参考侧 r_ref,t(p)，以及任务均值与系统均值。\n- b 越接近 1 表示证据集被放入几乎所有 section；越接近 0.14（人工量级）表示定向分配。\n   预期 放置比例表：参考侧每论文 r_ref,t(p)，系统侧每任务 b_s,t 与系统均值。\n   失败时 证据集 E_s,t 为空或 |S_t| = 0 时，该 (系统, 任务) 的 b 记为缺项，不参与均值；其余照常输出。\n3. 广播行为判定（按系统逐项独立判断）。\n- 原文量级：把整份证据集广播到几乎所有 section 的流水线 b 落在 0.94–1.00；人工约 0.14。\n- 判定：对系统 s，若其跨任务 b_s,t 均值落在 [0.94, 1.00]（含端点），且多数任务上 b_s,t ≥ 0.90，则标记 broadcast=true，说明该系统的 raw co-location recall 按构造接近或等于 1.000（每个证据论文几乎在每个参考 section 都能被找到），不是真实分配能力。\n- 若均值 < 0.94，标记 broadcast=false（真实分配）。\n- 边界：均值恰为 0.94、或仅个别任务高而多数任务不高时，标记为临界（broadcast=uncertain），并在说明中列出 b_s,t 分布，不强行归入广播。\n- 未标记广播的系统不得因 raw recall=1.000 被当作真实分配；raw recall 本身不作为能力证据。\n- 输出：每系统 broadcast 标记与判据（均值、逐任务列表）。\n   预期 广播标记表：每系统 broadcast ∈ {true, false, uncertian} 及判据。\n   失败时 某系统可用任务少于 2 个时不做均值判定，报缺项并保留逐任务 b_s,t；其余系统照常判定。\n4. 计算 co-location recall 与 F1（按系统分别计算，排除广播系统）。\n- 对系统 s、任务 t、论文 p：\n  - 预测放置集合 A = D_s,t(p)，参考集合 B = D_ref,t(p)。\n  - 命中数 = |A ∩ B|；精确率 precision(p) = |A ∩ B| / |A|（|A|=0 时记 0）；召回率 recall(p) = |A ∩ B| / |B|（|B|=0 时该论文不参与）。\n- raw co-location recall = 平均_p recall(p)，仅在 B≠∅ 的论文上取平均。\n- F1(p) = 2·precision(p)·recall(p) / (precision(p)+recall(p))，分母为 0 时 F1=0；任务 F1 = 在 B≠∅ 的论文上取平均；系统 F1 = 任务 F1 的均值。\n- 对 broadcast=true 的系统单独计算其 F1 并标注“广播系统 F1，非真实分配能力”（原文示例：广播系统 F1 可到 0.800，而真实分配系统为 0.286）。\n- 对 broadcast=false（真实分配）的系统，raw recall 与 F1 均按上述公式计算并作为真实分配指标报告。\n- 关键要求：指标必须基于报告中的实际引用分配 D_s,t，不得使用系统声明的分配或参考列表。\n- 输出：每系统 raw co-location recall、F1、逐任务明细及是否广播的标注。\n   预期 指标表：每系统 raw co-location recall、F1（task 均值与论文均值）、逐任务明细及广播标注。\n   失败时 某系统无可用的 B≠∅ 论文或该论文 precision/recall 全为“无参考 section”时，该论文跳过并记缺项；若整个系统无有效论文，报缺项且不给数值。\n5. 汇总并输出最终结果。每系统一行，字段：\n- 系统名\n- 放置比例均值 b_s（证据集平均被放入的参考顶层 section 比例）与逐任务 b_s,t\n- 参考侧人工放置比例 r_ref 均值（确认其在人工量级，如约 0.14）\n- co-location recall（raw，平均 recall(p)）\n- F1（平均任务 F1）\n- 广播标记 broadcast 与判据\n- 指标口径标注：广播系统的 recall/F1 按构造失真，不解释为真实分配能力；真实分配系统按实际引用分配计算\n- 缺项列表（缺失报告、缺参考综述、证据集为空等），逐项说明，不填猜值。\n输出为可读表格/JSON，并保留每任务明细以便验收。\n   预期 最终引用分配评分表：每系统 b_s 均值与逐任务值、r_ref 均值、raw co-location recall、F1、广播标记与判据、缺项清单。\n   失败时 任何系统缺关键字段（无报告、无参考综述、无法解析引用标记）时，在汇总表中以缺项标注并保留其余系统已算出的结果；全部系统都缺项时停止并报告所需输入。\n## 输出\n每系统的引用分配指标（放置比例、co-location recall、F1）与广播行为标记。\n## 完成条件\n广播系统被识别为广播而非真实分配；F1 按真实分配与广播分别计算；指标基于报告中的实际引用分配而非声明。\n广播系统被识别为广播而非真实分配；F1 按真实分配与广播分别计算；指标基于报告中的实际引用分配而非声明。\n## 离线自检\n正常输入 合成输入：2 个任务、1 份参考综述各含 4 个顶层 section；系统 A 真实分配（论文 p 仅放入 1 个 section，b≈0.25，recall/F1 适中），系统 B 把其 5 篇证据集每篇放入 4 个 section 中的 3.9 个（b≈0.98，broadcast=true，raw recall=1.000，precision≈0.25，F1≈0.40）。按步骤得：B 标记广播，F1 单独标注；A 标记非广播，raw recall 与 F1 作为真实分配指标；输出表格含 b 均值、逐任务 b、r_ref 均值、raw recall、F1、broadcast 判据。\n条件不满足 合成输入：某系统报告中的引用标记格式未知或缺失，且某 (系统, 任务) 的证据集为空；另一系统 b 均值恰为 0.94 且仅半数任务 ≥0.90。按步骤：空缺证据集的 (系统, 任务) 的 b 记缺项、不参与均值并在缺项列表报告，其余系统照常算出；b 均值 0.94 且多数任务未达标的系统标为 uncertian 并列出逐任务分布，不强行归入广播；无参考综述的任务被跳过并记缺项，不填猜值。\n## 限制\n待确认：报告引用标记的解析格式与顶层 section 对齐规则（标题模糊匹配与共享 claim）。\n待确认：co-location recall 与 F1 的精确公式与证据集界定；仓库中 windowbench.allocation_score 与 allocation_pairs 未在已核实入口中单独列出。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"citation-allocation-scoring\",\n    \"functionIds\": [\n      \"citation-allocation-scoring\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"当前模型按报告实际引用分配计算每篇论文在参考综述顶层 section 的放置比例、co-location recall 与 F1，并识别把整个证据集广播到几乎所有 section 的系统；co-location recall/F1 与广播识别无独立 CLI 入口，需以规则由当前模型直接完成。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"of what separates these systems is settled before refinement begins.\\n\\n\\nA human places a paper in 0.14 of the reference’s top-level\\nsections; pipelines that broadcast their whole evidence set to nearly every section sit between 0.94\\nand 1.00. Broadcasting makes raw co-location recall 1.000 by construction, carrying the broadcaster\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"on one task to an F1 of 0.800 against 0.286 for a system genuinely allocating. \\n\\nIn the reference-fed\\ntier, each pipeline runs its reference-fed entry. \\n\\ntwo entries per pipeline,\\n118 runs\\none sealed writing input,\\n20 tasks; fit on 5\\npipelines, check on 15\\npairs of 6\\nfive LiRA pairs,\\nmeasured entry\\nmismatch\\nboth designs above\\n\\n\\n\\nradius 0.70–0.73 against\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"content readouts therefore measure agreement with the human review’s claims, relations and organisation, which a strong backbone partly supplies from its own knowledge. That is the reading the\\nleaderboard adopts: its relations certify content agreement with the human review, the ground truth\\nof BioLitBench, and not the use of the evidence provided.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"生成综述报告（含顶层 section 标题与引用标记）与任务参考综述的引用分配；参考综述各顶层 section 实际引用的论文集合。\",\n      \"steps\": [\n        \"解析每份报告与参考综述的顶层 section 标题及其中引用的论文标识，得到每个系统每篇论文被放入的 section 集合。\",\n        \"计算参考综述中每篇论文被放入的顶层 section 比例，以及系统把其证据集广播到各 section 的比例。\",\n        \"若某系统把整份证据集放入几乎所有 section（放置比例接近 0.94–1.00）则标记为广播行为，并说明 raw co-location recall 按构造为 1.000。\",\n        \"按真实分配（排除广播）计算 co-location recall，并分别计算真实分配与广播系统的 F1。\",\n        \"输出每系统的放置比例、co-location recall、F1 与广播标记。\"\n      ],\n      \"output\": \"每系统的引用分配指标（放置比例、co-location recall、F1）与广播行为标记。\",\n      \"success\": \"广播系统被识别为广播而非真实分配；F1 按真实分配与广播分别计算；指标基于报告中的实际引用分配而非声明。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"benchmark\",\n        \"subdomain\": \"citation\",\n        \"task\": \"allocation-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"report-citation-allocation\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"allocation-metrics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"of what separates these systems is settled before refinement begins.\\n\\n\\nA human places a paper in 0.14 of the reference’s top-level\\nsections; pipelines that broadcast their whole evidence set to nearly every section sit between 0.94\\nand 1.00. Broadcasting makes raw co-location recall 1.000 by construction, carrying the broadcaster\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：报告引用标记的解析格式与顶层 section 对齐规则（标题模糊匹配与共享 claim）。\",\n      \"待确认：co-location recall 与 F1 的精确公式与证据集界定；仓库中 windowbench.allocation_score 与 allocation_pairs 未在已核实入口中单独列出。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"广播系统被识别为广播而非真实分配；F1 按真实分配与广播分别计算；指标基于报告中的实际引用分配而非声明。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：2 个任务、1 份参考综述各含 4 个顶层 section；系统 A 真实分配（论文 p 仅放入 1 个 section，b≈0.25，recall/F1 适中），系统 B 把其 5 篇证据集每篇放入 4 个 section 中的 3.9 个（b≈0.98，broadcast=true，raw recall=1.000，precision≈0.25，F1≈0.40）。按步骤得：B 标记广播，F1 单独标注；A 标记非广播，raw recall 与 F1 作为真实分配指标；输出表格含 b 均值、逐任务 b、r_ref 均值、raw recall、F1、broadcast 判据。\",\n  \"negative\": \"合成输入：某系统报告中的引用标记格式未知或缺失，且某 (系统, 任务) 的证据集为空；另一系统 b 均值恰为 0.94 且仅半数任务 ≥0.90。按步骤：空缺证据集的 (系统, 任务) 的 b 记缺项、不参与均值并在缺项列表报告，其余系统照常算出；b 均值 0.94 且多数任务未达标的系统标为 uncertian 并列出逐任务分布，不强行归入广播；无参考综述的任务被跳过并记缺项，不填猜值。\"\n}"
+    }
+  ]
+}

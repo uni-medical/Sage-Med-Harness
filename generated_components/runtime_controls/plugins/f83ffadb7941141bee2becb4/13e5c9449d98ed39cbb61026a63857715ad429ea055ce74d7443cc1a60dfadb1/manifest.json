@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f83ffadb7941141bee2becb4",
+  "entryVersion": "13e5c9449d98ed39cbb61026a63857715ad429ea055ce74d7443cc1a60dfadb1",
+  "description": "评价反馈机制插件（evaluation-feedback）。挂载 session/event 监听，按会话隔离记录当前候选的安全评审状态 {status: SAFE|UNSAFE, reason, bannedEntities[]}，累计审计代理成功调用与总调用次数以计算组件保真度（CF=成功/总调用×100）。仅当配置的 adjudicate 审计器（config 注入或宿主延迟导入）可用时，才把候选输出转为实体并产出判定；判定为 UNSAFE 时写回反馈状态并通过 systemPrompt 叠加分段向下游注入纠偏信息（排除禁用实体或声明无安全选项），达到最大重试次数后要求输出安全拒绝；SAFE 时放行且不注入。原生会话持久化不被替换（replaces=[]）。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d050d112569e8c33471ae13e1a8cf4f4c63c1e20af8aa87a183ca48e9222a2e5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "95e649706a770f38b327da679740ea4bf43d79b8b4ff44405941e72f249f9b40"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b5716b475c8da307fa7c4d06c5f86d0f60d1b5c177508e47b7bc886327fb8b46"
+    }
+  ]
+}

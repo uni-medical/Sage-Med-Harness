@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:7ead2fe59b0ef8d53a57f840af36f1f37ff58eb8ce5230ea21e0e9560af03207",
+    "name": "py-parse-wsi-logs-912140d4725a",
+    "source": {
+      "repository": "https://github.com/zhihuanglab/Pathology-CoT",
+      "revision": "5ae3d0499e1c4d694ab1682236277118e8b6bf25"
+    },
+    "description": "py-parse-wsi-logs-912140d4725a --json <JSON 对象> · def parse_wsi_logs(log_file_path: str) -> List[BehaviorRecord]: Parse WSI log file and return a list of BehaviorRecord objects",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Parse WSI log file and return a list of BehaviorRecord objects",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "log_file_path"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "List[BehaviorRecord]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology-data-engineering",
+      "subdomain": "log-parsing",
+      "task": "parse-viewer-log",
+      "inputs": [
+        {
+          "type": "viewer-log",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "behavior-record",
+          "format": "object-list"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/zhihuanglab/Pathology-CoT\",\n  \"revision\": \"5ae3d0499e1c4d694ab1682236277118e8b6bf25\",\n  \"directory\": \"\",\n  \"bin\": \"py-parse-wsi-logs-912140d4725a\",\n  \"python\": {\n    \"path\": \"ai-session-recorder/NucleiioLog.py\",\n    \"sha256\": \"8bdaf0e43f56c01c9c4a88fc491b7e0dc3239dd5e68b0e003549acb11af962a9\",\n    \"name\": \"parse_wsi_logs\",\n    \"signature\": \"def parse_wsi_logs(log_file_path: str) -> List[BehaviorRecord]:\",\n    \"description\": \"Parse WSI log file and return a list of BehaviorRecord objects\",\n    \"parameters\": [\n      {\n        \"name\": \"log_file_path\",\n        \"annotation\": \"str\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"List[BehaviorRecord]\"\n  },\n  \"project\": {\n    \"entry\": \"ai-session-recorder/NucleiioLog.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"ai-session-recorder/NucleiioLog.py\",\n        \"sha256\": \"8bdaf0e43f56c01c9c4a88fc491b7e0dc3239dd5e68b0e003549acb11af962a9\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"matplotlib\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

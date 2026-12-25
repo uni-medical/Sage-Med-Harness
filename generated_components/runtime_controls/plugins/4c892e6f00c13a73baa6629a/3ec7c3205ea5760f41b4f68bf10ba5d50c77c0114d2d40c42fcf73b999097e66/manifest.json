@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/4c892e6f00c13a73baa6629a",
+  "entryVersion": "3ec7c3205ea5760f41b4f68bf10ba5d50c77c0114d2d40c42fcf73b999097e66",
+  "description": "本插件为运行编排提供瞬时失败后的退避重试控制。启用后，它通过宿主 ctx.tools.register 注册可复用工具 retryBackoff：调用者指定已注册目标工具名、参数以及显式的退避策略 policy（baseDelayMs>0、factor>1），插件经 ctx.tools.execute 发起真实调用；每次调用独立维护已重试次数（初始 0）和最近一次瞬时错误类型。遇到 HTTP 429、HTTP 5xx 或超时错误时，在重试次数未达 5 次前等待 baseDelayMs*factor^retryIndex 毫秒后重发同一调用并递增次数；成功返回目标结果，重试累计 5 次后仍失败则不再等待或重试并返回 retry_limit_reached，非瞬时错误则返回 non_transient_error 且不重试。原文未定义初始间隔和倍率，缺少策略时不发起目标调用并报告 missingConfig。导出 classlyTransient、validatePolicy、backoffDelay、runWithRetry 供独立验证。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ea5c876c7916460312735bb7a58e1a9a2c8cae1e16b8e180b7e0634f2efa4220"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4136c228c9b38706c19743e28a5ca52fed782a308730a1447c3adcc922885fa8"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "adca914da75bbba7fdc6d62deeac900210d01215342b2a5e8e5f137773a25dd2"
+    }
+  ]
+}

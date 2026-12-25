@@ -1,0 +1,61 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:7134a99fdfe6510e5dd46c985d39f9b8e03ae7e0149f4799aa039ef6deaf9769",
+    "type": "skill",
+    "name": "skill-retrieval",
+    "description": "给定来访者本轮发言、记忆状态、会话目标与层级技能树（根范式→治疗阶段→元技能→原子技能），在原子技能节点上按对话状态估计并取出概率最高者，以<skill>指令前置后生成治疗回应，并明示所选原子技能标识。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "技能树 Tt 的初始内容与节点命名规范未在原文给出，需在验收时确认技能库格式与原子节点标识。",
+      "以 currentModel 计算选择概率而非原论文的微调模型 Pθ，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "psychology",
+      "subdomain": "counseling",
+      "task": "skill-retrieval",
+      "inputs": [
+        {
+          "type": "skill-tree",
+          "format": "json"
+        },
+        {
+          "type": "dialogue-state",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "selected-atomic-skill",
+          "format": "text"
+        },
+        {
+          "type": "prepended-prompt",
+          "format": "text"
+        },
+        {
+          "type": "therapeutic-response",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: skill-retrieval\ndescription: \"给定来访者本轮发言、记忆状态、会话目标与层级技能树（根范式→治疗阶段→元技能→原子技能），在原子技能节点上按对话状态估计并取出概率最高者，以<skill>指令前置后生成治疗回应，并明示所选原子技能标识。\"\n---\n\n# skill-retrieval\n## 输入\n当前对话状态：来访者本轮发言、记忆状态 Mt、本次会话目标 Gt，以及层级技能树 Tt。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 步骤1（读取技能树并收集可选原子技能）：读取层级技能树 Tt，其结构为树 T=(N,E)，节点分四个粒度层：根范式 nroot（理论基础，如 CBT、人本疗法）、治疗阶段 nstage（宏观阶段，即案例概念化 Case Conceptualization、核心干预 Core Intervention、巩固与预防 Consolidation and Prevention）、元技能 nmeta（嵌套在各阶段内的高层策略类别，如概念化阶段的共情建立 Empathy Building）、原子技能 natomic（单轮使用的具体可执行干预技术，如 Socratic Questioning、Metaphorical Reflection）。\n- 从 Tt 中收集所有原子技能节点，得到候选集合 Natomic = { κ | κ 的层级类型为原子技能 }；集合为空则停止并报告技能树中无原子技能节点。\n- 若 Tt 或节点层级/标识缺失或格式不明（原文未给出技能树初始内容与节点命名规范），停止并报告缺项：需提供或确认技能树 Tt 的格式与原子节点标识，不得自行编造技能树。\n- 不执行任何技能树更新，仅读取。\n   预期 原子技能候选集 Natomic：技能树 Tt 中全部原子技能节点的标识及其所属路径（根范式→阶段→元技能→原子技能）、名称与简述；并记录 Tt 的版本/标识用于第2步。\n   失败时 Tt 未提供、无法解析、无原子技能节点或层级/命名规范缺失时，停止流程，向使用者报告缺项（技能树 Tt 的初始内容与节点命名规范待确认），不输出任何选择结果。\n2. 步骤2（按对话状态在原子技能上选概率最大者）：给定当前对话状态 st=(ui, Mt, Gt)：ui 为来访者本轮发言（及当前会话近期对话），Mt 为记忆状态，Gt 为本次会话目标。以条件 st 在 Natomic 上逐个估计该原子技能作为本轮最佳干预策略的条件概率 Pθ(κ|ui, Mt, Gt)，取最大者：κ* = argmax_{κ∈Natomic} Pθ(κ|ui, Mt, Gt)。\n- 概率由当前 DSH 模型依据技能树中每个原子技能的名称/简述与 st 的匹配程度直接给出定量估计（0~1 之间的相对数值），须对全部 Natomic 节点逐一评估、在输出中列出 κ、所属路径及估计概率，并注明这是当前模型的估计而非原文微调模型 Pθ 的原始概率；不复现原论文实验分数。\n- 若 ui、Mt、Gt 中任一项缺失（原文 st 定义需三者同时给出），不得编造缺失项，停止并报告缺项。\n- 若出现并列最高，不自行引入优先级；须报告并列候选及其概率，并说明需使用者决定或补充信息，不得随意选取。\n   预期 选择结果：κ*（选中的原子技能标识）及其所属路径（根范式→阶段→元技能）、概率估计表（全部原子的 P(κ|st) 估计值）、最大概率值及并列情况说明。\n   失败时 任一输入项缺失，则停止流程报告缺项（需补充 ui、Mt 或 Gt）；Natomic 为空则停止并报告技能树无原子节点；并列最高时报告并列候选而不擅自选定；均不得用猜测值补齐。\n3. 步骤3（将选中技能前置到生成上下文）：取第2步的 κ*，将其以 <skill> 指令形式前置到回应生成的上下文开头，作为高层指令（directive）驱动后续治疗回应 ri 的生成。\n- 前置指令报文至少包含：标记 <skill>，技能标识 κ*，其层级路径（根范式→阶段→元技能→原子技能），技能名称与简述，以及本次会话目标 Gt 与记忆状态 Mt 的要点，以便回应与该技能对齐。\n- 若第2步未产生唯一 κ*（缺项或并列），不构造前置指令，停止并报告缺项/并列情况。\n   预期 前置上下文 prepended_context：以 <skill> 开头的指令报文，含 κ* 标识与路径、技能简述、会话目标与记忆要点，作为第4步生成回应的最高层指令。\n   失败时 第2步未给出唯一 κ* 时，停止并报告原因；不得跳过技能前置直接生成回应。\n4. 步骤4（生成治疗后回应并明示技能）：在已将 <skill> κ* 指令前置的上下文中，结合来访者本轮发言 ui、记忆状态 Mt、会话目标 Gt，生成后续治疗回应 ri：回应的立场与策略必须与前置的原子技能 κ* 一致，体现该技能的单轮可执行技术，并与会话目标 Gt、记忆 Mt 保持一致。\n- 回应须以自然语言给出，不得虚构记忆中没有的事实，不做临床治愈承诺。\n- 最终输出中明示本次所选原子技能标识 κ*（及所属路径）与其前置的 <skill> 指令，并给出回应 ri。\n- 若技能前置缺失或 κ* 不可回溯到技能树原子节点，则停止并报告缺项。\n   预期 最终交付：所选原子技能标识 κ*（可在技能树中查到的原子节点，含路径）、前置的 <skill> 指令、由此生成的治疗回应 ri。\n   失败时 前置技能指令缺失或 κ* 在 Natomic 中找不到时，停止并报告缺项；不以无技能前置的回应替代交付。\n## 输出\n被选中的原子技能标识及其作为指令前置后的治疗回应。\n## 完成条件\n对新的对话状态，输出中明确给出从技能树原子节点中选出的技能，且该技能被前置到回应生成上下文中；技能标识可在技能树中找到。\n对新的对话状态，输出中明确给出从技能树原子节点中选出的技能，且该技能被前置到回应生成上下文中；技能标识可在技能树中找到。\n## 离线自检\n正常输入 合成输入：ui=“我最近总在深夜反复检查工作邮件，担心有遗漏，睡不好”；Mt=“来访者自述近两月入睡困难，对失误高度担忧，无既往治疗史”；Gt=“建立关系、缓解睡眠焦虑”；Tt 含根范式 CBT/人本疗法，阶段 案例概念化/核心干预/巩固与预防，元技能各含 1 个，原子技能如 Empathy Reflection（概念化·共情建立）、Socratic Questioning（核心干预·认知探索）、Relaxation?（巩固·放松训练）等 3 个以上。\n按步骤推演：第1步收集 Natomic 全部原子节点；第2步以 (ui,Mt,Gt) 对每个原子估计概率，例如 Empathy Reflection 0.55、Socratic Questioning 0.25、放松训练 0.20，则 κ*=Empathy Reflection（注：数值为当前模型估计，非原文模型原始概率）；第3步构造以 <skill> 开头、含 CBT→案例概念化→共情建立→Empathy Reflection 路径与 Gt/Mt 要点的前置指令；第4步在该指令下生成体现共情反映的回应 ri，并明示所选技能为 Empathy Reflection。\n条件不满足 合成边界输入：①ui、Mt、Gt 三者齐备，但技能树 Tt 未给出或未定义节点层级/命名规范 -> 第1步停止，报告缺项“需确认技能树 Tt 的初始内容与原子节点命名规范”，不输出选择与回应。②三项齐备且 Tt 合法，但给 k1、k2 两个原子估计概率相等且最高（均 0.40，其余低于）-> 第2步报告并列候选 k1、k2 及概率，不擅自选取，不进入第3、4步。③缺少 Gt -> 第2步停止，报告需补充会话目标 Gt。三种情形均不得用猜测的技能或回应补齐。\n## 限制\n技能树 Tt 的初始内容与节点命名规范未在原文给出，需在验收时确认技能库格式与原子节点标识。\n以 currentModel 计算选择概率而非原论文的微调模型 Pθ，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"skill-retrieval\",\n    \"functionIds\": [\n      \"skill-retrieval\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该主项负责在推理时按当前对话状态从层级技能树的原子节点中选出技能并前置到生成上下文；移除它会缺少技能选择与前置这一步，导致回应生成无法按检索到的技能执行。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"During inference, the agent must select the optimal intervention strategy κ∗ from the\\nskill tree Tt to guide the current response. This is modeled as a context-dependent generation task. Given the current\\ndialogue state st = (ui , Mt , Gt ), the model computes the probability of selecting specific atomic skills:\\nκ∗ = argmax Pθ (κ|ui , Mt , Gt )\\n(3)\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"κ∈Natomic\\n\\nThe retrieved skill κ∗ is then explicitly prepended to the generation context (visualized as the <skill> token), serving\\nas a high-level directive for the subsequent response ri .\\nGenerative Skill Evolution. A key capability of the Skill Evolution Engine is its ability to update the skill tree after\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"• Meta Skills (nmeta ): High-level strategic categories nested within each stage (e.g., Empathy Building in the\\nconceptualization phase).\\n• Atomic Skills (natomic ): Concrete, executable intervention tactics used in single turns (e.g., “Socratic Questioning,\\\"\\n“Metaphorical Reflection\\\").\\nContext-Aware Skill Retrieval.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"当前对话状态：来访者本轮发言、记忆状态 Mt、本次会话目标 Gt，以及层级技能树 Tt。\",\n      \"steps\": [\n        \"步骤1：读取层级技能树 Tt（Root→Stage→Meta-Skills→Atomic Skills），在 Natomic 中收集可选的原子技能节点。\",\n        \"步骤2：以当前对话状态 st=(ui, Mt, Gt) 为条件，在 Natomic 上计算各原子技能的选择概率并取最大者：κ*=argmax_{κ∈Natomic} Pθ(κ|ui, Mt, Gt)。\",\n        \"步骤3：将选中的技能 κ* 以 <skill> 指令形式前置到生成上下文中，作为高层指令。\",\n        \"步骤4：在已前置技能指令的上下文中生成后续治疗回应 ri，并在输出中明示所选原子技能标识。\"\n      ],\n      \"output\": \"被选中的原子技能标识及其作为指令前置后的治疗回应。\",\n      \"success\": \"对新的对话状态，输出中明确给出从技能树原子节点中选出的技能，且该技能被前置到回应生成上下文中；技能标识可在技能树中找到。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"psychology\",\n        \"subdomain\": \"counseling\",\n        \"task\": \"skill-retrieval\",\n        \"inputs\": [\n          {\n            \"type\": \"skill-tree\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"dialogue-state\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"selected-atomic-skill\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"prepended-prompt\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"therapeutic-response\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"During inference, the agent must select the optimal intervention strategy κ∗ from the\\nskill tree Tt to guide the current response. This is modeled as a context-dependent generation task. Given the current\\ndialogue state st = (ui , Mt , Gt ), the model computes the probability of selecting specific atomic skills:\\nκ∗ = argmax Pθ (κ|ui , Mt , Gt )\\n(3)\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"技能树 Tt 的初始内容与节点命名规范未在原文给出，需在验收时确认技能库格式与原子节点标识。\",\n      \"以 currentModel 计算选择概率而非原论文的微调模型 Pθ，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对新的对话状态，输出中明确给出从技能树原子节点中选出的技能，且该技能被前置到回应生成上下文中；技能标识可在技能树中找到。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：ui=“我最近总在深夜反复检查工作邮件，担心有遗漏，睡不好”；Mt=“来访者自述近两月入睡困难，对失误高度担忧，无既往治疗史”；Gt=“建立关系、缓解睡眠焦虑”；Tt 含根范式 CBT/人本疗法，阶段 案例概念化/核心干预/巩固与预防，元技能各含 1 个，原子技能如 Empathy Reflection（概念化·共情建立）、Socratic Questioning（核心干预·认知探索）、Relaxation?（巩固·放松训练）等 3 个以上。\\n按步骤推演：第1步收集 Natomic 全部原子节点；第2步以 (ui,Mt,Gt) 对每个原子估计概率，例如 Empathy Reflection 0.55、Socratic Questioning 0.25、放松训练 0.20，则 κ*=Empathy Reflection（注：数值为当前模型估计，非原文模型原始概率）；第3步构造以 <skill> 开头、含 CBT→案例概念化→共情建立→Empathy Reflection 路径与 Gt/Mt 要点的前置指令；第4步在该指令下生成体现共情反映的回应 ri，并明示所选技能为 Empathy Reflection。\",\n  \"negative\": \"合成边界输入：①ui、Mt、Gt 三者齐备，但技能树 Tt 未给出或未定义节点层级/命名规范 -> 第1步停止，报告缺项“需确认技能树 Tt 的初始内容与原子节点命名规范”，不输出选择与回应。②三项齐备且 Tt 合法，但给 k1、k2 两个原子估计概率相等且最高（均 0.40，其余低于）-> 第2步报告并列候选 k1、k2 及概率，不擅自选取，不进入第3、4步。③缺少 Gt -> 第2步停止，报告需补充会话目标 Gt。三种情形均不得用猜测的技能或回应补齐。\"\n}"
+    }
+  ]
+}

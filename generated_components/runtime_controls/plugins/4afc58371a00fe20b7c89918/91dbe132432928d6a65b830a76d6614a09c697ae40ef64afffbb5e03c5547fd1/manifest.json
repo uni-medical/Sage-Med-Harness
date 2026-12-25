@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/4afc58371a00fe20b7c89918",
+  "entryVersion": "91dbe132432928d6a65b830a76d6614a09c697ae40ef64afffbb5e03c5547fd1",
+  "description": "本插件实现论文中 RAG 指示文档注入的上下文控制：当控制启用且宿主提供合成提示文本、候选指令文档集和嵌入后端时，插件自动调用该宿主后端，为提示和全部候选文档生成向量，计算每条文档与提示的余弦相似度；仅当存在唯一最高者时，将这篇文档的全文作为动态 systemPrompt 上下文注入，不摘录或合并其他文档。更换合成提示或候选文档集后，插件重新计算；控制停用，或没有提示、没有文档、没有嵌入后端、最高相似度并列时，不注入。插件通过 systemPrompt.context 注册带专属前缀的动态上下文 section，并通过 provide 暴露 topSimilarityDocInjection 控制服务，包含 configure({ enabled?, inputText?, docs?, embed? })、setInputText、setDocs、setEnabled、getState、clear。文档接口为 [{ id, content }]，要求 id 唯一、content 非空。嵌入后端由宿主提供为同步或异步函数 embed(texts: string[]) -> number[][]；未提供时停止检索，不使用 currentModel 或自造向量替代。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "dd9cbb6912eb9126a0745dcdc9e55b8fae6ef332d6dbf61471dc379ccc310b45"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "cd95cac36dd72855dbcd37af559d40cdfdae1a7e0e83f71683368d0d9ddf16f7"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "9b26c5840c06ba582b7c017e66cf6e2349a8c246e34fa233eea35f45662870bf"
+    }
+  ]
+}

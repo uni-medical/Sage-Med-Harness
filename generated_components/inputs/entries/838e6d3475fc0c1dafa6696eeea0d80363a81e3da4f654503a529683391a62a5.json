@@ -1,0 +1,69 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:1adf73aa71941c9bd5eac75d246b9607ea080d546c9ad97aea5ef00e8a075dc3",
+    "type": "skill",
+    "name": "chestagentbench-eval-skill",
+    "description": "适用于对ChestAgentBench 2,500道六选一题上的一个或多个待测模型响应计分：用正则提取A-F选项，对不清晰、报错或超时响应最多重试三次，仍无效或非单选计错，按整体和七类别汇总0-100准确率，并按约定字段输出（含detection_accuracy）。需要完整响应、标准答案和类别；缺重试响应或模型调用入口时报告缺项。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：ChestAgentBench基准数据（2,500道六选一问题，源自675个专家整理临床病例，CC BY-NC-SA 4.0许可）的获取方式，需用户提供。",
+      "各分类的最终准确率数值取决于用户提供的实测响应，本方法不预设论文固定数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-benchmark",
+      "subdomain": "chest-x-ray-vqa-eval",
+      "task": "response-option-extraction",
+      "inputs": [
+        {
+          "type": "model-response"
+        },
+        {
+          "type": "answer-label"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "extracted-choice"
+        },
+        {
+          "type": "correctness-flag"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-benchmark",
+      "subdomain": "chest-x-ray-vqa-eval",
+      "task": "accuracy-aggregation",
+      "inputs": [
+        {
+          "type": "correctness-flag"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "accuracy-report"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: chestagentbench-eval-skill\ndescription: \"适用于对ChestAgentBench 2,500道六选一题上的一个或多个待测模型响应计分：用正则提取A-F选项，对不清晰、报错或超时响应最多重试三次，仍无效或非单选计错，按整体和七类别汇总0-100准确率，并按约定字段输出（含detection_accuracy）。需要完整响应、标准答案和类别；缺重试响应或模型调用入口时报告缺项。\"\n---\n\n# chestagentbench-eval-skill\n## 输入\n待评测模型或agent在ChestAgentBench六选一问题集（2,500题）上的回答/响应，以及每题正确答案标签。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收并逐条遍历每个待测模型的ChestAgentBench六选一记录：每条含模型标识、题目唯一编号、类别（Detection、Classification、Localization、Comparison、Relationship、Characterization、Diagnosis）、标准选项字母A-F、初始响应文本或状态（报错、超时）。用正则从响应文本提取选项字母A-F，只把明确作为选项选择的字母视为候选，不把普通文本或单词内字母当选项；提取后统一转为大写。若恰好得到一个唯一且无歧义的选项字母（同一字母重复仍算单一选择），记为“单选项有效”并保存该字母；若无字母、出现多个不同字母、无法判定选择了哪个、文本报错或超时，记为“无效”“报错”或“超时”并保存原因。若同题重试响应已按顺序随输入提供，保留其原文与次序供后续步骤使用。缺少标准答案或类别时保留缺失标记，不猜测。\n   预期 逐题解析清单，含模型标识、题目编号、类别、标准答案、初始提取状态（单选项有效、无效、报错、超时）、提取字母和原因；同时保留输入中已有的最多三条重试响应。\n   失败时 模型响应或标准答案缺失时，该题记为输入缺失，不编造、不计为错误；该模型不能发布完整的2,500题准确率并须报告缺项。类别缺失时仅阻断对应分类字段，不阻断其他汇总。\n2. 仅对第1步中初始状态为“无效”“报错”或“超时”的条目执行重试处理：若输入已按顺序提供对同一待测模型的重试响应（最多三次），从第1次重试起逐次用第1步相同正则规则提取，首次得到“单选项有效”即停止，不再继续重试；若该次仍为无效、报错或超时，则继续下一次，最多到第3次。初始为“单选项有效”的条目不得重试。本Skill未绑定外部模型调用入口，不能自行向待测模型发起请求；需要重试但未提供重试响应时，记录“重试响应缺失”，不得用当前执行模型模拟待测模型或伪造重试。最多处理三次重试，不处理第4次。\n   预期 重试处理清单，含模型标识、题目编号、是否需要重试、已处理重试次数（0-3）、每次重试的提取状态与字母、首次有效单选项字母（若有）；否则为“重试响应缺失”或“三次重试后仍无效”。\n   失败时 无效条目在未满三次且没有可用重试响应时，记为“重试响应缺失”，该题保持未完成，不判为错误、不伪造后续重试；向用户报告缺少重试响应或待测模型调用入口。某次重试出现格式错误时，按该次无效处理并按规则继续。\n3. 综合第1步初始响应和第2步重试结果，对每题独立给出最终状态：1）初始为“单选项有效”，或任一次重试首次得到“单选项有效”时，最终状态为“有效单选项”，最终字母取首次有效的字母；2）初始或重试均为无效、报错或超时，且已处理满三次重试仍没有单选项有效时，最终状态为“错误（无效/报错/超时/未选单一选项）”，最终字母为空；3）未满三次重试、仍缺少重试响应时，最终状态为“未完成（重试响应缺失）”，不判为错误、不进入对错比较，等待补齐输入。重试上限始终为三次；只有“有效单选项”或“错误”状态可进入对错比较。\n   预期 逐题最终状态表，含模型标识、题目编号、最终状态（有效单选项、错误、未完成）、最终字母及依据（初始响应或第几次重试）。\n   失败时 出现“未完成（重试响应缺失）”时，保留该题未完成状态并报告缺项，不判错、不进入对错比较；受影响模型的完整准确率暂缓汇总，其他已完成题保持原状态。\n4. 对第3步中最终状态为“有效单选项”的题，将最终字母与标准答案字母统一转为大写后比较：相同记为正确，不同记为不正确。最终状态为“错误（无效/报错/超时/未选单一选项）”的题直接记为不正确，无论标准答案为何，不剔除、不补猜。最终状态为“未完成（重试响应缺失）”的题保留未完成并报告输入缺口。标准答案缺失或不属于A-F时，该题记为输入缺失，不能判定对错。\n   预期 逐题判定清单，含模型标识、题目编号、类别、最终状态、最终字母、标准答案和对错结果（正确、不正确、未完成或输入缺失）。\n   失败时 标准答案缺失或非A-F时记输入缺失并阻断该模型正式准确率；未完成题的缺口继续上报；不把缺项写成正确或错误。\n5. 按模型汇总第4步：先核对题目总数为2,500且无重复、每题对错可判定；不足、重复、标准答案缺失或仍有未完成题时，暂停该模型准确率发布并报告缺口。总体准确率字段为overall_accuracy，等于该模型正确题数除以2,500再乘以100。分类汇总按固定映射：Detection→detection_accuracy，Classification→classification_accuracy，Localization→localization_accuracy，Comparison→comparison_accuracy，Relationship→relationship_accuracy，Characterization→characterization_accuracy，Diagnosis→diagnosis_accuracy；每项等于该类别正确题数除以该类别全部题数再乘以100。错误、报错、超时、无法提取或最终非单选的题均计错且不剔除。分类标签缺失、未知或该类题数为0时，仅该项不可计算并报告缺项，不合并、不猜分；其他分类及不受影响的总体照常汇总。准确率数值范围为0-100，保留原除法结果，不预先固定小数位，不四舍五入。\n   预期 每个模型一个结果对象，键严格为overall_accuracy、detection_accuracy、classification_accuracy、localization_accuracy、comparison_accuracy、relationship_accuracy、characterization_accuracy、diagnosis_accuracy；数值为0-100真实小数，并附模型标识和题目、分类计数供核验。\n   失败时 题目总数非2,500、存在重复、标准答案缺失或存在未完成题导致无法确证时，不发布该模型正式准确率，报告具体缺项；仅分类标签缺失或分类题数为0时，该分类字段报缺项，其余字段照常完成。\n6. 收集第5步每个模型的结果对象，输出最终results数组，每个模型一项，含模型标识及第5步规定的全部字段。字段名逐字输出，不加、不改、不合并：overall_accuracy、detection_accuracy、classification_accuracy、localization_accuracy、comparison_accuracy、relationship_accuracy、characterization_accuracy、diagnosis_accuracy。无法计算的字段以明确缺项说明保留，不用0、空值或猜测值替代。Detection字段必须拼为detection_accuracy，不得写成detaction_accuracy或其他键名；其他字段名也不得改写。\n   预期 最终results数组：每个待测模型一个对象，含模型标识和上述八个准确率字段（不可算字段以缺项说明标出）。\n   失败时 若某模型因题目不足、重复、未完成或标准答案缺失而暂停发布，则不输出伪准确率，并在结果中报告该模型具体缺项，其他模型不受影响；字段名拼写不符合约定的结果不视为有效交付。\n## 输出\n模型在2,500道六选一问题上的准确率及各分类准确率结果。\n## 完成条件\n对任意模型响应能提取选项并计算准确率；不清晰/报错/超时响应最多重试三次，仍无效或未选单一选项的标记为错误。\n对任意模型响应，能提取选项并计算准确率；无效响应被标记为错误且重试不超过三次。\n## 离线自检\n正常输入 匿名合成输入：一个待测模型M1，共2,500道唯一题，类别数量为Detection 400、Classification 350、Localization 350、Comparison 350、Relationship 350、Characterization 350、Diagnosis 350；所有初始响应均为清晰的单一选项字母，无需重试。各分类正确题数分别为Detection 360、Classification 280、Localization 210、Comparison 245、Relationship 140、Characterization 315、Diagnosis 280，其余为单一但错误的选项。按步骤：第1步全部识别为单选项有效，第2步无重试，第3步最终均为有效单选项，第4步逐题判对错，总正确数为1830。第5步计算得overall_accuracy=1830/2500×100=73.2，detection_accuracy=360/400×100=90.0，classification_accuracy=80.0，localization_accuracy=60.0，comparison_accuracy=70.0，relationship_accuracy=40.0，characterization_accuracy=90.0，diagnosis_accuracy=80.0。第6步输出results=[{模型标识:M1, overall_accuracy:73.2, detection_accuracy:90.0, classification_accuracy:80.0, localization_accuracy:60.0, comparison_accuracy:70.0, relationship_accuracy:40.0, characterization_accuracy:90.0, diagnosis_accuracy:80.0}]。\n条件不满足 匿名合成输入：其他条件同正常合成例，但将Detection类中原本正确的一道题改为初始响应为含多个不同选项字母的“A或B”，并随输入提供三次重试响应，三次也均为“A或B”。按步骤：第1步该题初始为无效；第2步处理三次重试，三次均仍无效，达到上限；第3步最终状态为“错误（未选单一选项）”；第4步直接记为不正确且不剔除，故Detection正确题数由360降为359，总正确数由1830降为1829，其余类别不变。第5、6步按约定字段输出该模型的保守计分结果：overall_accuracy=1829/2500×100=73.16，detection_accuracy=359/400×100=89.75，classification_accuracy=80.0，localization_accuracy=60.0，comparison_accuracy=70.0，relationship_accuracy=40.0，characterization_accuracy=90.0，diagnosis_accuracy=80.0。若该题在未满三次时缺少重试响应且无模型调用入口，则按步骤记为“未完成（重试响应缺失）”，不判错、不猜测，并报告缺项。\n## 限制\n待确认：ChestAgentBench基准数据（2,500道六选一问题，源自675个专家整理临床病例，CC BY-NC-SA 4.0许可）的获取方式，需用户提供。\n各分类的最终准确率数值取决于用户提供的实测响应，本方法不预设论文固定数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"chestagentbench-eval-skill\",\n    \"functionIds\": [\n      \"chestagentbench-eval\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"正则提取选项字母、对不清晰/报错/超时响应最多重试三次、无效或未选单一选项标记错误、按准确率汇总，均可由currentModel按原文规则直接完成；无已登记CLI/MCP入口，仓库bin列表为空；移除它将缺少ChestAgentBench准确率汇总结果。需用户提供ChestAgentBench基准数据（2,500道六选一问题）。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We process model responses using regex to extract letter\\nchoices. For unclear responses, errors, or timeouts, we retry\\nup to three times. Responses that remain invalid or do not\\nchoose a single choice are marked incorrect.\\n\\nThe benchmark uses a straightforward accuracy metric (percentage of correct answers) to enable easy evaluation across\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"different agent architectures. All questions underwent quality check, during which we removed questions that exhibited\\nissues such as ungrounded answers or missing information.\\n\\n\\nMedRAX: Medical Reasoning Agent for Chest X-ray\\nTable 1. \\n\\nAccuracy (%) of five vision-language models (LLaVA-Med (Li et al., 2024b),\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"• It represents one of the largest medical VQA benchmarks,\\nwith 2,500 questions derived from expert-validated clinical cases, each with comprehensive radiological findings,\\ndetailed discussions, and multi-modal imaging data.\\n\\n\\n\\n• The benchmark combines complex multi-step reasoning\\nassessment with a structured six-choice format, enabling\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评测模型或agent在ChestAgentBench六选一问题集（2,500题）上的回答/响应，以及每题正确答案标签。\",\n      \"steps\": [\n        \"遍历每条模型响应，用正则提取选项字母；提取不清晰或多字母/未选单一选项时视为无效尝试。\",\n        \"对响应不清晰、报错或超时的条目，重新请求同一模型回答，最多重试三次；每次重试仍按正则提取。\",\n        \"重试后仍无效、报错、超时，或未选择单一选项的条目，标记为错误。\",\n        \"将提取出的单选字母与正确答案标签比较，记录对错。\",\n        \"按准确率（正确回答百分比）汇总整体结果，并可按七分类（Detection、Classification、Localization、Comparison、Relationship、Characterization、Diagnosis）分别汇总。\",\n        \"输出各模型准确率及分类结果。\"\n      ],\n      \"output\": \"模型在2,500道六选一问题上的准确率及各分类准确率结果。\",\n      \"success\": \"对任意模型响应能提取选项并计算准确率；不清晰/报错/超时响应最多重试三次，仍无效或未选单一选项的标记为错误。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-benchmark\",\n        \"subdomain\": \"chest-x-ray-vqa-eval\",\n        \"task\": \"response-option-extraction\",\n        \"inputs\": [\n          {\n            \"type\": \"model-response\"\n          },\n          {\n            \"type\": \"answer-label\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"extracted-choice\"\n          },\n          {\n            \"type\": \"correctness-flag\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We process model responses using regex to extract letter\\nchoices. For unclear responses, errors, or timeouts, we retry\\nup to three times. Responses that remain invalid or do not\\nchoose a single choice are marked incorrect.\\n\\nThe benchmark uses a straightforward accuracy metric (percentage of correct answers) to enable easy evaluation across\"\n        }\n      },\n      {\n        \"domain\": \"medical-benchmark\",\n        \"subdomain\": \"chest-x-ray-vqa-eval\",\n        \"task\": \"accuracy-aggregation\",\n        \"inputs\": [\n          {\n            \"type\": \"correctness-flag\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"accuracy-report\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"different agent architectures. All questions underwent quality check, during which we removed questions that exhibited\\nissues such as ungrounded answers or missing information.\\n\\n\\nMedRAX: Medical Reasoning Agent for Chest X-ray\\nTable 1. \\n\\nAccuracy (%) of five vision-language models (LLaVA-Med (Li et al., 2024b),\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：ChestAgentBench基准数据（2,500道六选一问题，源自675个专家整理临床病例，CC BY-NC-SA 4.0许可）的获取方式，需用户提供。\",\n      \"各分类的最终准确率数值取决于用户提供的实测响应，本方法不预设论文固定数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意模型响应，能提取选项并计算准确率；无效响应被标记为错误且重试不超过三次。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：一个待测模型M1，共2,500道唯一题，类别数量为Detection 400、Classification 350、Localization 350、Comparison 350、Relationship 350、Characterization 350、Diagnosis 350；所有初始响应均为清晰的单一选项字母，无需重试。各分类正确题数分别为Detection 360、Classification 280、Localization 210、Comparison 245、Relationship 140、Characterization 315、Diagnosis 280，其余为单一但错误的选项。按步骤：第1步全部识别为单选项有效，第2步无重试，第3步最终均为有效单选项，第4步逐题判对错，总正确数为1830。第5步计算得overall_accuracy=1830/2500×100=73.2，detection_accuracy=360/400×100=90.0，classification_accuracy=80.0，localization_accuracy=60.0，comparison_accuracy=70.0，relationship_accuracy=40.0，characterization_accuracy=90.0，diagnosis_accuracy=80.0。第6步输出results=[{模型标识:M1, overall_accuracy:73.2, detection_accuracy:90.0, classification_accuracy:80.0, localization_accuracy:60.0, comparison_accuracy:70.0, relationship_accuracy:40.0, characterization_accuracy:90.0, diagnosis_accuracy:80.0}]。\",\n  \"negative\": \"匿名合成输入：其他条件同正常合成例，但将Detection类中原本正确的一道题改为初始响应为含多个不同选项字母的“A或B”，并随输入提供三次重试响应，三次也均为“A或B”。按步骤：第1步该题初始为无效；第2步处理三次重试，三次均仍无效，达到上限；第3步最终状态为“错误（未选单一选项）”；第4步直接记为不正确且不剔除，故Detection正确题数由360降为359，总正确数由1830降为1829，其余类别不变。第5、6步按约定字段输出该模型的保守计分结果：overall_accuracy=1829/2500×100=73.16，detection_accuracy=359/400×100=89.75，classification_accuracy=80.0，localization_accuracy=60.0，comparison_accuracy=70.0，relationship_accuracy=40.0，characterization_accuracy=90.0，diagnosis_accuracy=80.0。若该题在未满三次时缺少重试响应且无模型调用入口，则按步骤记为“未完成（重试响应缺失）”，不判错、不猜测，并报告缺项。\"\n}"
+    }
+  ]
+}

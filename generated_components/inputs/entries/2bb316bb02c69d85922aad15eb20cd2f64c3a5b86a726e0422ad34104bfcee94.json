@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:34a1b8e8e0d1c725e2629da0b2b531bd61aca5eb0b1097053c8a968bb1030883",
+    "type": "skill",
+    "name": "coding-funnel-metrics",
+    "description": "从一次 agentic ICD 编码运行的发现、核验、提交记录、金标准编码与工具调用记录，复算核验候选数、Sub%（提交/发现）、Prec%（TP/提交）和 Calls/TP，并输出编码漏斗指标表。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": []
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "icd-coding-metrics",
+      "task": "coding-funnel-metrics",
+      "inputs": [
+        {
+          "type": "discovry-record",
+          "format": "list"
+        },
+        {
+          "type": "verification-record",
+          "format": "list"
+        },
+        {
+          "type": "submission-record",
+          "format": "list"
+        },
+        {
+          "type": "gold-code-set",
+          "format": "list"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coding-funnel-metrics-table",
+          "format": "table"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: coding-funnel-metrics\ndescription: \"从一次 agentic ICD 编码运行的发现、核验、提交记录、金标准编码与工具调用记录，复算核验候选数、Sub%（提交/发现）、Prec%（TP/提交）和 Calls/TP，并输出编码漏斗指标表。\"\n---\n\n# coding-funnel-metrics\n## 输入\n一次 agentic 运行的发现、核验与提交记录，以及金标准编码。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取本次运行的核验记录。每条有效核验记录应能识别笔记标识 note_id 与候选编码 code；按(note_id, code)组合去重，同一笔记同一编码无论被核验多少次只计1次，且不按核验通过或失败筛选。计算 verified_candidate_count = 去重后的组合数，结果应为非负整数。若核验记录字段缺失，将 verified_candidate_count 标为缺项（missing-input），不得当作0；若明确给出空核验清单，则计0。该计数只用于本字段，不用于第2步的发现数分母。\n   预期 第1步产出 verified_candidate_count（非负整数）以及该项是否缺项的标记，并保留其他字段的可计算性。\n   失败时 核验记录缺失，或单条记录无法解析出笔记与编码对，导致无法确定完整计数时，不得给出部分和或猜补值；将 verified_candidate_count 标为缺项并报告缺失字段或记录，继续执行可独立计算的步骤。\n2. 读取发现记录与提交记录。发现候选编码数D按所提供的发现清单逐条计数，即一条候选编码计1，若输入本身已是去重集合则直接取集合大小。提交编码数S按(note_id, code)组合去重，同一笔记同一编码重复提交只计1次。计算 sub_pct = 100 × S ÷ D；D>0时输出数值，D=0时输出null；S=0且D>0时输出0。若发现记录或提交记录字段缺失，而非明确给出空清单，则标为缺项，不得用null冒充零分母。\n   预期 第2步产出 D、S 与 sub_pct（数值、null或缺项），供第5步汇总；不覆盖第1步的核验候选数。\n   失败时 发现记录或提交记录缺失、格式错误或无法解析 note_id/code 时，sub_pct 标为缺项并报告原因，继续执行其余字段；D=0 不属于失败，按规则输出null。\n3. 读取第2步得到的按(note_id, code)去重提交集合及金标准编码集合。对每个提交组合，仅当同一 note_id 的金标准中存在相同 code 时计为真阳性（TP）；TP为匹配组合数，不跨笔记匹配，按原编码精确匹配，不做模糊匹配。计算 prec_pct = 100 × TP ÷ S；S>0时输出数值，S=0时输出null。提交集合或金标准字段缺失、无法解析时标为缺项；即使S=0，也须有明确的空提交清单及可用金标准才可得出null，缺失输入不作null。\n   预期 第3步产出 TP（非负整数）与 prec_pct（数值、null或缺项）；TP供第4步使用。\n   失败时 提交集合、金标准编码缺失或无法解析时，prec_pct与TP标为缺项并报告；不猜补TP，也不删除已明确提交的编码；其余指标照常计算。\n4. 读取运行记录中的工具调用总数C及第3步的TP。C为本次运行全部工具调用次数：若记录提供调用明细，则逐条计数；若记录提供汇总数，则直接采用该汇总数。计算 calls_per_tp = C ÷ TP；TP>0时输出数值，TP=0时输出null。若C或TP缺失，calls_per_tp标为缺项；不得用0代替缺失的调用记录，也不得把TP缺失当作0。\n   预期 第4步产出 C 与 calls_per_tp（数值、null或缺项）。\n   失败时 工具调用记录缺失、总数不可得或TP缺失时，calls_per_tp标为缺项并报告，继续第5步；TP=0不是失败，按规则输出null。\n5. 汇总第1至4步结果，输出编码漏斗指标表。必须且仅包含四项：verified_candidate_count、sub_pct、prec_pct、calls_per_tp。表头为“核验候选数 | Sub%（提交/发现） | Prec%（TP/提交） | Calls/TP”。数值保留原始复算结果，不做额外舍入；分母为零导致的结果写“null（分母为0）”；输入缺失写“缺项（missing-input）”。不得把null当作0，也不得编造缺失值。四项均有有效结果（数值或规则规定的null）时视为完整完成；任一项为缺项时，交付带缺项标注的表并报告缺失字段及原因，不宣称完整复算成功。\n   预期 第5步交付编码漏斗指标表，包含 verified_candidate_count、sub_pct、prec_pct、calls_per_tp 四项及其数值、null或缺项标注。\n   失败时 任一项缺项时，仍交付其余可计算项并逐项标明缺项及原因；不得补造缺失计数或宣称全部指标已复算成功。\n## 输出\n编码漏斗指标表（核验数、Sub%、Prec%、Calls/TP）。\n## 完成条件\n四项指标均可由运行记录复算，且 Sub% = 提交数/发现数、Prec% = TP/提交数。\n四项指标均可由运行记录复算，且 Sub% = 提交数/发现数、Prec% = TP/提交数。\n## 离线自检\n正常输入 合成正常输入：发现清单含4条候选记录（N1/A00、N1/A01、N2/B00、N2/B01）；核验记录含N1/A00两次、N1/A01一次、N2/B00一次；提交记录含N1/A00两次、N2/B01一次；金标准为N1/A00、N1/A01、N2/B01；工具调用共8次。按步骤推得：第1步(note_id,code)去重后 verified_candidate_count=3；第2步D=4，提交去重S=2，sub_pct=100×2÷4=50；第3步TP=2（N1/A00、N2/B01），prec_pct=100×2÷2=100；第4步calls_per_tp=8÷2=4。最终表：核验候选数3，Sub% 50，Prec% 100，Calls/TP 4。\n条件不满足 合成边界输入：核验记录字段整体缺失；发现清单明确为空；提交清单明确为空；金标准编码存在；工具调用总数明确为5。按步骤推得：第1步因核验记录缺失，verified_candidate_count标为缺项（missing-input），不当作0；第2步D=0，sub_pct=null（分母为0）；第3步S=0，prec_pct=null（提交数为0），且TP=0；第4步TP=0，calls_per_tp=null（TP为0）。最终表显示核验候选数“缺项（missing-input）”，其余三项为“null（分母为0）”，并报告核验记录缺失，不宣称完整复算成功。\n## 限制\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"coding-funnel-metrics\",\n    \"functionIds\": [\n      \"coding-funnel-metrics\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"从发现、核验与提交记录复算核验候选数、Sub%（提交/发现）、Prec%（TP/提交）与每正确编码工具调用数（Calls/TP）。输入记录即可计算，属独立规程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Models verify 63K–178K candidate codes per\\nrun but submit less than 4%, of which 36–56%\\nare correct (Table 2). Verification provides\\nno filtering signal. The bottleneck is selection.\\nMore tool calls do not translate into higher\\nprecision.\\n\\n\\nCorrect (TP)\\n\\n\\n\\nClaude\\nOpus 4.6\\nGPT-5.2\\nGLM-5\\nMistral\\nLarge 3\\nQwen 3.5\\nPlus\\nKimi K2.5\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Table 2: Coding funnel. Sub% = submitted / discovered. Prec% = TP / submitted. Calls/TP =\\ntool calls per correct code.\\n\\nagent verified and submitted anyway, indicating\\nthe discovery gate holds and residual error is\\npost-verification clinical judgment. The multistep gain over CodeSeeker is attributable to\\ntool-layer access to the External Cause Index\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Median relative discovery position\\n\\nFigure 2: Distribution of median relative discovery\\nposition for correct vs. incorrect codes. Statistical\\ntest in Table 11.\\n\\n\\nSub% Prec% Calls/TP\\n\\nClaude Opus 4.6 67K\\nGPT-5.2\\n63K\\nGLM-5 Turbo\\n124K\\nMistral Large 3\\n72K\\nQwen 3.5 Plus\\n117K\\nKimi K2.5\\n178K\\n\\n2.8\\n3.1\\n1.7\\n3.6\\n1.7\\n1.6\\n\\n56\\n50\\n49\\n36\\n49\\n36\\n\\n8.7\\n8.4\\n11.4\\n12.0\\n10.9\\n13.5\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次 agentic 运行的发现、核验与提交记录，以及金标准编码。\",\n      \"steps\": [\n        \"统计核验的候选编码数。\",\n        \"计算 Sub% = 提交数 / 发现数。\",\n        \"以金标准判定的真阳性计算 Prec% = TP / 提交数。\",\n        \"计算 Calls/TP = 工具调用总数 / 真阳性数。\",\n        \"输出编码漏斗指标表。\"\n      ],\n      \"output\": \"编码漏斗指标表（核验数、Sub%、Prec%、Calls/TP）。\",\n      \"success\": \"四项指标均可由运行记录复算，且 Sub% = 提交数/发现数、Prec% = TP/提交数。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evaluation\",\n        \"subdomain\": \"icd-coding-metrics\",\n        \"task\": \"coding-funnel-metrics\",\n        \"inputs\": [\n          {\n            \"type\": \"discovry-record\",\n            \"format\": \"list\"\n          },\n          {\n            \"type\": \"verification-record\",\n            \"format\": \"list\"\n          },\n          {\n            \"type\": \"submission-record\",\n            \"format\": \"list\"\n          },\n          {\n            \"type\": \"gold-code-set\",\n            \"format\": \"list\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"coding-funnel-metrics-table\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Models verify 63K–178K candidate codes per\\nrun but submit less than 4%, of which 36–56%\\nare correct (Table 2). Verification provides\\nno filtering signal. The bottleneck is selection.\\nMore tool calls do not translate into higher\\nprecision.\\n\\n\\nCorrect (TP)\\n\\n\\n\\nClaude\\nOpus 4.6\\nGPT-5.2\\nGLM-5\\nMistral\\nLarge 3\\nQwen 3.5\\nPlus\\nKimi K2.5\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"四项指标均可由运行记录复算，且 Sub% = 提交数/发现数、Prec% = TP/提交数。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：发现清单含4条候选记录（N1/A00、N1/A01、N2/B00、N2/B01）；核验记录含N1/A00两次、N1/A01一次、N2/B00一次；提交记录含N1/A00两次、N2/B01一次；金标准为N1/A00、N1/A01、N2/B01；工具调用共8次。按步骤推得：第1步(note_id,code)去重后 verified_candidate_count=3；第2步D=4，提交去重S=2，sub_pct=100×2÷4=50；第3步TP=2（N1/A00、N2/B01），prec_pct=100×2÷2=100；第4步calls_per_tp=8÷2=4。最终表：核验候选数3，Sub% 50，Prec% 100，Calls/TP 4。\",\n  \"negative\": \"合成边界输入：核验记录字段整体缺失；发现清单明确为空；提交清单明确为空；金标准编码存在；工具调用总数明确为5。按步骤推得：第1步因核验记录缺失，verified_candidate_count标为缺项（missing-input），不当作0；第2步D=0，sub_pct=null（分母为0）；第3步S=0，prec_pct=null（提交数为0），且TP=0；第4步TP=0，calls_per_tp=null（TP为0）。最终表显示核验候选数“缺项（missing-input）”，其余三项为“null（分母为0）”，并报告核验记录缺失，不宣称完整复算成功。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e9b713bdf780db9e3fe6ba77b6c88d2c9cd7de5a636ef314b4603f66faf902cf",
+    "type": "skill",
+    "name": "medqa-model-coordination-evaluation",
+    "description": "面向使用者提供的一批 USMLE 风格单选题（如源自 MedQA 的 100 题样本）及候选回答，由当前模型担任协调器比较各候选回答，并从候选已选选项中选出每题最终答案；仅当候选分歧涉及需核实的争议事实点时考虑网络搜索。当前批次未绑定搜索工具，此类题记录缺口而不阻断选择。交付逐题最终答案、三项核验计数与缺口清单。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要 100 道 MedQA 的 USMLE 风格多选题及候选回答由使用者提供；可选网络搜索未绑定本批可用工具目标，当前仅待配置，不阻断主体选择步骤。",
+      "原文 orchestrator 具体模型未指定，当前由 currentModel 承担，是否要求独立采样待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical",
+      "subdomain": "model-coordination",
+      "task": "candidate-answer-selection",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "multiple-choice-question"
+        },
+        {
+          "type": "text",
+          "format": "candidate-answers"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "answer",
+          "format": "multiple-choice"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: medqa-model-coordination-evaluation\ndescription: \"面向使用者提供的一批 USMLE 风格单选题（如源自 MedQA 的 100 题样本）及候选回答，由当前模型担任协调器比较各候选回答，并从候选已选选项中选出每题最终答案；仅当候选分歧涉及需核实的争议事实点时考虑网络搜索。当前批次未绑定搜索工具，此类题记录缺口而不阻断选择。交付逐题最终答案、三项核验计数与缺口清单。\"\n---\n\n# medqa-model-coordination-evaluation\n## 输入\n100 道 USMLE 风格多选题（来自 MedQA）及候选回答。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入为使用者提供的一批 USMLE 风格单选题（选项以 A/B/C 等选项标识给出；原评估从 MedQA 抽取 100 题，本步骤不限定题数）及每题的各候选回答；独立于数据库检索，不执行数据库检索。由当前模型担任协调器，逐题独立执行：\n- 读取每个候选回答所选选项标识。无法解析出选项标识的回答记为输入缺陷，不参与该题比较；若该题没有任何可解析的有效候选回答，则 final_answer=null 并记录原因，不得猜测选项。\n- 若所有有效候选回答选择同一选项标识，则 final_answer 直接为该选项，标记 needs_web_search=false（候选间无争议）。\n- 若有效候选回答选择不同选项，则比较各候选回答的论证与证据，从至少一个有效候选回答所选选项标识中选出支持最充分的选项作为 final_answer；不得选择没有候选回答选过的选项。不得将票数多少作为自动规则，也不设固定优先级。\n- 同时判断分歧是否属于必须查外部事实才能裁决的争议事实点：若是，标记 needs_web_search=true，本步只标记、不搜索；若分歧可由题干与候选论证直接裁决，则标记 needs_web_search=false。\n输出协调结果，并统计 answered_question_count=final_answer 非空且非 null 的题目数（空字符串或 null 视为未作答；全部题目均作答时等于输入题目总数）。\n   预期 coordination_results：逐题包含 question_id、candidate_options（各有效候选所选选项标识）、final_answer（选项标识或 null）、needs_web_search（true/false）、选择依据摘要；汇总 answered_question_count。\n   失败时 若输入缺少题目或候选回答、或某题所有候选回答均无法解析出选项标识，不猜测答案：该题 final_answer=null 并列入输入缺陷；其余题照常完成，不中断整个流程。当前模型承担协调器，是否要求独立采样未明确，作为待确认缺口记录并随最终报告交付。\n2. 仅处理 coordination_results 中 needs_web_search=true 的题目（候选回答存在分歧且该分歧需查外部事实才能核实）；needs_web_search=false 的题目（包括所有候选回答选择同一选项的无分歧题）绝不使用网络搜索。\n- 当前批次未绑定任何网络搜索工具，因此不得编造工具、命令或搜索结果。对所有 needs_web_search=true 的题目，记录缺口“网络搜索工具未绑定，争议事实点未核实”，保留第1步选出的 final_answer 作为最终答案，不阻断整体交付；对无需搜索的题目不记录搜索缺口。\n- 若后续配置了网络搜索工具，只对 needs_web_search=true 的题目按该争议事实点发起搜索，用返回证据核验候选回答；若证据表明另一候选所选选项成立，则把 final_answer 改为该候选选项，否则保留。工具不可用、返回空或异常时保留原答案并报告缺项，不得声称已核验。\n- 按选项标识比对计算核验计数：candidate_matched_answer_count=final_answer 非空且与至少一个候选回答所选选项一致的题目数（同题只计一次；未作答或最终答案不在候选回答中不计）；web_search_without_dispute_count=所有候选回答选择同一选项（无分歧）的题目中实际发生过网络搜索调用的题目数（同题只计一次；未调用计0，本批无工具调用故为0）。\n交付逐题最终答案与缺口清单。\n   预期 medqa_coordination_report：逐题最终答案列表（question_id、final_answer、needs_web_search、search_gap），以及汇总 answered_question_count、candidate_matched_answer_count、web_search_without_dispute_count 和缺口清单（含争议事实点未核实项、协调器独立采样待确认项）。\n   失败时 对需搜索但工具未配置或不可用的题目，只跳过该题的搜索核验、记入缺口并保留其最终答案，其余题照常交付；不得把未执行搜索写成已核验或已搜索。若发现无分歧题发生网络搜索，记一次违规并在报告中说明，不计为正常合规搜索。\n## 输出\n每道题的最终答案。\n## 完成条件\n每道题有最终答案；网络搜索仅在核实争议事实点时使用。\n每道题有最终答案；网络搜索仅在核实争议事实点时使用。\n## 离线自检\n正常输入 合成正常输入（匿名题，题数不固定为100）：Q1 三个候选均选 B；Q2 两个候选分选 A、C，分歧仅取决于题干给出的匿名数值条件，无需查外部事实，协调器比较后选 A；Q3 两个候选分选 A、D，分歧取决于需查外部匿名事实点，标记 needs_web_search=true，本批无搜索工具，记录缺口并保留协调器所选的 A。按步骤：Q1 final_answer=B、needs_web_search=false；Q2 final_answer=A、needs_web_search=false；Q3 final_answer=A、needs_web_search=true 且 search_gap 记录工具未绑定；最终答案均来自某候选已选选项。汇总 answered_question_count=3，candidate_matched_answer_count=3，web_search_without_dispute_count=0（无任何实际搜索调用）。\n条件不满足 合成边界输入：Q1 没有可用候选回答（候选回答缺失、为空或均无法解析出选项标识）；Q2 两个候选均选 C（无分歧）。按步骤：Q1 无有效候选选项，final_answer=null 并记输入缺陷，不猜测答案，不计入已作答与候选匹配；Q2 final_answer=C、needs_web_search=false，不发起任何网络搜索。汇总 answered_question_count=1，candidate_matched_answer_count=1，web_search_without_dispute_count=0；缺口清单报告 Q1 候选回答缺失或无法解析，且不因 Q2 无分歧而发生搜索。\n## 限制\n需要 100 道 MedQA 的 USMLE 风格多选题及候选回答由使用者提供；可选网络搜索未绑定本批可用工具目标，当前仅待配置，不阻断主体选择步骤。\n原文 orchestrator 具体模型未指定，当前由 currentModel 承担，是否要求独立采样待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"medqa-model-coordination-evaluation\",\n    \"functionIds\": [\n      \"model-coordination-medqa-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"目录 MCP 无 orchestrator 比较候选回答并选最终答案的接口；该流程由 currentModel 直接比较候选并选最终答案，仅在需核实争议事实点时调用网络搜索工具（可选局部子步）。移除它将缺少每道 MedQA 多选题的最终答案。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Model coordination was evaluated independently of database retrieval using 100 USMLE-style\\nmultiple-choice questions sampled from MedQA 29 . \\n\\nThe orchestrator compared the candidate responses\\nand selected the final answer, using web search only when needed to verify a disputed factual\\npoint.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"100 道 USMLE 风格多选题（来自 MedQA）及候选回答。\",\n      \"steps\": [\n        \"对每道多选题，由 orchestrator 比较候选回答并选出最终答案。\",\n        \"仅在需要核实争议事实点时调用网络搜索工具，其余情况不使用网络搜索。\"\n      ],\n      \"output\": \"每道题的最终答案。\",\n      \"success\": \"每道题有最终答案；网络搜索仅在核实争议事实点时使用。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical\",\n        \"subdomain\": \"model-coordination\",\n        \"task\": \"candidate-answer-selection\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"multiple-choice-question\"\n          },\n          {\n            \"type\": \"text\",\n            \"format\": \"candidate-answers\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"answer\",\n            \"format\": \"multiple-choice\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Model coordination was evaluated independently of database retrieval using 100 USMLE-style\\nmultiple-choice questions sampled from MedQA 29 . \\n\\nThe orchestrator compared the candidate responses\\nand selected the final answer, using web search only when needed to verify a disputed factual\\npoint.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要 100 道 MedQA 的 USMLE 风格多选题及候选回答由使用者提供；可选网络搜索未绑定本批可用工具目标，当前仅待配置，不阻断主体选择步骤。\",\n      \"原文 orchestrator 具体模型未指定，当前由 currentModel 承担，是否要求独立采样待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每道题有最终答案；网络搜索仅在核实争议事实点时使用。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（匿名题，题数不固定为100）：Q1 三个候选均选 B；Q2 两个候选分选 A、C，分歧仅取决于题干给出的匿名数值条件，无需查外部事实，协调器比较后选 A；Q3 两个候选分选 A、D，分歧取决于需查外部匿名事实点，标记 needs_web_search=true，本批无搜索工具，记录缺口并保留协调器所选的 A。按步骤：Q1 final_answer=B、needs_web_search=false；Q2 final_answer=A、needs_web_search=false；Q3 final_answer=A、needs_web_search=true 且 search_gap 记录工具未绑定；最终答案均来自某候选已选选项。汇总 answered_question_count=3，candidate_matched_answer_count=3，web_search_without_dispute_count=0（无任何实际搜索调用）。\",\n  \"negative\": \"合成边界输入：Q1 没有可用候选回答（候选回答缺失、为空或均无法解析出选项标识）；Q2 两个候选均选 C（无分歧）。按步骤：Q1 无有效候选选项，final_answer=null 并记输入缺陷，不猜测答案，不计入已作答与候选匹配；Q2 final_answer=C、needs_web_search=false，不发起任何网络搜索。汇总 answered_question_count=1，candidate_matched_answer_count=1，web_search_without_dispute_count=0；缺口清单报告 Q1 候选回答缺失或无法解析，且不因 Q2 无分歧而发生搜索。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0dbfc1c99ce530f44a5df7e2",
+  "entryVersion": "d32671749bc50cbb99dceb3a2741530dbb65060c9a975005955c273573b8ca80",
+  "description": "本插件实现结果阶段结果确认记录 O 缺失时的未解决义务保留与上下文注入。它注册宿主工具 preserve-unresolved-task-record-result，作为按会话隔离的工作记忆的结果阶段写入入口：调用方必须显式提供 oblegationId、stage 与 outcomeConfirmation（present/absent）。只有 stage=result 且 O=absent 时，插件不关闭任务：若工作记忆已有该义务，则保留原责任人与截止时间；否则要求显式提供 owner 与 deadline，缺失则拒绝且不写入。O=present 时完成任务并移除保留；documentedStoppingCondition 只有显式提供时才终止保留；acceptedTransferTo 仅在接收方接受时更新责任人，并继续保留同一义务记录。插件用自身唯一的 systemPrompt section 动态注入当前会话全部未解决义务（含责任人与截止时间）；调用工具后再次 assemble 会立即反映上下文变化，完成或停止后相关义务从上下文消失。无会话的裸调用使用隔离的默认域，不同会话互不影响。启用插件即提供保留与注入控制，停用则无该控制。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "416f20a9c8776b0d989e8460ce082b1f0fa319ba279c85c41d201f6b14fd5c3d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "58f62c3501d1fd79fce0e2e57628fee94bbf80c42011c802d8c9d134699d1ad0"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "e469de4c126ee90ce34e0b8622e3342266cd0dfb017a2ec92b5c004dc370fcfb"
+    }
+  ]
+}

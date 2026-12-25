@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/096c42868039ee051af3e544",
+  "entryVersion": "41703d8185669355a4ec05ddd6dcfe7cd038f8943393f077c6eedd893d9fa8a1",
+  "description": "本插件是一个可独立启停的 contextMemory 运行期插件，用于在交互式合成阶段会话中控制提供给模型的观测内容。启用后，阶段初始化时不会把该阶段的临床事件序列送入模型上下文。宿主评测循环通过 `recordToolCall` 上报一次工具调用后，插件会先不把该调用写入观测；只有对应的回答通过 `recordToolResponse` 到达后，插件才按调用顺序把 `(q_i, r_i)` 追加到 `systemPrompt` 的动态观测片段中。回答到达之前，这次调用的查询和回答都不会出现在观测里；阶段事件也不会作为初始观测泄露。插件提供自有服务 `interactiveInfoWithholding`，包含 `openStage`、`recordToolCall`、`recordToolResponse`、`getObservation`、`activateStage`、`closeStage` 方法，供宿主传入抽象事件和查询状态。插件按 `sessionId` 隔离状态，在卸载时通过 `ctx.effect` 清理。纯函数 `createStageState`、`recordToolCall`、`recordToolResponse`、`observationForStage`、`renderStageObservation` 均已导出。`renderStageObservation(..., 'direct')` 只用于负向对照：停用这种扣留能力时，阶段事件可以直接进入观测。本插件不进行临床判断，也不访问真实业务系统或外部网络。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "cba04ad126fd2a03438986df2574b1105c8cd5ca31d47987a862f1672c399425"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "9123c9cd1e5a7a2f660e39e52a11e3172538648c2e968b7bf66a31031e3a62a1"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "4b0bfc0f86e2a7031f4b5314482e5d9c46df0b651b18e599339593dd1e11a545"
+    }
+  ]
+}

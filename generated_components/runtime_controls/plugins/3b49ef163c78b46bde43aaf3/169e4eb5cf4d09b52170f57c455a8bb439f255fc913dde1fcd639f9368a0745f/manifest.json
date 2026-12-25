@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3b49ef163c78b46bde43aaf3",
+  "entryVersion": "169e4eb5cf4d09b52170f57c455a8bb439f255fc913dde1fcd639f9368a0745f",
+  "description": "实现 contextMemory 角色（默认叠加，replaces 为空）：在活动上下文之外维护一块按标识符索引的结构化证据存储，保存图像视图（位置与观看参数）、测量读回（工具名与参数、逐字结果）、工作笔记、发现列表、当前答案草稿与最近交接摘要。通过若干带前缀的专用工具（medMemoryView/medMemoryMeasure/medMemoryNote/medMemoryFindings/medMemoryAnswer/medMemoryHistory/medMemoryRecall/medMemoryHandoff）写入与按标识符调回；并通过 ctx.systemPrompt.section 将交接摘要、工作笔记、发现与近期图像记录动态注入下一段提示上下文（每次写入后再次 assemble 立即可见）。调用 medMemoryHandoff 生成交接摘要后，摘要+笔记+发现+近期视图被注入，较旧条目保持可按标识符 recall。按会话 ID 分离状态，不替换会话存储、压缩后端或其他原生服务，不写入插件审计记录。所有阈值（近期图像条数、注入文本上限等）为 config 参数，默认值非原文规定。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "1b15c2222feddf03a742641916d8aecd47132ffb8fdbbaadd4978e0753800387"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "dc9ad94e133c8375dfbfe99c8ec430f4aed5d74d0205318068a43c20b11b8ab1"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "1167837f0ec074b2a7c11d9bd952b5db7a6b35a77709f2a68d220a35b0657d85"
+    }
+  ]
+}

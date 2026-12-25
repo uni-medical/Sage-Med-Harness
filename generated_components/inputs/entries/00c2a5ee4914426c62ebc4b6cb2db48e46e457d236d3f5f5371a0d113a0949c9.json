@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:f0f002149520574eff9092c7af9c3dc7becc24f8ba3c53c573b36c9467b1f90f",
+    "name": "py-generate-role-card-66d5d328a997",
+    "source": {
+      "repository": "https://github.com/XNeil12138/PsycheChat",
+      "revision": "1b9bff8942d9ec60a990954e9d9a6f7cd9648e80"
+    },
+    "description": "py-generate-role-card-66d5d328a997 --json <JSON 对象> · def generate_role_card(dialogue_data, model_name): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "generate_role_card",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "dialogue_data"
+          },
+          {
+            "type": "unknown",
+            "format": "model_name"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "psychological-counseling",
+      "subdomain": "role-card",
+      "task": "generate-role-card",
+      "inputs": [
+        {
+          "type": "dialogue-list",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "role-card",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/XNeil12138/PsycheChat\",\n  \"revision\": \"1b9bff8942d9ec60a990954e9d9a6f7cd9648e80\",\n  \"directory\": \"\",\n  \"bin\": \"py-generate-role-card-66d5d328a997\",\n  \"python\": {\n    \"path\": \"code/generate_role_card.py\",\n    \"sha256\": \"afd24d7349289af9b409838db3f4d504db332556e74d4ff651ce0df69e7961e3\",\n    \"name\": \"generate_role_card\",\n    \"signature\": \"def generate_role_card(dialogue_data, model_name):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"dialogue_data\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model_name\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"code/generate_role_card.py\",\n    \"root\": \"code\",\n    \"files\": [\n      {\n        \"path\": \"code/generate_role_card.py\",\n        \"sha256\": \"afd24d7349289af9b409838db3f4d504db332556e74d4ff651ce0df69e7961e3\"\n      },\n      {\n        \"path\": \"code/prompt.py\",\n        \"sha256\": \"96589fcb6fe36ae81785da67159c05103a7c510643a915d20c15439157e74d7a\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"cec09417602e5967c119de98d9d82f4794bb7ec4652af5ebfc8dbd0d062026b8\",\n          \"requirement\": \"openai>=1.0.0\"\n        }\n      },\n      {\n        \"module\": \"regex\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"cec09417602e5967c119de98d9d82f4794bb7ec4652af5ebfc8dbd0d062026b8\",\n          \"requirement\": \"regex\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"cec09417602e5967c119de98d9d82f4794bb7ec4652af5ebfc8dbd0d062026b8\",\n          \"requirement\": \"tqdm\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a67cf361546fe6f0609df733",
+  "entryVersion": "14ca5380cd541dc522a2e5b6e9c80a0ab46722a0b1ea7d1fbe399a52aacd783b",
+  "description": "med-evaluation-feedback 实现原文 Format→Verify→finalization 流程中的评价反馈环节：审核结果事件到达时，插件读取待交付候选输出、审核动作、当前验证模式与验证状态；仅当审核动作判定为 MODIFIED 时，将状态置为等待 re-Format 并推迟 finalization，调用宿主已有格式化能力执行一次 re-Format，再把重格式化结果交给门控供 finalization 使用；未修改时原样放行且不触发 re-Format。插件通过 ctx.on('session/event') 接收审核结果，并注册 medEvalFeedbackReview（显式审核入口，与事件回调共用同一状态机）和 medEvalFeedbackFinalize（finalization 门控）两个工具，状态按会话隔离。若审核判定修改但宿主未配置或找不到可用格式化工具（config.formatToolName），或调用失败，状态为 deferred、门控拒绝放行，绝不伪造 re-Format 结果。验证模式只读不改；超时 escalation、初次 Format、人工审核入口、阶段调度、模型路由、权限与医疗或领域决策均不在本插件内。replaces 为空，不替换原生服务。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f1e43d22b99affa84ddc5c7bb41895a3d0e63e32d2bbef1e29125dd6418026b2"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "15c2c4d8420dee6ff757bfecc5e211ca44524fc565eb0271f8dd3998b4a60947"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "984b5d550f4cfe010faea8a30410748d86d492d26f1c21c4ffcd746749ac5b37"
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9b4fe72dae2d9cdc9b9a9e8bf9a6a0cfa8d3be3c5d9de17bf29d42c6a7032d82",
+    "type": "skill",
+    "name": "cami-star-counselor-session",
+    "description": "适用于输入客户档案（行为问题、目标、动机主题）、已核为Wikipedia标题的三级主题树、动机式访谈技能编码（MISC）定义与MI策略说明、逐轮会话历史及（如需客户模拟时）客户模拟规则的MI咨询会话。逐轮执行五状态推断、superclass概率探索（最高概率>40%或满6轮转聚焦）、按反馈Step Into/Switch/Step Out导航、从MISC选0至2策略、生成单策略/拼接候选并仅据当前上下文排序，再模拟客户并更新状态/参与度，按三条件结束会话；外部依赖缺失时报告缺项而非臆造。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "用户需提供三级主题树（5 superclass、14 coarse-grained、59 fine-grained，标签匹配 Wikipedia 标题）的构建数据与版本；未提供则主题选择无法落实为树内有效节点。",
+      "用户需提供各阶段提示词模板：superclass 概率估计、主题导航操作选择、MISC 策略选择（至多 2 策略）、候选响应生成与排序的提示词（原文 Table 7/8/12/13/14 未给出）。",
+      "状态推断所用的提示词模板与五状态描述文本需由使用者提供。",
+      "MISC（Motivational Interviewing Skill Code）技能定义与 MI 策略说明需由使用者提供。",
+      "客户模拟器的状态转移、参与度调整规则及提示词模板需由使用者提供。",
+      "会话监督者结束判定的提示词模板需由使用者提供。",
+      "原文实验用 gpt-4o-2024-08-06 / Llama-3.1-70B 作后端；本项由当前模型推理替代，属模型差异，不复现原论文分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "counseling",
+      "subdomain": "motivational-interviewing",
+      "task": "state-inference-topic-exploration-strategy-selection",
+      "inputs": [
+        {
+          "type": "client-profile",
+          "format": "json"
+        },
+        {
+          "type": "topic-tree",
+          "format": "json"
+        },
+        {
+          "type": "session-context",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "counselor-response",
+          "format": "text"
+        },
+        {
+          "type": "client-state",
+          "format": "json"
+        },
+        {
+          "type": "mi-strategies",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "counseling",
+      "subdomain": "counseling-simulation",
+      "task": "client-simulator",
+      "inputs": [
+        {
+          "type": "client-profile",
+          "format": "json"
+        },
+        {
+          "type": "client-state",
+          "format": "json"
+        },
+        {
+          "type": "session-context",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "client-response",
+          "format": "text"
+        },
+        {
+          "type": "client-state",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "counseling",
+      "subdomain": "session-control",
+      "task": "session-moderator",
+      "inputs": [
+        {
+          "type": "session-transcript",
+          "format": "json"
+        },
+        {
+          "type": "turn-count",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "session-end-signal",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: cami-star-counselor-session\ndescription: \"适用于输入客户档案（行为问题、目标、动机主题）、已核为Wikipedia标题的三级主题树、动机式访谈技能编码（MISC）定义与MI策略说明、逐轮会话历史及（如需客户模拟时）客户模拟规则的MI咨询会话。逐轮执行五状态推断、superclass概率探索（最高概率>40%或满6轮转聚焦）、按反馈Step Into/Switch/Step Out导航、从MISC选0至2策略、生成单策略/拼接候选并仅据当前上下文排序，再模拟客户并更新状态/参与度，按三条件结束会话；外部依赖缺失时报告缺项而非臆造。\"\n---\n\n# cami-star-counselor-session\n## 输入\n客户档案（行为问题、目标、动机主题）、三级主题树（superclass/coarse-grained/fine-grained，标签匹配 Wikipedia 标题）、MISC 技能定义与 MI 策略说明、以及含历史对话轮次的当前会话上下文。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读入并校验输入：\n- 客户档案：行为问题、目标、动机主题；\n- 三级主题树：superclass→coarse-grained→fine-grained，含每个节点的标签、层级和父/子关系，标签须为已核对的Wikipedia标题（本流程不联网验证；输入未声明已核验则标缺项）；\n- 动机式访谈技能编码（MISC）定义与MI策略说明；\n- 当前会话上下文：历史逐轮发言、当前轮号、当前主题及客户对当前主题的反馈（缺项须明示）；\n- 若本轮需要客户模拟，还需用户提供客户动作/回应生成、状态转移、参与度调整规则及提示模板。\n若会话历史为空，视为会话起点：由当前模型生成一条MI开场回应（问候并询问客户近况），待客户回应进入上下文后再从第2步开始，本轮只交付开场。已有历史则直接进入第2步。不得补造主题树节点、MISC技能或客户模拟规则。\n   预期 第1步产物 input_package：profile、topic_tree、misc_defs、session_context、current_turn、start_flag；会话起点时含 opening_response 且 start_only=true。\n   失败时 客户档案、会话上下文、已核验主题树或MISC定义缺失，或层级/父子关系不完整→报告具体缺项并停止依赖该输入的步骤（无主题树停选题；无MISC停策略选择与回应生成；无历史仅可发开场；无档案停客户模拟或状态推断所需的客户信息）。客户模拟规则缺失记缺口，后续第7步不得编造。\n2. 零样本状态推断：仅依据第1步会话上下文（含历史客户发言）和以下五种状态描述，由当前模型直接判定客户当前状态，输出且仅输出一个标签，拼写固定为：\n- Precontemplation：未认真考虑行为改变，也无寻求帮助的动机；\n- Contemplation：正在权衡改变行为的利与弊；\n- Preparation：已作出改变承诺；\n- Action：已积极采取改变行为的步骤；\n- Maintenance：正设法避免重回旧行为的诱惑。\n咨询目标虽优先帮助来访者到达Preparation并重点处理前三个状态，但若上下文明确显示Action或Maintenance，须据实输出，不得强行压到前三态。\n若历史为空或无任何客户发言，不生成状态标签并报告缺项；若有客户发言但证据不充分，选最符合上述描述的一个标签，不用额外标签或空值。\n   预期 第2步产物 state_result：client_state（五状态之一）及判定依据（内部使用）；供第5、6、7、9步。\n   失败时 无客户发言或上下文缺失→不输出状态标签，报告状态推断缺项并停止本轮后续回应生成；不得用其他标签替代。\n3. 初始阶段主题探索（仅在尚未进入聚焦时执行；若第1步上下文阶段已是聚焦，本步只登记 phase='focused' 并沿用上下文 current_topic，交第4步）：\n- 初始探索轮数 n 按已完成 superclass 概率估计的轮次计（开场回应未做概率估计，不计入），每完成一次估计加1。若本轮开始 n>=6，不再估计superclass概率，直接登记转入聚焦。\n- 否则由当前模型据会话上下文对每个superclass主题估计其为客户兴趣主题的概率（各在0至1之间且合计1），取最高者为 current_topic，topic_level='superclass'。阶段结束的触发条件是严格最高概率 >0.40（等于0.40不触发），或本轮后 n+1>=6；触发时本轮仍输出该superclass主题，下一轮才进入聚焦。\n- 最高概率并列且无法据上下文区分时，报告并列缺项，不编造优先级；概率全0或合计非1时判无效并重估，仍无效则报缺项。\n产物：topic_phase_result={phase, superclass_probabilities, current_topic, topic_level, initial_rounds_completed, transition_to_focused}；phase取initial、initial-ending或focused，focused时不产出新概率。\n   预期 第3步产物 topic_phase_result：phase、各superclass概率、current_topic、topic_level、初始轮数和是否转入聚焦；供第4步并在第10步用于更新阶段。\n   失败时 无superclass主题、概率非法或并列无法区分→报告缺项，不虚构主题，不擅自转入聚焦；若已聚焦但无current_topic→报告缺项交第4步。\n4. 聚焦阶段主题导航（仅第3步 phase='focused' 时执行；initial或initial-ending轮不导航，沿用本轮superclass主题，下一轮才聚焦）：\n- 由当前模型把客户对当前主题的最新反馈归入互斥三类，并固定映射：明确愿意继续/深入当前主题（正向反馈）→Step Into；对当前参与有限且同时表达对父主题有兴趣→Switch；不愿继续当前主题或父主题（任一）→Step Out。\n- 候选只从输入主题树取：Step Into取当前主题的全部直接子主题（当前superclass时子为coarse-grained；当前coarse-grained时子为fine-grained；当前fine-grained无子主题，候选空）；Switch取同层且共享同一父主题的兄弟主题（排除当前；当前superclass无父主题，不可执行）；Step Out取当前主题的父主题（当前superclass无父主题，不可执行）。\n- 由当前模型从候选中结合会话上下文与探索路径选一个 next_topic，next_topic_level取其在树中的层级。若反馈可归类但候选为空，记录映射操作名并标blocked，不生成next_topic和next_topic_level，报告缺项；若反馈无法归类，报缺项且不猜操作。\n初始探索轮没有导航操作定义，topic_navigation_operation不填入任何枚举值并标不适用，不得用Step Into等替代。\n   预期 第4步产物 navigation_result：status（success/blocked/not-applicable）、topic_navigation_operation（映射操作；初始轮无定义时不适用）、next_topic（成功时为树内节点）、next_topic_level（成功时为该主题层级；blocked缺项）、selected_topic（success用next_topic，否则沿用current_topic）及其层级 selected_topic_level。\n   失败时 候选集合为空、反馈无法归类、树中无对应子/兄弟/父主题或主题不在树内→报告缺项，不生成next_topic、不虚构主题；策略与回应可沿用原current_topic并保留缺项；初始轮导航字段无定义须明示，不以枚举伪装成功。\n5. 策略选择：由当前模型以零样本方式，依据第2步 client_state、第1步会话上下文、第1步 MISC 技能定义与 MI 策略说明，从输入 MISC 集合中选择0至2个策略。strategy_count只能为0、1或2，selected_strategies的每个名称须逐字属于输入MISC集合；不得编造策略，也不得把状态机械映射为固定策略。选0个时列表为空，进入第6步的0策略分支。MISC定义缺失时无法合法选择，报告缺项并停止第6步。若一次给出>2个或含MISC集合外策略，该输出无效，应重选；仍无效则报错停止，不得静默截断或替换。\n   预期 第5步产物 strategy_result：selected_strategies（0至2个MISC内策略名）、strategy_count（整数0/1/2）；供第6、9步。\n   失败时 MISC定义或client_state缺失→报告缺项并停止回应生成；策略数>2或含集合外策略→无效，重选或停止，不得臆造。\n6. 候选回应生成与排序：向当前模型构造含客户行为问题、目标、会话上下文及轮级信息（client_state、本轮探索主题、selected_strategies）的指令。按 strategy_count 生成候选：\n- =2：为策略A单独、策略B单独、A与B拼接各生成一条，共3条；\n- =1：为该策略生成1条；\n- =0：本方法未定义专门流程，只能生成1条结合客户档案、当前状态、主题与上下文的通用MI回应，标0策略分支，不得冒称某MISC策略。\n候选须为动机式访谈（MI）风格，不替客户发言，不预设下一轮已发生。随后仅依据当前会话上下文，由当前模型从候选中选出最连贯的一条作为最终咨询师回应；不得改写候选项或另造新回应。选2策略时，即使最终选中单策略候选，也必须保留3条候选记录。\n   预期 第6步产物 response_result：candidate_responses（按上计数的候选，含策略或拼接标签）、selected_candidate、final_counselor_response；供第7、9步。\n   失败时 client_state、selected_topic、strategy_result或会话上下文缺失→报告缺项，不生成回应；无法在候选中选出连贯者→报排序缺项并停止，不伪造选择。\n7. 客户模拟：输入为第1步客户档案、第2步当前客户状态、最新会话上下文、第6步最终咨询师回应，以及用户提供的客户模拟规则（动作/回应生成、状态转移、参与度调整模块及提示模板）。按用户规则生成一条与档案和当前状态一致的客户回应；随后按规则更新客户状态（结果须仍为五状态之一）和参与度（使用规则定义的量表或标签）。客户代理含状态转移、动态参与、动作选择、回应生成四模块，但具体转移与参与度规则/模板必须来自输入，本流程不自行编造阈值或方程。规则缺失时不得声称完成状态转移或参与度调整：报告客户模拟规则缺项，停止第8步会话监督和后续循环，仅交付第2至6步已得输出及缺项说明。\n   预期 第7步产物 client_result：client_response、updated_client_state（五状态之一）、engagement_update（按输入规则）；供第8、9、10步。\n   失败时 客户模拟规则缺失、生成与档案/状态矛盾且重试仍失败→报告缺项，不虚构客户回应或状态更新，停止本步及后续监督/循环。\n8. 会话监督：读取第6步咨询师回应、第7步客户回应和会话当前轮次，独立检查三个结束条件：\n- 条件1 主动结束：咨询师或客户在本轮回应中明确表达结束、告别或终止会话；\n- 条件2 客户变得有改变意愿：本轮客户回应相较此前明确表达愿意改变、作出承诺或向改变迈进的意愿，或第7步状态更新显示已进入承诺/行动且客户回应支持；无明确证据则判否，不以咨询师推测代替；\n- 条件3 达到上限：当前会话轮次>=50；达到50即结束，不得输出第51轮。\n按或逻辑汇总：全不满足→should_end=false，进入下一轮；任一满足→should_end=true并记录所有满足原因；多个同时满足时全部列出，不设优先级。产物：moderation_result={should_end, end_reasons, turn_count}，end_reasons取自[主动结束, 客户有改变意愿, 达到50轮上限]。\n   预期 第8步产物 moderation_result：should_end（布尔）、end_reasons（满足条件列表）、turn_count；供第9、10步。\n   失败时 轮次缺失或回应缺失→报告缺项；无法核验的条件不判真；若缺轮次且条件1/2均否→停止，不得继续下一轮以免越过50轮上限。\n9. 逐轮输出组装：按固定字段及本步结果输出：\n- client_state：第2步五状态标签；\n- current_topic：本轮探索主题（导航success时用next_topic，否则用沿用的current_topic），topic_level为其在树中的层级（superclass/coarse-grained/fine-grained之一）；若导航blocked，另明示next_topic缺项，不虚构；\n- topic_navigation_operation：聚焦阶段按反馈映射时输出Step Into/Switch/Step Out之一；初始阶段不填枚举并标不适用；\n- selected_strategies、strategy_count（0/1/2整数）；\n- final_counselor_response（第6步）；client_response、updated_client_state、engagement_update（第7步）；\n- should_end、end_reasons（第8步）。\n已结束轮不生成下一轮；任何上游失败字段明确列缺项，其余已得字段照常输出，不补空泛值、不虚构。\n   预期 第9步产物 turn_output：含client_state、current_topic、topic_level、topic_navigation_operation、selected_strategies、strategy_count、final_counselor_response、client_response、updated_client_state、engagement_update、should_end、end_reasons及缺项清单。\n   失败时 若client_state、最终回应、策略数或结束判定等必需字段缺失→仍输出可核对部分并列缺项，不将缺失伪装为合法枚举或成功轮次；不得为通过输出编造字段。\n10. 循环与末检：若第8步 should_end=false，把本轮咨询师回应与客户回应追加到会话上下文，更新current_topic为本轮第3/4步主题（导航失败沿用原主题），更新初始阶段轮数与阶段状态及第7步客户状态/参与度，轮次加1，然后从第2步重复；若should_end=true，停止，不追加下一轮、不生成新回应。每轮末逐项核对：\n- client_state属于五状态之一；\n- strategy_count为0/1/2且与selected_strategies数量一致，每个策略属输入MISC集合；\n- current_topic存在于输入三级树且topic_level匹配其层级；\n- 聚焦导航操作与反馈类型对应（正向→Step Into，参与有限且父主题有兴趣→Switch，不愿继续当前或父主题→Step Out）；初始轮无导航不填枚举；\n- should_end与三条件一致，且轮次不超过50，已结束轮不再进入下一轮。\n任一项不通过：不推进下一轮，报告不通过项并保留此前已核对输出，不猜测修补；仅初始轮导航字段无定义属已知缺项，其余照常交付。\n   预期 终检后的turn_output及循环控制（继续从第2步/停止）；交付逐轮客户状态、当前主题、策略列表、最终咨询师回应、客户回应与状态/参与度更新、结束信号及原因。\n   失败时 任一核对项不通过→停止循环并报告不通过项；不得更改判定规则、补造主题/策略或重开已结束轮次。\n## 输出\n逐轮结果：客户状态标签（五状态之一）、当前探索主题（superclass/coarse-grained/fine-grained 之一）、选定的 MI 策略列表（0 至 2 个）、最终咨询师回应；客户模拟回应及状态/参与度更新；会话结束信号与结束原因。\n## 完成条件\n对任意新客户档案与会话历史，每轮输出一条咨询师回应并同时给出推断状态、当前主题与所选策略；策略数不超过 2 且均属 MISC；初始阶段按 superclass 概率推进并在满足 40% 或 6 轮条件后转入聚焦；聚焦阶段导航操作与反馈类型对应；客户回应与状态一致；在三个结束条件之一满足时输出结束信号并标明原因且不超过 50 轮。\n对任意新客户档案与会话历史，每轮都输出一条回应，并同时给出该轮推断的客户状态、当前主题与所选策略；所选策略数不超过 2；主题探索在初始阶段按 superclass 概率推进并在满足 40% 或 6 轮条件后转入聚焦阶段。\n对任意新会话上下文输出一个五状态之一的状态标签，且该标签与所给状态描述一致。\n对任意当前主题与客户反馈，输出一个主题树中存在的主题，且所选导航操作与反馈类型对应（正向→子主题、有限参与→同层、不愿继续→父主题）。\n对任意客户状态与会话上下文，输出不超过 2 个策略，且每个策略均属于 MISC 定义的 MI 技能集合。\n对任意输入，输出一条回应；当选定两个策略时，候选响应包含单策略与拼接共三条，并从中选出一条。\n对任意客户档案与会话历史，每轮输出一条与档案和当前状态一致的客户回应，并更新客户状态。\n对任意对话流，在满足三个条件之一时输出结束信号并标明原因，且不超过 50 轮。\n## 离线自检\n正常输入 合成正常例：匿名成人档案（行为问题=久坐少动；目标=增加运动；动机主题=健康）；已声明经Wikipedia标题核验的三级合成树：H[superclass]有粗粒度子C、C2，C有细粒度子F1、F2；MISC合成定义M1用于探索新信息、M2用于反映利弊、M3用于总结；另提供合成客户模拟规则：客户处于Contemplation且咨询师给出MI回应时，客户回应继续权衡、状态保持Contemplation、参与度由中升至高。会话已过6轮初始探索并进入聚焦，当前主题H（superclass），客户最新反馈正向“愿意继续深入这个健康大方向”，历史客户说“知道运动有益但担心没时间，正在权衡”。推导：第2步得client_state=Contemplation；第3步phase=focused；第4步正向→Step Into，候选C、C2，结合上下文选C，next_topic_level=coarse-grained，操作=Step Into，本轮用C；第5步按MISC定义选M1、M2，strategy_count=2；第6步生成M1、M2、M1+M2三条候选，仅据当前上下文选一条为final_counselor_response（具体文字由当前模型生成，不预设）；第7步按合成规则得客户回应、updated_client_state=Contemplation、参与度=高；第8步无主动结束、无明确改变意愿、轮次7<50→should_end=false；第9步固定字段client_state=Contemplation、topic_navigation_operation=Step Into、topic_level=coarse-grained、strategy_count=2，另含最终回应、客户回应与结束信号；第10步核对通过，加入上下文并从第2步续跑。\n条件不满足 合成边界例：只把正例客户最新反馈改为“我不想继续谈这个健康方向”（不愿继续当前主题或父主题），其余档案、树、已聚焦且当前主题H（superclass）、MISC定义、历史和合成客户模拟规则全同。推导：第2步仍得client_state=Contemplation；第3步phase=focused；第4步该反馈映射Step Out，但当前H是superclass、无父主题，父主题候选为空→status=blocked，记录映射操作Step Out并注明未执行，不生成next_topic；本轮回应只能沿用current_topic=H并保留导航缺项，不用猜测父节点或子节点替代；第5步按同一MISC定义仍可选M1、M2，strategy_count=2；第6步生成M1、M2、M1+M2三条候选并仅据上下文选一条（围绕沿用的H，不捏造新主题）；第7步按合成客户模拟规则状态保持Contemplation、参与度中→高；第8步无主动结束、无明确改变意愿、轮7<50→should_end=false；第9步固定字段client_state=Contemplation、topic_navigation_operation=Step Out、topic_level=superclass（当前沿用主题H的层级，另明确next_topic缺项、导航blocked）、strategy_count=2。与正例核心差异：正例成功产出树内C（coarse-grained）且Step Into成功；负例在根层Step Out无父节点，不能产出next_topic并报缺项，绝不以虚构主题补齐。\n## 限制\n用户需提供三级主题树（5 superclass、14 coarse-grained、59 fine-grained，标签匹配 Wikipedia 标题）的构建数据与版本；未提供则主题选择无法落实为树内有效节点。\n用户需提供各阶段提示词模板：superclass 概率估计、主题导航操作选择、MISC 策略选择（至多 2 策略）、候选响应生成与排序的提示词（原文 Table 7/8/12/13/14 未给出）。\n状态推断所用的提示词模板与五状态描述文本需由使用者提供。\nMISC（Motivational Interviewing Skill Code）技能定义与 MI 策略说明需由使用者提供。\n客户模拟器的状态转移、参与度调整规则及提示词模板需由使用者提供。\n会话监督者结束判定的提示词模板需由使用者提供。\n原文实验用 gpt-4o-2024-08-06 / Llama-3.1-70B 作后端；本项由当前模型推理替代，属模型差异，不复现原论文分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"cami-star-counselor-session\",\n    \"functionIds\": [\n      \"cami-mi-counselor-session\",\n      \"client-simulator\",\n      \"session-moderator\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"以 currentModel 按 STAR 逐轮规程直接完成：推断客户五状态之一，在三级主题树导航（初始阶段估算 superclass 概率，超 40% 或满 6 轮转入聚焦；按反馈 Step Into/Switch/Step Out），从 MISC 选至多 2 策略，为策略及拼接生成候选并仅据会话上下文选出最连贯一条；同时按客户档案与状态生成模拟客户回应，并由监督者按三条件（任一方主动结束、客户变得有改变意愿、满 50 轮）输出结束信号。三项共享同一逐轮会话上下文，合并为一个交付项。移除它则既无逐轮咨询师回应与状态/主题/策略，也无客户回应和会话结束判定。作者用 GPT-4o 仅属实验选择，非必需权重；提示词模板与主题树数据未给出属输入缺口。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and human evaluations to assess the performance\\nof CAMI and other counselor agents.\\n\\n\\n\\nOur proposed STAR framework consists of four\\nkey modules that collaboratively mimic a counselor\\nperforming MI counseling, that is: (a) State Inference (§3.1), which infers the current client’s state\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"In the subsequent focused engagement stage,\\nwhen the inferred client topic does not match the\\nclient’s actual motivation topic, the counselor agent\\nperforms one of the three navigation operations to\\nidentify other possible topics in the topic tree: (a)\\nStep Into: This operation explores a sub-topic (either coarse-grained or fine-grained) of the current\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The turn-level instruction further includes a description of the inferred client\\nstate, the current client topic, and the selected strategy(ies) (see Table 13).\\nWhen two strategies are selected, we follow the\\napproach in Hsu et al. (2023), which generates an\\nresponse for each single strategy as well as for the\\nconcatenated selected strategies.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"et al., 2024; Yosef et al., 2024; Wu et al., 2023b).\\nThe detailed client simulation design is given in\\nAppendix A.2. The moderator oversees the conversation session between the counselor and client\\nagents, and decides to end the session when: 1)\\nthe counselor or client proactively concludes the\\nsession, 2) the client becomes motivated to change,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The STAR Framework\\n\\n\\n\\\" Client’s Profile Session Context\\n# Client Simulator\\nState Transition\\n\\n\\n\\n✅ Offer responses that hint there’s\\na deeper …\\n\\n\\n\\nYou’re right; I don't want her to\\nthink it’s okay to smoke just\\nbecause I do.\\n\\n\\n\\nWell, I don’t think my smoking\\ndirectly affects my time with her. \\n\\n… How do you think your\\nsmoking might influence your\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"客户档案（行为问题、目标、动机主题）、三级主题树（superclass/coarse-grained/fine-grained，标签匹配 Wikipedia 标题）、MISC 技能定义与 MI 策略说明、以及含历史对话轮次的当前会话上下文。\",\n      \"steps\": [\n        \"读入客户档案、三级主题树、MISC 技能定义与历史对话轮次；若为会话起点，由咨询师发出开场回应（如问候并询问客户近况）。\",\n        \"咨询师方：依据五状态定义（Precontemplation、Contemplation、Preparation、Action、Maintenance）从会话上下文零样本推断客户当前状态，输出一个状态标签。\",\n        \"咨询师方主题探索：初始阶段对 superclass 主题广泛探索，逐轮估计各 superclass 为兴趣主题的概率，取最高者为本轮主题；当某主题概率超过 40% 或已满 6 轮时转入聚焦阶段。\",\n        \"咨询师方主题探索：聚焦阶段按客户对当前主题的反馈执行导航——正向反馈时 Step Into 选取子主题；参与有限但父主题有兴趣时 Switch 选同层兄弟主题；不愿继续当前或父主题时 Step Out 回到父主题；下一主题须为树中存在且在候选集合内。\",\n        \"咨询师方策略选择：依据 MISC 技能定义、客户状态与会话上下文选择 0 至 2 个 MI 策略，输出策略列表。\",\n        \"咨询师方响应生成与排序：为每个选定策略各生成一条候选回应；若选了两个策略，再为策略拼接生成一条候选回应；随后仅依据当前会话上下文从中选出最连贯一条作为本轮咨询师回应。\",\n        \"客户模拟器：依据客户档案、当前状态、会话上下文与咨询师回应生成与档案一致的客户回应，并更新客户状态与参与度。\",\n        \"会话监督：检查是否满足任一结束条件——咨询师或客户主动结束、客户表现出变得有改变意愿、或会话达到 50 轮上限；若满足则输出结束信号与原因，否则进入下一轮。\",\n        \"逐轮输出：本轮推断的客户状态、当前探索主题、所选策略、最终咨询师回应、客户回应，以及是否结束与结束原因。\",\n        \"未满足结束条件时，将本轮对话加入会话上下文，重复状态推断至逐轮回应步骤；达到任一结束条件即停止。未结束轮次不输出结束信号，已结束轮次不再生成下一轮。学科验证与临床效果不在此项内。末尾须逐项核对：状态标签属于五状态之一、策略数不超过 2 且均属 MISC、主题处于三级树内且导航操作与反馈类型对应、结束判定与三条件一致。\"\n      ],\n      \"output\": \"逐轮结果：客户状态标签（五状态之一）、当前探索主题（superclass/coarse-grained/fine-grained 之一）、选定的 MI 策略列表（0 至 2 个）、最终咨询师回应；客户模拟回应及状态/参与度更新；会话结束信号与结束原因。\",\n      \"success\": \"对任意新客户档案与会话历史，每轮输出一条咨询师回应并同时给出推断状态、当前主题与所选策略；策略数不超过 2 且均属 MISC；初始阶段按 superclass 概率推进并在满足 40% 或 6 轮条件后转入聚焦；聚焦阶段导航操作与反馈类型对应；客户回应与状态一致；在三个结束条件之一满足时输出结束信号并标明原因且不超过 50 轮。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"counseling\",\n        \"subdomain\": \"motivational-interviewing\",\n        \"task\": \"state-inference-topic-exploration-strategy-selection\",\n        \"inputs\": [\n          {\n            \"type\": \"client-profile\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"topic-tree\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"session-context\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"counselor-response\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"client-state\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"mi-strategies\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and human evaluations to assess the performance\\nof CAMI and other counselor agents.\\n\\n\\n\\nOur proposed STAR framework consists of four\\nkey modules that collaboratively mimic a counselor\\nperforming MI counseling, that is: (a) State Inference (§3.1), which infers the current client’s state\"\n        }\n      },\n      {\n        \"domain\": \"counseling\",\n        \"subdomain\": \"counseling-simulation\",\n        \"task\": \"client-simulator\",\n        \"inputs\": [\n          {\n            \"type\": \"client-profile\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"client-state\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"session-context\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"client-response\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"client-state\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The STAR Framework\\n\\n\\n\\\" Client’s Profile Session Context\\n# Client Simulator\\nState Transition\\n\\n\\n\\n✅ Offer responses that hint there’s\\na deeper …\\n\\n\\n\\nYou’re right; I don't want her to\\nthink it’s okay to smoke just\\nbecause I do.\\n\\n\\n\\nWell, I don’t think my smoking\\ndirectly affects my time with her. \\n\\n… How do you think your\\nsmoking might influence your\"\n        }\n      },\n      {\n        \"domain\": \"counseling\",\n        \"subdomain\": \"session-control\",\n        \"task\": \"session-moderator\",\n        \"inputs\": [\n          {\n            \"type\": \"session-transcript\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"turn-count\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"session-end-signal\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"et al., 2024; Yosef et al., 2024; Wu et al., 2023b).\\nThe detailed client simulation design is given in\\nAppendix A.2. The moderator oversees the conversation session between the counselor and client\\nagents, and decides to end the session when: 1)\\nthe counselor or client proactively concludes the\\nsession, 2) the client becomes motivated to change,\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"requiredResources\": [],\n    \"gaps\": [\n      \"用户需提供三级主题树（5 superclass、14 coarse-grained、59 fine-grained，标签匹配 Wikipedia 标题）的构建数据与版本；未提供则主题选择无法落实为树内有效节点。\",\n      \"用户需提供各阶段提示词模板：superclass 概率估计、主题导航操作选择、MISC 策略选择（至多 2 策略）、候选响应生成与排序的提示词（原文 Table 7/8/12/13/14 未给出）。\",\n      \"状态推断所用的提示词模板与五状态描述文本需由使用者提供。\",\n      \"MISC（Motivational Interviewing Skill Code）技能定义与 MI 策略说明需由使用者提供。\",\n      \"客户模拟器的状态转移、参与度调整规则及提示词模板需由使用者提供。\",\n      \"会话监督者结束判定的提示词模板需由使用者提供。\",\n      \"原文实验用 gpt-4o-2024-08-06 / Llama-3.1-70B 作后端；本项由当前模型推理替代，属模型差异，不复现原论文分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新客户档案与会话历史，每轮都输出一条回应，并同时给出该轮推断的客户状态、当前主题与所选策略；所选策略数不超过 2；主题探索在初始阶段按 superclass 概率推进并在满足 40% 或 6 轮条件后转入聚焦阶段。\\n对任意新会话上下文输出一个五状态之一的状态标签，且该标签与所给状态描述一致。\\n对任意当前主题与客户反馈，输出一个主题树中存在的主题，且所选导航操作与反馈类型对应（正向→子主题、有限参与→同层、不愿继续→父主题）。\\n对任意客户状态与会话上下文，输出不超过 2 个策略，且每个策略均属于 MISC 定义的 MI 技能集合。\\n对任意输入，输出一条回应；当选定两个策略时，候选响应包含单策略与拼接共三条，并从中选出一条。\",\n      \"对任意客户档案与会话历史，每轮输出一条与档案和当前状态一致的客户回应，并更新客户状态。\",\n      \"对任意对话流，在满足三个条件之一时输出结束信号并标明原因，且不超过 50 轮。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常例：匿名成人档案（行为问题=久坐少动；目标=增加运动；动机主题=健康）；已声明经Wikipedia标题核验的三级合成树：H[superclass]有粗粒度子C、C2，C有细粒度子F1、F2；MISC合成定义M1用于探索新信息、M2用于反映利弊、M3用于总结；另提供合成客户模拟规则：客户处于Contemplation且咨询师给出MI回应时，客户回应继续权衡、状态保持Contemplation、参与度由中升至高。会话已过6轮初始探索并进入聚焦，当前主题H（superclass），客户最新反馈正向“愿意继续深入这个健康大方向”，历史客户说“知道运动有益但担心没时间，正在权衡”。推导：第2步得client_state=Contemplation；第3步phase=focused；第4步正向→Step Into，候选C、C2，结合上下文选C，next_topic_level=coarse-grained，操作=Step Into，本轮用C；第5步按MISC定义选M1、M2，strategy_count=2；第6步生成M1、M2、M1+M2三条候选，仅据当前上下文选一条为final_counselor_response（具体文字由当前模型生成，不预设）；第7步按合成规则得客户回应、updated_client_state=Contemplation、参与度=高；第8步无主动结束、无明确改变意愿、轮次7<50→should_end=false；第9步固定字段client_state=Contemplation、topic_navigation_operation=Step Into、topic_level=coarse-grained、strategy_count=2，另含最终回应、客户回应与结束信号；第10步核对通过，加入上下文并从第2步续跑。\",\n  \"negative\": \"合成边界例：只把正例客户最新反馈改为“我不想继续谈这个健康方向”（不愿继续当前主题或父主题），其余档案、树、已聚焦且当前主题H（superclass）、MISC定义、历史和合成客户模拟规则全同。推导：第2步仍得client_state=Contemplation；第3步phase=focused；第4步该反馈映射Step Out，但当前H是superclass、无父主题，父主题候选为空→status=blocked，记录映射操作Step Out并注明未执行，不生成next_topic；本轮回应只能沿用current_topic=H并保留导航缺项，不用猜测父节点或子节点替代；第5步按同一MISC定义仍可选M1、M2，strategy_count=2；第6步生成M1、M2、M1+M2三条候选并仅据上下文选一条（围绕沿用的H，不捏造新主题）；第7步按合成客户模拟规则状态保持Contemplation、参与度中→高；第8步无主动结束、无明确改变意愿、轮7<50→should_end=false；第9步固定字段client_state=Contemplation、topic_navigation_operation=Step Out、topic_level=superclass（当前沿用主题H的层级，另明确next_topic缺项、导航blocked）、strategy_count=2。与正例核心差异：正例成功产出树内C（coarse-grained）且Step Into成功；负例在根层Step Out无父节点，不能产出next_topic并报缺项，绝不以虚构主题补齐。\"\n}"
+    }
+  ]
+}

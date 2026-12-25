@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:00c2f6c1cc90adcf5419ad3689620439f3f7d36f0623a5208fcb6f8e8c621a8a",
+    "name": "py-mimetricsevaluator-compute-question-openne-89f4ae4dd767",
+    "source": {
+      "repository": "https://github.com/Beren-sds/StoryMI",
+      "revision": "330c9a300e7b31cf4a3cb74e6d4385474ab04ba7"
+    },
+    "description": "py-mimetricsevaluator-compute-question-openne-89f4ae4dd767 --json {\"init\":{...},\"args\":{...}} ·     def compute_question_openness_ratio(self, therapist_mi_codes: List[Any]) -> float: Compute open vs closed question ratio.\n\nIn high-quality MI counseling, there should be more open questions.\nTarget: >0.7 (70%+ open questions)\n\nArgs:\n    therapist_mi_codes: List of therapist MI codes from dialogue\n    \nReturns:\n    Ratio o",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Compute open vs closed question ratio.\n\nIn high-quality MI counseling, there should be more open questions.\nTarget: >0.7 (70%+ open questions)\n\nArgs:\n    therapist_mi_codes: List of therapist MI codes from dialogue\n    \nReturns:\n    Ratio o",
+        "inputs": [
+          {
+            "type": "List[Any]",
+            "format": "args/therapist_mi_codes"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "float"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "mi-strategy-metrics",
+      "task": "open-question-ratio-computation",
+      "inputs": [
+        {
+          "type": "mi-code",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ratio-value",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Beren-sds/StoryMI\",\n  \"revision\": \"330c9a300e7b31cf4a3cb74e6d4385474ab04ba7\",\n  \"directory\": \"\",\n  \"bin\": \"py-mimetricsevaluator-compute-question-openne-89f4ae4dd767\",\n  \"python\": {\n    \"path\": \"src/evaluate/evaluate_mi_metrics.py\",\n    \"sha256\": \"848fd4e79a03ffd9b7c0a3efe3db1ae147c840fe665c55c159dc9180df755feb\",\n    \"name\": \"MIMetricsEvaluator.compute_question_openness_ratio\",\n    \"signature\": \"    def compute_question_openness_ratio(self, therapist_mi_codes: List[Any]) -> float:\",\n    \"description\": \"Compute open vs closed question ratio.\\n\\nIn high-quality MI counseling, there should be more open questions.\\nTarget: >0.7 (70%+ open questions)\\n\\nArgs:\\n    therapist_mi_codes: List of therapist MI codes from dialogue\\n    \\nReturns:\\n    Ratio o\",\n    \"parameters\": [\n      {\n        \"name\": \"therapist_mi_codes\",\n        \"annotation\": \"List[Any]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"float\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self):\",\n      \"constructorParameters\": []\n    }\n  },\n  \"project\": {\n    \"entry\": \"src/evaluate/evaluate_mi_metrics.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"src/__init__.py\",\n        \"sha256\": \"8fbc5838c5be30fbe6a5abd61ac53b2b92d78ac8ca62f10892cd0c9f406bd9a0\"\n      },\n      {\n        \"path\": \"src/evaluate/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"src/evaluate/evaluate_mi_metrics.py\",\n        \"sha256\": \"848fd4e79a03ffd9b7c0a3efe3db1ae147c840fe665c55c159dc9180df755feb\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"sentence_transformers\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"sentence_transformers==3.3.1\"\n        }\n      },\n      {\n        \"module\": \"spacy\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

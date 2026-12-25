@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/fefbcfc09028c4c44db81aef",
+  "entryVersion": "48a5d8b506f5ff73ba6ad8234afb55a71dec4351c27c450be325f7080cdeee71",
+  "description": "本插件实现原文的性能退化回退控制（performance-degradation-revert），作为可独立启停的编排组件。它在 DSH 的 tools 服务中注册状态化工具 `performance-degradation-revert`，作为每轮迭代评价后的入口：输入 iteration（t）、prompt（当前提示 Pt）、f1（开发集 F1）、critiques（误差批评集合 C）、standardProcedure（标准操作流程 S），可选 sessionId（无 Agent 会话时用于隔离）。若 t>0 且 F1(Pt)<F1(Pt−1)，返回的下一合成请求为 reverted=true、basePrompt=P_{t−1}、failedPrompt=P_t（即 g(C,P_{t−1},S,Pt) 的输入）；否则返回 basePrompt=P_t 且不携带 failedPrompt（常规 g(C,P_t,S)）；t=0 始终走常规路径。插件按会话（优先 Agent 的 session.id，否则显式 sessionId，否则隔离默认键）保存上一轮观察，并仅与相邻 t−1 比较；t>0 缺少相邻前轮时返回 status='blocked' 并列出缺失项，不推进状态。导出纯函数 computeSynthesis、createSessionController、resolveSessionKey、validateObservation 供独立测试。卸载时清理全部会话状态，收到 session/end 时清理对应会话。不实现合成函数 g 的内部利用逻辑，不发起外部模型请求，不实现终止、最终提示选择或暂停路径。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "693465ad9a12ef4e1a20b4320452dce51ced8ddc63efa7d00fb2791253956289"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "90638cdbeac21da74ac6cbb7ee9b33c3419d493c4ddee687c991b63b100f62e4"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d1549d1e31ddd155f2ef9c7fd97f044e51f9b01b8dd5550f91589184d97441e8"
+    }
+  ]
+}

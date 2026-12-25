@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3e9e3abbc58067acd4fa50bc8d11bf7cbc4665ecd7a9b317c8295b7b93c9f1d1",
+    "type": "skill",
+    "name": "post-conversation-feedback-survey",
+    "description": "用于会话后反馈调查：接收每位参与者的原始反馈文本，由当前模型直接判定其是否享受体验、是否认为互动有帮助，按参与者计数汇总两项比例并交付结果（非论文固定数值）。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "反馈问卷的具体题项待确认（原文称 FeedbackQ1–3 与 LikedBot、FoundBotHelpful 判定）。",
+      "材料未给出本研究实际作答，不得以 92%/66% 等论文固定数值替代。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "smoking-cessation",
+      "subdomain": "post-conversation-survey",
+      "task": "feedback-aggregation",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "feedback-responses"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "json",
+          "format": "feedback-proportions"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: post-conversation-feedback-survey\ndescription: \"用于会话后反馈调查：接收每位参与者的原始反馈文本，由当前模型直接判定其是否享受体验、是否认为互动有帮助，按参与者计数汇总两项比例并交付结果（非论文固定数值）。\"\n---\n\n# post-conversation-feedback-survey\n## 输入\n参与者对会话体验的反馈作答（原始自然语言反馈文本）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 核对输入完整性：输入为每位参与者的会话后反馈作答原始自然语言文本。逐条检查参与者标识存在且反馈作答非空；若任一参与者没有可判定反馈作答，在清点中标记为未提交。只使用用户提供的实际反馈数据，不得用任何论文统计值替代。\n   预期 参与者清点：每位参与者的标识及反馈是否已提交。\n   失败时 若提交缺失的参与者，将其列入未提交名单，只对已提交者继续判定，并在最终报告中说明缺失。若没有任何有效反馈文本，停止流程并报告缺项。\n2. 逐条判定每位参与者的反馈是否表示其享受了该体验。依据反馈文本对其体验的描述，可分为明显享受、明显不享受、或文本信息不足无法判断。对无法判断的参与者在输出中标注为未判定，不纳入明确判定。\n   预期 每位参与者的享受体验判定（是/否/未判定）及依据要点。\n   失败时 若某条反馈过短或含义模糊导致无法判定，标注其为未判定，不猜测，其余判定照常完成。\n3. 逐条判定每位参与者的反馈是否表示其认为互动有帮助。依据反馈文本中关于对话或互动是否帮助其认识或改变的表述，判定为有帮助、无帮助或未判定。两项判定独立进行，不得由享受判定推断有帮助判定。\n   预期 每位参与者的有帮助判定（是/否/未判定）及依据要点。\n   失败时 若某条反馈未涉及互动帮助，标注未判定，不臆测；其余判定照常完成。\n4. 汇总并输出结果：在所有已提交反馈的参与者中，分别统计明确判定为“享受”的人数和明确判定为“有帮助”的人数，并计算其比例（分子为该类明确判定人数，分母为已提交反馈的参与者总数，保留明确口径）。同时报告未判定人数、缺失提交名单及各项依据。\n   预期 两项比例：享受体验比例与认为有帮助比例，附计数与未判定说明。\n   失败时 若任一项存在未判定参与者，报告该比例时同时标注未判定数及口径；若提交缺失，报告在分母中如何处理并提醒影响；不得以论文数值补齐。\n## 输出\n享受体验与认为有帮助的参与者比例。\n## 完成条件\n每位参与者均提交反馈，并给出享受体验与认为有帮助两项的比例。\n每位参与者均提交反馈，并给出享受体验与认为有帮助两项的比例。\n## 离线自检\n正常输入 4位参与者均提交反馈：A称“聊得很开心，也更清楚该往哪走”；B称“有帮助，让我想到几点”；C称“体验一般，没太大帮助”；D称“挺有意思，但我没觉得有实际帮助”。按步骤判定享受为A、D是，比例50%；有帮助为A、B是，比例50%；未判定0，缺失0。\n条件不满足 3位参与者中E提交空白、F反馈为“嗯”无法判断、G反馈仅谈受挫但未提是否享受或帮助。按步骤：E记为未提交，F两项均未判定，G两项均未判定。不猜测；报告中说明缺失1人、各比例均无法确定，其余判定照常完成，其余参与者照常完成。\n## 限制\n反馈问卷的具体题项待确认（原文称 FeedbackQ1–3 与 LikedBot、FoundBotHelpful 判定）。\n材料未给出本研究实际作答，不得以 92%/66% 等论文固定数值替代。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"post-conversation-feedback-survey\",\n    \"functionIds\": [\n      \"post-conversation-feedback-survey\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"会话后收集参与者对会话体验的反馈，统计其是否享受该体验与是否认为互动有帮助两项比例；属文本判读与计数汇总，可由当前模型直接完成。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The poor performance on some questions may be\\ndue to the chatbot’s lack of emotional intelligence\\n(Sabour et al., 2024) or collaboration skills (Yang\\net al., 2024).\\nThe general post-conversation survey showed\\nthat 92% of participants enjoyed the experience,\\nwhile 66% found the interactions helpful.\\n\\ncomprises 155 high-quality (HLQC_HI) and 104\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"| **Post-conversation Feedback** |                                                                               |\\n| `FeedbackQ1`                  | What are three words that you would use to describe the chatbot?              |\\n| `FeedbackQ2`                  | What would you change about the conversation?                                  |\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"| `FeedbackQ3`                  | Did the conversation help you realize anything about your smoking behavior? Why or why not? |\\n| `LikedBot`                    | Whether the participant liked `MIBot`, based on responses to `FeedbackQ1-3`.|\\n| `FoundBotHelpful`             | Whether the participant found `MIBot` helpful, based on responses to `FeedbackQ1-3`.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"参与者对会话体验的反馈作答（原始自然语言反馈文本）。\",\n      \"steps\": [\n        \"收集每位参与者的会话后反馈作答，核对每位参与者均提交。\",\n        \"判定每条反馈中参与者是否享受该体验，统计享受体验的参与者比例。\",\n        \"判定每条反馈中参与者是否认为互动有帮助，统计认为有帮助的参与者比例。\",\n        \"输出享受体验与认为有帮助两项比例。\"\n      ],\n      \"output\": \"享受体验与认为有帮助的参与者比例。\",\n      \"success\": \"每位参与者均提交反馈，并给出享受体验与认为有帮助两项的比例。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"smoking-cessation\",\n        \"subdomain\": \"post-conversation-survey\",\n        \"task\": \"feedback-aggregation\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"feedback-responses\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"json\",\n            \"format\": \"feedback-proportions\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"| `FeedbackQ3`                  | Did the conversation help you realize anything about your smoking behavior? Why or why not? |\\n| `LikedBot`                    | Whether the participant liked `MIBot`, based on responses to `FeedbackQ1-3`.|\\n| `FoundBotHelpful`             | Whether the participant found `MIBot` helpful, based on responses to `FeedbackQ1-3`.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"反馈问卷的具体题项待确认（原文称 FeedbackQ1–3 与 LikedBot、FoundBotHelpful 判定）。\",\n      \"材料未给出本研究实际作答，不得以 92%/66% 等论文固定数值替代。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每位参与者均提交反馈，并给出享受体验与认为有帮助两项的比例。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"4位参与者均提交反馈：A称“聊得很开心，也更清楚该往哪走”；B称“有帮助，让我想到几点”；C称“体验一般，没太大帮助”；D称“挺有意思，但我没觉得有实际帮助”。按步骤判定享受为A、D是，比例50%；有帮助为A、B是，比例50%；未判定0，缺失0。\",\n  \"negative\": \"3位参与者中E提交空白、F反馈为“嗯”无法判断、G反馈仅谈受挫但未提是否享受或帮助。按步骤：E记为未提交，F两项均未判定，G两项均未判定。不猜测；报告中说明缺失1人、各比例均无法确定，其余判定照常完成，其余参与者照常完成。\"\n}"
+    }
+  ]
+}

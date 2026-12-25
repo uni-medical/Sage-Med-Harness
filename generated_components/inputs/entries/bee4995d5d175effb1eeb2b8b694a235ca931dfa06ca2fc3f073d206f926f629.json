@@ -1,0 +1,80 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c641b4be3d0fbc446acd44551109b416b050c9ac2e2a993635a9cdcd3604b759",
+    "type": "skill",
+    "name": "evidence-grounded-explain",
+    "description": "对一组问题及带来源标识的证据片段逐题判读：证据充分时给出 supported/contradicted 判断与逐条可回溯到输入证据的完整证明，证据不足时明确标注不可回答并弃答，不编造结论。适用于需要带来源链接的断言校验与证据受限作答。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：证据片段的组织格式与来源标识方式（原文仅提到 source-linked evidence 与 source path），输入格式需在首次使用时与用户约定。",
+      "当前模型（DeepSeek）替代原实验模型执行推理，答案措辞可能不同；不复现原文基准分数（如 561/561、405/405 等数值）。",
+      "原文虽以 source-grounded benchmark 评测，但本项仅执行推理流程，不包含评测；评测入口不在本次目标范围。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evidence-grounded-reasoning",
+      "subdomain": "evidence-sufficiency-check",
+      "task": "answer-with-proof-or-abstention",
+      "inputs": [
+        {
+          "type": "question-list",
+          "format": "text"
+        },
+        {
+          "type": "source-linked-evidence",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "verdict-with-proof",
+          "format": "text"
+        },
+        {
+          "type": "abstention-mark",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "evidence-grounded-reasoning",
+      "subdomain": "evidence-sufficiency-check",
+      "task": "abstention-on-insufficient-evidence",
+      "inputs": [
+        {
+          "type": "question-list",
+          "format": "text"
+        },
+        {
+          "type": "source-linked-evidence",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "abstention-mark",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: evidence-grounded-explain\ndescription: \"对一组问题及带来源标识的证据片段逐题判读：证据充分时给出 supported/contradicted 判断与逐条可回溯到输入证据的完整证明，证据不足时明确标注不可回答并弃答，不编造结论。适用于需要带来源链接的断言校验与证据受限作答。\"\n---\n\n# evidence-grounded-explain\n## 输入\n一组待回答的问题，以及每个问题可用的来源文档/证据片段（含可引用的来源标识，如 source path）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从输入中逐题取出待答问题，并为每题收集全部可用证据片段及其来源标识（来源文档路径、证据条目 ID 或等价标识）。\n- 建立每题的证据清单：每条记录包含来源标识与原文内容；同一问题的多条片段全部保留，不作合并丢失。\n- 若某题在输入中没有任何可定位的来源片段，记录该题证据清单为空，进入下一步判定。\n- 若输入格式未约定（例如证据片段以何种字段指代来源标识），按输入实际给出的字段自行识别；确实无法识别某片段的来源标识时，该片段的来源视为缺失，不得臆造来源路径。\n- 本步只做归集，不对问题作结论。\n   预期 逐题证据清单：每题含问题文本、证据片段列表（每条含来源标识与内容）；来源标识缺失的片段单独标注。\n   失败时 若整个输入不含任何问题，或问题与证据的对应关系完全无法识别，则停止并报告缺少可判读的问题或证据内容；单题无证据片段不视为失败，作为证据清单为空的题进入下一步。\n2. 对每题独立判断证据是否充分，这是进入判定的唯一门槛。\n- 充分：输入证据能直接支持对问题所问内容作出明确肯定或否定的作答，且所问的每个部分都有对应证据，无需补充输入之外的事实。\n- 不充分：证据缺失；证据只覆盖问题的一部分；证据本身不确定、互相冲突且无法在输入内消解；或证据与问题所问内容不相关。\n- 判定为不充分时，该题标注为不可回答并弃答：不给出 supported/contradicted 判断，不编造证据或结论，该题处理到此结束。\n- 判定为充分时，进入下一步给出判断。\n- 不得把“没有找到反证”等同于充分证据，也不得用外部常识补齐缺失证据。\n   预期 每题充分性判定：每题为“充分”或“不充分”；不充分者已带弃答标注及不充分原因，且不再产出判断。\n   失败时 若证据充分与否仅因输入格式不可识别而无法判读，对该题标注不可回答并弃答，报告缺项（证据片段或来源标识无法识别）；其余题照常处理。\n3. 仅对充分性判定为“充分”的题给出判断，二选一：\n- supported：问题所问断言被输入证据直接支持。\n- contradicted：问题所问断言被输入证据直接否定。\n判断必须由证据内容与问题所问内容直接对应推出，且只能取这两个取值之一；不得输出其他标签或在中立、不确定之间含糊。\n- 若判定过程中发现证据实际上只能部分覆盖问题所问内容，该题回退为不可回答并弃答（与上一步同一门槛），不输出 supported/contradicted。\n- 上一步标注弃答的题在本步保持弃答，不补写判断。\n   预期 充分题的支持/否定判断表：每题含问题标识与 supported 或 contradicted；回退者含弃答标注。\n   失败时 若某充分题在给判断时无法指出直接对应的证据内容，则该题改标不可回答并弃答，报告原因，不保留无依据判断；其余题照常完成。\n4. 仅对已给出 supported/contradicted 判断的题生成完整证明。证明逐点写清：\n- 断言陈述：问题中被判定的结论（与第3步判断一致）。\n- 推理链：从证据到结论的逐步推导，每一步指明其依据的证据条目。\n- 证据引用：每条引用必须写出具体片段内容要点，并附其来源标识（来源文档路径或证据条目 ID），形成可回溯的来源链接。\n- 完整性要求：证明覆盖问题所问的全部部分；每条引用都能在输入证据中找到对应来源，禁止引用输入之外的资料，禁止用泛泛而谈代替具体证据。\n- 弃答题不生成证明，也不生成空壳证明。\n   预期 逐题完整证明：每题含断言陈述、分步推理链、每条证据的引用内容与来源标识；弃答题无证明。\n   失败时 若某条证明中某引用找不到输入中的对应来源，则删除该条引用并复核该题是否仍满足充分性；不满足则该题改标不可回答并弃答，其余题照常完成。\n5. 逐题汇总，每题一条答案，按以下结构输出：\n- 可答题（充分且判读成功）：输出 supported 或 contradicted 判断 + 完整证明（含来源标识）。\n- 弃答题（证据不充分或不可判读）：输出“不可回答（弃答）”标注及不充分原因；不输出判断与证明。\n- 每题独立成条，保持输入问题的原有标识与顺序，不合并或改写问题。\n- 本条仅做格式汇总，不产生新的判断或证据。\n   预期 逐题答案清单：每题一条，二选一为“判断 + 带来源标识的完整证明”或“不可回答（弃答）标注”。\n   失败时 若汇总时发现某题缺条目或同时出现判断与弃答两种形态，标记为不一致并报告，不得自行择一填补。\n6. 对汇总后的全部答案逐项复核：\n- 覆盖检查：输入的每个问题是否都有且仅有一条答案，无遗漏、无重复题。\n- 可答题检查：每条可答题是否同时具备 supported/contradicted 判断与完整证明。\n- 引用可回溯检查：可答题证明中每条引用是否都能在输入证据中找到对应来源标识与内容。\n- 弃答题检查：每条弃答题是否明确标注不可回答与原因，且未夹带判断或无依据结论。\n- 若发现任一可答题引用无来源或覆盖不全，将该题改标不可回答并弃答后重新汇总，报告修正原因；其余题保留不变。\n- 复核通过后交付最终结果。\n   预期 复核通过的最终交付：全部问题的逐题答案（判断 + 带来源标识的完整证明，或不可回答弃答标注），并附复核结论说明。\n   失败时 若复核发现无法修正的缺项（如整题既无法判读又无法报告原因），停止交付该题并在最终报告中列出全部未决项；其余通过复核的题照常交付，不得以猜测补齐。\n## 输出\n每个问题一条答案：supported/contradicted 判断 + 带来源链接的完整证明，或标注不可回答的弃答。\n## 完成条件\n每个可回答问题都给出 supported/contradicted 判断和完整证明，证明中每条引用都能在输入证据中找到对应来源；证据不足的问题被明确标注弃答而非给出无依据答案。\n每个可回答问题都给出判断和完整证明，且证明中每条引用都能在输入证据中找到对应来源；每个证据不足的问题都被明确标注为弃答而非给出无依据答案。\n## 离线自检\n正常输入 合成输入：问题Q1“标准A的响应时限为多少小时？”证据片段E1（来源 docA.md）：“标准A规定响应时限为4小时。”；片段E2（来源 docB.md）：“标准A适用于全部服务类别。”。问题Q2“标准A的适用范围是否覆盖全部服务类别？”证据片段E1、E2。问题Q3“标准A的违约罚则如何规定？”输入中无相关片段。推得：Q1证据充分，判断supported，证明写明由E1直接给出4小时并附 docA.md；Q2证据充分，判断supported，证明引E2并附 docB.md；Q3证据清单为空，标注不可回答（弃答）及“无相关证据”，不给出判断与证明；第6步复核确认三题齐全、Q1/Q2引用均可回溯、Q3已标注弃答。\n条件不满足 合成输入：问题Q4“标准A的响应时限是否超过6小时？”证据片段E1（来源 docA.md）：“标准A规定响应时限为4小时。”；片段E2（来源 docB.md）：“部分服务类别的时限可另行约定。”。问题Q5“标准A是否要求双人复核？”仅有一条片段E3（来源 docC.md）：“标准A涉及服务类别划分。”，与问题所问内容不相关。推得：Q4证据可支持否定断言，判断contradicted，证明由E1的4小时推出未超过6小时，E2不影响该结论但如实列入引用清单；Q5证据与所问内容不相关，判定不充分，标注不可回答（弃答）及“无证据覆盖复核要求”，不给出判断与证明；若Q4证明中误引一条输入内不存在的来源，第6步复核将其改标不可回答并弃答后重新汇总，最终基于E1的引用仍可回溯的版本只保留可回溯引用。Q4与Q5的正反映射为判断contradicted加证明、以及弃答标注两种不同输出。\n## 限制\n待确认：证据片段的组织格式与来源标识方式（原文仅提到 source-linked evidence 与 source path），输入格式需在首次使用时与用户约定。\n当前模型（DeepSeek）替代原实验模型执行推理，答案措辞可能不同；不复现原文基准分数（如 561/561、405/405 等数值）。\n原文虽以 source-grounded benchmark 评测，但本项仅执行推理流程，不包含评测；评测入口不在本次目标范围。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"evidence-grounded-explain\",\n    \"functionIds\": [\n      \"evidence-grounded-explain\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"逐题判读证据充分性并输出带来源链接的完整证明或弃答标注，是独立交付物；移除它则没有任何目标产出 supported/contradicted 判断与弃答结果。目录中做引用完整性/证据引用校验的组件不覆盖逐题判读与弃答，故不复用。由当前模型直接对用户提供的问题与证据片断做推理，无外部权重或进程依赖。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Explain: evidence-grounded reasoning and correction\\n\\n\\n\\nCorrectness requires a supported/contradicted judgment and complete proof, or abstention for insufficient evidence (Section F).\\n\\n\\nEvidence-linked explanations with explicit answerability\\n\\n\\n\\nOn the\\nsource-grounded benchmark, Explain correctly anLabel + complete proof\\n561 / 561\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"swers all answerable questions with complete proofs,\\nCorrect abstention\\n405 / 405\\nabstains on all insufficient-evidence cases, and reValid source path@3\\n63 / 63\\ntrieves valid paths among the top three for all eligible\\nconditions (Table 4). \\n\\nEvidence Curation\\n\\n\\n\\nInitial check: 2 claims flagged\\nAfter one local revision:\\nQuestions answered: all\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"On the source-grounded benchmark, Explain correctly answers all answerable questions with supporting proofs and identifies all insufficient-evidence cases.\\n\\n\\nModel\\nprovenance\\n\\n\\n\\nPolicy state\\n\\n\\n\\nAction\\nevidence\\n\\n\\n\\nEvidence\\nCuration\\n\\n\\n\\nEvidence\\nUncertainty\\n\\n\\n\\nLLM evidence\\ncompiler\\n\\n\\n\\nKnowledge\\nconditioning\\nLLM evidence compiler\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一组待回答的问题，以及每个问题可用的来源文档/证据片段（含可引用的来源标识，如 source path）。\",\n      \"steps\": [\n        \"逐题解析问题，并收集该问题在输入中可用的证据片段及其来源标识。\",\n        \"判断证据是否充分：若证据足以支持某判断，进入下一步；若证据不足，或无法完整覆盖问题所问内容，则该题标注不可回答并弃答，不编造结论，结束该题。\",\n        \"证据充分时，依据证据给出 supported/contradicted 判断。\",\n        \"生成完整证明：引用具体证据片段并附来源链接（source-linked），确保证明中每条引用都能在输入证据中找到对应来源。\",\n        \"逐题汇总输出：supported/contradicted 判断 + 完整证明，或不可回答的弃答标注。\",\n        \"复核全部问题的答案：可回答者均含判断与完整证明，证据不足者均已标注弃答，无遗漏题。\"\n      ],\n      \"output\": \"每个问题一条答案：supported/contradicted 判断 + 带来源链接的完整证明，或标注不可回答的弃答。\",\n      \"success\": \"每个可回答问题都给出 supported/contradicted 判断和完整证明，证明中每条引用都能在输入证据中找到对应来源；证据不足的问题被明确标注弃答而非给出无依据答案。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evidence-grounded-reasoning\",\n        \"subdomain\": \"evidence-sufficiency-check\",\n        \"task\": \"answer-with-proof-or-abstention\",\n        \"inputs\": [\n          {\n            \"type\": \"question-list\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"source-linked-evidence\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"verdict-with-proof\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"abstention-mark\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Explain: evidence-grounded reasoning and correction\\n\\n\\n\\nCorrectness requires a supported/contradicted judgment and complete proof, or abstention for insufficient evidence (Section F).\\n\\n\\nEvidence-linked explanations with explicit answerability\\n\\n\\n\\nOn the\\nsource-grounded benchmark, Explain correctly anLabel + complete proof\\n561 / 561\"\n        }\n      },\n      {\n        \"domain\": \"evidence-grounded-reasoning\",\n        \"subdomain\": \"evidence-sufficiency-check\",\n        \"task\": \"abstention-on-insufficient-evidence\",\n        \"inputs\": [\n          {\n            \"type\": \"question-list\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"source-linked-evidence\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"abstention-mark\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"On the source-grounded benchmark, Explain correctly answers all answerable questions with supporting proofs and identifies all insufficient-evidence cases.\\n\\n\\nModel\\nprovenance\\n\\n\\n\\nPolicy state\\n\\n\\n\\nAction\\nevidence\\n\\n\\n\\nEvidence\\nCuration\\n\\n\\n\\nEvidence\\nUncertainty\\n\\n\\n\\nLLM evidence\\ncompiler\\n\\n\\n\\nKnowledge\\nconditioning\\nLLM evidence compiler\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：证据片段的组织格式与来源标识方式（原文仅提到 source-linked evidence 与 source path），输入格式需在首次使用时与用户约定。\",\n      \"当前模型（DeepSeek）替代原实验模型执行推理，答案措辞可能不同；不复现原文基准分数（如 561/561、405/405 等数值）。\",\n      \"原文虽以 source-grounded benchmark 评测，但本项仅执行推理流程，不包含评测；评测入口不在本次目标范围。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个可回答问题都给出判断和完整证明，且证明中每条引用都能在输入证据中找到对应来源；每个证据不足的问题都被明确标注为弃答而非给出无依据答案。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：问题Q1“标准A的响应时限为多少小时？”证据片段E1（来源 docA.md）：“标准A规定响应时限为4小时。”；片段E2（来源 docB.md）：“标准A适用于全部服务类别。”。问题Q2“标准A的适用范围是否覆盖全部服务类别？”证据片段E1、E2。问题Q3“标准A的违约罚则如何规定？”输入中无相关片段。推得：Q1证据充分，判断supported，证明写明由E1直接给出4小时并附 docA.md；Q2证据充分，判断supported，证明引E2并附 docB.md；Q3证据清单为空，标注不可回答（弃答）及“无相关证据”，不给出判断与证明；第6步复核确认三题齐全、Q1/Q2引用均可回溯、Q3已标注弃答。\",\n  \"negative\": \"合成输入：问题Q4“标准A的响应时限是否超过6小时？”证据片段E1（来源 docA.md）：“标准A规定响应时限为4小时。”；片段E2（来源 docB.md）：“部分服务类别的时限可另行约定。”。问题Q5“标准A是否要求双人复核？”仅有一条片段E3（来源 docC.md）：“标准A涉及服务类别划分。”，与问题所问内容不相关。推得：Q4证据可支持否定断言，判断contradicted，证明由E1的4小时推出未超过6小时，E2不影响该结论但如实列入引用清单；Q5证据与所问内容不相关，判定不充分，标注不可回答（弃答）及“无证据覆盖复核要求”，不给出判断与证明；若Q4证明中误引一条输入内不存在的来源，第6步复核将其改标不可回答并弃答后重新汇总，最终基于E1的引用仍可回溯的版本只保留可回溯引用。Q4与Q5的正反映射为判断contradicted加证明、以及弃答标注两种不同输出。\"\n}"
+    }
+  ]
+}

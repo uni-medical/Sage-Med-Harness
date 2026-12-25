@@ -1,0 +1,81 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:0709b4bb60778134bf603658efa1306a3bc40c085172a433a214726257f0c236",
+    "type": "skill",
+    "name": "localization-iou-map-evaluation",
+    "description": "适用于用户提供带类别标签与矩形框坐标的预测框、真值框及“No finding”病例清单的场景。按 IoU=交叠面积/并集面积计算框对重叠，以类别匹配且 IoU≥0.5 判定正确检测，在 14 个异常类别上以 0–100 标度输出 mAP50，并统计正常病例的异常预测框假阳性率。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要使用者提供带类别标签与矩形框的真值标注数据（原文使用 VinBigData Chest X-ray Abnormalities Detection 数据集，含最多 14 个胸部发现与“No finding”标签）；当前未提供该数据，本项不假设其已存在。",
+      "原文未给出 14 个异常类别各自的完整标签清单，本项按预测与真值框中的类别标签进行匹配统计；若使用者数据类别集不同，需自行核对类别覆盖。",
+      "待确认：原文只给出 mAP 在 IoU 0.5 上的定义，未给出异常类别数不足 14 类时或单类无预测框时的具体处理规则；本项按标准 AP 汇总处理并在结果中注明。",
+      "待确认：原文未给出“No finding”正常病例假阳性率的分母/分子定义细节（是按病例计还是按框计、无预测框的正常病例是否计入），本项在步骤中按病例级统计并需使用者确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging",
+      "subdomain": "chest-xray-localization",
+      "task": "iou-and-detection-matching",
+      "inputs": [
+        {
+          "type": "predicted-box",
+          "format": "json"
+        },
+        {
+          "type": "ground-truth-box",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "iou-list",
+          "format": "table"
+        },
+        {
+          "type": "detection-match",
+          "format": "table"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-imaging",
+      "subdomain": "chest-xray-localization",
+      "task": "map-and-false-positive-aggregation",
+      "inputs": [
+        {
+          "type": "detection-match",
+          "format": "table"
+        },
+        {
+          "type": "no-finding-label",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "map50-and-false-positive-rate",
+          "format": "table"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: localization-iou-map-evaluation\ndescription: \"适用于用户提供带类别标签与矩形框坐标的预测框、真值框及“No finding”病例清单的场景。按 IoU=交叠面积/并集面积计算框对重叠，以类别匹配且 IoU≥0.5 判定正确检测，在 14 个异常类别上以 0–100 标度输出 mAP50，并统计正常病例的异常预测框假阳性率。\"\n---\n\n# localization-iou-map-evaluation\n## 输入\n用户提供的预测框 b̂ 列表（每个含类别标签与矩形框坐标）、对应真值框 b 列表（每个含类别标识与矩形框坐标），以及标明哪些图像/病例带有“No finding”正常标签的清单。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取用户提供的预测框 b̂ 列表、真值框 b 列表与“No finding”病例清单。每条框记录解析图像/病例归属、类别标签和矩形坐标；保留原始数值，不改动、不补造任何未提供的框。\n- 按记录给出的矩形表示（如 x1,y1,x2,y2）检查能否唯一确定 x_min、y_min、x_max、y_max，且要求 x_max>x_min、y_max>y_min；表示不清或退化时标记该记录无法计算。\n- 若预测记录附有置信度分数则原样保留；该字段不是原文要求的必需输入。\n- 核对预测框、真值框与病例的归属关系，无法确定同图对应关系时报告缺项。\n   预期 规范化记录集：预测框（病例ID、类别、坐标、可选置信度）、真值框（病例ID、类别、坐标）、“No finding”病例ID集合，以及无法解析或归属不明的记录清单。\n   失败时 缺少预测框、真值框或病例归属，或坐标格式不清、退化、无法确定同图关系时，停止受影响记录的计算并报告具体记录与缺项；其余可解析记录继续处理，不得猜测补齐；全部记录无法解析时本任务失败。\n2. - 对同一病例/图像内每个预测框 b̂ 与每个真值框 b，按矩形坐标计算交集面积：area(b̂∩b)=max(0,min(x2_b̂,x2_b)-max(x1_b̂,x1_b))×max(0,min(y2_b̂,y2_b)-max(y1_b̂,y1_b))；单框面积 area(b)=(x2-x1)×(y2-y1)。\n- 并集面积 area(b̂∪b)=area(b̂)+area(b)-area(b̂∩b)。\n- 计算 IoU(b̂,b)=area(b̂∩b)/area(b̂∪b)，保留原始数值，不预先舍入。并集面积为 0 或坐标无效时不计算。\n- 每个预测-真值框对恰好生成一条 IoU 记录，包含病例ID、预测框标识、真值框标识与 IoU 值。\n   预期 框对 IoU 列表：同一病例/图像内每个预测-真值框对一条记录，字段含病例ID、预测框标识、真值框标识、IoU 原始数值。\n   失败时 某框坐标无效或并集面积为 0 时，不为该框对编造 IoU，记录缺项并跳过该框对；其余框对继续计算。若所有框对均无法计算，本步骤失败并向用户报告原因。\n3. - 对每个预测框，只在同一病例/图像的真值框中检索类别标签完全相同的候选真值框。\n- 判定条件为“类别标签匹配且 IoU(b̂,b)≥0.5”两条同时满足：若至少存在一个同类真值框的 IoU≥0.5，记为正确检测（TP）；若没有同类真值框，或同类真值框的最大 IoU<0.5（含 IoU 缺失），记为错误检测/假阳性（FP）。\n- 阈值边界按 ≥0.5 处理：IoU=0.5 计为正确，IoU<0.5 计为错误；类别不匹配时即使 IoU≥0.5 也计为错误。\n- 每个预测框输出一条判定记录，字段含病例ID、预测框标识、匹配到的真值框标识（无则为空）、同类候选中的最大 IoU、正确/错误标记。\n   预期 预测框检测匹配表：每个预测框恰好一条记录，含病例ID、预测框标识、匹配真值框标识、最大同类 IoU 与 TP/FP 判定。\n   失败时 某预测框所在病例缺少可用于检索的真值框集合（无法区分“标注缺失”与“确无真值框”）时，该预测判定无法完成，报告缺项且不默认判为正确或错误；其余预测继续判定。\n4. - 类别集合取真值框中出现的异常类别标签。原文称在 14 个异常类别上计算平均，但未列出 14 个类别的名称；若输入真值中不同异常类别恰为 14 个且每类至少有真值框，则按这 14 类计算；若少于或多于 14 个，或某类无真值框，不得补造类别，不输出冒充的 14 类 mAP50，只报告可定义 AP 的类别与缺项。\n- 对某类（真值框总数 N>0）：若无预测框，AP=0。若有预测框，原文未规定多预测的排序依据；预测带置信度时按置信度降序排列，同类多预测且无置信度、或同分排序会改变 AP 时，报告该 AP 不确定，不擅自定序。\n- 原文未规定重复命中同一真值框的处理与 AP 插值；为得到可复核数值，本步骤采用并在结果中标注为标准计算约定：按上述顺序，每个预测框匹配尚未占用的同类真值框中 IoU 最高且≥0.5 者，命中记 TP，否则 FP；逐预测累计 TP 与 FP，precision=累计TP/(累计TP+累计FP)，recall=累计TP/N；对每个召回点取该点及更高召回中的最大 precision 形成包络 p_interp(r)，AP=Σ(r_i−r_{i−1})×p_interp(r_i)，r_0=0。\n- 每个可计算类别输出 0–1 的 AP，不舍入。仅当 14 个不同异常类别均得到定义明确的 AP 时，mAP50=(1/14)×ΣAP×100，输出 0–100 数值；禁止把 0–1 平均值直接作为 mAP50，禁止预先舍入。类别不足 14、某类无真值或 AP 不确定时，不计算 14 类 mAP50，报告缺项、已得各类 AP，并注明原文未定义之处。\n   预期 各类别 AP 表（类别、AP、是否可计算及原因）与 mAP50 结果：满足 14 类且 AP 均明确时为 0–100 数值且不预舍入；不满足时明确标注 mAP50 不可用及缺项，并注明所采用的一一匹配、排序与插值约定非原文规定。\n   失败时 无法确定 14 类口径、某类 AP 因顺序不唯一而不确定，或存在无真值框类别时，不伪造或补全类别，不强行输出 14 类 mAP50；保留可计算的 AP 并报告缺项。若所有类别 AP 均无法计算，本步骤失败并报告原因。\n5. - 从第 1 步的“No finding”病例集合中统计。对每个“No finding”病例，检查其预测框中是否存在任一异常类别的预测框（预测标签不是“No finding”的框）。\n- 原文仅表述跟踪虚假异常框的假阳性率，未明确按病例还是按框统计；本任务采用病例级口径并在输出中注明：分子=至少含一个异常预测框的“No finding”病例数，分母=“No finding”病例总数，FPR=分子/分母，以 0–1 比例输出，不预先舍入。\n- 无任何异常预测框的“No finding”病例仍计入分母。\n- 分母为 0（输入无“No finding”病例）时不计算，明确输出“未计算：无 No finding 病例”。\n- 输出 FPR 及分子、分母，并注明病例级统计为任务约定、非原文定义。\n   预期 正常病例假阳性率结果：存在“No finding”病例时含 FPR（0–1）、分子病例数、分母病例数与统计口径说明；不存在时给出未计算说明。\n   失败时 “No finding”病例清单与预测框无法对应，或无法判断预测框是否属于异常类别时，报告缺项，不猜测分子；其余可判定病例仍统计并在结果中注明不完整。\n6. - 汇总第 1–5 步结果，按四部分交付：框对 IoU 表、预测框检测匹配表、各类别 AP 与 mAP50 汇总、正常病例假阳性率。\n- 逐项核对：第 2 步每个框对均有 IoU 记录且数值未预舍入；第 3 步每个预测框均有且仅有一条判定，正确判定同时含类别匹配与 IoU≥0.5；第 4 步 mAP50 若可用则必为 0–100 且未预舍入，并已注明计算约定与原文未定义项，不可用则明确列出原因；第 5 步给出 FPR 或无“No finding”病例时的未计算说明。\n- 输出中保留原始字段与缺项清单，不用 0、猜测值或遗漏行替代；每行结果与输入框对、预测框或病例一一对应，无错位。\n   预期 完整交付包：框对 IoU 表、预测框 TP/FP 匹配表、各类别 AP 与 mAP50（或不可用说明及缺项）、正常病例假阳性率（或未计算说明）、计算约定与原文未定义项的注记，以及汇总核对结果。\n   失败时 汇总核对发现某框对、预测框或必需病例无对应记录时，保留已有结果并列出缺项，不擅自补齐；若核心输入缺失或全部计算失败，向用户报告失败原因并停止。\n## 输出\n每个预测-真值框对的 IoU 值列表、包含正确/错误检测判定的检测匹配表、14 个异常类别上的 mAP50 汇总指标，以及“No finding”正常病例上虚假异常框的假阳性率（无正常病例时注明未计算）。\n## 完成条件\n对每个预测-真值框对给出 IoU 值；正确检测判定同时要求类别标签匹配与 IoU≥0.5 两条条件；输出 14 个异常类别上的 mAP50 与正常病例的假阳性率（无该标签病例时明确说明）；每行输出与输入框对一一对应，无缺项或错位。\n对每个预测-真值框对给出 IoU 值；正确检测判定同时要求类别匹配与 IoU≥0.5；输出 14 类上的 mAP50 与正常病例假阳性率。\n## 离线自检\n正常输入 匿名合成输入：14 个不同异常类别（C1–C14），每类恰有 1 个病例，每例 1 个真值框 [0,0,10,10] 与 1 个同类别预测框 [0,0,8,10]。两类计算得交集 80、并集 100、IoU=0.8，满足类别匹配且 IoU≥0.5，均为 TP；每类单一预测无需置信度排序，AP=1。14 类齐全，mAP50=(14/14)×100=100（不预舍入）。另给 2 个“No finding”病例且均无预测框，分子 0、分母 2，FPR=0/2=0。交付框对 IoU 表（14 条 0.8）、TP 匹配表（14 条正确）、各类 AP=1、mAP50=100、FPR=0。\n条件不满足 匿名合成输入：仍为 14 个异常类别且每类 1 个真值框 [0,0,10,10]。C1–C13 各有一个同类别预测框 [0,0,5,10]，交集 50、并集 100、IoU=0.5，因阈值是≥0.5 均判为 TP，AP=1；C14 的同类预测框为 [0,0,4.9,10]，IoU=49/100=0.49<0.5，判为 FP，该类 AP=0。14 类 AP 均明确，mAP50=(13/14)×100=92.85714285714286，不预舍入。输入不含“No finding”病例，FPR 输出“未计算：无 No finding 病例”。该例与正常例仅在边界 IoU 与正常病例有无上不同，检验 0.5 边界与缺项分支。\n## 限制\n需要使用者提供带类别标签与矩形框的真值标注数据（原文使用 VinBigData Chest X-ray Abnormalities Detection 数据集，含最多 14 个胸部发现与“No finding”标签）；当前未提供该数据，本项不假设其已存在。\n原文未给出 14 个异常类别各自的完整标签清单，本项按预测与真值框中的类别标签进行匹配统计；若使用者数据类别集不同，需自行核对类别覆盖。\n待确认：原文只给出 mAP 在 IoU 0.5 上的定义，未给出异常类别数不足 14 类时或单类无预测框时的具体处理规则；本项按标准 AP 汇总处理并在结果中注明。\n待确认：原文未给出“No finding”正常病例假阳性率的分母/分子定义细节（是按病例计还是按框计、无预测框的正常病例是否计入），本项在步骤中按病例级统计并需使用者确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"localization-iou-map-evaluation\",\n    \"functionIds\": [\n      \"weakly-supervised-localization-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"在定向修订范围内保留原 id、type、role 与 functionIds。给定预测框 b̂（类别标签、坐标）与真值框 b（类别标识、矩形框坐标）以及标明“No finding”的病例，由当前 DSH 模型直接完成数值计算：对每个预测-真值框对计算 IoU=area(b̂∩b)/area(b̂∪b)，类别标签匹配且 IoU≥0.5 记为正确检测，在 14 个异常类别上汇总 mAP50，并对正常病例统计虚假异常框的假阳性率。输入为用户持有的带标注框数据，属于材料内比较与计数，无需外部工具或专用权重。移除本项则缺少 IoU 列表、mAP50 定位指标与假阳性率的全部输出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and report averages of each component score and of Si over all test cases. Higher\\nvalues indicate better judged quality. On the VinBigData Chest X-ray Abnormalities Detection dataset, we compute mean Average Precision (mAP) at IoU\\n0.5 across the 14 abnormality classes. Given a predicted box b̂ and ground-truth\\nbox b, we use\\narea(b̂ ∩ b)\\n,\\n(27)\\nIoU(b̂, b) =\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"area(b̂ ∪ b)\\nand count a detection as correct if the class label matches and IoU ≥ 0.5. For\\n“No finding” cases, we additionally track the false-positive rate of spurious abnormal boxes, which directly reflects the model’s ability to remain conservative\\non normal studies.\\n\\n\\n\\nResults & Analysis\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Abnormalities Detection dataset, which contains 18,000 de-identified postero–\\nanterior chest radiographs in DICOM format, each annotated by a panel of\\nradiologists for up to 14 thoracic findings plus a “No finding” label.1 Each annotation includes a class identifier and a rectangular bounding box, and many images contain multiple objects.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户提供的预测框 b̂ 列表（每个含类别标签与矩形框坐标）、对应真值框 b 列表（每个含类别标识与矩形框坐标），以及标明哪些图像/病例带有“No finding”正常标签的清单。\",\n      \"steps\": [\n        \"读取预测框 b̂ 与真值框 b，按每个框的类别标签与矩形框坐标解析；不改动或补造任何用户未提供的框。\",\n        \"对每个预测-真值框对计算交并比 IoU(b̂,b)=area(b̂∩b)/area(b̂∪b)，其中 area(b̂∩b) 为交叠区域面积、area(b̂∪b) 为并集区域面积；逐对输出 IoU 值列表。\",\n        \"对每个预测框检索类别标签相同的真值框，判定正确检测需同时满足两项：类别标签匹配且 IoU≥0.5；任一条件不满足即记为错误检测（假阳性）。\",\n        \"按 14 个异常类别汇总检测结果，在 IoU≥0.5 阈值下计算各类 AP 并取平均得到 mAP50；若使用者数据类别数不足 14 类或某类无预测框，按标准 AP 处理并在结果中注明处理方式。\",\n        \"对标注为“No finding”的正常病例，统计其虚假异常框（任一异常类别预测框）相对于正常病例总数的比例，输出假阳性率；无“No finding”标签病例时不计算该项并注明。\",\n        \"逐行汇总输出：每个预测-真值框对的 IoU 值、正确/错误检测标记表、14 类 mAP50 汇总表与正常病例假阳性率；核对每个预测-真值框对均有 IoU 值、正确检测判定同时含类别匹配与 IoU≥0.5、mAP50 与假阳性率均有对应输出。\"\n      ],\n      \"output\": \"每个预测-真值框对的 IoU 值列表、包含正确/错误检测判定的检测匹配表、14 个异常类别上的 mAP50 汇总指标，以及“No finding”正常病例上虚假异常框的假阳性率（无正常病例时注明未计算）。\",\n      \"success\": \"对每个预测-真值框对给出 IoU 值；正确检测判定同时要求类别标签匹配与 IoU≥0.5 两条条件；输出 14 个异常类别上的 mAP50 与正常病例的假阳性率（无该标签病例时明确说明）；每行输出与输入框对一一对应，无缺项或错位。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-imaging\",\n        \"subdomain\": \"chest-xray-localization\",\n        \"task\": \"iou-and-detection-matching\",\n        \"inputs\": [\n          {\n            \"type\": \"predicted-box\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"ground-truth-box\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"iou-list\",\n            \"format\": \"table\"\n          },\n          {\n            \"type\": \"detection-match\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and report averages of each component score and of Si over all test cases. Higher\\nvalues indicate better judged quality. On the VinBigData Chest X-ray Abnormalities Detection dataset, we compute mean Average Precision (mAP) at IoU\\n0.5 across the 14 abnormality classes. Given a predicted box b̂ and ground-truth\\nbox b, we use\\narea(b̂ ∩ b)\\n,\\n(27)\\nIoU(b̂, b) =\"\n        }\n      },\n      {\n        \"domain\": \"medical-imaging\",\n        \"subdomain\": \"chest-xray-localization\",\n        \"task\": \"map-and-false-positive-aggregation\",\n        \"inputs\": [\n          {\n            \"type\": \"detection-match\",\n            \"format\": \"table\"\n          },\n          {\n            \"type\": \"no-finding-label\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"map50-and-false-positive-rate\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"area(b̂ ∪ b)\\nand count a detection as correct if the class label matches and IoU ≥ 0.5. For\\n“No finding” cases, we additionally track the false-positive rate of spurious abnormal boxes, which directly reflects the model’s ability to remain conservative\\non normal studies.\\n\\n\\n\\nResults & Analysis\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要使用者提供带类别标签与矩形框的真值标注数据（原文使用 VinBigData Chest X-ray Abnormalities Detection 数据集，含最多 14 个胸部发现与“No finding”标签）；当前未提供该数据，本项不假设其已存在。\",\n      \"原文未给出 14 个异常类别各自的完整标签清单，本项按预测与真值框中的类别标签进行匹配统计；若使用者数据类别集不同，需自行核对类别覆盖。\",\n      \"待确认：原文只给出 mAP 在 IoU 0.5 上的定义，未给出异常类别数不足 14 类时或单类无预测框时的具体处理规则；本项按标准 AP 汇总处理并在结果中注明。\",\n      \"待确认：原文未给出“No finding”正常病例假阳性率的分母/分子定义细节（是按病例计还是按框计、无预测框的正常病例是否计入），本项在步骤中按病例级统计并需使用者确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每个预测-真值框对给出 IoU 值；正确检测判定同时要求类别匹配与 IoU≥0.5；输出 14 类上的 mAP50 与正常病例假阳性率。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：14 个不同异常类别（C1–C14），每类恰有 1 个病例，每例 1 个真值框 [0,0,10,10] 与 1 个同类别预测框 [0,0,8,10]。两类计算得交集 80、并集 100、IoU=0.8，满足类别匹配且 IoU≥0.5，均为 TP；每类单一预测无需置信度排序，AP=1。14 类齐全，mAP50=(14/14)×100=100（不预舍入）。另给 2 个“No finding”病例且均无预测框，分子 0、分母 2，FPR=0/2=0。交付框对 IoU 表（14 条 0.8）、TP 匹配表（14 条正确）、各类 AP=1、mAP50=100、FPR=0。\",\n  \"negative\": \"匿名合成输入：仍为 14 个异常类别且每类 1 个真值框 [0,0,10,10]。C1–C13 各有一个同类别预测框 [0,0,5,10]，交集 50、并集 100、IoU=0.5，因阈值是≥0.5 均判为 TP，AP=1；C14 的同类预测框为 [0,0,4.9,10]，IoU=49/100=0.49<0.5，判为 FP，该类 AP=0。14 类 AP 均明确，mAP50=(13/14)×100=92.85714285714286，不预舍入。输入不含“No finding”病例，FPR 输出“未计算：无 No finding 病例”。该例与正常例仅在边界 IoU 与正常病例有无上不同，检验 0.5 边界与缺项分支。\"\n}"
+    }
+  ]
+}

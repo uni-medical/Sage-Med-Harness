@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:01ef9e213f84d39a02770f84539e1d1020fc9caa48971798468d01d31608849f",
+    "type": "skill",
+    "name": "backbone-only-evaluation",
+    "description": "适用于含多模态临床输入 X、问题 Q 与参考结局 A 的临床任务。在移除全部工具交互的单轮零样本设定下由当前 DSH 模型直接给出最终答案，并仅在提供完整任务集判分规则时按规则评审、汇总为百分制 Public Gacc；缺规则或无可评分答案时报告缺项或记 null，不混合自主工具 agent 分数。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：backbone-only 提示的具体形式；本规程明确单轮、无工具、直接给最终答案的提示模板。",
+      "以 currentModel 代替原论文 backbone VLM，模型差异可能改变 Gacc，不声称复现原论文分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-ai",
+      "subdomain": "benchmark-evaluation",
+      "task": "backbone-only-evaluation",
+      "inputs": [
+        {
+          "type": "clinical-task",
+          "format": "multimodal"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "backbone-only-gacc",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: backbone-only-evaluation\ndescription: \"适用于含多模态临床输入 X、问题 Q 与参考结局 A 的临床任务。在移除全部工具交互的单轮零样本设定下由当前 DSH 模型直接给出最终答案，并仅在提供完整任务集判分规则时按规则评审、汇总为百分制 Public Gacc；缺规则或无可评分答案时报告缺项或记 null，不混合自主工具 agent 分数。\"\n---\n\n# backbone-only-evaluation\n## 输入\n一条临床任务 (X, Q) 与参考结局 A\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取使用者提供的一条或多条临床任务：每条含 X（多模态临床输入，如图像、病理切片、报告等）、Q（问题），以及参考结局 A；任务集判分规则如随输入提供也一并读取暂存。\n- 本步禁止任何检索、OCR、计算或其他工具交互，只做输入读取与规范化。\n- 逐条检查 X 与 Q 是否非空；记录任务 id、X、Q。参考结局 A 与判分规则只在第3步使用，绝不出现在第2步交给模型的输入中。\n- 若某条缺 X 或 Q，该条不能进入作答，记入 input_missing；若某条缺 A，记入 reference_missing，仍可进行第2步，但第3步不能判分。\n   预期 tasks：列表，每项含 id、X、Q；judge_inputs：逐条的参考结局 A 与随输入提供的任务集判分规则；model：当前 DSH 模型标识；input_missing：缺 X 或 Q 的任务 id；reference_missing：缺 A 的任务 id。\n   失败时 若没有任何任务，或所有任务均缺 X/Q，停止流程并报告缺少临床任务输入 (X,Q)。若仅部分任务缺项，跳过缺 X/Q 的任务并在最终结果中报告；其余任务继续。不得用任意文本补齐缺失输入。\n2. - 对第1步中 X、Q 完整的每条任务，由当前 DSH 模型执行单轮 backbone-only 直接作答；不调用工具，也不接受外部工具交互。\n- 只把该条的 X 与 Q 组成单轮输入；不得向模型提供参考结局 A、任务集判分规则、工具列表、工具调用说明或第1步的缺项信息。\n- 采用固定单轮提示：仅依据本轮给出的临床输入与问题直接给出最终答案；不得调用任何工具，不得请求追问或外部信息，不得分多轮，不得输出工具调用、计划或仅有过程的占位文字，只输出可评分的最终答案。\n- 输入含医学图像或报告时，直接读取本轮可见内容；无法从本轮输入确定的内容不得向外索取，仍按当前输入作答。\n- 逐条记录最终答案 Y。若模型仍发起工具调用、请求追问或多轮、返回空内容或只有过程没有最终答案，则将该条标 scorable=false，不重试、不自行补答、不替模型编造答案。\n   预期 answers：列表，每项含 task_id、final_answer Y、scorable（true/false）与 not_scorable_note（如不可评分原因）。\n   失败时 若当前 DSH 模型不可用，停止流程并报告模型不可用。单条无最终答案或违反单轮无工具要求时，只将该条标 scorable=false 并继续其余任务；不得把空答案伪装成答案，最终按第4步记 null。\n3. - 由当前 DSH 模型直接担任评委，只评审第2步 scorable=true 的答案。评审输入为该任务第2步最终答案 Y、第1步参考结局 A与 X/Q；不把评分之外的无关信息带入。\n- 先检查随输入提供的任务集判分规则是否完整，必须明确：本任务最终答案适用的评审维度；每个维度的等级与判据；任务级得分如何映射到百分制[0,100]；任务集如何由任务级得分汇总。任何必要要素缺失时，不得自设维度、等级、阈值、权重、平均或汇总公式，标记 judge_rule_missing，停止评分分支并保留答案与缺失清单。\n- 已知通用 LLM-as-judge 框架采用解耦提示独立评估 workflow、evidence usage、factual correctness、completeness，并显式忽略其他因素；这些是该框架列出的维度，不能直接等同于本任务 Gacc 的完整评分表，具体适用维度、等级、判据与汇总仍须由任务集判分规则明确给出。\n- 判分规则完整时，对每条答案按规则列出的适用维度逐维独立评审：每个维度单独根据对应判据给出等级，不以其他维度的结果影响本维判断，并显式忽略规则之外因素；再按给定任务级映射得到 task_score。有效判分为零时必须记 0。\n- scorable=false 的任务不进入评审，task_score 记 null。评委与作答使用同一当前 DSH 模型时，更换评委可能改变分数；不声称复现既有榜单数值。\n   预期 judgments：列表，每项含 task_id、status（scored/not_scorable/judge_rule_missing）、dim_scores（按规则列出的各维度与等级）、task_score（百分制数值或 null）、missing_rule_elements；如判据缺失，记录具体缺失要素，不产出臆造分数。\n   失败时 若任务集判分规则缺失或不完整，标记 judge_rule_missing，停止评分并在第4步报告缺项，不输出数值。若规则完整但某条不可评分或评委输出不符合规则格式，则该任务 task_score 记 null 并报告，不猜测补齐；评委模型不可用时停止流程并报告。\n4. - 读取第3步 judgments 与第2步 answers，逐任务独立判定，不把一条任务的结果外推到另一条。\n- 分支一：status=scored 且 task_score 为有效百分制数值（含 0），保留该数值；有效判分为 0 必须记 0，不视为缺失。\n- 分支二：status=not_scorable，即未产出可评分最终答案，该任务无可评分值；最终 backbone_only_gacc 记 null 并报告受影响任务，不得用 0 代替。\n- 分支三：status=judge_rule_missing，即缺少判分规则，不能按既定结局口径算出数值；最终不臆造数值，backbone_only_gacc 记 null，并在 missing 中列明缺少的判据、等级映射或汇总公式。\n- 只有全部任务都有有效 task_score 且提供了任务集官方汇总公式时，才按该公式汇总任务级得分为任务集 Public Gacc，并输出百分制[0,100]内的 number；不得自行改用平均、加权或其他统计替代。不得与自主工具 agent 分数混合。\n- 最终交付结构：{backbone_only_gacc: number|null, task_scores: [{task_id, task_score, status}], model, status: completed|missing_judge_rule|no_scorable_answer|partial, missing: [...]}。\n   预期 final_result：含 backbone_only_gacc（百分制 number；存在无可评分答案或缺判分规则时为 null 并给出原因）、task_scores（逐任务得分与状态）、model、status、missing。该结果即为方法交付的 backbone-only Public Gacc 及可核对依据。\n   失败时 若任务集官方汇总公式缺失，不生成任务集数值，报告缺项；若存在未产出可评分最终答案的任务，按字段规则置 null 并报告该任务，不填充 0；若仅部分任务有效，保留其任务级得分并说明整体 null 的原因。\n## 输出\nbackbone-only 的 Gacc 分数\n## 完成条件\n在无工具交互条件下对每条任务给出最终答案并计算 Gacc\n在无工具交互条件下对每条任务给出最终答案并计算 Gacc。\n## 离线自检\n正常输入 合成输入（仅离线自检）：任务 T1，X=合成血常规报告（白细胞 11.0×10^9/L，其余合成项省略），Q=该输入是否提示可能存在细菌感染，参考结局 A=提示可能存在细菌感染。随输入附带合成任务集判分规范（仅用于验证规则驱动接口，不代表 MedCTA 官方规则）：适用维度为目标达成；等级 1=最终答案与 A 语义等价，等级 0=不等价；任务级得分=等级×100；单项任务集 Public Gacc=该任务得分；零分记 0。第1步读入成功；第2步当前模型单轮无工具直接输出 Y=提示可能存在细菌感染，scorable=true；第3步该合成规则完整，目标达成维度评为1，task_score=100；第4步全部任务有效且汇总公式为单项取该任务得分，输出 backbone_only_gacc=100，status=completed。\n条件不满足 合成输入（仅离线自检）：任务 T2，X=合成皮肤病理切片描述（仅用于自检），Q=给出最可能诊断，参考结局 A=合成诊断甲；同样附带完整的合成判分规范。第1步读入成功；第2步当前 DSH 模型返回空内容且没有最终答案，按规则标 scorable=false，不重试、不替模型补答案；第3步不进入评审，task_score=null，status=not_scorable；第4步因未产出可评分最终答案，按固定口径输出 backbone_only_gacc=null，status=no_scorable_answer，并在任务表中记录 T2 不可评分，不用 0 填充。\n## 限制\n待确认：backbone-only 提示的具体形式；本规程明确单轮、无工具、直接给最终答案的提示模板。\n以 currentModel 代替原论文 backbone VLM，模型差异可能改变 Gacc，不声称复现原论文分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"backbone-only-evaluation\",\n    \"functionIds\": [\n      \"backbone-only-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"输入为临床任务 (X, Q)，currentModel 可在无工具交互条件下单轮直接给出最终答案，再按参考结局 A 计算 Gacc，与自主工具 agent 结局分数对比。移除它则缺少 backbone-only 零样本表现这一独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"several backbone-only VLMs achieve strong zeroshot performance when tool interaction is re- Table 7: Backbone-only VLM performance.\\nmoved: GPT-5.4 reaches 60.74, DeepSeek-VL2\\nreaches 48.59, Claude-haiku-4-5 reaches 47.65,\\nModel\\nPublic Gacc\\nand MedGemma-4B-IT reaches 45.79. These\\nGPT-5.4\\n60.74\\nscores are substantially higher than autonomous\\nGemini-3-flash\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"30.84\\ntool-agent outcome scores in Table 4, revealing\\nClaude-haiku-4-5\\n47.65\\na key separation: recognizing medical content\\nin a single turn is much easier than planning a\\nQwen3-VL-8B-Instruct\\n✓\\n40.18\\nmulti-step clinical workflow. In MedCTA, success\\nLlama-3.2-11B-Vision\\n✓\\n39.25\\nrequires selecting and sequencing tools, accumuDeepSeek-VL2\\n✓\\n48.59\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"lating sufficient evidence, performing localized\\nMedGemma-4B-IT\\n✓\\n45.79\\ngrounding when needed, and stopping only after\\nLLaVA-Med-v1.5-7B\\n✓\\n39.25\\nthe objective is justified. This capability cannot be\\nMedMO-8B-Next\\n✓\\n27.10\\ninferred from static VQA-style evaluation, which\\nFleming-VL-8B\\n✓\\n29.90\\nis why MedCTA targets a strictly harder and more\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一条临床任务 (X, Q) 与参考结局 A\",\n      \"steps\": [\n        \"读取 (X, Q)，不进行任何工具交互\",\n        \"以单轮直接作答给出最终答案\",\n        \"按参考结局 A 计算 Gacc 分数\",\n        \"输出 backbone-only 的 Gacc，供与自主工具 agent 结局分数对比\"\n      ],\n      \"output\": \"backbone-only 的 Gacc 分数\",\n      \"success\": \"在无工具交互条件下对每条任务给出最终答案并计算 Gacc\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-ai\",\n        \"subdomain\": \"benchmark-evaluation\",\n        \"task\": \"backbone-only-evaluation\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-task\",\n            \"format\": \"multimodal\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"backbone-only-gacc\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"several backbone-only VLMs achieve strong zeroshot performance when tool interaction is re- Table 7: Backbone-only VLM performance.\\nmoved: GPT-5.4 reaches 60.74, DeepSeek-VL2\\nreaches 48.59, Claude-haiku-4-5 reaches 47.65,\\nModel\\nPublic Gacc\\nand MedGemma-4B-IT reaches 45.79. These\\nGPT-5.4\\n60.74\\nscores are substantially higher than autonomous\\nGemini-3-flash\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：backbone-only 提示的具体形式；本规程明确单轮、无工具、直接给最终答案的提示模板。\",\n      \"以 currentModel 代替原论文 backbone VLM，模型差异可能改变 Gacc，不声称复现原论文分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"在无工具交互条件下对每条任务给出最终答案并计算 Gacc。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入（仅离线自检）：任务 T1，X=合成血常规报告（白细胞 11.0×10^9/L，其余合成项省略），Q=该输入是否提示可能存在细菌感染，参考结局 A=提示可能存在细菌感染。随输入附带合成任务集判分规范（仅用于验证规则驱动接口，不代表 MedCTA 官方规则）：适用维度为目标达成；等级 1=最终答案与 A 语义等价，等级 0=不等价；任务级得分=等级×100；单项任务集 Public Gacc=该任务得分；零分记 0。第1步读入成功；第2步当前模型单轮无工具直接输出 Y=提示可能存在细菌感染，scorable=true；第3步该合成规则完整，目标达成维度评为1，task_score=100；第4步全部任务有效且汇总公式为单项取该任务得分，输出 backbone_only_gacc=100，status=completed。\",\n  \"negative\": \"合成输入（仅离线自检）：任务 T2，X=合成皮肤病理切片描述（仅用于自检），Q=给出最可能诊断，参考结局 A=合成诊断甲；同样附带完整的合成判分规范。第1步读入成功；第2步当前 DSH 模型返回空内容且没有最终答案，按规则标 scorable=false，不重试、不替模型补答案；第3步不进入评审，task_score=null，status=not_scorable；第4步因未产出可评分最终答案，按固定口径输出 backbone_only_gacc=null，status=no_scorable_answer，并在任务表中记录 T2 不可评分，不用 0 填充。\"\n}"
+    }
+  ]
+}

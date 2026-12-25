@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9dc234546162fd8dbc29ed69be4f2924f0fce703e7973e4720ffb9a31e67917e",
+    "type": "skill",
+    "name": "comorbidity-threshold-analysis",
+    "description": "面向患者级记录病症数量、真实结局及两整合器（gpt-oss、Qwen）预测风险的双模型确定性分析：按病症数量分组计算未发生事件者平均风险，定位各组均值首次严格大于0.5的最小整数病症数，并统计假阳性与假阴性的病症数量均值及分布。适用于给定预测分数与标签后的阈值位置对比和混淆矩阵分解。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "病症数量统计口径（诊断/操作/用药是否合并计数）原文未明确，需在运行时确认。",
+      "需提供两模型族整合器的逐患者预测风险，不能以论文报告数值代替。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-prediction",
+      "subdomain": "error-analysis",
+      "task": "comorbidity-threshold-profile",
+      "inputs": [
+        {
+          "type": "condition-counts",
+          "format": "json"
+        },
+        {
+          "type": "risk-scores",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "risk-by-condition-count",
+          "format": "json"
+        },
+        {
+          "type": "threshold-and-confusion-breakdown",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: comorbidity-threshold-analysis\ndescription: \"面向患者级记录病症数量、真实结局及两整合器（gpt-oss、Qwen）预测风险的双模型确定性分析：按病症数量分组计算未发生事件者平均风险，定位各组均值首次严格大于0.5的最小整数病症数，并统计假阳性与假阴性的病症数量均值及分布。适用于给定预测分数与标签后的阈值位置对比和混淆矩阵分解。\"\n---\n\n# comorbidity-threshold-analysis\n## 输入\n每位患者的记录病症数量 c、预测风险分数 p̂、真实标签 y，以及按整合器模型族（gpt-oss、Qwen）分开的预测结果。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取患者级输入：每条含真实结局 y（1=事件发生，0=事件未发生）、记录病症数量 c（按输入口径原值使用，不合并诊断、操作或用药，不取整、不舍入）及两个整合器模型族 gpt-oss、Qwen 的预测风险 p_gpt、p_qwen（0 到 1）。\n- 对 gpt-oss 与 Qwen 各自独立处理：按 c 原值建立分组（不重分箱、不合并分组、不取整），记录每组总人数 n、风险总和 S、总体均值 S/n；同时在组内保留 y=0 与 y=1 的分层，专门给出未发生事件层（y=0）的 n0、S0、均值 mean0=S0/n0。\n- 所有均值使用未舍入的精确比值 S/n 或 S0/n0，不提前四舍五入。阈值定位和未发生事件风险曲线只使用 y=0 层，不把 y=1 患者混入该层均值。\n- 保留通过上述校验的原始患者级数据集，供后续混淆矩阵统计使用。\n   预期 患者级数据集以及按 c 分组的双模型风险汇总表 risk_groups_by_condition：每项含模型族标识、c、n、S、n0、S0、mean0（均不提前舍入）。\n   失败时 若任一患者缺少 c、y、p_gpt 或 p_qwen，或数值非数值型，或 y 不属于 {0,1}，或预测风险不在 0 到 1，或 c 为负数，则停止流程并逐条报告缺失或无效字段及患者行标识；不得用 0、均值或 null 填补缺失输入。\n2. - 使用第1步的 risk_groups_by_condition，仅取 y=0 层的分组均值 mean0，对 gpt-oss 与 Qwen 各自独立定位阈值，不假设 mean0 随 c 单调变化。\n- 对每个模型族，遍历所有 c 为整数的 y=0 分组，选取满足 mean0 严格大于 0.5 的分组；等于 0.5 不满足。取这些满足条件的整数 c 中的最小值作为阈值病症数 threshold_count；该字段的 mean_risk_at_threshold_group 等于同一个 c 分组的未舍入 mean0。\n- 若 y=0 层没有任何分组的 mean0 严格大于 0.5，则 threshold_count 与对应 mean_risk_at_threshold_group 均返回 null。\n- 分组键 c 原样比较，不取整、不重分箱。若所有 mean0 严格大于 0.5 的分组之 c 均为非整数，属于整数病症数口径无法确定，向用户报告该口径缺口，不以取整或重分箱生成阈值；若有满足条件的整数 c 分组，则正常定位。\n- gpt-oss 与 Qwen 分别独立计算；一个模型族无达标分组或存在口径缺口，不影响另一个模型族以及风险曲线输出。\n   预期 两模型族的阈值定位结果：gpt_threshold_count、gpt_mean_risk_at_threshold_group、qwen_threshold_count、qwen_mean_risk_at_threshold_group，以及按 c 的 y=0 平均风险曲线 risk_curve_by_condition；无达标分组时相应两个字段为 null，口径缺口单独标记。\n   失败时 若第1步分组表缺失或某组人数 n0 为零导致均值无法计算，则停止受影响模型族的阈值定位并报告缺失原因，其他模型族与已得曲线照常保留；若不存在任何 mean0 严格大于 0.5 的分组，按规则输出 null，不视为失败；若仅有非整数 c 分组越过阈值，则跳过该模型族的阈值与阈值组均值并报告口径缺口，不猜测整数阈值。\n3. - 使用第1步校验后的患者级数据集，对 gpt-oss 与 Qwen 各自独立构造二分类：预测判正当且仅当预测风险严格大于 0.5；预测风险等于 0.5 判负。\n- 按真实标签 y 与预测正负形成交叉分组：假阳性 FP 为 y=0 且预测风险严格大于 0.5；假阴性 FN 为 y=1 且预测风险不严格大于 0.5（即小于或等于 0.5）。其余 y=0 且判负为 TN，y=1 且判正为 TP。\n- 对每个模型族分别收集 FP 患者的 c 原值列表与按 c 的计数分布，计算 gpt_fp_mean_condition_count 或 qwen_fp_mean_condition_count，等于该集合全部 c 原值之和除以患者数；无假阳性时对应均值为 null。\n- 分别收集 FN 患者的 c 原值列表与按 c 的计数分布，计算 gpt_fn_mean_condition_count 或 qwen_fn_mean_condition_count，等于该集合全部 c 原值之和除以患者数；无假阴性时对应均值为 null。\n- 患者 c 按输入值原样参与求和与平均，可带小数且不提前取整或舍入。FP、FN、阈值结果彼此独立；某一集合为空只使该集合均值按规则为 null，不影响其他集合。\n   预期 双模型混淆矩阵分解：每族含 TP、TN、FP、FN 计数，FP 与 FN 的 c 原值列表及按 c 计数分布，以及 gpt_fp_mean_condition_count、gpt_fn_mean_condition_count、qwen_fp_mean_condition_count、qwen_fn_mean_condition_count；无对应患者时为 null。\n   失败时 若第1步患者级数据缺失，或任一患者缺少 y、c 或相应预测风险，则停止该模型族的混淆统计并报告缺失字段和行标识，不用猜测值补齐；无 FP 或无 FN 属于正常边界，按规则输出对应均值 null，不视为失败。\n4. - 合并第2步与第3步结果，按固定键名交付：gpt_threshold_count、qwen_threshold_count、gpt_mean_risk_at_threshold_group、qwen_mean_risk_at_threshold_group、gpt_fp_mean_condition_count、qwen_fp_mean_condition_count、gpt_fn_mean_condition_count、qwen_fn_mean_condition_count。已有未舍入比值按原精度保留；只有明确满足无达标分组或无假阳性、无假阴性时键值为 null，输入缺失或口径缺口须单独报告，不用 null 冒充正常空集。\n- 同时附上第2步的两模型 y=0 按 c 平均风险曲线和第3步 FP、FN 按 c 计数分布。\n- 阈值位置对比：当 gpt_threshold_count 与 qwen_threshold_count 均为非 null 数值时，较小者在更低病症数量处越过正类阈值，并明确写出该模型族；二者相等时写相同病症数量处越过阈值。\n- 当至少一个阈值为 null 时，不声称谁在更低病症数量处判正；若仅一个模型族有阈值，则说明另一模型族无达标分组或口径不足，并给出已知阈值模型族的阈值位置；若二者均为 null，则报告两族均无达标分组或缺口。\n   预期 最终结构化结果：八个固定字段，加上双模型 y=0 风险曲线、FP/FN 病症数量分布，以及阈值位置对比结论或不可比较及缺口说明。\n   失败时 若第2步或第3步因输入缺失或口径缺口导致必要字段不可得，则停止生成完整最终结论，向用户列出缺失或不可得字段并保留其余已得结果；不得把缺失值写成 null，不得在阈值未定义时编造更低阈值模型族的比较结论。\n## 输出\n预测风险随记录病症数量变化的分组曲线数据与两模型族阈值位置对比，以及混淆矩阵按病症数量的分解。\n## 完成条件\n对给定病症数量与预测分数，输出按病症数量分组的平均风险与两模型族阈值位置，并指出哪一模型族在更低病症数量处判正。\n对给定记录病症数量与预测分数，输出按病症数量分组的平均风险与两模型族的阈值位置，并能指出哪一模型族在更低病症数量处判正。\n## 离线自检\n正常输入 匿名合成输入8条：(c,y,p_gpt,p_qwen) 分别为 (1,0,0.10,0.20)、(1,0,0.30,0.30)、(2,0,0.40,0.40)、(2,0,0.60,0.70)、(3,0,0.50,0.80)、(3,0,0.70,0.90)、(4,1,0.50,0.20)、(5,1,0.40,0.60)。第1步 y=0 组均值：gpt-oss 在 c=1,2,3 为 0.20、0.50、0.60；Qwen 为 0.25、0.55、0.85。第2步 gpt-oss 的 c=2 均值 0.50 不满足严格大于0.5，最小达标整数 c=3，阈值组均值 0.60；Qwen 最小达标 c=2，阈值组均值 0.55。第3步 gpt-oss 假阳性 c=[2,3]，均值 2.5；假阴性 c=[4,5]，均值 4.5。Qwen 假阳性 c=[2,3,3]，均值 8/3；假阴性 c=[4]，均值 4.0。第4步 Qwen 阈值 2 小于 gpt-oss 阈值 3，故 Qwen 在更低病症数量处判正。最终八个固定字段均非空：3、2、0.60、0.55、2.5、8/3、4.5、4.0。\n条件不满足 匿名合成边界输入3条：(c,y,p_gpt,p_qwen) 分别为 (1,0,0.20,0.60)、(2,0,0.50,0.50)、(3,1,0.50,0.50)。第1步 y=0 均值：gpt-oss 在 c=1,2 为 0.20、0.50；Qwen 为 0.60、0.50。第2步 gpt-oss 无任何分组严格大于0.5，阈值和阈值组均值均为 null；Qwen 最小值达标 c=1，均值 0.60（c=2 的 0.50 不算）。第3步 gpt-oss 无假阳性，假阳性均值为 null；Qwen 假阳性仅 c=1，均值为 1.0。两族在 y=1 且风险 0.50 的患者均判负，故 gpt-oss 与 Qwen 假阴性均仅 c=3，均值均为 3.0；风险等于0.5 不触发判正。第4步因 gpt-oss 阈值未定义，不能判定哪一族在更低病症数处判正，只报告 Qwen 的已定义阈值 1 及 gpt-oss 无达标分组；固定字段分别为 null、1、null、0.60、null、1.0、3.0、3.0。\n## 限制\n病症数量统计口径（诊断/操作/用药是否合并计数）原文未明确，需在运行时确认。\n需提供两模型族整合器的逐患者预测风险，不能以论文报告数值代替。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"comorbidity-threshold-analysis\",\n    \"functionIds\": [\n      \"comorbidity-threshold-analysis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"输入为患者记录病症数量、预测风险分数、真实标签及两整合器模型族（gpt-oss 与 Qwen）的预测；按病症数量分组求平均风险（含未发生事件者）、定位两模型族跨越 0.5 阈值的病症数量、统计混淆矩阵假阳性/假阴性的病症数量分布，均为确定性聚合与比较，由 currentModel 按原文直接执行。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"readmission, the predicted-positive rate rises by 48.8 percentage points. We trace this\\nbehavior to how each model family turns the number of recorded conditions into predicted\\nrisk. On mortality, both families read similar evidence, but they require different numbers\\nof recorded conditions before crossing the positive threshold. On readmission, the same\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"ρ = −0.02 and +0.07 (Appendix C)\\nComorbidity as risk, at different thresholds. Among patients whose event is absent,\\npredicted risk still rises with the number of recorded conditions for both integrators (Figure 3,\\nleft). The two families differ in where they place the decision threshold along this scale. The\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"that the main difference is the threshold at which this count becomes a positive prediction.\\nThe error pattern follows from this difference. Qwen turns moderate severity survivors\\ninto false positives, whereas gpt-oss leaves moderate-count decedents below threshold and\\n7\\n\\n\\nPublished as a conference paper at COLM 2026\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"每位患者的记录病症数量 c、预测风险分数 p̂、真实标签 y，以及按整合器模型族（gpt-oss、Qwen）分开的预测结果。\",\n      \"steps\": [\n        \"按整合器模型族与病症数量 c 分组，统计平均预测风险（事件未发生的患者亦纳入）。\",\n        \"对事件未发生的亚组，分别报告 gpt-oss 与 Qwen 的平均风险随 c 的上升关系并定位各自越过正类阈值 0.5 的最低病症数量。\",\n        \"对两模型族各自按 y 与 ŷ=1[p̂>0.5] 构造混淆矩阵，分别统计假阳性与假阴性的病症数量分布。\",\n        \"输出两模型族阈值位置对比，并指出哪一模型族在更低病症数量处判正。\"\n      ],\n      \"output\": \"预测风险随记录病症数量变化的分组曲线数据与两模型族阈值位置对比，以及混淆矩阵按病症数量的分解。\",\n      \"success\": \"对给定病症数量与预测分数，输出按病症数量分组的平均风险与两模型族阈值位置，并指出哪一模型族在更低病症数量处判正。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-prediction\",\n        \"subdomain\": \"error-analysis\",\n        \"task\": \"comorbidity-threshold-profile\",\n        \"inputs\": [\n          {\n            \"type\": \"condition-counts\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"risk-scores\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"risk-by-condition-count\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"threshold-and-confusion-breakdown\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"ρ = −0.02 and +0.07 (Appendix C)\\nComorbidity as risk, at different thresholds. Among patients whose event is absent,\\npredicted risk still rises with the number of recorded conditions for both integrators (Figure 3,\\nleft). The two families differ in where they place the decision threshold along this scale. The\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"病症数量统计口径（诊断/操作/用药是否合并计数）原文未明确，需在运行时确认。\",\n      \"需提供两模型族整合器的逐患者预测风险，不能以论文报告数值代替。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对给定记录病症数量与预测分数，输出按病症数量分组的平均风险与两模型族的阈值位置，并能指出哪一模型族在更低病症数量处判正。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入8条：(c,y,p_gpt,p_qwen) 分别为 (1,0,0.10,0.20)、(1,0,0.30,0.30)、(2,0,0.40,0.40)、(2,0,0.60,0.70)、(3,0,0.50,0.80)、(3,0,0.70,0.90)、(4,1,0.50,0.20)、(5,1,0.40,0.60)。第1步 y=0 组均值：gpt-oss 在 c=1,2,3 为 0.20、0.50、0.60；Qwen 为 0.25、0.55、0.85。第2步 gpt-oss 的 c=2 均值 0.50 不满足严格大于0.5，最小达标整数 c=3，阈值组均值 0.60；Qwen 最小达标 c=2，阈值组均值 0.55。第3步 gpt-oss 假阳性 c=[2,3]，均值 2.5；假阴性 c=[4,5]，均值 4.5。Qwen 假阳性 c=[2,3,3]，均值 8/3；假阴性 c=[4]，均值 4.0。第4步 Qwen 阈值 2 小于 gpt-oss 阈值 3，故 Qwen 在更低病症数量处判正。最终八个固定字段均非空：3、2、0.60、0.55、2.5、8/3、4.5、4.0。\",\n  \"negative\": \"匿名合成边界输入3条：(c,y,p_gpt,p_qwen) 分别为 (1,0,0.20,0.60)、(2,0,0.50,0.50)、(3,1,0.50,0.50)。第1步 y=0 均值：gpt-oss 在 c=1,2 为 0.20、0.50；Qwen 为 0.60、0.50。第2步 gpt-oss 无任何分组严格大于0.5，阈值和阈值组均值均为 null；Qwen 最小值达标 c=1，均值 0.60（c=2 的 0.50 不算）。第3步 gpt-oss 无假阳性，假阳性均值为 null；Qwen 假阳性仅 c=1，均值为 1.0。两族在 y=1 且风险 0.50 的患者均判负，故 gpt-oss 与 Qwen 假阴性均仅 c=3，均值均为 3.0；风险等于0.5 不触发判正。第4步因 gpt-oss 阈值未定义，不能判定哪一族在更低病症数处判正，只报告 Qwen 的已定义阈值 1 及 gpt-oss 无达标分组；固定字段分别为 null、1、null、0.60、null、1.0、3.0、3.0。\"\n}"
+    }
+  ]
+}

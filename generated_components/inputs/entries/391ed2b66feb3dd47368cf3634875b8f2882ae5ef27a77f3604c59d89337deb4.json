@@ -1,0 +1,149 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:01e2162d336f43dd8515394a17144208368a4cb7c0411c6d43dc87a762b39ac6",
+    "type": "skill",
+    "name": "rdma-rare-disease-mining",
+    "description": "对临床文档语料逐句切分并检索 Orphanet 候选，结合 RDMAExtractor（LLM 抽取）与 RDMA 核验工厂（缩写展开、本体核验、真疾病确认）把候选映射为 Orphanet 中可解析的 ORPHA 罕见病编码集合。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "LLM 后端与提示词配置待确认（原文使用 4-bit 量化 Mistral 24B）",
+      "需配置 Orphanet 本体、临床缩写数据库及 MedEmbed Small + FAISS 向量索引",
+      "若用当前 DSH 模型替代原实验 LLM，不声称复现原分数"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-nlp",
+      "subdomain": "rare-disease-mining",
+      "task": "orpha-code-assignment",
+      "inputs": [
+        {
+          "type": "clinical-document",
+          "format": "text"
+        },
+        {
+          "type": "orpha-query",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "orpha-code-set",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "orpha"
+      ]
+    },
+    {
+      "domain": "medical-nlp",
+      "subdomain": "rare-disease-mining",
+      "task": "abbreviation-expansion-and-disease-verification",
+      "inputs": [
+        {
+          "type": "candidate-entity",
+          "format": "text"
+        },
+        {
+          "type": "sentence",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "verified-rare-disease",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "orpha"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/7c68043099b3b93855fb9eb2",
+      "condition": "缺少它无法对临床文本逐句抽取候选罕见病实体 E",
+      "target": {
+        "source": {
+          "repository": "https://github.com/jhnwu3/RDMA",
+          "revision": "469be6121832a35e19cc5c5ef407a200f0e49da1"
+        },
+        "componentId": "user:7c68043099b3b93855fb9eb2"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "8: return D\n\n\n\nAlgorithm 2 RDMA: Dataset Refinement\nRequire: D, prior annotations Aprior\nEnsure: Flagged entities F for review\n1: Aprior ← KeywordFilter(Aprior )\n2: T P, F N, F P ← Compare(D, Aprior )\n3: for each e ∈ T P ∪ F N ∪ F P do\n4:\nv ← OntologyMatch(e)\n5:\nif (e ∈ T P and not v) or then\n(e ∈ F N and v) or\n(e ∈ F P and v)\n6:\nF ← F ∪ {e}\n7:\nend if\n8: end for\n9: return F\n\n4.1 Entity Extraction\nEach document is split into sentences, and for each sentence we query the relevant\nontology database to retrieve the top-5 most similar phenotype or disease candidates.\nBoth the sentence and its candidates are passed to an LLM via LLMExtract,\nwhich identifies any phenotype or rare disease entities worth investigating further.\nSentence-level chunking balances specificity against computational cost: finer chunks\nyield more precise retrieval but increase processing time, a trade-off we examine further\nin Appendix F.\n\n4.2 Entity Verification and Implication\nEach extracted entity passes through a verification pipeline before being accepted. The\nsteps differ for phenotypes versus rare diseases (see general structure in Algo",
+        "quote": "Each document is split into sentences, and for each sentence we query the relevant\nontology database to retrieve the top-5 most similar phenotype or disease candidates.\nBoth the sentence and its candidates are passed to an LLM via LLMExtract,\nwhich identifies any phenotype or rare disease entities worth investigating further."
+      }
+    },
+    {
+      "type": "requires",
+      "to": "cli:user/added/d73aaa931658a6cf6a44cbed",
+      "condition": "缺少它无法执行缩写展开、Orphanet 本体核验与 LLMIsDisease 疾病确认",
+      "target": {
+        "source": {
+          "repository": "https://github.com/jhnwu3/RDMA",
+          "revision": "469be6121832a35e19cc5c5ef407a200f0e49da1"
+        },
+        "componentId": "user:d73aaa931658a6cf6a44cbed"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": " identifies any phenotype or rare disease entities worth investigating further.\nSentence-level chunking balances specificity against computational cost: finer chunks\nyield more precise retrieval but increase processing time, a trade-off we examine further\nin Appendix F.\n\n4.2 Entity Verification and Implication\nEach extracted entity passes through a verification pipeline before being accepted. The\nsteps differ for phenotypes versus rare diseases (see general structure in Algorithm 1,\nlines 7–20).\nAbbreviation expansion. For rare disease candidates, we first attempt to\nexpand any clinical abbreviations via ExpandAbbreviation before proceeding, since\nabbreviation ambiguity is particularly problematic in this setting.\nDirect ontology verification. We call OntologyMatch to check whether the\nentity genuinely corresponds to an HPO or Orphanet entry in context. \n\nLab event detection and implication (phenotypes only). If a phenotype\nentity is not directly verified, we check whether it describes an abnormal lab measurement via IsAbnormalLabValue. If so, LLMGenerateDirection converts it into\nthe corresponding implied phenotype (e.g., elevated cre",
+        "quote": "steps differ for phenotypes versus rare diseases (see general structure in Algorithm 1,\nlines 7–20).\nAbbreviation expansion. For rare disease candidates, we first attempt to\nexpand any clinical abbreviations via ExpandAbbreviation before proceeding, since\nabbreviation ambiguity is particularly problematic in this setting.\nDirect ontology verification."
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/orphanet_search_diseases",
+      "condition": "对每句及每个已验证实体检索 top-5 Orphanet 候选时调用",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "8: return D\n\n\n\nAlgorithm 2 RDMA: Dataset Refinement\nRequire: D, prior annotations Aprior\nEnsure: Flagged entities F for review\n1: Aprior ← KeywordFilter(Aprior )\n2: T P, F N, F P ← Compare(D, Aprior )\n3: for each e ∈ T P ∪ F N ∪ F P do\n4:\nv ← OntologyMatch(e)\n5:\nif (e ∈ T P and not v) or then\n(e ∈ F N and v) or\n(e ∈ F P and v)\n6:\nF ← F ∪ {e}\n7:\nend if\n8: end for\n9: return F\n\n4.1 Entity Extraction\nEach document is split into sentences, and for each sentence we query the relevant\nontology database to retrieve the top-5 most similar phenotype or disease candidates.\nBoth the sentence and its candidates are passed to an LLM via LLMExtract,\nwhich identifies any phenotype or rare disease entities worth investigating further.\nSentence-level chunking balances specificity against computational cost: finer chunks\nyield more precise retrieval but increase processing time, a trade-off we examine further\nin Appendix F.\n\n4.2 Entity Verification and Implication\nEach extracted entity passes through a verification pipeline before being accepted. The\nsteps differ for phenotypes versus rare diseases (see general structure in Algo",
+        "quote": "Each document is split into sentences, and for each sentence we query the relevant\nontology database to retrieve the top-5 most similar phenotype or disease candidates.\nBoth the sentence and its candidates are passed to an LLM via LLMExtract,\nwhich identifies any phenotype or rare disease entities worth investigating further."
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/orphanet_get_disease",
+      "condition": "按 ORPHA 编码取疾病定义以核验是否为真实疾病时调用",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ification pipeline before being accepted. The\nsteps differ for phenotypes versus rare diseases (see general structure in Algorithm 1,\nlines 7–20).\nAbbreviation expansion. For rare disease candidates, we first attempt to\nexpand any clinical abbreviations via ExpandAbbreviation before proceeding, since\nabbreviation ambiguity is particularly problematic in this setting.\nDirect ontology verification. We call OntologyMatch to check whether the\nentity genuinely corresponds to an HPO or Orphanet entry in context. \n\nLab event detection and implication (phenotypes only). If a phenotype\nentity is not directly verified, we check whether it describes an abnormal lab measurement via IsAbnormalLabValue. If so, LLMGenerateDirection converts it into\nthe corresponding implied phenotype (e.g., elevated creatinine → hypercreatininemia).\nImplied phenotype generation (phenotypes only). For entities that are neither direct phenotypes nor lab events, LLMImpliesPhenotype checks whether the\nentity contextually implies a phenotype. If so, we generate and verify the implied\nphenotype against the HPO ontology before accepting it.\n\n\n\n4.3 Verified Entity ",
+        "quote": "We call OntologyMatch to check whether the\nentity genuinely corresponds to an HPO or Orphanet entry in context. \n\nLab event detection and implication (phenotypes only). If a phenotype\nentity is not directly verified, we check whether it describes an abnormal lab measurement via IsAbnormalLabValue. If so, LLMGenerateDirection converts it into"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: rdma-rare-disease-mining\ndescription: \"对临床文档语料逐句切分并检索 Orphanet 候选，结合 RDMAExtractor（LLM 抽取）与 RDMA 核验工厂（缩写展开、本体核验、真疾病确认）把候选映射为 Orphanet 中可解析的 ORPHA 罕见病编码集合。\"\n---\n\n# rdma-rare-disease-mining\n## 输入\n临床文档语料（含临床缩写与噪声），Orphanet 本体数据库检索索引，临床缩写数据库，MedEmbed Small 嵌入与 FAISS 索引，LLM 后端\n## 固定工具映射\nbin:rdma-extract 必需 cli:user/added/7c68043099b3b93855fb9eb2 2f4d64ffa2490d222b93c7990b7be5503f87c0f45a556e1dc6f256cbf991c9f3 bash py-rdmaextractor-extract-from-texts-fde99527b2ac\nbin:rdma-verify 必需 cli:user/added/d73aaa931658a6cf6a44cbed 0f7f4449f15fa6abf89073509bee50f472c657ccd6c7d338fbed0f8f87f5538c bash py-create-rd-verifier-c6cd7da807bc\ntool:orpha-search-disease 可选 mcp:mims-harvard/tooluniverse/orphanet_search_diseases 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__Orphanet_search_diseases\ntool:orpha-get-disease 可选 mcp:mims-harvard/tooluniverse/orphanet_get_disease 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__Orphanet_get_disease\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 读取输入语料：每份文档的文本及其文档标识；同时确认 Orphanet 本体检索/获取入口可用。\n- 把每份文档切分为句子，按顺序编号 s1..sn，保留原句文本与所属文档标识。\n- 对每句调用 Orphanet 疾病检索，取相似度最高的 5 个候选（含名称与 ORPHA 编码）作为 cand_s；需要疾病详情时再按编码获取定义与分类。\n- 若某句候选检索返回空或异常，该句记为待复核缺口，不臆造候选。\n   调用条件 始终，对每句先调用以获取 Orphanet 候选 调用 mcp__tooluniverse-7d627abe__Orphanet_search_diseases --query <第1步切分得到的句子文本>；--top_k 5；其余检索参数名以工具自身说明为准\n   调用条件 仅当检索返回了候选且核验需要疾病定义/分类时，对候选编码逐个调用 调用 mcp__tooluniverse-7d627abe__Orphanet_get_disease --code <检索返回的 ORPHA 编码>；其余参数名以工具自身说明为准\n   预期 句级候选表：每句记录文档标识、原句、cand_s（最多 5 个 Orphanet 候选及编码）；检索失败句单独列出。\n   失败时 若 Orphanet 检索或取详情入口不可用、返回空或异常，停止该文档的后续抽取并报告缺项；不得用模型知识伪造候选。\n2. - 对每句 s 与其候选 cand_s，调用 RDMAExtractor 的抽取方法得到 LLM 抽取的候选实体 E。\n- 构造参数：llm_client（LLM 后端；若用当前模型代替原实验 LLM，需在结果中注明不能声称复现原分数）、extraction_method、windows/上下文沿用默认或显式配置；方法参数 args.texts 传入包含原句与候选的文本。\n- 抽取参数窗口/阈值按工具默认，不自行编造。\n- 把同一文档内各句抽出的实体按原文出现位置去重，形成实体集合 E_doc（保留首次出现的原句与文档标识）。\n   调用条件 始终，对每句与其候选调用抽取方法 调用 bash py-rdmaextractor-extract-from-texts-fde99527b2ac --json 对象：init 含 llm_client、extraction_method（取默认 llm 或配置值）；args 含 texts=[该句文本与候选文本拼接]，其余抽取参数用工具默认；结果从 result 读取\n   预期 每份文档的候选实体集合 E_doc：记录实体字符串、所属原句、文档标识及 LLM 抽取方法配置。\n   失败时 若 rdma-extract 不可用、缺少必需参数 llm_client 或返回空/异常，该文档记失败并停止；若某句候选为空仍可记录为无候选抽取结果，不臆造实体。\n3. - 对每个候选实体 e，构造核验器 create_rd_verifier，传入 embedding_manager、llm_client，并启用缩写展开：abbreviations_file 指向临床缩写数据库、use_abbreviations=True；同时设置 strict 与 exact_match、disease_check=True 以支持本体核验与真疾病确认。\n- 对每个实体逐项展开临床缩写（ExpandAbbreviation）：若实体是临床缩写或含缩写，按缩写数据库展开为候选全称；存在多个可能展开时保留全部可能，不擅自选一个。\n- 只在真实展开依据存在时使用展开全称进入后续核验；缩写歧义无法消解时标记不确定，不直接接受。\n   调用条件 始终，为每个候选实体创建核验器并展开缩写 调用 bash py-create-rd-verifier-c6cd7da807bc --json 对象：init 含 embedding_manager、llm_client、abbreviations_file（临床缩写数据库路径/配置名）、use_abbreviations=true、strict=true、exact_match 按配置、disease_check=true、debug 按配置；args 为待核验候选实体列表；结果从 result 读取\n   预期 核验器产物：每个实体的缩写展开候选（含未展开原串）与配置状态；记录每个实体的展开依据。\n   失败时 若缩写数据库缺失或 rdma-verify 不可用，停止该文档的验证阶段并报告缺项；歧义无法消解时不接受该实体为已验证实体，并列入待复核。\n4. - 对每个展开候选 e，连同原句 s 调用本体核验（OntologyMatch）：判断 e 在上下文中是否真正对应 Orphanet 条目（或 HPO 条目，若模式包含表型）。\n- 触发条件：只有 OntologyMatch(e, s) 返回真，才进入下一步；否则该实体不通过核验，不作为已验证罕见病。\n- 区分生物学实体与症状描述：仅名称相似但上下文中属于其他类别的不接受。\n   预期 每个实体的本体核验结果：match 布尔值、对应 Orphanet/HPO 条目候选；未通过项列表。\n   失败时 若本体核验所需候选为空或结果异常，该实体记不通过并进入待复核，不臆断通过。\n5. - 对每个本体核验通过的实体 e，调用 LLMIsDisease(e) 确认其是真实疾病，而不是相关生物实体（如症状、实验室检查、解剖结构、基因/蛋白等）。\n- 仅当 OntologyMatch 为真且 LLMIsDisease 为真时，接受 e 为已验证罕见病；二者任一项不满足则拒绝。\n- 表型模式下（若 mode 包含 phenotype），还按规则检查：本体核验不通过但为异常实验室值时，由 LLMGenerateDirection 转为隐含表型；否则由 LLMImpliesPhenotype 生成隐含表型并复核其在 HPO 中有效。\n- 只处理 rare 模式时，可不执行表型分支，但不得把症状或检查当罕见病接受。\n   预期 已验证罕见病集合（每个含实体、原句、文档标识、核验与疾病确认结果）；表型模式下另含已验证/隐含表型集合；拒绝项列表。\n   失败时 若 LLMIsDisease 返回异常或无法判断，该实体视为未通过并标记待复核；不将其计为已验证罕见病。\n6. - 对每个已验证实体 e，用 SemanticSearch(e, O_Orphanet) 检索候选（最多 5 个，按相似度）；这一步可复用第 1 步的 Orphanet 检索入口按实体字符串检索，或使用已验证实体的语义检索。\n- 把实体 e、其原句 s 与候选集合 cands_e 交给 LLMMatch，由 LLM 选择最合适的候选作为 ORPHA 编码。\n- 若未选定候选或候选为空，标记该实体映射失败，不猜测编码。\n- 只接受在 Orphanet 中可解析的 ORPHA 编码；若 LLMMatch 给出不在候选或不存在的编码，丢弃并标记异常。\n   调用条件 对每个已验证罕见病实体，按实体字符串检索其候选 调用 mcp__tooluniverse-7d627abe__Orphanet_search_diseases --query <已验证实体 e 字符串>；--top_k 5；其余参数名以工具自身说明为准\n   调用条件 当候选集合非空时，需要疾病定义/确认编码有效性，可选按候选编码取详情 调用 mcp__tooluniverse-7d627abe__Orphanet_get_disease --code <第6步候选中的 ORPHA 编码>；其余参数名以工具自身说明为准\n   预期 每个已验证实体的 ORPHA 编码候选与 LLMMatch 选定结果：实体、原句、cands_e、选定编码或映射失败标记。\n   失败时 若按实体检索失败、候选为空或 LLMMatch 无法给出有效 ORPHA 编码，该实体记映射失败并报告；不输出不存在的编码。\n7. - 汇总每份文档的已验证罕见病映射结果：取每个实体经 LLMMatch 选定的 ORPHA 编码，按文档聚合、去重，形成每份文档的 ORPHA 编码集合。\n- 仅保留能在 Orphanet 中解析的 ORPHA 编码；所有被拒实体、映射失败实体及待复核项分别列出，不混入最终集合。\n- 输出每份文档的最终集合，以及失败/缺项说明与模型差异说明。\n   预期 最终交付：每份文档对应的可解析 ORPHA 罕见病编码集合，附拒绝/失败项清单与核验配置记录。\n   失败时 若某文档在第1-6步任一强制阶段失败，该文档不输出伪造集合，明确标注失败阶段与缺项；其余完整完成文档照常输出。\n## 输出\n每份文档对应的 ORPHA 罕见病编码集合\n## 完成条件\n每份输入文档输出一组 ORPHA 编码且每个编码都能在 Orphanet 中找到；缩写先展开再匹配，非疾病的生物实体不被接受为罕见病\n每份输入文档输出一组 ORPHA 编码，每个编码都能在 Orphanet 中找到；缩写被展开后再匹配，非疾病的生物实体不被接受为罕见病\n## 离线自检\n正常输入 合成输入：匿名文档 D1 含句“患者考虑 Marfan syndrome 并伴疑似 EDS。”；Orphanet 检索替身返回 Marfan 候选（ORPHA:0001）与 EDS 展开后 Ehlers-Danlos 候选（ORPHA:0002）；rdma-extract 替身返回实体 [\"Marfan syndrome\",\"EDS\"]；rdma-verify 缩写展开 EDS→Ehlers-Danlos syndrome；OntologyMatch 与 LLMIsDisease 均通过；LLMMatch 选定 ORPHA:0001 与 ORPHA:0002。汇总 D1 输出 {ORPHA:0001, ORPHA:0002}（替身返回值仅用于离线自检）。\n条件不满足 合成输入：匿名文档 D2 含句“患者伴 MR 及 elevated creatinine。”；检索替身返回 MR 与 Multisentric reticulohistiocytosis 候选；rdma-extract 替身返回实体 [\"MR\",\"elevated creatinine\"]；缩写展开显示 MR 在此上下文为 magmetic resonance，λ为检查值而非疾病；OntologyMatch 或 LLMIsDisease 至少一项不通过，表型分支若只做 rare 模式不启用。汇总：D2 不接受 MR 为罕见病，不输出 MR 对应编码；检查值不作为罕见病接受，映射失败项列为待复核。\n## 限制\nLLM 后端与提示词配置待确认（原文使用 4-bit 量化 Mistral 24B）\n需配置 Orphanet 本体、临床缩写数据库及 MedEmbed Small + FAISS 向量索引\n若用当前 DSH 模型替代原实验 LLM，不声称复现原分数\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"rdma-rare-disease-mining\",\n    \"functionIds\": [\n      \"rdma-rare-disease-mining\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"仅复用 Orphanet MCP 与抽取/核验 CLI 均无法单独完成缩写展开、本体核验、疾病确认与 ORPHA 编码映射全流程，需新建编排 Skill 作为主项交付每份文档的 ORPHA 编码集合。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"distance over embeddings. We use FAISS [49] for efficient search and MedEmbed Small\\n[36] as our embedding model, chosen for its strong performance on medical text.\\nRDMA Overview. Algorithm 1 presents the full RDMA pipeline. At a high\\nlevel, RDMA processes each clinical document sentence by sentence, using semantic\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Require: Corpus X, ontologies O = DHP O ∪DOrphanet , mode m ∈ {rare, phenotype, both}\\nEnsure: Annotated dataset D\\n1: for each document x ∈ X do\\n2:\\nfor each sentence s in x do\\n3:\\ncandss ← SemanticSearch(s, O)\\n4:\\nE ← LLMExtract(s, candss )\\n5:\\nend for\\n6:\\nfor each entity e ∈ E do\\n7:\\nif m ∈ {rare, both} then\\n8:\\ne ← ExpandAbbreviation(e)\\n9:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"steps differ for phenotypes versus rare diseases (see general structure in Algorithm 1,\\nlines 7–20).\\nAbbreviation expansion. For rare disease candidates, we first attempt to\\nexpand any clinical abbreviations via ExpandAbbreviation before proceeding, since\\nabbreviation ambiguity is particularly problematic in this setting.\\nDirect ontology verification.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"phenotype against the HPO ontology before accepting it.\\n\\n\\n\\n4.3 Verified Entity Matching\\nEach verified entity is mapped to a specific ontological code by LLMMatch, which\\nis presented with the entity, its source sentence, and the top retrieved ontology candidates. This follows a similar workflow to RAG-HPO [14], extended here to cover rare\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"临床文档语料（含临床缩写与噪声），Orphanet 本体数据库检索索引，临床缩写数据库，MedEmbed Small 嵌入与 FAISS 索引，LLM 后端\",\n      \"steps\": [\n        \"对每份文档逐句切分；对每句用 SemanticSearch(s, O_Orphanet) 检索 top-5 候选罕见病\",\n        \"将句子与候选连同 LLMExtract 提示交给 LLM 抽取候选罕见病实体 E\",\n        \"对每个实体 e 调用 ExpandAbbreviation(e) 展开临床缩写以处理缩写歧义\",\n        \"调用 OntologyMatch(e, s) 核验其是否对应 Orphanet 条目\",\n        \"调用 LLMIsDisease(e) 确认其为真实疾病而非相关生物实体（如症状、实验室检查）；两者同时通过才接受为已验证罕见病\",\n        \"对每个已验证实体 e 用 SemanticSearch(e, O_Orphanet) 取候选，由 LLMMatch(e, s, cands) 映射到 ORPHA 编码\",\n        \"汇总每份文档的 ORPHA 编码集合\"\n      ],\n      \"output\": \"每份文档对应的 ORPHA 罕见病编码集合\",\n      \"success\": \"每份输入文档输出一组 ORPHA 编码且每个编码都能在 Orphanet 中找到；缩写先展开再匹配，非疾病的生物实体不被接受为罕见病\",\n      \"toolRefs\": [\n        \"bin:rdma-extract\",\n        \"bin:rdma-verify\",\n        \"tool:orpha-search-disease\",\n        \"tool:orpha-get-disease\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-nlp\",\n        \"subdomain\": \"rare-disease-mining\",\n        \"task\": \"orpha-code-assignment\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-document\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"orpha-query\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"orpha-code-set\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [\n          \"orpha\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"phenotype against the HPO ontology before accepting it.\\n\\n\\n\\n4.3 Verified Entity Matching\\nEach verified entity is mapped to a specific ontological code by LLMMatch, which\\nis presented with the entity, its source sentence, and the top retrieved ontology candidates. This follows a similar workflow to RAG-HPO [14], extended here to cover rare\"\n        }\n      },\n      {\n        \"domain\": \"medical-nlp\",\n        \"subdomain\": \"rare-disease-mining\",\n        \"task\": \"abbreviation-expansion-and-disease-verification\",\n        \"inputs\": [\n          {\n            \"type\": \"candidate-entity\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"sentence\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"verified-rare-disease\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [\n          \"orpha\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"steps differ for phenotypes versus rare diseases (see general structure in Algorithm 1,\\nlines 7–20).\\nAbbreviation expansion. For rare disease candidates, we first attempt to\\nexpand any clinical abbreviations via ExpandAbbreviation before proceeding, since\\nabbreviation ambiguity is particularly problematic in this setting.\\nDirect ontology verification.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:rdma-extract\",\n        \"condition\": \"缺少它无法对临床文本逐句抽取候选罕见病实体 E\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each document is split into sentences, and for each sentence we query the relevant\\nontology database to retrieve the top-5 most similar phenotype or disease candidates.\\nBoth the sentence and its candidates are passed to an LLM via LLMExtract,\\nwhich identifies any phenotype or rare disease entities worth investigating further.\"\n        }\n      },\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:rdma-verify\",\n        \"condition\": \"缺少它无法执行缩写展开、Orphanet 本体核验与 LLMIsDisease 疾病确认\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"steps differ for phenotypes versus rare diseases (see general structure in Algorithm 1,\\nlines 7–20).\\nAbbreviation expansion. For rare disease candidates, we first attempt to\\nexpand any clinical abbreviations via ExpandAbbreviation before proceeding, since\\nabbreviation ambiguity is particularly problematic in this setting.\\nDirect ontology verification.\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:orpha-search-disease\",\n        \"condition\": \"对每句及每个已验证实体检索 top-5 Orphanet 候选时调用\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each document is split into sentences, and for each sentence we query the relevant\\nontology database to retrieve the top-5 most similar phenotype or disease candidates.\\nBoth the sentence and its candidates are passed to an LLM via LLMExtract,\\nwhich identifies any phenotype or rare disease entities worth investigating further.\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:orpha-get-disease\",\n        \"condition\": \"按 ORPHA 编码取疾病定义以核验是否为真实疾病时调用\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We call OntologyMatch to check whether the\\nentity genuinely corresponds to an HPO or Orphanet entry in context. \\n\\nLab event detection and implication (phenotypes only). If a phenotype\\nentity is not directly verified, we check whether it describes an abnormal lab measurement via IsAbnormalLabValue. If so, LLMGenerateDirection converts it into\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:rdma-extract\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each document is split into sentences, and for each sentence we query the relevant\\nontology database to retrieve the top-5 most similar phenotype or disease candidates.\\nBoth the sentence and its candidates are passed to an LLM via LLMExtract,\\nwhich identifies any phenotype or rare disease entities worth investigating further.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:rdma-verify\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"steps differ for phenotypes versus rare diseases (see general structure in Algorithm 1,\\nlines 7–20).\\nAbbreviation expansion. For rare disease candidates, we first attempt to\\nexpand any clinical abbreviations via ExpandAbbreviation before proceeding, since\\nabbreviation ambiguity is particularly problematic in this setting.\\nDirect ontology verification.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:orpha-search-disease\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each document is split into sentences, and for each sentence we query the relevant\\nontology database to retrieve the top-5 most similar phenotype or disease candidates.\\nBoth the sentence and its candidates are passed to an LLM via LLMExtract,\\nwhich identifies any phenotype or rare disease entities worth investigating further.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:orpha-get-disease\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We call OntologyMatch to check whether the\\nentity genuinely corresponds to an HPO or Orphanet entry in context. \\n\\nLab event detection and implication (phenotypes only). If a phenotype\\nentity is not directly verified, we check whether it describes an abnormal lab measurement via IsAbnormalLabValue. If so, LLMGenerateDirection converts it into\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"LLM 后端与提示词配置待确认（原文使用 4-bit 量化 Mistral 24B）\",\n      \"需配置 Orphanet 本体、临床缩写数据库及 MedEmbed Small + FAISS 向量索引\",\n      \"若用当前 DSH 模型替代原实验 LLM，不声称复现原分数\"\n    ],\n    \"requires\": [\n      \"rdma-extract\",\n      \"rdma-verify\"\n    ],\n    \"expected\": [\n      \"每份输入文档输出一组 ORPHA 编码，每个编码都能在 Orphanet 中找到；缩写被展开后再匹配，非疾病的生物实体不被接受为罕见病\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:rdma-extract\",\n      \"entryId\": \"cli:user/added/7c68043099b3b93855fb9eb2\",\n      \"version\": \"2f4d64ffa2490d222b93c7990b7be5503f87c0f45a556e1dc6f256cbf991c9f3\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-rdmaextractor-extract-from-texts-fde99527b2ac\"\n    },\n    {\n      \"ref\": \"bin:rdma-verify\",\n      \"entryId\": \"cli:user/added/d73aaa931658a6cf6a44cbed\",\n      \"version\": \"0f7f4449f15fa6abf89073509bee50f472c657ccd6c7d338fbed0f8f87f5538c\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-create-rd-verifier-c6cd7da807bc\"\n    },\n    {\n      \"ref\": \"tool:orpha-search-disease\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/orphanet_search_diseases\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__Orphanet_search_diseases\"\n    },\n    {\n      \"ref\": \"tool:orpha-get-disease\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/orphanet_get_disease\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__Orphanet_get_disease\"\n    }\n  ],\n  \"positive\": \"合成输入：匿名文档 D1 含句“患者考虑 Marfan syndrome 并伴疑似 EDS。”；Orphanet 检索替身返回 Marfan 候选（ORPHA:0001）与 EDS 展开后 Ehlers-Danlos 候选（ORPHA:0002）；rdma-extract 替身返回实体 [\\\"Marfan syndrome\\\",\\\"EDS\\\"]；rdma-verify 缩写展开 EDS→Ehlers-Danlos syndrome；OntologyMatch 与 LLMIsDisease 均通过；LLMMatch 选定 ORPHA:0001 与 ORPHA:0002。汇总 D1 输出 {ORPHA:0001, ORPHA:0002}（替身返回值仅用于离线自检）。\",\n  \"negative\": \"合成输入：匿名文档 D2 含句“患者伴 MR 及 elevated creatinine。”；检索替身返回 MR 与 Multisentric reticulohistiocytosis 候选；rdma-extract 替身返回实体 [\\\"MR\\\",\\\"elevated creatinine\\\"]；缩写展开显示 MR 在此上下文为 magmetic resonance，λ为检查值而非疾病；OntologyMatch 或 LLMIsDisease 至少一项不通过，表型分支若只做 rare 模式不启用。汇总：D2 不接受 MR 为罕见病，不输出 MR 对应编码；检查值不作为罕见病接受，映射失败项列为待复核。\"\n}"
+    }
+  ]
+}

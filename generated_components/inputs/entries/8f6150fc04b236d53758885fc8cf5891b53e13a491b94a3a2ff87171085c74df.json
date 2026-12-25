@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:8543ee3ef1c441365c7deeeea57afbcd70fb715c5d3b828fa0b274146256ff98",
+    "name": "py-parse-value-ab9f24b384f5",
+    "source": {
+      "repository": "https://github.com/loopback-kr/DDx-Finder",
+      "revision": "0c7cfb1b394a0ced7dd42ee2be19a12103bcefd4"
+    },
+    "description": "py-parse-value-ab9f24b384f5 --json <JSON 对象> · def parse_value(value_str) -> Optional[float]: 검사 결과값을 float으로 파싱",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "검사 결과값을 float으로 파싱",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "value_str"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Optional[float]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "clinical-state-extraction",
+      "task": "lab-value-parsing",
+      "inputs": [
+        {
+          "type": "value-string",
+          "format": "plain-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "numeric-value",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/loopback-kr/DDx-Finder\",\n  \"revision\": \"0c7cfb1b394a0ced7dd42ee2be19a12103bcefd4\",\n  \"directory\": \"\",\n  \"bin\": \"py-parse-value-ab9f24b384f5\",\n  \"python\": {\n    \"path\": \"mcp/CR_filesystem_v7.py\",\n    \"sha256\": \"4a0253b8f65b7f4f61e984f51cd8f96833ea63a29c9dff12c88727f4d63b2deb\",\n    \"name\": \"parse_value\",\n    \"signature\": \"def parse_value(value_str) -> Optional[float]:\",\n    \"description\": \"검사 결과값을 float으로 파싱\",\n    \"parameters\": [\n      {\n        \"name\": \"value_str\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"Optional[float]\"\n  },\n  \"project\": {\n    \"entry\": \"mcp/CR_filesystem_v7.py\",\n    \"root\": \"mcp\",\n    \"files\": [\n      {\n        \"path\": \"mcp/CR_filesystem_v7.py\",\n        \"sha256\": \"4a0253b8f65b7f4f61e984f51cd8f96833ea63a29c9dff12c88727f4d63b2deb\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"dateutil\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"fastmcp\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

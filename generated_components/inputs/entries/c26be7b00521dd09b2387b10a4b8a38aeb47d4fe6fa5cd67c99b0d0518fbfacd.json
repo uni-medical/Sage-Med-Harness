@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:a865c2b43717fb130c2fab2f598467e047945a157dc557c6b9edf4660a5c7fac",
+    "name": "py-accuracy-3f39c58cd41a",
+    "source": {
+      "repository": "https://github.com/MadhumitaSushil/BreastCaPathClassification",
+      "revision": "ccf413641925bf64282257353e4d934d50e7a937"
+    },
+    "description": "py-accuracy-3f39c58cd41a --json <JSON 对象> · def accuracy(gold, pred): Get accuracy.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Get accuracy.",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "gold"
+          },
+          {
+            "type": "unknown",
+            "format": "pred"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-qa",
+      "subdomain": "dermatology",
+      "task": "multilabel-accuracy-scoring",
+      "inputs": [
+        {
+          "type": "answer-set",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "accuracy-score",
+          "format": "number"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MadhumitaSushil/BreastCaPathClassification\",\n  \"revision\": \"ccf413641925bf64282257353e4d934d50e7a937\",\n  \"directory\": \"\",\n  \"bin\": \"py-accuracy-3f39c58cd41a\",\n  \"python\": {\n    \"path\": \"src/art.py\",\n    \"sha256\": \"c651af131df4a79b88fcabe69b52ca022b02cbcdbcf9f19c91d8bf54ef3c9871\",\n    \"name\": \"accuracy\",\n    \"signature\": \"def accuracy(gold, pred):\",\n    \"description\": \"Get accuracy.\",\n    \"parameters\": [\n      {\n        \"name\": \"gold\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"pred\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"src/art.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/art.py\",\n        \"sha256\": \"c651af131df4a79b88fcabe69b52ca022b02cbcdbcf9f19c91d8bf54ef3c9871\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

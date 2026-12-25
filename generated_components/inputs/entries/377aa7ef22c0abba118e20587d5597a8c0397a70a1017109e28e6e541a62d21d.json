@@ -1,0 +1,122 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:aa0896930e8e464ef9ece50d08cf6b4e49ffbc0c8eb3b64c3f543b3c8ab634fb",
+    "name": "py-run-therapy-session-4977eb821348",
+    "source": {
+      "repository": "https://github.com/coding-groot/cactus",
+      "revision": "da8cafc3d7dacbbf6073bc52a92dc09e46a398a3"
+    },
+    "description": "py-run-therapy-session-4977eb821348 --json <JSON 对象> · def run_therapy_session(index, example, output_dir,\n                        counselor_type, llm_type, total, max_turns): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "run_therapy_session",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "index"
+          },
+          {
+            "type": "unknown",
+            "format": "example"
+          },
+          {
+            "type": "unknown",
+            "format": "output_dir"
+          },
+          {
+            "type": "unknown",
+            "format": "counselor_type"
+          },
+          {
+            "type": "unknown",
+            "format": "llm_type"
+          },
+          {
+            "type": "unknown",
+            "format": "total"
+          },
+          {
+            "type": "unknown",
+            "format": "max_turns"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "counseling",
+      "subdomain": "dialogue-generation",
+      "task": "run-therapy-session",
+      "inputs": [
+        {
+          "type": "client-example",
+          "format": "json"
+        },
+        {
+          "type": "output-dir",
+          "format": "path"
+        },
+        {
+          "type": "counselor-type",
+          "format": "string"
+        },
+        {
+          "type": "llm-type",
+          "format": "string"
+        },
+        {
+          "type": "max-turns",
+          "format": "integer"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "therapy-session",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "counseling",
+      "subdomain": "cbt-planning",
+      "task": "select-cbt-technique",
+      "inputs": [
+        {
+          "type": "client-information",
+          "format": "string"
+        },
+        {
+          "type": "reason-counseling",
+          "format": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cbt-plan",
+          "format": "string"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/coding-groot/cactus\",\n  \"revision\": \"da8cafc3d7dacbbf6073bc52a92dc09e46a398a3\",\n  \"directory\": \"\",\n  \"bin\": \"py-run-therapy-session-4977eb821348\",\n  \"python\": {\n    \"path\": \"src/inference.py\",\n    \"sha256\": \"64ad9dc60998bb02b4e7554d88a7a2f0def1582168a1f728a268bf04b8864ecf\",\n    \"name\": \"run_therapy_session\",\n    \"signature\": \"def run_therapy_session(index, example, output_dir,\\n                        counselor_type, llm_type, total, max_turns):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"index\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"example\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"output_dir\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"counselor_type\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"llm_type\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"total\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"max_turns\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"src/inference.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/inference.py\",\n        \"sha256\": \"64ad9dc60998bb02b4e7554d88a7a2f0def1582168a1f728a268bf04b8864ecf\"\n      },\n      {\n        \"path\": \"src/utils/config.py\",\n        \"sha256\": \"a860415b38d89e7decd42d06894ed5eea375090a1272dbf0f12118d112686983\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"langchain\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4b36ff347b56b83730f957fb429fd14fb15ca324760b0275b4009f4b3a45edd2\",\n          \"requirement\": \"langchain\"\n        }\n      },\n      {\n        \"module\": \"langchain_community\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4b36ff347b56b83730f957fb429fd14fb15ca324760b0275b4009f4b3a45edd2\",\n          \"requirement\": \"langchain-community\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4b36ff347b56b83730f957fb429fd14fb15ca324760b0275b4009f4b3a45edd2\",\n          \"requirement\": \"requests\"\n        }\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

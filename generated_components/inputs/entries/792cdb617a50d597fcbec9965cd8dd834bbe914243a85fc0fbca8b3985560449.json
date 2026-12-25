@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:bae47c46faac1bbf3c67f349e316088e0fb12bbb9edd5d261f79a94783389e2e",
+    "type": "skill",
+    "name": "model-level-hetterogeneity-summary-flow",
+    "description": "对按模型分组、含 skill-augmented 与 native-AI 输出评分的数据，计算两策略在专家总体质量与非专家评审质量上的差，并汇总为待复现信号。样本量极小，不作模型级性能证据。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需用户提供按模型 backbones 分组的输出与评分（专家总体质量、非专家评审质量）；模型 backbones 列表与分组规则待确认。",
+      "每模型样本量有限（一至两份 native-AI、两份 skill-augmented），只能给出待复现信号。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical-research",
+      "subdomain": "evaluation-summary",
+      "task": "model-level-difference-aggregation",
+      "inputs": [
+        {
+          "type": "grouped-scores",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "model-level-summary",
+          "format": "table"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: model-level-hetterogeneity-summary-flow\ndescription: \"对按模型分组、含 skill-augmented 与 native-AI 输出评分的数据，计算两策略在专家总体质量与非专家评审质量上的差，并汇总为待复现信号。样本量极小，不作模型级性能证据。\"\n---\n\n# model-level-hetterogeneity-summary-flow\n## 输入\n按模型 backbones 分组的 native-AI 与 skill-augmented 输出，以及各自的专家总体质量评分与非专家评审质量评分\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 接收按模型 backbones 分组的输入记录，字段：model、strategy（native-AI 或 skill-augmented）、output_id、expert_overall_quality、non_expert_reviewer_quality。\n- 按 model 严格分组，保留组内每条输出记录；strategy 仅取值 native-AI 与 skill-augmented。\n- 检查每个模型组是否同时含两种策略、各质量字段是否为数值；记录每组各策略的输出条数（原文每模型为 1–2 份 native-AI 与 2 份 skill-augmented）。\n- 任一模型缺任一策略或任一质量字段非数值时，标记该组数据不足，不为其计算差值，其余组继续。\n   预期 分组的清洗记录表 grouped_records（含 model、strategy、output_id、两项评分、每组各策略条数），以及数据不足模型清单。\n   失败时 输入为空、缺必需字段、无法按模型分组或缺策略与质量评分时，标记受影响模型为数据不足并报告，其余照常；全部不足则停止并报告缺项。\n2. - 对每个数据完整模型的策略分别求均值：该策略下该模型全部输出记录的专家总体质量均值 expert_mean、非专家评审质量均值 nonexpert_mean（供直接使用已给出的均值）。\n- 计算模型差值：expert_diff = expert_mean(skill-augmented) - expert_mean(native-AI)；non_expert_diff = nonexpert_mean(skill-augmented) - nonexpert_mean(native-AI)。正值为 skill-augmented 更高。\n- 若某组任一策略无可用评分，该组两项差值都记为不足，不得跨策略或在组间混算。\n   预期 每个模型 record 含 model、各策略两项均值、expert_diff、non_expert_diff、各策略条数；缺项组标注不足。\n   失败时 若某模型缺策略或评分，该项差值标为不足并报告，不影响其他模型；数值异常则本流程停止并报告异常项。\n3. - 汇总所有已完成模型的 expert_diff 与 non_expert_diff，报告各模型两项差值及方向：正=skill-augmented 更高，负=native-AI 更高，零=相同。\n- 不合并跨模型求单一结论，逐模型报告并汇总。\n- 必须注明：每模型仅 1–2 份 native-AI 输出与 2 份 skill-augmented 输出；\n- 结果仅作为待复现信号，不是模型特定性能证据；专家差可能小于专家间分歧，仅提示方向。\n- 明确列出数据不足的模型并保留缺口。\n   预期 最终输出 model_level_comparisons 列表（每模型含 expert_diff、non_expert_diff、方向、各策略样本数）与 summary（完成模型数、方向计数与样本量/信号限定说明）。\n   失败时 没有可完整计算的模型时，不出差值结论，报告数据缺口与所需输入。\n## 输出\n各模型 backbones 的专家总体质量与非专家评审质量差值，以及模型级差异汇总\n## 完成条件\n每个模型 backbones 均报告 skill-augmented 与 native-AI 的差值，并注明样本量限制与信号性质\n每个模型 backbones 均报告 skill-augmented 与 native-AI 的差值，并注明样本量限制与信号性质。\n## 离线自检\n正常输入 合成：模型A含 native-AI 1份（专家4.0、非专家4.0）与 skill-augmented 2份（专家5.0、非专家5.0）；模型B含 native-AI 2份（专家3.5、非专家4.5）与 skill-augmented 2份（专家4.0、非专家4.0）。按步骤求均值后：A 的 expert_diff=+1.0、non_expert_diff=+1.0（正向）；B 的 expert_diff=+0.5、non_expert_diff=-0.5（专家正向、非专家负向）。输出逐模型差值与方向，并注明每模型1–2份native-AI、2份skill-augmented，仅为待复现信号。\n条件不满足 合成：模型C仅含 native-AI 1份（专家4.0、非专家4.0），无 skill-augmented；模型D含两策略但某非专家评分空缺。按步骤，C、D 均标为数据不足，不计算其差值；仅对其余完整模型计算并汇总，并报告两个缺口模型，不猜测补值。若全部模型均不足，则停止且不出差值结论。\n## 限制\n需用户提供按模型 backbones 分组的输出与评分（专家总体质量、非专家评审质量）；模型 backbones 列表与分组规则待确认。\n每模型样本量有限（一至两份 native-AI、两份 skill-augmented），只能给出待复现信号。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"model-level-hetterogeneity-summary-flow\",\n    \"functionIds\": [\n      \"model-level-heterogeneity-summary\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按原文，按模型 backbones 分组计算 skill-augmented 与 native-AI 输出在专家总体质量和非专家评审质量上的差值并汇总；每模型仅一至两份 native-AI 与两份 skill-augmented 输出，结果作为待复现信号而非模型特定性能证据。目录无对应入口，由新建 Skill 以 currentModel 按用户提供的分组与评分汇总。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"using exploratory one-way random-effects ICCs because the non-expert design was not fully crossed:\\nICCs were 0.11 for quality, 0.03 for workflow, and 0.45 for perceived risk. \\n\\nKimi K2.6 was expert-neutral but strongly favored by non-expert reviewers (non-expert difference=+1.68). \\n\\nModel-level comparisons were based on one or two native-AI outputs\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and two skill-augmented outputs per model, so these estimates are best interpreted as signals for\\nreplication rather than evidence of model-specific performance.\\n\\n\\nBars show the model-level difference between skill-augmented and native-AI outputs for expert overall quality and non-expert\\nreviewer quality.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This exploratory evaluation found a directional quality signal for AI-generated research-analysis\\noutputs created with autonomous access to a medical research skill package. Skill-augmented outputs had higher mean expert overall quality and higher mean non-expert reviewer quality than\\n8\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Expert methodological quality\\nNon-expert reviewer quality\\nNon-expert workflow score\\nNon-expert perceived risk\\n\\n\\n\\nBoxplots show expert-rated overall quality\\nand non-expert reviewer quality for native-AI and skill-augmented outputs.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"按模型 backbones 分组的 native-AI 与 skill-augmented 输出，以及各自的专家总体质量评分与非专家评审质量评分\",\n      \"steps\": [\n        \"按模型 backbones 分组输出与评分。\",\n        \"对每个模型计算 skill-augmented 与 native-AI 在专家总体质量与非专家评审质量上的差值。\",\n        \"汇总模型级差异，注明每模型仅一至两份 native-AI 输出与两份 skill-augmented 输出的样本量限制，并将结果标注为待复现信号。\"\n      ],\n      \"output\": \"各模型 backbones 的专家总体质量与非专家评审质量差值，以及模型级差异汇总\",\n      \"success\": \"每个模型 backbones 均报告 skill-augmented 与 native-AI 的差值，并注明样本量限制与信号性质\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical-research\",\n        \"subdomain\": \"evaluation-summary\",\n        \"task\": \"model-level-difference-aggregation\",\n        \"inputs\": [\n          {\n            \"type\": \"grouped-scores\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"model-level-summary\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"using exploratory one-way random-effects ICCs because the non-expert design was not fully crossed:\\nICCs were 0.11 for quality, 0.03 for workflow, and 0.45 for perceived risk. \\n\\nKimi K2.6 was expert-neutral but strongly favored by non-expert reviewers (non-expert difference=+1.68). \\n\\nModel-level comparisons were based on one or two native-AI outputs\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需用户提供按模型 backbones 分组的输出与评分（专家总体质量、非专家评审质量）；模型 backbones 列表与分组规则待确认。\",\n      \"每模型样本量有限（一至两份 native-AI、两份 skill-augmented），只能给出待复现信号。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个模型 backbones 均报告 skill-augmented 与 native-AI 的差值，并注明样本量限制与信号性质。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成：模型A含 native-AI 1份（专家4.0、非专家4.0）与 skill-augmented 2份（专家5.0、非专家5.0）；模型B含 native-AI 2份（专家3.5、非专家4.5）与 skill-augmented 2份（专家4.0、非专家4.0）。按步骤求均值后：A 的 expert_diff=+1.0、non_expert_diff=+1.0（正向）；B 的 expert_diff=+0.5、non_expert_diff=-0.5（专家正向、非专家负向）。输出逐模型差值与方向，并注明每模型1–2份native-AI、2份skill-augmented，仅为待复现信号。\",\n  \"negative\": \"合成：模型C仅含 native-AI 1份（专家4.0、非专家4.0），无 skill-augmented；模型D含两策略但某非专家评分空缺。按步骤，C、D 均标为数据不足，不计算其差值；仅对其余完整模型计算并汇总，并报告两个缺口模型，不猜测补值。若全部模型均不足，则停止且不出差值结论。\"\n}"
+    }
+  ]
+}

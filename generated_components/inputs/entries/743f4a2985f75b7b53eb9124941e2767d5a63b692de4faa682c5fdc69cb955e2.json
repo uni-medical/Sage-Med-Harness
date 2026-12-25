@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:f5daf38ca3e99edb7fe1300be3adc7044704314e19dee0858e86ffbfb2a69cec",
+    "type": "skill",
+    "name": "error-traceability-analysis",
+    "description": "对MOSAIC结构化标注与gold-standard进行可追溯性检查、错误归类、coder间不一致与复核队列分析，并通过绑定验证工具生成不匹配报告与示例候选。需gold-standard标注用于差异归类。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需 gold-standard 标注用于差异归类",
+      "按类别归并与 coder 间不一致统计在仓库可见代码中未完整实现，需补充或由当前模型直接完成"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-communication",
+      "subdomain": "explainability",
+      "task": "error-classification-and-traceability",
+      "inputs": [
+        {
+          "type": "mismatch-report",
+          "format": "csv"
+        },
+        {
+          "type": "gold-standard",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "error-analysis-report",
+          "format": "markdown"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: error-traceability-analysis\ndescription: \"对MOSAIC结构化标注与gold-standard进行可追溯性检查、错误归类、coder间不一致与复核队列分析，并通过绑定验证工具生成不匹配报告与示例候选。需gold-standard标注用于差异归类。\"\n---\n\n# error-traceability-analysis\n## 输入\nMOSAIC 结构化输出（匹配与不匹配标注、分歧报告、裁决标签、验证理由、复核队列记录）与 gold-standard 标注\n## 固定工具映射\nbin:verification-gold-compare 可选 cli:user/added/554e2a9727a931ac054360ea 1978fffefc6acde6537e04a77175df805ec28c7ce2ee9492dc8cbbbd7782ff57 bash py-verification-node-b6debc746304\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 读取MOSAIC结构化输出（匹配/不匹配标注、分歧报告、裁决标签、验证理由、复核队列记录）与gold-standard标注，并逐项核对对齐键是否存在。缺gold-standard时仅输出缺项说明，不进入差异归类。\n   调用条件 读取并比较MOISAC结构化输出与gold-standard标注、生成逐项不匹配清单和验证指标时 调用 bash py-verification-node-b6debc746304 --state 第1步传入的AnnotationState（含MOSAIC输出与gold-standard标注）；参数名及结构以bin:verification-gold-compare自身说明为准\n   预期 traceability_input：结构化输出、gold-standard及对齐清单\n   失败时 若gold-standard缺失，报告缺项并停止差异归类；保留可独立生成的追溯检查部分。\n2. 逐一检查每个被标标签是否可追溯到检索到的codebook规则、支持性转录证据和验证理由；输出每个标签的三项追溯结果（规则、证据、理由），任一项缺失记为不可追溯。\n   预期 traceability_check：每个标签的规则、证据、理由追溯结果及不可追溯列表\n   失败时 若输入缺字段，则对受影响标签标注缺失原因，不猜测补齐；其余标签继续检查。\n3. 将MOSAIC输出与gold-standard的差异按四类归并：无支持或幻觉标签、漏标、标签混淆、其他残余不匹配；逐项给出唯一类别与依据。\n   调用条件 需要将差异逐项归类并核实规则支持时 调用 bash py-verification-node-b6debc746304 --state 含第1步对齐清单与第2步追溯结果的AnnotationState；参数名以工具自身说明为准\n   预期 error_categories：逐项差异的唯一类别、依据及各类计数\n   失败时 若某项无法唯一归类，归入其他残余不匹配并注明原因；工具不可用时报告缺项并保留人工可推导的分类结果。\n4. 统计两个coder之间的内部不一致模式、裁决置信度分布及复核队列记录，归类复核队列案例（如对齐/格式问题、具体标签与无标签分歧、多标签分歧），并生成叙述。\n   预期 disagreement_review_analysis：coder间不一致模式、置信度分布、复核队列案例分类与叙述\n   失败时 若缺分歧报告或复核队列记录，则标明缺失并只输出可统计项，不编造统计。\n5. 汇总并交付可追溯检查结果与按类别归并的错误分析报告；调用验证工具生成不匹配CSV报告与示例候选JSON，并核对候选可去重入库。\n   调用条件 需要生成最终不匹配报告、指标CSV与示例候选JSON并刷新示例检索器时 调用 bash py-verification-node-b6debc746304 --state 含第1-4步产物的AnnotationState（对齐清单、追溯结果、错误归类、不一致与复核分析）；参数名以工具自身说明为准\n   预期 最终交付：可追溯检查结果、错误分析报告、差异不匹配CSV、示例候选JSON\n   失败时 若验证工具不可用或返回空/异常，报告缺项并交付已可得分析结果；不得将模拟输出当作成功调用。\n## 输出\n可追溯性检查结果与按类别归并的错误分析报告\n## 完成条件\n每个被检查标签均给出其规则与证据追溯结果；每个差异被归入明确类别；报告包含 coder 间不一致与复核队列案例分析\n每个被检查标签均给出其规则与证据追溯结果；每个差异被归入明确类别；报告包含 coder 间不一致与复核队列案例分析\n## 离线自检\n正常输入 给定匿名合成MOSAIC输出与gold-standard，步骤1对齐并调用验证工具生成不匹配清单；步骤2确认每标签的规则/证据/理由追溯；步骤3按四类归并差异；步骤4统计coder不一致与复核队列；步骤5交付追溯报告、错误分析、不匹配CSV与示例候选JSON。\n条件不满足 缺少gold-standard时，步骤1报告缺项并停止差异归类，仍可输出追溯检查；某标签缺规则或证据时标记不可追溯；无法唯一归类时归入其他残余不匹配；验证工具返回异常时停止相关交付并报告缺项，不编造指标或候选。\n## 限制\n需 gold-standard 标注用于差异归类\n按类别归并与 coder 间不一致统计在仓库可见代码中未完整实现，需补充或由当前模型直接完成\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"error-traceability-analysis\",\n    \"functionIds\": [\n      \"explainability-error-analysis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"可策略性错误分析：检查标签到 codebook 规则、转录证据与验证理由的追溯，按无支持/幻觉、漏标、标签混淆、残余不匹配归类差异，并分析 coder 间不一致与复核队列；移除它则无可追溯性检查与错误分类报告。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"MOSAIC was designed to produce traceable coding decisions by linking assigned labels to\\nretrieved codebook rules, supporting transcript evidence, and short verification rationales. Highconfidence rationale-linked outputs were especially evident for labels capturing patient trust or\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"matched and mismatched annotations, disagreement reports, adjudicated labels, verification\\nrationales, and review-queue records. Explainability was assessed by examining whether\\nassigned labels could be traced to retrieved codebook rules, supporting transcript evidence, and\\n\\n\\n\\n\\nError analysis compared MOSAIC outputs against gold-standard\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"human annotations and categorized discrepancies as unsupported or hallucinated labels, missed\\nlabels, label-confusion errors, or other residual mismatches. We further analyzed internal\\ndisagreement patterns between two independent coders, adjudication confidence scores, and\\nreview-queue cases to identify ambiguous predictions and characterize failure modes.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"transitions. Example event-level labels include empathic opportunities and empathic\\nresponses,9,10 open-ended questions and reflective statements,1,11 interruptions,12 and shared\\ndecision-making moves.13 Global scales summarize relational climate (e.g., respect, warmth,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"MOSAIC 结构化输出（匹配与不匹配标注、分歧报告、裁决标签、验证理由、复核队列记录）与 gold-standard 标注\",\n      \"steps\": [\n        \"读取 MOSAIC 结构化输出与 gold-standard 标注\",\n        \"逐一检查每个被标标签是否可追溯到检索到的 codebook 规则、支持性转录证据与验证理由\",\n        \"将差异按无支持或幻觉标签、漏标、标签混淆、其他残余不匹配四类归并\",\n        \"统计两个 coder 的内部不一致模式、裁决置信度分布与复核队列案例，并生成叙述\",\n        \"输出可追溯性检查结果与按类别归并的错误分析报告\"\n      ],\n      \"output\": \"可追溯性检查结果与按类别归并的错误分析报告\",\n      \"success\": \"每个被检查标签均给出其规则与证据追溯结果；每个差异被归入明确类别；报告包含 coder 间不一致与复核队列案例分析\",\n      \"toolRefs\": [\n        \"bin:verification-gold-compare\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-communication\",\n        \"subdomain\": \"explainability\",\n        \"task\": \"error-classification-and-traceability\",\n        \"inputs\": [\n          {\n            \"type\": \"mismatch-report\",\n            \"format\": \"csv\"\n          },\n          {\n            \"type\": \"gold-standard\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"error-analysis-report\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"human annotations and categorized discrepancies as unsupported or hallucinated labels, missed\\nlabels, label-confusion errors, or other residual mismatches. We further analyzed internal\\ndisagreement patterns between two independent coders, adjudication confidence scores, and\\nreview-queue cases to identify ambiguous predictions and characterize failure modes.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:verification-gold-compare\",\n        \"condition\": \"需调用验证节点产出 matched/mismatches、分歧报告与复核队列记录作为分析输入\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"# 3) generate mismatches.csv\\n        mismatches_csv = out_root / f\\\"{prefix_safe}_mismatches.csv\\\"\\n        extract_mismatches_with_neighbor_context(\\n            input_folder=str(match_dir),\\n            output_file=str(mismatches_csv),\\n            prefix=prefix_raw,\\n            gold_col=\\\"Gold Labels\\\",\\n            pred_col=\\\"Predicted Labels\\\",\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:verification-gold-compare\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"# 3) generate mismatches.csv\\n        mismatches_csv = out_root / f\\\"{prefix_safe}_mismatches.csv\\\"\\n        extract_mismatches_with_neighbor_context(\\n            input_folder=str(match_dir),\\n            output_file=str(mismatches_csv),\\n            prefix=prefix_raw,\\n            gold_col=\\\"Gold Labels\\\",\\n            pred_col=\\\"Predicted Labels\\\",\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"需 gold-standard 标注用于差异归类\",\n      \"按类别归并与 coder 间不一致统计在仓库可见代码中未完整实现，需补充或由当前模型直接完成\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个被检查标签均给出其规则与证据追溯结果；每个差异被归入明确类别；报告包含 coder 间不一致与复核队列案例分析\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:verification-gold-compare\",\n      \"entryId\": \"cli:user/added/554e2a9727a931ac054360ea\",\n      \"version\": \"1978fffefc6acde6537e04a77175df805ec28c7ce2ee9492dc8cbbbd7782ff57\",\n      \"required\": false,\n      \"tool\": \"bash\",\n      \"bin\": \"py-verification-node-b6debc746304\"\n    }\n  ],\n  \"positive\": \"给定匿名合成MOSAIC输出与gold-standard，步骤1对齐并调用验证工具生成不匹配清单；步骤2确认每标签的规则/证据/理由追溯；步骤3按四类归并差异；步骤4统计coder不一致与复核队列；步骤5交付追溯报告、错误分析、不匹配CSV与示例候选JSON。\",\n  \"negative\": \"缺少gold-standard时，步骤1报告缺项并停止差异归类，仍可输出追溯检查；某标签缺规则或证据时标记不可追溯；无法唯一归类时归入其他残余不匹配；验证工具返回异常时停止相关交付并报告缺项，不编造指标或候选。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c25321f1ed303819eafe683a17190fe8a8c4a8c91ec51a69a70c93d3134c5765",
+    "type": "skill",
+    "name": "concept-retrieval-eval-skill",
+    "description": "面向 OMOP 概念-词表评估：使用者为每对提供参考概念集与生成的最终排序候选列表，按 k=100 计算 recall_at_100 与 ap_at_100；全部对有效时等权汇总。适用于新概念集的检索效果核验，不查询患者数据库，不生成参考金标准。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需人工策展参考概念集作为金标准；silver benchmark 由文献 codelist 提取并经两名评审独立映射与裁决，新场景下参考集来源待确认。",
+      "当前模型替代原主干执行算分，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-informatics",
+      "subdomain": "retrieval-evaluation",
+      "task": "retrieval-metric-scores",
+      "inputs": [
+        {
+          "type": "omop-concept-id-set",
+          "format": "json"
+        },
+        {
+          "type": "reference-concept-set",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "retrieval-metric-report",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: concept-retrieval-eval-skill\ndescription: \"面向 OMOP 概念-词表评估：使用者为每对提供参考概念集与生成的最终排序候选列表，按 k=100 计算 recall_at_100 与 ap_at_100；全部对有效时等权汇总。适用于新概念集的检索效果核验，不查询患者数据库，不生成参考金标准。\"\n---\n\n# concept-retrieval-eval-skill\n## 输入\n生成的 OMOP 概念集，以及人工策展的参考概念集（开发集或 silver benchmark）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入为一组概念-词表评估对，每对含参照概念集 R 与该对生成的最终排序候选列表 C。R、C 使用对应词表的 OMOP concept_id；C 按名次 1..m 从高到低排列。k 固定为 100。\n- 有效条件：R 已提供且非空；C 已提供为有序排名（即使 m<=100 也需有名次，不能只是无序集合）。显式提供的空有序列表 m=0 是有效零候选，K=0、命中数为 0。若 R 或 C 缺失、R 为空、出现重复 concept_id、C 无最终排序或名次冲突，该对标记“不可评分”并写明原因；不得补造、重排、跨词表映射或用 0 代替。参考集必须由使用者提供并声明来源（人工策展金标准或明确提供的 silver benchmark）；本流程不生成、补全或独立验证参考集，缺失时报告该缺口，不查询数据库生成参考集。\n- 对可评分对：N=|R|，取 C 的前 K=min(100,m) 项 C_1..C_K。逐位判断 C_r 是否属于 R；H 为这 K 项中命中的参考概念数，第100名之外的候选不参与命中，但全部参考概念都计入 N。计算 recall_at_100=H/N；H=0 时得 0。N=0 不评分，不把“无命中”套用到空参考集。分母是参考概念总数 N，不是 100、K 或候选总数。\n- 全程不作中间舍入，保留完整精度或精确分数。\n   预期 逐对 Recall@100 中间表：可评分对含 pair_id、vocabulary、reference_count=N、top100_candidates（带名次 1..K 的候选）、hit_flags、hit_count=H、recall_at_100（精确分数及 0–1 完整精度数值）。不可评分对含 pair_id、状态“不可评分”、原因及无指标，不得填 0。\n   失败时 无评估对、缺少参考概念集或候选排名等使某对不可评分时，该对不产指标并列入缺项；禁止以 0、默认排序、数据库查询或猜测补齐。全部对不可评分或无输入时停止并输出缺项清单；仅部分对不可评分时保留可评分对的中间结果，并标记其余对未评分，后续不得把不完整平均当总体。\n2. 输入为第1步“逐对 Recall@100 中间表”中每个可评分对的 N、K、带名次候选 C_1..C_K 及命中标记。只对这些对计算次指标。\n- 对每对独立设累计命中 h=0、前r名精确率之和 S=0；按 r=1..K 依次检查：若 C_r 属于参考集 R，则 h←h+1，并计算该位置精确率 h/r，累加 S←S+h/r；若不命中，h 不变且 S 不加项。只在 K=min(100,m) 名内的命中位置累加；第100名之外或未命中的参考概念不增加 S。\n- 计算 ap_at_100=S/N，N 为该对参考概念总数。分母是 N，不是命中数 H、K、100 或候选总数。无命中时 S=0，得 ap_at_100=0；N=0 的对不可评分，不套用“无命中为0”。\n- 保留每个命中位置 r、当时累计命中 h 与 h/r 项，以及 S 的精确分数或完整精度数值；不作中间舍入。\n   预期 逐对 AP@100 中间表：可评分对含 pair_id、ap_at_100（0–1 完整精度数值及精确分数/高精度 S/N）、hit_positions、各位置累计命中与 h/r 项、precision_sum=S、reference_count=N，并附第1步的 recall_at_100、hit_count。不可评分对无 ap_at_100 并保留原因。\n   失败时 第1步不可评分的对在本步不得补 AP 或记 0，保留其缺项原因。若某对 N=0 或 S/N 无定义则报告无法计算。完全没有可评分对时停止；仅部分对不可评分时保留可评分对 AP 结果并标明未完成全部对。不得假设候选顺序、改用命中数等作分母或省略未命中参考概念在分母中的份额。\n3. 读取第1、2步逐对指标与状态，按全部输入概念-词表对汇总。\n- 单对（P=1）且可评分：总体 recall_at_100 与 ap_at_100 分别直接取该对值，保持完整精度，不额外加权。\n- 多对且全部对可评分：总体 recall_at_100=(Σ recall_at_100,i)/P，总体 ap_at_100=(Σ ap_at_100,i)/P；按各对值取等权算术平均，不按参考概念数、候选数或词表加权，不相加各对分子分母后重除；不作中间舍入。某对无命中得 0 仍是有效对，照常参与平均。\n- 若有任一对不可评分或缺项：各可评分对的 recall_at_100 与 ap_at_100 分别报告；总体 recall_at_100 与 ap_at_100 均标“不可计算”并列缺失原因，不得把可评分子集平均值冒充总体，也不得以 0 填补。P=0 不产出总体。\n- 交付报告：评估对总数、逐对 recall_at_100 与 ap_at_100、N/H/命中位置等核对信息、未评分对原因；完整时顶层给出总体 recall_at_100 与 ap_at_100，不完整时顶层标不可计算。注明本报告只对最终排序前100名与使用者提供的参考集算分，不执行患者队列或 OMOP 数据库查询，也不声称参考集经过独立 EHR 验证。\n   预期 最终指标报告：逐对 recall_at_100、ap_at_100（0–1 完整精度或精确分数）、状态及未评分原因；所有对可评分时含等权算术平均的总体 recall_at_100 与 ap_at_100，否则总体字段为不可计算并附缺失原因。\n   失败时 P=0 或全部对不可评分时，停止交付数值结果，只输出缺口清单与原因。部分对不可评分时，交付可评分对结果和全部缺口，不给出总体数值，不用 0 或子集平均补位。不宣称复现任何原实验分数，不因缺少外部检索或数据库而编造参考概念。\n## 输出\nRecall@100 与 AP@100 指标报告。\n## 完成条件\n对任意新概念集与参考集按 k=100 计算并输出 Recall@100 与 AP@100，且计算基于排序候选中参考概念的命中情况。\n对任意新概念集与参考集，能按 k=100 计算并输出 Recall@100 与 AP@100，且计算基于排序候选中参考概念的命中情况。\n## 离线自检\n正常输入 合成正常输入（无真实患者）：k=100，两对均有完整参考集与有序候选，X、Y、Z 均不在对应参考集。(1) 对A（ICD-10-CM），R={A1,A2,A3,A4}，C=[A1,X,A2,A3,Y]，m=5，N=4，K=5；命中位置 r=1,3,4，H=3，recall_at_100=3/4=0.75；AP 累加 1/1+2/3+3/4=29/12，除以 N=4 得 ap_at_100=29/48≈0.6041667。(2) 对B（ATC），R={B1,B2}，C=[B2,B1,Z]，N=2，K=3；命中 r=1,2，H=2，recall_at_100=2/2=1；AP=(1/1+2/2)/2=2/2=1。两对均可评分，总体 recall_at_100=(0.75+1)/2=0.875，总体 ap_at_100=(29/48+1)/2=77/96≈0.8020833；全程不作中间舍入。\n条件不满足 合成边界输入（无真实患者）：与正例相同的两对，仅将对B的参考集由 {B1,B2} 改为空集 []；对B候选仍为有序 [B2,B1,Z]。第1步：对A照常评分，recall_at_100=0.75；对B因参考概念总数 N=0 而标“不可评分”，不把无命中记为 0，也不计算 AP；第2步对A ap_at_100=29/48，对B 无 AP；第3步报告对A两项指标及对B缺项原因，但两对并非全部可评分，故总体 recall_at_100 与总体 ap_at_100 均标“不可计算”，不得报 0.375、29/96 或任何子集平均值。\n## 限制\n需人工策展参考概念集作为金标准；silver benchmark 由文献 codelist 提取并经两名评审独立映射与裁决，新场景下参考集来源待确认。\n当前模型替代原主干执行算分，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"concept-retrieval-eval-skill\",\n    \"functionIds\": [\n      \"concept-level-retrieval-eval\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"主项：对生成概念集与人工策展参考概念集按 k=100 计算 Recall@100 与 Average Precision@100 (AP@100) 并汇总，纯算分流程由当前模型直接完成，无需外部工具。登记为 workflow Skill，toolRefs 为空。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"allowed us to evaluate not only whether procedural knowledge helps, but also whether its selective delivery matters.\\n\\n\\nThe primary metric was Recall@100, defined as the proportion of reference\\nconcepts recovered within the top 100 ranked candidates. Average Precision@100 (AP@100) served as the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"secondary metric, capturing both retrieval completeness and ranking quality. We used k = 100 to align with\\nrecent retrieval-style concept-authoring evaluations16. \\n\\nFor each generated concept set, we queried the UF Health OMOP database to\\nidentify each patient's first recorded occurrence of any concept in the set and compared the resulting patient\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"生成的 OMOP 概念集，以及人工策展的参考概念集（开发集或 silver benchmark）。\",\n      \"steps\": [\n        \"对每个概念-词表对，在前 100 个排序候选中统计参考概念被召回的比例，得到 Recall@100。\",\n        \"对同一对计算 Average Precision@100 (AP@100) 作为次指标。\",\n        \"汇总各概念-词表对的 Recall@100 与 AP@100，输出指标报告。\"\n      ],\n      \"output\": \"Recall@100 与 AP@100 指标报告。\",\n      \"success\": \"对任意新概念集与参考集按 k=100 计算并输出 Recall@100 与 AP@100，且计算基于排序候选中参考概念的命中情况。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-informatics\",\n        \"subdomain\": \"retrieval-evaluation\",\n        \"task\": \"retrieval-metric-scores\",\n        \"inputs\": [\n          {\n            \"type\": \"omop-concept-id-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"reference-concept-set\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"retrieval-metric-report\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"allowed us to evaluate not only whether procedural knowledge helps, but also whether its selective delivery matters.\\n\\n\\nThe primary metric was Recall@100, defined as the proportion of reference\\nconcepts recovered within the top 100 ranked candidates. Average Precision@100 (AP@100) served as the\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需人工策展参考概念集作为金标准；silver benchmark 由文献 codelist 提取并经两名评审独立映射与裁决，新场景下参考集来源待确认。\",\n      \"当前模型替代原主干执行算分，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新概念集与参考集，能按 k=100 计算并输出 Recall@100 与 AP@100，且计算基于排序候选中参考概念的命中情况。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（无真实患者）：k=100，两对均有完整参考集与有序候选，X、Y、Z 均不在对应参考集。(1) 对A（ICD-10-CM），R={A1,A2,A3,A4}，C=[A1,X,A2,A3,Y]，m=5，N=4，K=5；命中位置 r=1,3,4，H=3，recall_at_100=3/4=0.75；AP 累加 1/1+2/3+3/4=29/12，除以 N=4 得 ap_at_100=29/48≈0.6041667。(2) 对B（ATC），R={B1,B2}，C=[B2,B1,Z]，N=2，K=3；命中 r=1,2，H=2，recall_at_100=2/2=1；AP=(1/1+2/2)/2=2/2=1。两对均可评分，总体 recall_at_100=(0.75+1)/2=0.875，总体 ap_at_100=(29/48+1)/2=77/96≈0.8020833；全程不作中间舍入。\",\n  \"negative\": \"合成边界输入（无真实患者）：与正例相同的两对，仅将对B的参考集由 {B1,B2} 改为空集 []；对B候选仍为有序 [B2,B1,Z]。第1步：对A照常评分，recall_at_100=0.75；对B因参考概念总数 N=0 而标“不可评分”，不把无命中记为 0，也不计算 AP；第2步对A ap_at_100=29/48，对B 无 AP；第3步报告对A两项指标及对B缺项原因，但两对并非全部可评分，故总体 recall_at_100 与总体 ap_at_100 均标“不可计算”，不得报 0.375、29/96 或任何子集平均值。\"\n}"
+    }
+  ]
+}

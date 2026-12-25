@@ -1,0 +1,68 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:b2d55a0b6a43f69bc8339b6c277e39663a1da1763c8be7e48f5a0ff4ab9d6323",
+    "name": "py-prepare-runtime-72a693bdb985",
+    "source": {
+      "repository": "https://github.com/bryanwong17/BEACON",
+      "revision": "a5e8774c183c25224634280d89be5dd5eb9f8a4e"
+    },
+    "description": "py-prepare-runtime-72a693bdb985 --json <JSON 对象> · def prepare_runtime(tokenizer, max_length: int = 4096) -> dict: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "prepare_runtime",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "tokenizer"
+          },
+          {
+            "type": "int",
+            "format": "max_length"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "dict"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "reranker",
+      "task": "prepare-reranker-runtime",
+      "inputs": [
+        {
+          "type": "tokenizer",
+          "format": "object"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "runtime",
+          "format": "dict"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/bryanwong17/BEACON\",\n  \"revision\": \"a5e8774c183c25224634280d89be5dd5eb9f8a4e\",\n  \"directory\": \"\",\n  \"bin\": \"py-prepare-runtime-72a693bdb985\",\n  \"python\": {\n    \"path\": \"models/reranker.py\",\n    \"sha256\": \"84fc019b9ff74c406ad958835728e950773f4b697f3ea4fe3610649b3832943d\",\n    \"name\": \"prepare_runtime\",\n    \"signature\": \"def prepare_runtime(tokenizer, max_length: int = 4096) -> dict:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"tokenizer\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"max_length\",\n        \"annotation\": \"int\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"dict\"\n  },\n  \"project\": {\n    \"entry\": \"models/reranker.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"models/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"models/reranker.py\",\n        \"sha256\": \"84fc019b9ff74c406ad958835728e950773f4b697f3ea4fe3610649b3832943d\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

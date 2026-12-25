@@ -1,0 +1,67 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:0bab1e1d13124fa3748e93b1d30c92466e8ed967db3ba96f96347973e44e024f",
+    "type": "skill",
+    "name": "script-based-dialog-policy-planning",
+    "description": "适用于按专家编写的 script（含多任务 section 与状态转换规则）和对话历史，在新输入上执行 script 级对话策略规划：判断当前 section 是否完成、按规则从 script 有限 section 集合中选出下一 section，并基于当前 section 指令生成面向患者的自然语言回复。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文使用 gpt-4o-mini（temperature=0）执行本流程；以 currentModel 替代属模型差异，判分结果可能不同，不复现原论文百分比。",
+      "待确认：单 LLM（Variante A）与多 LLM（Variante B）实现变体的选择。",
+      "待确认：评估所依据的 section 指令与对话历史的输入范围。",
+      "待确认：script 中状态转换规则的完整定义与所选 section 的有限集合边界。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "dialog-policy",
+      "subdomain": "script-based-planning",
+      "task": "section-assessment-and-response",
+      "inputs": [
+        {
+          "type": "dialog-history",
+          "format": "text"
+        },
+        {
+          "type": "section-instruction",
+          "format": "text"
+        },
+        {
+          "type": "script",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "patient-reply",
+          "format": "text"
+        },
+        {
+          "type": "section-assessment",
+          "format": "text"
+        },
+        {
+          "type": "next-section-selection",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: script-based-dialog-policy-planning\ndescription: \"适用于按专家编写的 script（含多任务 section 与状态转换规则）和对话历史，在新输入上执行 script 级对话策略规划：判断当前 section 是否完成、按规则从 script 有限 section 集合中选出下一 section，并基于当前 section 指令生成面向患者的自然语言回复。\"\n---\n\n# script-based-dialog-policy-planning\n## 输入\n当前 section 的指令、完整对话历史（助手视角）、整份 script（含有限 section 集合与状态转换规则）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入：当前 section 的完整指令（含其全部任务）、整份 script（有限 section 集合及各 section 的指令与状态转换规则）、助手视角的完整对话历史（含患者最新话语）。\n- 从 script 中定位当前 section，实际生效的指令以 script 中该 section 的文本为准；若提供了的当前 section 指令与 script 不一致，以 script 为准并在产出中记录两者不符。\n- 若当前 section 不在 script 的 section 集合内、或 script 缺少状态转换规则，不臆造新 section 或规则：评估与选择两项 thought 记为不可用，仅按可用指令生成回复；无任何有效指令则失败。\n- 输出两项为空或未定的 thought 字段，供后续步骤填写。\n   预期 已定位的当前 section（名称与有效指令文本）、整份 script 的状态转换规则表、助手视角对话历史，以及待填写的 thought 字段（完成判定、下一 section 选择）。\n   失败时 若缺少 script、缺少当前 section 名称，或对话历史中无任何患者话语，则停止整个流程并报告缺项名称；若当前 section 名称不在 script 集合内，则该项记为不可用、不臆造 section，仍继续尝试回复生成。\n2. 独立执行步骤1（完成评估，单/多 LLM 变体均须逐轮给出明确判定）：依据当前 section 全部任务的指令、整份对话历史（助手与患者各方发言按时间顺序）逐条检查每项任务是否已被已完成并得到对话记录佐证。\n- completed：该 section 所有指令任务均已在对话历史中被完成或已由患者回答/确认，无需再向患者索取剩余内容；\n- not_completed：任一必需任务尚未完成，或仅部分完成，或回调后仍缺关键信息。\n- 必须输出二值之一 completed 或 not_completed，并附一句不可见 thought 理由（指向哪些任务已完成/未完成）；理由不得展示给患者。\n- 若对话历史中尚无相关完成证据，判 not_completed，不得用「应该已完成」默认。\n- 当前 section 为最后/终态时同样给出判定，但选择步骤会另行处理。\n   预期 thought_assessment：{status: completed|not_completed, reason: 一句不展示给患者的判定依据}，来自第2步的 section 完成评估结果。\n   失败时 若无法确定某任务是否完成（存在相互矛盾的证据），给出保守判定 not_completed（保持当前 section）并报告该任务的不确定性；缺少有效 section 指令时不生成判定并报告缺项。\n3. 仅当第2步 thought_assessment 为 completed 时执行：依据 script 中逐字写明的状态转换规则，从 script 的有限 section 集合中选择后继 section。\n- 由当前 section 的状态转换规则文本（如「proceed with ...」）及对话历史中相关条件是否满足来确定下一 section；规则引用多个可选项且对话证据无法判定时，不猜测，标记 selection_ambiguous 并保持当前 section，不视为完成转换。\n- 所选 section 必须在 script 定义的有限集合内；规则明确指向终态时，col 为终态标识。\n- 若 thought_assessment 为 not_completed：跳过选择，不输 出新 section，后续沿用当前 section。\n- 输出下一 section 名称及其指令文本作为不可见 thought（仅对回复生成使用）；所选下一 section 与对话历史的匹配理由一并写入 thought。\n   预期 thought_dispatch：{next_section: 名称或终态标识, instruction: 该 section 指令文本, basis: 依据规则引用}，或 {skipped_reason: not_completed}（未完成时），coming from 第3步的 section 选择结果；用于第4步。\n   失败时 若第1步显示 script 缺少状态转换规则、或规则无法唯一落定到合法后继 section（不在集合内/条件歧义/循环），停止选择、保持当前 section，输出 selection_ambiguous 并报告缺项；不臆造下一 section。\n4. 以当前生效 section 的指令为依据生成一条面向患者的自然语言回复：遵守该 section 的任务顺序、可跳过已完成任务、可回应用户偏离后回到未完成任务；必须回应患者最新话语并保持对话流畅。不可见的 thought（完成判定与下一 section 选择）不向患者展示。下一轮使用的 section：若第2步 completed 且第3步已选定合法下一 section，则在回复交付后转入该 section；否则（not_completed、或选择为 ambiguous/失败）保持当前 section。\n   预期 对患者的一条自然语言回复（最终输出），以及本轮不可见 thought（thought_assessment、thought_dispatch）；后续 section 状态（下一轮起始 section）。交付 plan.output 要求的全部内容。\n   失败时 若缺少任何可用的 section 指令，无法生成指令一致的回复，停止并报告缺项；若回复生成与当前 section 指令冲突，不做不完全的回复交付，报告冲突并保持当前 section。\n## 输出\n一条面向患者的自然语言回复，以及作为不可见 thought 的 section 完成评估结果与（判定完成时的）下一 section 选择结果。\n## 完成条件\n每轮均产出一条面向患者的回复；完成/未完成判定明确；判定完成时所选下一 section 属于 script 有限集合且符合该状态下的转换规则；回复遵循当前 section 指令并回应患者最新话语。\n每轮都产出一条面向用户的回复；当评估判定当前 section 已完成时，所选下一 section 符合 script 中写明的状态转换规则；回复内容与当前 section 的指令一致。\n对每一轮都给出明确的完成/未完成判定；判定为完成时，后续步骤据此选择下一 section，判定为未完成时保持当前 section。\n所选下一 section 属于 script 定义的有限 section 集合，且符合 script 中该状态下的转换规则。\n回复内容遵循当前 section 的指令，并针对患者最新话语作出回应。\n## 离线自检\n正常输入 合成输入：script 含 sections：S1（任务：了解患者睡眠情况并确认是否伴发晨疲）、S2（任务：讲解睡眠卫生要点）、S3（任务：总结并结束），规则 S1 completed -> proceed with S2；S2 completed -> proceed with S3；当前 section=S1；对话历史：患者已描述“每晚3点醒、白天疲劳”，助手已确认晨疲并回答无其他问题。按步推得：第2步 thought_assessment=completed（睡眠情况与晨疲任务均有对话证据）；第3步依 S1 规则选 S2，属有限集合；第4步以 S2 指令生成面向患者的回复并回应其最新话语，下一轮进入 S2；交付回复与两项不可见 thought。\n条件不满足 合成输入：script 同前，当前 section=S1，对话历史仅有患者“最近睡不好”；助手已问睡眠时长但患者未答，晨疲问题未提。按步推得：第2步 thought_assessment=not_completed；第3步因未完成而跳过选择，不产出下一 section（保持当前 section），不触发任何转换；第4步依 S1 指令生成回复，继续追问睡眠时长并回应“睡不好”，下一轮保持 S1。边界变体：若第2步判 completed 但 S1 的转换规则缺失或指向不在 script 的 section，则第3步输出 selection_ambiguous、保持当前 section，仅回复照常生成。\n## 限制\n原文使用 gpt-4o-mini（temperature=0）执行本流程；以 currentModel 替代属模型差异，判分结果可能不同，不复现原论文百分比。\n待确认：单 LLM（Variante A）与多 LLM（Variante B）实现变体的选择。\n待确认：评估所依据的 section 指令与对话历史的输入范围。\n待确认：script 中状态转换规则的完整定义与所选 section 的有限集合边界。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"script-based-dialog-policy-planning\",\n    \"functionIds\": [\n      \"script-based-dialog-policy-planning\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该流程是原文 Variant A/B 由 LLM 提示驱动的 section 级规划与回复生成：currentModel 可直接依据当前 section 指令、第三方视角对话历史与 script 状态转换规则完成完成评估、下一 section 选择与患者回复生成，无需外部工具或专用权重。移除它将缺少每轮的 section 判定、dispatch 选择与面向患者的回复。原文使用 gpt-4o-mini，本项以 currentModel 替代，属模型差异，不复现原实验分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We therefore propose prompting the Dialog LLM with a\\nset of instructions larger than a single-turn act, allowing it\\nto take multiple turns to complete its instructions while possessing the above degrees of freedom. We define the unit\\nof instructions provided to the Dialog LLM at once as a\\n“section” of the script, each section consisting of a series of\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"“tasks” and representing a state the agent can be in. \\n\\nduring runtime, the agent repeatedly moves to a state and gets\\na section of instructions assigned, then takes one or multiple\\nturns to complete those, and subsequently moves to the next\\nsection.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Completion Assessment Step The section-level instructions scope requires an additional step on each turn: Assessment on whether the current instructions have already been\\ncompleted by the agent or not, i.e. if the agent should transition to the next state or remain in the current one. Therefore,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"our Script-Based Dialog Policy Planning involves the following steps performed by the agent on each turn:\\n1. Assessing whether the current instructions have been\\ncompleted\\n2. (Optional & conditional on instructions completion) Reasoning and planning steps to prepare the decision and response generation\\n3.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"adaptation of the ProCoT prompting scheme (Deng et al.\\n2023b) and assigned the Dialog LLM to perform the following steps on each turn:\\n1. Assess whether you have completed the current section\\nof instructions and output result as a thought (not visible\\nto the patient).\\n\\n\\n(IF 1 = completed) Select next section of instructions\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"from the script and output result as a thought (not visible to the patient).\\n\\n\\nGenerate a message to the patient based on the current\\nsection of instructions.\\nIn addition to those instructions, the Dialog LLM’s system\\nmessage contains some general acting guidelines as well as\\nthe entire script.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"当前 section 的指令、完整对话历史（助手视角）、整份 script（含有限 section 集合与状态转换规则）\",\n      \"steps\": [\n        \"读取当前 section 指令、助手视角的完整对话历史与整份 script。\",\n        \"评估当前 section 指令是否已被 Dialog LLM 完成，输出不可见 thought 判定（completed / not completed）。\",\n        \"若判定为完成：依据 script 中写明的状态转换规则，从有限 section 集合中选择下一个 section，输出不可见 thought 选择结果；若未完成：保持当前 section。\",\n        \"以当前生效 section 的指令为依据，结合患者最新话语生成面向患者的自然语言回复。\"\n      ],\n      \"output\": \"一条面向患者的自然语言回复，以及作为不可见 thought 的 section 完成评估结果与（判定完成时的）下一 section 选择结果。\",\n      \"success\": \"每轮均产出一条面向患者的回复；完成/未完成判定明确；判定完成时所选下一 section 属于 script 有限集合且符合该状态下的转换规则；回复遵循当前 section 指令并回应患者最新话语。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"dialog-policy\",\n        \"subdomain\": \"script-based-planning\",\n        \"task\": \"section-assessment-and-response\",\n        \"inputs\": [\n          {\n            \"type\": \"dialog-history\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"section-instruction\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"script\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"patient-reply\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"section-assessment\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"next-section-selection\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"adaptation of the ProCoT prompting scheme (Deng et al.\\n2023b) and assigned the Dialog LLM to perform the following steps on each turn:\\n1. Assess whether you have completed the current section\\nof instructions and output result as a thought (not visible\\nto the patient).\\n\\n\\n(IF 1 = completed) Select next section of instructions\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文使用 gpt-4o-mini（temperature=0）执行本流程；以 currentModel 替代属模型差异，判分结果可能不同，不复现原论文百分比。\",\n      \"待确认：单 LLM（Variante A）与多 LLM（Variante B）实现变体的选择。\",\n      \"待确认：评估所依据的 section 指令与对话历史的输入范围。\",\n      \"待确认：script 中状态转换规则的完整定义与所选 section 的有限集合边界。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每轮都产出一条面向用户的回复；当评估判定当前 section 已完成时，所选下一 section 符合 script 中写明的状态转换规则；回复内容与当前 section 的指令一致。\\n对每一轮都给出明确的完成/未完成判定；判定为完成时，后续步骤据此选择下一 section，判定为未完成时保持当前 section。\\n所选下一 section 属于 script 定义的有限 section 集合，且符合 script 中该状态下的转换规则。\\n回复内容遵循当前 section 的指令，并针对患者最新话语作出回应。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：script 含 sections：S1（任务：了解患者睡眠情况并确认是否伴发晨疲）、S2（任务：讲解睡眠卫生要点）、S3（任务：总结并结束），规则 S1 completed -> proceed with S2；S2 completed -> proceed with S3；当前 section=S1；对话历史：患者已描述“每晚3点醒、白天疲劳”，助手已确认晨疲并回答无其他问题。按步推得：第2步 thought_assessment=completed（睡眠情况与晨疲任务均有对话证据）；第3步依 S1 规则选 S2，属有限集合；第4步以 S2 指令生成面向患者的回复并回应其最新话语，下一轮进入 S2；交付回复与两项不可见 thought。\",\n  \"negative\": \"合成输入：script 同前，当前 section=S1，对话历史仅有患者“最近睡不好”；助手已问睡眠时长但患者未答，晨疲问题未提。按步推得：第2步 thought_assessment=not_completed；第3步因未完成而跳过选择，不产出下一 section（保持当前 section），不触发任何转换；第4步依 S1 指令生成回复，继续追问睡眠时长并回应“睡不好”，下一轮保持 S1。边界变体：若第2步判 completed 但 S1 的转换规则缺失或指向不在 script 的 section，则第3步输出 selection_ambiguous、保持当前 section，仅回复照常生成。\"\n}"
+    }
+  ]
+}

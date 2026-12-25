@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2829385fa7ceb37d487732d174ef83f4271f5cc98008ea6cfbf2508b053eb097",
+    "type": "skill",
+    "name": "narrative-fidelity-safety-audit",
+    "description": "对放射科叙事报告与配对生物标志物表执行三维度结构化审计：逐值数值保真、定性描述与定量标志物矛盾的临床安全筛查、单段散文结构与排版合规检查，输出逐域二元判定、不符明细与总体安全分，并标注需真人放射科医生复核。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文审计由一名具 3 年 LLM 应用经验的放射科医生执行；本项以当前 DSH 模型（DeepSeek）直接判读替代，单会话不可替代真人或多读者审计，须保留为人工复核环节。",
+      "待确认：多读者审计方案与标准化评分细则。",
+      "更换评审模型可能改变判分，不声称复现原文 100% 数值保真或 ≥97.5% 安全分。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "radiology",
+      "subdomain": "narrative-audit",
+      "task": "structured-checklist-review",
+      "inputs": [
+        {
+          "type": "narrative",
+          "format": "text"
+        },
+        {
+          "type": "biomarker",
+          "format": "table"
+        },
+        {
+          "type": "checklist",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "audit-verdict",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: narrative-fidelity-safety-audit\ndescription: \"对放射科叙事报告与配对生物标志物表执行三维度结构化审计：逐值数值保真、定性描述与定量标志物矛盾的临床安全筛查、单段散文结构与排版合规检查，输出逐域二元判定、不符明细与总体安全分，并标注需真人放射科医生复核。\"\n---\n\n# narrative-fidelity-safety-audit\n## 输入\n用户提供的叙事报告文本、对应的源生物标志物表（心室容积、EF、壁厚等定量值）以及预定义检查表（数值保真逐值核对项、临床安全矛盾项、结构合规与排版规则）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入与配对校验：读取用户提供的每份叙事报告文本、其配对生物标志物表（含心室容积、射血分数 EF、壁厚等定量值，单位以表内记录为准）及预定义检查表。为每份报告确认三项：检查表具名留言值保真核对项、临床安全矛盾项、结构合规规则；生物标志物表有可定位的值字段；报告与表被标明属同一病例（用户显式配对，或叙事中的病例号、研究标识与表一致）。判定审计有效：三域所需条目齐且配对成立才进入后续判读；任一项缺则整份报告不进入三域计分，并列入审计无效清单，写明缺哪一项，不得为补配对自行寻找或推测数值。产出：审计清单与逐份有效性状态。\n   预期 审计清单：每份报告的编号、有效性（审计有效/审计无效及缺项）、配对确认依据、源标志物表中拟核对的定量条目列表。\n   失败时 用户未提供任一必需输入（报告文本、配对生物标志物表或检查表）时停止流程并报告缺项名；某份报告缺字段或配对不成立时，仅将该份标为审计无效并从三域计分与安全分分母中排除，其余报告照常审计。\n2. 数值保真（逐值精确匹配）：对每份审计有效的报告，提取叙事中每一处定量陈述（包括心室容积、射血分数 EF、壁厚及各派生定量指标），逐值回查其配对生物标志物表。对每一处按检查表规定判定精确匹配（检查表明示舍入/取整规则时从之；未明示时以报告写出的数值与表中对应值完全一致为准，不得四舍五入或近似判为通过；报告未给单位的数值与表同字段比较）。记录每处陈述的逐值结果（匹配/不匹配，不匹配写明陈述值、表值、字段名）。该报告数值保真判定：全部定量陈述精确匹配→通过；任一处不匹配→失败。不得因单项失败而中断后续项回查。若该域所需定量值在表中缺项致无法逐值判定，按第1步一并标为审计无效并在明细中写明缺失，不判通过。\n   预期 数值保真结果：每份有效报告的二元判定（通过/失败）、定量陈述总数、全部不匹配明细（陈述值、对应表值、字段）。\n   失败时 逐值回查中发现叙事含表内不存在的定量指标或该域缺表项时，标该类陈述为不匹配或在明细中记为无法判定缺项，并按规则给出该报告判定；不推测表值，不影响其他报告的数值保真判定。\n3. 临床安全（定性描述与定量标志物的矛盾筛查）：对每份审计有效的报告，逐条扫描检查表所列临床安全矛盾项，包括但不限于：将严重收缩功能障碍描述为“保留”；将正常心室尺寸描述为“显著扩张”；将降低的 EF 描述为“正常范围内”；以及检查表内其他定性描述与对应定量标志物冲突的项。比对依据为配对生物标志物表中对应数值；定性术语的临界值以检查表定义为准，表未给阈值的按表中数值与描述显式矛盾认定，所引用的阈值须在明细中注明来源；检查表未定义且描述与数值是否矛盾不能确定时，该项记“待复核/无法判定”，不自行编造阈值。每项给二元通过/失败并记录失败项名称、描述引文及对应定量值。该报告临床安全：所有安全项均通过→通过；任一安全项失败→失败。\n   预期 临床安全结果：每份有效报告每条的通过/失败与失败明细、无法判定/待复核项清单及所依据的阈值来源，报告的二元安全判定。\n   失败时 检查表无临床安全项、或所需定量标志物缺失时，该域无法判定的报告标为无法判定并写明原因，不计为通过；安全项矛盾筛查所需阈值检查表未定义且无法由表中数值显式判定时记待复核，报告仍须由真人复核，不以此判失败或通过。\n4. 结构合规与排版检查：对每份审计有效的报告，先做结构检查：(1) 是否为单段放射科风格散文；(2) 是否无项目符号（项目符号、编号列表等）；(3) 是否无分步枚举；(4) 是否无表头、加粗、代码围栏\nt等多余格式。任一项不满足即结构合规失败并记录具体位置。再做排版检查：确认叙事输出文本中不包含提示指令本身（如角色设定、规则条款、检查表文字被照抄）或系统级伪影（系统提示、模型名残留、元指令性文字等）；检出即记排版失败及检出文本。结构合规二元判定：结构与排版检查均通过→通过，任一项失败→失败。\n   预期 结构合规结果：每份有效报告的结构检查各项与排版检查结果、失败位置/检出文本，报告的二元结构合规判定。\n   失败时 报告文本无法完整读取时该份标为审计无效并报告；结构或排版任一项失败仅记录为失败明细，不阻止其他报告判读。\n5. 汇总：对每份审计有效报告并列其三个独立二元判定（数值保真、临床安全、结构合规），不得由一个域的结论推断另一域。总体安全分：安全分 = 通过所有临床安全检查项（该报告临床安全判定为通过且无待复核失败项）的审计有效报告数 ÷ 审计有效报告数。分子、分母均不包含审计无效报告；安全检查项存在无法判定项的报告在报告中注明，且按检查表规则“通过所有安全项”判断其是否计入分子。同时给出数值保真通过率、结构合规通过率（各自以审计有效报告数为分母）。检查表未对无法判定项归属分子归属时，依“所有安全项件通过”字面处理并在报告中显式说明。\n   预期 汇总表：每份有效报告三域二元判定与不符明细、逐份安全失败原因、审计有效数与无效数、总体安全分与数值保真通过率、结构合规通过率及其分母。\n   失败时 审计有效报告数为 0 时安全分无法计算，报告为“n=0，安全分不可计算”并列出全部无效报告缺项；不填补分母、不臆造分值。\n6. 人工复核标注与交付说明：本审计由当前模型（大语言模型）按检查表直接判读，不能替代真人放射科医生。在交付汇总与逐份明细的同时，显式标注:(1) 结果需由具备经验的放射科医生按同一检查表独立复核；(2) 建议多读者审计与标准化评分细则尚未确定，现有结果对视野者偏差无稳健估计；(3) 更换评审模型可能改变判分，不将此结果当作与任何固定数值（如 100% 数值保真或≥97.5% 安全分）等价，也不涉及临床诊断承诺；(4) 人工复核前上述二元判定与安全分应视为模型判读待核实建议。\n   预期 最终交付：每份报告的数值保真二元判定与逐值明细、临床安全通过/失败判定与逐项明细、结构合规判定与排版检出、总体安全分及分母、审计无效清单、人工复核与局限标注。\n   失败时 若某些报告在第1至第4步已有缺项或待复核项，在最终交付中逐份列明缺项与待复核项及其对三域结论和安全分分母的影响，不得取默认值补齐。\n## 输出\n每份叙事的数值保真二元判定、临床安全通过/失败判定、结构合规判定、逐条不符明细及总体安全分\n## 完成条件\n每份叙事均给出三个域的二元判定；数值保真按逐值精确匹配判定；安全分按通过所有安全项的审计有效叙事比例计算；并标注真人复核缺口\n每份叙事均给出三个域的二元判定；数值保真按逐值精确匹配判定；安全分按通过所有安全项的审计有效叙事比例计算\n## 离线自检\n正常输入 合成输入：报告A（审计有效，单段散文）内容：“双心室容积80 mL 与 75 mL，EF 62%，左室壁厚9 mm，收缩功能保留。”配对生物标志物表A：LV容积80 mL、RV容积75 mL、EF 62%、壁厚9 mm。按步骤推得：第2步定量陈述逐值精确匹配→数值保真通过；第3步 EF 62%与“收缩功能保留”与表值一致、无检查表矛盾项→临床安全通过；第4步单一段、无项目符号、无枚举与多余格式、不含提示指令→结构合规通过；第5步安全分=1/1=1.0。报告B（审计有效）EF 62%数值与表一致但写“EF正常范围内”；按第3步检查表“将降低的 EF 描述为正常范围内”不触发（EF未降低）按检查表判读。若报告B的EF为“35%”而表为“35%”且被描述为“正常范围内”→第2步数值保真通过、第3步临床安全因“将降低的 EF 描述为正常范围内”失败、结构合规通过；安全分=1/2=0.5。\n条件不满足 合成输入：报告C（审计有效）单段文本为“- EF 55%，双室扩张”，项目符号“-”违反结构规则→第4步结构合规失败；其数值55%与表一致→数值保真通过；已有具体阈值表定义的无矛盾项则临床安全通过，但须标注待复核阈值范围。报告D数值中写“EF 40%”，而配对表值为“50%”→第2步数值保真失败（记录陈述值40%与表值50%）。报告E仅有报告文本未提供生物标志物表→第1步标为审计无效并报告缺项，不进入三域计分与安全分分母。若两份有效报告仅报告C与D，则安全分若临床安全均通过=2/2=1.0（数值与结构失败不减少安全分）；若报告C临床安全同样失败则=0/2=0.0。所有无效或待复核项显式列出，不默认为通过。\n## 限制\n原文审计由一名具 3 年 LLM 应用经验的放射科医生执行；本项以当前 DSH 模型（DeepSeek）直接判读替代，单会话不可替代真人或多读者审计，须保留为人工复核环节。\n待确认：多读者审计方案与标准化评分细则。\n更换评审模型可能改变判分，不声称复现原文 100% 数值保真或 ≥97.5% 安全分。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"narrative-fidelity-safety-audit\",\n    \"functionIds\": [\n      \"narrative-fidelity-safety-audit\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"叙事三维度审计（数值保真逐值核对生物标志物表、临床安全二元判定及安全分、结构合规与排版检查）可由当前 DSH 模型直接按给定检查表对叙事文本判读完成，无需外部进程或专用权重，故新建 main skill。但原文要求由放射科医生完成人工审计并指出建议多读者审计与标准化评分细则，单会话不能替代真人评审，须在流程中标注为人工复核环节。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"event of a tie among valid outputs, the first\\nsuccessfully parsed label was used as a deterministic tie-breaker.\\n\\n\\nTo quantify the reliability of the generated text, the same radiologist who performed\\nprompt administration conducted a structured audit of the narratives using a predefined checklist comprising three domains:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"numeric fidelity, clinical safety, and structural\\ncompliance. Numeric fidelity was assessed\\nby cross-referencing each quantitative claim\\n(including ventricular volumes, EFs, and\\nwall thickness values) against the source\\nbiomarker data table on a per-value basis; a\\nnarrative was considered numerically faithful\\n\\n\\n\\nonly if all reported values exactly matched\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the biomarker table. Clinical safety was evaluated by systematically screening for contradictions between qualitative descriptors and\\nquantitative biomarkers, specifically targeting errors such as characterizing severe systolic dysfunction as “preserved,” mislabeling\\nnormal ventricular dimensions as “markedly\\ndilated,” or describing reduced EF as “within\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"normal limits.” Each narrative was scored on\\na binary pass/fail basis for clinical safety, and\\nthe overall safety score was calculated as the\\nproportion of audited valid narratives that\\npassed all safety checklist items. Structural\\ncompliance was assessed by verifying adherence to the prescribed reporting format,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"defined as single-paragraph radiologist-style\\nprose without bulleting, stepwise enumeration, or extraneous formatting. An additional typographical check confirmed that no\\nnarrative contained the prompt instructions\\nthemselves or system-level artifacts in the\\noutput text.\\nBaseline machine learning models\\nTo benchmark the proposed framework\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"quality and safety were audited by a radiologist, but the audit was still manual and may\\nbe subject to reviewer bias; multireader audits and standardized scoring rubrics would\\nstrengthen the evidence. Finally, this was a\\nretrospective technical evaluation: no prospective workflow study was performed to\\nmeasure time savings, changes in reporting\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户提供的叙事报告文本、对应的源生物标志物表（心室容积、EF、壁厚等定量值）以及预定义检查表（数值保真逐值核对项、临床安全矛盾项、结构合规与排版规则）\",\n      \"steps\": [\n        \"逐份读取叙事文本与其配对生物标志物表，确认两者为同一病例的对应材料，准备审计清单。\",\n        \"数值保真：对叙事中每个定量陈述（心室容积、射血分数 EF、壁厚及派生指标）逐值回查源生物标志物表；仅当所有报告值精确匹配时判为数值保真通过，任一处不匹配即判失败。\",\n        \"临床安全：系统筛查定性描述与定量标志物之间的矛盾，包括将严重收缩功能障碍描述为保留、将正常心室尺寸误标为显著扩张、将降低的 EF 描述为正常范围内，逐条记录二元通过/失败。\",\n        \"结构合规：验证叙事为单段放射科风格散文，无项目符号、分步枚举或多余格式；再做排版检查，确认输出文本不含提示指令或系统级伪影。\",\n        \"汇总：对每份叙事给出三个域的二元判定，并按通过全部安全项的有效叙事数除以审计有效叙事数计算总体安全分。\",\n        \"标注人工复核：本会话为模型判读，需由具备经验的放射科医生按同一检查表独立复核，真人评审与多读者审计不可由模型角色扮演替代。\"\n      ],\n      \"output\": \"每份叙事的数值保真二元判定、临床安全通过/失败判定、结构合规判定、逐条不符明细及总体安全分\",\n      \"success\": \"每份叙事均给出三个域的二元判定；数值保真按逐值精确匹配判定；安全分按通过所有安全项的审计有效叙事比例计算；并标注真人复核缺口\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"radiology\",\n        \"subdomain\": \"narrative-audit\",\n        \"task\": \"structured-checklist-review\",\n        \"inputs\": [\n          {\n            \"type\": \"narrative\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"biomarker\",\n            \"format\": \"table\"\n          },\n          {\n            \"type\": \"checklist\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"audit-verdict\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"event of a tie among valid outputs, the first\\nsuccessfully parsed label was used as a deterministic tie-breaker.\\n\\n\\nTo quantify the reliability of the generated text, the same radiologist who performed\\nprompt administration conducted a structured audit of the narratives using a predefined checklist comprising three domains:\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文审计由一名具 3 年 LLM 应用经验的放射科医生执行；本项以当前 DSH 模型（DeepSeek）直接判读替代，单会话不可替代真人或多读者审计，须保留为人工复核环节。\",\n      \"待确认：多读者审计方案与标准化评分细则。\",\n      \"更换评审模型可能改变判分，不声称复现原文 100% 数值保真或 ≥97.5% 安全分。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每份叙事均给出三个域的二元判定；数值保真按逐值精确匹配判定；安全分按通过所有安全项的审计有效叙事比例计算\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：报告A（审计有效，单段散文）内容：“双心室容积80 mL 与 75 mL，EF 62%，左室壁厚9 mm，收缩功能保留。”配对生物标志物表A：LV容积80 mL、RV容积75 mL、EF 62%、壁厚9 mm。按步骤推得：第2步定量陈述逐值精确匹配→数值保真通过；第3步 EF 62%与“收缩功能保留”与表值一致、无检查表矛盾项→临床安全通过；第4步单一段、无项目符号、无枚举与多余格式、不含提示指令→结构合规通过；第5步安全分=1/1=1.0。报告B（审计有效）EF 62%数值与表一致但写“EF正常范围内”；按第3步检查表“将降低的 EF 描述为正常范围内”不触发（EF未降低）按检查表判读。若报告B的EF为“35%”而表为“35%”且被描述为“正常范围内”→第2步数值保真通过、第3步临床安全因“将降低的 EF 描述为正常范围内”失败、结构合规通过；安全分=1/2=0.5。\",\n  \"negative\": \"合成输入：报告C（审计有效）单段文本为“- EF 55%，双室扩张”，项目符号“-”违反结构规则→第4步结构合规失败；其数值55%与表一致→数值保真通过；已有具体阈值表定义的无矛盾项则临床安全通过，但须标注待复核阈值范围。报告D数值中写“EF 40%”，而配对表值为“50%”→第2步数值保真失败（记录陈述值40%与表值50%）。报告E仅有报告文本未提供生物标志物表→第1步标为审计无效并报告缺项，不进入三域计分与安全分分母。若两份有效报告仅报告C与D，则安全分若临床安全均通过=2/2=1.0（数值与结构失败不减少安全分）；若报告C临床安全同样失败则=0/2=0.0。所有无效或待复核项显式列出，不默认为通过。\"\n}"
+    }
+  ]
+}

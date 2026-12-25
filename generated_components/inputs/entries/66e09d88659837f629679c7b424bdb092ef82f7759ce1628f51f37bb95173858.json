@@ -1,0 +1,93 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:29e57b23394cb5271930cb4718faa873c603d2800a8a2c372875d18f91bcd6b4",
+    "type": "skill",
+    "name": "eligibility-aware-meta-analysis-workflow",
+    "description": "适用于拥有候选试验与目标试验自由文本资格标准及二元结局事件数/样本量的证据合成任务：解析结构化资格条款，生成并确定性评估条款级惩罚规则，汇总可追溯惩罚分，按用户显式给出的变换函数映射为非负归一化资格权重，计算EW-MH与经典MH风险比、两种显示权重及各试验贡献变化。缺变换函数或置信区间公式时按缺项保守输出。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：惩罚规则严重度分数取值与变换参数（γ、B）的具体取值及敏感性分析范围；本文用 γ=0.5、B=20 仅为示例，不作为固定常数。",
+      "待确认：结构化资格表示的 schema 具体定义（Supplementary Section B.1 未在材料中给出）。",
+      "模型差异：原文使用 LLM 生成惩罚规则与解析，本方案由当前 DSH 模型直接完成，结果可能与原文具体数值不同，不复现论文中的固定分数与合并估计。",
+      "需用户提供各试验资格标准、目标试验资格标准及二元事件数据（事件数与样本量），本流程不假定这些中间产物已存在。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-epidemiology",
+      "subdomain": "meta-analysis",
+      "task": "eligibility-weighted-meta-analysis",
+      "inputs": [
+        {
+          "type": "eligibility-criteria",
+          "format": "free-text"
+        },
+        {
+          "type": "event-data",
+          "format": "binary-counts"
+        },
+        {
+          "type": "target-population",
+          "format": "free-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "penalty-scores",
+          "format": "structured"
+        },
+        {
+          "type": "eligibility-weights",
+          "format": "structured"
+        },
+        {
+          "type": "display-weights",
+          "format": "structured"
+        },
+        {
+          "type": "pooled-effect",
+          "format": "structured"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-epidemiology",
+      "subdomain": "meta-analysis",
+      "task": "display-weight-comparison",
+      "inputs": [
+        {
+          "type": "eligibility-weights",
+          "format": "structured"
+        },
+        {
+          "type": "event-data",
+          "format": "binary-counts"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "display-weights",
+          "format": "structured"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: eligibility-aware-meta-analysis-workflow\ndescription: \"适用于拥有候选试验与目标试验自由文本资格标准及二元结局事件数/样本量的证据合成任务：解析结构化资格条款，生成并确定性评估条款级惩罚规则，汇总可追溯惩罚分，按用户显式给出的变换函数映射为非负归一化资格权重，计算EW-MH与经典MH风险比、两种显示权重及各试验贡献变化。缺变换函数或置信区间公式时按缺项保守输出。\"\n---\n\n# eligibility-aware-meta-analysis-workflow\n## 输入\n各候选试验的资格权重依据：每试验的自由文本资格标准、治疗组/对照组事件数与样本量（ai、ci、n0i、n1i），以及用户指定目标试验的资格标准作为参考人群（passageIds 52）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入：各选定试验及用户指定目标试验的逐条自由文本资格标准、治疗组/对照组事件数 a_i、c_i 与样本量 n1_i、n0_i。由当前模型直接执行资格标准解析，不调用专用模型。将每条自由文本标准拆成可唯一引用的资格条款，禁止把整段文本作为规则目标；逐条生成 trialId、criterionId、rawText、entity、attribute、value，可另附否定、阈值、时间窗等补充限定。保留原句供审计。目标试验条款用于建立参考人群。无法确定 entity/attribute/value 的条款保留 rawText 并标 parseStatus=unresolved，不猜值，后续不得把它当作已满足。现有方法说明未给出更细的固定 schema，仅要求三组件且可审计。输出 structuredCriteria。\n   预期 第1步产物 structuredCriteria：按试验分组的资格条款列表，每项含 trialId、criterionId、rawText、entity、attribute、value、parseStatus（parsed/unresolved），附带解析审计。\n   失败时 缺目标试验ID、候选试验清单或资格标准文本→停止并报告“缺目标或资格标准，不能建立参考人群”；个别条款无法解析仅标 unresolved；若目标试验全部条款不可解析，报告缺项并停止规则生成，不臆造条款。\n2. 基于第1步 structuredCriteria，由当前模型直接派生人可读惩罚规则集。每条规则必须含：ruleId；humanReadableDescription；deterministicCondition（显式布尔谓词，只使用 entity、attribute、value 与比较符，可确定性求值）；relevantCriterionIds 或能唯一选出具体资格条款的结构化选择器；severityScore（数值）。规则须编码目标人群与候选人群之间临床有意义的偏离，并指向具体资格条款而非自由文本块。严重度由当前模型判断并记为可审计规则参数；现有方法说明没有固定严重度范围或判据，示例值0.5不作为默认。规则在评估前冻结；若用户显式覆盖严重度则记录来源。若确实无临床意义差异可留空规则集。输出 penaltyRuleSet。\n   预期 第2步产物 penaltyRuleSet：冻结的规则列表，每条含 ruleId、humanReadableDescription、deterministicCondition、relatedCriterionIds或选择器、severityScore及来源解释。\n   失败时 无法为真实存在的差异写出指向具体条款的确定性条件→不生成模糊规则，报告缺项并停止依赖规则的惩罚计分；不得把因缺输入导致的无规则当作无差异；无真实差异时允许空规则集继续。\n3. 按冻结的 penaltyRuleSet 对每个候选试验逐规则确定性评估；目标试验按定义不参与惩罚计分。对规则 r，在其 relevantCriterionIds 或选择器选出的试验 i 条款中检查是否至少一条满足 determininisticCondition：至少一条满足则 r 对 i 触发一次，记录全部 matchedCriterionIds 与对应原句；同一规则即使多条相关条款满足也只触发一次。无相关条款或无一条满足则不触发。每条触发记录须含 ruleId、severityScore、matchedCriterionIds、criterionRefs、conditionEvidence。评估阶段不得改写规则、阈值或比较符。\n   预期 第3步产物 triggerTrace：每试验的唯一 triggeredRules 列表（规则ID、严重度、匹配条款ID与原句证据）；目标试验触发集为空。\n   失败时 规则条件不是显式确定性比较或无法落到结构化组件，或相关条款缺失导致无法判定→记录缺项并停止依赖该规则的惩罚，不得把不可判定当作未触发；部分规则不可判定也须报告，不能输出完整的确定惩罚结论。\n4. 对每试验 i 汇总第3步 triggerTrace：将触发规则按 ruleId 去重后求和，p_i=Σ_{r∈unique triggered_i} severityScore_r，同一规则只计一次。目标试验 p_i=0，即使其条款满足任何规则也不改变其零惩罚定义。逐项写出 penaltyBreakdown，使每试验总分等于其全部唯一触发规则分值之和。独立判定 penalty_traceability_complete：当且仅当所有试验（含目标）的总分等于其唯一触发规则分之和，且每条触发规则都能标明至少一个具体 criterionId 与原句时 true；任一总分不符、触发规则缺分或触发规则无具体条款时 false。severityScore 缺失或非数值不得用0代替。\n   预期 第4步产物 penaltyScores：每试验含 trialId、p_i、penaltyBreakdown（每条触发的 ruleId、score、matchedCriterionIds、criterionRefs）及 isTarget；另含 penalty_traceability_complete。\n   失败时 触发规则严重度缺失/非数值→停止第5步及后续依赖wi的输出并报告缺项，不得当作0分；若分值已知但某触发规则无法标出条款，则 penalty_traceability_complete=false 并保留可审计分项，不编造条款。\n5. 将第4步 p_i 映射为非负原始分再归一化得到 wi。现有方法说明只给出可调参数 γ（基线影响）与 B（降权陡度）的示例值，未给出变换函数 P 的具体公式，因此必须使用输入中显式提供的 P（公式或映射规则）及参数；不得默认 exp、1/(1+p)、γ=0.5 或 B=20。对全部选定试验（含目标）计算 raw_i=P(p_i;γ,B)，检查 raw_i 为有限数且 ≥0；再 w_i=raw_i/Σ_j raw_j，中间不舍入，输出至少10位小数。若用户直接给出已归一化 wi，则在全部 wi≥0、Σwi=1且标明来源时可直接采用并记 source=user。判定 eligibility_weights_nonnegative=全部选定试验wi≥0；计算 eligibility_weight_sum=Σwi。\n   预期 第5步产物 normalizedEligibilityWeights：每试验（含目标）wi，及 eligibility_weights_nonnegative、eligibility_weight_sum、weightMapping记录（P形式、γ、B、是否用户给定wi、来源）。\n   失败时 未提供P或其参数、P产生负数/NaN/非有限值、或 Σraw=0→报告缺项并停止EW-MH、等权一致、EW显示权重和贡献变化，不得填造wi，不得用示例参数作默认；若用户给定wi之和不等于1，报告不一致且不擅自调整。\n6. 用第5步未舍入 wi 与事件数 a_i,c_i、样本量 n1_i,n0_i 计算：n_i=n1_i+n0_i；t_i=a_i*n0_i/n_i；u_i=c_i*n1_i/n_i。若任试验 n_i=0 或计数缺失/负数，标数据无效。EW-MH风险比：A=Σ wi*t_i，B=Σ wi*u_i；B=0时 ew_mh_risk_ratio=null，否则为A/B，不舍入。经典MH：A0=Σ t_i，B0=Σ u_i；B0=0时 classic_mh_risk_ratio=null，否则A0/B0；当全部wi相等时精确算术下两者应一致。判定 equal_weight_pooled_agreement：若全部选定试验wi（含目标）精确相等且两风险比均非null，则两值精确相等为true、否则false；若wi不完全相等或任一风险比null则null。置信区间：现有方法说明未给一般方差/CI公式，只有示例区间及“方差推导在补充节”的说明；仅当用户显式提供方差/CI计算法时才按其计算并记录，否则记CI=缺项不可计算，严禁套示例区间或猜公式。\n   预期 第6步产物 weightedPooledResults：ew_mh_risk_ratio、classic_mh_risk_ratio、equal_weight_pooled_agreement、中间量 A/B/A0/B0，以及CI值或“缺项：无方差/CI公式”。\n   失败时 权重不由第5步得到→停止；数据无效或缺失→对应合并比为null并报告数据缺项；相应分母为0→该合并比为null；CI公式缺失只记缺项，不阻止其他可计算字段。\n7. 计算两种显示权重，均使用未舍入的 wi 与 u_i=c_i*n1_i/n_i。经典MH：D_MH=Σ_j u_j；若 D_MH=0，则全部经典显示权重与 mh_display_weight_sum_pct=null；否则 disp_i,MH=u_i/D_MH×100。资格加权MH：term_i=wi×u_i，D_EW=Σ_j w_j×u_j；若 D_EW=0，则全部EW显示权重与 ew_display_weight_sum_pct=null；否则 disp_i,EW=term_i/D_EW×100。分别对未舍入显示值求和得到 mh_display_weight_sum_pct 与 ew_display_weight_sum_pct（合规应为100，至少10位小数）。贡献变化 display_weight_l1_shift_pct=Σ_i |disp_i,EW−disp_i,MH|，单位为百分点；任一套显示权重因分母0为null时L1为null。不得为凑100而重新归一化；若两套非null而和偏离100，报告计算或舍入不一致。\n   预期 第7步产物 displayWeightsTable：每试验含 trialId、disp_i,MH、disp_i,EW、Δ_i=disp_i,EW−disp_i,MH、|Δ_i|；汇总 mh_display_weight_sum_pct、ew_display_weight_sum_pct、display_weight_l1_shift_pct。\n   失败时 某归一化分母为0→该套显示权重和对应和为null、L1为null，另一套可算时仍照常输出；wi缺项→EW显示权重为null，经典显示权重可单独计算；不得用猜测或强凑100替代。\n8. 汇总第1–7步，独立判定并输出固定字段（键名精确）：penalty_traceability_complete（第4步）；eligibility_weights_nonnegative、eligibility_weight_sum（第5步，和按未舍入值至少10位）；ew_mh_risk_ratio（第6步，分母0为null）；mh_display_weight_sum_pct、ew_display_weight_sum_pct（第7步，对应分母0为null）；display_weight_l1_shift_pct（第7步，任一显示集不可算为null）；equal_weight_pooled_agreement（第6步：全wi精确相等且两比可算才true/false，否则null）。同时交付：每试验惩罚分明细及触发规则/资格条款追溯、每试验wi、两套显示权重表、每试验贡献变化Δ及绝对变化、EW-MH与经典MH风险比、CI状态。每个字段只看自身充要条件，不由其他字段变化推断。缺项汇总必须写明：变换函数P与γ/B需用户显式提供；严重度无固定判据/范围；结构化schema仅要求entity、attribute、value并可审计；方差/CI公式未提供。说明规则生成与解析由当前模型代替专用LLM环节，规则、严重度与缺项可能随模型不同，不声称复现示例固定数；γ=0.5、B=20仅为示例。\n   预期 第8步最终审计交付包：8个固定字段对象、每试验惩罚分明细与规则条款追溯、资格权重映射记录、两套显示权重表与贡献变化对比、EW-MH及经典MH合并估计、CI状态与缺项清单。\n   失败时 任一上游缺项→对应字段输出null或“缺项：原因”，不依赖该缺项且可算字段照常输出；不得猜测补齐；缺权重时不得给出伪造EW-MH、EW显示权重、L1或等权一致，这些按规则为null或标缺项。\n## 输出\n每个试验的惩罚分及触发规则/资格条款追溯、归一化资格权重、经典 MH 与资格加权 MH 两种显示权重（各和为100%）及各试验贡献变化对比、资格加权后的合并效应估计（含置信区间）。\n## 完成条件\n每个试验的惩罚分可追溯到具体触发的惩罚规则与资格条款；权重非负且和为1；当所有资格权重相等时 EW-MH 结果与经典 MH 一致；两种显示权重各自归一化到100%，等权时两式结果一致；每个试验权重变化可追溯到其资格差异；合并估计与显示权重均被记录。\n每个试验的惩罚分可追溯到具体触发的惩罚规则与资格条款；权重非负且和为 1；当所有资格权重相等时结果与经典 MH 一致；合并估计与显示权重均被记录。\n两种显示权重各自归一化到 100%；当所有资格权重相等时两种公式结果一致；每个试验的权重变化可追溯到其资格差异。\n## 离线自检\n正常输入 合成正常输入：T为目标，A为候选；T：a=10,c=5,n1=n0=50；A：a=12,c=10,n1=n0=50。第1步解析出T-C1、A-C1、A-C2等结构化条款。第2步生成规则R1（严重度1），条件为“排除或限制目标允许的既往系统治疗”，相关条款为A-C1、A-C2。第3步A的两条相关条款均满足但R1只触发一次，T不参与计分。第4步 p_T=0，p_A=1，penalty_traceability_complete=true（A总分=1且R1标明A-C1、A-C2）。用户显式给出 P(p)=1/(1+p)（γ=1，B=1保留于接口；非默认）。第5步 raw=(1,1/2)，wi=(2/3,1/3)=(0.6666666666666667,0.3333333333333333)，eligibility_weights_nonnegative=true，eligibility_weight_sum=1.0000000000。第6步 t=(5,6)，u=(2.5,5)；EW-MH=(2/3×5+1/3×6)/(2/3×2.5+1/3×5)=8/5=1.6000000000；经典MH=11/7.5=22/15=1.4666666666666667；wi不完全相等→equal_weight_pooled_agreement=null；CI记缺项。第7步经典显示权重=(33.3333333333333333%,66.6666666666666667%)，和为100.0000000000；EW显示权重因两试验 w_i×u_i 均为5/3而均为(50%,50%)，和为100.0000000000；display_weight_l1_shift_pct=33.3333333333333333百分点。\n条件不满足 边界输入：事件数据与正常例相同，T：a=10,c=5,n1=n0=50；A：a=12,c=10,n1=n0=50；仅将A的条款触发状态改为不满足R1条件（A-C1、A-C2均不满足规则条件，事件数据及用户给定P不变）。第3步T与A均无触发规则；第4步p_T=p_A=0，各总分均为空和0，penalty_traceability_complete=true。第5步按用户显式P(p)=1/(1+p)得raw=(1,1)，wi=(0.5,0.5)，eligibility_weights_nonnegative=true，eligibility_weight_sum=1.0000000000。第6步EW-MH与经典MH均为(5+6)/(2.5+5)=22/15=1.4666666666666667；全wi精确相等且两值非null→equal_weight_pooled_agreement=true；CI仍因无方差/CI公式记缺项。第7步两套显示权重均为(33.3333333333333333%,66.6666666666666667%)，两个和均100.0000000000，display_weight_l1_shift_pct=0.0000000000百分点。该边界例使等权一致字段的适用条件得到满足。\n## 限制\n待确认：惩罚规则严重度分数取值与变换参数（γ、B）的具体取值及敏感性分析范围；本文用 γ=0.5、B=20 仅为示例，不作为固定常数。\n待确认：结构化资格表示的 schema 具体定义（Supplementary Section B.1 未在材料中给出）。\n模型差异：原文使用 LLM 生成惩罚规则与解析，本方案由当前 DSH 模型直接完成，结果可能与原文具体数值不同，不复现论文中的固定分数与合并估计。\n需用户提供各试验资格标准、目标试验资格标准及二元事件数据（事件数与样本量），本流程不假定这些中间产物已存在。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"eligibility-aware-meta-analysis-workflow\",\n    \"functionIds\": [\n      \"eligibility-aware-meta-analysis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能需由当前模型完成结构化资格标准、生成可读惩罚规则、确定性评估触发并汇总惩罚分，再将惩罚分映射为非负资格权重（γ、B 为可调参数），结合精度权重计算 EW-MH 与经典 MH 两种显示权重并归一化到100%，并产出两种加权下的合并效应估计与贡献变化对比。现有 CLI 与 MCP 目录均无此统计与规则评估入口可复用，故新建 Skill；计算为确定性算术，数据结构化为当前模型按格式约束解析完成。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"An LLM derives explicit, human-readable penalty rules that encode clinically meaningful deviations between each candidate trial’s population and the target. To enable deterministic\\nevaluation, the free-text eligibility criteria of all trials are converted into a structured representation\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"in which each criterion is standardized into components such as entity, attribute, and value; details\\nof this structured representation are provided in Supplementary Section B.1.\\nPenalty rules are evaluated deterministically on this structured representation.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Each rule operates at the criterion level, targeting specific eligibility clauses rather than entire free-text blocks,\\nensuring that every triggered penalty is directly attributable to an identifiable population difference. A penalty is triggered when at least one relevant criterion satisfies the rule condition. For\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We extend this framework by incorporating\\neligibility weights wi to adjust each study’s contribution according to its population similarity to\\nthe target. The EW-MH estimator is defined as:\\nPk\\n\\nai n0i\\nni\\nai n1i\\ni=1 wi ni\\ni=1 wi\\n\\nθ̂EW −M H = Pk\\n\\n\\n\\nwhere ai is the number of events in the treatment arm, ci is the number of events in the control\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To incorporate these penalties into the meta-analysis, we transform the\\npenalty scores into eligibility weights using the mapping described in Section 2.2 and detailed in\\nSupplementary Section B. With parameters γ = 0.5 and B = 20, this yields normalized eligibility\\nweights:\\n \\nwGolan , wMoore , wLedermann , wPujade = (0.52, 0.13, 0.21, 0.13).\\n(2)\\nP\\nWhere\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"d weights (from sample size and event rates). To visualize and\\ncompare each study’s contribution under both approaches, we compute display weights, which represent the percentage contribution of each study normalized to sum to 100%. For the conventional\\nMH estimator, the display weight for trial i is:\\nci n1i\\nni\\ndisp\\nwi,M\\nH = P cj n1j × 100,\\nj\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"各候选试验的资格权重依据：每试验的自由文本资格标准、治疗组/对照组事件数与样本量（ai、ci、n0i、n1i），以及用户指定目标试验的资格标准作为参考人群（passageIds 52）。\",\n      \"steps\": [\n        \"由当前模型将目标试验与每个候选试验的自由文本资格标准转为结构化表示（实体、属性、值组成标准化条款列表），并记录解析结果供审计。\",\n        \"由当前模型相对目标人群派生人可读的惩罚规则集：每条规则针对具体资格条款，编码候选与目标之间的临床有意义偏差，附规则定义与严重度分数。\",\n        \"在结构化表示上对每条规则确定性评估：当某规则指向的相关条款中至少一条满足规则条件则触发该规则；逐试验记录触发规则与对应条款。\",\n        \"逐试验累加所有触发规则的惩罚分得总分 pi（目标试验按定义惩罚为0），记录每个试验的惩罚分明细。\",\n        \"用预定义变换及可调参数（γ基线影响、B降权陡度）将 pi 映射为非负资格权重 wi，归一化使 sum_i wi = 1。\",\n        \"按 EW-MH 公式用 wi 与精度权重计算合并效应估计 θ_EW-MH 及置信区间，并单独计算经典 MH 估计（wi 相等时两者一致）作为对照。\",\n        \"分别计算经典 MH 与资格加权 MH 的显示权重 disp_wi=(ci*n1i/ni)/sum_j(cj*n1j/nj)*100 与 disp_wi,EW=(wi*ci*n1i/ni)/sum_j(wj*cj*n1j/nj)*100，各自归一化到100%。\",\n        \"输出每试验惩罚分、归一化资格权重、两种显示权重表、各试验贡献变化对比及其可追溯的资格差异、加权后合并估计与置信区间，全过程记录。\"\n      ],\n      \"output\": \"每个试验的惩罚分及触发规则/资格条款追溯、归一化资格权重、经典 MH 与资格加权 MH 两种显示权重（各和为100%）及各试验贡献变化对比、资格加权后的合并效应估计（含置信区间）。\",\n      \"success\": \"每个试验的惩罚分可追溯到具体触发的惩罚规则与资格条款；权重非负且和为1；当所有资格权重相等时 EW-MH 结果与经典 MH 一致；两种显示权重各自归一化到100%，等权时两式结果一致；每个试验权重变化可追溯到其资格差异；合并估计与显示权重均被记录。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-epidemiology\",\n        \"subdomain\": \"meta-analysis\",\n        \"task\": \"eligibility-weighted-meta-analysis\",\n        \"inputs\": [\n          {\n            \"type\": \"eligibility-criteria\",\n            \"format\": \"free-text\"\n          },\n          {\n            \"type\": \"event-data\",\n            \"format\": \"binary-counts\"\n          },\n          {\n            \"type\": \"target-population\",\n            \"format\": \"free-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"penalty-scores\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"eligibility-weights\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"display-weights\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"pooled-effect\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"An LLM derives explicit, human-readable penalty rules that encode clinically meaningful deviations between each candidate trial’s population and the target. To enable deterministic\\nevaluation, the free-text eligibility criteria of all trials are converted into a structured representation\"\n        }\n      },\n      {\n        \"domain\": \"clinical-epidemiology\",\n        \"subdomain\": \"meta-analysis\",\n        \"task\": \"display-weight-comparison\",\n        \"inputs\": [\n          {\n            \"type\": \"eligibility-weights\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"event-data\",\n            \"format\": \"binary-counts\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"display-weights\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"d weights (from sample size and event rates). To visualize and\\ncompare each study’s contribution under both approaches, we compute display weights, which represent the percentage contribution of each study normalized to sum to 100%. For the conventional\\nMH estimator, the display weight for trial i is:\\nci n1i\\nni\\ndisp\\nwi,M\\nH = P cj n1j × 100,\\nj\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：惩罚规则严重度分数取值与变换参数（γ、B）的具体取值及敏感性分析范围；本文用 γ=0.5、B=20 仅为示例，不作为固定常数。\",\n      \"待确认：结构化资格表示的 schema 具体定义（Supplementary Section B.1 未在材料中给出）。\",\n      \"模型差异：原文使用 LLM 生成惩罚规则与解析，本方案由当前 DSH 模型直接完成，结果可能与原文具体数值不同，不复现论文中的固定分数与合并估计。\",\n      \"需用户提供各试验资格标准、目标试验资格标准及二元事件数据（事件数与样本量），本流程不假定这些中间产物已存在。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个试验的惩罚分可追溯到具体触发的惩罚规则与资格条款；权重非负且和为 1；当所有资格权重相等时结果与经典 MH 一致；合并估计与显示权重均被记录。\\n两种显示权重各自归一化到 100%；当所有资格权重相等时两种公式结果一致；每个试验的权重变化可追溯到其资格差异。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：T为目标，A为候选；T：a=10,c=5,n1=n0=50；A：a=12,c=10,n1=n0=50。第1步解析出T-C1、A-C1、A-C2等结构化条款。第2步生成规则R1（严重度1），条件为“排除或限制目标允许的既往系统治疗”，相关条款为A-C1、A-C2。第3步A的两条相关条款均满足但R1只触发一次，T不参与计分。第4步 p_T=0，p_A=1，penalty_traceability_complete=true（A总分=1且R1标明A-C1、A-C2）。用户显式给出 P(p)=1/(1+p)（γ=1，B=1保留于接口；非默认）。第5步 raw=(1,1/2)，wi=(2/3,1/3)=(0.6666666666666667,0.3333333333333333)，eligibility_weights_nonnegative=true，eligibility_weight_sum=1.0000000000。第6步 t=(5,6)，u=(2.5,5)；EW-MH=(2/3×5+1/3×6)/(2/3×2.5+1/3×5)=8/5=1.6000000000；经典MH=11/7.5=22/15=1.4666666666666667；wi不完全相等→equal_weight_pooled_agreement=null；CI记缺项。第7步经典显示权重=(33.3333333333333333%,66.6666666666666667%)，和为100.0000000000；EW显示权重因两试验 w_i×u_i 均为5/3而均为(50%,50%)，和为100.0000000000；display_weight_l1_shift_pct=33.3333333333333333百分点。\",\n  \"negative\": \"边界输入：事件数据与正常例相同，T：a=10,c=5,n1=n0=50；A：a=12,c=10,n1=n0=50；仅将A的条款触发状态改为不满足R1条件（A-C1、A-C2均不满足规则条件，事件数据及用户给定P不变）。第3步T与A均无触发规则；第4步p_T=p_A=0，各总分均为空和0，penalty_traceability_complete=true。第5步按用户显式P(p)=1/(1+p)得raw=(1,1)，wi=(0.5,0.5)，eligibility_weights_nonnegative=true，eligibility_weight_sum=1.0000000000。第6步EW-MH与经典MH均为(5+6)/(2.5+5)=22/15=1.4666666666666667；全wi精确相等且两值非null→equal_weight_pooled_agreement=true；CI仍因无方差/CI公式记缺项。第7步两套显示权重均为(33.3333333333333333%,66.6666666666666667%)，两个和均100.0000000000，display_weight_l1_shift_pct=0.0000000000百分点。该边界例使等权一致字段的适用条件得到满足。\"\n}"
+    }
+  ]
+}

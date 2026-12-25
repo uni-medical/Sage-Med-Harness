@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8aa057a651e36c1948b1a1e5",
+  "entryVersion": "227d5ab3a1fd7e2283ac8f28d657ac401c99df6c9ec0eb868ca684b4243da0e6",
+  "description": "本插件在宿主 tools 服务注册编排工具 passEarlyExitStopAndAnswer，实现 P A S S 推理循环中的早停与答案切换控制。调用方提交合成的动作事件序列与已累积轨迹 τ；工具在每步执行前检查 a_t。若启用早停且 a_t 为 EARLY EXIT（或 EARLY_EXIT），则不调用本步工具、不进入后续动作，立即把当前 τ 交给调用方指定的、已注册的冻结答案生成器工具 pφ，并返回最终文本答案、执行日志与未执行步索引。非 EXIT 动作通过真实 ctx.tools.execute 批次执行，成功后将原动作追加到 τ。循环自然结束或早停后均调用 pφ。本插件不实现策略采样掩码、记忆维护、奖励学习，也不实现或更新 pφ 的参数。未提供已注册 answerGenerator，或 pφ 未返回文本时，返回 finalAnswer:null 与 generatorError，不编造答案。config.enableEarlyExit 默认 true（原文算法 2 始终包含该分支）；调用参数 enableEarlyExit:false 可停用早停，停用时 EXIT 仅按原循环基线尝试作为工具执行，失败记录后继续后续步骤，用于启停对照。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d5eb0bf4779562500ee229e32dcd16b9e3e12c567e1079e2fdfe290041bb9584"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "2a2364043736758170421d26b22742b54f5ee81e86cf4ab13c7497fdcc34f03d"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "830b0a3c25b96a8cf895204a86778d9e3ca4a5435b09ccef9bb0af7b1491538c"
+    }
+  ]
+}

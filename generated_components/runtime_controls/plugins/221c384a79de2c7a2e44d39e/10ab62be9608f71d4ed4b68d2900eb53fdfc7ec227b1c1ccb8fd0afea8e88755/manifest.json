@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/221c384a79de2c7a2e44d39e",
+  "entryVersion": "10ab62be9608f71d4ed4b68d2900eb53fdfc7ec227b1c1ccb8fd0afea8e88755",
+  "description": "插件 exec-failure-human-review 属于执行编排中处理运行时失败的控制，只处理抽象事件与合成状态。它监听宿主 session/event，从中识别 stage 为 cdr-execution 的执行失败事件，也允许报告工具 exec_failure_human_review_report 接收同类失败事件。触发时，纯函数 applyFailureControl 会生成该会话的人工核验状态，并写入 decisionAllowed:false；插件再通过 ctx.emit 发出 execFailureHumanReview/error 与 execFailureHumanReview/human-review-required 通知，提示对前序步骤处理的信息进行人工干预核验，同时不自动重试。后续聚合前，调用方可用门控工具 exec_failure_human_review_gate 读取状态；结果被阻断时，该工具返回 allowed:false、route:human-review-required。配置项 enabeld 为 false 时，同一失败不会被拦截、不会发通知，也不会阻断决策。插件只向 tools 服务注册，不接管原生 AgentLoop，也不产生业务决策。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "17694849417c9b5c94b17112592d24e80f0e8768f974b06d23ff2cf378e0b808"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "eadddfc2f7ecacc46b09363bb8ccd0d7d70ae4519229886b62c70a4f6af8319c"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "c02138548a2cbb29ac6a70c4f0ca7ad968e368b46252142a758561bf4b05017d"
+    }
+  ]
+}

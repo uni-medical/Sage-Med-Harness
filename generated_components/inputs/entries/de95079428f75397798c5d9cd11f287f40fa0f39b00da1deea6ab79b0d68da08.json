@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:7c8786500f67494aef475f9f1a99ec392729eb6cf277bd40db6bc3b1063ccb05",
+    "type": "skill",
+    "name": "selective-prediction-policy",
+    "description": "根据每个病例的 Top-1 处方方案及其 BPA 置信度，按置信度阈值或保留比例将病例划分为直接采用与转交专科复核两个互斥子集，并在保留子集内计算 Top-1 精确匹配精度，形成覆盖度-精度权衡。适用于部署前在独立校准数据上选择阈值、规划专科复核容量时，需要每例处置决定和多个阈值/比例下的覆盖度与精度数值时使用。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：部署时阈值的选定方式与转诊工作流（原文指出阈值需在独立校准数据上预先指定，属回顾性分析）。",
+      "需要每个病例的 Top-1 置信度分数作为输入，需由 BPA 步骤产出。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-llm",
+      "subdomain": "deferral-policy",
+      "task": "confidence-routing",
+      "inputs": [
+        {
+          "type": "confidence-score",
+          "format": "json"
+        },
+        {
+          "type": "specialist-capaxity",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "deferral-decisions",
+          "format": "json"
+        },
+        {
+          "type": "coverage-precision-table",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: selective-prediction-policy\ndescription: \"根据每个病例的 Top-1 处方方案及其 BPA 置信度，按置信度阈值或保留比例将病例划分为直接采用与转交专科复核两个互斥子集，并在保留子集内计算 Top-1 精确匹配精度，形成覆盖度-精度权衡。适用于部署前在独立校准数据上选择阈值、规划专科复核容量时，需要每例处置决定和多个阈值/比例下的覆盖度与精度数值时使用。\"\n---\n\n# selective-prediction-policy\n## 输入\n每个病例的 Top-1 置信度分数（来自 BPA 后验质量），以及诊所可用的专科复核容量（如保留比例或置信度阈值）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入：每个病例一条记录，含 case_id、top1_regimen（BPA 后验质量最高的单个处方方案）、confidence（BPA 后验分配给该方案的预测质量，取值在 [0,1]）、可选 gold_regimen（用于算精度的参考医师方案），以及一组诊所操作点。操作点两类，可同时给出：- 阈值点：每条为 confidence ≥ t（t 为给定数值，支持任意 t，如 0.95、0.90、0.85；比较符号为“≥”，置信度恰等于 t 的病例进入保留子集）。- 保留比例点：保留按置信度降序排列的前 p 比例病例（如 top 25%、top 50%、100%）。校验：病例列表非空，confidence 为有限数值且均在 [0,1] 内；阈值在第一类操作点内；保留比例 p 在 (0,1] 内；缺少 confidence 的病例不可参与任何操作点，记入缺失清单并保留在总集合中，不得编造分数。校验通过后保留输入原样，进入下一步。\n   预期 校验通过的病例记录集（case_id、top1_regimen、confidence、可选 gold_regimen）与操作点清单（阈值点与保留比例点分开列出）、缺失 confidence 的病例清单。\n   失败时 病例列表为空、confidence 缺失/非数值/超出 [0,1]、或存在不在 (0,1] 的保留比例时，停止流程，向用户报告具体 case_id 及违规字段；仅个别病例缺 confidence 时，将该病例记入缺失清单并从可划分集合中剔除，其余病例照常继续，不得用猜测值补齐。\n2. 按 confidence 数值对全部可划分病例降序排列（分数相同者视为同置信度并列，不依据任何其他字段自行排序）。对每个操作点分别划分，得到一对子集：- 阈值点 confidence ≥ t：保留子集 = 所有 confidence ≥ t 的病例（直接采用其 top1_regimen）；转诊子集 = 所有 confidence < t 的病例（转交专科复核）。- 保留比例点 p：按降序排列取前 k = round(p × N) 例为保留子集，其余为转诊子集；p = 1 时保留全部病例，转诊子集为空。round 取四舍五入（半入，即 .5 进一），以统一处理非整数 k；若 k 落在置信度并列块中间，按下面规则报告并列提示。不变项：每个操作点下保留子集与转诊子集互斥（无一病例同时在两者中）且并集恰为经校验的全部可划分病例（N 例）；阈值法与比例法各自独立计算，不互相推导或替代。并列边界：阈值点天然按 ≥ 处理，无歧义；比例法中若被切开的置信度并列块存在（即第 k 例与第 k+1 例 confidence 相等），按上述精确 k 例划分，并在该操作点标注“并列边界：存在同置信度被拆分”；可选同时报告包含完整并列块的自然操作点（取该并列块全部进入保留子集或全部转入转诊）的覆盖度与精度，供诊所选择。记录每个操作点的保留与转诊 case_id 列表。\n   预期 每个操作点的划分结果：保留子集（case_id 列表及每例的 top1_regimen、confidence）、转诊子集（case_id 列表）、保留例数、并列边界标注（如有）。\n   失败时 操作点清单为空时停止并报告需提供阈值或保留比例；比例操作点出现被切开的同置信度并列块时不停止，按精确 k 例划分并标注并列提示；缺失 confidence 的病例不进入任何子集，仅在输出中列为未划分。\n3. 对每个操作点，在保留子集内计算 Top-1 精确匹配精度（原文定义：Precision 表示保留子集内 top-1 exact-match 精确匹配准确率）：逐例比较 top1_regimen 与 gold_regimen，二者完全相等（精确匹配，不做同义或模糊合并）计为命中，否则未命中。精度 precision = 命中例数 / 保留例数；保留例数为 0 时精度无定义，报告“无保留病例”，不得记为 0 或 1。同时计算覆盖率 coverage = 保留例数 / N，其中 N 为经校验的可划分病例总数（全病例操作点对应 100%）。形成操作点三元组（操作点名称、coverage、precision）即覆盖度-精度权衡点；按操作点类型说明：更高阈值对应更高精度、更低覆盖度（如原文 0.95 > 0.90 > 0.85 的阈值序列），比例点按 p 由小到大覆盖度上升。若任一病例缺 gold_regimen 或存在未划分病例，精度只在可比病例上计算并明确标注“精度基于可比病例、非全体精确值”，不得把缺失当作未命中或命中；当所有病例均有 gold_regimen 时按全体可划分病例计算。\n   预期 每个操作点一条权衡点：操作点标识（阈值或保留比例）、保留例数、转诊例数、coverage、precision、可比病例数与缺失标注（如有）。\n   失败时 所有操作点的保留子集均为空时，精度全部无定义，报告“无保留病例，无法计算精度”并停止精度输出；仅有部分操作点保留为空时，该操作点精度记“无定义”，其余照常输出；gold_regimen 缺失导致无法计算精度时，报告缺失例数并仅输出 coverage 与可比精度标注，不用猜测值补齐。\n4. 对多个操作点（任意给定阈值如 0.95、0.90、0.85，以及 top 25%、top 50%、100% 或用户给定的任意其他阈值/比例）分别输出：- 每例处置决定：case_id、top1_regimen、confidence、决定（“直接采用 Top-1 方案”或“转交专科复核”）、所属操作点标识；每个操作点下全部可划分病例均有且仅有一个决定，两决定互斥并覆盖全部病例，缺 confidence 或未划分病例明确标为“未划分（缺置信度）”而非任选其一。- 各操作点的覆盖度与精度汇总表（操作点、保留例数、转诊例数、coverage、precision、并列提示、缺失标注），按操作点类型分组、阈值点按阈值降序、比例点按 p 升序排列。- 覆盖度-精度权衡序列：由低覆盖高精度到高覆盖低精度列出各操作点，并说明诊所可按专科复核容量选择操作点（容量对应转诊例数或 1 − coverage）。部署边界说明：这些阈值/比例下的覆盖度-精度是在给定数据上回顾性算出的权衡点，不是部署就绪的转诊规则；实际部署前阈值需在独立校准数据上预先选定、使用期间随病例构成变化复核，并绑定清晰的转诊复核工作流；原文示例中的 99% 精度@25%、95%@50% 仅为示例性结果，不得作为本输入结果的预设或承诺，也不得据此反推阈值。\n   预期 每例处置决定表（含 case_id、top1_regimen、confidence、决定、操作点）、各操作点覆盖度与精度汇总、覆盖度-精度权衡序列、未划分病例清单，以及阈值需在独立校准数据上预先选定并绑定转诊工作流的部署提示。\n   失败时 若操作用点清单为空或上一步全部精度无定义，则报告缺项并停止交付汇总曲线，仅返回校验信息与缺项原因；部分操作点无定义时，汇总表中该行标注“无定义”，其余行照常给出并交付每例决定；不得在没有任何数据支持时编造覆盖度-精度数值或预设阈值。\n## 输出\n每个病例的处置决定（直接采用或转诊），以及各保留比例/阈值下的覆盖度与精度。\n## 完成条件\n给定任意阈值或保留比例，输出对应的保留子集与转诊子集，二者互斥且并集为全部病例；保留子集内的精度按 Top-1 精确匹配计算。\n给定任意阈值或保留比例，输出对应的保留子集与转诊子集，二者互斥且并集为全部病例；保留子集内的精度按 Top-1 精确匹配计算。\n## 离线自检\n正常输入 合成正常输入：3 例可划分病例——c1（confidence 0.96，top1 与 gold 相同）、c2（confidence 0.91，top1 与 gold 相同）、c3（confidence 0.80，top1 与 gold 相同）；操作点为阈值 0.95、0.90 与保留比例 50%。按第 1 步全部通过校验；第 2 步降序为 c1(0.96) > c2(0.91) > c3(0.80)，阈值 0.95 保留 {c1}、转诊 {c2,c3}，阈值 0.90 保留 {c1,c2}、转诊 {c3}，比例 50% 取 k=round(1.5)=2 保留 {c1,c2}、转诊 {c3}，各操作点两子集互斥且并集为 {c1,c2,c3}；第 3 步保留子集内 top1 均精确匹配 gold，精度分别 1/1=1.0、2/2=1.0、2/2=1.0，覆盖度分别 1/3、2/3、2/3；第 4 步输出每例决定（阈值 0.95 下 c1 直接采用、c2 与 c3 转诊；阈值 0.90 与比例 50% 下 c1、c2 直接采用、c3 转诊）及汇总：阈值 0.95 覆盖度 33.3%、精度 100%，阈值 0.90 覆盖度 66.7%、精度 100%，比例 50% 覆盖度 66.7%、精度 100%。\n条件不满足 合成边界/缺条件输入：病例列表共 3 例——d1（confidence 0.95，top1=方案A，gold=方案B，不匹配）、d2（confidence 0.95，top1=方案C，gold=方案C，匹配）、d3 未给出 confidence；操作点为阈值 0.95 与保留比例 50%，并另给一个无保留病例的阈值 0.99。按第 1 步：d3 缺 confidence，记入缺失清单并从可划分集合剔除，N=2，其余进入划分。按第 2 步：d1、d2 置信度相同（0.95 并列），阈值 0.95 因采用“≥”故保留 {d1,d2}、转诊为空；比例 50% 取 k=round(1)=1，保留子集只能取 1 例，因 d1 与 d2 并列而被切开的并列块存在，标注“并列边界：存在同置信度被拆分”（并列块内具体取哪一例不改变精度，但输出须注明该并列提示并给出包含完整并列块的自然操作点：全保留时覆盖度 100%、精度 1/2=50%）；阈值 0.99 保留为空、转诊 {d1,d2}。按第 3 步：阈值 0.95 精度 1/2=50%、覆盖度 100%；比例 50% 精度 1/1=100%、覆盖度 50%，并标注并列边界；阈值 0.99 保留例数为 0，精度报告“无保留病例”，不记为 0 或 1。按第 4 步：每例决定表中 d3 标为“未划分（缺置信度）”，阈值 0.99 行精度“无定义”，其余操作点照常输出；同时说明原文示例中的高精度数值不能反推为本输入的阈值，实际部署阈值需在独立校准数据上预先选定。\n## 限制\n待确认：部署时阈值的选定方式与转诊工作流（原文指出阈值需在独立校准数据上预先指定，属回顾性分析）。\n需要每个病例的 Top-1 置信度分数作为输入，需由 BPA 步骤产出。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"selective-prediction-policy\",\n    \"functionIds\": [\n      \"selective-prediction-policy\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按置信度排序、按阈值或保留比例划分保留/转诊子集并在保留子集计算 Top-1 精确匹配精度，均为确定性排序与计数，目录无入口；由当前模型直接完成。移除该项则无法输出每例处置决定与覆盖度-精度曲线。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"prediction, the posterior mass assigned to a reported regimen is its confidence score, allowing\\nlow-confidence cases to be routed for specialist review.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"a prescription distribution for confidence-based deferral. This confidence signal becomes a practical\\ndeferral policy in Table 3: a clinic can choose a deferral operating point based on available specialist\\ncapacity, trading coverage for physician-regimen agreement among non-deferred cases. For example,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Higher confidence thresholds produce higher\\nprecision at lower coverage, giving a practical deferral signal.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"每个病例的 Top-1 置信度分数（来自 BPA 后验质量），以及诊所可用的专科复核容量（如保留比例或置信度阈值）。\",\n      \"steps\": [\n        \"收集每个病例的 Top-1 置信度分数。\",\n        \"按给定阈值或保留比例对病例排序划分：高置信子集直接采用 Top-1 方案，低置信子集转交专科复核；子集互斥且并集为全部病例。\",\n        \"在保留子集内按 Top-1 精确匹配判定计算精度，形成覆盖度-精度权衡点。\",\n        \"对多个阈值/保留比例（如置信度≥0.95、≥0.90、≥0.85 或 top 25%/50%/100%）分别输出覆盖度、精度与各病例的处置决定。\"\n      ],\n      \"output\": \"每个病例的处置决定（直接采用或转诊），以及各保留比例/阈值下的覆盖度与精度。\",\n      \"success\": \"给定任意阈值或保留比例，输出对应的保留子集与转诊子集，二者互斥且并集为全部病例；保留子集内的精度按 Top-1 精确匹配计算。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-llm\",\n        \"subdomain\": \"deferral-policy\",\n        \"task\": \"confidence-routing\",\n        \"inputs\": [\n          {\n            \"type\": \"confidence-score\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"specialist-capaxity\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"deferral-decisions\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"coverage-precision-table\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"a prescription distribution for confidence-based deferral. This confidence signal becomes a practical\\ndeferral policy in Table 3: a clinic can choose a deferral operating point based on available specialist\\ncapacity, trading coverage for physician-regimen agreement among non-deferred cases. For example,\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：部署时阈值的选定方式与转诊工作流（原文指出阈值需在独立校准数据上预先指定，属回顾性分析）。\",\n      \"需要每个病例的 Top-1 置信度分数作为输入，需由 BPA 步骤产出。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"给定任意阈值或保留比例，输出对应的保留子集与转诊子集，二者互斥且并集为全部病例；保留子集内的精度按 Top-1 精确匹配计算。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：3 例可划分病例——c1（confidence 0.96，top1 与 gold 相同）、c2（confidence 0.91，top1 与 gold 相同）、c3（confidence 0.80，top1 与 gold 相同）；操作点为阈值 0.95、0.90 与保留比例 50%。按第 1 步全部通过校验；第 2 步降序为 c1(0.96) > c2(0.91) > c3(0.80)，阈值 0.95 保留 {c1}、转诊 {c2,c3}，阈值 0.90 保留 {c1,c2}、转诊 {c3}，比例 50% 取 k=round(1.5)=2 保留 {c1,c2}、转诊 {c3}，各操作点两子集互斥且并集为 {c1,c2,c3}；第 3 步保留子集内 top1 均精确匹配 gold，精度分别 1/1=1.0、2/2=1.0、2/2=1.0，覆盖度分别 1/3、2/3、2/3；第 4 步输出每例决定（阈值 0.95 下 c1 直接采用、c2 与 c3 转诊；阈值 0.90 与比例 50% 下 c1、c2 直接采用、c3 转诊）及汇总：阈值 0.95 覆盖度 33.3%、精度 100%，阈值 0.90 覆盖度 66.7%、精度 100%，比例 50% 覆盖度 66.7%、精度 100%。\",\n  \"negative\": \"合成边界/缺条件输入：病例列表共 3 例——d1（confidence 0.95，top1=方案A，gold=方案B，不匹配）、d2（confidence 0.95，top1=方案C，gold=方案C，匹配）、d3 未给出 confidence；操作点为阈值 0.95 与保留比例 50%，并另给一个无保留病例的阈值 0.99。按第 1 步：d3 缺 confidence，记入缺失清单并从可划分集合剔除，N=2，其余进入划分。按第 2 步：d1、d2 置信度相同（0.95 并列），阈值 0.95 因采用“≥”故保留 {d1,d2}、转诊为空；比例 50% 取 k=round(1)=1，保留子集只能取 1 例，因 d1 与 d2 并列而被切开的并列块存在，标注“并列边界：存在同置信度被拆分”（并列块内具体取哪一例不改变精度，但输出须注明该并列提示并给出包含完整并列块的自然操作点：全保留时覆盖度 100%、精度 1/2=50%）；阈值 0.99 保留为空、转诊 {d1,d2}。按第 3 步：阈值 0.95 精度 1/2=50%、覆盖度 100%；比例 50% 精度 1/1=100%、覆盖度 50%，并标注并列边界；阈值 0.99 保留例数为 0，精度报告“无保留病例”，不记为 0 或 1。按第 4 步：每例决定表中 d3 标为“未划分（缺置信度）”，阈值 0.99 行精度“无定义”，其余操作点照常输出；同时说明原文示例中的高精度数值不能反推为本输入的阈值，实际部署阈值需在独立校准数据上预先选定。\"\n}"
+    }
+  ]
+}

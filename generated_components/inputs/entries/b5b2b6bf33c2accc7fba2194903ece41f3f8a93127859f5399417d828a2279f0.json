@@ -1,0 +1,92 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:b53d29b984610e57b09c28bd9445faa6cf9b46066480a18f1f11e0ea0565a727",
+    "name": "py-agent-execute-tools-326c2f9be7da",
+    "source": {
+      "repository": "https://github.com/ppxy1/EH-Benchmark",
+      "revision": "ac49edc33faf0965acd3feba78b9617f1ffb16d5"
+    },
+    "description": "py-agent-execute-tools-326c2f9be7da --json {\"init\":{...},\"args\":{...}} ·     def execute_tools(self, state: AgentState) -> Dict[str, Any]: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Agent.execute_tools",
+        "inputs": [
+          {
+            "type": "BaseLanguageModel",
+            "format": "init/model"
+          },
+          {
+            "type": "List[BaseTool]",
+            "format": "init/tools"
+          },
+          {
+            "type": "str",
+            "format": "init/system_prompt"
+          },
+          {
+            "type": "Any",
+            "format": "init/checkpointer"
+          },
+          {
+            "type": "bool",
+            "format": "init/log_tools"
+          },
+          {
+            "type": "str | Path",
+            "format": "init/log_dir"
+          },
+          {
+            "type": "AgentState",
+            "format": "args/state"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, Any]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "ophthalmology",
+      "subdomain": "multiagent-diagnosis",
+      "task": "tool-invocation",
+      "inputs": [
+        {
+          "type": "tool-call-sequence",
+          "format": "json"
+        },
+        {
+          "type": "image-path",
+          "format": "path"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "tool-outputs",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ppxy1/EH-Benchmark\",\n  \"revision\": \"ac49edc33faf0965acd3feba78b9617f1ffb16d5\",\n  \"directory\": \"\",\n  \"bin\": \"py-agent-execute-tools-326c2f9be7da\",\n  \"python\": {\n    \"path\": \"agent/agent.py\",\n    \"sha256\": \"695f691f37cf65d2cd2f9abd208baccf2ac84ac7bb55d432d99ef45f22fe8eeb\",\n    \"name\": \"Agent.execute_tools\",\n    \"signature\": \"    def execute_tools(self, state: AgentState) -> Dict[str, Any]:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"state\",\n        \"annotation\": \"AgentState\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"Dict[str, Any]\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(\\n        self,\\n        model: BaseLanguageModel,\\n        tools: List[BaseTool],\\n        *,\\n        system_prompt: str = \\\"\\\",\\n        checkpointer: Any = None,\\n        log_tools: bool = True,\\n        log_dir: str | Path = \\\"logs\\\",\\n    ) -> None:\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"model\",\n          \"annotation\": \"BaseLanguageModel\",\n          \"required\": true\n        },\n        {\n          \"name\": \"tools\",\n          \"annotation\": \"List[BaseTool]\",\n          \"required\": true\n        },\n        {\n          \"name\": \"system_prompt\",\n          \"annotation\": \"str\",\n          \"required\": false\n        },\n        {\n          \"name\": \"checkpointer\",\n          \"annotation\": \"Any\",\n          \"required\": false\n        },\n        {\n          \"name\": \"log_tools\",\n          \"annotation\": \"bool\",\n          \"required\": false\n        },\n        {\n          \"name\": \"log_dir\",\n          \"annotation\": \"str | Path\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"agent/agent.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"agent/__init__.py\",\n        \"sha256\": \"f93317ff669b510f3bb7c9b207502ddff50a46d404bb1dfe77ef28ee61bd2ab6\"\n      },\n      {\n        \"path\": \"agent/agent.py\",\n        \"sha256\": \"695f691f37cf65d2cd2f9abd208baccf2ac84ac7bb55d432d99ef45f22fe8eeb\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"dotenv\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"langchain_core\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"langchain_openai\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"langgraph\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pydantic\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

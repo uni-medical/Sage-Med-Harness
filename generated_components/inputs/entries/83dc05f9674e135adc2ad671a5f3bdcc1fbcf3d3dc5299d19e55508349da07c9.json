@@ -1,0 +1,62 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:7952a5cc89097df7fb97220a087579915089c08e6d0319afb2a6a25e13722da6",
+    "type": "skill",
+    "name": "evaluation-workflow",
+    "description": "依据FHIR-AgentBench评测框架，对每条输入问题计算资源级检索精确率、检索召回率与自由文本答案正确性，并按无真资源/无预测资源边界规则取全数据集平均；输入为问题、真值FHIR资源与答案及待评输出的答案与预测资源，用于独立验收agent检索与问答输出。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": []
+  },
+  "capabilities": [
+    {
+      "domain": "benchmark",
+      "subdomain": "fhir-agent-evaluation",
+      "task": "metrical-calculation",
+      "inputs": [
+        {
+          "type": "groundtruth-fhir-resource-ids",
+          "format": "fhir-id-set"
+        },
+        {
+          "type": "predicted-fhir-resource-ids",
+          "format": "fhir-id-set"
+        },
+        {
+          "type": "groundtruth-answer",
+          "format": "text"
+        },
+        {
+          "type": "predicted-answer",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "per-question-metrics",
+          "format": "json"
+        },
+        {
+          "type": "dataset-average-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: evaluation-workflow\ndescription: \"依据FHIR-AgentBench评测框架，对每条输入问题计算资源级检索精确率、检索召回率与自由文本答案正确性，并按无真资源/无预测资源边界规则取全数据集平均；输入为问题、真值FHIR资源与答案及待评输出的答案与预测资源，用于独立验收agent检索与问答输出。\"\n---\n\n# evaluation-workflow\n## 输入\n一组问题及其 ground-truth FHIR 资源 ID 集合 R 与 ground-truth 答案 y，以及待评 agent 对每条问题输出的答案 ŷ 与预测资源 ID 集合 R̂。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取输入：每条问题qi的ground-truth FHIR资源ID集合R与ground-truth答案y，以及待评Agent对同一问题输出的答案ŷ与预测资源ID集合R̂；将R与R̂转为去重集合，按资源ID比较。\n- 逐题判定集合是否为空，分为互斥四类并标注：A 有真资源且有预测资源（|R|>0且|R̂|>0）；B 无真资源但有预测资源（|R|=0且|R̂|>0）；C 有真资源但无预测资源（|R|>0且|R̂|=0）；D 两者皆无（|R|=0且|R̂|=0）。\n- 同时记录每题交集的资源ID列表 I=R∩R̂、|R|与|R̂|，供下一步计算精确率、召回率与适用集合。\n- 若某题缺少R、R̂、y或ŷ，标记为“输入缺失”并记录缺失字段；其余完整题继续后续步骤，该题不进入任何平均值。\n   预期 逐题资源比较表compare_table，每题含qi、R、R̂、交集I、|R|、|R̂|、边界类别A/B/C/D或“输入缺失”。\n   失败时 若整个输入列表为空或全部题目缺少资源集合，停止并报告“缺少真值资源R或预测资源R̂，无法执行集合比较”；仅个别题缺字段时，标注该题并从后续指标汇总中剔除，其余题继续，报告中列出缺失题号与缺失字段。\n2. - 对每条按上一步分类的题目计算资源级检索精确率P，并标记该题是否计入精确率汇总：\n  - 类别A（|R̂|>0且|R|>0）：P=|R∩R̂|/|R̂|，计入精确率汇总。\n  - 类别B（无真资源但有预测资源，|R|=0且|R̂|>0）：P=0，且该题不计入召回率汇总。\n  - 类别C（有真资源但无预测资源，|R|>0且|R̂|=0）：不计算该题精确率（P记为不适用），该题不计入精确率汇总，差值由下一步的召回率处理。\n  - 类别D（两者皆无）：P=1，计入精确率汇总。\n- 对“输入缺失”的题目P记为缺失，不计入任何汇总；不得用0或1补齐。\n- 说明：按集合去重后的|R̂|作为分母，交集只计两个集合共有的资源ID。\n   预期 逐题精确率表precision_table，每题含P值（类别C与输入缺失记为不适用/缺失）及是否计入精确率汇总的标记。\n   失败时 若某题类别无法判定（如类别录入与集合大小不一致），停止该题并报告不一致来源；其余题按上述规则继续，不用默认值代替。\n3. - 使用第1步的compare_table与第2步的汇总标记，对每条题目确定是否计入召回率汇总并计算资源级检索召回率R：\n  - 类别A（|R|>0且|R̂|>0）：R=|R∩R̂|/|R|，计入召回率汇总。\n  - 类别B（无真资源但有预测资源）：该题不计入召回率汇总，召回答记为不适用。\n  - 类别C（有真资源但无预测资源，|R|>0且|R̂|=0）：R=0，计入召回率汇总。\n  - 类别D（两者皆无）：R=1，计入召回率汇总。\n- 对“输入缺失”的题目R记为缺失，不计入任何汇总。\n- 注意：类别B与类别C分别只作用于对方指标的汇总集合，不可互换或遗漏。\n   预期 逐题召回率表recall_table，每题含R值（类别B与输入缺失记为不适用/缺失）及是否计入召回率汇总的标记。\n   失败时 若某题类别与前两步不一致，停止该题并报告；其余题按规则继续，不以猜测值补齐。\n4. - 使用第1步compare_table中的边界类别，为每条题目判定“空集边界”处理并显式记录：\n  - A（有真资源且有预测资源）：采用常规公式。\n  - B（无真资源但有预测资源）：精确率=0，该题不计入召回率汇总。\n  - C（有真资源但无预测资源）：召回率=0，该题不计入精确率汇总。\n  - D（两者皆无）：精确率=1且召回率=1。\n- 核对第2步precision_table与第3步recall_table中的不适用标记；核对类别A之外的类型不得误入另一指标分母，两项指标分别使用各自适用子集。\n- 对第1步标记为“输入缺失”的题目保留缺失标记，不对其执行任何边界赋值。\n   预期 边界规则核对表boundary_audit，每题含类别、边界动作与两个指标的纳入/剔除标记。\n   失败时 若边界规则IN的适用集合与第2、3步标记不一致，停止后续指标汇总并报告冲突题项；已给出的集合比较表仍保留。\n5. - 对每条输入问题，以当前DSH模型作为LLM评审假设，比较待评Agent输出的自由文本答案ŷ与ground-truth答案y，给出二值Answer Correctness：AC=1(ŷ正确对应y)，否则AC=0。\n- 评审输入为第1步的y与ŷ以及问题qi；判定标准按原文公式AC_i=1(ŷ=y)，即自由文本表达语义上是否给出与真值一致的最终答案，不因同一含义的不同措辞判错；不把检索资源集合评分混入答案正确性。\n- 逐题输出AC值，不得仅给出总体分；若y或ŷ缺失，标记该题AC为“输入缺失”。\n- 当前DSH模型与原方法评估器（OpenAI o4-mini）不同：保留原文评审输入与二值判据，但更换评委可能改变个别样本的二值判定，不声称复现原评估器97%人工一致率或原报告分数；若后续需要原文品牌评估器，则作为模型差异说明而非本步骤隐含依赖。\n   预期 逐题answer_table，每题含AC=1/0或“输入缺失”，并注明采用当前DSH模型评审。\n   失败时 若某题ŷ或y为空且无法进行语义比较，将该题AC记为“输入缺失”并继续其他题；不把缺失当0分，也不要求用户额外提供人工标签。当前模型若不可用，则停止本步并报告“答案正确性LLM评审未完成”，保留已完成的集合指标。\n6. - 分别对精确率、召回率按第2、3步确定的适用集合取平均：平均精确率=所有“计入精确率汇总”题目P的算术平均；平均召回率=所有“计入召回率汇总”题目R的算术平均；不适用题不得以0充数，也不得纳入分母。\n- 对答案正确性，按第5步AC对所有有AC值的题目取算术平均；缺失题不计入。\n- 汇总方式按题目等权、对各自的适用子集取平均；同时报告每个平均值的样本数（分母）。\n- 全数据集的每个问题均需有记录：若某题因输入缺失未进任何平均，仍在输出中保留该题的字段状态与缺失原因。\n   预期 全数据集平均表aggregate，含平均精确率、平均召回率、平均答案正确性，以及各自的分母计数与缺失题清单。\n   失败时 若某指标适用集合为空，该指标平均记为“不可用”并报告原因，不用0填充；其他指标照常计算，不因单一指标不可用而停止全部汇总。\n7. - 汇整并输出每条问题的记录：qi、边界类别、精确率P或“不适用/缺失”、召回率R或“不适用/缺失”、答案正确性AC或“输入缺失”。\n- 输出全数据集的平均精确率、平均召回率、平均答案正确性及各自分母与缺失清单，覆盖第1步全部输入问题。\n- 说明数据边界：不输出真实患者隐私数据，不给出临床诊疗承诺；不声称使用原品牌LLM评审器复现原分数。\n   预期 最终评估交付delivery：逐题指标清单、全数据集平均指标与覆盖性清单；全部按步骤规则形成，无缺失题以猜测值补齐。\n   失败时 若任一步结果为未完成或存在未解决的冲突，交付标记“部分完成”，列出未完成步骤、缺项与已校验部分；不把部分结果报作完整平均指标。\n## 输出\n每条问题的 Retrieval Precision、Retrieval Recall、答案正确性及全数据集的平均指标。\n## 完成条件\n指标按无真资源/无预测资源边界规则计算；答案正确性由 LLM 评估器判定，全部输入问题均被覆盖。\n指标按上述边界规则计算；答案正确性由 LLM 评估器判定且与人工判断一致（原文报告 97% 一致率）；输出覆盖全部输入问题。\n## 离线自检\n正常输入 合成输入两条匿名题：q1真值R={r1,r2}、y=“是”，待评R̂={r1,r3}、ŷ=“是”；q2真值R=∅、y=“无”，待评R̂=∅、ŷ=“无”。按步骤：q1类别A，I={r1}，P=1/2，R=1/2，AC=1；q2类别D，P=1，R=1，AC=1。平均精确率=(0.5+1)/2=0.75，平均召回率=0.75，平均答案正确性=1；两题均在对应分母中，无缺失项。\n条件不满足 合成边界输入三条匿名题：n1真值R=∅、待评R̂={r9}，为类别B；n2真值R={r5}、待评R̂=∅，为类别C；n3真值R=∅、待评R̂=∅，为类别D。按步骤：n1 P=0且不计入召回率汇总；n2 R=0且不计入精确率汇总；n3 P=1且R=1。于是平均精确率只对n1、n3取平均=(0+1)/2=0.5（分母2，n2剔除）；平均召回率只对n2、n3取平均=(0+1)/2=0.5（分母2，n1剔除）。若再附加n4缺预测资源R̂，则n4标记输入缺失、不进行任何汇总，各平均分母与缺失清单如实报告，不用0或1补齐。\n## 限制\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"evaluation-workflow\",\n    \"functionIds\": [\n      \"fhir-agent-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"承担评测目标最终交付：按原文判据计算每个问题的 Retrieval Precision、Retrieval Recall、Answer Correctness（边界规则与空资源/空预测处理）并取平均。移除后缺失指标计算、边界规则与汇总流程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"final answer ŷi . The agent’s outputs {(ŷi , R̂i )}N\\ni=1 are\\nspecification and the underlying data schema.\\nevaluated against the ground-truth resources Ri and\\n2. Retriever: A set of specialized tools designed\\nanswers yi using three standard metrics:\\nfor simplified data access, allowing the agent to\\n• Retrieval Precision: P = |R̂|iR̂∩R| i |\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"resource if its ID is provided.\\nFor cases where there are no true resources but predicted resources exist, precision is set to 0, and the\\n3. Code Interpreter: A tool that allows the agent\\ncase is removed from recall calculations. Conversely,\\nto generate and execute Python code, with acwhen true resources exist but no predicted resources\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"cess to retrieved resources for reasoning, aggreare retrieved, recall is set to 0, and the case is removed\\ngation, and computation.\\nfrom precision calculations. In instances where there\\nare neither true nor predicted resources, both preciWe also evaluate two interaction patterns for agent\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"sion and recall are assigned a value of 1, recognizing implementation:\\nthat the agent correctly identified the absence of rel• Single-Turn Agents: The agent must retrieve\\nevant resources.\\nall necessary information and generate the final\\nRegarding answer correctness, we employ an LLM\\nanswer in a single, non-interactive pass. We test\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"evaluator (OpenAI’s o4-mini) to determine answer\\nthree variants: (1) FHIR Query Generator only,\\ncorrectness, as agents generate answers in free-text.\\n(2) Retriever only, and (3) Retriever followed by\\nManual review of 500 samples confirmed a 97% agreeCode Interpreter.\\nment rate with human judgment, indicating high reliability (Appendix A1).\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一组问题及其 ground-truth FHIR 资源 ID 集合 R 与 ground-truth 答案 y，以及待评 agent 对每条问题输出的答案 ŷ 与预测资源 ID 集合 R̂。\",\n      \"steps\": [\n        \"对每条问题，以 ground-truth 资源集合 R 与预测资源集合 R̂ 判定是否空集，并区分“无真资源且有预测资源”“有真资源且无预测资源”“两者皆无”三类边界。\",\n        \"计算资源级 Retrieval Precision：一般情形 P=|R̂∩R|/|R̂|；无真资源但有预测资源时 P=0，且该例不计入 recall 汇总。\",\n        \"计算资源级 Retrieval Recall：一般情形 R=|R̂∩R|/|R|；有真资源但无预测资源时 R=0，且该例不计入 precision 汇总。\",\n        \"当某问题既无真资源又无预测资源时，precision 与 recall 均置 1（认可正确识别了无相关资源）。\",\n        \"以 currentModel 作为 LLM 评估器，逐题比较自由文本答案 ŷ 与 ground-truth 答案 y，按原文判据给出二值 Answer Correctness AC=1(ŷ=y)。\",\n        \"对全部问题按其适用集合分别取 precision、recall 与 answer correctness 的平均值，保留无效例的排除规则并由原文判据校验汇总方式。\",\n        \"输出每条问题的 precision、recall、答案正确性以及全数据集的 multiline 平均指标。\"\n      ],\n      \"output\": \"每条问题的 Retrieval Precision、Retrieval Recall、答案正确性及全数据集的平均指标。\",\n      \"success\": \"指标按无真资源/无预测资源边界规则计算；答案正确性由 LLM 评估器判定，全部输入问题均被覆盖。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"benchmark\",\n        \"subdomain\": \"fhir-agent-evaluation\",\n        \"task\": \"metrical-calculation\",\n        \"inputs\": [\n          {\n            \"type\": \"groundtruth-fhir-resource-ids\",\n            \"format\": \"fhir-id-set\"\n          },\n          {\n            \"type\": \"predicted-fhir-resource-ids\",\n            \"format\": \"fhir-id-set\"\n          },\n          {\n            \"type\": \"groundtruth-answer\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"predicted-answer\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"per-question-metrics\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"dataset-average-metrics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"final answer ŷi . The agent’s outputs {(ŷi , R̂i )}N\\ni=1 are\\nspecification and the underlying data schema.\\nevaluated against the ground-truth resources Ri and\\n2. Retriever: A set of specialized tools designed\\nanswers yi using three standard metrics:\\nfor simplified data access, allowing the agent to\\n• Retrieval Precision: P = |R̂|iR̂∩R| i |\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"指标按上述边界规则计算；答案正确性由 LLM 评估器判定且与人工判断一致（原文报告 97% 一致率）；输出覆盖全部输入问题。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入两条匿名题：q1真值R={r1,r2}、y=“是”，待评R̂={r1,r3}、ŷ=“是”；q2真值R=∅、y=“无”，待评R̂=∅、ŷ=“无”。按步骤：q1类别A，I={r1}，P=1/2，R=1/2，AC=1；q2类别D，P=1，R=1，AC=1。平均精确率=(0.5+1)/2=0.75，平均召回率=0.75，平均答案正确性=1；两题均在对应分母中，无缺失项。\",\n  \"negative\": \"合成边界输入三条匿名题：n1真值R=∅、待评R̂={r9}，为类别B；n2真值R={r5}、待评R̂=∅，为类别C；n3真值R=∅、待评R̂=∅，为类别D。按步骤：n1 P=0且不计入召回率汇总；n2 R=0且不计入精确率汇总；n3 P=1且R=1。于是平均精确率只对n1、n3取平均=(0+1)/2=0.5（分母2，n2剔除）；平均召回率只对n2、n3取平均=(0+1)/2=0.5（分母2，n1剔除）。若再附加n4缺预测资源R̂，则n4标记输入缺失、不进行任何汇总，各平均分母与缺失清单如实报告，不用0或1补齐。\"\n}"
+    }
+  ]
+}

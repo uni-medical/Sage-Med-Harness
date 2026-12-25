@@ -1,0 +1,47 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ea4f15e90f23077452fdf8bf300447c491aafec1a3e17081041698d8afcf8599",
+    "type": "skill",
+    "name": "source-specific-summarization",
+    "description": "对按来源分组的带 provenance 标签证据集，执行来源隔离的独立摘要：分组、逐来源在来源内证据上生成摘要并保留可追溯标签、校验标签与跨来源隔离、输出按来源分开的摘要。适用于需可追溯、不混用证据的摘要生成场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未给出 Summarization Agent 的具体输入输出格式，待确认。",
+      "使用当前模型替代原文摘要模型，摘要措辞可能不同，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pharmacovigilance",
+      "subdomain": "summarization",
+      "task": "source-specific-summary",
+      "inputs": [
+        {
+          "type": "evidence-set"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "source-summary"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: source-specific-summarization\ndescription: \"对按来源分组的带 provenance 标签证据集，执行来源隔离的独立摘要：分组、逐来源在来源内证据上生成摘要并保留可追溯标签、校验标签与跨来源隔离、输出按来源分开的摘要。适用于需可追溯、不混用证据的摘要生成场景。\"\n---\n\n# source-specific-summarization\n## 输入\n按来源分组的、带 provenance 标签的证据集。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从输入中读取证据集及每条证据的来源标识(source_id)与 provenance 标签(tag；原文称 provenance tags 与 MENTIONS 链接，标签须为输入证据中真实存在的可追溯标识)。\n- 按 source_id 将全部证据分组；同一 source_id 的证据只进入该来源桶，严禁跨组移动或复制。\n- 记录每组的 source_id 与证据条数及每条证据的 tag；剔除无 source_id 或无 tag 的条目并列入缺项清单，不为其臆造标签。\n- 若输入为空、无任何合法分组，或只有部分条目缺标，则：空输入停止并报告缺项；部分缺标仅剔除该条目并保留其余分组，在输出中标注缺项。\n- 本步骤只做分组与完整性核对，不生成摘要。\n   预期 来源分组证据表 groups（字段：source_id、证据列表(each: evidence_id、tag、内容)、缺项清单），供第2步逐组使用。\n   失败时 若证据集为空或无一条具备合法来源标识与 provenance 标签，停止流程并报告缺少合法分组输入；若部分条目缺来源或标签，跳过这些条目、在缺项清单中记录并在最终输出保留说明，其余分组照常完成。\n2. 对来源分组证据表中每个 source_id 的桶分别独立生成该来源的摘要，禁止跨来源引用或混用证据：\n- 只读取当前桶内的证据内容，不得查看或引用其他桶的任何证据，也不得用其他来源的标签为当前陈述背书。\n- 生成若干条陈述句，每条必须表达当前桶证据支持的内容；每条陈述只能依据当前桶中证据的 tag。\n- 若当前桶无有效证据，该来源标记为无可摘要证据，不生成陈述。\n- 摘要模型由当前执行模型直接完成(原文未给出 Summarization Agent 的具体输入输出格式，因此仅约束来源隔离与可追溯，摘要措辞可能与原文模型不同)。\n   预期 来源摘要候选 drafts（每来源：source_id、陈述列表(each: 文本、所引用 tag 集合)），每条陈述至少绑定一个当前桶内的 tag。\n   失败时 若某来源桶无法生成任何有证据支撑的陈述，将该来源标记为缺项并跳过该来源，其余来源摘要照常完成，不得用猜测或其他来源证据补齐；若整体无可摘要桶，停止并报告。\n3. 为每条摘要陈述标注 provenance 标签并做引用核验：\n- 对 drafts 中每条陈述，写入其依据的 tag 列表；每个 tag 必须能在第1步 groups 的同一 source_id 桶中找到，tag 不得来自其他来源。\n- 检查每条陈述至少有一个合法 tag；若某陈述无合法 tag，删除该陈述或重写为仅引用本桶真实 tag 的陈述。\n- 不跨来源引用：验证陈述中出现的每个 tag 均属于该陈述所在 source_id 的桶。\n   预期 带标签的候选摘要 labeled（每来源：source_id、陈述(each: 文本、tag 列表，tag 全部属于本桶)）。\n   失败时 若某来源全部陈述都无法标注合法本桶标签，将该来源列为缺项并丢弃其不可追溯陈述，其余来源继续；不得保留无来源标签的陈述。\n4. 对 labeled 逐来源校验：\n- 每个 source_id 只能有一份独立摘要；\n- 每条陈述都带有可在输入证据中找到的 provenance 标签(tag 属于第1步 groups 对应桶)；\n- 不同来源摘要之间无证据 tag 交叉混用(同一 tag 不得同时出现在多个来源的陈述中，除非该 tag 本身在不同来源中确为同一标识且两边均存在)。\n- 逐项判定：有任一来源摘要缺失→在缺项清单标注该来源；有陈述缺合法 tag→删除或退回第3步修正；有跨来源混用→剔除或重标该陈述。通过校验的来源进入输出；未通过且无法修正的来源列入缺项，不补齐。\n   预期 校验结果 check（通过校验的来源列表与独立摘要、未通过/缺项来源清单及原因），供第5步输出。\n   失败时 若全部来源校验不通过或缺失，停止并报告具体缺项原因(无合法分组、无可追溯陈述或跨来源混用未清除)；部分来源失败时仅剔除失败来源，其余通过来源照常输出，并在报告中标明。\n5. 输出按来源分开的最终摘要：\n- 每个通过校验的 source_id 各一份独立摘要，每条陈述保留其 provenance 标签(显示为可追溯到输入证据的 tag)。\n- 按来源分块呈现，不同来源摘要不合并、不交叉；未通过/缺项来源单列说明，不臆造摘要或标签。\n- 交付内容覆盖：按来源分组的独立摘要与每条陈述的标签；符合每个来源各一份独立摘要、每条陈述带可追溯标签、不同来源不混用证据的要求。\n   预期 最终交付：按来源分开的摘要报告(每来源：source_id、独立摘要陈述及各自 provenance 标签)与缺项说明。\n   失败时 若没有任何来源产出有效摘要，停止并报告输入或标签缺失等具体原因，不输出伪造摘要；如有部分来源缺项，交付其余有效来源并附缺项清单，提示用户该项未完成。\n## 输出\n按来源分开的摘要，每条摘要保留其 provenance 标签。\n## 完成条件\n每个来源各有一份独立摘要，摘要中每条陈述都带可在输入证据中找到的 provenance 标签，不同来源摘要互不混用证据。\n对任意新证据集，每个来源各有一份独立摘要，摘要中的每条陈述都带有可在输入证据中找到的 provenance 标签，且不同来源的摘要互不混用证据。\n## 离线自检\n正常输入 合成输入：三个来源 bucket A(source posts)、B(reviews)、C(registry reports)，每条证据带唯一 tag。第1步按 source_id 分组为3桶并核对标签；第2步对每桶独立生成摘要，A 桶仅用 A 的 tag；第3步为 A 的每条陈述标注仅属于 A 的 tag 并核验；第4步确认每来源各一份摘要、每条陈述有合法 tag、无跨桶 tag 混用，全部通过；第5步输出按来源分成三块的独立摘要，每条陈述带其本桶 provenance 标签。预期：3份独立摘要，每条陈述可追溯到同来源输入证据，来源间互不混用。\n条件不满足 合成边界输入：来源 D 有证据且带 tag，来源 E 有证据但缺 tag，来源 F 的陈述只能引用不存在的标签或试图引用 D 的 tag。第1步分组：E 缺 tag 条目入缺项清单、不为其造标签；第2步 E 无可摘要证据标记缺项，D 正常摘要；第3步 F 的陈述引用非本桶标签，不得保留，F 无可追溯陈述列为缺项；第4步校验中 D 的陈述无跨来源混用而通过，E、F 未通过列入缺项清单；第5步仅输出 D 的独立摘要及标签，并单列 E、F 缺项原因，不用 D 的标签补齐 E、F。若输入全空则第1步即停止并报告缺项。\n## 限制\n原文未给出 Summarization Agent 的具体输入输出格式，待确认。\n使用当前模型替代原文摘要模型，摘要措辞可能不同，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"source-specific-summarization\",\n    \"functionIds\": [\n      \"source-specific-summarization\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"目录候选 catalog:14 的输入为研究查询与文献检索结果、输出为 LLM 综合摘要，不做按来源分组的独立摘要且不保留 provenance 标签，无法单独交付该项任 success；由当前模型按规程完成按来源分组的独立摘要，保留 provenance 标签，不跨来源混用证据。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Retrieved evidence from each graph is passed to the Summarization Agent, which produces\\nindependent source-specific summaries preserving provenance tags. \\n\\nThe graph encodes four main typed edge classes—\\nTREATS, CAUSES, CAUSES_BY_WITHDRAW, and COMORBID_WITH—along with\\nMENTIONS edges that preserve direct provenance linkage between entity nodes and the Reddit\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"按来源分组的、带 provenance 标签的证据集。\",\n      \"steps\": [\n        \"按来源标识把证据集分组。\",\n        \"对每个来源的证据分别独立生成该来源的摘要，不跨来源引用或混用证据。\",\n        \"为摘要中每条陈述标注可在输入证据中找到的 provenance 标签。\",\n        \"校验每个来源各有一份独立摘要且每条陈述都带合法 provenance 标签。\",\n        \"输出按来源分开的摘要。\"\n      ],\n      \"output\": \"按来源分开的摘要，每条摘要保留其 provenance 标签。\",\n      \"success\": \"每个来源各有一份独立摘要，摘要中每条陈述都带可在输入证据中找到的 provenance 标签，不同来源摘要互不混用证据。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"pharmacovigilance\",\n        \"subdomain\": \"summarization\",\n        \"task\": \"source-specific-summary\",\n        \"inputs\": [\n          {\n            \"type\": \"evidence-set\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"source-summary\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Retrieved evidence from each graph is passed to the Summarization Agent, which produces\\nindependent source-specific summaries preserving provenance tags. \\n\\nThe graph encodes four main typed edge classes—\\nTREATS, CAUSES, CAUSES_BY_WITHDRAW, and COMORBID_WITH—along with\\nMENTIONS edges that preserve direct provenance linkage between entity nodes and the Reddit\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未给出 Summarization Agent 的具体输入输出格式，待确认。\",\n      \"使用当前模型替代原文摘要模型，摘要措辞可能不同，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新证据集，每个来源各有一份独立摘要，摘要中的每条陈述都带有可在输入证据中找到的 provenance 标签，且不同来源的摘要互不混用证据。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：三个来源 bucket A(source posts)、B(reviews)、C(registry reports)，每条证据带唯一 tag。第1步按 source_id 分组为3桶并核对标签；第2步对每桶独立生成摘要，A 桶仅用 A 的 tag；第3步为 A 的每条陈述标注仅属于 A 的 tag 并核验；第4步确认每来源各一份摘要、每条陈述有合法 tag、无跨桶 tag 混用，全部通过；第5步输出按来源分成三块的独立摘要，每条陈述带其本桶 provenance 标签。预期：3份独立摘要，每条陈述可追溯到同来源输入证据，来源间互不混用。\",\n  \"negative\": \"合成边界输入：来源 D 有证据且带 tag，来源 E 有证据但缺 tag，来源 F 的陈述只能引用不存在的标签或试图引用 D 的 tag。第1步分组：E 缺 tag 条目入缺项清单、不为其造标签；第2步 E 无可摘要证据标记缺项，D 正常摘要；第3步 F 的陈述引用非本桶标签，不得保留，F 无可追溯陈述列为缺项；第4步校验中 D 的陈述无跨来源混用而通过，E、F 未通过列入缺项清单；第5步仅输出 D 的独立摘要及标签，并单列 E、F 缺项原因，不用 D 的标签补齐 E、F。若输入全空则第1步即停止并报告缺项。\"\n}"
+    }
+  ]
+}

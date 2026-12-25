@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b98fdd51524c8895c98d9d63",
+  "entryVersion": "283fe11de91618a2741b4a74b3e6cf4331ac88b6e410266f9969d2b56aa8d1bf",
+  "description": "本插件实现候选修改的验收门控（candidate-acceptance-gate）。原文规定：候选修改只有在三项条件同时满足时才被采纳：(1) 通过冻结的 concordance gates；(2) 相对当前最佳实现，运行时间改善超过预期测量噪声（improvement > measurement noise）；(3) 不出现显著的内存增加（peak memory increase 不超过 significant memory increase 阈值）。原文同时说明每轮通过版本化的 accept、reject、rollback 步骤记录（由同批 version-record-rollback 组件负责），本插件只负责判定与基准切换。\n\n宿主接入：插件在 `session/event` 的 `turn/end` 事件上触发判定。对判定所需的四项事实——concordance gate 是否通过、候选 runtime 与峰值内存、以及当前最佳实现的 runtime 与峰值内存（保存在插件自有的会话级 best 状态中），从 turn/end 载荷的 data 中读取；若 data 中缺失，回退读取该会话通过 `ctx.sessionQuery.readSession` 得到的最近一条 `plugin:candidate-acceptance-gate/evidence` 审计记录。预期测量噪声（measurement noise）与“显著内存增加”阈值（significantMemoryIncrease）属于 profiling 给出的外部参数，原文未给出数值；插件不内设默认阈值，要求宿主通过配置显式提供（`config.measurementNoise`、`config.significantMemoryIncrease`），缺失或非法时该轮判定为 `incomplete`（条件不全），不会采纳候选。综合判定中任一条件不满足即拒绝，当前最佳实现不变；只有三项同时满足才采纳并更新当前最佳实现。\n\n判定结果通过导出状态 `ctx.provide('candidateAcceptanceGate', service)` 向外暴露（getState(sessionId) 返回 {currentBest, lastDecision, history, pending}），并通过 `ctx.emit('candidateAcceptanceGate/decision', {...})` 通知；在本插件声明的会话事件名 `candidateAcceptanceGate/accepted`、`candidateAcceptanceGate/rejected` 上发布。不写原生 session/event 事件。\n\n停用控制：`config.enabled === false` 或运行期调用 service.setEnabled(false) 时，不做三项验收判定，候选直接成为当前最佳实现并进入下一轮，emit `candidateAcceptanceGate/decision` 时 decision 为 'disabled-bypass'。\n\n纯函数 `evaluateCandidate(evidence)` 独立导出供单元测试直接调用。本插件不生成 runtime、内存或 concordance gate 测量值，也不执行候选代码的修改；这些由前序评测调用与宿主提供。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "be83c4467d109f89f39da7cd3b87615aa5185efc4d82d2b8278e115d034bfa1f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "baf5662e99346d833a8f88fa5383ce8ea25a6207126f8af9a916e38acd25ab7d"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "76e29a5184e5b4ad33bc9ad553736d61d0555119dde6cc2b5064b4725b7f7e8d"
+    }
+  ]
+}

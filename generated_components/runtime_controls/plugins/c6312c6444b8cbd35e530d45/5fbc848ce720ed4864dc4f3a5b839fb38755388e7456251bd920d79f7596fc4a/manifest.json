@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c6312c6444b8cbd35e530d45",
+  "entryVersion": "5fbc848ce720ed4864dc4f3a5b839fb38755388e7456251bd920d79f7596fc4a",
+  "description": "本插件实现原文记录审查模块的相关度阈值过滤控制：挂载后注册工具 recordReviewRelevanceFilter（action=set/clear）供输入仅含合成数据的病例状态，字段含 radiologyReport{text,features}、medicalHistory、correlationMatrix（行对应病史条目、列对应本次影像报告特征）、可选 threshold（缺省用原文经验值 0.1）；同时注册 systemPrompt 动态 section，每次提示组装时读取该会话状态，将每条病史对所有报告特征的最大相关度与阈值比较：严格低于阈值的病史条目从后续诊断推理上下文输入中剔除，等于或高于阈值的保留，影像报告始终原样保留。停用或无低相关病史时全部病史进入后续输入。filterEnabled 可按挂载配置设默认，也可在 set 时按会话覆盖，用于同一输入的正反对照。状态按会话隔离，clear 与插件卸载时清理。插件只消费前置给定矩阵，不作临床判断。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ed901033363d3d1e17fbea5eecde6671106a7c690d992b3d874fb5615bd6568d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "702668d1225eff19cfc5d13772f05722aa2b7b370946ca4a9a799c3b7b736c98"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d1747dbcb91adbc367b97c8f4e5caa61a40efbe36cd60bf23b8c46a439c54be2"
+    }
+  ]
+}

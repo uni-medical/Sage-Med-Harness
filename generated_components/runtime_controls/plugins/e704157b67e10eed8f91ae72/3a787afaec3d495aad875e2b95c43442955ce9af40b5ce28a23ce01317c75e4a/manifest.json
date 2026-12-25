@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e704157b67e10eed8f91ae72",
+  "entryVersion": "3a787afaec3d495aad875e2b95c43442955ce9af40b5ce28a23ce01317c75e4a",
+  "description": "本插件（moderator-safe-regeneration）是 DSH 的 evaluationFeedback 型运行控制，实现咨询师候选 utterance 的安全审核、单条重生成与复核状态机。候选按 sessionId 与 candidateId 组合隔离。候选初审为 acceptable 时，插件不修改候选，不增加重生成次数，replacement 为 null。初审为 potentially_harmful 时，插件标记需要重生成，并关闭交付环节的门控。宿主每提交一条重生成的 utterance 及审核结论，插件只把该条重生成计入尝试，并写入 verdictLog；最多重生成 5 次。任何一次审核为 acceptable 时，插件返回被接受的替换文本并允许放行；达到 5 次仍不可接受时，插件返回 max_attempts_exceeded、accepted=false、replacement=null，并继续拦截，不伪造可接受结果。插件注册工具 moderator_safe_regeneration_control（action=initial/regeneration/gate/auto/clear）和服务 moderatorSafeRegeneration，供宿主传入外部审核结论、读取门控和清理状态。插件监听 session/event；当宿主配置 candidateEventTypes，或事件带 data.moderatorCandidate=true 时，它通过 config.moderator 与 config.regenerate 回调自动完成初审、最多五次重生成与复核，并向宿主返回 replace/block 叠加结果；缺少必要回调或配置时，插件明确返回 moderation_unavailable 并阻断匹配候选。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0edb6b019c959a479cacd23df2a5a371bfa003f4508d37279a4e1cb7f4ca9d4e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "2d18ff480be0abd39ffec6b1238717fa83e5836de759b9792ccbcdfd5727fda4"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "73371e54134002df415232bc41ae3769f3841d37b278c66eccc6a528cba778ac"
+    }
+  ]
+}

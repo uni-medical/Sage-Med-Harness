@@ -1,0 +1,61 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:bfcc627f1894995430a7d6348eb12d74e71ab499d6541322f104cd8c3ef0175a",
+    "type": "skill",
+    "name": "citation-relevance-faithfulness-eval",
+    "description": "给定生成回答、对应问题和回答中每条被引文档的完整内容，由当前评审模型逐条判定 Relevance（是否包含回答问题所需的相关信息）与 Faithfulness（是否真正支持回答内容），再以正确文档数除以被引文档总数汇总两项引用评分，并输出逐条判据；适用于核查 RAG 系统引用质量。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文明确为人工或独立评审（passageIds 36,37），本项由 currentModel 单人执行，评审方不同可能改变分数，不声称复现原论文 89.1%/82% 数值。",
+      "逐条判定需给出每条被引文档的完整内容，否则无法判定忠实性。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical-qa",
+      "subdomain": "citation-evaluation",
+      "task": "relevance-faithfulness-scoring",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "generated-answer"
+        },
+        {
+          "type": "text",
+          "format": "question"
+        },
+        {
+          "type": "document",
+          "format": "cited-document"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "score",
+          "format": "relevance-score"
+        },
+        {
+          "type": "score",
+          "format": "faithfulness-score"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: citation-relevance-faithfulness-eval\ndescription: \"给定生成回答、对应问题和回答中每条被引文档的完整内容，由当前评审模型逐条判定 Relevance（是否包含回答问题所需的相关信息）与 Faithfulness（是否真正支持回答内容），再以正确文档数除以被引文档总数汇总两项引用评分，并输出逐条判据；适用于核查 RAG 系统引用质量。\"\n---\n\n# citation-relevance-faithfulness-eval\n## 输入\n生成回答、对应问题、以及回答中每条被引文档。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 接收并清点三组输入：生成回答（文本）、对应问题（文本）、回答中每条被引文档（编号或引用标记 + 完整文本）。\n- 逐一核对：若某条被引文档缺少完整文本或仅给出链接/标题，在该条目上标记“材料不全”，不得对其给出 0 或 1 的判定，只在最终缺项报告中列出。\n- 若无任何可评审的被引文档（全部材料不全或引用列表为空），则不进入后续判定，直接停止并报告缺项。\n- 若你可直接阅读的三组材料齐全，则进入第2步；本步骤不向用户索要评分。\n   预期 输入清单：回答文本、问题文本、被引文档列表（每条含标识与是否材料齐全）、缺项列表；供第2步使用。\n   失败时 若回答或问题缺失，或全部被引文档材料不全，则停止流程，向用户报告具体缺项条目；部分文档材料不全时仅跳过这些条目，其余照常进入第2步。\n2. - 对第1步清单中材料齐全的每条被引文档，独立判定 Relevance：该文档是否包含回答问题所需的相关信息。判据：文档中有与问题所求内容直接对应的事实、数据、定义或结论段落即为 1；仅主题相近、泛泛而谈或只列无关内容即为 0。\n- 每条的判定须附一句依据：引用或概括该文档中支持 1 或支持 0 的内容，不能只给结论。\n- “材料不全”的条目保持缺项，不参与判定。\n- 本判定由当前模型执行；原方法为人工或独立评审，因此结论可能因评审方不同而变化。\n   预期 逐条 Relevance 判定表：条目标识、是否相关（1/0）、判据句；材料不全条目仍标记缺项，供第3、4步使用。\n   失败时 若某条无法从所给文本形成可核对判据，则该条记为材料不足并转入缺项报告，不猜测赋值；其余条目照常完成。\n3. - 对第1步清单中材料齐全的每条被引文档，独立判定 Faithfulness：该文档是否真正支持所给生成回答中的相关内容。判据：回答中与该文档对应的陈述可由文档原文直接印证（数值、结论、范围一致）为 1；文档中无对应陈述、陈述与文档相矛盾或明显超出文档所述为 0。\n- 本项只判断文档对回答的支持，不因文档未回答原问题而扣分；与第2步 Relevance 互不影响。\n- 每条附一句依据：指明回答中的哪项内容，以及文档中印证或不印证的表述。\n- “材料不全”条目保持缺项，不参与判定。\n- 本判定由当前模型执行；原方法为人工或独立评审，差异需如实记录。\n   预期 逐条 Faithfulness 判定表：条目标识、是否忠实（1/0）、判据句；供第4步使用。\n   失败时 若回答中对应陈述无法定位或被引文本不足以核对，则该条记为无法判定并进入缺项报告，不猜测赋值；其余条目照常完成。\n4. - 取被引文档总数 N 为回答中列出的全部被引文档数（含材料不全者）。\n- 引用相关性得分 = 第2步判定为 1 的文档数 / N；引用忠实性得分 = 第3步判定为 1 的文档数 / N。\n- 两项各自独立汇总；若某条未判定（材料不全或无法判定），则该条在两项中均计为未计入“正确文档”但计入分母 N，并在缺项栏写明受影响的条目，不补分数值。\n- 若 N = 0，则两项得分不可计算，停止并报告输入缺失。\n- 输出两位得分时注明：本得分为当前评审模型在给定材料上按判据形成的比值，并非原方法人工独立评审的复现值，不声称与原方法报告的平均值一致。\n   预期 汇总结果：被引文档总数 N、相关正确文档数、忠实正确文档数、引用相关性得分、引用忠实性得分、未判定条目清单。\n   失败时 若 N = 0 或无任何条目得到判定，则两项得分均不给出数值并报告缺项；存在部分未判定条目时，仅在这些条目上标注缺项影响，两项得分仍按公式给出并在报告中同时声明分母含未判定条目。\n5. - 交付最终结果，包含：引用相关性得分、引用忠实性得分（各为正确文档数 / 被引文档总数）、被引文档总数与两类正确数、每条被引文档的 Relevance 与 Faithfulness 判定及判据、材料不全或无法判定的缺项条目。\n- 注明方法差异：本次由当前模型单评审执行，原方法为人工或独立评审；评审方不同可能改变分数，不声称复现原方法报告的平均分数。\n- 若某项因材料不全或 N = 0 未得分数，明确写入缺项与影响范围。\n   预期 最终交付物：引用相关性得分、引用忠实性得分、逐条判定与判据表、缺项清单、评审方差异说明。\n   失败时 若任一项得分不可计算，交付其余已完成内容并单列缺项；不得以缺项或猜测值补齐得分。\n## 输出\n引用相关性得分与引用忠实性得分（各为正确文档数/被引文档总数），附逐条判定依据。\n## 完成条件\n对给定回答的每条被引文档给出相关性/忠实性判定，并输出两项比值分数。\n对给定回答的每条被引文档给出相关性/忠实性判定，并输出两项比值分数。\n## 离线自检\n正常输入 合成输入：问题“某药能否用于肾功能不全者”；回答“可用于轻中度不全，重度需减量”；被引文档 A（含“轻中度可使用、重度需调整剂量”）、文档 B（含与问题相关的药理概述，未提剂量调整）。按步骤：N=2；A 的 Relevance=1、Faithfulness=1；B 的 Relevance=1、Faithfulness=0（回答的剂量陈述未被支持）。汇总：相关性 2/2=1.0，忠实性 1/2=0.5；输出逐条判据并注明为当前模型评审、非原人工评审复现。\n条件不满足 合成输入：同一问题与回答，被引文档 A 文本完整（含剂量调整），文档 C 仅有标题与链接、无正文。按步骤：C 标为材料不全，不给出判定；仅对 A 判定 Relevance=1、Faithfulness=1。N=2（含 C），相关性 1/2=0.5，忠实性 1/2=0.5，两项得分同时给出并单列 C 为未判定缺项，不补值。若全部被引文档均无正文，则停止并报告缺项，不出得分。\n## 限制\n原文明确为人工或独立评审（passageIds 36,37），本项由 currentModel 单人执行，评审方不同可能改变分数，不声称复现原论文 89.1%/82% 数值。\n逐条判定需给出每条被引文档的完整内容，否则无法判定忠实性。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"citation-relevance-faithfulness-eval\",\n    \"functionIds\": [\n      \"citation-relevance-faithfulness-eval\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它将缺少“对每条被引文档判定 Relevance 与 Faithfulness 并输出两项比值分数”的独立结果。currentModel 可直接完成：给定回答、问题与每条被引文档，按原文判据逐条判定 Relevance（是否含回答问题所需信息）与 Faithfulness（是否真正支持回答内容），再以正确文档数/被引文档总数汇总两项得分。原文明确为人工/独立评审（passageIds 36,37），由单一模型代替可能改变分数，不声称复现原论文数值；无外部调用，可作多步规程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We employ 3 RAGAs metrics:30 faithfulness, context precision, and context recall to assess how accurately and effectively the retrieved documents support the generated answers. \\n\\nInspired by RAGAs, we define 2 criteria to manually evaluate the cited documents in generated answers:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Relevance: measures whether the cited documents include relevant information to answer the question.\\nFaithfulness: assesses whether the cited documents genuinely support the content of the generated answer.\\nIn both cases, the score is the number of correct documents divided by the total cited documents.\\nEvaluation settings\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"生成回答、对应问题、以及回答中每条被引文档。\",\n      \"steps\": [\n        \"接收生成回答、对应问题与每条被引文档完整材料；材料不全时明确记录缺口。\",\n        \"逐条判定 Relevance：该被引文档是否包含回答问题所需的相关信息。\",\n        \"逐条判定 Faithfulness：该被引文档是否真正支持生成回答的内容。\",\n        \"分别统计相关文档数与忠实支持文档数，按正确文档数/被引文档总数分别汇总引用相关性得分与引用忠实性得分。\",\n        \"输出引用相关性得分与引用忠实性得分及逐条判定依据，并注明本判定由 currentModel 执行、原文为人工/独立评审，不复现原论文 89.1%/82% 数值。\"\n      ],\n      \"output\": \"引用相关性得分与引用忠实性得分（各为正确文档数/被引文档总数），附逐条判定依据。\",\n      \"success\": \"对给定回答的每条被引文档给出相关性/忠实性判定，并输出两项比值分数。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical-qa\",\n        \"subdomain\": \"citation-evaluation\",\n        \"task\": \"relevance-faithfulness-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"generated-answer\"\n          },\n          {\n            \"type\": \"text\",\n            \"format\": \"question\"\n          },\n          {\n            \"type\": \"document\",\n            \"format\": \"cited-document\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"score\",\n            \"format\": \"relevance-score\"\n          },\n          {\n            \"type\": \"score\",\n            \"format\": \"faithfulness-score\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Relevance: measures whether the cited documents include relevant information to answer the question.\\nFaithfulness: assesses whether the cited documents genuinely support the content of the generated answer.\\nIn both cases, the score is the number of correct documents divided by the total cited documents.\\nEvaluation settings\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文明确为人工或独立评审（passageIds 36,37），本项由 currentModel 单人执行，评审方不同可能改变分数，不声称复现原论文 89.1%/82% 数值。\",\n      \"逐条判定需给出每条被引文档的完整内容，否则无法判定忠实性。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对给定回答的每条被引文档给出相关性/忠实性判定，并输出两项比值分数。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：问题“某药能否用于肾功能不全者”；回答“可用于轻中度不全，重度需减量”；被引文档 A（含“轻中度可使用、重度需调整剂量”）、文档 B（含与问题相关的药理概述，未提剂量调整）。按步骤：N=2；A 的 Relevance=1、Faithfulness=1；B 的 Relevance=1、Faithfulness=0（回答的剂量陈述未被支持）。汇总：相关性 2/2=1.0，忠实性 1/2=0.5；输出逐条判据并注明为当前模型评审、非原人工评审复现。\",\n  \"negative\": \"合成输入：同一问题与回答，被引文档 A 文本完整（含剂量调整），文档 C 仅有标题与链接、无正文。按步骤：C 标为材料不全，不给出判定；仅对 A 判定 Relevance=1、Faithfulness=1。N=2（含 C），相关性 1/2=0.5，忠实性 1/2=0.5，两项得分同时给出并单列 C 为未判定缺项，不补值。若全部被引文档均无正文，则停止并报告缺项，不出得分。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3034bb17866652edc73e3fc7720f970792be9fc391e6cea9bfedf9857a95895a",
+    "type": "skill",
+    "name": "measure-recovery-after-errors",
+    "description": "基于每次运行的已触发错误码列表与端到端完成状态，按原文定义统计恢复率：仅对触发两个及以上错误码的运行判定是否在错误后仍达到端到端完成并取得评测分，计算恢复比例，并输出逐运行恢复判定与汇总统计。适用于基准运行结束后的恢复分析。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "输入依赖诊断流程产出的错误码记录与评测模块的端到端完成状态，需由上游提供；当前会话不自行生成这两项数据。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "benchmark-evaluation",
+      "subdomain": "reliability-analysis",
+      "task": "recovery-rate-accounting",
+      "inputs": [
+        {
+          "type": "error-code-report",
+          "format": "jsonl"
+        },
+        {
+          "type": "end-to-end-status",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "recovery-statistics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: measure-recovery-after-errors\ndescription: \"基于每次运行的已触发错误码列表与端到端完成状态，按原文定义统计恢复率：仅对触发两个及以上错误码的运行判定是否在错误后仍达到端到端完成并取得评测分，计算恢复比例，并输出逐运行恢复判定与汇总统计。适用于基准运行结束后的恢复分析。\"\n---\n\n# measure-recovery-after-errors\n## 输入\n一次运行中触发的错误码记录（含数量）与是否达到端到端完成（提交被评测模块接受并获得任务分）的状态。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收每次运行的记录，包括运行标识、触发的错误码列表（含数量）以及端到端完成状态。端到端完成的定义：提交产物被评测模块接受并获得任务分；未达到该状态（提交未被接受、无评测分或流程未完成）均计为失败。\n- 对每次运行统计其触发的错误码数量 n。\n- 若 n >= 2：该运行进入恢复分析分母，标注为“参与恢复率计算”。\n- 若 n < 2（0 或 1 个错误码）：标注为“不参与恢复率计算”，单独保留其原记录与完成状态，不用于分子或分母。\n- 错误码列表或完成状态缺失的运行：不得推断其错误码数量或完成状态，标注为“数据不完整”并排除出恢复率计算，在报告中列出。\n- 输出筛选判定表，每条包含运行标识、错误码列表、错误码数量、是否参与恢复率计算及原完成状态。\n   预期 筛选判定表：每条运行含运行标识、错误码列表、错误码数量、是否参与恢复率计算（参与/不参与/数据不完整）、原端到端完成状态。\n   失败时 若未提供任何运行记录，或缺少错误码列表/完成状态，停止恢复率计算并向用户报告缺项（需上游诊断流程产出的错误码记录与评测模块的端到端完成状态）；仅部分运行缺项时，其余记录照常处理，缺项运行标注“数据不完整”并排除。\n2. 对第1步中标注“参与恢复率计算”（n >= 2）的每次运行，独立判定恢复结果：\n- 该运行的端到端完成状态为真（提交产物被评测模块接受并获得任务分）→ 判定为“恢复成功”。\n- 端到端完成状态为假 → 判定为“恢复失败”。\n- 不参与恢复率计算的运行（n < 2）不给出恢复判定，保持其筛选标注不变。\n- 数据不完整的运行不给出恢复判定。\n输出逐运行判定表，每条含运行标识、错误码数量、是否参与恢复率计算、恢复判定（成功/失败/不适用）。\n   预期 逐运行恢复判定表：每条运行含运行标识、错误码数量、是否参与恢复率计算、恢复判定（恢复成功/恢复失败/不适用）。\n   失败时 若参与恢复率计算的运行数为 0，则无恢复判定可给出，标注“无可计算的恢复判定”并继续到第3步给出分母为 0 的统计；不参与或数据不完整的运行不判定为成功或失败，不用猜测值补齐。\n3. 基于第2步的逐运行恢复判定计算恢复率：\n- 分母 D = 参与恢复率计算的运行数（n >= 2 且数据完整的运行数）。\n- 分子 S = 上述运行中判定为“恢复成功”的数量。\n- 恢复率 = S / D。\n- 若 D = 0：恢复率无定义，输出“分母为 0，不可计算”，不填 0 或其他猜测值。\n- 若 D > 0：给出恢复率数值（比例，保留至少四位小数）以及 S、D。\n输出汇总统计：D、S、恢复失败数（D - S）、恢复率，以及不参与恢复率计算的运行数。\n   预期 恢复率统计：分母 D、分子 S、恢复失败数、恢复率数值（或“分母为 0，不可计算”）、不参与计算运行数。\n   失败时 若第1、2步产物缺失，停止统计并报告缺项；若 D = 0，不报错，输出“分母为 0，恢复率不可计算”，其余统计照常给出。\n4. 整理并交付最终结果，包含：\n- 汇总统计：分母 D（触发两个及以上错误码且数据完整的运行数）、分子 S（其中端到端完成并取得评测分的运行数）、恢复失败数、恢复率（S / D，或“分母为 0，不可计算”）、不参与恢复率计算的运行数。\n- 逐运行恢复判定表：每条含运行标识、错误码列表与数量、是否参与恢复率计算、恢复判定（恢复成功/恢复失败/不适用）、端到端完成状态。\n- 单独标注错误码少于两个的运行，注明“不参与恢复率计算”，并保留其原记录。\n- 单独列出数据不完整（缺错误码记录或完成状态）的运行。\n- 若上游数据缺失，明确报告缺项：需由诊断流程产出的错误码记录与评测模块的端到端完成状态，本流程不自行生成这两项数据。\n   预期 最终交付物：恢复率统计报告与逐运行恢复判定表，含不参与恢复率计算的运行清单与数据不完整清单。\n   失败时 若任何必需字段缺失导致汇总不完整，明确报告缺失字段与影响的运行，不输出猜测的恢复率或判定。\n## 输出\n恢复率统计与每次运行的恢复判定。\n## 完成条件\n恢复率定义为触发两个及以上错误码的运行中仍达到端到端完成并获评分的比例；未达端到端完成的运行计为失败。\n恢复率定义为触发两个及以上错误码的运行中仍达到端到端完成并获评分的比例；未达端到端完成的运行计为失败。\n## 离线自检\n正常输入 合成输入：4 次运行。R1 错误码 [E3-验证, E5-提交]（2 个），端到端完成=true；R2 错误码 [E2-环境]（1 个），完成=true；R3 错误码 [E3-验证, E4-推理, E5-提交]（3 个），完成=false；R4 错误码 [E3-验证, E5-提交]（2 个），完成=true。第1步：参与恢复率计算的为 R1、R3、R4；R2 标注不参与。第2步：R1 恢复成功，R3 恢复失败，R4 恢复成功，R2 不适用。第3步：D=3，S=2，恢复失败数=1，恢复率=2/3≈0.6667，不参与计算运行数=1。第4步交付汇总与逐运行判定表，R2 单独标注不参与恢复率计算。\n条件不满足 合成输入：3 次运行。R1 错误码 [E3-验证]（1 个），完成=true；R2 错误码 [E2-环境, E5-提交]（2 个），完成=false；R3 缺少端到端完成状态，错误码 [E2-环境, E3-验证]。第1步：R1 与 R3 均不参与恢复率计算（R1 错误码少于两个，R3 标注数据不完整）。第2步：R2 恢复失败，R1、R3 不适用。第3步：D=1，S=0，恢复率=0/1=0.0000，不参与计算运行数=2。第4步：报告缺项（R3 缺完成状态），列出的不参与清单含 R1 和 R3，不以猜测值补齐。若所有运行参与数 D=0，则输出“分母为 0，恢复率不可计算”而不填 0。\n## 限制\n输入依赖诊断流程产出的错误码记录与评测模块的端到端完成状态，需由上游提供；当前会话不自行生成这两项数据。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"measure-recovery-after-errors\",\n    \"functionIds\": [\n      \"measure-recovery-after-errors\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"输入为每次运行的错误码记录与是否端到端完成（提交被评测模块接受并获得任务分）的状态；判定与恢复率计算为规则明确的统计推理：仅对触发两个及以上错误码的运行计算其中仍达端到端完成的比例，未达端到端完成计为失败。当前模型直接完成，无需外部工具或专用权重。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"resource-accounting emphasis in execution-heavy agent benchmarks [13, 66]. \\n\\nWe define\\nan end-to-end completed run as a run that submits artifacts accepted by the evaluation module and\\nreceives a task score. A failed run is one that does not reach this end-to-end state. For runs with\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"two or more fired error codes, we define recovery as still reaching end-to-end completion after those\\nerrors appear in the detailed report. \\n\\nFigure 5: Step-level workflow scoring across agents. \\n\\nSetup is the strongest stage on average,\\nwhile validation is the weakest, showing that agents are better at making pipelines runnable than at\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Right: recovery rate after two or more fired error codes, defined as the percentage of such runs that still reach end-to-end completion and receive an evaluation score.\\n\\nStrong agents are better at recovering after multiple fired errors. \\n\\nInstead, stronger agents\\nmore often recover after two or more errors appear in the interaction record.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次运行中触发的错误码记录（含数量）与是否达到端到端完成（提交被评测模块接受并获得任务分）的状态。\",\n      \"steps\": [\n        \"读取每次运行的错误码列表；仅保留触发两个及以上错误码的运行作为分母。\",\n        \"对分母内每次运行判定是否端到端完成：提交产物被评测模块接受并获得任务分计为完成，其余计为失败。\",\n        \"以完成数除以分母得恢复率，输出统计与每次运行的恢复判定。\",\n        \"对错误码少于两个的运行单独标注不参与恢复率计算。\"\n      ],\n      \"output\": \"恢复率统计与每次运行的恢复判定。\",\n      \"success\": \"恢复率定义为触发两个及以上错误码的运行中仍达到端到端完成并获评分的比例；未达端到端完成的运行计为失败。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"benchmark-evaluation\",\n        \"subdomain\": \"reliability-analysis\",\n        \"task\": \"recovery-rate-accounting\",\n        \"inputs\": [\n          {\n            \"type\": \"error-code-report\",\n            \"format\": \"jsonl\"\n          },\n          {\n            \"type\": \"end-to-end-status\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"recovery-statistics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"two or more fired error codes, we define recovery as still reaching end-to-end completion after those\\nerrors appear in the detailed report. \\n\\nFigure 5: Step-level workflow scoring across agents. \\n\\nSetup is the strongest stage on average,\\nwhile validation is the weakest, showing that agents are better at making pipelines runnable than at\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"输入依赖诊断流程产出的错误码记录与评测模块的端到端完成状态，需由上游提供；当前会话不自行生成这两项数据。\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"恢复率定义为触发两个及以上错误码的运行中仍达到端到端完成并获评分的比例；未达端到端完成的运行计为失败。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：4 次运行。R1 错误码 [E3-验证, E5-提交]（2 个），端到端完成=true；R2 错误码 [E2-环境]（1 个），完成=true；R3 错误码 [E3-验证, E4-推理, E5-提交]（3 个），完成=false；R4 错误码 [E3-验证, E5-提交]（2 个），完成=true。第1步：参与恢复率计算的为 R1、R3、R4；R2 标注不参与。第2步：R1 恢复成功，R3 恢复失败，R4 恢复成功，R2 不适用。第3步：D=3，S=2，恢复失败数=1，恢复率=2/3≈0.6667，不参与计算运行数=1。第4步交付汇总与逐运行判定表，R2 单独标注不参与恢复率计算。\",\n  \"negative\": \"合成输入：3 次运行。R1 错误码 [E3-验证]（1 个），完成=true；R2 错误码 [E2-环境, E5-提交]（2 个），完成=false；R3 缺少端到端完成状态，错误码 [E2-环境, E3-验证]。第1步：R1 与 R3 均不参与恢复率计算（R1 错误码少于两个，R3 标注数据不完整）。第2步：R2 恢复失败，R1、R3 不适用。第3步：D=1，S=0，恢复率=0/1=0.0000，不参与计算运行数=2。第4步：报告缺项（R3 缺完成状态），列出的不参与清单含 R1 和 R3，不以猜测值补齐。若所有运行参与数 D=0，则输出“分母为 0，恢复率不可计算”而不填 0。\"\n}"
+    }
+  ]
+}

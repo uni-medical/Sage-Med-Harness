@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e12a7906ed2ea583926cd8b4",
+  "entryVersion": "45fb32690c407d4a921155366d1095d005d05ea2ce7a23f2c5e64166bdbe8c1f",
+  "description": "med-permissions-gate 是 Cordis/DSH 的 permissions 角色插件（默认叠加，replaces 为空）。它向宿主注入 tools 服务，并在 apply 中同步注册 ctx.tools.guard 工具调用守卫：每次工具调用前读取 exec.name 与 exec.arguments，按固定策略返回 undefined 放行或返回含原因字符串拦截，从而在实际执行前阻止写入受保护目录的调用与命中受控命令规则的 shell 调用；不修改调用参数、不替换原生沙箱策略，也不实现编排、上下文记忆或评审反馈。策略由插件 config 启动载入，也可由带前缀服务 medPermissionsGate.installPolicy / installSessionPolicy 为会话启动注册（返回撤销函数），支持 protectedPaths、workspaceRoot、writeTools、shellTools、blockedCommandPatterns、allowedTools（只读白名单）与 deniedTools。默认 protectedPaths 与命令正则均为空，不凭原文未给出的阈值设默认拦截；写工具/命令工具名单默认为常见宿主工具名，可配置覆盖。缺少必要信息（如受保护策略下的目标路径、命令文本、相对路径基准）或判定异常时按拒绝处理。路径做 POSIX 规范化与目录边界判断。插件只处理通用软件工具调用事件，不执行真实文件/命令/网络操作，也不提供临床决策。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "29b97e19ff980f4dabf0c25d5c30f3d23386fa356382435b60e1c451c6a1c00d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "a883cd95e65056e049d25baa74b89673bff7e108914d39a78778c4c4d0399161"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "23389c093f8f4cd28259a0d55be70e5c6b68f42cbeb958c67653bf539f774273"
+    }
+  ]
+}

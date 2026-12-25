@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b6d534965f7b9aeb76f8795e",
+  "entryVersion": "6615b433abd70aab8cf2bf8a69212b445c79647289d0da23387b46c0c717cc08",
+  "description": "本插件实现原文中 Cerebellum 的编译补齐职责：在 Brain 草拟方案派发前，对照任务级接口与依赖约束逐条核对步骤，只给派发所需的必填参数补入接口明确声明的默认值，并在来源唯一时补入无歧义依赖链接，生成带显式 edges 与 bounds 的新工作流图；不修改输入草拟，不解析运行期 @ 符号，不做失败后重试、不执行工具或节点。插件以默认叠加方式挂载，仅通过 ctx.provide 注册带本插件前缀的服务 bcerWorkflowCompiler（方法 compile({plan, constraints})），不替换 AgentLoop、不注册 AgentFactory、不定义工具。同步纯函数 compileWorkflow 返回 {runnable, nodes, edges, bounds, filledDefaults, filledLinks, issues}；当接口缺失、工具不允许、缺少参数、链接歧义或来源缺失、输出字段无效、步骤 ID 重复或依赖成环时，runnable=false 且不进行猜测补齐。宿主应在工具派发前调用该服务，并使用返回的节点 args/deps 作为可派发图。测试包含 node:test 纯逻辑正反例，以及通过真实宿主服务执行的 runtimeCheck。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "aa012aecd94f41bae7b68de5da56e33fe7c4eb32c0869a7b80479ea3f403744f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "53f8a698048915d5344e9b625c0a92f39bbab27e2f84974e91bb04aeab0ce6d2"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b5ddf4399b8f6b94ec37d6e7c2abebf94bcb95085c943a31711054aa42857bed"
+    }
+  ]
+}

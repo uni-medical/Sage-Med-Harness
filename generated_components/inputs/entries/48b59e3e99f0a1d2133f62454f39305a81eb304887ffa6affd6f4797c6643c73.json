@@ -1,0 +1,48 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:35e0273a24a3c70436a38c006a595dda9e74b4bcc7b8f6821da460f0b54ad439",
+    "type": "skill",
+    "name": "ct-flow-tool-use-stats",
+    "description": "适用于用户提供的模型在 3D-RAD 与 CT-FlowBench 上的工具调用运行日志：逐例解析调用名、参数与格式，按模型-数据集统计每例平均工具调用次数、工具名错误数、参数错误数、格式错误数与记录一致性，并输出可核对的统计表。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "错误判定规则（何为名称错误、参数错误、格式错误）原文仅在表 2 中以名称列示，未给出明细判据，需用户确认判定规则后方可执行。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-llm-evaluation",
+      "subdomain": "tool-use-statistics",
+      "task": "aggregate-tool-call-errors",
+      "inputs": [
+        {
+          "type": "run-log",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "error-statistics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ct-flow-tool-use-stats\ndescription: \"适用于用户提供的模型在 3D-RAD 与 CT-FlowBench 上的工具调用运行日志：逐例解析调用名、参数与格式，按模型-数据集统计每例平均工具调用次数、工具名错误数、参数错误数、格式错误数与记录一致性，并输出可核对的统计表。\"\n---\n\n# ct-flow-tool-use-stats\n## 输入\n各模型在 3D-RAD 与 CT-FlowBench 上的运行日志：每例的工具调用序列，含工具名、参数、格式记录与期望工具集。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：各模型在 3D-RAD 与 CT-FlowBench 上的运行日志，每例含模型名、数据集名、工具调用序列（工具名、参数、格式记录）与期望工具集；允许字段缺失，但不得臆造。\n- 按模型×数据集（3D-RAD、CT-FlowBench）分组；组内每个用例一条记录，只纳入日志中实际出现的用例。\n- 逐例逐次解析调用记录，提取工具名、参数、格式三部分；三项中任一项无记录即标记该次调用该部分不可核验，保留原记录不做补填。\n- 记录解析时无法确定的内容（如工具名不在期望集中但无注册工具列表）单列为待确认项。\n- 产出：分组后的逐例调用明细表（模型、数据集、用例ID、序号、工具名、参数、格式可取性）。\n   预期 调用明细表 parsed_calls：按模型×数据集分组，每条记录含用例ID、序号、工具名、参数、格式可取性标记及待确认项。\n   失败时 若无任何运行日志或工具调用序列字段，报告 missing-input 并停止后续统计；若仅部分用例缺字段，标记该例对应项不可核验，继续处理其余记录。\n2. - 对每条已解析调用，按以下规则独立判定三类错误，规则无依据处不得编造：\n- 工具调用次数：每次发出的调用计 1 次，Calls 按例求和后除以例数得每例平均工具调用次数。\n- 工具名错误：仅当调用所用工具名无法匹配已注册/可用工具集时计 1 次；可用工具集缺失或工具名无记录时该次不可核验。\n- 参数错误：仅当已发起调用中参数缺失、单位不符或值超出工具约束时计 1 次；参数无记录时该次不可核验；不将“未发出调用”计为参数错误。\n- 格式错误：仅当模型输出未能解析为合法调用对象（非 JSON、缺必需字段、类型错）时计 1 次；无可核验解析文本时不可核验。\n- 每次调用可同时命中工具名错误与参数错误，二者分别计数；判定以日志中可核验字段为准，证据不足的调用记入待确认，不猜测类別。\n- 产出：带三类错误标记与可核验性标记的逐例明细。\n   预期 逐例错误明细 error_flags：每条调用含 is_name_error、is_arg_error、is_format_error 及 verifiable 标记。\n   失败时 若某次调用缺少判定所需字段，将该调用该类错误记为不可核验并列入待确认项，不中断其余记录；若全部调用均不可核验，则四项计数全部为 null，仅输出记录一致性结论。\n3. - 对每个模型×数据集组合，将四条计数（工具调用次数、工具名错误、参数错误、格式错误）分别按例求和后除以该组合的例数 n，得每例平均值（次/例）。\n- 每个计数仅在完全可核验口径下给出数值；该组合无日志、无调用或该计数所需字段不可核验时，计数字段输出 null，不得以 0 代替。\n- 错误率：工具名错误率 = 工具名错误次数 / 该模型该数据集工具调用总次数（0 到 1 比例）；参数错误率同理；调用总数为 0 时两者均为 null，与计数字段口径一致。\n- 同时保留总次数与逐例明细以便核对。\n- 产出：每个模型×数据集组合的汇总记录（含 例数 n、Calls、Name Errors、Args Errors、Format Errors 及其率）。\n   预期 汇总统计 records：每个组合一条记录，含 n、四项每例平均值与对应错误率，不可核验处为 null。\n   失败时 若某组合无可用日志或调用总数为 0，该组合输出 null 并注明原因，不伪造数值；其余组合照常计算。\n4. - 按模型与数据集汇总为统计表，最终交付第 3 步的 records 与第 1、2 步的逐例明细和待确认项。\n- 每个模型×数据集组合给出四项可核对数（Calls、工具名错误、参数错误、格式错误）及其记录一致性结论：complete（覆盖全部用例且每次调用均含工具名与参数）、partial（仅部分可核验）、missing（无可用日志）；该结论是决定计数字段为数值还是 null 的依据。\n- 对缺字段、无法判定类别、工具集不匹配等情况单列待确认项，不改动已可核验的数值。\n- 输出格式只用于表达已得出的结果，不改变判定规则。\n   预期 最终统计表：按模型×数据集列出每例平均工具调用次数、工具名错误、参数错误、格式错误、记录一致性及逐例依据与待确认项。\n   失败时 若记录一致性与计数字段口径不一致或某计数无法核验，在对应字段输出 null 并附原因说明，不得猜测补齐；其余可核验组合照常交付。\n## 输出\n按模型与数据集汇总的统计表：每例平均工具调用次数、工具名错误数、参数错误数、格式错误数，附逐例明细与待确认项。\n## 完成条件\n每个模型与数据集组合都给出调用次数、名称错误、参数错误与格式错误的可核对数。\n每个模型与数据集组合都给出调用次数、名称错误、参数错误与格式错误的可核对数。\n## 离线自检\n正常输入 合成输入：两个匿名模型各在一数据集上 2 例日志，每例 2 次调用均为合法 JSON，工具名与参数齐全且均匹配注册工具集。按步骤推得：Calls=2.0，Name Errors=0，Args Errors=0，Format Errors=0，错误率均为 0，记录一致性 complete，统计表含全部可得数值。\n条件不满足 边界输入：某模型×数据集组合中一例无调用（n 仍计入例数）或参数记录缺失，另一例工具名不在可用工具集。按步骤推得：参数缺失调用记为不可核验并进待确认，记录一致性为 partial；该组合参数错误字段为 null，工具名错误计 1 次；缺失的字段不补数值。若整组无日志则四项为 null，一致性 missing。\n## 限制\n错误判定规则（何为名称错误、参数错误、格式错误）原文仅在表 2 中以名称列示，未给出明细判据，需用户确认判定规则后方可执行。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ct-flow-tool-use-stats\",\n    \"functionIds\": [\n      \"ct-flow-tool-use-error-statistics\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"输入为用户持有的模型在 3D-RAD 与 CT-FlowBench 上的运行日志（工具调用序列），输出为每例平均工具调用次数、工具名错误数、参数错误数与格式错误数统计表；计数、分组汇总与制表可由当前 DSH 模型直接对日志完成，无需额外模型或权重。移除它会缺少本功能的工具使用与错误统计表。错误判定规则原文未给出，写入 gaps。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"into tool-mediated steps is a far more robust strategy for 3D medical analysis than traditional static\\nslice feeding, provided the underlying model possesses sufficient reasoning depth to manage the\\nautonomous tool-calling workflow.\\n\\n\\nTool-use Performance & Ablations\\n\\nTool-use Performance Analysis. Table 2 provides a comprehensive statistical breakdown of\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"tool-calling behaviors across various models on\\nthe 3D-RAD and CT-FlowBench datasets. The\\nresults indicate a direct correlation between task\\ncomplexity and the frequency of tool interactions.\\nFor instance, Claude-Sonnet-4.5 and Qwen3-VL235B exhibit a high average number of tool calls,\\nparticularly in the CT-FlowBench, where complex\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Calls Name Errors Args Errors\\n\\n\\n\\nName Errors Args Errors\\n\\nGPT-5.2\\nGemini-3-Pro-Preview\\nClaude-Sonnet-4.5\\nQwen3-VL-235B-A22B-Instruct\\nQwen3-VL-8B-Instruct\\nGLM4.6-V\\n\\n4.133\\n5.088\\n5.930\\n6.072\\n5.963\\n4.030\\n\\n0.006\\n0.008\\n0.002\\n0.085\\n0.782\\n0.027\\n\\n0.056\\n0.156\\n0.092\\n0.190\\n0.211\\n0.078\\n\\n7.193\\n6.667\\n9.490\\n6.719\\n11.196\\n6.314\\n\\n0.003\\n0.100\\n0.017\\n0.224\\n0.969\\n0.093\\n\\n0.108\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"0.451\\n0.407\\n0.453\\n0.385\\n0.204\\n\\nCT-Flow-7B\\nCT-Flow-8B\\n\\n\\n\\nTable 2: Tool usage and error statistics on 3D-RAD and CT-FlowBench. Calls, Name Errors, and Args Errors\\ndenote the average number of tool calls, tool-name errors and tool-argument errors per case, respectively.\\n\\nAblation Study on Tool Categories. To evaluate\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"各模型在 3D-RAD 与 CT-FlowBench 上的运行日志：每例的工具调用序列，含工具名、参数、格式记录与期望工具集。\",\n      \"steps\": [\n        \"接收运行日志，按模型与数据集（3D-RAD / CT-FlowBench）分组，并逐例解析每次工具调用记录的工具名、参数与格式。\",\n        \"以原文表 2 口径确认计数规则：按例统计工具调用次数（Calls）；工具名不在可用工具集中的调用计为名称错误（Name Errors）；参数值/类型与期望不符的调用计为参数错误（Args Errors）；未按协议格式发出的调用计为格式错误（Format Errors）。规则未在材料中给出处标注待确认。\",\n        \"对每个模型-数据集组合，将调用次数与三类错误数按例求和后除以例数，得到每例平均值；并列出现总次数与逐例明细以便核对。\",\n        \"按模型与数据集汇总为统计表，保留每例解析依据，并对无法判定类别的记录单列待确认。\"\n      ],\n      \"output\": \"按模型与数据集汇总的统计表：每例平均工具调用次数、工具名错误数、参数错误数、格式错误数，附逐例明细与待确认项。\",\n      \"success\": \"每个模型与数据集组合都给出调用次数、名称错误、参数错误与格式错误的可核对数。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-llm-evaluation\",\n        \"subdomain\": \"tool-use-statistics\",\n        \"task\": \"aggregate-tool-call-errors\",\n        \"inputs\": [\n          {\n            \"type\": \"run-log\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"error-statistics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"into tool-mediated steps is a far more robust strategy for 3D medical analysis than traditional static\\nslice feeding, provided the underlying model possesses sufficient reasoning depth to manage the\\nautonomous tool-calling workflow.\\n\\n\\nTool-use Performance & Ablations\\n\\nTool-use Performance Analysis. Table 2 provides a comprehensive statistical breakdown of\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"错误判定规则（何为名称错误、参数错误、格式错误）原文仅在表 2 中以名称列示，未给出明细判据，需用户确认判定规则后方可执行。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个模型与数据集组合都给出调用次数、名称错误、参数错误与格式错误的可核对数。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：两个匿名模型各在一数据集上 2 例日志，每例 2 次调用均为合法 JSON，工具名与参数齐全且均匹配注册工具集。按步骤推得：Calls=2.0，Name Errors=0，Args Errors=0，Format Errors=0，错误率均为 0，记录一致性 complete，统计表含全部可得数值。\",\n  \"negative\": \"边界输入：某模型×数据集组合中一例无调用（n 仍计入例数）或参数记录缺失，另一例工具名不在可用工具集。按步骤推得：参数缺失调用记为不可核验并进待确认，记录一致性为 partial；该组合参数错误字段为 null，工具名错误计 1 次；缺失的字段不补数值。若整组无日志则四项为 null，一致性 missing。\"\n}"
+    }
+  ]
+}

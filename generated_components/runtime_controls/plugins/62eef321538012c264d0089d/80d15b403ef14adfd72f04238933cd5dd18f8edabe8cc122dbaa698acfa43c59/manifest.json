@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/62eef321538012c264d0089d",
+  "entryVersion": "80d15b403ef14adfd72f04238933cd5dd18f8edabe8cc122dbaa698acfa43c59",
+  "description": "本插件为 Cordis/DSH 的 contextMemory 角色提供情绪条件控制：注册专用输入工具 emotion-condition-input，接收上游提供的抽象原始情绪输出与模式开关（emotion-aware 或 baseline），并按会话键保存。在 systemPrompt 装配时，通过插件自有 section emotion-condition-control.context 动态干预：启用时校验原始输出是否为配置词表中的单个有效情绪词；无效则丢弃原串，情绪感知模式下回退注入中性情绪上下文；有效则注入该情绪及支持性语气、措辞要求；baseline 模式不注入任何情绪值、情绪指令或情绪引用，并与情绪感知模式共用同一 section 位置以保持其余生成结构一致。配置关闭或配置非法时不记录、不回退、不注入。仅处理抽象情绪标签与合成上下文，不做临床判断、不产生实验步骤、不接入真实业务系统或处理个人记录。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f9f972ee9bc57513f54e728a6a93ee656555e71b36acd2780285ae52882622ae"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "77cdbfbfa356891fbd992841b62d4135370e66ec612251dd0660702aa11c8f1a"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "5177fd672790e5dbf13bcc47761f7d7352ba21acc4dc8c6cf8909dd5ef997bc5"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/547d9df0d8e474dd87546533",
+  "entryVersion": "028d69e9afbd1a8c3b4b8cbf7ae12db8db0d82fcd42d731a1d0016cea1607a2a",
+  "description": "本插件实现原文 2.2.3 的抽象待处理子任务调度控制：在新一轮抽象输入到达时，仅当本轮任务组与上一轮一致才继承上一轮待处理集合；对集合内子任务按本轮评分执行 0.85 严格阈值过滤（高于 0.85 移出，低于 0.85 保留）；再在保留集合上按调用方提供的有效优先级选择唯一最高优先子任务，生成针对该子任务的下一轮询问指令，并通过自有编排服务与工具暴露给后续询问环节。注册工具 pending_subtask_adaptive_schedule，action 支持 record_prior_round、process_round、read_state、clear；注册服务 pendingSubtaskAdaptiveSchedule，提供 recordPriorRound、processRound、readState、getInquiryInstruction、clear；同时挂载 session/event 监听以清理会话状态。配置 active=false 时停用：不按 0.85 阈值改变待处理集合，也不重选当前子任务，保留上一轮待处理集合与当前询问指令（基线）。仅处理抽象子任务事件与合成状态，不做临床判断、不更新病历、不接入真实医疗业务或产生实验步骤。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a442ea177a431548870db9f242edda634838ff6689e30aa23c52740b3427ccbf"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "dd6b8b25146137581799c441fc5fc679342df794c4a4354709a8afff29e2e342"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "dcefcc03fa553d7fd1ef6194d7147954fbd5e27645b2a2ccd70bbaad74306129"
+    }
+  ]
+}

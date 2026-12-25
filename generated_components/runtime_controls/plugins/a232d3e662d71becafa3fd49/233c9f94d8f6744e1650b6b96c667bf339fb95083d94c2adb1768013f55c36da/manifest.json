@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a232d3e662d71becafa3fd49",
+  "entryVersion": "233c9f94d8f6744e1650b6b96c667bf339fb95083d94c2adb1768013f55c36da",
+  "description": "实现空合成快照早退门控插件 skip-empty-snapshot。宿主在完成合成快照事件后调用工具 skipEmptySnapshotGate，显式传入抽象 episodeId、含布尔 empty 标志的合成快照 JSON 与布尔 skipEnabled。插件只读取快照的显式空标志：为空且跳过启用时记录该会话/episode 的跳过状态，向真实会话写入 plugin:skip-empty-snapshot/skip 标记，并阻止下游派发；非空、跳过停用或事件未到达时放行，不产生跳过标记。插件提供 skipEmptySnapshotGateService 读取共享状态，按 sessionId 隔离并在卸载时清理。原文未给快照为空的临床阈值，因此不推算内容、不接触真实患者数据。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "235fe2f212a25701ff881a5bc236f63d98f04ff55b2180eaae0b413a7c39b7e5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0b31e2e13aee95aa8f00496102a0a085dc821a06e8b0aa497dee44324ea8bd89"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ec9a22e16850dcaca3661f73027b5b2d8c3847cf9b2e9a15b56d2726204ca8a6"
+    }
+  ]
+}

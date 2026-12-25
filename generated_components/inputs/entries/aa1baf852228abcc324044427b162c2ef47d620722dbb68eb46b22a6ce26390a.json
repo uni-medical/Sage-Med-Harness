@@ -1,0 +1,98 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:7b5d1192970895bf4542e6c05b91a04beba1f27b1bd8452cbaa9922cf6888928",
+    "name": "py-my-chatbot-main-work-a13733f47501",
+    "source": {
+      "repository": "https://github.com/MAGIC-AI4Med/RadABench",
+      "revision": "ee45eb2ffa65541b5deb013135caf825e471ac53"
+    },
+    "description": "py-my-chatbot-main-work-a13733f47501 --json {\"init\":{...},\"args\":{...}} ·     def main_work(self, case_json_dir = \"Data/combined_casesV3_qa_Subset.json\", start = 0, limit = None): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "My_Chatbot.main_work",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "init/model"
+          },
+          {
+            "type": "unknown",
+            "format": "init/model_path"
+          },
+          {
+            "type": "unknown",
+            "format": "init/output_root"
+          },
+          {
+            "type": "unknown",
+            "format": "init/strategies"
+          },
+          {
+            "type": "unknown",
+            "format": "args/case_json_dir"
+          },
+          {
+            "type": "unknown",
+            "format": "args/start"
+          },
+          {
+            "type": "unknown",
+            "format": "args/limit"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "radiology",
+      "subdomain": "agent-workflow",
+      "task": "orchestration",
+      "inputs": [
+        {
+          "type": "clinical-query",
+          "format": "text"
+        },
+        {
+          "type": "tool-set",
+          "format": "tool-cards"
+        },
+        {
+          "type": "patient-record",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "clinical-response",
+          "format": "text"
+        },
+        {
+          "type": "memory-bank",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "memory-bank"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MAGIC-AI4Med/RadABench\",\n  \"revision\": \"ee45eb2ffa65541b5deb013135caf825e471ac53\",\n  \"directory\": \"\",\n  \"bin\": \"py-my-chatbot-main-work-a13733f47501\",\n  \"python\": {\n    \"path\": \"EvalPlat/EvalPipeline_multihop_IO_scale.py\",\n    \"sha256\": \"b18677eb950e5a6b67435f6cdbf893f0677831719d700f970e0d3f4f68a0c097\",\n    \"name\": \"My_Chatbot.main_work\",\n    \"signature\": \"    def main_work(self, case_json_dir = \\\"Data/combined_casesV3_qa_Subset.json\\\", start = 0, limit = None):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"case_json_dir\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"start\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"limit\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, model = \\\"claude-sonnet-4.5\\\", model_path = None, output_root = \\\"Outputs\\\",\\n                 strategies = \\\"\\\"):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"model\",\n          \"annotation\": \"\",\n          \"required\": false\n        },\n        {\n          \"name\": \"model_path\",\n          \"annotation\": \"\",\n          \"required\": false\n        },\n        {\n          \"name\": \"output_root\",\n          \"annotation\": \"\",\n          \"required\": false\n        },\n        {\n          \"name\": \"strategies\",\n          \"annotation\": \"\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"EvalPlat/EvalPipeline_multihop_IO_scale.py\",\n    \"root\": \"EvalPlat\",\n    \"files\": [\n      {\n        \"path\": \"EvalPlat/EvalPipeline_multihop_IO_scale.py\",\n        \"sha256\": \"b18677eb950e5a6b67435f6cdbf893f0677831719d700f970e0d3f4f68a0c097\"\n      },\n      {\n        \"path\": \"EvalPlat/Prompting/__init__.py\",\n        \"sha256\": \"f360432315f909949af5efb9c87fa4d00d7db126d3a0f4fe25465ddf5452ff64\"\n      },\n      {\n        \"path\": \"EvalPlat/Prompting/strategies.py\",\n        \"sha256\": \"c82c6920741b3b66630d24c3e3b7cb7ce7d73967700f8eb9e16f105e2a386ca7\"\n      },\n      {\n        \"path\": \"EvalPlat/Utils/llm_client.py\",\n        \"sha256\": \"a4a9e131920d0d8355ec615ef42047739e7429bc7f4b42b8ed2f29f90c1f592f\"\n      },\n      {\n        \"path\": \"EvalPlat/Utils/tooluse.py\",\n        \"sha256\": \"ea180dbd1ab648886130106128c8ccc93883d8871cf4f72a5327ec4ce5422b4b\"\n      },\n      {\n        \"path\": \"EvalPlat/Utils/utils.py\",\n        \"sha256\": \"fea06640bdb960ca4fa0453315cf8f4d2dde47c7488a27543dda21c9c6d2683d\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"dill\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"9b2e1032791ee0e04f80ed4e19d4d75cc04a332c56c2076b28c8f13367feed9c\",\n          \"requirement\": \"dill==0.3.6\"\n        }\n      },\n      {\n        \"module\": \"frozendict\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"9b2e1032791ee0e04f80ed4e19d4d75cc04a332c56c2076b28c8f13367feed9c\",\n          \"requirement\": \"frozendict==2.4.6\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"9b2e1032791ee0e04f80ed4e19d4d75cc04a332c56c2076b28c8f13367feed9c\",\n          \"requirement\": \"numpy==1.24.4\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"9b2e1032791ee0e04f80ed4e19d4d75cc04a332c56c2076b28c8f13367feed9c\",\n          \"requirement\": \"openai==1.57.4\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"9b2e1032791ee0e04f80ed4e19d4d75cc04a332c56c2076b28c8f13367feed9c\",\n          \"requirement\": \"pandas==2.0.3\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"9b2e1032791ee0e04f80ed4e19d4d75cc04a332c56c2076b28c8f13367feed9c\",\n          \"requirement\": \"requests==2.32.3\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"9b2e1032791ee0e04f80ed4e19d4d75cc04a332c56c2076b28c8f13367feed9c\",\n          \"requirement\": \"torch==2.0.1\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"9b2e1032791ee0e04f80ed4e19d4d75cc04a332c56c2076b28c8f13367feed9c\",\n          \"requirement\": \"tqdm==4.65.0\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"9b2e1032791ee0e04f80ed4e19d4d75cc04a332c56c2076b28c8f13367feed9c\",\n          \"requirement\": \"transformers==4.46.3\"\n        }\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

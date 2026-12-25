@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/708957275e32d25abea81e07",
+  "entryVersion": "6df81091b99616a47dc705a7f2c22492e33811c4ff82f2410e3c7f58a5538ec0",
+  "description": "本插件（DSH ESM 插件 arc-conflict-memory）实现 contextMemory 角色的冲突感知上下文筛选与系统提示注入。宿主通过自有服务 arcConflictMemory 的 processQuery 传入当次查询、候选检索段落（id、sourceId、conflictAnnotation、baseScore）、触发短语表（zone -> phrase[]）和冲突登记表（sourceId -> {stance?, direction}）；焦点画像可作为额外元数据传入，但不参与本机制判定。纯函数 evaluateConflictContext 先对查询与触发短语做大小写不敏感、空白归一后的子串匹配。未触发任何冲突区时，对所有冲突标注段落施加处罚，不生成提示。触发后，对每个检索段落的 sourceId 查登记表并取其宽泛方向；只有登记表已登记来源参与比较，不推断未登记冲突。若出现多个方向，判定为分歧：对冲突标注段落施加正分，并把要求显式双源归属（dual-attribution）的冲突声明写入状态；若所有已解析来源方向一致，则不调整分数并生成共识说明；若触发后没有任何来源可解析，则不生成声明。返回结果包含 status、triggeredZones、来源方向、按调整分数降序的 adjustedEvidence 和 note。插件挂载点只用 ctx.systemPrompt.section 注册带前缀的动态片段，在每次 assemble 时按当前 scope 读取该次查询的 note 注入系统提示；不替换任何原生服务（replaces 为空），不实现生成模型、临床决策或权限操作。冲突加分/处罚量与片段 order 是配置项，默认值不属于原文。宿主可用 clear(scope) 清理状态。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "59bfd5566ca944428873af4e86b280f5d6566068d01059b29a3e853be3813824"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c1726c9c8ed42d7a117858eaeea6a3c375806b07c4e49b9aede8553fe02f4249"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d9d0443969a1e3079301448c6fb90d1c27310417aafe090d308338205f83a136"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b2b1061ab913cde43b363158",
+  "entryVersion": "97bc81178eb4cb3d3caf36b7651fc82c6e7cae1b5ac47f8796d9621c3c608af9",
+  "description": "本插件实现检索去重控制：在 Tool-2 候选 patch 坐标产生后、裁剪前，调用 `retrieved-patch-dedup-filter` 工具，按同一运行此前轮次已记录的坐标集合过滤当前候选。过滤只比较此前轮次，不丢弃同一轮内部重复候选；随后把本轮新返回坐标的规范化键并入同一记忆。坐标按不透明 JSON 值处理，并以对象键排序生成稳定键，不预设字段名。记忆按 `exec.agent.session.id` 或提示组装上下文的会话标识隔离；无会话裸调用使用插件默认隔离作用域。插件不修改外部检索或裁剪服务，通过 `systemPrompt.section` 动态输出已检索坐标记忆，使 `ctx.systemPrompt.assemble({})` 可立即观察到状态变化。`config.enableDeduplication === false` 时可停用过滤与状态更新，默认启用。不执行字段分类、循环退出或 NO-FABRICATION 规则。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "46e35a8c87e5a0a72bf03d3439a5c228aa524e2d33f64db175a9d7326d777202"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "68d452f42ae9ea1901bcfb33a71be98312ae3cce7f83e3520dd48f9060bf05fa"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "94ded72009a12476279fb969a29e7de18732eb04860bd90d8e9b8ce0057a54d4"
+    }
+  ]
+}

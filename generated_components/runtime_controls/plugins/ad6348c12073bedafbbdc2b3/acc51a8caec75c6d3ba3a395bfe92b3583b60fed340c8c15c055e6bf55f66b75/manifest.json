@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ad6348c12073bedafbbdc2b3",
+  "entryVersion": "acc51a8caec75c6d3ba3a395bfe92b3583b60fed340c8c15c055e6bf55f66b75",
+  "description": "本插件实现原文的「按三值事实与确定性判定谓词筛选待澄清项」上下文记忆机制，角色为 contextMemory。插件维护任务内每条输入的状态（known 已知值、absent 显式缺席并固定为 false、unknown 未知并带有限值域）及调用方提供的判定真值表。每次组装上下文时动态枚举当前可行结果类别：若唯一确定，则不再提出待澄清项；若未确定，则只从能改变类别的未知输入中按输入顺序选出一个作为下一轮唯一重点。收到回答后，更新对应输入状态并重算，使下一轮上下文随运行状态改变。通过 systemPrompt 动态分段挂载宿主提示组装，通过自有工具 selectiveClarify 接收结构化任务、回答、状态查询和清理。未实现评分公式、提取、值信息排序或任何领域阈值。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9549b94734553aa4b09ec8053331f4717272646df0d38521a798ded957df47b8"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "87361a161cdf398639bca797a916c3472060258f36907801e4828fa1f023bfff"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "e3ff00dc16237ce870bf7fe765c834164b146faad98b9d41120124d6168ad1f1"
+    }
+  ]
+}

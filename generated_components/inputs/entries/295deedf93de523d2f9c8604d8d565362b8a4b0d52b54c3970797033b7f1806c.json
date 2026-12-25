@@ -1,0 +1,55 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:496072b5310d4d2c2a3c631589ffd65920c04eed7febe1cc7c380bc6301a14c9",
+    "type": "skill",
+    "name": "evidence-backed-claim-report",
+    "description": "根据用户提出的研究问题或待回答陈述，逐条生成带真实 DOI/PMID 引用的证据报告；无作者知识库且无可用检索入口时输出 LLM-only 报告并显式标记所有未支撑关联（最多 5 步）。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "作者知识库的构建方式与存放位置待确认。",
+      "作者知识库未构建时只能走 LLM-only 路径，此时无检索证据，无法保证主张附带可在检索结果中查到的 DOI/PMID。",
+      "检索接口的调用入口与配置名待确认；本项未绑定任何检索工具。",
+      "用户的研究问题以何种格式提供、无支撑关联的判定规则，原文均未定义。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical",
+      "subdomain": "evidence-citation",
+      "task": "claim-generation",
+      "inputs": [
+        {
+          "type": "research-question",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cited-claim-report",
+          "format": "text"
+        },
+        {
+          "type": "unsupported-connection-flag-list",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: evidence-backed-claim-report\ndescription: \"根据用户提出的研究问题或待回答陈述，逐条生成带真实 DOI/PMID 引用的证据报告；无作者知识库且无可用检索入口时输出 LLM-only 报告并显式标记所有未支撑关联（最多 5 步）。\"\n---\n\n# evidence-backed-claim-report\n## 输入\n用户提出的研究问题或待回答的陈述（文本），以及可用的证据检索来源：已构建的作者知识库，或 PubMed 检索接口入口。作者知识库尚未构建时走 LLM-only 路径。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取用户提供的研究问题或待回答陈述（文本），记为 Q。\n- 检查可用证据来源：a) 是否已提供作者知识库访问入口（已绑定/已配置的库检索工具）；b) 是否提供可调用的 PubMed 检索入口（本组件不绑定任何检索工具，仅当用户/平台明确提供可用入口时才可用，入口与配置名以实际说明为准）。\n- 若 a 可用 → 确定按作者知识库检索分支进入第 1 步上半路径。\n- 若 a 不可用且 b 可用 → 进入第 2 步，按 Q 提取关键词/布尔式。\n- 若 a、b 均不可用 → 记录模式 = LLM-only，在第 2 步不声称检索证据，由当前模型基于自身已有论文知识直接推理。\n- 禁止假设或编造检索结果、DOI、PMID；作者知识库未构建时只能走 LLM-only 路径。\n- 本条依据：RAG KB experts retrieve evidence from real papers; LLM-only experts reason without a private KB when their author KB has not yet been built.\n   预期 source_plan：{query: Q 的文本, mode: 'author_kb'|'pubmed_search'|'llm_only', evidence_sources: 已核实可用入口或缺失说明}。\n   失败时 若用户未提供研究问题或陈述（Q 为空）→ 停止流程，向用户报告输入缺失，不生成主张。若缺少作者知识库与 PubMed 检索入口 → 不停止，记录 mode='llm_only' 并在最终报告中显式标注证据来源缺失。\n2. - 当 mode='author_kb' 时：由证据检索者按 Q 从作者知识库检索并返回真实论文的元数据、摘要与抽取的全文（若库仅支持摘要+元数据，则不下载 PDF）。不得声称检索证据而实际无结果。\n- 当 mode='pubmed_search' 时：以 Q 的关键词/布尔式调用 PubMed 检索入口，返回元数据与摘要；记录实际命中的论文列表。\n- 当 mode='llm_only' 时：不调用任何检索工具，由当前模型依据自身掌握的论文知识直接推理，并在记录中显式写明 llm_only=true、无检索证据，禁止声称检索到证据。\n- 检索结果须以真实可核对标识为准：每条记录保留 DOI 或 PMID（至少一项）、标题、来源。\n- 检索入口的调用入口与配置名未经核实前，不假定其存在；不可用则不伪造结果。\n   预期 evidence_set：检索分支下为真实命中的论文记录数组 [{id, doi?, pmid?, title, source, abstract_or_full}]; llm_only 分支为 []，并标记 llm_only=true、evidence_source='model_knowledge'。\n   失败时 mode='author_kb' 或 'pubmed_search' 但检索调用失败/返回空 → 不伪造数据，停止该分支；向用户报告检索失败或命中为空，并询问是否改用 LLM-only 路径（此时需明示无检索证据）。LLM-only 分支不需工具，不因工具缺失失败。\n3. - 逐条生成对 Q 的主张（claim_i），每条主张后必须附该检索结果中真实存在的 DOI 或 PMID。\n- 对每条主张检查其与 evidence_set 检索结果的支撑关系：\n  - 检索结果中确有该 DOI/PMID 且摘要/全文能支撑该主张 → 标记 supported，附 DOI/PMID。\n  - 检索结果中无对应条目、无法核对到支撑句、或需外推连接 → 显式标记为 backsehold/unsupported（未支撑），不得外推成结论。\n- LLM-only 分支：无检索证据，所有主张均标记为 unsupported（无检索引用），不得为其编造 DOI/PMID；仅可附模型知识来源说明，并注明无法在检索结果中核到。\n- 不得编造 DOI/PMID；不得把模型知识臆断为检索证据。\n   预期 claim_list：每条 {claim, doi_or_pmid, status: 'supported'|'unsupported', note}; 每条 supported 主张的标识必须能在 evidence_set 中逐项找到。\n   失败时 若某主张无法在 evidence_set 中核到支撑 → 不丢弃也不外推，改写为 unsupported 并进入未支撑关联清单。若检索结果为空 → 该分支全部条目为 unsupported（在 llm_only 下正常；在检索分支下则报告检索证据为空）。\n4. - 对第 3 步产出的全部主张逐条复核：\n  - supported 的每条必须在已给出 evidence_set 中存在相同 DOI/PMID。\n  - 凡检索结果或模型知识无法支撑的关联（含跨结论的因果/比较/外推），显式标记为未支撑（unsupported），不作推论。\n  - llm_only 分支下，所有主张均属未支撑（无检索引用），不补造标识。\n- 汇总生成 unsupported_list：列出所有未支撑关联及其原因（无检索命中/无法核对/需外推）。\n- 不得改变主张阈值或改写已被判定 unsupported 的项为 supported。\n   预期 review_result：{supported_claims: [...], unsupported_list: [{claim, reason}], verified_count, unverified_count}。\n   失败时 若发现 evidence_set 中不存在某 DOI/PMID → 将其从 supported 降为 unsupported，写入 unsupported_list 并保留记录，不隐藏。\n5. - 组织最终带引用的回答/报告：每条 supported 主张后附其 DOI 或 PMID（可在 evidence_set 中核到）；每条 unsupported 主张显式标注“未支撑”，不外推。\n- 报告末尾附“未支撑关联清单”（unsupported_list），并注明证据来源模式（author_kb / pubmed_search / llm_only）与检索局限（如检索为空、仅摘要、无检索入口）。\n- LLM-only 模式须显式说明未使用检索证据，DOI/PMID 不在检索结果中核到，属模型知识层面。\n- 不提供临床诊疗承诺，不输出真实患者隐私数据。最终交付需全部覆盖计划 output 要求：带引用的回答/报告 + 未支撑关联清单。\n   预期 final_report：带引用的回答主体（每条主张附已核 DOI/PMID 或显式 unsupported 标记）+ unsupported_list + 证据来源与局限说明，满足每条主张有可核引用或显式未支撑标记。\n   失败时 若无法生成任何可用主张（例如 Q 空缺或检索证据与模型知识均无可主张） → 输出说明缺项而非编造结论；仍按 unsupported_list 形式报告缺口。\n## 输出\n带引用的回答或报告，每条主张附有 DOI 或 PMID，无法由检索证据支撑的关联被显式标记为未支撑。\n## 完成条件\n输出中每条主张都带有可在检索结果中找到的 DOI 或 PMID；任何无法由检索证据支撑的关联都被显式标记为未支撑，而不是被外推。\n输出中每条主张都带有可在检索结果中找到的 DOI 或 PMID；任何无法由检索证据支撑的关联都被显式标记为未支撑，而不是被外推\n## 离线自检\n正常输入 合成输入：Q=“某合成干预 X 是否降低合成终点 Y 的发生率？”，作者知识库可用，检索返回 1 条真实记录（称 PMID 12345678，摘要明确报告 X 降低 Y 发生率）。第1步 mode='author_kb'；第2步 evidence_set 含该记录；第3步生成主张“X 降低 Y 发生率”并附 PMID 12345678，status=supported；第4步复核通过；第5步报告该主张附 PMID，未支撑清单为空。满足输出中每条主张附可核标识。\n条件不满足 合成输入：Q=“某合成干预 Z 与 W 的长期因果关系如何？”，无作者知识库且无 PubMed 检索入口。第1步 mode='llm_only'；第2步不调用检索，evidence_set=[]；第3步主张均无检索引用，status=unsupported，不编造 DOI/PMID；第4步全部进入 unsupported_list（原因：无检索证据）；第5步报告显式标注独立检索证据缺失、每条为未支撑，附未支撑清单。若第2步检索分支命中为空 → 停止并报告检索为空，不伪造结果。\n## 限制\n作者知识库的构建方式与存放位置待确认。\n作者知识库未构建时只能走 LLM-only 路径，此时无检索证据，无法保证主张附带可在检索结果中查到的 DOI/PMID。\n检索接口的调用入口与配置名待确认；本项未绑定任何检索工具。\n用户的研究问题以何种格式提供、无支撑关联的判定规则，原文均未定义。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"evidence-backed-claim-report\",\n    \"functionIds\": [\n      \"evidence-backed-claim-generation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"当前模型可直接完成主张生成与逐条引用绑定，但待回答的研究问题或陈述以什么形态提交、无支撑关联如何判定，原文均无数值化或成文规则，且 RAG KB 路径所需的作者知识库与 PubMed 检索入口均未核实，故作为流程承载项交付，并在 gaps 记录缺项；移除它会缺少逐条主张附 DOI/PMID 并显式标记未支撑关联的独立报告。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"PubMed Paper Search Agent helps to find the latest and most domain-specific research and articles, delivering highly reliable, peer-reviewed scientific content ideal for evidence-based medical\\ninsights. \\n\\nThe system message accompanying the prompt enforces strict evidence standards: every claim must carry\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"a DOI or PMID, and unsupported connections must be flagged explicitly rather than extrapolated.\\n\\n\\nConversation log. \\n\\nThis log enables continuation from a previous session’s state and facilitates cross-session\\ncomparison of agent behavior on different queries.\\n\\n\\nFor this reason, we treat it primarily\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"It provides the evidence layer. \\n\\nEvery claim is required to carry\\na citation. \\n\\nThis separation provides (i) modularity (experts\\nupdated independently), (ii) efficiency (build once, query many), and (iii) privacy (real names never\\nreach the agent). \\n\\nRAG KB experts retrieve evidence from real papers; LLM-only experts reason\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Figure 7; detailed workflow diagrams are provided in the Supplementary Information. \\n\\nRAG KB experts retrieve evidence from real papers; LLM-only experts reason\\nwithout a private KB when their author KB has not yet been built.\\n\\n\\n\\nReturns metadata + abstract + extracted full text.\\n\\n\\n\\nAbstracts and metadata only, no PDF download.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户提出的研究问题或待回答的陈述（文本），以及可用的证据检索来源：已构建的作者知识库，或 PubMed 检索接口入口。作者知识库尚未构建时走 LLM-only 路径。\",\n      \"steps\": [\n        \"若有作者知识库，由 RAG KB 专家按用户问题检索并返回元数据、摘要与抽取的全文；作者知识库未构建时对当前模型所掌握的论文知识直接推理，不声称检索证据。\",\n        \"无作者知识库且可调用 PubMed 检索接口时，用问题中的关键词/布尔式检索。\",\n        \"逐条生成对研究问题的主张，每条主张后附该检索结果中真实存在的 DOI 或 PMID。\",\n        \"对任何检索结果或模型知识无法支撑的关联，显式标记为未支撑，不向外推。\",\n        \"输出带引用的回答或报告，并在末尾列出未支撑关联清单。\"\n      ],\n      \"output\": \"带引用的回答或报告，每条主张附有 DOI 或 PMID，无法由检索证据支撑的关联被显式标记为未支撑。\",\n      \"success\": \"输出中每条主张都带有可在检索结果中找到的 DOI 或 PMID；任何无法由检索证据支撑的关联都被显式标记为未支撑，而不是被外推。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical\",\n        \"subdomain\": \"evidence-citation\",\n        \"task\": \"claim-generation\",\n        \"inputs\": [\n          {\n            \"type\": \"research-question\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"cited-claim-report\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"unsupported-connection-flag-list\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"PubMed Paper Search Agent helps to find the latest and most domain-specific research and articles, delivering highly reliable, peer-reviewed scientific content ideal for evidence-based medical\\ninsights. \\n\\nThe system message accompanying the prompt enforces strict evidence standards: every claim must carry\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"作者知识库的构建方式与存放位置待确认。\",\n      \"作者知识库未构建时只能走 LLM-only 路径，此时无检索证据，无法保证主张附带可在检索结果中查到的 DOI/PMID。\",\n      \"检索接口的调用入口与配置名待确认；本项未绑定任何检索工具。\",\n      \"用户的研究问题以何种格式提供、无支撑关联的判定规则，原文均未定义。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出中每条主张都带有可在检索结果中找到的 DOI 或 PMID；任何无法由检索证据支撑的关联都被显式标记为未支撑，而不是被外推\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：Q=“某合成干预 X 是否降低合成终点 Y 的发生率？”，作者知识库可用，检索返回 1 条真实记录（称 PMID 12345678，摘要明确报告 X 降低 Y 发生率）。第1步 mode='author_kb'；第2步 evidence_set 含该记录；第3步生成主张“X 降低 Y 发生率”并附 PMID 12345678，status=supported；第4步复核通过；第5步报告该主张附 PMID，未支撑清单为空。满足输出中每条主张附可核标识。\",\n  \"negative\": \"合成输入：Q=“某合成干预 Z 与 W 的长期因果关系如何？”，无作者知识库且无 PubMed 检索入口。第1步 mode='llm_only'；第2步不调用检索，evidence_set=[]；第3步主张均无检索引用，status=unsupported，不编造 DOI/PMID；第4步全部进入 unsupported_list（原因：无检索证据）；第5步报告显式标注独立检索证据缺失、每条为未支撑，附未支撑清单。若第2步检索分支命中为空 → 停止并报告检索为空，不伪造结果。\"\n}"
+    }
+  ]
+}

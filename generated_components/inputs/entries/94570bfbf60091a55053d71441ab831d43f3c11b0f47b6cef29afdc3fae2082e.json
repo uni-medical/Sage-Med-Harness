@@ -1,0 +1,98 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:5585f0dce56409a01942397945d5baa4a845735450dbbcc4b6c9f1905de81036",
+    "name": "py-train-mlp-3fc25fb6441b",
+    "source": {
+      "repository": "https://github.com/xlwang208/VLM-SC-Med",
+      "revision": "afd0e10854562bc46cc70cdd428b3b6f291fa433"
+    },
+    "description": "py-train-mlp-3fc25fb6441b --json <JSON 对象> · def train_mlp(\n    X: np.ndarray,\n    y: np.ndarray,\n    cfg: TrainConfig,\n    device: Optional[str] = None,\n) -> Tuple[FiveClassMLP, StandardScaler]: Train a simple multilabel MLP on provided embeddings.\n\nThis is a *reference* implementation to reproduce the evaluation pipeline.\nExact training details in the original project may differ.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Train a simple multilabel MLP on provided embeddings.\n\nThis is a *reference* implementation to reproduce the evaluation pipeline.\nExact training details in the original project may differ.",
+        "inputs": [
+          {
+            "type": "np.ndarray",
+            "format": "X"
+          },
+          {
+            "type": "np.ndarray",
+            "format": "y"
+          },
+          {
+            "type": "TrainConfig",
+            "format": "cfg"
+          },
+          {
+            "type": "Optional[str]",
+            "format": "device"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Tuple[FiveClassMLP, StandardScaler]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-data",
+      "subdomain": "embeddings",
+      "task": "mlp-probe-training",
+      "inputs": [
+        {
+          "type": "cases-csv",
+          "format": "csv"
+        },
+        {
+          "type": "embeddings",
+          "format": "npy"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "probe-model",
+          "format": "joblib"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/a91cb0604434006756d39a10",
+      "condition": "训练后的模型与预测表用于专家标注子集评估",
+      "target": {
+        "source": {
+          "repository": "https://github.com/xlwang208/VLM-SC-Med",
+          "revision": "afd0e10854562bc46cc70cdd428b3b6f291fa433"
+        },
+        "componentId": "user:a91cb0604434006756d39a10"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "out=args.dropout,\n        threshold=args.threshold,\n    )\n\n    df = read_cases_csv(args.cases_csv)\n    X = load_embeddings_from_npy_paths(df[\"embedding_path\"].tolist())\n    y = multilabel_to_binary_matrix(df[\"label_set\"].tolist())\n\n    model, scaler = train_mlp(X, y, cfg)\n\n    # save as a light-weight artifact (no private data)\n    import joblib\n    payload = {\n        \"classes\": CLASSES,\n        \"cfg\": cfg.__dict__,\n        \"scaler\": scaler,\n        \"state_dict\": model.state_dict(),\n        \"in_dim\": int(X.shape[1]),\n    }\n    joblib.dump(payload, args.out_model)\n\n    y_prob = predict_proba(model, scaler, X)\n    metrics = eval_multilabel(y, y_prob, threshold=cfg.threshold)\n    print(json.dumps({k: v for k, v in metrics.items() if k in [\"micro_f1\", \"macro_f1\"]}, indent=2))\n\n\nif __name__ == \"__main__\":\n    main()\n\nsrc/vlm_sc_med/consistency.py\nfrom __future__ import annotations\n\nimport re\nfrom collections import Counter\nfrom dataclasses import dataclass\nfrom typing import Dict, List, Optional, Tuple\n\nANATOMY_ORDER = [\"head\", \"neck\", \"chest\", \"abdomen\", \"pelvis\", \"oth",
+        "quote": "\"cfg\": cfg.__dict__,\n        \"scaler\": scaler,\n        \"state_dict\": model.state_dict(),\n        \"in_dim\": int(X.shape[1]),\n    }\n    joblib.dump(payload, args.out_model)\n\n    y_prob = predict_proba(model, scaler, X)\n    metrics = eval_multilabel(y, y_prob, threshold=cfg.threshold)"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/xlwang208/VLM-SC-Med\",\n  \"revision\": \"afd0e10854562bc46cc70cdd428b3b6f291fa433\",\n  \"directory\": \"\",\n  \"bin\": \"py-train-mlp-3fc25fb6441b\",\n  \"python\": {\n    \"path\": \"src/vlm_sc_med/bodypart_mlp.py\",\n    \"sha256\": \"1a311d16343fea7a1c1b572947496db4272bc8987e169bd6ec9a9d9620b5fa3c\",\n    \"name\": \"train_mlp\",\n    \"signature\": \"def train_mlp(\\n    X: np.ndarray,\\n    y: np.ndarray,\\n    cfg: TrainConfig,\\n    device: Optional[str] = None,\\n) -> Tuple[FiveClassMLP, StandardScaler]:\",\n    \"description\": \"Train a simple multilabel MLP on provided embeddings.\\n\\nThis is a *reference* implementation to reproduce the evaluation pipeline.\\nExact training details in the original project may differ.\",\n    \"parameters\": [\n      {\n        \"name\": \"X\",\n        \"annotation\": \"np.ndarray\",\n        \"required\": true\n      },\n      {\n        \"name\": \"y\",\n        \"annotation\": \"np.ndarray\",\n        \"required\": true\n      },\n      {\n        \"name\": \"cfg\",\n        \"annotation\": \"TrainConfig\",\n        \"required\": true\n      },\n      {\n        \"name\": \"device\",\n        \"annotation\": \"Optional[str]\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"Tuple[FiveClassMLP, StandardScaler]\"\n  },\n  \"project\": {\n    \"entry\": \"src/vlm_sc_med/bodypart_mlp.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/vlm_sc_med/__init__.py\",\n        \"sha256\": \"563166402f5ca39af6f1669156e72b9beb7e71ec320f7aee795d38b4ad37bafb\"\n      },\n      {\n        \"path\": \"src/vlm_sc_med/bodypart_mlp.py\",\n        \"sha256\": \"1a311d16343fea7a1c1b572947496db4272bc8987e169bd6ec9a9d9620b5fa3c\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"joblib\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c1d1482aec3462ad83ed074c16a548d2082046b0b320b2ad913756eb731a2578\",\n          \"requirement\": \"numpy\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/6e87ed40e68ce4021e528b5d",
+  "entryVersion": "70a716653a426e6294cb3fb3295794477701cfc8934c7b612c5c0543dc7d16bf",
+  "description": "实现 Critic 对合成审阅响应中「因缺少 FDA 标签信息而声明效应不确定」说明的显式接受控制。插件通过 session/event 监听合成审阅事件 critioc-? No. Let's ensure no typos in final. Event type 'critic/review-response'。规则由插件配置项 acceptMissingLabelUncertainty（布尔值，缺省或 false 视为未启用）或工具 action=configure 的显式布尔值控制。只有规则已显式启用、事件类别为 missing-fda-label-uncertainty、且反馈来源为独立 Critic（source='critic'）时，才将判定改为 accept、抑制要求修正的驳回反馈并返回 revisionRequested=false；未配置、关闭、来源非 Critic 或类别不匹配时保留 Critic 原判定与修订请求。注册工具 critic-missing-label-acceptance，提供 configure、review、gate、reset 四个动作；gate 读取本会话该响应的 allowRevision 门控结果，事件回调与工具共用同一套判定与状态转换。状态按 sessionId 隔离，不读取真实标签或临床数据，也不作临床判断。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "2a4e6db58994d75463391fdb674ce96146c3d176b866bfcfc2087c76a9d71ef4"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d5ceba1efe40ffb691bf69b26236ea083432787b3329dfd2fe070b3239d2d372"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "25acdcc69cb7855f31424aca25eb253805df530a9a249b2e8529edae28f6cc28"
+    }
+  ]
+}

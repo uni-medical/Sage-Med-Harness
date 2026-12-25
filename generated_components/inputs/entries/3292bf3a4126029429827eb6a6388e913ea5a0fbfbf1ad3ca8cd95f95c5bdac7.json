@@ -1,0 +1,48 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3b5ef8315f3804a4f7ca46219a469cb23621bc9dac85b9a4eede89b7841dc6c5",
+    "type": "skill",
+    "name": "audit-at-k-eval-skill",
+    "description": "对任意已按排名排序的候选路线集合，依据逐条路线的审计通过/失败判定，计算 Audit@k（前 k 名中至少一条路线审计通过），并报告 Audit@1/3/5/10 等指标值及通过/失败记录。适用于已有排名与逐条审计判定、需要汇总多候选覆盖指标的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：候选路线的排名来源与 k 的取值集合，规程中按输入给出并在缺项时保留待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "audit-eval",
+      "subdomain": "multi-candidate-coverage",
+      "task": "audit-at-k",
+      "inputs": [
+        {
+          "type": "ranked-route-list",
+          "format": "rank-audit-verdict"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "audit-at-k-metrix",
+          "format": "percentage-by-k"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: audit-at-k-eval-skill\ndescription: \"对任意已按排名排序的候选路线集合，依据逐条路线的审计通过/失败判定，计算 Audit@k（前 k 名中至少一条路线审计通过），并报告 Audit@1/3/5/10 等指标值及通过/失败记录。适用于已有排名与逐条审计判定、需要汇总多候选覆盖指标的场景。\"\n---\n\n# audit-at-k-eval-skill\n## 输入\n一组候选路线（按排名排序）及其逐条方向的审计通过/失败判定结果，以及 k 值集合（如 1、3、5、10）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取输入：1) 候选路线列表，顺序即排名（第 1 名在前）；2) 每条路线一个二元审计判定：通过（pass）或失败（fail）；3) 待计算的 k 值集合（可为 1/3/5/10 或任意正整数）。\n- 确认排名来源；若排名未给出或顺序不明，不得自行排序，标注该缺口。\n- 核对：每条路线恰有一个二元判定；每个 k 为正整数；k 可大于路线总数，此时取全部路线参与计算（不按 min(k, 总数) 截断语义，即前 k 名 = 现有全部路线）。\n- 输出清理后的列表（路线序号、审计判定）与 k 值集合。\n   预期 校验后的候选列表（每项：排名序号、审计判定 pass/fail）与 k 值集合；若有缺口则附待确认项（排名来源或 k 取值缺失）。\n   失败时 若逐条审计判定缺失或非二元（不是 pass/fail），停止后续计算并报告缺项；若排名顺序不明或 k 值集合为空，停止对应指标计算并报告待确认，不猜测补齐。\n2. - 对 k 值集合中每个 k 独立计算：取列表中排名第 1 至第 k 的路线（不足 k 条时取现有全部路线），检查其中是否存在至少一条审计判定为“通过”的路线。\n- 存在至少一条通过 → Audit@k 记为通过（1）；全部为失败或无路线 → Audit@k 记为失败（0）。\n- 各 k 独立判定，互不借用结果；不得改动候选列表或逐条判定。\n   预期 每个 k 对应的 Audit@k 通过/失败状态（通过/失败）及参与判定的前 k 路线序号集合。\n   失败时 若某 k 值非法（非正整数）或候选列表为空（无任何路线），停止该 k 的计算并报告该 k 失败/无法计算；其余合法 k 照常完成。\n3. - 由第 2 步的逐 k 结果与第 1 步列表汇总：1) 每个 k 的 Audit@k 指标值（通过=100%、失败=0%，或分别计数）；2) 列出每个 k 对应的前 k 路线及其审计判定与是否支撑通过；3) 汇总总体通过/失败记录（各 k 的判定与逐条审计判定一致）。\n- 确认指标仅使用二元审计判定，不加权、不重排、不改动判定。\n   预期 Audit@k 指标表（如 Audit@1、Audit@3、Audit@5、Audit@10 的通过/失败值与计数）及对应的通过/失败记录（每条路线序号、判定、所属 k 覆盖）。\n   失败时 若第 2 步存在未计算或待确认的 k，仅报告已计算的 k 并要求确认缺口；不得用猜测值补齐。\n4. - 输出最终结果：1) 候选列表与逐条审计判定（原样保留）；2) 每个 k 的 Audit@k 指标值及对应通过/失败记录；3) k 的值集合；4) 未变状态声明：逐条审计判定与路线排名作为输入事实保持不变，不因指标汇总而改变。\n- 若存在排名来源或 k 集合缺口，在结果末尾明示待确认。\n   预期 最终交付：Audit@k 指标值（如 Audit@1/3/5/10）及通过/失败记录、候选列表与判定、未变状态声明，缺口处标注待确认。\n   失败时 若前三步任一为停止状态或存在缺口，交付已有结果并明确标注缺失/待确认项，不补造指标。\n## 输出\nAudit@k 指标值（如 Audit@1、Audit@3、Audit@5、Audit@10）及对应的通过/失败记录。\n## 完成条件\n对任意新候选路线集合，Audit@k 按“前 k 名中至少一条通过审计”的规则计算，且与逐条审计判定一致。\n对任意新候选路线集合，Audit@k 按“前 k 名中至少一条通过审计”的规则计算，且与逐条审计判定一致。\n## 离线自检\n正常输入 合成输入：排序路线 [r1:失败, r2:通过, r3:失败, r4:通过, r5:失败, r6:失败, r7:通过, r8:失败, r9:失败, r10:失败]，k={1,3,5,10}。按步骤：第1步判定合法；第2步前1名(r1)全失败→Audit@1失败；前3名含r2通过→Audit@3通过；前5名含r2、r4→Audit@5通过；前10名含r2、r4、r7→Audit@10通过；第3步指标 0%/100%/100%/100% 并列出支撑路线；第4步原样保留列表与判定并声明未变。\n条件不满足 合成输入：排序路线 [r1:失败, r2:失败]（k={1,3,5}），审计判定完整；按步骤：第2步前1名全失败→Audit@1失败；k=3、5 时取现有全部路线，均全失败→Audit@3失败、Audit@5失败；第3/4步输出全失败指标并保留原判定。若输入还缺 k 集合或排名来源，则相应 k 无法计算，报告待确认，不补造。\n## 限制\n待确认：候选路线的排名来源与 k 的取值集合，规程中按输入给出并在缺项时保留待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"audit-at-k-eval-skill\",\n    \"functionIds\": [\n      \"audit-at-k-eval\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"Audit@k 定义为排名前 k 候选中至少一条通过审计，属简单计数与逻辑判定，可由当前模型直接完成；候选排名来源与 k 取值集合待确认，规程中保留该缺口。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the number of runtime engines that proposed the step.\\n\\n\\nOn Retro*-190, Audit@1/3/5/10 reached\\n97.9%/99.5%/99.5%/99.5% for GPT-6.2 Astra standard, 70.0%/78.4%/83.7%/87.4% for Claude\\nOpus 4.8 standard and 65.8%/75.3%/79.5%/82.6% for GPT-5.6 Sol standard. On JMC2025\\nand FDA30, GPT-6.2 Astra standard achieved Audit@1 of 99.3% and 96.7% and reached\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"disk locations, which the LLM can retrieve at any time through a memory tool.\\n\\n\\n\\nTwo-stage audit protocol. \\n\\nIf the defence fails, the\\nroute fails the audit. \\n\\nOur main metric, Audit@k, is defined as follows. \\n\\nThe primary analysis\\nuses the same binary audit-pass/audit-fail endpoint as Audit@k and reports observed\\nagreement and Cohen’s κ .\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一组候选路线（按排名排序）及其逐条方向的审计通过/失败判定结果，以及 k 值集合（如 1、3、5、10）。\",\n      \"steps\": [\n        \"读取按排名排序的候选路线及其审计通过/失败记录，确认排名来源与 k 的取值集合。\",\n        \"对每个 k：取排名前 k 的候选中至少一条路线审计通过，则记该 k 的 Audit@k 为通过，否则为失败。\",\n        \"逐 k 统计并输出 Audit@1/3/5/10 等指标值及对应的通过/失败记录，确保与逐条审计判定一致。\",\n        \"明确未变状态：逐条审计判定与路线排名作为输入事实保留，不因指标汇总而改变。\"\n      ],\n      \"output\": \"Audit@k 指标值（如 Audit@1、Audit@3、Audit@5、Audit@10）及对应的通过/失败记录。\",\n      \"success\": \"对任意新候选路线集合，Audit@k 按“前 k 名中至少一条通过审计”的规则计算，且与逐条审计判定一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"audit-eval\",\n        \"subdomain\": \"multi-candidate-coverage\",\n        \"task\": \"audit-at-k\",\n        \"inputs\": [\n          {\n            \"type\": \"ranked-route-list\",\n            \"format\": \"rank-audit-verdict\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"audit-at-k-metrix\",\n            \"format\": \"percentage-by-k\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the number of runtime engines that proposed the step.\\n\\n\\nOn Retro*-190, Audit@1/3/5/10 reached\\n97.9%/99.5%/99.5%/99.5% for GPT-6.2 Astra standard, 70.0%/78.4%/83.7%/87.4% for Claude\\nOpus 4.8 standard and 65.8%/75.3%/79.5%/82.6% for GPT-5.6 Sol standard. On JMC2025\\nand FDA30, GPT-6.2 Astra standard achieved Audit@1 of 99.3% and 96.7% and reached\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：候选路线的排名来源与 k 的取值集合，规程中按输入给出并在缺项时保留待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新候选路线集合，Audit@k 按“前 k 名中至少一条通过审计”的规则计算，且与逐条审计判定一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：排序路线 [r1:失败, r2:通过, r3:失败, r4:通过, r5:失败, r6:失败, r7:通过, r8:失败, r9:失败, r10:失败]，k={1,3,5,10}。按步骤：第1步判定合法；第2步前1名(r1)全失败→Audit@1失败；前3名含r2通过→Audit@3通过；前5名含r2、r4→Audit@5通过；前10名含r2、r4、r7→Audit@10通过；第3步指标 0%/100%/100%/100% 并列出支撑路线；第4步原样保留列表与判定并声明未变。\",\n  \"negative\": \"合成输入：排序路线 [r1:失败, r2:失败]（k={1,3,5}），审计判定完整；按步骤：第2步前1名全失败→Audit@1失败；k=3、5 时取现有全部路线，均全失败→Audit@3失败、Audit@5失败；第3/4步输出全失败指标并保留原判定。若输入还缺 k 集合或排名来源，则相应 k 无法计算，报告待确认，不补造。\"\n}"
+    }
+  ]
+}

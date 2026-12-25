@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:963f6c8f4c99ddeb759c944dee6a3b42a3ee6e87b29dbe741087d88d0d075b1a",
+    "type": "skill",
+    "name": "code-matcher-workflow",
+    "description": "将一条结构化科学洞察（摘要、实验技术、grounding text）与已注释的代码文件字典逐一比对，由当前模型直接给出 1–3 整数相关度评分并检索相关文件，适用于从已验证洞察定位支撑代码、供后续代码生成使用。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文称 CodeMatcher 提示词见 Appendix A.1，材料未给完整提示词，需按所给判据补齐",
+      "由当前 DSH 模型直接评分，与原论文所用模型不同，评分可能变化"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "scientific-software",
+      "subdomain": "insight-code-matching",
+      "task": "retrieve-related-code-files",
+      "inputs": [
+        {
+          "type": "insight-record",
+          "format": "json"
+        },
+        {
+          "type": "code-annotation-dictionary",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "retrieved-code-file-list",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: code-matcher-workflow\ndescription: \"将一条结构化科学洞察（摘要、实验技术、grounding text）与已注释的代码文件字典逐一比对，由当前模型直接给出 1–3 整数相关度评分并检索相关文件，适用于从已验证洞察定位支撑代码、供后续代码生成使用。\"\n---\n\n# code-matcher-workflow\n## 输入\n一条 insight 的结构化表示（摘要、实验技术、grounding text）与已注释的代码仓库（以精确路径为键的注释字典）；可选专家创建对照集\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取一条洞察的结构化表示与已注释的代码仓库字典。洞察含三项内容：(i) summary（可读摘要）、(ii) experimental techniques（论文中用于确立该洞察的实验技术）、(iii) grounding text（论文中与洞察相关的逐字引用作为证据）。代码仓库为以精确文件路径为键、以文件注记为值的字典（来自 CodeDescriber 的注释，可含文件用途、步骤、输入输出或代码摘要）。若洞察任一字段缺失或为空、或注释字典为空，则停止评分并报告缺项（指出缺哪个字段或字典为空），不得凭猜测补分；注释过短不足以判断相关性的文件按“无法判断”处理并记入缺项清单，不强行给分。三项内容齐备且字典非空时，逐条准备好“洞察三项内容 + 单个文件路径及其注释”的配对，进入下一步。\n   预期 配对就绪的比对任务集：每条含洞察的 summary、实验技术、grounding text，以及一个代码文件精确路径与其注释；或一份缺项报告（缺字段名/字典为空）。\n   失败时 若洞察缺任一必填项或注释字典为空，停止本步并报告缺项与名称，不进行评分；若仅部分文件注释不足以判断，记入无法判断清单，其余文件照常进入下一步。\n2. 由当前模型直接完成（不调用外部工具，不反问用户索要评分）。对每个“洞察 + 文件注释”配对，从三个角度比较相关程度：(1) 文件注释与 summary 是否描述同一分析对象、变量或结论；(2) 文件注释是否执行或支持 experimental techniques 列出的实验技术；(3) 文件注释与 grounding text 引用的陈述是否指向同一证据/现象。按 1–3 整数打分（Relatedness 1–3，只取整数，不允许小数）：3=强相关，即文件注释至少与洞察三项内容中的一项强相关（直接执行该技术，或直接检验/产出该摘要陈述），文件是支撑该洞察的要件；2=弱相关，即文件注释与洞察相关但关联间接、泛化或只覆盖其中一部分（例如提供可达该结果的辅助步骤、共用中间产物、通用探索性绘制或外圈标注，文件不是该洞察的必要件）；1=不相关，即三项均无实质关联，或文件属于与洞察主题不同的分析。示例边界：文件注释只提及与洞察相同的技术名称但处理不同样本或不同变量，不得给 3；文件注释直接实现摘要所述分析步骤时给 3；一个文件中出现多次不同分析时，以是否包含至少一处与洞察强相关的分析为准。逐条给出分数并简述判据。\n   预期 每个代码文件精确路径对应一个 1–3 的整数相关度评分及其一句话判据（判据引用洞察的哪项内容与文件注释的哪一描述相符）；对无法判断的文件不给分并保留在缺项清单中。\n   失败时 若某个配对无法据现有注释判断相关度，不给分并记录为“无法判断(待补充注释)”，继续评审其余配对；若所有配对均无法判断，停止后续汇总并报告全部文件注释不足。\n3. 汇总本步的逐文件评分，输出相关代码文件列表：每条记录文件精确路径、1–3 整数评分、三档标签，其中 3 标为“强相关”、2 标为“弱相关”、1 标为“不相关”。按评分从高到低排序（同分按文件路径字母序置列），以便阅读；同时各自独立统计各档文件数。若整份字典中没有任何文件得分 >=2，则明确输出“无相关代码文件”，不得把 1 分文件伪装成相关文件；若存在仅“无法判断”的文件，在列表末尾单列并说明未给分。本清单将交给下游 CodeGenerator 使用，因此路径必须与输入字典的键逐字一致。\n   预期 相关代码文件列表：每项含 file_path（与输入键逐字一致的精确路径）、relatedness_score（1–3 整数）、label（强相关/弱相关/不相关）、rationale（判据）；以及统计字段 strong_count、weak_count、unrelated_count、undetermined_count；无相关文件时输出“无相关文件”及仍保留的 1 分与无法判断清单。\n   失败时 若第 2 步未产生任何有效整数评分，停止输出相关列表并报告整份注释不足；若出现评分非 1–3 整数或路径与字典键不一致的项，退回修正该条；部分文件待补注释时，其余文件照常输出相关列表并附待补清单。\n4. 组织最终交付物供下游 CodeGenerator 使用。(1) 取出相关文件子集：只保留 relatedness_score 为 3 与 2 的文件，保持评分降序，3 在前、2 在后；若子集为空，明确标注“无可用于本洞察的相关代码文件”。(2) 输出三条完整记录：related_files（相关子集，含精确路径、整数评分、标签、判据）、all_scores（全部已评分文件的完整 1–3 清单，含 1 分不相关者，供验收核对）、undetermined（无法判断且未给分的文件及其原因），以及缺项报告（若存在）。路径一律与输入字典键一致，不得改写或缩写。本交付为本流程的终态，不再进行新的评分。\n   预期 最终交付对象：related_files（3 分在前、2 分在后的相关代码文件子集，或“无相关代码文件”标注）、all_scores（全部已评分文件的精确路径+1–3 整数+标签+判据）、undetermined（未能判断的文件及原因）、missing_report（输入缺项或字典为空时为非空，否则为空）。\n   失败时 若第 1 或第 2 步已停止，则本步不再产出交付物，直接向用户报告已记录的缺项名称（缺失的洞察字段、空字典或注释不足）与已完成部分的范围；若仅部分文件无法判断，related_files 与 all_scores 照常交付，相关子集仅在确实无 3/2 分文件时标注为空。\n## 输出\n与 insight 对应的相关代码文件列表及其 1–3 相关度评分\n## 完成条件\n对每条 insight 输出代码文件精确路径及 1–3 整数评分，依据为 insight 与代码描述的相关性；无相关文件时明确标注\n对每条 insight 输出被检索到的代码文件路径及 1–3 的相关度评分；评分依据为 insight 与代码描述的相关性\n## 离线自检\n正常输入 合成输入：一条洞察 summary 为“A组样本中基因X表达高于B组”，实验技术为“单细胞差异表达检验、火山图可视化”，grounding text 引“X was significantly up-regulated in A”。注释字典含路径 pkg/de.R 注释“对A、B两组做 Wilcoxon 检验并绘制火山图”、路径 pkg/plot 通用. R 注释“绘制通用样式与结果标签图”、路径 pkg/util.R 注释“读取基因名从注释表”。步骤 1 三项齐备、字典非空，配对就绪；步骤 2 打分：张 de.R 直接实现差异检验并绘图，与摘要及技术强相关给 3；plot.R 只提供通用图例样式到输出图，属间接辅助给 2；util.R 与表达差异无关给 1；步骤 3 得相关列表 [de.R:3 强相关, plot.R:2 弱相关]、util.R:1 不相关，各档计数 1/1/1；步骤 4 相关子集为 [de.R:3, plot.R:2]，all_scores 包全三文件，交付给 CodeGenerator。\n条件不满足 合成边界输入：洞察 summary 为“子簇C在药物处理后收缩”，实验技术为“子簇占比统计”，grounding text 为空白；字典仅含路径 ana分/子簇.R 注释“统计各细胞类型数量”。步骤 1 检出 grounding text 缺失，停止评分并报告缺项“grounding text 为空”，不进入第 2–4 步，不下发任何分值或相关文件列表。另一分支核对：若洞察三项齐备，但字典中文件注释均与洞察无关（全为 1 分）。步骤 2 全给 1，步骤 3 输出“无相关代码文件”并保留 1 分清单，步骤 4 related_files 标注为空、all_scores 仍交付，供确认未误报相关文件。\n## 限制\n原文称 CodeMatcher 提示词见 Appendix A.1，材料未给完整提示词，需按所给判据补齐\n由当前 DSH 模型直接评分，与原论文所用模型不同，评分可能变化\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"code-matcher-workflow\",\n    \"functionIds\": [\n      \"code-matcher\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能是把与 insight 相关且被注释的代码文件匹配并给 1–3 相关度评分，由 currentModel 直接按材料给出的 Relatedness 1–3 判据完成，无外部入口。移除它将缺少候选代码文件列表与相关度评分。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The first stage of the H EUREKA B ENCH pipeline extracts and validates scientific insights from published studies using their code as a means of validation to retain only\\nreproducible insights. \\n\\nThe outputs of these modules are combined via CodeMatcher, which links insights\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"scientific publications along with their corresponding code repositories to ensure that each questionanswer pair (i) depends on manually validated insights through code execution, and (ii) is grounded\\nin corresponding experimental data.\\n\\n\\nYour task is to assign a single score according to the following rules.\\nScoring (Relatedness 1–3, integers only):\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"• 3 (strongly related): At least one LLM insight is strongly related to the scientistderived insight.\\n\\n\\nWe manually analyze agent responses to provide preliminary insights below:\\n29\\n\\n\\n\\n\\nBoth versions of the benchmark exhibit a similar\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一条 insight 的结构化表示（摘要、实验技术、grounding text）与已注释的代码仓库（以精确路径为键的注释字典）；可选专家创建对照集\",\n      \"steps\": [\n        \"读取 insight 三条内容与代码注释字典，逐条比较文件注释与 insight 的摘要、实验技术、grounding text 的相关性\",\n        \"按材料 Relatedness 1–3 判据给出整数评分（3 为强相关，即至少一条 LLM insight 与科学家推导的 insight 强相关）\",\n        \"输出相关代码文件路径及其评分；标注强相关、弱相关或不相关\",\n        \"在有多条代码时按相关度返回文件子集，供下游 CodeGenerator 使用\"\n      ],\n      \"output\": \"与 insight 对应的相关代码文件列表及其 1–3 相关度评分\",\n      \"success\": \"对每条 insight 输出代码文件精确路径及 1–3 整数评分，依据为 insight 与代码描述的相关性；无相关文件时明确标注\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"scientific-software\",\n        \"subdomain\": \"insight-code-matching\",\n        \"task\": \"retrieve-related-code-files\",\n        \"inputs\": [\n          {\n            \"type\": \"insight-record\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"code-annotation-dictionary\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"retrieved-code-file-list\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The first stage of the H EUREKA B ENCH pipeline extracts and validates scientific insights from published studies using their code as a means of validation to retain only\\nreproducible insights. \\n\\nThe outputs of these modules are combined via CodeMatcher, which links insights\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文称 CodeMatcher 提示词见 Appendix A.1，材料未给完整提示词，需按所给判据补齐\",\n      \"由当前 DSH 模型直接评分，与原论文所用模型不同，评分可能变化\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每条 insight 输出被检索到的代码文件路径及 1–3 的相关度评分；评分依据为 insight 与代码描述的相关性\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：一条洞察 summary 为“A组样本中基因X表达高于B组”，实验技术为“单细胞差异表达检验、火山图可视化”，grounding text 引“X was significantly up-regulated in A”。注释字典含路径 pkg/de.R 注释“对A、B两组做 Wilcoxon 检验并绘制火山图”、路径 pkg/plot 通用. R 注释“绘制通用样式与结果标签图”、路径 pkg/util.R 注释“读取基因名从注释表”。步骤 1 三项齐备、字典非空，配对就绪；步骤 2 打分：张 de.R 直接实现差异检验并绘图，与摘要及技术强相关给 3；plot.R 只提供通用图例样式到输出图，属间接辅助给 2；util.R 与表达差异无关给 1；步骤 3 得相关列表 [de.R:3 强相关, plot.R:2 弱相关]、util.R:1 不相关，各档计数 1/1/1；步骤 4 相关子集为 [de.R:3, plot.R:2]，all_scores 包全三文件，交付给 CodeGenerator。\",\n  \"negative\": \"合成边界输入：洞察 summary 为“子簇C在药物处理后收缩”，实验技术为“子簇占比统计”，grounding text 为空白；字典仅含路径 ana分/子簇.R 注释“统计各细胞类型数量”。步骤 1 检出 grounding text 缺失，停止评分并报告缺项“grounding text 为空”，不进入第 2–4 步，不下发任何分值或相关文件列表。另一分支核对：若洞察三项齐备，但字典中文件注释均与洞察无关（全为 1 分）。步骤 2 全给 1，步骤 3 输出“无相关代码文件”并保留 1 分清单，步骤 4 related_files 标注为空、all_scores 仍交付，供确认未误报相关文件。\"\n}"
+    }
+  ]
+}

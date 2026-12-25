@@ -1,0 +1,76 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:1585a7c65ed483e70381cf3819a7d0bf4c497393896c3e49918b16b672dc7047",
+    "name": "py-generate-surprise-heatmap-41184ff7d013",
+    "source": {
+      "repository": "https://github.com/Pureeeee/PathNavigate_",
+      "revision": "4fbb75d8fedb57ad474e359d0292b5530e511d2b"
+    },
+    "description": "py-generate-surprise-heatmap-41184ff7d013 --json <JSON 对象> · def generate_surprise_heatmap(feature_cache, patch_names, yaad_memory, device=\"cuda\"): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "generate_surprise_heatmap",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "feature_cache"
+          },
+          {
+            "type": "unknown",
+            "format": "patch_names"
+          },
+          {
+            "type": "unknown",
+            "format": "yaad_memory"
+          },
+          {
+            "type": "unknown",
+            "format": "device"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "whole-slide-image",
+      "task": "generate-surprise-heatmap",
+      "inputs": [
+        {
+          "type": "feature-cache",
+          "format": "dict"
+        },
+        {
+          "type": "patch-names",
+          "format": "list"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "surprise-field",
+          "format": "numpy-array"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Pureeeee/PathNavigate_\",\n  \"revision\": \"4fbb75d8fedb57ad474e359d0292b5530e511d2b\",\n  \"directory\": \"\",\n  \"bin\": \"py-generate-surprise-heatmap-41184ff7d013\",\n  \"python\": {\n    \"path\": \"models/surprise_navigation.py\",\n    \"sha256\": \"381de3d74e57e202a002ea1e35e30c488369ce58aac42f0322cdb398d5601785\",\n    \"name\": \"generate_surprise_heatmap\",\n    \"signature\": \"def generate_surprise_heatmap(feature_cache, patch_names, yaad_memory, device=\\\"cuda\\\"):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"feature_cache\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"patch_names\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"yaad_memory\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"device\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"models/surprise_navigation.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"data_processing/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"data_processing/feature_utils.py\",\n        \"sha256\": \"66e608aead54639618626e9c82938d5b05fc3aec61fa101e5ce94c34b32df233\"\n      },\n      {\n        \"path\": \"models/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"models/surprise_navigation.py\",\n        \"sha256\": \"381de3d74e57e202a002ea1e35e30c488369ce58aac42f0322cdb398d5601785\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"h5py\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1017f38d268c66c68817cd207b3a47d525bf6c2014ce4cf5804495a10bb26f27\",\n          \"requirement\": \"h5py\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1017f38d268c66c68817cd207b3a47d525bf6c2014ce4cf5804495a10bb26f27\",\n          \"requirement\": \"numpy\"\n        }\n      },\n      {\n        \"module\": \"openslide\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1017f38d268c66c68817cd207b3a47d525bf6c2014ce4cf5804495a10bb26f27\",\n          \"requirement\": \"scipy\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1017f38d268c66c68817cd207b3a47d525bf6c2014ce4cf5804495a10bb26f27\",\n          \"requirement\": \"torch\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

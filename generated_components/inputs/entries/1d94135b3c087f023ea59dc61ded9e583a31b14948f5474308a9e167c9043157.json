@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:0023b76e1d27a1afc1b5a52beabac7b31a200dadedefeb62131ecdb2d8b8eb5c",
+    "name": "py-split-reasons-by-marker-011ad107cdde",
+    "source": {
+      "repository": "https://github.com/zhihuanglab/Pathology-CoT",
+      "revision": "5ae3d0499e1c4d694ab1682236277118e8b6bf25"
+    },
+    "description": "py-split-reasons-by-marker-011ad107cdde --json <JSON 对象> · def split_reasons_by_marker(reasons_text: str) -> list: Split the long 'why zoom' rationale into per-ROI segments.\nWe split on the explicit marker 'I want to zoom into [coordinates not found].'\nThe marker is not included in the returned segments.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Split the long 'why zoom' rationale into per-ROI segments.\nWe split on the explicit marker 'I want to zoom into [coordinates not found].'\nThe marker is not included in the returned segments.",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "reasons_text"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "list"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology-data-engineering",
+      "subdomain": "cot-text-spliting",
+      "task": "split-reasons-by-roi",
+      "inputs": [
+        {
+          "type": "reasons",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "roi-reasons",
+          "format": "list"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/zhihuanglab/Pathology-CoT\",\n  \"revision\": \"5ae3d0499e1c4d694ab1682236277118e8b6bf25\",\n  \"directory\": \"\",\n  \"bin\": \"py-split-reasons-by-marker-011ad107cdde\",\n  \"python\": {\n    \"path\": \"pathology-cot/GUI_validate/scripts/generate_manifest.py\",\n    \"sha256\": \"ac668ee51c83c613b465eee47666618ffc3577c24ff9536e6fc564ded3f0c62c\",\n    \"name\": \"split_reasons_by_marker\",\n    \"signature\": \"def split_reasons_by_marker(reasons_text: str) -> list:\",\n    \"description\": \"Split the long 'why zoom' rationale into per-ROI segments.\\nWe split on the explicit marker 'I want to zoom into [coordinates not found].'\\nThe marker is not included in the returned segments.\",\n    \"parameters\": [\n      {\n        \"name\": \"reasons_text\",\n        \"annotation\": \"str\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"list\"\n  }\n}"
+    }
+  ]
+}

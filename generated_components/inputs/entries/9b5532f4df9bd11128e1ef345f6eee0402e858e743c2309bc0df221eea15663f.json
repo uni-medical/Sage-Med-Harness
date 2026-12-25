@@ -1,0 +1,113 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:b9ba872cba22062405c1417e322d0b6486f1415ae6770f12e23fa9b29b74ae8c",
+    "type": "skill",
+    "name": "ablate-external-knowledge-sources",
+    "description": "在只启用一种外部知识来源的两种受限配置下，对 legacy 元数据记录执行标准化：仅提供完整 CEDAR 模板而不做术语检索，或仅用 BioPortal 术语检索而不提供完整模板。产出的标准化记录与按字段类别（ontology 约束 / 非 ontology 约束）计算的 precision、recall 计分对照表，可与完整流程和 prompt-only 基线并列比较。适用于消融分析与模板、术语检索贡献的对照评估。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "“仅完整模板、不做术语检索”配置缺 get_cedar_template 类模板取回入口；当前依靠使用者提供完整 CEDAR 模板规格文本，待提供模板检索入口后可恢复按标识符取回。",
+      "受限配置下系统提示的具体裁剪方式原文未明示，需按材料定义设定；两种配置仍依靠当前模型执行推理，模型差异可能改变数值，不复现原实验的固定数值。",
+      "完整流程输出与 prompt-only 基线输出须由使用者另行提供或运行产生；本项本身不包含这两者的生成入口。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical-metadata",
+      "subdomain": "ablation-analysis",
+      "task": "restricted-standardization-run",
+      "inputs": [
+        {
+          "type": "legacy-metadata-record",
+          "format": "attribute-value-list"
+        },
+        {
+          "type": "cedar-template-specification",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "standardized-metadata-record",
+          "format": "attribute-value-list"
+        }
+      ],
+      "database": [
+        "bioportal"
+      ]
+    },
+    {
+      "domain": "metadata-evaluation",
+      "subdomain": "ablation-analysis",
+      "task": "category-wise-metrics-compare",
+      "inputs": [
+        {
+          "type": "standardized-metadata-record",
+          "format": "attribute-value-list"
+        },
+        {
+          "type": "field-category-label",
+          "format": "kebab-case"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ablation-metrics-comparison",
+          "format": "kebab-case"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/bioportal_search_ontology_terms",
+      "condition": "“仅 BioPortal 术语检索、不取完整模板”受限配置中，ontology 约束字段需以 legacy 值为检索串调用 BioPortal 检索候选术语；缺少它则该配置无法解析 ontology 值",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "dge sources, we performed ablation experiments that\nprovided either the complete CEDAR template without terminology search or BioPortal terminology search without\nthe complete template. Template retrieval accounted for most of the improvement on non-ontology-constrained fields,\nincreasing precision and recall from 0.704 and 0.626 for the baseline to 0.944 and 0.881, respectively, closely matching\nfull ARMS (0.942 and 0.878). In contrast, terminology search produced its largest gains on ontology-constrained\nfields, increasing precision from 0.365 to 0.803 and recall from 0.331 to 0.572. Neither capability alone matched full\nARMS on ontology-constrained fields, for which precision and recall reached 0.919 and 0.799 when both were\navailable. These results indicate complementary contributions: the complete template primarily supports field\ninterpretation and constraint-aware transformation, whereas terminology search supports resolution of valid ontology\nvalues. \n\nPerformance on ontology-constrained fields was broadly similar across models, whereas greater variation\noccurred on non-ontology-constrained fields. \n\nOpen markers are the p",
+        "quote": "full ARMS (0.942 and 0.878). In contrast, terminology search produced its largest gains on ontology-constrained\nfields, increasing precision from 0.365 to 0.803 and recall from 0.331 to 0.572. Neither capability alone matched full\nARMS on ontology-constrained fields, for which precision and recall reached 0.919 and 0.799 when both were\navailable."
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/ols_search_terms",
+      "condition": "BioPortal 术语检索无结果或候选不适用时，在同一受限配置中以关键词加 ontology 过滤作为后备检索入口",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "dge sources, we performed ablation experiments that\nprovided either the complete CEDAR template without terminology search or BioPortal terminology search without\nthe complete template. Template retrieval accounted for most of the improvement on non-ontology-constrained fields,\nincreasing precision and recall from 0.704 and 0.626 for the baseline to 0.944 and 0.881, respectively, closely matching\nfull ARMS (0.942 and 0.878). In contrast, terminology search produced its largest gains on ontology-constrained\nfields, increasing precision from 0.365 to 0.803 and recall from 0.331 to 0.572. Neither capability alone matched full\nARMS on ontology-constrained fields, for which precision and recall reached 0.919 and 0.799 when both were\navailable. These results indicate complementary contributions: the complete template primarily supports field\ninterpretation and constraint-aware transformation, whereas terminology search supports resolution of valid ontology\nvalues. \n\nPerformance on ontology-constrained fields was broadly similar across models, whereas greater variation\noccurred on non-ontology-constrained fields. \n\nOpen markers are the p",
+        "quote": "full ARMS (0.942 and 0.878). In contrast, terminology search produced its largest gains on ontology-constrained\nfields, increasing precision from 0.365 to 0.803 and recall from 0.331 to 0.572. Neither capability alone matched full\nARMS on ontology-constrained fields, for which precision and recall reached 0.919 and 0.799 when both were\navailable."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ablate-external-knowledge-sources\ndescription: \"在只启用一种外部知识来源的两种受限配置下，对 legacy 元数据记录执行标准化：仅提供完整 CEDAR 模板而不做术语检索，或仅用 BioPortal 术语检索而不提供完整模板。产出的标准化记录与按字段类别（ontology 约束 / 非 ontology 约束）计算的 precision、recall 计分对照表，可与完整流程和 prompt-only 基线并列比较。适用于消融分析与模板、术语检索贡献的对照评估。\"\n---\n\n# ablate-external-knowledge-sources\n## 输入\n同一批 legacy 元数据记录与目标 CEDAR 模板标识符；完整 CEDAR 模板规格（由使用者提供，用于“仅模板”配置）；完整流程输出与 prompt-only 基线输出（由使用者通过本仓库或外部产出提供，若无则需先运行产生）；专家标准化参考记录用于计分\n## 固定工具映射\ntool:bioportal-ontology-term-search 必需 mcp:mims-harvard/tooluniverse/bioportal_search_ontology_terms 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__BioPortal_search_ontology_terms\ntool:ols-search-terms 可选 mcp:mims-harvard/tooluniverse/ols_search_terms 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__ols_search_terms\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 配置“仅完整模板、不做术语检索”。\n- 输入：第1批 legacy 元数据记录（用户提供）、目标 CEDAR 模板标识符、该模板的完整 CEDAR 模板规格（由使用者提供，含全部字段名、约束与可取值说明）。\n- 检查：模板规格与标识符一致；legacy 记录非空。\n- 执行：把完整模板规格写入本配置的系统提示，此后步骤不得调用任何 BioPortal 或 OLS 术语检索工具；ontology 约束字段的术语值只能由模型用预训练知识解析。\n- 不变项：系统提示中模板之外不得注入术语标签；不得从此记录中推断或编造未确立的值。\n- 输出：配置台账，含配置名称“仅模板”、模板规格引用、禁用工具（全部术语检索）标志。\n   预期 “仅模板”配置台账（配置名称、模板规格与标识符、禁用工具清单），供第2步执行。\n   失败时 若未提供目标模板标识符或完整模板规格，停止该配置，记录缺项（模板规格缺失），不进入第2步；不改用术语检索补齐。\n2. 在“仅模板”配置下，对每条 legacy 记录执行字段映射与值解析：\n- 依据完整 CEDAR 模板规格，把 legacy 字段对应到模板字段名，按模板约束转换值（枚举、数据类型、模式）。\n- ontology 约束字段的值仅由模型预训练知识给出合法术语标签；无把握则留空。\n- 非 ontology 字段符合模板规定枚举、数据类型或模式。\n- 未在 legacy 记录中确立的值保持为空，不编造。\n- 处理日志列出所有未能安置的 legacy 字段。\n- 输出：每条记录的“仅模板”标准化结果与处理日志。\n   预期 “仅模板”配置产生的标准化记录集及处理日志（每条记录的字段值与未安置 legacy 字段列表）。\n   失败时 某条记录模板字段无法解析时，该条对应字段留空并在日志记录；整批输入缺失或结构不可读时停止该配置并报告。\n3. 配置“仅 BioPortal 术语检索、不取完整模板”。\n- 输入：同一批 legacy 元数据记录、目标字段名与 ontology 词汇名（由用户提示提供）。\n- 执行：系统提示只给出目标字段名与 ontology 词汇名，不注入完整 CEDAR 模板规格；授予 BioPortal 术语检索工具与 OLS 备选术语检索工具。\n- 调用规则：对 ontology 约束字段的候选术语，先调用 BioPortal 术语检索；若 BioPortal 无结果或候选不适用，再调用 OLS 按关键词加 ontology 过滤检索备选术语标签。\n- 输出：配置台账，含配置名称“仅术语检索”、允许的工具与禁止的模板注入标志。\n   调用条件 对 ontology 约束字段以 legacy 值为检索串，在 BioPortal 中检索合法术语标签；每个待填充的 ontology 字段调用一次。 调用 mcp__tooluniverse-7d627abe__BioPortal_search_ontology_terms --query <待解析的 legacy field 值，取自第1批 legacy 记录> --ontology <该字段约束的 ontology 词汇名，由用户提示提供>（参数名以工具自身说明为准）\n   调用条件 BioPortal 术语检索返回空、报错或候选均不适用时，按关键词加 ontology 过滤检索备选术语。 调用 mcp__tooluniverse-7d627abe__ols_search_terms --query <待解析的 legacy field 值> --ontology <该字段约束的 ontology 词汇名，由用户提示提供>（参数名以工具自身说明为准）\n   预期 “仅术语检索”配置台账及可用的术语检索入口，供第4步执行。\n   失败时 若 BioPortal 与 OLS 均不可用，该配置的 ontology 字段只能留空并在日志注明；若用户未提供目标字段名或 ontology 词汇名，停止该配置并报告缺项。\n4. 在“仅术语检索”配置下，对每条 legacy 记录执行字段映射与值解析。\n- ontology 约束字段：以 BioPortal 检索结果为合法术语标签填充；BioPortal 无结果或不适用时，用 OLS 备选结果。\n- 非 ontology 字段：符合模板规定的枚举、数据类型或模式（模板未提供时，仅按用户给出的字段名与既有约束推断，无法确定则留空）。\n- 未在 legacy 记录中确立的值保持为空。\n- 输出：每条记录的“仅术语检索”标准化结果与处理日志。\n   预期 “仅术语检索”配置的标准化记录集及处理日志（含每条记录各字段值与未安置 legacy 字段列表）。\n   失败时 术语检索返回异常或空时，该字段留空并记录；整批无法读取则停止并报告。\n5. 对两种受限配置的输出、完整流程输出与 prompt-only 基线输出，按字段类别分别计算 precision 与 recall，并并列比较。\n- 字段类别：ontology 约束字段 / 非 ontology 约束字段，由模板约束判定。\n- 配对基准：专家标准化参考记录与标准化记录（来自第2步、第4步或用户提供的完整流程/基线输出）。\n- precision = 输出中正确填充的字段数 / 输出中已填充的字段数；recall = 输出中正确填充的字段数 / 参考标准中应填充的字段数。\n- 对每个 {方法配置 × 字段类别} 分别计算，形成对照表。\n- 输出：按类别分列的 precision/recall 对照表，列含完整流程、prompt-only 基线、仅模板、仅术语检索。\n   预期 按字段类别分列的 precision 与 recall 并列对照表（四种配置 × 两类字段）。\n   失败时 若缺少专家参考记录或完整流程/基线输出，对照表可只列可得配置，缺项在表中标注，不编造数值。\n6. 输出两种受限配置及对照的最终结论与贡献归因。\n- 说明模板检索在非 ontology 约束字段上的贡献：模板检索显著提升该类字段的 precision 与 recall，接近完整流程。\n- 说明术语检索在 ontology 约束字段上的贡献：术语检索显著提升该类字段的 precision（如从基线 0.365 升至 0.803）与 recall（从 0.331 升至 0.572），但单独仍不及完整流程（precision 0.919、recall 0.799）。\n- 说明二者互补：完整模板主要支撑字段解释与约束感知转换，术语检索支撑合法 ontology 值解析。\n- 输出：对照表与结论说明，并注明模型差异可能使数值不同于原文实验。\n   预期 最终交付：两种受限配置按字段类别的 precision/recall 对照表及解释模板检索与术语检索各自贡献的结论。\n   失败时 若任一受限配置未产出记录或计分缺失，只交付可得结论并明确标注缺项，不补造结论。\n## 输出\n两种受限配置下按字段类别分列的 precision 与 recall，以及与完整流程和 prompt-only 基线的并列对照结果。\n## 完成条件\n两种受限配置各自只启用其指定的外部知识来源（模板检索或术语检索），输出记录与计分结果可与完整流程和基线的对应字段类别结果并列比较。\n两种受限配置各自只启用其指定的外部知识来源（模板检索或术语检索），输出记录与计分结果可与完整流程和基线的对应字段类别结果并列比较。\n## 离线自检\n正常输入 合成正常输入：0 条 legacy 记录、目标模板标识符 T1 与完整模板规格、ontology 约束字段 sample_indexing_kit 及词汇名 CEDAR。第1步建立“仅模板”配置并禁用术语检索；第2步按模板映射字段，ontology 值凭模型预训练知识填充或留空，未确立值保持空并记日志。第3步建立“仅术语检索”配置，以 legacy 值调 BioPortal，必要时候补 OLS；第4步填充 ontology 字段。第5步对四配置两类字段分别计算 precision 与 recall 并列成表；第6步归因：模板提升非 ontology 字段，术语提升 ontology 的 precision 与 recall。\n条件不满足 边界/缺条件合成输入：目标模板标识符 T1 但未提供完整模板规格；或 BioPortal 检索返回空且 OLS 亦不可用；或缺少专家参考记录。第1步停止“仅模板”配置并报告缺项，不进入第2步；第3–4步中 BioPortal 无结果则调用 OLS，若 OLS 也不可用则该 ontology 字段留空并记日志，不编造术语；第5–6步仅对可得配置计分并在表中标注缺项，不伪造数值与结论。\n## 限制\n“仅完整模板、不做术语检索”配置缺 get_cedar_template 类模板取回入口；当前依靠使用者提供完整 CEDAR 模板规格文本，待提供模板检索入口后可恢复按标识符取回。\n受限配置下系统提示的具体裁剪方式原文未明示，需按材料定义设定；两种配置仍依靠当前模型执行推理，模型差异可能改变数值，不复现原实验的固定数值。\n完整流程输出与 prompt-only 基线输出须由使用者另行提供或运行产生；本项本身不包含这两者的生成入口。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ablate-external-knowledge-sources\",\n    \"functionIds\": [\n      \"ablate-external-knowledge-sources\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它将缺少分别启停“完整模板检索”与“BioPortal 术语检索”两种受限配置、并与完整流程及 prompt-only 基线按字段类别比较计分的消融运行能力。两种配置的流程编排由当前模型完成；受限配置中的术语查询复用已选 BioPortal/OLS 工具。原文受限配置下系统提示的裁剪方式未明示，模板检索侧 get_cedar_template 无目录入口。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"together, the two analyses show that ARMS correctly reproduces more non-ontology-constrained field instances\\nacross the corpus, but without a corresponding improvement in deduplicated recall. \\n\\n3.3 Ablation and robustness analyses\\nTo distinguish the contributions of ARMS’s two external knowledge sources, we performed ablation experiments that\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"provided either the complete CEDAR template without terminology search or BioPortal terminology search without\\nthe complete template. Template retrieval accounted for most of the improvement on non-ontology-constrained fields,\\nincreasing precision and recall from 0.704 and 0.626 for the baseline to 0.944 and 0.881, respectively, closely matching\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"full ARMS (0.942 and 0.878). In contrast, terminology search produced its largest gains on ontology-constrained\\nfields, increasing precision from 0.365 to 0.803 and recall from 0.331 to 0.572. Neither capability alone matched full\\nARMS on ontology-constrained fields, for which precision and recall reached 0.919 and 0.799 when both were\\navailable.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"同一批 legacy 元数据记录与目标 CEDAR 模板标识符；完整 CEDAR 模板规格（由使用者提供，用于“仅模板”配置）；完整流程输出与 prompt-only 基线输出（由使用者通过本仓库或外部产出提供，若无则需先运行产生）；专家标准化参考记录用于计分\",\n      \"steps\": [\n        \"配置“仅完整模板、不做术语检索”：向标准化流程提供完整 CEDAR 模板规格，不授予任何 BioPortal/OLS 术语检索调用；模板字段为 ontology 约束的，模型只能以其预训练知识解析术语值。\",\n        \"在该配置下对每条 legacy 记录执行字段映射与值解析，产出标准化记录。\",\n        \"配置“仅 BioPortal 术语检索、不取完整模板”：不提供完整模板规格，只允许术语检索工具；目标字段名与 ontology 词汇名由用户提示提供。\",\n        \"在该配置下对每条 legacy 记录执行映射与值解析，产出标准化记录。\",\n        \"对两种受限配置的输出，与完整流程输出及 prompt-only 基线输出一起，按字段类别（ontology 约束 / 非 ontology 约束）分别计算 precision 与 recall，并与基线的对应类别并列比较。\",\n        \"输出两种受限配置的按类别计分结果与并列对照表，说明模板检索与术语检索各自的贡献。\"\n      ],\n      \"output\": \"两种受限配置下按字段类别分列的 precision 与 recall，以及与完整流程和 prompt-only 基线的并列对照结果。\",\n      \"success\": \"两种受限配置各自只启用其指定的外部知识来源（模板检索或术语检索），输出记录与计分结果可与完整流程和基线的对应字段类别结果并列比较。\",\n      \"toolRefs\": [\n        \"tool:bioportal-ontology-term-search\",\n        \"tool:ols-search-terms\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical-metadata\",\n        \"subdomain\": \"ablation-analysis\",\n        \"task\": \"restricted-standardization-run\",\n        \"inputs\": [\n          {\n            \"type\": \"legacy-metadata-record\",\n            \"format\": \"attribute-value-list\"\n          },\n          {\n            \"type\": \"cedar-template-specification\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"standardized-metadata-record\",\n            \"format\": \"attribute-value-list\"\n          }\n        ],\n        \"database\": [\n          \"bioportal\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"provided either the complete CEDAR template without terminology search or BioPortal terminology search without\\nthe complete template. Template retrieval accounted for most of the improvement on non-ontology-constrained fields,\\nincreasing precision and recall from 0.704 and 0.626 for the baseline to 0.944 and 0.881, respectively, closely matching\"\n        }\n      },\n      {\n        \"domain\": \"metadata-evaluation\",\n        \"subdomain\": \"ablation-analysis\",\n        \"task\": \"category-wise-metrics-compare\",\n        \"inputs\": [\n          {\n            \"type\": \"standardized-metadata-record\",\n            \"format\": \"attribute-value-list\"\n          },\n          {\n            \"type\": \"field-category-label\",\n            \"format\": \"kebab-case\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"ablation-metrics-comparison\",\n            \"format\": \"kebab-case\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"full ARMS (0.942 and 0.878). In contrast, terminology search produced its largest gains on ontology-constrained\\nfields, increasing precision from 0.365 to 0.803 and recall from 0.331 to 0.572. Neither capability alone matched full\\nARMS on ontology-constrained fields, for which precision and recall reached 0.919 and 0.799 when both were\\navailable.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:bioportal-ontology-term-search\",\n        \"condition\": \"“仅 BioPortal 术语检索、不取完整模板”受限配置中，ontology 约束字段需以 legacy 值为检索串调用 BioPortal 检索候选术语；缺少它则该配置无法解析 ontology 值\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"full ARMS (0.942 and 0.878). In contrast, terminology search produced its largest gains on ontology-constrained\\nfields, increasing precision from 0.365 to 0.803 and recall from 0.331 to 0.572. Neither capability alone matched full\\nARMS on ontology-constrained fields, for which precision and recall reached 0.919 and 0.799 when both were\\navailable.\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:ols-search-terms\",\n        \"condition\": \"BioPortal 术语检索无结果或候选不适用时，在同一受限配置中以关键词加 ontology 过滤作为后备检索入口\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"full ARMS (0.942 and 0.878). In contrast, terminology search produced its largest gains on ontology-constrained\\nfields, increasing precision from 0.365 to 0.803 and recall from 0.331 to 0.572. Neither capability alone matched full\\nARMS on ontology-constrained fields, for which precision and recall reached 0.919 and 0.799 when both were\\navailable.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:bioportal-ontology-term-search\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"full ARMS (0.942 and 0.878). In contrast, terminology search produced its largest gains on ontology-constrained\\nfields, increasing precision from 0.365 to 0.803 and recall from 0.331 to 0.572. Neither capability alone matched full\\nARMS on ontology-constrained fields, for which precision and recall reached 0.919 and 0.799 when both were\\navailable.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:ols-search-terms\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"full ARMS (0.942 and 0.878). In contrast, terminology search produced its largest gains on ontology-constrained\\nfields, increasing precision from 0.365 to 0.803 and recall from 0.331 to 0.572. Neither capability alone matched full\\nARMS on ontology-constrained fields, for which precision and recall reached 0.919 and 0.799 when both were\\navailable.\"\n        }\n      },\n      {\n        \"kind\": \"network-service\",\n        \"resourceRef\": \"item:bioportal-ontology-term-search\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"full ARMS (0.942 and 0.878). In contrast, terminology search produced its largest gains on ontology-constrained\\nfields, increasing precision from 0.365 to 0.803 and recall from 0.331 to 0.572. Neither capability alone matched full\\nARMS on ontology-constrained fields, for which precision and recall reached 0.919 and 0.799 when both were\\navailable.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"“仅完整模板、不做术语检索”配置缺 get_cedar_template 类模板取回入口；当前依靠使用者提供完整 CEDAR 模板规格文本，待提供模板检索入口后可恢复按标识符取回。\",\n      \"受限配置下系统提示的具体裁剪方式原文未明示，需按材料定义设定；两种配置仍依靠当前模型执行推理，模型差异可能改变数值，不复现原实验的固定数值。\",\n      \"完整流程输出与 prompt-only 基线输出须由使用者另行提供或运行产生；本项本身不包含这两者的生成入口。\"\n    ],\n    \"requires\": [\n      \"bioportal-ontology-term-search\"\n    ],\n    \"expected\": [\n      \"两种受限配置各自只启用其指定的外部知识来源（模板检索或术语检索），输出记录与计分结果可与完整流程和基线的对应字段类别结果并列比较。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:bioportal-ontology-term-search\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/bioportal_search_ontology_terms\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__BioPortal_search_ontology_terms\"\n    },\n    {\n      \"ref\": \"tool:ols-search-terms\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/ols_search_terms\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__ols_search_terms\"\n    }\n  ],\n  \"positive\": \"合成正常输入：0 条 legacy 记录、目标模板标识符 T1 与完整模板规格、ontology 约束字段 sample_indexing_kit 及词汇名 CEDAR。第1步建立“仅模板”配置并禁用术语检索；第2步按模板映射字段，ontology 值凭模型预训练知识填充或留空，未确立值保持空并记日志。第3步建立“仅术语检索”配置，以 legacy 值调 BioPortal，必要时候补 OLS；第4步填充 ontology 字段。第5步对四配置两类字段分别计算 precision 与 recall 并列成表；第6步归因：模板提升非 ontology 字段，术语提升 ontology 的 precision 与 recall。\",\n  \"negative\": \"边界/缺条件合成输入：目标模板标识符 T1 但未提供完整模板规格；或 BioPortal 检索返回空且 OLS 亦不可用；或缺少专家参考记录。第1步停止“仅模板”配置并报告缺项，不进入第2步；第3–4步中 BioPortal 无结果则调用 OLS，若 OLS 也不可用则该 ontology 字段留空并记日志，不编造术语；第5–6步仅对可得配置计分并在表中标注缺项，不伪造数值与结论。\"\n}"
+    }
+  ]
+}

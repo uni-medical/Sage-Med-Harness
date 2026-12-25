@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0426b3714f265572b196e70f",
+  "entryVersion": "5bf9804d06fb5e63ed09e367014be0088f1827f9995ff507f43b763e29448a88",
+  "description": "本插件为 DSH（Cordis）宿主运行控制插件，实现原文中 Strategy Execution Agent 的会话终止控制：当模型判定用户已获得足以克服所识别障碍的必要工具后，结束对话并向该会话停止后续派发。触发事实不由此插件计算，而来自两个已登记入口之一：已注册工具 `equippedSessionStop/report-completion`（由模型在会话结论处调用并传入 `agent`，绑定到真实 `agent.id`）或 `ctx.loader.import('@deepseek-ai/dsh-session')` 的 `appendPluginRecord(session, 'plugin:equipped-session-stop/completion', {sufficientlyEquipped:true})` 写入的可读记录。插件通过 `session/event` 观察 `turn/end`，对已判定完成的会话调用 `agent.steer`（若存在）与 `agent.cancel`（若存在）阻止后续回合继续派发；对未判定的会话与停用配置不做任何干预。启用后，凡是命中已完成状态的会话，插件用 `agent/pre-step` waterfall 拒绝拟进入的新步骤（含 followup 触发的后续回合），并以 `ctx.tools.guard` 拒绝该会话的工具调用。状态按 session id 隔离，`agent/disposed` 时清理。纯逻辑判定导出供单测，`apply` 返回 void，`inject` 仅含 `agents`、`tools`、`sessionQuery`，不覆盖任何原生服务（replaces 为空）。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "bbdceda35d67d12c1b4f82489d9f2fc0bb691bc7e9c681be549664ce73710ff0"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "a6b40a39ba97100f4bac1e12c625320faef88927a0c2e2db027de4d90c9da0ea"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "32cad2076d79f42aed0f48d90f867da5be918f93f29596df17b486b9584b6d7f"
+    }
+  ]
+}

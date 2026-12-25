@@ -1,0 +1,59 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:ed35bc723906b26d5a9fc09c059753e6527de11241b0618f92b3bb1183f696c1",
+    "name": "py-evaluate-v3-official-150cc6f66322",
+    "source": {
+      "repository": "https://github.com/HKUSTGZ-ML4Health-Lab/ATLAS",
+      "revision": "160dd376c4f480feb94bfe36947637b46616b2cd"
+    },
+    "description": "py-evaluate-v3-official-150cc6f66322 --help · __main__ ATLAS V3 official offline evaluator wrapper.\n\nDesign:\n- Reads predictions and gold only in this offline evaluation process.\n- Imports framework_src/evaluation/metrics.py from the frozen ATLAS tree.\n- Does not run inference, align prediction",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "ATLAS V3 official offline evaluator wrapper.\n\nDesign:\n- Reads predictions and gold only in this offline evaluation process.\n- Imports framework_src/evaluation/metrics.py from the frozen ATLAS tree.\n- Does not run inference, align prediction",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-medication-safety",
+      "subdomain": "benchmark-evaluation",
+      "task": "static-component-metrics",
+      "inputs": [
+        {
+          "type": "predictions",
+          "format": "json"
+        },
+        {
+          "type": "gold-reference",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evaluation-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/HKUSTGZ-ML4Health-Lab/ATLAS\",\n  \"revision\": \"160dd376c4f480feb94bfe36947637b46616b2cd\",\n  \"directory\": \"\",\n  \"bin\": \"py-evaluate-v3-official-150cc6f66322\",\n  \"python\": {\n    \"path\": \"CODE_APPENDIX/03_OFFLINE_EVALUATION/evaluate_v3_official.py\",\n    \"sha256\": \"a07714c8e2515788c57ad92b3e4eca9479e81ef927f29c88c1a732add40b037a\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"ATLAS V3 official offline evaluator wrapper.\\n\\nDesign:\\n- Reads predictions and gold only in this offline evaluation process.\\n- Imports framework_src/evaluation/metrics.py from the frozen ATLAS tree.\\n- Does not run inference, align prediction\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/eb7f1f0aebf2ce5055dd09cd",
+  "entryVersion": "c4999b6cfea0639e8bcf1aea43cc5b37d73f1dcd2b27962b69be1ee6a867f6f7",
+  "description": "单目标插件：在 DSH（Cordis）会话中，当模型于推理步骤 t 实际选择工具调用 u_t=(A_t,p_t) 并取得工具观测 o_t 后，将调用与观测按同一 callId 配对，经 systemPrompt.context 追加到后续步骤的提示上下文，形成 H_t=H_{t-1}⊕(u_t,o_t)。插件监听 session/event 的 tool/call（记录 name、callId、解码 arguments）与 tool/result（按 toolCallId 关联 content 与 isError），并监听 turn/start、turn/end 维护回合边界。每个会话独立保存待配对调用与已追加的调用/观测序列，systemPrompt.context 读取当前上下文。负例条件包括：模型直接给出最终预测、没有发生工具调用，或插件被卸载、停用；此时不追加，下一步仍只见 H_{t-1}。插件不注册工具、不覆盖原生服务、不发假事件，并导出纯函数供单元测试使用。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9b221e065e0b29d752f78bcba5951a1ad7b1cf12dd2111451086aa2bf97af5da"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "438119d0cf9e50a5bf5841326a2f47325f1a8dedec012467d44df0a33e1781ba"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "dc688fde23bc1a884e1f50d1e72457986034c26b4c1b4a9eb466e3a654cfcc1d"
+    }
+  ]
+}

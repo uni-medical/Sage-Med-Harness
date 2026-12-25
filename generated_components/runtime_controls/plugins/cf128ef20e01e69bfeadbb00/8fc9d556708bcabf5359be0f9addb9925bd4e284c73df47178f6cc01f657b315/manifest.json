@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/cf128ef20e01e69bfeadbb00",
+  "entryVersion": "8fc9d556708bcabf5359be0f9addb9925bd4e284c73df47178f6cc01f657b315",
+  "description": "BioMaster 风格执行编排插件（orchestration）：在同一次运行内按计划步骤推进并跨步骤维护每步状态与调试重试计数。宿主 turn/end 事件为挂载点：若当轮步骤处于校验失败状态（输出文件缺失或为空），将步骤标记为失败并回退派发调试/修正回合，重试计数递增，达上限（默认 5，按 config 可配）后终止该步并记为失败，随后推进到计划下一步；校验通过则直接推进下一步。状态按会话隔离并在下一步消费后清理，自动触发连续回合受 config 上限约束。提供只读的步骤状态查询与事件决策纯函数导出供测试。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "77ed34fb232bf438d5f3f5f3a4bcf46ab04cf09058650966434fdd84ee2ce616"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "08648532c70704130703a4bad501c97788dee7bad263f2f263e9845287410a06"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "245d3d9f44be2a40d2f68d969396470b3d4b18151cdd864e73f8f461be3af55e"
+    }
+  ]
+}

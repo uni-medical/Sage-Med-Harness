@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/1a769ce10ae3a1d6f67c9eb7",
+  "entryVersion": "2cdbd5d84903daff6034900e94acadd9ae45d33d12d306b6f997ecade2d19f3d",
+  "description": "本插件实现 HetMedAgent 的临床反馈自适应阈值校准机制（evaluationFeedback 角色）。它通过 ctx.on('session/event') 监听宿主会话事件：审批结果事件（clinician/approval/resolve 或 session/event 中 kind=approval/resolve）携带 m 标志（1=医生修改、0=接受）时，按 θP ← θP + 0.001·(1−2m) 更新跨 turn 维护的干预阈值 θP（初始 0.5，步长 0.001），并按 session id 隔离。阈值状态由插件自有工具 medFeedbackThreshold 的读写接口暴露，权限门控/编排层可读取当前 θP 决定放行或升级；插件同时通过 ctx.provide 提供 medFeedback 服务（getThreshold/setThreshold/recordFeedback）供同会话后续轮次读取。校验含阈值范围钳制 [0,1]、非法 m 拒绝、缺会话隔离与卸载清理。不承担离线评测评分，不修改决策结论内容，不替换原生服务。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8c9eaa70dbe217a0a3baa448396bc9fa2f450ecc39bab20c5b059c897affdf99"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "56bd8abcbd44e46f989675d589074398071010f00c284c6931def0df522e2ac3"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "7d27c895f2e0008c6933ef0626f490bc32218b21353ca5e2b9eb9ac14135777e"
+    }
+  ]
+}

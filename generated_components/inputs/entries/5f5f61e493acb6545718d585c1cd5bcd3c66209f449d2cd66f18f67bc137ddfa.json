@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:de3a18c1dc564f072963ebb76757bb8ed4f4a7d27b0efa4b3fd5180cf1b615c8",
+    "name": "py-parse-pipeline-response-baefabb58918",
+    "source": {
+      "repository": "https://github.com/MiRL-IITM/medpao-agent",
+      "revision": "306088c73cf5ea29d27c3ace71a63a439357df2d"
+    },
+    "description": "py-parse-pipeline-response-baefabb58918 --json <JSON 对象> · def parse_pipeline_response(response: str) -> List[ActionStep]: Parse the full pipeline planning response.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Parse the full pipeline planning response.",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "response"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "List[ActionStep]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "agent-orchestration",
+      "task": "action-step-parsing",
+      "inputs": [
+        {
+          "type": "llm-response",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "action-step-list",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MiRL-IITM/medpao-agent\",\n  \"revision\": \"306088c73cf5ea29d27c3ace71a63a439357df2d\",\n  \"directory\": \"\",\n  \"bin\": \"py-parse-pipeline-response-baefabb58918\",\n  \"python\": {\n    \"path\": \"mcp_client.py\",\n    \"sha256\": \"b473b47b79b0117ea886c8eb10250b2dd49675286c056f3959d3bc9587bf1164\",\n    \"name\": \"parse_pipeline_response\",\n    \"signature\": \"def parse_pipeline_response(response: str) -> List[ActionStep]:\",\n    \"description\": \"Parse the full pipeline planning response.\",\n    \"parameters\": [\n      {\n        \"name\": \"response\",\n        \"annotation\": \"str\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"List[ActionStep]\"\n  },\n  \"project\": {\n    \"entry\": \"mcp_client.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"mcp_client.py\",\n        \"sha256\": \"b473b47b79b0117ea886c8eb10250b2dd49675286c056f3959d3bc9587bf1164\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"huggingface_hub\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"mcp\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"regex\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

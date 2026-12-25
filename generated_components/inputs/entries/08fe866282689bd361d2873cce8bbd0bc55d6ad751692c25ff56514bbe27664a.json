@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:1ebc21b67c567a05452ff45c145e649cfd6a6a3f5379fa7e66d7e57368f57f34",
+    "type": "skill",
+    "name": "csap-collab-plan-skill",
+    "description": "适用于给定手术视频片段（含当前帧）、历史动作标签、自然语言手术目标、候选工具集合、工具-动作类别集C和协作协议CP时，先压缩远期历史并与近期画面/当前标签融合，再由中央代理生成初始计划，经每工具一个本地代理反馈和中央迭代修订至全体共识，交付逐工具下一步动作计划与对话修订记录。当前模型直接推理，不依赖专有模型权重。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：本地代理数量、协作协议 CP 的具体内容与共识判定规则。",
+      "待确认：ReFocus-MM 中远期上下文与近期上下文的融合提示（Instruction）的具体格式。",
+      "需用户提供手术视频帧与历史动作标签；原文使用 GPT-4o，此处以当前模型替代，属模型差异，不复现原实验所得具体分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "surgical-planning",
+      "subdomain": "collaborative-action-plan",
+      "task": "multi-tool-action-planning",
+      "inputs": [
+        {
+          "type": "video-clip",
+          "format": "frames"
+        },
+        {
+          "type": "action-label-history"
+        },
+        {
+          "type": "natural-language-goal"
+        },
+        {
+          "type": "candidate-tools"
+        },
+        {
+          "type": "domain-knowledge"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "tool-action-plan"
+        },
+        {
+          "type": "agent-dialogue-log"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: csap-collab-plan-skill\ndescription: \"适用于给定手术视频片段（含当前帧）、历史动作标签、自然语言手术目标、候选工具集合、工具-动作类别集C和协作协议CP时，先压缩远期历史并与近期画面/当前标签融合，再由中央代理生成初始计划，经每工具一个本地代理反馈和中央迭代修订至全体共识，交付逐工具下一步动作计划与对话修订记录。当前模型直接推理，不依赖专有模型权重。\"\n---\n\n# csap-collab-plan-skill\n## 输入\n手术视频片段（含近期帧）、历史动作标签序列、自然语言手术目标（如下一步协同动作的目标指令）、候选手术工具集合，以及领域知识（工具-动作类别集合 C 与协作协议 CP）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 先校验必需输入是否齐全：候选工具集合T（非空）、能定位到当前帧v_t的手术视频片段、当前动作标签a_t、自然语言手术目标G、工具-动作类别集合C、协作协议CP。随后从历史动作标签序列取截至t-1的记录A={a_1,...,a_{t-1}}，每项含时间步、工具、动作标签；只使用A，不把a_t或视频帧混入远期摘要。将同一工具连续相同动作合并为片段，保留时间顺序、工具归属、动作转换、持续步数（可计则计）和所属阶段；用当前模型压缩为简洁的远期上下文D_t，至少包含distant_summary（2至5条要点）、action_clips（按时间列出）和current_time_index=t。A为空时D_t仍有效，写“无历史动作”，不得补造历史。若T为空、A时间戳不递增或历史动作缺少工具/标签，报告具体缺项或格式项并停止。\n   预期 远期上下文D_t，含distant_summary、action_clips、current_time_index；历史为空时明确标注“无历史动作”。\n   失败时 任一必需输入缺失（含视频片段无法定位当前帧、G、T、C或CP缺失）、T为空、A时间戳不递增或历史条目缺少工具/动作标签时立即停止，向用户逐项报告缺项或格式错误，不生成后续摘要与计划。\n2. 以第1步D_t、当前视频帧v_t和当前动作标签a_t为输入，构造固定结构化融合指令并执行：“你是手术场景理解器。请把D_t作为远期上下文，把v_t与a_t作为详细近期上下文，输出当前场景理解；不要规划未来动作，不要补造不可见组织或未给出的历史。”当前模型据三者生成Ω_t={distant_context_ref, near_context:{visual_observations, current_action_label}, consistency:{是否一致及证据}, scene_state, uncertainties}。v_t只描述可见工具、针/组织/血管等对象的位置与状态，不推断不可见解剖；a_t原样保留，若与v_t明显冲突，则在consistency中记录冲突而不是改写。原论文未公布Instruction原文，本步骤采用上述结构化指令，不声称复刻原提示。若从视频片段无法读取当前帧或a_t缺失则失败。\n   预期 融合后的当前场景理解Ω_t，含远期上下文引用、近期视觉观察、当前动作标签、一致性判断、场景状态与不确定性。\n   失败时 当前帧不可读、a_t缺失，或无法形成Ω_t时停止，报告无法完成ReFocus-MM融合；不得以文本猜测画面或补造当前动作。\n3. 中央规划代理读取第2步Ω_t、当前场景⟨v_t,a_t⟩、目标G、候选工具集合T、工具-动作类别集合C以及第1步历史时间索引t，不读取未来帧。先由C确定每个工具k的可执行动作标签集合C_k（若C为工具-动作对或分工具动作表则直接取；若无法判定某个候选工具的可执行标签集合，则报告C中缺少该工具的动作约束并停止）。为T中每个工具k恰好生成一个下一步动作标签ã_{t+1}^k∈C_k，得到初始计划ã_{t+1}。选择须以Ω_t和G为主要依据，优先延续当前可行进程、避免与当前工具状态冲突，并说明选择理由；每个工具只给一个标签，不得遗漏或重复工具，不得使用C之外的标签。若某工具无可用标签，停止并报告。当前模型代替GPT-4o执行，不声称复现论文分数。\n   预期 初始多工具动作计划ã_{t+1}，含每个候选工具唯一动作标签、选择理由及所用C_k；附目标步标识t+1。\n   失败时 C无法给出某候选工具的可执行标签、某工具无合法标签，或生成结果遗漏/重复工具、标签越出C_k时停止，报告具体工具与缺项，不输出不完整初始计划。\n4. 为T中每个候选工具k各设一个本地代理（本地代理数等于候选工具数，不新增其他代理）。向每个本地代理提供：第3步初始计划ã_{t+1}全体、该工具自身截至t的历史动作{a_i^(k)}、第2步Ω_t、目标G、协作协议CP、第1步历史时间索引t及该工具可执行动作集合C_k。各本地代理独立评估分配给自己的动作ã_{t+1}^k，输出反馈h_{t+1}^k={tool, decision, reason, proposed_action, evidence}。decision只能为agree或revise：仅当该动作在其能力范围C_k内、与自身历史动作衔接可行、与CP不冲突且与其他工具分配可协同执行时，才能agree并给出一句理由；否则revise，说明冲突所在并给出一个替代动作标签proposed_action∈C_k（若认为需空闲且C_k含idle，可用idle）。本地代理不得直接改动总计划。若某个代理未返回明确decision、理由或revise时的合法proposed_action，则停止，报告该工具反馈缺失，不将部分反馈当作全体反馈。\n   预期 全体本地代理反馈h_{t+1}=[h_{t+1}^1,...,h_{t+1}^K]，每条含工具、agree/revise、理由、建议动作与依据；每个候选工具恰有一条。\n   失败时 任一本地代理未返回明确决定、缺失理由或缺少合法的proposed_action时停止，报告该工具反馈不完整，不进入共识判定，也不伪造其余代理意见。\n5. 中央规划代理收取第4步全体反馈h_{t+1}，按互斥分支判定共识：\n- 全体决定均为agree：共识达成，最终计划ā_{t+1}=ã_{t+1}；无需改动，但仍记录“修订后计划”字段并注明与初始一致。\n- 至少一个为revise：以ã、全体反馈h、Ω_t、G、CP和C为输入修订计划，生成覆盖T全部工具、每个工具恰一个且属于C_k的新计划，优先消解所有revise指出且互不矛盾的约束，并记录逐项采纳或未采纳的理由；随后对修订后的新计划按第4步相同规则重新收集全体本地代理反馈并再次判定共识。如此重复直到全体同意。\n每一轮都向对话记录追加：轮次、上一版计划、各代理反馈、修订后计划、共识结果。不得用多数票代替全体同意；原论文未给数值阈值，全体同意是“所有本地代理达成共识”的字面条件。若同一“计划+全体反馈”状态重复，或修订后计划与上一版完全相同但仍有revise且无新理由，则停止，consensus=false，final_plan=null，保留全部轮次记录并报告未达成共识及争点。若修订缺工具或标签不在C_k，则报告规则违背并停止，不输出最终计划。\n   预期 共识结论consensus（true/false）、最终计划final_plan（共识时为每工具一个动作标签的映射；否则为null）、完整对话轮次dialogue_rounds和未决争点unresolved_points（若有）。\n   失败时 全体未达成共识、出现状态重复/停滞、某轮反馈不完整或修订违反工具覆盖或C_k约束时停止，保留全部对话记录并报告争点；不得把未共识计划标为最终计划。\n6. 整理并交付CSAP结果：\n- 最终协同动作计划：若第5步consensus=true，以“工具——下一步动作标签”列出T中每个工具，恰一项且与第5步final_plan一致；若consensus=false，明确标注“未达成共识”，可展示最新修订稿但不得标为最终计划，并列出unresolved_points。\n- 对话修订记录：按时间列出第3步初始计划、每轮第4步各工具代理的decision/理由/建议动作、第5步修订后计划和共识结论，确保可见“初始计划—本地反馈—修订后计划”的完整链条。\n- 方法说明：注明上下文由第1至2步ReFocus-MM生成，计划由中央代理与每工具一个本地代理的对话产生；使用当前模型而非GPT-4o，Instruction为自建结构化格式，CP及共识按输入协议和全体一致执行，不声称复现原论文指标。\n交付前逐项校验：T全覆盖、每工具唯一标签、标签在C_k内、每轮反馈覆盖所有本地代理、记录含初始与修订版本；任一项不满足则按缺项报告，不以推测补齐。\n   预期 最终交付物：候选工具全覆盖的下一步动作计划（每工具一个动作标签）及完整对话修订记录；未共识时附明确未完成状态和争点。\n   失败时 若最终计划遗漏工具、重复工具、标签不在C_k内、对话记录缺少初始计划/任一轮反馈/修订后计划，或未达成共识却未标注，则报告交付不完整或未达共识，不宣称任务成功。\n## 输出\n每个候选工具对应的下一步动作标签计划（如“left grasper: Grasp Needle”“right grasper: Puncture”），以及初始计划、各本地代理反馈与修订后计划的对话记录。\n## 完成条件\n对任意新的手术视频历史与语言目标，输出覆盖所有候选工具的动作标签计划，且对话记录中可见初始计划、各代理反馈与修订后计划。\n对任意新的手术视频历史与语言目标，输出覆盖所有候选工具的动作标签计划；计划经本地代理反馈迭代修订并达到共识；对话记录中可见初始计划、各代理反馈与修订后计划。\n## 离线自检\n正常输入 合成正常输入：人工血管吻合模型场景，T={左持针器,右持针器}；历史t=1..4依次为t1左:catch needle、右:hold artificial vessel；t2左:hold needle、右:hold artificial vessel；t3左:pull needle、右:hold artificial vessel；t4左:idle、右:hold artificial vessel；当前t=5帧显示左持针器持针位于人工血管上方、右持针器稳定血管，a5=左:hold needle、右:hold artificial vessel；G=“为完成人工血管吻合准备下一针的协同动作”；C给出两工具可执行集合{idle,catch needle,hold needle,pull needle,hold artificial vessel,insert artificial vessel}；CP=“至少一个工具稳定人工血管；持针器持针时不得再catch needle；pull needle须与对侧稳定血管配合；动作冲突须由相关工具提出修订并重新征询至全体同意”。按步骤：第1步将t1-t4压缩为含工具归属与动作转换的D5；第2步Ω5记录左持针器持针、右稳定血管及当前标签一致性；第3步为两工具各生成C内合法初始标签（如左:pull needle、右:hold artificial vessel；若生成左:catch needle，则左代理将按CP反对）；第4步两工具各返回一条agree或revise反馈；第5步若全体agree则记录“修订后计划与初始一致”，若有revise则中央修订并重新征询，直至全体agree；第6步输出左持针器:pull needle、右持针器:hold artificial vessel的最终计划，以及包含初始计划、两代理反馈、修订后计划和共识结论的记录。最终计划覆盖全部工具、标签均在C内、达成全体共识。\n条件不满足 合成缺条件输入：T={左持针器,右持针器}；历史t1..t3依次为左:catch needle、右:hold artificial vessel；左:hold needle、右:hold artificial vessel；左:hold needle、右:hold artificial vessel；当前帧与a3齐全；G=“继续完成人工血管吻合”；C完整给出两工具动作类别；但未提供协作协议CP。按第1步输入校验，发现必需输入CP缺失，立即停止，向用户报告缺少CP（需说明协同约束及参与共识的规则），不生成D_t、Ω_t或动作计划，也不以“默认同意”替代CP；本次不输出最终计划或对话修订记录。\n## 限制\n待确认：本地代理数量、协作协议 CP 的具体内容与共识判定规则。\n待确认：ReFocus-MM 中远期上下文与近期上下文的融合提示（Instruction）的具体格式。\n需用户提供手术视频帧与历史动作标签；原文使用 GPT-4o，此处以当前模型替代，属模型差异，不复现原实验所得具体分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"csap-collab-plan-skill\",\n    \"functionIds\": [\n      \"csap-collaborative-action-plan\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文流程为：ReFocus-MM 用 VLM 将远期动作标签摘要与近期帧及当前标签融合为 Ωt；中央代理据此生成初始计划 ãt+1；各工具本地代理依据历史动作、初始计划与协作协议给出反馈 hk t+1，中央代理汇总反馈迭代修订为 āt+1，直至达成共识。全部是文本/多模态推理与生成，可由当前模型按提示结构直接完成，无需专有模型权重或外部工具。移除它则缺少面向各手术工具的协同动作计划与多代理对话修订记录这一独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"CSAP-Assist Framework Pipeline: The ReFocus-MM first summarizes historical\\ninformation by fusing concise distant context (historical action labels) with detailed\\nnear context (recent video content). Next, in the HMM, the central agent formulates\\ninitial plans, integrating the summarized history and the current scene. Local agents\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"then engage in dialogue with the central agent, providing feedback and iteratively\\nrefining plans to reach a consensus.\\n\\nwhere ut,K = ⟨Ωt , G, CP ⟩, and CP is the collaboration protocol. The central\\nagent refines the plan based on collective feedback ht+1 = [h1t+1 , ..., hK\\nt+1 ]:\\nāt+1 = AC (ãt+1 , ht+1 , ut,C )\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"a refined context understanding method that prioritizes a concise summary of\\npast actions alongside detailed information about the most recent step:\\nΩt = VLM({ai | i = 1, . \\n\\n, t − 1}, ⟨vt , at ⟩, Instruction)\\n\\n\\n\\nwhere ai from time step 1 to t − 1 represents the concise distant context (action\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Inspired by multi-agent frameworks [10, 11, 16], we\\nadopt a Hybrid Multi-agent System (HMAS) [3]. A central LLM planner generates initial actions:\\nãt+1 = AC (⟨ft , at ⟩, ⟨Ωt , G⟩)\\n(2)\\nEach tool’s LLM agent evaluates its assigned action and provides feedback:\\n \\n \\n(k,:)\\nhkt+1 = Ak {ai\\n| i = 1, . \\n\\n, t}, ãt+1 , ut,K\\n(3)\\n\\n\\nCSAP-Assist\\npast actions\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"手术视频片段（含近期帧）、历史动作标签序列、自然语言手术目标（如下一步协同动作的目标指令）、候选手术工具集合，以及领域知识（工具-动作类别集合 C 与协作协议 CP）。\",\n      \"steps\": [\n        \"按 ReFocus-MM，用当前模型将历史动作标签序列（截至 t-1）压缩为简洁远期上下文摘要。\",\n        \"将远期摘要与近期上下文（当前视频帧 vt 与当前动作标签 at）及 Instruction 融合为 Ωt。\",\n        \"中央代理结合 ⟨ft, at⟩、Ωt、目标 G 与工具-动作类别集合 C 生成各候选工具的初始动作计划 ãt+1（每个工具一个动作标签）。\",\n        \"将 ⟨Ωt, G, CP⟩ 与初始计划分发给每个工具本地代理；各本地代理依据自身历史动作和协作协议评估被分配动作并给出反馈 hk t+1（同意或修订理由）。\",\n        \"中央代理汇总全部本地代理反馈 ht+1，修订计划为 āt+1；若未达成全体共识，则重复反馈与修订直至共识。\",\n        \"输出最终各工具动作标签计划与中央-本地代理对话修订记录。\"\n      ],\n      \"output\": \"每个候选工具对应的下一步动作标签计划（如“left grasper: Grasp Needle”“right grasper: Puncture”），以及初始计划、各本地代理反馈与修订后计划的对话记录。\",\n      \"success\": \"对任意新的手术视频历史与语言目标，输出覆盖所有候选工具的动作标签计划，且对话记录中可见初始计划、各代理反馈与修订后计划。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"surgical-planning\",\n        \"subdomain\": \"collaborative-action-plan\",\n        \"task\": \"multi-tool-action-planning\",\n        \"inputs\": [\n          {\n            \"type\": \"video-clip\",\n            \"format\": \"frames\"\n          },\n          {\n            \"type\": \"action-label-history\"\n          },\n          {\n            \"type\": \"natural-language-goal\"\n          },\n          {\n            \"type\": \"candidate-tools\"\n          },\n          {\n            \"type\": \"domain-knowledge\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"tool-action-plan\"\n          },\n          {\n            \"type\": \"agent-dialogue-log\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"CSAP-Assist Framework Pipeline: The ReFocus-MM first summarizes historical\\ninformation by fusing concise distant context (historical action labels) with detailed\\nnear context (recent video content). Next, in the HMM, the central agent formulates\\ninitial plans, integrating the summarized history and the current scene. Local agents\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：本地代理数量、协作协议 CP 的具体内容与共识判定规则。\",\n      \"待确认：ReFocus-MM 中远期上下文与近期上下文的融合提示（Instruction）的具体格式。\",\n      \"需用户提供手术视频帧与历史动作标签；原文使用 GPT-4o，此处以当前模型替代，属模型差异，不复现原实验所得具体分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新的手术视频历史与语言目标，输出覆盖所有候选工具的动作标签计划；计划经本地代理反馈迭代修订并达到共识；对话记录中可见初始计划、各代理反馈与修订后计划。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：人工血管吻合模型场景，T={左持针器,右持针器}；历史t=1..4依次为t1左:catch needle、右:hold artificial vessel；t2左:hold needle、右:hold artificial vessel；t3左:pull needle、右:hold artificial vessel；t4左:idle、右:hold artificial vessel；当前t=5帧显示左持针器持针位于人工血管上方、右持针器稳定血管，a5=左:hold needle、右:hold artificial vessel；G=“为完成人工血管吻合准备下一针的协同动作”；C给出两工具可执行集合{idle,catch needle,hold needle,pull needle,hold artificial vessel,insert artificial vessel}；CP=“至少一个工具稳定人工血管；持针器持针时不得再catch needle；pull needle须与对侧稳定血管配合；动作冲突须由相关工具提出修订并重新征询至全体同意”。按步骤：第1步将t1-t4压缩为含工具归属与动作转换的D5；第2步Ω5记录左持针器持针、右稳定血管及当前标签一致性；第3步为两工具各生成C内合法初始标签（如左:pull needle、右:hold artificial vessel；若生成左:catch needle，则左代理将按CP反对）；第4步两工具各返回一条agree或revise反馈；第5步若全体agree则记录“修订后计划与初始一致”，若有revise则中央修订并重新征询，直至全体agree；第6步输出左持针器:pull needle、右持针器:hold artificial vessel的最终计划，以及包含初始计划、两代理反馈、修订后计划和共识结论的记录。最终计划覆盖全部工具、标签均在C内、达成全体共识。\",\n  \"negative\": \"合成缺条件输入：T={左持针器,右持针器}；历史t1..t3依次为左:catch needle、右:hold artificial vessel；左:hold needle、右:hold artificial vessel；左:hold needle、右:hold artificial vessel；当前帧与a3齐全；G=“继续完成人工血管吻合”；C完整给出两工具动作类别；但未提供协作协议CP。按第1步输入校验，发现必需输入CP缺失，立即停止，向用户报告缺少CP（需说明协同约束及参与共识的规则），不生成D_t、Ω_t或动作计划，也不以“默认同意”替代CP；本次不输出最终计划或对话修订记录。\"\n}"
+    }
+  ]
+}

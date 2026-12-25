@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/cef27e359e917ff8f07fc5cf",
+  "entryVersion": "b6f6ef9a66de7d1c82daf0000add1eab44425f73f21db7b54c075a217bf76e7a",
+  "description": "本插件实现原文的会话结束意图终止编排：按 sessionId 维护 active、pending-client-reply、ended 三种状态，监听宿主 session/event，并由同一状态转移函数处理结束意愿与继续询问回应。当任一方出现宿主提供的 endIntent 观测且会话为 active 时，产生 send-summary-prompt 控制动作（指示咨询师总结会话并询问来访者是否继续），状态转为 pending-client-reply；此时只接受来访者对继续询问的显式回应：愿意继续则转回 active 并产生 activate-session，明确不愿继续则转为 ended 并产生 mark-session-ended，不编造后测交接；未检测到结束意愿、重复意愿或会话已 ended 时，状态不变。原文未给出分类器规则/prompt，插件不自行用关键词或自造评分替代：判定结果由宿主提供，入口为注册的宿主工具 end_intent_observation，或可选 config.classifyEvent 回调把原始会话事件转为观测，另识别事件或 event.data/event.payload 顶层的 kind/role/endIntent/wishesContinue 结构化字段。工具接收 sessionId、kind(utterance|reply)、role(counsellor|client)，以及由宿主分类器产生的 endIntent 或 wishesContinue 布尔结果，返回 accepted、status、action、changed。若同会话已有经 agent/created 记录的 Agent，触发时以 followup 入队一条“总结+继续询问”指令，action.delivered 标示是否送达；无 Agent 时只返回控制动作供宿主送达。导出纯函数 createInitialSessionState/processEndIntentEvent 供独立验收；状态按会话隔离，卸载时清理。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0a9396cebdd41924991361bacfe120e43420f15f5ec23ee414cb8c755f09492c"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4c407b6229af5fb90ef2cc4bc5c4df7c9c743c5e26f10811f4f8c6086191cdef"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "41ed515f8e4ebf25a7ece8a3d0a49f1b1c6d72d6f385300f5d9993769283b6e6"
+    }
+  ]
+}

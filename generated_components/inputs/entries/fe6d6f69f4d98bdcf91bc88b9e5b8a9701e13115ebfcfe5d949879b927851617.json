@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:876e5b948a2c8993991c290b8255bf1bef4c5c34a8f14e3da1b30d2f1fac4489",
+    "type": "skill",
+    "name": "retrospective-prompt-selection",
+    "description": "对一次优化产生的全部提示 {P0,…,PT}，用标注开发集按 F1 选出回顾性提示 P*，并列时取序号最小者；再在标注验证集上计算 P* 的敏感度、特异度与 F1，报告被选提示、选择依据（含开发集 F1）和验证集指标，并说明模型替换与原实验不可直接复现。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：验证集规模与划分比例（原文实验为开发/验证各 200 条）。",
+      "论文实验使用 Llama 3.1 70B；由 currentModel 代替时验证集指标可能不同，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "prompt-optimization",
+      "task": "retrospective-prompt-selection",
+      "inputs": [
+        {
+          "type": "prompt-set",
+          "format": "natural-language"
+        },
+        {
+          "type": "labeled-dataset",
+          "format": "records"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "selected-prompt",
+          "format": "natural-language"
+        },
+        {
+          "type": "validation-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: retrospective-prompt-selection\ndescription: \"对一次优化产生的全部提示 {P0,…,PT}，用标注开发集按 F1 选出回顾性提示 P*，并列时取序号最小者；再在标注验证集上计算 P* 的敏感度、特异度与 F1，报告被选提示、选择依据（含开发集 F1）和验证集指标，并说明模型替换与原实验不可直接复现。\"\n---\n\n# retrospective-prompt-selection\n## 输入\n一次完整优化迭代产生的全部提示 {P0,…,PT}、带标注的开发集与带标注的验证集。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 核对输入：{P0,…,PT} 为同一优化任务按迭代序号 0..T 生成的全部提示文本；Ddev 为标注开发集；Dval 为标注验证集。标注须为每条记录明确给出阳性/阴性及对应标签字段。若输入含实际优化执行记录，可按其 verdict 与标注计算指标；若只有提示文本，按第2步用当前模型重新判定（说明会带来指标差异）。检查 Ddev、Dval 是否共享同一去标识记录（只比较记录本身的标识或内容，不比较外部数据）。按输入逐项报告检查结果。\n   预期 结构核对清单：T、Ddev/Dval 条数与正例数、标注字段、是否直接提供 verdict 或需模型判定、Ddev 与 Dval 的重叠记录。\n   失败时 任一提示、数据集、标签缺失或标签不是二值，停止并报告缺少的字段；仅提示顺序可整理的按序号 0..T 规范；不得用未标注数据计算 F1。\n2. 对每个提示 Pt∈{P0,…,PT}，逐条处理 Ddev。阳性判定由提示本身指定的检测对象决定：提示只检测该任务时，依据记录与该对象是否相符判定；不把整个病例是否为阳性作为判据。由当前模型作为 Specialist Agent 直接完成判定，输出每条 verdict（阳性/阴性）及简短依据；保留每一次判定。若输入已有实际执行产生的 verdict，按原文指标流程直接复用并记录来源。本步只对 Ddev 逐条判定。\n   预期 DevVerdicts：按提示序号列出的每条 Ddev 记录 verdict（阳性/阴性），以及每条的简短判据；若复用输入 verdict 则标注来源。\n   失败时 提示文本为空、无法判断其检测对象，或记录无法判定（如内容不足）时，该提示记为不可评估并从选择候选中排除并报告；不得补造 verdict。全部提示不可评估时停止并报告输入不足，后续输出为 null。\n3. 对每个可评估提示 Pt 计算开发集指标：TP=标注阳性且 hail 阳性的条数，FP=标注阴性且判定阳性的条数，FN=标注阳性且判定阴性的条数，TN=标注阴性且判定阴性的条数；F1_Ddev(Pt)=2TP/(2TP+FP+FN)，当 TP=FP=FN=0 时该提示记为不可比较（不参与最大选择），不要删改标注。按尼取最大 F1：P*=argmax_t F1_Ddev(Pt)；仅最大有效 F1 的提示为纲领时，取迭代序号 t 最小者。selected_prompt_iteration=t*，selected_prompt_dev_f1=该最大 F1，不提前取整，至少保留 10 位小数。评估须按模型逐提示独立执行；若模型方差或判据不稳定，记录但不在本步修正原文规则。\n   预期 Selection：selected_prompt_iteration、selected_prompt_dev_f1（≥ 10 位小数）、所选提示文本、并列情况（若有）及每个可评估提示的开发集 TP/FP/FN/TN 与 F1。若无可比较提示，前两字段为 null。\n   失败时 无合法/可比较提示数据时报停并令 selected_prompt_iteration=null、selected_prompt_dev_f1=null；某提示无正例且无阳性判定时仅排除该提示并记录原因，不影响其他提示计算。\n4. 对已选 P* 重新逐条应用其阳性判据到 Dval。若 Dval 上另有对应 P* 的实际 verdict 可直接使用，否则以当前模型作为 Specialist Agent 逐条判定，每条 verdict 可参照 P0…PT 对 ∪ Ddev 及 ∪ Dval 的额外对比列，非必要条件。汇总 TP_v、FP_v、FN_v、TN_v，按定义计算：val_sensitivity=TP_v/(TP_v+FN_v)（TP_v+FN_v=0 时为 null）；val_specificity=TN_v/(TN_v+FP_v)（TN_v+FP_v=0 时为 null）；val_f1=2TP_v/(2TP_v+FP_v+FN_v)（分母为 0 时为 null），均不提前取整并至少保留 10 位小数。最后交付 plan.output：所选 P*、选择依据（selected_prompt_dev_f1 及并列取最小序号的规则）与验证集三项指标；附注模型差异（可用当前模型替代，验证指标可能与原文 LLaMA 3.1 70B 结果不同，不能复现原有分数）与原文观测建议（验证集最少 200 条，原实验 Dev/Val 各 200 条，此为原文实验设置而非硬阈值）。\n   预期 最终报告：selected_prompt_iteration、selected_prompt_dev_f1、P* 文本、val_sensitivity、val_specificity、val_f1（各 ≥ 10 位小数），以及 Dval 的 TP/FP/FN/TN 计数和模型差异说明；字段不可定义时为 null 并明示原因。\n   失败时 Dval 无法获得有效 verdict 或 P* 为空时停止并报告缺少内容；仅某项指标分母为 0 时该项为 null，其余可计算指标照常报告，不得用 0 或 1 填补。\n## 输出\n被选中的提示 P* 及其在验证集上的敏感度、特异度、F1 报告。\n## 完成条件\n输出一个由开发集 F1 选出的提示并给出其在验证集上的三项指标；选择依据与指标可由输入数据复算核对。\n对任意新任务，输出一个由开发集 F1 选出的提示，并给出该提示在验证集上的三项指标；选择依据与验证指标均可由输入数据复算核对。\n## 离线自检\n正常输入 合成输入：{P0=‘只检测胸痛’，P1=修正后更精确的胸痛提示}；Ddev 4 条（2 正例 2 阴性），P0 判定 TP=1,FP=1,FN=1,TN=1→F1=0.5；P1 判定 TP=2,FP=0,FN=0,TN=2→F1=1.0；Dval 4 条（2 正例 2 阴性），P1 判定 TP=2,FP=1,FN=0,TN=1。第1步通过；第2、4步由当前模型判定；第3步选 t*=1，selected_prompt_dev_f1=1.0000000000；第4步 val_sensitivity=2/2=1.0000000000，val_specificity=1/2=0.5000000000，val_f1=4/5=0.8000000000，报告 P1 与选择依据及三项指标。\n条件不满足 边界一（并列）：Ddev 上 P0 与 P1 的 F1 均为 0.75；第3步按并列取最小序号得 t*=0，selected_prompt_dev_f1=0.7500000000；第4步照常计算 Dval 三项指标。边界二（验证集无真正例）：Dval 两条均标注阴性，P* 均判阴性→TP_v=0,FP_v=2,FN_v=0,TN_v=2；val_sensitivity 分母 0 为 null，val_specificity=2/2=1.0000000000，val_f1 分母 2→0.0000000000；报告时明示敏感度不可定义，不补造。边界三（某提示 Ddev 无正例）：TP=FN=0，该提示不可比较从候选中排除，其余提示照常计算；若全部排除则停并报 null。\n## 限制\n待确认：验证集规模与划分比例（原文实验为开发/验证各 200 条）。\n论文实验使用 Llama 3.1 70B；由 currentModel 代替时验证集指标可能不同，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"retrospective-prompt-selection\",\n    \"functionIds\": [\n      \"retrospective-prompt-selection\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"需在开发集上对优化产生的全部提示 {P0,…,PT} 评估 F1，选出最高者 P*，再在带标注验证集上报告 P* 的敏感度、特异度与 F1；筛选与指标计算可由 currentModel 直接完成。移除它会缺少 P* 的选择依据与验证集泛化报告。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"evaluates all generated prompts {P0 , P1 , . \\n\\n, PT } and\\nselects:\\nP ∗ = Pt F1Ddev (Pt )\\n3\\n\\n\\n\\nValidation Workflow\\n\\nand clinical documentation. \\n\\nuates P ∗ on the held out validation dataset Dval . This\\nserves two critical functions: confirming that improvements generalize beyond the development set, and 3.4 Study Design\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"detecting overspecialization to idiosyncrasies of Ddev .\\nWe evaluated the generalizability of Pythia, an autonomous agentic workflow originally developed for\\n2.3.5 Formal Characterization\\ncognitive concern detection [Tian et al., 2026], to three\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Selected Val F1 Optimal Val F1\\n\\nCondition Prev. Pythia F1 Lexicon F1\\n\\nBrain fog\\nChest pain\\nSOB\\n\\nBrain fog\\n3%\\nChest pain 12%\\nSOB\\n23%\\n\\n0.25\\n0.72\\n0.75\\n\\n0.058\\n0.67\\n0.79\\n\\n∆\\n+331%\\n+7%\\n−5%\\n\\n0.25\\n0.72\\n0.75\\n\\nIter 2\\nIter 1\\nIter 6\\n\\n0.44\\n0.72\\n0.76\\n\\nthe selected iteration for some conditions (Table 4).\\nFor brain fog, iteration 2 would have achieved F1\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次完整优化迭代产生的全部提示 {P0,…,PT}、带标注的开发集与带标注的验证集。\",\n      \"steps\": [\n        \"对开发集每条记录用每个提示 Pt 判定阳性/阴性，与标注比对计算开发集 F1(Pt)。\",\n        \"选开发集 F1 最高的提示作为 P*（并列时如实报告并记录所选）。\",\n        \"以 P* 对验证集逐条判定，计算敏感度、特异度与 F1。\",\n        \"报告 P*、选择依据及验证集三项指标。\"\n      ],\n      \"output\": \"被选中的提示 P* 及其在验证集上的敏感度、特异度、F1 报告。\",\n      \"success\": \"输出一个由开发集 F1 选出的提示并给出其在验证集上的三项指标；选择依据与指标可由输入数据复算核对。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"prompt-optimization\",\n        \"task\": \"retrospective-prompt-selection\",\n        \"inputs\": [\n          {\n            \"type\": \"prompt-set\",\n            \"format\": \"natural-language\"\n          },\n          {\n            \"type\": \"labeled-dataset\",\n            \"format\": \"records\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"selected-prompt\",\n            \"format\": \"natural-language\"\n          },\n          {\n            \"type\": \"validation-metrics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"evaluates all generated prompts {P0 , P1 , . \\n\\n, PT } and\\nselects:\\nP ∗ = Pt F1Ddev (Pt )\\n3\\n\\n\\n\\nValidation Workflow\\n\\nand clinical documentation. \\n\\nuates P ∗ on the held out validation dataset Dval . This\\nserves two critical functions: confirming that improvements generalize beyond the development set, and 3.4 Study Design\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：验证集规模与划分比例（原文实验为开发/验证各 200 条）。\",\n      \"论文实验使用 Llama 3.1 70B；由 currentModel 代替时验证集指标可能不同，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新任务，输出一个由开发集 F1 选出的提示，并给出该提示在验证集上的三项指标；选择依据与验证指标均可由输入数据复算核对。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：{P0=‘只检测胸痛’，P1=修正后更精确的胸痛提示}；Ddev 4 条（2 正例 2 阴性），P0 判定 TP=1,FP=1,FN=1,TN=1→F1=0.5；P1 判定 TP=2,FP=0,FN=0,TN=2→F1=1.0；Dval 4 条（2 正例 2 阴性），P1 判定 TP=2,FP=1,FN=0,TN=1。第1步通过；第2、4步由当前模型判定；第3步选 t*=1，selected_prompt_dev_f1=1.0000000000；第4步 val_sensitivity=2/2=1.0000000000，val_specificity=1/2=0.5000000000，val_f1=4/5=0.8000000000，报告 P1 与选择依据及三项指标。\",\n  \"negative\": \"边界一（并列）：Ddev 上 P0 与 P1 的 F1 均为 0.75；第3步按并列取最小序号得 t*=0，selected_prompt_dev_f1=0.7500000000；第4步照常计算 Dval 三项指标。边界二（验证集无真正例）：Dval 两条均标注阴性，P* 均判阴性→TP_v=0,FP_v=2,FN_v=0,TN_v=2；val_sensitivity 分母 0 为 null，val_specificity=2/2=1.0000000000，val_f1 分母 2→0.0000000000；报告时明示敏感度不可定义，不补造。边界三（某提示 Ddev 无正例）：TP=FN=0，该提示不可比较从候选中排除，其余提示照常计算；若全部排除则停并报 null。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/185b7a8f242783f6fc128f83",
+  "entryVersion": "d1995c15b45544206f66de2219847fa4a6dab95b8a5584556d95b1bb03ea290a",
+  "description": "本插件实现原文中的批筛高水位幂等跳过运行控制。它按 (sessionId, cohortId) 隔离，在内存中保存上次筛查水位和上次筛查结果。批筛启动且 `config.enabled !== false` 时，它将合成检验记录中 `position` 大于当前水位的记录判定为新增：没有新增，就跳过本轮批筛，复用上次结果，并返回“No new laboratory data were detected; previous screening results were reused.”；有新增，则只把新增记录按 position 升序纳入本轮，返回纳入人数 N、记录标识和推进后的水位，并输出“N new patients were included in this screening run.”。同一批数据再次提交时，因 position 不大于水位而被跳过。停用时，每次启动都返回 run-all，不比较或推进水位、不复用结果，也不报告新增人数。控制入口是已注册工具 `high-watermark-batch-skip`，参数为 `cohortId`、`records[{recordId,position}]` 与可选的 `previousResult`，返回字段包括 `decision`、`runBatch`、`skipped`、`reusedPreviousResult`、`includedRecordIds`、`includedCount`、`watermark`、`reusedResult` 和 `message`；插件同时监听 `session/event` 中类型为 `high-watermark-batch-skip/batch-start` 的合成事件，并发出带插件前缀的决策事件。它不重新实现风险预测、报告生成、临床排除或其他业务，也不访问真实数据，无外部依赖。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "57eb137d039fa7a0db1c9ab902a00840b022538acde4eed55f20e754f50312b0"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "22baf5279612de5d1cc00c2ee32b2e1bc73748a50bedda050c62fbc327dcfe99"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "dd2039fc9778d38a7e443c0a68a60b91ad0c5814b27f2a11dc64a78e238081ae"
+    }
+  ]
+}

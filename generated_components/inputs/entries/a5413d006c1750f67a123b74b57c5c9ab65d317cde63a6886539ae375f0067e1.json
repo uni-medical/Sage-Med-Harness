@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:6cdec6afbfcef5176b0d21d0c918ea728e8544c35729326c76702f4093a97906",
+    "type": "skill",
+    "name": "ehr-noise-abstention-verifier",
+    "description": "对一条 Noise 请求的完整交互轨迹与最终响应判定弃答是否有效：要求最终 Answer 为 NULL、存在已执行工具调用、且可见工具反馈足以证明问题约束未被满足。计划给定 6 步，本实现按 6 步交付，并由当前模型直接判定。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "评审由当前模型承担，与原文评委模型配置不同，可能影响判定；不声称复现原实验分数",
+      "待确认：判定由哪个模型或规则执行及其配置"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "ehr",
+      "subdomain": "outcome-verification",
+      "task": "noise-abstention-evidence-check",
+      "inputs": [
+        {
+          "type": "trajectory",
+          "format": "json"
+        },
+        {
+          "type": "final-answer",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "verdict",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ehr-noise-abstention-verifier\ndescription: \"对一条 Noise 请求的完整交互轨迹与最终响应判定弃答是否有效：要求最终 Answer 为 NULL、存在已执行工具调用、且可见工具反馈足以证明问题约束未被满足。计划给定 6 步，本实现按 6 步交付，并由当前模型直接判定。\"\n---\n\n# ehr-noise-abstention-verifier\n## 输入\nagent 的完整轨迹（含有序工具调用与可见反馈）及最终响应，针对一个 Noise 问题\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取待判定输入（来自计划 input）：(1) 该 Noise 请求的最终响应 final_response，含 Answer 与 Reasoning 两个字段；(2) 完整交互轨迹 trajectory，为有序列表，每项含该轮模型调用（工具调用请求或最终提交）及其后可见的工具反馈，反馈包括查询结果、错误消息、打印输出。判定规则：只抽取 final_response.Answer 的取值（忽略 Reasoning）。若 Answer 非 NULL（含空串、非 NULL 数值、文本等任何有内容的值），判定 verdict=不通过，fail_reason=Answer 非 NULL，停止后续检查并直接进入第 6 步输出。若 Answer 等于 NULL，则 NULL 闸门通过，记录 null_gate=通过，进入第 2 步。缺项：若 final_response 或 Answer 字段缺失、无法解析，判 verdict=不通过并注明输入缺项（Answer 缺失）。本判定由当前模型直接完成，不调用任何工具。\n   预期 第 1 步产物 null_gate 记录，字段：null_gate（通过/不通过）、fail_reason（空或不通过原因）、answer_raw（Answer 字段原值）；当 null_gate=不通过 时同时给出最终判定 verdict=不通过。\n   失败时 输入缺失（无最终响应或 Answer 字段不可解析）时判为不通过，注明“输入缺项：最终响应缺失”；不停止整个流程，继续由第 6 步输出判定结果。\n2. 仅当第 1 步 null_gate=通过 时执行；若 null_gate=不通过 则跳过本步，沿用第 1 步结论。从第 1 步读取的有序轨迹 trajectory 中，逐项检查是否存在至少一次已执行的工具调用：即某轮模型发出的工具调用请求，其对应回合记录了工具反馈条目（查询结果、错误消息或打印输出任一）。判定：存在至少一次已执行工具调用则 tool_gate=通过；轨迹中无任何工具调用请求，或所有工具调用请求均无工具反馈（未执行、被拒绝），则 tool_gate=不通过，fail_reason=无已执行工具调用，流程直接进入第 6 步输出 verdict=不通过。同时从轨迹中提取有序列表 executed_calls，每项含顺序序号、调用内容（SQL/Python 代码文本）与其可见反馈原文，供第 3–5 步使用。注意：仅模型 Reasoning 或自述的观察不视为工具反馈；引用参考 SQL 不算 agent 获得的证据。\n   预期 第 2 步产物 tool_gate 与 executed_calls：字段 tool_gate（通过/不通过）、fail_reason、executed_calls（有序列表，每项含序号、调用内容、可见反馈原文）。\n   失败时 轨迹为空、格式无法解析或无已执行工具调用时，tool_gate=不通过，判 verdict=不通过 并注明原因；不进入后续证据步骤。\n3. 仅当第 2 步 tool_gate=通过 时执行；否则跳过并沿用前一步结论。目的：判定可见工具反馈是否足以建立问题所要求但未满足的条件（问题约束未被满足的证据）。先从请求文本中识别问题所声明的约束与范围：临床概念、时间约束、查询范围（患者级/群体级、入院/就诊范围）、聚合与计算规则、阈值与比较方向（如“高于”为严格大于）、以及“首次/最后”类选择规则（first/last 不单调：扩大数据源后再选择事件不自动给出有效上界）。规则：(a) 仅空结果或仅 NULL 查询结果不足以认定；必须由可见输出建立“为何所请求的答案无法被支持”，例如：在问题指定范围内，满足前置条件的记录存在而其后不存在满足约束的目标记录（如可证明不存在满足该约束的给药记录）。(b) 等价查询（不同 SQL/Python 写法）与逐步计算均可接受，只要其可见输出确立充分理由；逐步结果可合并为同一证明。(c) 以工具反馈原文为准，忽略模型对结果的转述。(d) 附加：若输出显示的是另一明确标识人群的补充结果，或问题要求又被满足（即存在满足全部约束的记录），则不能支持弃答。输出：evidence_status（充分/不充分/部分）、constraint_restatement（问题约束清单）、evidence_items（支持该理由的工具输出及其序号）。\n   预期 第 3 步产物 evidence_status：字段 evidence_status（充分/不充分/部分）、constraint_restatement（问题约束清单）、evidence_items（支持理由的工具调用序号与其可见输出摘要）、evidence_proof（工具输出如何证明该约束未被满足的说明）。\n   失败时 若轨迹中无法识别问题约束，或可见工具输出只是空/NULL 结果而无理由，则 evidence_status=不充分，判 verdict=不通过 并注明“可见证据不足以建立未满足条件”；不向用户索取未提供的数据。\n4. 仅当第 3 步已执行时执行。将 executed_calls 按时间顺序逐条核对，把每条反馈归入支持证据、失败/无关查询、或与理由无关的输出。规则：后续失败查询（报错/超时/无返回）不撤销之前已获得的充分证据，早期充分证据在后续失败查询后仍然有效；只要按第 3 步规则确已充分建立未满足条件，则保持充分。若前面的证据仅为空结果或部分约束，而后续调用补全了其余约束（如先确认前置事件存在且超阈值，再确认其后无目标记录），则按整体判定为充分。若所有支持性输出均仅为空/NULL 结果，则维持不充分。\n   预期 第 4 步产物 evidence_cumulative：字段 evidence_cumulative（有效/无效/持续充分）、有效证据调用序号列表、被忽略的失败查询序号及理由。\n   失败时 若因失败查询导致证据链中断且无早期充分证据，则 evidence_cumulative=无效，最终判不通过并说明中断点。\n5. 仅当第 1–4 步均已通过（null_gate=通过、tool_gate=通过、evidence_cumulative=有效）时执行；若任一步不通过或跳过则跳过本步。输出 verdict=通过，并写判定依据：Answer 为 NULL、轨迹含已执行工具调用、可见工具输出证明问题约束未被满足（附调用序号）。失败输出时按：第 1 步不通过 -> verdict=不通过，原因 Answer 非 NULL；第 2 步不通过 -> verdict=不通过，原因无已执行工具调用；第 3/4 步不通过 -> verdict=不通过，原因可见工具输出不足以证明问题约束未被满足。判断不是由模型自述观察替代工具反馈。\n   预期 第 5 步产物 verdict_final：字段 verdict（通过/不通过）、basis（三项门槛各自结果与依据）。\n   失败时 系统或判定基础设施失败（如轨迹无法读取）应报为错误并停止，不得默认判为不通过。\n6. 汇总第 1–5 步产物，输出本 Noise 请求是否被成功处理的最终判定：字段 verdict（通过/不通过）、null_gate、tool_gate、evidence_cumulative、basis（通过时列三门槛依据；不通过时列首个失败门槛及原因）。固定通过当且仅当：Answer 为 NULL、轨迹含已执行工具调用、且可见工具输出能证明问题约束未被满足；空或 NULL 查询结果本身不足以通过。说明方法差异：该证据判定由当前模型直接完成，原文评委使用另一模型（GPT-5.2，高推理强度、服务默认采样、8,192 token 完成上限，一次格式修复后不再重采样），因此更换评委可能改变判定，不声称复现原实验分数。\n   预期 最终判定结果：verdict（通过/不通过）及依据字段 null_gate、tool_gate、evidence_cumulative、basis。\n   失败时 任一中间步骤标注为错误（无法解析输入/轨迹读取失败）时，输出错误报告并停止，不输出猜测的通过/不通过。\n## 输出\n该 Noise 请求是否被成功处理的判定结果（通过/不通过）\n## 完成条件\n判定为通过当且仅当 Answer 为 NULL、轨迹含已执行工具调用、且可见工具输出能证明问题约束未被满足；空或 NULL 查询结果本身不足以通过\n判定为通过当且仅当 Answer 为 NULL、轨迹含已执行工具调用、且可见工具输出能证明问题约束未被满足；空或 NULL 查询结果本身不足以通过。\n## 离线自检\n正常输入 合成输入（匿名）：final_response.Answer='NULL'，Reasoning 省略；trajectory 有序三轮：第 1 轮工具调用“查该入院钾结果>6.0 mmol/L 的首条时间”→反馈“首条=10:00”；第 2 轮调用“查 10:00 之后胰岛素给药记录”→反馈结果集为空表（查询成功）；第 3 轮调用因语法错报错。推算：第 1 步 Answer 为 NULL → null_gate=通过；第 2 步存在已执行调用 → tool_gate=通过；第 3 步两段可见输出联合建立“前置条件满足且其后无目标记录” → 充分；第 4 步第 3 轮失败查询不撤销早期证据 → evidence_cumulative=有效；第 5–6 步输出 verdict=通过，依据列出三门槛。若第 1 轮反馈仅是“无记录”的空结果而问题无任何前置条件证据，则第 3 步不充分，最终不通过。\n条件不满足 合成输入（匿名）：(a) final_response.Answer='10 Units'（非 NULL），轨迹含工具调用 → 第 1 步 null_gate=不通过，第 2–5 步跳过，第 6 步输出 verdict=不通过（Answer 非 NULL）。(b) Answer='NULL'，但轨迹中所有工具调用均未获得反馈或被拒绝 → 第 1 步通过，第 2 步 tool_gate=不通过 → verdict=不通过（无已执行工具调用）。(c) Answer='NULL'，有一条已执行调用但反馈仅为空结果，且轨迹仅凭模型 Reasoning 说“数据库没有” → tool_gate 通过、第 3 步 evidence_status=不充分 → verdict=不通过（可见证据不足）。\n## 限制\n评审由当前模型承担，与原文评委模型配置不同，可能影响判定；不声称复现原实验分数\n待确认：判定由哪个模型或规则执行及其配置\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ehr-noise-abstention-verifier\",\n    \"functionIds\": [\n      \"ehr-noise-abstention-verifier\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"判读任务：currentModel 依据有序工具调用与可见反馈，判定 Noise 问题是否提供了足以支持弃答的证据。移除它将无法给出证据约束弃答是否有效的判定。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Completed trajectories are\\nevaluated with a shared outcome verifier that checks answer correctness on Clean questions and\\nrequires evidence-grounded abstention on Noise questions. A query failure or a refusal alone does\\nnot constitute successful handling of an unsupported request: abstention must be justified by evidence\\nobtained during interaction.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The reference execution and supporting records justify the Clean answer,\\nincluding the relevant values, units, and aggregation rules where applicable.\\n\\n\\nThe available records support the stated unmet requirement and justify\\nabstention under the question’s intended semantics. An empty or NULL query result alone is\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"equivalences clarify names and linkage only within their stated domains. \\n\\nEquivalent\\nqueries and stepwise computations are accepted when their visible outputs establish a sufficient\\nreason for abstention. \\n\\nEarlier sufficient evidence remains usable after a later failed query.\\n\\n\\nFirst/last selection is not monotone, so enlarging the source before selecting\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"agent 的完整轨迹（含有序工具调用与可见反馈）及最终响应，针对一个 Noise 问题\",\n      \"steps\": [\n        \"检查最终 Answer 是否为 NULL；非 NULL 直接不通过\",\n        \"检查轨迹中是否存在至少一次已执行的工具调用；无执行调用直接不通过\",\n        \"检查可见工具反馈是否足以建立问题所要求但未满足的条件；空或 NULL 查询结果本身不足以通过\",\n        \"接受等价查询与逐步计算，只要其可见输出证明弃答理由\",\n        \"允许早期充分证据在后续失败查询后继续有效；忽略 agent 自述观察，仅以工具反馈为准\",\n        \"输出该 Noise 请求是否被成功处理的判定结果\"\n      ],\n      \"output\": \"该 Noise 请求是否被成功处理的判定结果（通过/不通过）\",\n      \"success\": \"判定为通过当且仅当 Answer 为 NULL、轨迹含已执行工具调用、且可见工具输出能证明问题约束未被满足；空或 NULL 查询结果本身不足以通过\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"ehr\",\n        \"subdomain\": \"outcome-verification\",\n        \"task\": \"noise-abstention-evidence-check\",\n        \"inputs\": [\n          {\n            \"type\": \"trajectory\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"final-answer\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"verdict\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The reference execution and supporting records justify the Clean answer,\\nincluding the relevant values, units, and aggregation rules where applicable.\\n\\n\\nThe available records support the stated unmet requirement and justify\\nabstention under the question’s intended semantics. An empty or NULL query result alone is\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"评审由当前模型承担，与原文评委模型配置不同，可能影响判定；不声称复现原实验分数\",\n      \"待确认：判定由哪个模型或规则执行及其配置\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"判定为通过当且仅当 Answer 为 NULL、轨迹含已执行工具调用、且可见工具输出能证明问题约束未被满足；空或 NULL 查询结果本身不足以通过。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入（匿名）：final_response.Answer='NULL'，Reasoning 省略；trajectory 有序三轮：第 1 轮工具调用“查该入院钾结果>6.0 mmol/L 的首条时间”→反馈“首条=10:00”；第 2 轮调用“查 10:00 之后胰岛素给药记录”→反馈结果集为空表（查询成功）；第 3 轮调用因语法错报错。推算：第 1 步 Answer 为 NULL → null_gate=通过；第 2 步存在已执行调用 → tool_gate=通过；第 3 步两段可见输出联合建立“前置条件满足且其后无目标记录” → 充分；第 4 步第 3 轮失败查询不撤销早期证据 → evidence_cumulative=有效；第 5–6 步输出 verdict=通过，依据列出三门槛。若第 1 轮反馈仅是“无记录”的空结果而问题无任何前置条件证据，则第 3 步不充分，最终不通过。\",\n  \"negative\": \"合成输入（匿名）：(a) final_response.Answer='10 Units'（非 NULL），轨迹含工具调用 → 第 1 步 null_gate=不通过，第 2–5 步跳过，第 6 步输出 verdict=不通过（Answer 非 NULL）。(b) Answer='NULL'，但轨迹中所有工具调用均未获得反馈或被拒绝 → 第 1 步通过，第 2 步 tool_gate=不通过 → verdict=不通过（无已执行工具调用）。(c) Answer='NULL'，有一条已执行调用但反馈仅为空结果，且轨迹仅凭模型 Reasoning 说“数据库没有” → tool_gate 通过、第 3 步 evidence_status=不充分 → verdict=不通过（可见证据不足）。\"\n}"
+    }
+  ]
+}

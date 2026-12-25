@@ -1,0 +1,111 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:0bccd623ce338c478e234ce325feeb032dbe86768e5066b4bdabee0bf3dfa80b",
+    "type": "skill",
+    "name": "ddi-agents-orchestration",
+    "description": "对给定 DDI 查询与异构知识源集合 S，按 DDIAgents 机制条件化多代理流程（规划器实例化专家、动态上下文流分配与过滤证据、专家推理、结论代理聚合）迭代产出 DDI 预测与整合推理链，或未收敛时的迭代反馈与不确定性说明。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要用户提供异构知识源集合 S（语义文本描述、图路径证据、历史 DDI 案例等）；原文未给出具体数据源清单",
+      "需要经传统模型 [30,41] 生成的候选 DDI 列表；原文未给出具体检索/过滤模型与权重，候选表单次后在多选项 Q 中呈现",
+      "原文实验骨干为 Qwen 2.5 系列；本必需 skill 仅用 currentModel 承担规划器、专家与结论代理，更换骨干模型可能改变答案，不复现原实验分数",
+      "原文未给出角色指令模板（Appendix A.8），本必需 skill 按反馈缺口自行编写新专家画像",
+      "原文未给出知识源子集分配与证据过滤判据（Appendix A.3），本必需 skill 采用机制相关性与专家专长对齐的通用判定",
+      "原文未量化定义结论代理判定证据是否充分的阈值；本必需 skill 按引用证据能否支撑预测且专家无未解冲突作为判定",
+      "D=3、q=3 仅为原文实验配置，非强制默认；若需严格按原文轮数运行，需调用方明示",
+      "本必需 skill 可输入包含负例在内的候选集合，原实验所用原始完全候选的构造方式不在原文中"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical",
+      "subdomain": "drug-interaction",
+      "task": "multi-agent-iteration",
+      "inputs": [
+        {
+          "type": "ddi-query",
+          "format": "multiple-choice-question"
+        },
+        {
+          "type": "knowledge-source-evidense",
+          "format": "tagged-entries"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ddi-prediction",
+          "format": "structured-selection"
+        },
+        {
+          "type": "reasoning-chain",
+          "format": "expert-rationale-trace"
+        },
+        {
+          "type": "iteration-feedback",
+          "format": "uncertainty-and-adjustment"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "biomedical",
+      "subdomain": "drug-interaction",
+      "task": "expert-instantiation",
+      "inputs": [
+        {
+          "type": "ddi-query",
+          "format": "multiple-choice-question"
+        },
+        {
+          "type": "iteration-feedback",
+          "format": "uncertainty-and-adjustment"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "expert-profile",
+          "format": "role-instructions"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "biomedical",
+      "subdomain": "drug-interaction",
+      "task": "context-routing",
+      "inputs": [
+        {
+          "type": "knowledge-source-evidense",
+          "format": "tagged-entries"
+        },
+        {
+          "type": "expert-profile",
+          "format": "role-instructions"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "expert-evidense-context",
+          "format": "filtered-passages"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ddi-agents-orchestration\ndescription: \"对给定 DDI 查询与异构知识源集合 S，按 DDIAgents 机制条件化多代理流程（规划器实例化专家、动态上下文流分配与过滤证据、专家推理、结论代理聚合）迭代产出 DDI 预测与整合推理链，或未收敛时的迭代反馈与不确定性说明。\"\n---\n\n# ddi-agents-orchestration\n## 输入\n原始 DDI 查询；每个候选 DDI 的异构证据条目（语义文本描述、图路径证据、历史 DDI 案例等，构成知识源集合 S），每条标注其知识源类别；可选候选 DDI 列表（若未提供，则记录的候选即全部考量项，需由调用方明确）；可选参数：最大迭代轮数 D（默认 3）、每轮专家数 q（默认 3）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：原始 DDI 查询 Q（药物对），候选 DDI 列表（若调用方提供），异构知识源集合 S（每条含机制文本描述、图路径证据、历史 DDI 案例等，标注知识源类别），可选参数 D（默认 3）、q（默认 3）。\n- 初始化：r=1；最终预测=空；迭代反馈历史=空；各轮记录=空。\n- 候选列表来源标注：若调用方提供了经检索/过滤模型生成的候选 DDI 列表（格式化为多项选择题 Q），标注“候选来自检索/过滤模型（不复现其结果）”；若未提供，则把调用方记录的候选 DDI 设为全部考量项并标注“未提供过滤候选，预测仅针对调用方给出的候选集合，原始完全候选需另列”。该来源标签随最终输出保留。\n- 不变项：不宣称临床有效性；不得把未提供的候选当作已过滤结果。\n- 缺项：若未提供候选 DDI 列表，向用户报告“缺少候选列表，不能进入多选项预测”，不编造候选。\n   预期 初始化状态：r=1，最终预测=空，迭代反馈历史=空，候选来源标签与参数 D、q 已记录。\n   失败时 候选 DDI 列表或查询 Q 为空：停止并报告缺项（查询、候选列表），不得编造候选；知识源集合 S 为空时仍按步骤继续，但后续各步须按无可用知识源处理并如实报告证据缺失。\n2. - 读取上一轮结论代理的迭代反馈 F_{r-1}（来自迭代反馈历史最后一项）。\n- r=1 时：无历史反馈，使用原文第一轮预定义的三位专家：药剂师、药代动力学家、药理学家。\n- r>1 时：结合原始查询 Q 与 F_{r-1} 中“未解决的不确定点/相互冲突的证据”逐项识别缺口或冲突，形成缺口清单 G（每项写明：缺口或冲突描述、涉及机制、对应候选）。\n- 区分：r=1 不构造 G（G=空列表）；r>1 且 F_{r-1} 已提供缺口清单时按项复制，不额外增加。\n- 不变项：此前各轮记录与迭代反馈历史保持不变。\n   预期 当轮缺口清单 G（r=1 时为空）、上一轮反馈 F_{r-1}（r=1 时无）以及当轮专家需实例化的依据。\n   失败时 r>1 但迭代反馈历史为空或 F_{r-1} 缺少缺口/冲突字段：停止本轮并报告“缺少上一轮反馈”，不得凭空生成缺口或复用上一轮专家推理模式。\n3. - r=1：直接输出预定义专家集合 E_1={药剂师, 药代动力学家, 药理学家}，每位专家含名称、专长画像（药剂学/药代动力学/药理学视角）与角色指令（要求引用所给证据、从本视角说明机制）。\n- r>1：针对 G 中每一项缺口或冲突，由规划器逐项编写一位新专家的专长画像（领域、需解决的机制问题）与靶向角色指令（明确要求该专家针对哪项缺口/冲突、引用哪些证据类型、给出何种判断）。专家数按 G 项数确定；若 G 项数少于 q，可补充围绕同一缺口的互补视角，总数不超过 q，并在画像中注明所对应缺口。\n- 不变项：新专家集合 E_r 必须与上一轮 E_{r-1} 不完全相同（不得整套复用同一组名称+画像）；每个画像都必须对应 G 中一条具体缺口或冲突；同一轮内各专家名称与画像互不相同。\n- 输出：当轮专家集合 E_r（r>1 时附专家→缺口映射）。\n   预期 当轮专家集合 E_r：每位专家含名称、专长画像、靶向角色指令；r>1 时附每位专家对应的缺口或冲突编号。\n   失败时 r>1 时若生成的 E_r 与 E_{r-1} 完全相同或某画像不对应任何缺口：重新编写该专家画像后再继续（不改变总步数与轮次）；仍无法满足时停止本轮并报告“无法按反馈实例化新专家”。r=1 时专家集合缺失视为失败并报告。\n4. - 对 E_r 中每位专家 e，规划器基于 e 的专长画像、当前推理需求（r=1 为 Q 的机制判断；r>1 为 G 与 F_{r-1} 给出的优先知识源类别）从知识源集合 S 中选出知识源子集 S_e⊆S。\n- 分配依据：知识源类别（语义文本描述、图路径证据、历史 DDI 案例等）与 e 专长的相关性、与当前机制假设或不确定点的相关性；不同专家可得到不同子集；同一轮内不得把同一子集无条件分给所有专家（N-to-N 静态分配不是本方法）。\n- 跨轮更新：r>1 时分配必须以 F_{r-1} 指出的优先知识源类别为依据调整，对上一轮未覆盖或证据冲突的类别增加权重，对已解决部分减弱权重；记录每轮每位专家的分配子集以便核对“跨轮分配随反馈发生变化”。\n- 输出：分配表 {e: S_e}（每条知识源保留类别标签）。\n   预期 当轮知识源分配表：每位专家对应的知识源子集 S_e（含类别标签），以及 r>1 时与上一轮分配相比的调整说明。\n   失败时 若 S 为空或某专家无法获得任何知识源：该专家记为“无可用知识源上下文”，继续后续步骤但该专家推理须如实说明证据缺失，不得编造证据；若跨轮分配在 F_{r-1} 给出明确优先类别后仍与上一轮完全相同，记录该异常并在结果中标注。\n5. - 对每位专家 e：仅从其被分配的子集 S_e 中检索并过滤与当前查询机制最相关的证据条目，形成 e 专属的证据上下文 C_e。\n- 检索与过滤判据：按 Q 中的药物对、作用机制、路径/靶点术语以及 e 的专长关键词 R_e（来自其画像与角色指令）对 S_e 中各条目文本或图路径标签做匹配打分；保留得分高且与机制相关的条目，去除与机制无关、可能遮蔽关键线索的条目；每条保留证据须带其知识源类别与来源标识。\n- 条目来源约束：C_e 中任何条目必须属于 S_e（不得混入未分配给 e 的知识源）。\n- 若某专家分配子集为空，则 C_e 为空并在输出中标注。\n- 输出：各专家证据上下文 {e: C_e}。\n   预期 每位专家的专属证据上下文 C_e（条目列表，含内容摘要、知识源类别、来源标识），供专家推理引用。\n   失败时 若专家 e 的证据上下文为空：该专家仍需参与推理但必须声明证据不足，不得编造证据；若检索结果全部来自 S_e 之外（违反来源约束）则丢弃这些条目并报告过滤异常。\n6. - 对每位专家 e 独立执行：仅依据查询 Q 与其专属证据上下文 C_e（不得使用其他专家的上下文），产出：①对候选 DDI 的预测（从候选列表中选择，或给出最可能候选；未提供候选列表时仅针对已记录候选集合给出判断）；②结构化机制理由，逐条引用 C_e 中的具体证据（引用其来源标识与知识源类别），每条理由须明确体现 e 的专长视角（如药剂学解释制剂/吸收相关机制、药代动力学解释代谢/酶通路相关机制、药理学解释药理作用/受体相关机制）。\n- 不变项：预测与理由不得引用 C_e 之外的证据；宣称说明中不得声称临床有效性。\n- 输出：各专家输出 {e: {预测, 机制理由（含证据引用）}}。\n   预期 各专家输出集合：每位专家的 DDI 预测与逐条引用证据的结构化机制理由。\n   失败时 若某专家无法从 C_e 得出任何预测（证据完全不足以区分候选）：该专家输出“证据不足/不确定”并列出缺口，不编造理由；其余专家照常完成。\n7. - 结论代理收集 E_r 全部专家的输出（预测 + 机制理由 + 所引证据条目与类别）。\n- 聚合：将各专家理由整合为一致解释，显式处理跨专家依赖与分歧（相互支持、相互冲突、覆盖不同机制环节），不得把专家输出当作彼此独立意见简单并列。\n- 判定证据与专家分析是否充分（输出二选一）：\n  ① 充分：被引用证据能直接支撑对某一候选的预测，且各专家机制解释彼此相容或分歧可被证据解决，无未解决的冲突或未覆盖的关键机制环节 → 进入步骤 9 定稿；\n  ② 不充分：存在未被任何专家证据覆盖的关键机制环节，或专家间存在未被现有证据解决的冲突，或证据不足以区分候选 → 输出迭代反馈，进入步骤 8。\n- 不变项：不得在证据不足时强行宣称充分；不得声称临床有效性。\n   预期 结论代理判定结果：充分（附整合解释与定稿预测草案）或不充分（附未解决疑点、冲突证据列表、下一轮建议）。\n   失败时 若某专家输出缺失或为“证据不足”：结论代理按证据不充分处理并进入步骤 8，不得用其他专家结果替代缺失专家的分析。\n8. - 仅当步骤 7 判定不充分时执行。\n- 结论代理输出迭代反馈 F_r，包含三部分：①仍不确定之处（未覆盖的关键机制环节、相互冲突的证据条目及其来源）；②下一轮应实例化的新专家（针对每项疑点的专长画像方向）；③下一轮应优先的知识源类别（如图路径证据、历史 DDI 案例、语义描述等）。\n- 不变项：反馈必须具体到可驱动下一轮专家实例化（步骤 3）与知识源分配（步骤 4）的调整，不得只是重复上一轮的同一组角色与分配；反馈中不得给出无依据的定稿结论。\n- 输出：当轮迭代反馈 F_r。\n   预期 当轮迭代反馈 F_r：未解决疑点与冲突证据、建议的新专家方向、建议优先的知识源类别。\n   失败时 若结论代理无法形成具体的疑点与建议：视为本轮失败并报告“反馈不足以驱动下一轮”，不得进入下一轮重复相同推理模式。\n9. - 仅当步骤 7 判定充分时执行。\n- 定稿 DDI 预测（从候选列表或已记录候选集合中选择），并输出整合后的推理链：含结论代理的聚合解释及诸位专家的机制性理由（逐条引用证据）。\n- 输出须保留候选来源标注（来自步骤 1），并载明“本预测仅针对实际提供的候选集合/过滤后候选”。结束迭代（不再进入下一轮）。\n- 不变项：不得宣称临床有效性；不得在无依据时扩大预测结论。\n   预期 最终 DDI 预测 + 整合可解释推理链（含专家层面机制理由与结论代理聚合解释）+ 候选来源标注。\n   失败时 若在定稿时无法指认具体候选或整合解释无证据支撑：退回步骤 7 的“不充分”分支处理，不得勉强定稿。\n10. - 仅当步骤 7 判定不充分且步骤 8 已产出有效反馈 F_r 时执行。\n- 将 F_r 追加到迭代反馈历史；记录本轮专家集合 E_r 与分配/上下文/输出；令 r=r+1。\n- 判定进入下一轮的条件：r≤D（且 r<D 后仍有反馈）。若满足，回到步骤 2 开始下一轮；若已达 D 轮，不进入，转步骤 11。\n- 不变项：进入下一轮时专家集合与知识源分配必须依据 F_r 更新（步骤 3、4），不得复用上一轮角色与分配；r 的取值与轮次记录保持一致。\n   预期 更新后的迭代反馈历史（含 F_r）、轮次 r=r+1，以及是否进入下一轮的判定结果。\n   失败时 若 F_r 为空或 r 已达 D：不进入下一轮，转步骤 11 输出当前最优预测与未消除的不确定性；不得在没有反馈时重复推理。\n11. - 仅当步骤 7 判定不充分且 r=D（已达最大轮数）时执行。\n- 输出当前最优预测（依据各轮被引用证据与专家分析中支持度最高、最难被驳倒的候选；若无法区分则如实说明无法确定），并附：未消除的不确定性说明、各轮整合后的理由、候选来源标注。\n- 不变项：不得在证据不足时编造定稿结论；不得宣称临床有效性；须明确标注“未在 D 轮内收敛”。\n   预期 未收敛结果：当前最优预测 + 未消除的不确定性说明 + 整合理由 + 候选来源标注。\n   失败时 若没有任何候选获得任何证据支持：输出“无法给出预测”并列出全部已识别的缺口与冲突，不得编造预测。\n12. - 无论收敛于何轮（步骤 9 定稿或步骤 11 未收敛），汇总全部输出交付：①最终 DDI 预测及整合可解释推理链（含各专家逐条引用证据的机制性理由与结论代理聚合解释）；②每轮的迭代反馈记录；③每轮实例化的专家集合与专长画像；④每轮各专家收到的知识源子集与对齐证据上下文；⑤若在 D 轮内未收敛，则给出未消除的不确定性及最佳预测。\n- 同时明确区分候选列表来源：若调用方未提供经检索/过滤模型生成的候选 DDI 列表，则标注“预测仅针对实际提供的候选集合，原始完全候选需额外列出”。\n- 不变项：不宣称临床有效性；不把未绑定模型/权重（如原文实验所用量化模型）冒充复现结果；本流程由执行模型直接推理实现，不依赖专用权重或外部服务。\n   预期 完整的 DDIAgents 结果包：最终预测与整合推理链、各轮反馈、专家画像、各轮分配与证据上下文、候选来源标注及（若未收敛）不确定性说明。\n   失败时 若上述任一部分因前置步骤失败而缺失：在结果包中显式列出缺失项及原因，其余部分照常交付，不得用编造内容补齐。\n## 输出\n带有整合可解释推理链的最终 DDI 预测（包含各专家逐条引用证据的机制性理由与结论代理的聚合解释）；以及每轮的迭代反馈、本轮实例化的专家集合与专长画像、各专家收到的知识源子集与对齐证据上下文；若在 D 轮内未收敛，则输出未消除的不确定性及已得到的最佳预测。\n## 完成条件\n对任意新 DDI 查询产出一个明确的 DDI 预测及附有证据依据的推理链；同一轮内不同专家只接收其被分配的知识源子集中的证据，跨轮分配随结论代理反馈发生变化；r>1 时新实例化的专家集合与上一轮不完全相同，且角色对应反馈指出的缺口或冲突；结论代理明确产出两种输出之一：带整合推理链的最终预测，或具体指明不确定点与下一轮调整建议的迭代反馈，且该反馈被用于驱动下一轮而非重复同一推理模式。\n对任意新 DDI 查询，输出一个明确的 DDI 预测及附有证据依据的推理链；每轮专家均只收到与其专长和当前机制相关的知识源子集；当结论代理判定证据不足时，下一轮专家集合与知识源分配依据反馈发生改变而非重复同一推理模式。\n新实例化的专家集合与上一轮反馈中指出的缺口或冲突相对应，且与上一轮专家集合不完全相同；每个专家都有明确的专长画像。\n同一轮内不同专家收到的知识源子集可以不同；每个专家的上下文仅来自其被分配的知识源；跨轮分配随结论代理反馈发生变化。\n结论代理的两种输出之一被明确产生：要么是带整合推理链的最终预测，要么是具体指明不确定点与下一轮调整建议的反馈；反馈被用于驱动下一轮而非重复同一推理模式。\n## 离线自检\n正常输入 匿名合成输入：查询 Q=药物A+药物B（精神科用联用场景），候选列表={抑制代谢、增强镇静、无相互作用}（由上游过滤模型给出），S 含语义描述（药物A抑制CYP2D6）、图路径证据（A—抑制→CYP2D6—代谢→B）、历史案例（A+B联用例出现嗜睡）、无关条目（药物C的IPO分类）。D=3,q=3。步骤1：标注候选来自过滤模型，r=1。步骤2：无反馈，r=1。步骤3：实例化药剂师、药代动力学家、药理学家。步骤4：药代动力学家得{语义,CYP图路径}，药理学家得{历史案例,药理}，药剂师得{语义}。步骤5：药代动力学家的C_e保留CYP抑制与代谢路径条目，去掉IPO无关条目。步骤6：药代动力学家预测“抑制代谢”并引用图路径与语义；药理学家预测“增强镇静”并引用历史案例。步骤7：两专家机制互补（A抑制CYP→B血药浓度/镇静增强）且证据相容，判定充分。步骤9：定稿“抑制代谢（间接增强镇静）”，整合链汇合两专家理由并引用各自证据，保留候选来源标注。步骤12：交付预测、推理链、E_1画像、分配与上下文、来源标注。\n条件不满足 匿名合成输入：查询 Q=药物X+药物Y，候选列表={抑制吸收、增强镇静}，S 仅含语义描述“药物X影响CYP通路”与无关历史案例，无Y代谢或受体证据；D=2,q=3。步骤1：初始化并标注来源。步骤2：r=1无反馈。步骤3：实例化三专家。步骤4-5：药代动力学家仅得语义条目，C_e 覆盖CYP通路；药理学家与药剂师证据空或仅无关条目。步骤6：药代动力学家预测“抑制吸收”但证据针对CYP，药理学家声明证据不足。步骤7：关键机制环节（Y的镇静相关受体）未被任何被引用证据覆盖，判定不充分。步骤8：输出F_1：未解决疑点是Y的镇静相关靶点证据缺失，建议下一轮实例化“镇静/抗组胺受体药理学专家”，优先知识源类别为图路径证据与历史案例。步骤10：r=1<D=2，将F_1入历史，r=2，回步骤2。步骤3：新专家集合与E_1不完全相同，含对应缺口的新专家。步骤4：分配依F_1把图路径与历史案例优先分给新专家，与上一轮不同。若r=2后仍不充分且达D：步骤11输出当前最优预测、未消除不确定性说明与整合理由，标注未收敛；步骤12交付全部并标注候选仅限所给集合，不宣称临床有效性。\n## 限制\n需要用户提供异构知识源集合 S（语义文本描述、图路径证据、历史 DDI 案例等）；原文未给出具体数据源清单\n需要经传统模型 [30,41] 生成的候选 DDI 列表；原文未给出具体检索/过滤模型与权重，候选表单次后在多选项 Q 中呈现\n原文实验骨干为 Qwen 2.5 系列；本必需 skill 仅用 currentModel 承担规划器、专家与结论代理，更换骨干模型可能改变答案，不复现原实验分数\n原文未给出角色指令模板（Appendix A.8），本必需 skill 按反馈缺口自行编写新专家画像\n原文未给出知识源子集分配与证据过滤判据（Appendix A.3），本必需 skill 采用机制相关性与专家专长对齐的通用判定\n原文未量化定义结论代理判定证据是否充分的阈值；本必需 skill 按引用证据能否支撑预测且专家无未解冲突作为判定\nD=3、q=3 仅为原文实验配置，非强制默认；若需严格按原文轮数运行，需调用方明示\n本必需 skill 可输入包含负例在内的候选集合，原实验所用原始完全候选的构造方式不在原文中\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ddi-agents-orchestration\",\n    \"functionIds\": [\n      \"ddi-prediction\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文核心方法 DDIAgents 是一个机制条件化的多代理迭代流程：规划器分析 DDI 查询与上一轮结论代理反馈，为每位专家实例化专长画像与角色指令；动态上下文流按专长与机制需求把异构知识源子集分配给专家，并检索过滤出专家对齐的证据上下文；各专家产出 DDI 预测与结构化理由；结论代理聚合并判定，输出带整合推理链的最终预测，或输出指明不确定点、下一轮应实例化专家与应优先知识源的迭代反馈（最多 D 轮，每轮 q 位专家，原文实验配置 D=3、q=3）。这些步骤均为文本推理与生成，currentModel 可直接承担，不需要专用权重或外部服务，故新建纯 skill 且不绑定工具。移除它将缺少 DDIAgents 整套规划、路由、专家推理与结论聚合，唯一可替代的静态多代理或单模型方案均不满足动态上下文流与反馈驱动迭代的成功条件。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We\\npropose DDIAgents, a mechanism-conditioned multi-agent framework that performs DDI prediction through dynamic knowledge\\norchestration. \\n\\nBy adapting context flow to the inferred interaction\\nmechanism, DDIAgents reduces irrelevant information, supports\\ncomplementary expert reasoning, and produces interpretable agentlevel rationales.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"problem and these candidates are then formatted into a multiplechoice question 𝑞, serving as the input for agent-based methods.\\n\\n\\n\\nThe framework of DDIAgents (as shown in Figure 2) incorporates\\nthe following three stages: (a) Expert agent instantiation: given\\na DDI query, a planner agent instantiates a tailored set of expert\\nagents with distinct expertise.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This enables adaptive expertise composition, avoiding rigid agent configurations. (b) Dynamic context\\nflow: the planner agent assigns each expert a mechanism-relevant\\nsubset of knowledge sources. This mitigates information overload\\nand supports targeted and specialized reasoning.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Specifically, the planner agent assigns each expert agent a subset of knowledge sources\\nthat aligns with the agent’s expertise and the current reasoning\\ndemands. As a result, agents may receive different combinations\\nof evidence within the same iteration. \\n\\nThis allocation is updated across\\niterations using the intermediate feedback from the conclusion\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"step can construct a tailored evidence context per expert and elicit\\ndeeper, more focused reasoning.\\n\\n\\n\\nAt each iteration 𝑡, before expert agents begin reasoning, the system constructs a tailored knowledge context for them. This context\\nis formed by retrieving and filtering the most pertinent evidence\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"evidence and expert analyses are sufficient, it finalizes the DDI\\nprediction along with a consolidated reasoning trace. Otherwise,\\nit produces iteration feedback that explicitly identifies what remains uncertain and recommends how the next iteration should\\nadjust—both in terms of which new experts to instantiate and which\\nknowledge sources to prioritize.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"原始 DDI 查询；每个候选 DDI 的异构证据条目（语义文本描述、图路径证据、历史 DDI 案例等，构成知识源集合 S），每条标注其知识源类别；可选候选 DDI 列表（若未提供，则记录的候选即全部考量项，需由调用方明确）；可选参数：最大迭代轮数 D（默认 3）、每轮专家数 q（默认 3）。\",\n      \"steps\": [\n        \"初始化迭代轮次 r=1，记录最终预测为空、迭代反馈历史为空。\",\n        \"读取上一轮结论代理的迭代反馈：r=1 时不存在，按原文第一轮使用预定义的药剂师、药代动力学家与药理学家三位专家；r>1 时规划器结合原始查询与上一轮反馈识别未解决的缺口或冲突。\",\n        \"r>1 时，规划器针对识别的缺口或冲突逐项编写新的专家专长画像与靶向角色指令；新专家集合必须与上一轮不完全相同，且每个画像都对应一条具体缺失或冲突。\",\n        \"规划器为每位专家分配与其专长和当前机制推理需求对齐的知识源子集；同一轮内专家可以收到不同的子集；r>1 时分配随上一轮反馈更新，以在机制假设明确或新不确定性出现时转移注意力。\",\n        \"对每位专家，仅从其被分配的知识源子集中检索并过滤与当前查询机制最相关的证据条目，形成该专家专属的证据上下文；应保留机制关键证据，同时去除可能遮蔽关键线索的无关条目。\",\n        \"每位专家基于查询 Q 与其专属证据上下文，独立产出对候选 DDI 的预测，以及逐条引用所给证据的结构化机制理由；理由需明确体现其专长视角。\",\n        \"结论代理收集全部专家输出，将其整合为一致解释并解决跨专家依赖与分歧，并判定证据与专家分析是否充分。\",\n        \"若充分，进入步骤 9；若不充分，结论代理输出迭代反馈，明确列出未解决的疑点与相互冲突的证据，并给出下一轮应实例化的新专家与应优先的知识源类别。\",\n        \"判定充分时，结论代理定稿 DDI 预测与整合后的推理链（含诸位专家的机制性理由）；结束迭代并输出最终结果。\",\n        \"判定不充分时，若 r<D 且本轮反馈存在，则进入未被否决的 D 轮范围：将反馈加入迭代反馈历史，r=r+1，从步骤 2 开始下一轮。\",\n        \"判定不充分且 r=D 时，输出当前最优预测与未消除的不确定性说明及整合理由，不得在无依据时编造定稿结论；全部路径均不得宣称临床有效性。\",\n        \"在输出中区分候选列表来源：若调用方未提供经检索/过滤模型生成的候选 DDI 列表（原始完全候选需额外列出），则在结果中标注预测仅针对实际提供的候选集合。\"\n      ],\n      \"output\": \"带有整合可解释推理链的最终 DDI 预测（包含各专家逐条引用证据的机制性理由与结论代理的聚合解释）；以及每轮的迭代反馈、本轮实例化的专家集合与专长画像、各专家收到的知识源子集与对齐证据上下文；若在 D 轮内未收敛，则输出未消除的不确定性及已得到的最佳预测。\",\n      \"success\": \"对任意新 DDI 查询产出一个明确的 DDI 预测及附有证据依据的推理链；同一轮内不同专家只接收其被分配的知识源子集中的证据，跨轮分配随结论代理反馈发生变化；r>1 时新实例化的专家集合与上一轮不完全相同，且角色对应反馈指出的缺口或冲突；结论代理明确产出两种输出之一：带整合推理链的最终预测，或具体指明不确定点与下一轮调整建议的迭代反馈，且该反馈被用于驱动下一轮而非重复同一推理模式。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical\",\n        \"subdomain\": \"drug-interaction\",\n        \"task\": \"multi-agent-iteration\",\n        \"inputs\": [\n          {\n            \"type\": \"ddi-query\",\n            \"format\": \"multiple-choice-question\"\n          },\n          {\n            \"type\": \"knowledge-source-evidense\",\n            \"format\": \"tagged-entries\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"ddi-prediction\",\n            \"format\": \"structured-selection\"\n          },\n          {\n            \"type\": \"reasoning-chain\",\n            \"format\": \"expert-rationale-trace\"\n          },\n          {\n            \"type\": \"iteration-feedback\",\n            \"format\": \"uncertainty-and-adjustment\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"evidence and expert analyses are sufficient, it finalizes the DDI\\nprediction along with a consolidated reasoning trace. Otherwise,\\nit produces iteration feedback that explicitly identifies what remains uncertain and recommends how the next iteration should\\nadjust—both in terms of which new experts to instantiate and which\\nknowledge sources to prioritize.\"\n        }\n      },\n      {\n        \"domain\": \"biomedical\",\n        \"subdomain\": \"drug-interaction\",\n        \"task\": \"expert-instantiation\",\n        \"inputs\": [\n          {\n            \"type\": \"ddi-query\",\n            \"format\": \"multiple-choice-question\"\n          },\n          {\n            \"type\": \"iteration-feedback\",\n            \"format\": \"uncertainty-and-adjustment\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"expert-profile\",\n            \"format\": \"role-instructions\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"agent’s feedback from iteration 𝑡 − 1 to instantiate a new set of\\nexperts. Concretely, the planner agent identifies unresolved gaps or\\nconflicts in the last iteration, and then specifies expertise profiles\\nvia targeted role instructions (see Appendix A.8). \\n\\nDynamic Context Flow\\n\\nTo support specialized and rigorous expert analyses, we introduce\"\n        }\n      },\n      {\n        \"domain\": \"biomedical\",\n        \"subdomain\": \"drug-interaction\",\n        \"task\": \"context-routing\",\n        \"inputs\": [\n          {\n            \"type\": \"knowledge-source-evidense\",\n            \"format\": \"tagged-entries\"\n          },\n          {\n            \"type\": \"expert-profile\",\n            \"format\": \"role-instructions\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"expert-evidense-context\",\n            \"format\": \"filtered-passages\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"step can construct a tailored evidence context per expert and elicit\\ndeeper, more focused reasoning.\\n\\n\\n\\nAt each iteration 𝑡, before expert agents begin reasoning, the system constructs a tailored knowledge context for them. This context\\nis formed by retrieving and filtering the most pertinent evidence\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要用户提供异构知识源集合 S（语义文本描述、图路径证据、历史 DDI 案例等）；原文未给出具体数据源清单\",\n      \"需要经传统模型 [30,41] 生成的候选 DDI 列表；原文未给出具体检索/过滤模型与权重，候选表单次后在多选项 Q 中呈现\",\n      \"原文实验骨干为 Qwen 2.5 系列；本必需 skill 仅用 currentModel 承担规划器、专家与结论代理，更换骨干模型可能改变答案，不复现原实验分数\",\n      \"原文未给出角色指令模板（Appendix A.8），本必需 skill 按反馈缺口自行编写新专家画像\",\n      \"原文未给出知识源子集分配与证据过滤判据（Appendix A.3），本必需 skill 采用机制相关性与专家专长对齐的通用判定\",\n      \"原文未量化定义结论代理判定证据是否充分的阈值；本必需 skill 按引用证据能否支撑预测且专家无未解冲突作为判定\",\n      \"D=3、q=3 仅为原文实验配置，非强制默认；若需严格按原文轮数运行，需调用方明示\",\n      \"本必需 skill 可输入包含负例在内的候选集合，原实验所用原始完全候选的构造方式不在原文中\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新 DDI 查询，输出一个明确的 DDI 预测及附有证据依据的推理链；每轮专家均只收到与其专长和当前机制相关的知识源子集；当结论代理判定证据不足时，下一轮专家集合与知识源分配依据反馈发生改变而非重复同一推理模式。\\n新实例化的专家集合与上一轮反馈中指出的缺口或冲突相对应，且与上一轮专家集合不完全相同；每个专家都有明确的专长画像。\\n同一轮内不同专家收到的知识源子集可以不同；每个专家的上下文仅来自其被分配的知识源；跨轮分配随结论代理反馈发生变化。\\n结论代理的两种输出之一被明确产生：要么是带整合推理链的最终预测，要么是具体指明不确定点与下一轮调整建议的反馈；反馈被用于驱动下一轮而非重复同一推理模式。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：查询 Q=药物A+药物B（精神科用联用场景），候选列表={抑制代谢、增强镇静、无相互作用}（由上游过滤模型给出），S 含语义描述（药物A抑制CYP2D6）、图路径证据（A—抑制→CYP2D6—代谢→B）、历史案例（A+B联用例出现嗜睡）、无关条目（药物C的IPO分类）。D=3,q=3。步骤1：标注候选来自过滤模型，r=1。步骤2：无反馈，r=1。步骤3：实例化药剂师、药代动力学家、药理学家。步骤4：药代动力学家得{语义,CYP图路径}，药理学家得{历史案例,药理}，药剂师得{语义}。步骤5：药代动力学家的C_e保留CYP抑制与代谢路径条目，去掉IPO无关条目。步骤6：药代动力学家预测“抑制代谢”并引用图路径与语义；药理学家预测“增强镇静”并引用历史案例。步骤7：两专家机制互补（A抑制CYP→B血药浓度/镇静增强）且证据相容，判定充分。步骤9：定稿“抑制代谢（间接增强镇静）”，整合链汇合两专家理由并引用各自证据，保留候选来源标注。步骤12：交付预测、推理链、E_1画像、分配与上下文、来源标注。\",\n  \"negative\": \"匿名合成输入：查询 Q=药物X+药物Y，候选列表={抑制吸收、增强镇静}，S 仅含语义描述“药物X影响CYP通路”与无关历史案例，无Y代谢或受体证据；D=2,q=3。步骤1：初始化并标注来源。步骤2：r=1无反馈。步骤3：实例化三专家。步骤4-5：药代动力学家仅得语义条目，C_e 覆盖CYP通路；药理学家与药剂师证据空或仅无关条目。步骤6：药代动力学家预测“抑制吸收”但证据针对CYP，药理学家声明证据不足。步骤7：关键机制环节（Y的镇静相关受体）未被任何被引用证据覆盖，判定不充分。步骤8：输出F_1：未解决疑点是Y的镇静相关靶点证据缺失，建议下一轮实例化“镇静/抗组胺受体药理学专家”，优先知识源类别为图路径证据与历史案例。步骤10：r=1<D=2，将F_1入历史，r=2，回步骤2。步骤3：新专家集合与E_1不完全相同，含对应缺口的新专家。步骤4：分配依F_1把图路径与历史案例优先分给新专家，与上一轮不同。若r=2后仍不充分且达D：步骤11输出当前最优预测、未消除不确定性说明与整合理由，标注未收敛；步骤12交付全部并标注候选仅限所给集合，不宣称临床有效性。\"\n}"
+    }
+  ]
+}

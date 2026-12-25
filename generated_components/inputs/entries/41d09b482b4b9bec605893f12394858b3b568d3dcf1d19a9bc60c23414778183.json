@@ -1,0 +1,110 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:1c977ced4af9db896e44723fece7a023b032b080ea03ce86dfc3456d54b925ad",
+    "type": "skill",
+    "name": "medication-reconciliation-workflow",
+    "description": "对患者每轮话语中的药物做被动提取与核对：识别药名与上下文，药名不清时发起澄清；与患者EHR及参考表比对处方归属、剂量与频次，剂量不符时判定偏高/偏低，未列药物建议咨询医务人员；对报告的OTC摄入量与FDA标签最大允许限量比对，超阈值时触发Human Intervention任务。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "缺少规则：OTC 最大允许限量在标签中的具体字段定义与 Physician Approved Reference Table 的数据来源/更新方式待确认，未给出时无法完成阈值比对。",
+      "缺少规则：Human Intervention 触发后的具体处置流程待确认（属编排层 human-intervention-triage，已由 CLI 记录为 skipOnly）。",
+      "currentModel 直接承担药物 specialist 职能，不复现论文专用模型的实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medication-reconciliation",
+      "subdomain": "medication-detection",
+      "task": "extract-medication-list-from-utterance",
+      "inputs": [
+        {
+          "type": "patient-utterance",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "structured-medication-list",
+          "format": "json"
+        },
+        {
+          "type": "clarification-question",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medication-reconciliation",
+      "subdomain": "otc-dosage-safety-check",
+      "task": "compare-reports-with-maximum-allowable-limit",
+      "inputs": [
+        {
+          "type": "structured-medication-list",
+          "format": "json"
+        },
+        {
+          "type": "drug-label-limit",
+          "format": "structured"
+        },
+        {
+          "type": "patient-ehr",
+          "format": "structured"
+        },
+        {
+          "type": "physician-approved-reference-table",
+          "format": "structured"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "medication-check-result",
+          "format": "structured"
+        },
+        {
+          "type": "human-intervention-task",
+          "format": "structured"
+        }
+      ],
+      "database": [
+        "fda-drug-labels",
+        "patient-ehr",
+        "physician-approved-reference-tables"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/openfda_search_drug_labels",
+      "condition": "需要按药名取得 FDA 标签中的 OTC 最大允许限量与参考信息以完成阈值比对",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "che,\nthe agent cross-references this choice with the patient’s medical profile. \n\nConversely, if the physician approved\nreference recommends this OTC for the patient’s condition, then they are informed they can\ntake the medication. \n\nThe Medication Agent includes a critical function for verifying the safety of over-the-counter\n(OTC) medication dosages, safeguarding against the risk of toxicity. \n\nWhen a patient reports taking an OTC drug, the agent cross-references the quantity consumed\nwith the maximum allowable limits outlined in the OTC Drug Label (or a Physician Approved\nReference Table). \n\nIn addition, if the amount\nreportedly ingested by the patient exceeds these thresholds, the agent triggers a task for the\nHuman Intervention Specialist as shown in Figure 10\n4.3.4\n\n\n\nThe medication specialist agent is used to guide the patient through and disambiguate a\nrecognition process. To address patient mispronunciation of drug names, or errors from the\nASR system in understanding the patient’s pronunciation, the agent uses a workflow that\nincludes questioning the patient to clarify medication names. \n\nAdditio",
+        "quote": "When a patient reports taking an OTC drug, the agent cross-references the quantity consumed\nwith the maximum allowable limits outlined in the OTC Drug Label (or a Physician Approved\nReference Table). \n\nIn addition, if the amount\nreportedly ingested by the patient exceeds these thresholds, the agent triggers a task for the"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: medication-reconciliation-workflow\ndescription: \"对患者每轮话语中的药物做被动提取与核对：识别药名与上下文，药名不清时发起澄清；与患者EHR及参考表比对处方归属、剂量与频次，剂量不符时判定偏高/偏低，未列药物建议咨询医务人员；对报告的OTC摄入量与FDA标签最大允许限量比对，超阈值时触发Human Intervention任务。\"\n---\n\n# medication-reconciliation-workflow\n## 输入\n患者本轮话语（含药物名称、剂量、频次或拟服用数量）、患者 EHR 处方记录、FDA 标签/ Physician Approved Reference Table 中的最大允许限量数据。\n## 固定工具映射\ntool:fda-drug-label-search 可选 mcp:mims-harvard/tooluniverse/openfda_search_drug_labels 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__OpenFDA_search_drug_labels\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 被动监听患者本轮话语（含药物名称、剂量、频次或拟服用数量），逐条识别其中出现的全部药物（OTC与处方药）及其上下文。输出为结构化药物列表，每条包含：drug_name（患者原话中的药名或转写文本）、normalized_name（可识别的标准名，无法确认则留空）、drug_type（OTC/Rx/未知）、dose（患者所述剂量，无数值留空）、frequency（患者所述频次，无留空）、context（原话中与该药相关的主题，如“头痛/想服用/已服用/拟服用”）、quantity_reported（患者报告的数量，无留空）、ambiguous（布尔值：药名拼写异常、疑似误读、ASR转写含糊、或药名不在可识别药品词表内，则为true；否则false）、clarification_question（ambiguous为true时给出向患者确认药名的问句，否则留空）。ambiguous为true的条目在药名确认前不做EHR与参考表比对，转第2步澄清；ambiguous为false的条目直接带上下文进入第3步。别名或转写未见明确对应依据时不得猜认标准名，标记ambiguous为true。\n   预期 medication-list：结构化药物列表数组，每条含drug_name、normalized_name、drug_type、dose、frequency、context、quantity_reported、ambiguous、clarification_question（来自第1步）。\n   失败时 本轮患者话语为空或不含任何药物名称时，输出空列表并结束本步（不中止后续），其余输出照常完成；某一药物条目缺少剂量或频次时该字段留空，不编造数值，交由第3步按缺失处理。\n2. 对第1步中ambiguous为true且带澄清问题的条目，向患者提出确认药名的问句（如复述患者原话中的药名并询问其正确名称或包装上的写法），等待患者回答后再转入第3步比对。澄清只针对药名识别，不涉及剂量建议或诊疗承诺。若患者仍无法确认药名，则保留该条目为未确认状态，不进入EHR/参考表比对，也不推断其剂型或标准名。所有ambiguous为false的条目不经本步，直接可用。\n   预期 clarified-medication-list：第1步列表，其中经患者回答确认的条目更新normalized_name并置ambiguous为false；仍未确认者保留原状并标注未确认，附澄清问句原文（来自第1、2步）。\n   失败时 患者未回答或回答仍不清时，该条目保持未确认，不猜测标准名；仅跳过该条目的比对，其余已确认条目照常进入第3步，并向用户报告哪几条药名待确认。\n3. 对第2步后已确认药名的每个药物条目，分小点独立判断并输出判据：\n- 处方/归属核对：在患者EHR处方记录与physician-approved reference tables中查找该药。命中EHR处方记录则in_ehr=true；命中参考表但不在EHR则in_reference_table=true；两者都未命中则listed_in_ehr_or_reference=false。\n- 剂量与频次核对：以EHR或参考表中该药的用法记录为基准，比较患者所述dose与frequency。dose缺失或基准缺失时dose_assessment=“无法判定（信息不足）”，不得编造数值；dose高于基准则dose_assessment=“偏高”并给出简短评论（指出患者所述剂量超过记录剂量）；dose低于基准则“偏低”并给出评论；相等则“一致”。frequency同样判定一致/不一致，缺失则为无法判定。\n- 未列药物：listed_in_ehr_or_reference=false的药物，无论标签为OTC还是处方药，均标记recommendation=“请咨询医疗专业人员”，不作为可自行服用的建议。\n各条目的判断互不影响；每个条目独立输出，不因某一项偏高或偏低而跳过其他条目。\n   预期 reconciliation-results：每个条目含drug_name、in_ehr、in_reference_table、listed_in_ehr_or_reference、recorded_dose、recorded_frequency、dose_assessment（一致/偏高/偏低/无法判定）、frequency_assessment（一致/不一致/无法判定）、comment、recommendation（来自第3步）。\n   失败时 患者EHR或参考表某个药物缺少用法记录时作为数据缺项报告，该条目对应剂量与频次判断标为无法判定，并说明所缺项；不得臆造基准值。其余条目照常判定。\n4. 对第1至3步中每个位于EHR或参考表之外（未列）的药物条目，汇总生成面向患者的咨询建议：告知该药未列于其处方记录或经医师认可的参考表，建议在服用前咨询医疗专业人员；同时输出第2步仍未确认药名的条目及其澄清问句，向患者复述请求确认。若没有未列药物、没有待澄清条目，则这两类输出为空。所有面向患者文本只陈述核对事实与咨询建议，不作诊疗承诺。\n   预期 patient-facing-outputs：未列药物咨询建议列表与待澄清药名问句列表，以及面向患者的简短说明（来自第2、3、4步汇总）。\n   失败时 某条目既未确认药名又未列于记录时，仅给出澄清问句，不并入未列药物清单；两个输出互不替代。若无法生成面向患者的文本，仍保留结构化标记供后续渲染。\n5. 对第1步context表明为已服用或拟服用的OTC药物（按第2步确认的标准名），需取OTC Drug Label或Physician Approved Reference Table中的max_allowable_limit（最大允许限量）与患者报告数量quantity_reported比对。进入本步前，对涉及OTC摄入量的药物名称调用FDA药品标签检索（tool:fda-drug-label-search），从返回标签中提取最大允许限量字段及其单位；若患者报告的是单位换算后的总摄入量，须与标签单位一致后比较。判断：quantity_reported > max_allowable_limit 时over_limit=true；否则over_limit=false；max_allowable_limit缺失或无法解析时over_limit=“无法判定”。比对结果与第3步剂量判定相互独立。\n   调用条件 始终（当本步存在任一已确认药名且context显示已服用/拟服用的OTC药物时）；无此类药物时不调用并直接输出无OTC摄入量判定 调用 mcp__tooluniverse-7d627abe__OpenFDA_search_drug_labels --drug-name <第2步确认的OTC药物标准名，来自第2步产物的normalized_name>；输出作为标签最大允许限量提取来源，具体参数名以工具自身说明为准\n   预期 otc-safety-results：每个OTC摄入条目含drug_name、quantity_reported、max_allowable_limit、unit、over_limit（true/false/无法判定）以及是否触发后续任务。\n   失败时 FDA药品标签检索工具不可用、返回空或异常，或标签中不存在可解析的最大允许限量字段时，该条目标记max_allowable_limit缺失、over_limit=无法判定，不编造阈值；不中止其余已完成输出，并向用户报告缺项。\n6. 汇总并输出全部交付物：1）第1、2步的结构化药物列表及上下文（含已确认与待澄清状态）；2）第3步逐项核对结果（是否在EHR/参考表内、剂量偏高/偏低/一致/无法判定、频次是否一致、未列药物咨询建议）；3）第4步面向患者的澄清问句与未列药物咨询建议；4）第5步OTC摄入量是否超过最大允许限量的判断。对over_limit=true的条目标记“超限”，并生成一条Human Intervention Specialist触发任务，任务字段含触发原因（OTC摄入量超过标签最大允许限量）、药物名、报告数量、最大允许限量、患者原话上下文；over_limit=false或无法判定的条目条不触发该任务。触发后具体处置流程原文未给出，保持待确认并交由后续编排层处理；本步只负责生成触发任务，不执行转接或终端决策。\n   预期 final-reconciliation-output：结构化药物列表（来自第1、2步）、逐项核对判断（来自第3步）、面向患者的澄清与评论（来自第4步）、OTC剂量是否超阈值判断（来自第5步），以及当存在超限条目时生成的Human Intervention触发任务对象（含必要字段）。\n   失败时 若无任何药物条目输出空结果并注明；若第3、4或5步存在“无法判定”的条目，最终输出中保留其无法判定标记及缺项说明，不将其视为通过；触发任务仅在over_limit=true时生成，不得由无法判定状态推断触发。\n## 输出\n结构化药物列表与逐项核对判断（是否处方内、剂量偏高/偏低、频次是否正确、未列药物咨询建议、药名澄清问题）以及 OTC 剂量是否超阈值的判断和 Human Intervention 触发任务。\n## 完成条件\n对任意新患者话语中的药物输出结构化列表并逐项给出与 EHR/参考表比对后的判断；剂量错误时给出偏高/偏低判断；未列药物给出咨询建议；药名不清时发起澄清提问；报告 OTC 数量超过最大允许限量时产生 Human Intervention 触发。\n对任意新患者话语中的药物，系统输出结构化药物列表并逐项给出与 EHR/参考表比对后的判断；剂量错误时给出偏高/偏低判断；未列药物给出咨询建议；药名不清时发起澄清提问。\n对任意新报告的 OTC 药物与数量，系统给出是否超过最大允许限量的判断；超过阈值时产生 Human Intervention 触发。\n## 离线自检\n正常输入 合成输入：患者说“我头痛，吃了几片Ibuprofen，500毫克，一天两次；昨晚又吃了4片泰诺，两片已经吃了”。患者EHR列有ibuprofen 400mg 一天两次；泰诺（acetaminophen）在FDA标签最大允许限量4000毫克/日，患者报告已服用4片，其中每片刻500毫克，共2000毫克，报告数量低于限量。第1步识别出Ibuprofen（标准名ibuprofen，OTC，dose 500mg，frequency 一天两次）与泰诺（acetaminophen，OTC，quantity_reported 2000mg）两条，均非ambiguous。第2步无待澄清。第3步：ibuprofen在EHR内，剂量500>400判“偏高”并评论，频次一致；泰诺不在EHR且不在参考表，listed=false，建议咨询医疗专业人员。第4步输出泰诺咨询建议，无澄清问句。第5步调用FDA标签检索，替身返回值仅用于离线自检：标签最大允许限量4000毫克/日；2000<=4000，over_limit=false，不生成Human Intervention任务。最终输出结构化列表、逐项判断、咨询建议及未超限判断。\n条件不满足 合成输入：患者说“我吃了一种叫a-chee-nomy-something的止痛药，已经吃了12片，每片500毫克”。第1步药名无法确认，ambiguous=true并生成澄清问句。第2步患者未回答或回答仍不清，保留待确认。第3步对该条不做EHR/参考表比对，不推断标准名。第4步输出澄清问句，不猜测剂量。第5步：调用FDA药品标签检索，替身返回值仅用于离线自检：对已确认的acetaminophen标签显示最大允许限量4000毫克/日，但患者报告已服用12片×500毫克=6000毫克，quantity_reported > max_allowable_limit，over_limit=true，生成Human Intervention触发任务（药物acetaminophen、报告数量6000mg、限量4000mg）；药名未确认的条目保持无法判定，不依据猜测数值触发。其余无对应记录者标记无法判定，不编造阈值。\n## 限制\n缺少规则：OTC 最大允许限量在标签中的具体字段定义与 Physician Approved Reference Table 的数据来源/更新方式待确认，未给出时无法完成阈值比对。\n缺少规则：Human Intervention 触发后的具体处置流程待确认（属编排层 human-intervention-triage，已由 CLI 记录为 skipOnly）。\ncurrentModel 直接承担药物 specialist 职能，不复现论文专用模型的实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"medication-reconciliation-workflow\",\n    \"functionIds\": [\n      \"medication-reconciliation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由 currentModel 在对话每轮被动监听并提取药物名/剂量/频次，与患者 EHR 及 FDA 标签参考表比对判断是否在处方内、剂量偏高/偏低、给出未列药物咨询建议与药名澄清提问，并在报告摄入量超过标签最大允许限量时输出 Human Intervention 触发任务。当前模型替代论文专用药物 specialist 模型，不复现原实验分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"When a patient reports taking an OTC drug, the agent cross-references the quantity consumed\\nwith the maximum allowable limits outlined in the OTC Drug Label (or a Physician Approved\\nReference Table). \\n\\nIn addition, if the amount\\nreportedly ingested by the patient exceeds these thresholds, the agent triggers a task for the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Human Intervention Specialist as shown in Figure 10\\n4.3.4\\n\\n\\n\\nThe medication specialist agent is used to guide the patient through and disambiguate a\\nrecognition process. To address patient mispronunciation of drug names, or errors from the\\nASR system in understanding the patient’s pronunciation, the agent uses a workflow that\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"includes questioning the patient to clarify medication names. \\n\\nAdditionally, when a medication, whether OTC or prescription (Rx), is not listed on the\\npatient’s EHR or physician approved reference tables, the agent recommends the patient to\\nconsult with a healthcare professional. \\n\\nPermissibility\\nCheck\\n\\n\\n\\nThe Detector is passively listening to the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"conversation between the primary agent and the patient’s every turn and identifies\\nthe list of all medication names if discussed and the context of the conversation. \\n\\nThe output of the Medication Detector is a structured list\\nof medications mentioned in the conversation, along with their associated context.\\n\\n\\nProvide labs (and trends\\n+ med interactions if\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者本轮话语（含药物名称、剂量、频次或拟服用数量）、患者 EHR 处方记录、FDA 标签/ Physician Approved Reference Table 中的最大允许限量数据。\",\n      \"steps\": [\n        \"被动监听患者每轮话语，识别其中出现的全部药物名称（OTC 与处方）及对应上下文，输出结构化药物列表。\",\n        \"对药名不清、疑为患者误读或 ASR 转写错误的条目，构造向患者的澄清提问以确认药名。\",\n        \"对确认后的药物名，从患者 EHR 与 physician-approved reference tables 比对是否为在处方内药物，并核对剂量与频次；剂量不符时判定偏高或偏低并给出评论。\",\n        \"若药物为 OTC 或处方药但未列于患者 EHR 与参考表，向患者给出应咨询医疗专业人员的建议。\",\n        \"当患者报告已服用或拟服用 OTC 药物时，取报告数量与 OTC 标签/参考表最大允许限量比对；超过阈值则生成一条 Human Intervention Specialist 任务并标记超限。\",\n        \"输出结构化药物核对结果、面向患者的澄清与评论，以及超阈值时的 Human Intervention 触发任务。\"\n      ],\n      \"output\": \"结构化药物列表与逐项核对判断（是否处方内、剂量偏高/偏低、频次是否正确、未列药物咨询建议、药名澄清问题）以及 OTC 剂量是否超阈值的判断和 Human Intervention 触发任务。\",\n      \"success\": \"对任意新患者话语中的药物输出结构化列表并逐项给出与 EHR/参考表比对后的判断；剂量错误时给出偏高/偏低判断；未列药物给出咨询建议；药名不清时发起澄清提问；报告 OTC 数量超过最大允许限量时产生 Human Intervention 触发。\",\n      \"toolRefs\": [\n        \"tool:fda-drug-label-search\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medication-reconciliation\",\n        \"subdomain\": \"medication-detection\",\n        \"task\": \"extract-medication-list-from-utterance\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-utterance\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"structured-medication-list\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"clarification-question\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"conversation between the primary agent and the patient’s every turn and identifies\\nthe list of all medication names if discussed and the context of the conversation. \\n\\nThe output of the Medication Detector is a structured list\\nof medications mentioned in the conversation, along with their associated context.\\n\\n\\nProvide labs (and trends\\n+ med interactions if\"\n        }\n      },\n      {\n        \"domain\": \"medication-reconciliation\",\n        \"subdomain\": \"otc-dosage-safety-check\",\n        \"task\": \"compare-reports-with-maximum-allowable-limit\",\n        \"inputs\": [\n          {\n            \"type\": \"structured-medication-list\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"drug-label-limit\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"patient-ehr\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"physician-approved-reference-table\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"medication-check-result\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"human-intervention-task\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"database\": [\n          \"fda-drug-labels\",\n          \"patient-ehr\",\n          \"physician-approved-reference-tables\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"When a patient reports taking an OTC drug, the agent cross-references the quantity consumed\\nwith the maximum allowable limits outlined in the OTC Drug Label (or a Physician Approved\\nReference Table). \\n\\nIn addition, if the amount\\nreportedly ingested by the patient exceeds these thresholds, the agent triggers a task for the\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:fda-drug-label-search\",\n        \"condition\": \"需要按药名取得 FDA 标签中的 OTC 最大允许限量与参考信息以完成阈值比对\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"When a patient reports taking an OTC drug, the agent cross-references the quantity consumed\\nwith the maximum allowable limits outlined in the OTC Drug Label (or a Physician Approved\\nReference Table). \\n\\nIn addition, if the amount\\nreportedly ingested by the patient exceeds these thresholds, the agent triggers a task for the\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:fda-drug-label-search\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"When a patient reports taking an OTC drug, the agent cross-references the quantity consumed\\nwith the maximum allowable limits outlined in the OTC Drug Label (or a Physician Approved\\nReference Table). \\n\\nIn addition, if the amount\\nreportedly ingested by the patient exceeds these thresholds, the agent triggers a task for the\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"缺少规则：OTC 最大允许限量在标签中的具体字段定义与 Physician Approved Reference Table 的数据来源/更新方式待确认，未给出时无法完成阈值比对。\",\n      \"缺少规则：Human Intervention 触发后的具体处置流程待确认（属编排层 human-intervention-triage，已由 CLI 记录为 skipOnly）。\",\n      \"currentModel 直接承担药物 specialist 职能，不复现论文专用模型的实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新患者话语中的药物，系统输出结构化药物列表并逐项给出与 EHR/参考表比对后的判断；剂量错误时给出偏高/偏低判断；未列药物给出咨询建议；药名不清时发起澄清提问。\\n对任意新报告的 OTC 药物与数量，系统给出是否超过最大允许限量的判断；超过阈值时产生 Human Intervention 触发。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:fda-drug-label-search\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/openfda_search_drug_labels\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__OpenFDA_search_drug_labels\"\n    }\n  ],\n  \"positive\": \"合成输入：患者说“我头痛，吃了几片Ibuprofen，500毫克，一天两次；昨晚又吃了4片泰诺，两片已经吃了”。患者EHR列有ibuprofen 400mg 一天两次；泰诺（acetaminophen）在FDA标签最大允许限量4000毫克/日，患者报告已服用4片，其中每片刻500毫克，共2000毫克，报告数量低于限量。第1步识别出Ibuprofen（标准名ibuprofen，OTC，dose 500mg，frequency 一天两次）与泰诺（acetaminophen，OTC，quantity_reported 2000mg）两条，均非ambiguous。第2步无待澄清。第3步：ibuprofen在EHR内，剂量500>400判“偏高”并评论，频次一致；泰诺不在EHR且不在参考表，listed=false，建议咨询医疗专业人员。第4步输出泰诺咨询建议，无澄清问句。第5步调用FDA标签检索，替身返回值仅用于离线自检：标签最大允许限量4000毫克/日；2000<=4000，over_limit=false，不生成Human Intervention任务。最终输出结构化列表、逐项判断、咨询建议及未超限判断。\",\n  \"negative\": \"合成输入：患者说“我吃了一种叫a-chee-nomy-something的止痛药，已经吃了12片，每片500毫克”。第1步药名无法确认，ambiguous=true并生成澄清问句。第2步患者未回答或回答仍不清，保留待确认。第3步对该条不做EHR/参考表比对，不推断标准名。第4步输出澄清问句，不猜测剂量。第5步：调用FDA药品标签检索，替身返回值仅用于离线自检：对已确认的acetaminophen标签显示最大允许限量4000毫克/日，但患者报告已服用12片×500毫克=6000毫克，quantity_reported > max_allowable_limit，over_limit=true，生成Human Intervention触发任务（药物acetaminophen、报告数量6000mg、限量4000mg）；药名未确认的条目保持无法判定，不依据猜测数值触发。其余无对应记录者标记无法判定，不编造阈值。\"\n}"
+    }
+  ]
+}

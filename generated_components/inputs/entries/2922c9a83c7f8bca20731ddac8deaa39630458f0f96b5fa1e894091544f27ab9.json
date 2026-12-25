@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:852427964e7a4ff82449f8729e0d87d619968167de95a6e8e5f523e33f07ffdc",
+    "type": "skill",
+    "name": "normalize-observation",
+    "description": "接收辅助设备/家庭传感器、电子健康与社会照护记录、经认证专业观察及患者或照护者报告的原始消息，逐条规范为主体标识、时间戳、来源、质量、置信度、用途与完整性引用的结构化观察记录，并区分四类输入家族；患者/照护者报告仅标为来源承载观察、只能开启可复核任务。用于观察层标准化及向记忆与规划流程交付时。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "四类输入家族（设备/传感器、电子记录、专业观察、患者/照护者报告）各自的适配器接口与字段映射规则待确认。",
+      "来源与完整性引用的具体表示方式待确认（原文提及可用 W3C PROV 概念，但未给出必选标准）。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "care-coordination",
+      "subdomain": "observation",
+      "task": "normalize-raw-message",
+      "inputs": [
+        {
+          "type": "raw-source-message",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "observation-record",
+          "format": "structured"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: normalize-observation\ndescription: \"接收辅助设备/家庭传感器、电子健康与社会照护记录、经认证专业观察及患者或照护者报告的原始消息，逐条规范为主体标识、时间戳、来源、质量、置信度、用途与完整性引用的结构化观察记录，并区分四类输入家族；患者/照护者报告仅标为来源承载观察、只能开启可复核任务。用于观察层标准化及向记忆与规划流程交付时。\"\n---\n\n# normalize-observation\n## 输入\n来自辅助设备/家庭传感器、电子健康与社会照护记录、经认证专业观察或患者/照护者报告的原始源消息（含来源、时间、主体标识等），以及待确认的四类适配器字段映射规则与来源/完整性引用表示方式\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收原始源消息及四类适配器字段映射规则与来源/完整性引用表示方式。对每条消息读取：来源标签、时间戳、主体标识、载荷内容、消息标识；并匹配其适配器映射（字段名到观察字段的对应）。不足字段时不得编造规则或默认值。\n   预期 逐条接收的原始消息清单（含来源、时间戳、主体标识、载荷、消息标识）及已确认的字段映射规则与引用表示方式；未确认项被标记为待确认。\n   失败时 若原始消息缺少来源、时间戳或主体标识，或无法解析、字段映射规则缺失、来源/完整性引用表示方式未确认：该消息不得作为有效观察，记录为缺失项并报告；其余消息继续，不推断补齐。\n2. 判定每条有效消息所属的四类输入家族：辅助设备/家庭传感器、电子健康与社会照护记录、经认证专业观察、患者或照护者报告。四类互斥，按来源标记与适配器规则判定并保留来源标记；若判定规则缺失，记录为缺失项，不猜测家族。\n   预期 每条有效消息的输入家族标记（四类之一或缺失待确认）及来源标记。\n   失败时 某消息无法判定家族或判定规则缺失：该消息标记缺失、不进入后续规范化，报告缺项；其余消息继续。\n3. 按字段映射规则规范化主体标识与时间戳，生成结构化观察记录，逐条包含：主体标识、时间戳、来源(provenance)、质量、置信度、用途、完整性引用、输入家族标记。任一字段值缺失时保留为空并标注缺失，不作推断。\n   预期 结构化观察记录列表，每条含主体标识、时间戳、来源、质量、置信度、用途、完整性引用、输入家族标记及缺失标注。\n   失败时 若适配器映射缺失导致必需字段无法填充：该记录保留空值并标注缺失并报告；已能填充的其余字段照常生成，不用猜测值补齐。\n4. 当输入家族为患者或照护者报告时，将其标记为 provenance-bearing（来源承载）观察，仅可开启可复核任务，不得改变权限、不得证明临床状况；其他家族按其来源与质量字段正常进入后续流程。\n   预期 患者/照护者报告记录被标为来源承载观察且附带仅可开启可复核任务的限制标记；其他家族记录保留原字段。\n   失败时 若无法确认某记录是否属于患者/照护者报告家族：按缺失项保守处理，不赋予其权限或临床结论效力，并报告；其余记录照常完成。\n5. 输出最终结构化观察记录列表，每条含主体标识、时间戳、来源、质量、置信度、用途、完整性引用与输入家族标记，供后续记忆与规划流程使用；患者/照护者报告保留来源承载标记与限制说明。\n   预期 最终结构化观察记录列表（全部必需字段齐全或明确标注缺失），患者/照护者报告被标记为来源承载观察而非权限或临床结论。\n   失败时 若必需映射规则或引用表示方式仍未确认，在最终交付中显式列出未确认项并仅交付可确定字段，停止补齐未确认部分并报告缺项。\n## 输出\n带来源、质量、置信度、用途与完整性引用的结构化观察记录（含主体标识、时间戳、输入家族标记），患者/照护者报告被标记为来源承载观察\n## 完成条件\n每条输入消息生成一条观察记录，主体标识、时间戳、来源、质量、置信度、用途、完整性引用字段齐全；患者/照护者报告被标记为来源承载观察而非权限或临床结论\n每条输入消息都生成一条观察记录，且记录中主体标识、时间戳、来源、质量、置信度、用途、完整性引用字段齐全；患者/照护者报告被标记为来源承载的观察而非权限或临床结论\n## 离线自检\n正常输入 合成输入：一条来源为家庭门传感器的消息（主体 S-01，时间 10:00，载荷“门打开过一次”），映射规则齐全。步骤1接收并匹配规则；步骤2判为辅助设备/家庭传感器；步骤3生成观察记录，主体、时间、来源、质量、置信度、用途、完整性引用齐全；步骤4不属于患者报告，保留原字段；步骤5输出完整结构化记录列表。\n条件不满足 合成输入：一条仅含自由文本、来源标注为“照护者口述”、无时间戳且字段映射规则未确认的消息。步骤1识别时间戳缺失且映射规则缺失，不生成有效观察；步骤2因规则缺失记录家族待确认；步骤3无法填充必需字段，保留空值并标注缺失；步骤4不能确认是否患者/照护者报告，按保守处理，不赋予权限或临床结论效力；步骤5交付时显式列出缺项并以缺失标注呈现，不推断补齐。\n## 限制\n四类输入家族（设备/传感器、电子记录、专业观察、患者/照护者报告）各自的适配器接口与字段映射规则待确认。\n来源与完整性引用的具体表示方式待确认（原文提及可用 W3C PROV 概念，但未给出必选标准）。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"normalize-observation\",\n    \"functionIds\": [\n      \"normalize-observation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"将辅助设备/家庭传感器、电子健康与社会照护记录、经认证专业观察、患者或照护者报告等原始消息转换为结构化观察记录，含主体标识、时间戳、来源、质量、置信度、用途与完整性引用，并把患者/照护者报告标记为只能开启可复核任务、不能改变权限或证明临床状况的来源承载观察。可由当前模型按原文规则直接完成，无外部工具依赖。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"may warrant a reminder, no further contact, or professional review depending on an earlier acknowledgement, a care-plan\\nchange, or an unresolved obligation.\\nAt time 𝑡, an adapter converts a raw source message 𝑧 𝑡 into observation 𝑜 𝑡 with subject identifier, timestamp, provenance,\\nquality, confidence, purpose, and integrity reference.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The observation layer admits four input families: assistive devices and home sensors; electronic health and social-care\\nrecords; authenticated professional observations; and patient- or caregiver-reported concerns. \\n\\nTIA can have cognitive sequelae, but speech,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"evidence: each identifies information that must persist, a task that must be assigned, or an outcome that must be verified.\\n\\n\\nGCAC therefore treats person- and caregiver-reported concerns as provenance-bearing\\nobservations rather than informal free text outside the workflow. Such input can open a review task; it cannot itself alter\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"permissions or prove a clinical condition.\\n\\n\\nHoward et al.’s umbrella review\\nfound high-certainty evidence that case management did not reduce hospitalisation; evidence for virtual case management\\nalso failed to establish a consistent reduction. Clinical pharmacists within multidisciplinary teams and advance care\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"来自辅助设备/家庭传感器、电子健康与社会照护记录、经认证专业观察或患者/照护者报告的原始源消息（含来源、时间、主体标识等），以及待确认的四类适配器字段映射规则与来源/完整性引用表示方式\",\n      \"steps\": [\n        \"接收原始源消息，逐条记录其来源、时间戳、主体标识；不把来源不清或无法解析的消息作为有效观察。\",\n        \"判定输入所属的四类输入家族（辅助设备/家庭传感器；电子健康与社会照护记录；经认证专业观察；患者或照护者报告），并保留其来源标记；四条家族判定互斥且在缺失判定规则时记录缺失。\",\n        \"规范化主体标识与时间戳，生成带 provenance、quality、confidence、purpose、integrity reference 的观察记录；字段值缺失时保留为空并标注，不推断。\",\n        \"当输入家族为患者/照护者报告时，将其标记为 provenance-bearing 观察，仅可开启可复核任务，不得改变权限或证明临床状况。\",\n        \"输出结构化观察记录列表，每条含上述字段与输入家族标记，供后续记忆与规划流程使用。\"\n      ],\n      \"output\": \"带来源、质量、置信度、用途与完整性引用的结构化观察记录（含主体标识、时间戳、输入家族标记），患者/照护者报告被标记为来源承载观察\",\n      \"success\": \"每条输入消息生成一条观察记录，主体标识、时间戳、来源、质量、置信度、用途、完整性引用字段齐全；患者/照护者报告被标记为来源承载观察而非权限或临床结论\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"care-coordination\",\n        \"subdomain\": \"observation\",\n        \"task\": \"normalize-raw-message\",\n        \"inputs\": [\n          {\n            \"type\": \"raw-source-message\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"observation-record\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"may warrant a reminder, no further contact, or professional review depending on an earlier acknowledgement, a care-plan\\nchange, or an unresolved obligation.\\nAt time 𝑡, an adapter converts a raw source message 𝑧 𝑡 into observation 𝑜 𝑡 with subject identifier, timestamp, provenance,\\nquality, confidence, purpose, and integrity reference.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"四类输入家族（设备/传感器、电子记录、专业观察、患者/照护者报告）各自的适配器接口与字段映射规则待确认。\",\n      \"来源与完整性引用的具体表示方式待确认（原文提及可用 W3C PROV 概念，但未给出必选标准）。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条输入消息都生成一条观察记录，且记录中主体标识、时间戳、来源、质量、置信度、用途、完整性引用字段齐全；患者/照护者报告被标记为来源承载的观察而非权限或临床结论\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：一条来源为家庭门传感器的消息（主体 S-01，时间 10:00，载荷“门打开过一次”），映射规则齐全。步骤1接收并匹配规则；步骤2判为辅助设备/家庭传感器；步骤3生成观察记录，主体、时间、来源、质量、置信度、用途、完整性引用齐全；步骤4不属于患者报告，保留原字段；步骤5输出完整结构化记录列表。\",\n  \"negative\": \"合成输入：一条仅含自由文本、来源标注为“照护者口述”、无时间戳且字段映射规则未确认的消息。步骤1识别时间戳缺失且映射规则缺失，不生成有效观察；步骤2因规则缺失记录家族待确认；步骤3无法填充必需字段，保留空值并标注缺失；步骤4不能确认是否患者/照护者报告，按保守处理，不赋予权限或临床结论效力；步骤5交付时显式列出缺项并以缺失标注呈现，不推断补齐。\"\n}"
+    }
+  ]
+}

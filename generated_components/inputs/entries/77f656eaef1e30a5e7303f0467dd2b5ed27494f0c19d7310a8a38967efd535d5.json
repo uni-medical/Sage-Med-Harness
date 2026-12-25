@@ -1,0 +1,80 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:ae579dc24df83503ad85f6a93b34250f748850595d439dbb2a2809c14e706499",
+    "name": "py-doctor-generate-dynamic-entity-weights-7efeacf619c1",
+    "source": {
+      "repository": "https://github.com/shenshaowei/RE-MCDF",
+      "revision": "dda5cc6f7bb9b633a3a838bc301daebea7bdd3c7"
+    },
+    "description": "py-doctor-generate-dynamic-entity-weights-7efeacf619c1 --json {\"init\":{...},\"args\":{...}} ·     def generate_dynamic_entity_weights(self, fst_rd_summary: str, scd_rd_summary: str, total_ner_dict: dict): 基于病历摘要生成动态实体权重和提取异常实体\n:return: (动态权重字典, 异常实体列表)",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "基于病历摘要生成动态实体权重和提取异常实体\n:return: (动态权重字典, 异常实体列表)",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "init/chat_model"
+          },
+          {
+            "type": "str",
+            "format": "args/fst_rd_summary"
+          },
+          {
+            "type": "str",
+            "format": "args/scd_rd_summary"
+          },
+          {
+            "type": "dict",
+            "format": "args/total_ner_dict"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-diagnosis",
+      "subdomain": "evidence-weighting",
+      "task": "dynamic-entity-weights",
+      "inputs": [
+        {
+          "type": "emr-summary",
+          "format": "text"
+        },
+        {
+          "type": "ner-entities",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "entity-type-weights",
+          "format": "json"
+        },
+        {
+          "type": "abnormal-entity-list",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/shenshaowei/RE-MCDF\",\n  \"revision\": \"dda5cc6f7bb9b633a3a838bc301daebea7bdd3c7\",\n  \"directory\": \"\",\n  \"bin\": \"py-doctor-generate-dynamic-entity-weights-7efeacf619c1\",\n  \"python\": {\n    \"path\": \"src/main/doctor.py\",\n    \"sha256\": \"73186678a8a5498b476597880a64bbb33f8a030bdbf4c47ef2afd5830f7f2460\",\n    \"name\": \"Doctor.generate_dynamic_entity_weights\",\n    \"signature\": \"    def generate_dynamic_entity_weights(self, fst_rd_summary: str, scd_rd_summary: str, total_ner_dict: dict):\",\n    \"description\": \"基于病历摘要生成动态实体权重和提取异常实体\\n:return: (动态权重字典, 异常实体列表)\",\n    \"parameters\": [\n      {\n        \"name\": \"fst_rd_summary\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"scd_rd_summary\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"total_ner_dict\",\n        \"annotation\": \"dict\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, chat_model):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"chat_model\",\n          \"annotation\": \"\",\n          \"required\": true\n        }\n      ]\n    }\n  }\n}"
+    }
+  ]
+}

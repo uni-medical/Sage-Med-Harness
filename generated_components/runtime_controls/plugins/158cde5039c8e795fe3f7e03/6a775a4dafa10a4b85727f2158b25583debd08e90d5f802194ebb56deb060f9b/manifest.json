@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/158cde5039c8e795fe3f7e03",
+  "entryVersion": "6a775a4dafa10a4b85727f2158b25583debd08e90d5f802194ebb56deb060f9b",
+  "description": "本插件实现 FractureAgent 原文的 pre-tool escalation gate（目标角色 permissions，采用默认叠加）。它在 `ctx.tools.guard` 上同步拦截任意候选工具：读取宿主通过自有服务 `preToolEscalationGate.setTurnContext(sessionId, snapshot)` 每轮传入的只读快照（合成状态 s_t、当前用户输入 u_t 与可选配置），计算 `escalate(C_t)=φ1∨φ2∨φ3∨φ4` 并执行关键词增强并发症信号分类；任一命中且宿主提供响应模板时，不执行原选工具，返回模板化升级拒绝原因，并附上触发规则/信号类别的确定性追踪行；两类均未命中且输入完整时放行。无快照、状态/配置缺失或非法、模板缺失均 fail-closed 拒绝并报告缺失/非法项。各 phase 阈值与模板必须由宿主显式提供；关键词词典默认采用原文可见词条并可由宿主配置覆盖。插件另注册一个无真实副作用的合成检查工具用于宿主验收。不维护患者状态、不实现状态更新/终止符/业务工具或最终策略文本。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ee89aada3d3619298819695412a3ed9d4bc112e9dcffa91505987215adeaf212"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4c14c089097c52fe185179fdd54de6537c9ab5374cd933d6662fc342586decac"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "4ea11fbc4bcd1c1bc8c81fd0ddc0f735df1600e60732adb8d18c7e0a519efcea"
+    }
+  ]
+}

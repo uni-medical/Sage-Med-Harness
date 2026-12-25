@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a84eb8e67c88550b0da2e802",
+  "entryVersion": "778f0714eeeeba8b38f332c3cd2dba3de18247025e3c6c3ea20dfbd3039c2602",
+  "description": "本插件实现 MacAma 原文提出的风险感知任务路由门控（role=permissions）。插件通过 ctx.tools.guard 在执行工具前拦截自己注册的合成委派请求工具 macamaRiskRouteSubmit：当 controlEnabled=true 时，高影响（直接影响效应量估计或统计结论）任务和定量图表数据提取都不会进入 AI 自动执行，而是被记录为需研究者核验的门控；其中定量图表数据提取的 requiredTool 标记为 professional-graphing-software（要求研究者用专业绘图软件人工完成）。低风险、重复、协议驱动任务会被放行并路由到 ai-agent。当 controlEnabled=false 时，插件不做上述人工挡转，同一高影响或图表提取输入按 default-delegation 放行，低风险任务仍路由到 ai-agent，门控状态为 none。路由状态按会话隔离保存在内存中，后续可调用 macamaRiskRouteStateRead 按 taskId 或最近任务读取。原文未给出风险阈值，因此所有风险属性和启停开关都由宿主显式传入；缺失或无法归类时按失败关闭处理。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "89ac881d0924612f7c404bc964a6666eda2c13b1ae610cc58d057d84143ba631"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "26bf4f0b7ad3d3a43470dc4681825815936ec1531a437134fd871d47ac017dcf"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "f710fc8a3d5ad3b5aa332a5c1d99726de01814505ca21af09348aab57311d769"
+    }
+  ]
+}

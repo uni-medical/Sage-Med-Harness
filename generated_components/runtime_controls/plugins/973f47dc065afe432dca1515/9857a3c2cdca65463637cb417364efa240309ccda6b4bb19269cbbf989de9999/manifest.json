@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/973f47dc065afe432dca1515",
+  "entryVersion": "9857a3c2cdca65463637cb417364efa240309ccda6b4bb19269cbbf989de9999",
+  "description": "本插件实现 Co-Scientist 论文中描述的 persistent context memory 机制：每轮计算结束后把锦标赛统计与 Meta-review 反馈写入跨回合持久记忆，并在后续轮次各 agent 调用前的系统提示组装阶段，按阶段注入概括性反馈与未解决问题清单（而非全量重复注入）。\n\n机制对照原文：原文 Methods 指出 Supervisor agent 周期性计算汇总统计（生成/待评审假设数、锦标赛进展、各生成策略有效性），并把状态周期性写入关联的 context memory，在后续轮次作为 feedback 使用；Meta-review agent 生成对全体 agent 适用的反馈，下一轮直接追加到其 prompt 中，不依赖微调或反向传播。\n\n接口边界：\n1) 纯逻辑函数（export）：createMemory()、recordRound(memory, round)、summarizeStats(rounds, config)——按 config 的窗口与上限概括统计与反馈，不写死任何阈值；feedbackForState(memory)——为指定阶段投影注入片段。\n2) 宿主服务：export const name = 'med-context-memory'，inject 仅含 'systemPrompt'。apply 中调用 ctx.systemPrompt.section({ name: 'medContextMemory-/...', order, text: assemble => 片段 }) 注册 3 个带专属前缀的分段：stats（统计）、feedback（Meta-review 反馈）、openIssues（未解决问题）。每次记录更新后文本立即变化。\n3) 无状态时三个片段均返回空字符串（关闭机制/未记录时对宿主的提示无影响）。\n4) 状态按会话/阶段隔离：每轮只在下一轮被注入一次，并受 maxInjectRounds 上限（默认 5，非原文规定）限制；超过上限后记忆仍保存但不注入。\n5) 插件不替换原生存储，不写插件审计记录，不注册任何工具，不覆盖任何原生服务名。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "afbd266ab92bb191b634a0b7de9f9e5dd9f3bcb5d83805d7eeb362b26fcb6012"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "63f5339de9c0b7ba3e3b3dc29df5c2002326769692f1b0787bda00b98f4a388c"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "9686cc294a0721df21dea9b837ec826d63054d2fb91e4b0c5fe2364720e8c614"
+    }
+  ]
+}

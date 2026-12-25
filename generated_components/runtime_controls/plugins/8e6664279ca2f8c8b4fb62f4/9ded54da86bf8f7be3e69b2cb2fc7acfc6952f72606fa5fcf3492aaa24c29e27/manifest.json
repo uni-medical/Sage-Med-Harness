@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8e6664279ca2f8c8b4fb62f4",
+  "entryVersion": "9ded54da86bf8f7be3e69b2cb2fc7acfc6952f72606fa5fcf3492aaa24c29e27",
+  "description": "插件 affected-only-reaudit 实现回答后的选择性复审范围控制。它监听 session/event 并注册工具 affectedOnlyReauditApply 与 affectedOnlyReauditInspect。工具接收抽象 patientState、pmcg、guidelineGraph 和 syntheticAnswer（questionId 加结构化 answer）。处理顺序为：先把 answer 映射为状态更新并深合并进当前状态（数组并集、缺失与 unknown 保留）；再用更新后的状态与指南图按关系的 requires 重建 PMCG 子图（匹配保留、不匹配移除、缺信息标为 unresolved-dependency 并保留 originalType）；随后比较新旧关系变化，通过 relation.decisionIds 或 decisionNodes[].relationIds 得到受影响决策集合。selectiveReaudit 为 true（默认，有原文依据）时只把受影响决策排入复审与修订任务，未受影响决策保持不变；配置或单次调用将其设为 false 时，仍更新状态与子图，但把全部决策排入复审。插件按会话 id 隔离记录最新结果供 Inspect 读取；无会话的裸调用使用隔离默认桶。插件只处理抽象图与合成状态，不作临床判断。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "832670f78b0ce622574aec411fcd1b88f2732961e924b6cb56c3020960e4fabb"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5a909fda4eb4a2ecab8595f456bd74160863e35162871d9e8a472db601252f78"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d5166a73976f5b4d44c0d3a5ea37818f649816bf45f46aa8bd37e3ba4dedcd18"
+    }
+  ]
+}

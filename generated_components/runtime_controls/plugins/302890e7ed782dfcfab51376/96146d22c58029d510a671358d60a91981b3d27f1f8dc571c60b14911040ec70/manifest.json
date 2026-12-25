@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/302890e7ed782dfcfab51376",
+  "entryVersion": "96146d22c58029d510a671358d60a91981b3d27f1f8dc571c60b14911040ec70",
+  "description": "本插件实现原文所述模型-病例运行级取消机制：当一次运行累计过多错误信息请求时，取消该运行并停止后续请求受理与回合推进。插件挂载 tools 服务，注册唯一工具 wrongRequestRunCancellation，并通过 ctx.on(session/event) 与 agent/created 关联会话 Agent。调用者可在 startRun 时显式传入 cancelThreshold：maxWrongRequests 为正整数，countKinds 为纳入错误计数的结构化结果分类数组；enabled 可显式停用，省略时默认启用；未配置阈值或 countKinds 时不触发。recordRequestResult 按配置的分类累计错误请求，达到阈值即把运行状态置为 cancelled、记录 cancelReason=too-many-wrong-requests，并立即调用关联 Agent 的 cancel()；之后 recordRequestResult 返回 accepted:false，checkRequest 与 checkRound 均返回 allowed:false，不释放信息条目也不推进回合。未达到阈值或已停用时运行仍为 active，请求与回合门控继续放行；不同模型-病例运行按 runId 隔离。parseJsonValue、normaliseCancelThreshold、createRunState、applyRequestResult、gateRun、isRunOpen 等纯函数已导出供单元测试。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b5be5f41761daed731906b2b806977f286812860da02d86af96eede95fe2a0a4"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "263033a23c7d1501fe447f9e73f64483c818fe059ff843333bd3a8886ff12e39"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "f90a30e6b454c9a55759b43a66eab9432115495509a8227bcdb60e5d8ee0c2e6"
+    }
+  ]
+}

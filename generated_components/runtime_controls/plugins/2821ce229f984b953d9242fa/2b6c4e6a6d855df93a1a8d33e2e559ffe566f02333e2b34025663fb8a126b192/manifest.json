@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/2821ce229f984b953d9242fa",
+  "entryVersion": "2b6c4e6a6d855df93a1a8d33e2e559ffe566f02333e2b34025663fb8a126b192",
+  "description": "本插件为 DSH Cordis 运行时的权限治理叠加插件（角色 permissions，replaces 为空），依据 GuardAgent 论文中护栏 Agent 在目标 Agent 动作被承认前做规则检查的机制。目标 Agent 每次工具调用由 ctx.tools.register 的包装器在真实执行路径上先经插件门控：从按会话（或裸调默认桶）保存的插件状态中读取固定文本安全策略（原始安全请求全文、不可访问库表/列的多级字典、规则列表及角色/用户档案映射）以及此前动作/结果日志轨迹；动作执行前调用门控函数：若匹配到禁止访问的库表或列、违反某条规则、或策略本身缺失/非法，则拦截并返回标签 '1'、拒绝消息及具体违规项（不可访问库表列名或违反规则名），不调用目标工具；否则放行并继续真实执行原工具，标签 '0'。门控判断由插件内联的确定性代码函数 CheckAccess/CheckRules 完成，而非工具代码自行决定权限；输入与策略可扩展函数或引擎通过 config.functions 提供。插件还导出只读服务 'guardAgentGate'、工具 'guardAgentGate_setPolicy'、'guardAgentGate_registerAction'、'guardAgentGate_check'、'guardAgentGate_log'，以及挂载到 ctx.on('tool/result') 的动作轨迹记录（仅记内存与沙箱命名空间）。默认叠加不 provide sandboxPolicy、不 setFactory、不挂载 AgentLoop。策略随任务提供，未注册者沿用宿主原行为。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a72a4a7a7421f9ec95ff24909180ef329d860041c5b1baca498b59d6b5c7056f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "fa38fb73240a1ac1301101917b06e4592a9e681d547b3166df4a1466600dae33"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "bfe811a994dda1aa7d7935b56f106bd644dd5627ce6ca4d776ec6f0bb890cd3f"
+    }
+  ]
+}

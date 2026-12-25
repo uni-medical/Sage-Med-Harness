@@ -1,0 +1,76 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:dfdf380f320c31fc61102273397a57cdd896178a473da65f5e58df11e4a47f1e",
+    "name": "py-check-plan-system-28a3c4e3e062",
+    "source": {
+      "repository": "https://github.com/ytz300/CardAIc-Agents",
+      "revision": "4cf6199f98efdbeae7b8af0817df7365df1d45f7"
+    },
+    "description": "py-check-plan-system-28a3c4e3e062 --json <JSON 对象> · def check_plan_system(task_name, next_planned_step, tools_all): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "check_plan_system",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "task_name"
+          },
+          {
+            "type": "unknown",
+            "format": "next_planned_step"
+          },
+          {
+            "type": "unknown",
+            "format": "tools_all"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "cardiac-care",
+      "subdomain": "rag-planning",
+      "task": "step-system-prompt",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "task-name"
+        },
+        {
+          "type": "text",
+          "format": "planned-step"
+        },
+        {
+          "type": "text",
+          "format": "tools-list"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "text",
+          "format": "system-prompt"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ytz300/CardAIc-Agents\",\n  \"revision\": \"4cf6199f98efdbeae7b8af0817df7365df1d45f7\",\n  \"directory\": \"\",\n  \"bin\": \"py-check-plan-system-28a3c4e3e062\",\n  \"python\": {\n    \"path\": \"RAGAgent.py\",\n    \"sha256\": \"c837ddf2c43bb27094b96e180996579a4a37d9a45f82eb54526b144d6056fece\",\n    \"name\": \"check_plan_system\",\n    \"signature\": \"def check_plan_system(task_name, next_planned_step, tools_all):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"task_name\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"next_planned_step\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"tools_all\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"RAGAgent.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"RAGAgent.py\",\n        \"sha256\": \"c837ddf2c43bb27094b96e180996579a4a37d9a45f82eb54526b144d6056fece\"\n      },\n      {\n        \"path\": \"tools/models/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"tools/models/utils.py\",\n        \"sha256\": \"81345b7a47595e3627f66b68b4eaa5a11b3b83f3967c686fda94c61b79177376\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"bs4\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"docling\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"docling==2.41.0\"\n        }\n      },\n      {\n        \"module\": \"langchain\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"langchain==0.3.26\"\n        }\n      },\n      {\n        \"module\": \"langchain_community\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"langchain-community==0.3.26\"\n        }\n      },\n      {\n        \"module\": \"langchain_huggingface\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"langchain-huggingface==0.3.0\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"numpy==2.3.1\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"pandas==2.3.1\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"requests==2.32.4\"\n        }\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"scipy==1.16.0\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"torch==2.7.1+cu126\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

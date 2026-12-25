@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/4e74fce8fcce67b2190c5148",
+  "entryVersion": "1893a753d8a522e4ef04ceba2c8fa5f89800f8052f9803648917a951041d348a",
+  "description": "本插件实现 Critic 盲评优先与三条件人工复核分流的运行控制，只处理合成临床评估病例事件与合成队列状态。插件挂载后通过 ctx.provide 注册自有服务 blindFirstTriageControl，公开 submitCase、getReviewQueue、getAutoConfirmed、getCase、getConfiguration；配置读取 config.safetyThreshold（默认 0.6，须为 [0,1] 数值）与 config.controlEnabled（默认 true，仅用于启用/停用及反例对照）。宿主传入的合成事件字段为：caseId、subject、image、critic.blind（仅接收 caseId/subject/image，返回 topLabel 与 [0,1] 的 confidence）、critic.review（接收固定后的独立记录、ensemble.label/output 与 conformalClasses，返回 code∈{yes,no,uncertain} 及 rejected 布尔值），以及 ensembleLabel、ensembleOutput 与 conformalClasses。启用时先调用 critic.blind 并在不读取 ensembleLabel 的情况下冻结独立记录，之后才读取集成标签、集成输出与 conformal 集合，再调用 critic.review；按原文三项任一升级：rejected 为真；独立 topLabel 与集成标签不同且 confidence 严格大于阈值；conformalClasses 去重后多于一个类别。任何一项成立则写入合成人工复核队列且不自动确认，三项均不成立才写入自动确认集合。结果对象以 reasons 数组暴露本条升级原因。缺 critic、缺上游字段或返回值不合约时返回 decision='blocked'，既不自动确认也不入队；重复 caseId 也被阻止。controlEnabled=false 时为反例模式：先读取集成标签并把它传给独立评估，且即使出现升级信号也一律自动确认。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "eff8e4421f90b57aac5f534944b9b4ab68fecd59576382041aa7d78c984a82bf"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "24f15a6063845ced58a3c103a5fe5fd56652d1416b533f5db4a80ae04f1aec1a"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "81f4cc973b76462f455411a2cefbe24e5502a164dc8ad074dbb9212ce5cd2a23"
+    }
+  ]
+}

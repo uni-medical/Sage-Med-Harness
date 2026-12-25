@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c9db7a55d198fd0616c7eee3",
+  "entryVersion": "b26995864664eaf42ce0bf637969666d21023edfce4f396ed28fabc3e30e70e6",
+  "description": "本插件实现按阶段步骤保存并复用规范调度指令的运行控制。首次调度经工具 reuse-standard-dispatch（mode=dispatch）传入 phase、stepId、basePrompt 与 dispatchRequest，生成并保存一条 v1 规范调度指令记录；同一阶段步骤的提示重发（mode=reissue）或再次调度时读取该记录，将原样指令附加到本次步骤提示，并作为 reuse-standard-dispatch-canonical 动态 section 注入 systemPrompt。重发前后规范指令逐字一致，记录版本保持 1，不生成改写版本。尚无已保存记录或 ruleEnabled=false 时，不生成、不注入指令，返回宿主默认步骤提示；无记录重发会清除当前会话的活跃指令，避免注入其他步骤的指令。状态按会话键分桶，agent 会话优先，裸调用使用隔离的 no-session 桶。本插件不做临床判断、不执行外部业务步骤，也不处理其他审计统计。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "cc8b1ea7ceaa312873f6bcf83241fc05aa07e79f6ffacfa64eb8fbbf0b9f2ea4"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5361b5865832a19c58247ae62162aec68c0073fe5df8a2276cf32d7e4bfca01a"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "c733ec68aba441b192a1dbd7c6c3a213ab3d54c143fc045c3d31150c71a3d26e"
+    }
+  ]
+}

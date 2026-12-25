@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ab75c172fe2873f5a464561c811490ff600d91f4b8195182554c162134dc1f74",
+    "type": "skill",
+    "name": "baseline-evidence-incremental-value",
+    "description": "在 baseline_evidence 模式下，给定已有基线证据源、新证据源与变异-疾病对集合，判定基线-only 配对并排除，计算新源相对基线的增量比较，输出两个布尔状态字段、配对集合及富集化/增长率指标。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：增量价值的具体度量与阈值。",
+      "待确认：基线-only 配对的判定规则。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "variant-disease",
+      "subdomain": "evidence-comparison",
+      "task": "baseline-incremental-value",
+      "inputs": [
+        {
+          "type": "candidate-evidence-source",
+          "format": "tabular"
+        },
+        {
+          "type": "baseline-evidence-source",
+          "format": "tabular"
+        },
+        {
+          "type": "variant-disease-pairs",
+          "format": "tabular"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "incremental-value-result",
+          "format": "tabular"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: baseline-evidence-incremental-value\ndescription: \"在 baseline_evidence 模式下，给定已有基线证据源、新证据源与变异-疾病对集合，判定基线-only 配对并排除，计算新源相对基线的增量比较，输出两个布尔状态字段、配对集合及富集化/增长率指标。\"\n---\n\n# baseline-evidence-incremental-value\n## 输入\n用户提供的新证据源、已有基线证据源，以及变异-疾病对集合。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取用户提供的已有基线证据源、新证据源与变异-疾病对集合，解析为两个配对集合：基线覆盖 B 与新源覆盖 N，B、N 各为“变异-疾病配对”集合（同一配对去重）。\n- 对齐口径：先校验两者的配对标识是否同一口径（同一变异-疾病配对表示），不一致时只保留可对齐的配对并记录丢弃数，无法对齐则报告缺项停止。\n- 令 U = B ∪ N，仅记录在两源中出现的配对。\n- 定义基线-only 配对集合 L = B \\ N（仅被基线覆盖、不在新源中的配对），新源新增集合 A = N \\ B。\n- 若用户未提供可解析的配对集合或两源有一方为空输入（未给数据），报告输入缺失并停止。\n   预期 配对集合对齐结果：集合 B（基线覆盖）、集合 N（新源覆盖）、U = B∪N、L = B\\N（基线-only 配对清单）、A = N\\B（新源新增配对），以及对齐丢弃数。\n   失败时 若基线证据源、新证据源或变异-疾病对集合缺失、无法解析为配对集合，或两者配对标识口径无法对齐导致无法确定 B 与 N，报告缺失或不可对齐字段并停止整个流程，不猜测配对集合。\n2. - 仅当工作模式为 baseline_evidence 时执行排除：按第1步结果构造比较集合 P = (B ∪ N) \\ L，即 U 去掉基线-only 配对 L；等价于 P = N ∪ A（其中 N 为新源覆盖，A 为新源新增）。\n- 判定排除完整性：逐项核对 P 中不含任何 L 中的配对，且排除清单与计数一致（|U| 去掉 |L| 等于 |P|）。\n- 独立给出状态：排除动作完成且排除清单与计数一致时，baseline_only_excluded = true；排除未完成、P 仍含基线-only 配对或计数不一致时，baseline_only_excluded = false。若因排除后 P 为空（例如 N 为空或 N ⊆ B 且无新增），排除动作已完成仍置 true，不因 P 为空改为 false。\n- 若模式不是 baseline_evidence，保持原基线的配对集合与结果不变，baseline_only_excluded 仍为 false、incremental_comparison_available 仍为 false。\n- 基线-only 判定规则：仅按“在 B 中而不在 N 中”这一条件确定 L；原文未另行给出判定阈值，不增加默认优先级或阈值。\n   预期 排除结果：比较集合 P（不含基线-only 配对）、排除清单 L、排除计数核对（|U|=|P|+|L|），以及状态字段 baseline_only_excluded（true/false）。\n   失败时 若排除动作未能完成或排除清单与计数不一致，baseline_only_excluded 置 false 并在报告注明原因；仍保留第1步的 B、N、L、A 供后续步骤使用。若模式不是 baseline_evidence，跳过排除并在输出注明该模式未启用。\n3. - 仅当模式为 baseline_evidence 且排除已完成（baseline_only_excluded = true）时，在 P 上分别计算：\n  1）基线富集化指标：在 P 上统计基线覆盖 B 命中的配对与未命中配对，按原文富集化定义（达到显著性判据的配对比例/富集化值）计算基线对 P 的富集化；原文未给出固定阈值时，记录实际统计数而不臆造阈值，并注明待确认。\n  2）新源富集化指标：在 P 上同样口径计算新源 N 覆盖的富集化。\n  3）增量比较 Δ = 新源富集化 − 基线富集化，并单独报告新增集合 A = N \\ B 的富集化/计数贡献。\n- incremental_comparison_available 独立判定：当 P 非空且能在 P 上给出基线富集化、新源富集化及 Δ 这三个数值（所需计数齐全）时，置 true 并输出数值；当 P 为空、或所需计数/指标不可得时，置 false 并在报告注明原因，不得用猜测值补齐。\n- 若排除未完成（baseline_only_excluded = false），不计算增量比较，incremental_comparison_available = false。\n- 原文未规定固定阈值或默认优先级：不自行设定显著性/优先级判据，若指标定义不足以得出数值，保留为待确认缺项。\n   预期 增量比较结果：在 P 上的基线富集化、新源富集化、增量 Δ、新增集合 A 的贡献，以及状态字段 incremental_comparison_available（true/false）与不可计算原因（如 P 为空或计数缺失）。\n   失败时 若 P 为空或富集化/增量所需计数缺失，incremental_comparison_available 置 false 并报告原因（例如“排除后比较集合 P 为空”）；不输出编造数值，其余已得结果照常保留。\n4. - 交付最终结果：输出 baseline_evidence 模式下新证据源相对已有基线的增量价值结果，包含：\n  - baseline_only_excluded（布尔）；\n  - incremental_comparison_available（布尔）及不可得原因；\n  - 比较集合 P、排除的 L、新增集 A 与计数比对；\n  - 增量比较指标（基线富集化、新源富集化、Δ）及新增贡献（若可得）；\n  - 富集化/增量度量与阈值的待确认项说明。\n- 执行最终核对：确认比较结果中不包含仅由基线覆盖的配对 L（P 中无 L 的任何配对）；若发现 L 仍出现在比较集合中，则把 baseline_only_excluded 置 false 并报告；核对 incremental_comparison_available 的取值与是否有数值一致。\n- 模式非 baseline_evidence 时，输出注明未启用增量比较，两个布尔值为 false，并保留原有输出。\n   预期 最终交付：新证据源相对已有基线的增量价值结果（排除基线-only 配对后），含 baseline_only_excluded、incremental_comparison_available、比较集合 P、排除清单与计数核对、富集化与增量 Δ 及待确认项。\n   失败时 若最终核对发现比较结果仍含基线-only 配对或两个布尔值与指标不一致，修正对应标记并在报告中列出不一致项；若输入缺失或关键计数不可得，停止交付增量数值并报告缺项，不使用占位数值。\n## 输出\n新证据源相对已有基线的增量价值结果（排除基线-only 配对后）。\n## 完成条件\n输出中不包含仅由基线覆盖的配对，并给出新证据源相对基线的增量比较结果。\n输出中不包含仅由基线覆盖的配对，且给出新证据源相对基线的增量比较结果。\n## 离线自检\n正常输入 合成输入：基线 B={A1,B1}，新源 N={A1,B1,C1}，均为有效变异-疾病配对。第1步：U={A1,B1,C1}，L=B\\N=∅，A=N\\B={C1}。第2步：P=U\\L={A1,B1,C1}，排除清单与计数一致（3=3+0），baseline_only_excluded=true。第3步：P 非空且计数齐全，计算基线富集化（B 命中2/3）、新源富集化（N 命中3/3）与 Δ=新源−基线，incremental_comparison_available=true，并报告新增 A={C1} 的贡献。第4步：P 不含基线-only 配对，两个布尔值与指标一致，输出增量结果。\n条件不满足 合成输入：基线 B={A1,B1}，新源 N 为空（∅）。第1步：U={A1,B1}，L=B\\N={A1,B1}，A=∅。第2步：P=U\\L=∅；排除动作已完成、清单与计数一致（2=0+2），baseline_only_excluded=true（不因 P 为空改为 false）。第3步：因 P 为空，incremental_comparison_available=false，报告注明“排除后比较集合 P 为空，无法计算增量比较”；不输出编造数值。第4步：确认比较结果不含基线-only 配对，交付 baseline_only_excluded=true、incremental_comparison_available=false 及缺项原因。\n## 限制\n待确认：增量价值的具体度量与阈值。\n待确认：基线-only 配对的判定规则。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"baseline-evidence-incremental-value\",\n    \"functionIds\": [\n      \"baseline-evidence-incremental-value\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"catalog:26 仅做临床基准基线建模，catalog:14/2/5 无排除基线-only 配对的增量比较接口；移除本项将缺少新证据源相对基线的增量价值结果。由当前模型直接完成筛选与比较。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"An optional baseline_evidence mode quantifies the incremental value of a new source over an existing baseline, excluding baseline-only pairs. The workflow and architecture are shown in Fig. \\n\\n3 Results\\n3.1 Replication of the published enrichment benchmark\\nWe investigated whether the enrichment reported by Minikel et al.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The baseline_evidence mode assesses the additional value of a new source compared to an existing baseline, while the MCP interface facilitates agent-based discovery workflows.\\nOur replication successfully retrieves the benchmark set by Minikel et al.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户提供的新证据源、已有基线证据源，以及变异-疾病对集合。\",\n      \"steps\": [\n        \"读取新证据源与已有基线证据源，对齐变异-疾病对集合。\",\n        \"判定并排除仅由基线覆盖的配对（baseline-only pairs）。\",\n        \"在 baseline_evidence 模式下，将新证据源与已有基线的增量价值进行对比。\",\n        \"输出排除基线-only 配对后的增量价值结果，并核对输出中不含基线-only 配对。\"\n      ],\n      \"output\": \"新证据源相对已有基线的增量价值结果（排除基线-only 配对后）。\",\n      \"success\": \"输出中不包含仅由基线覆盖的配对，并给出新证据源相对基线的增量比较结果。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"variant-disease\",\n        \"subdomain\": \"evidence-comparison\",\n        \"task\": \"baseline-incremental-value\",\n        \"inputs\": [\n          {\n            \"type\": \"candidate-evidence-source\",\n            \"format\": \"tabular\"\n          },\n          {\n            \"type\": \"baseline-evidence-source\",\n            \"format\": \"tabular\"\n          },\n          {\n            \"type\": \"variant-disease-pairs\",\n            \"format\": \"tabular\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"incremental-value-result\",\n            \"format\": \"tabular\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"An optional baseline_evidence mode quantifies the incremental value of a new source over an existing baseline, excluding baseline-only pairs. The workflow and architecture are shown in Fig. \\n\\n3 Results\\n3.1 Replication of the published enrichment benchmark\\nWe investigated whether the enrichment reported by Minikel et al.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：增量价值的具体度量与阈值。\",\n      \"待确认：基线-only 配对的判定规则。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出中不包含仅由基线覆盖的配对，且给出新证据源相对基线的增量比较结果。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：基线 B={A1,B1}，新源 N={A1,B1,C1}，均为有效变异-疾病配对。第1步：U={A1,B1,C1}，L=B\\\\N=∅，A=N\\\\B={C1}。第2步：P=U\\\\L={A1,B1,C1}，排除清单与计数一致（3=3+0），baseline_only_excluded=true。第3步：P 非空且计数齐全，计算基线富集化（B 命中2/3）、新源富集化（N 命中3/3）与 Δ=新源−基线，incremental_comparison_available=true，并报告新增 A={C1} 的贡献。第4步：P 不含基线-only 配对，两个布尔值与指标一致，输出增量结果。\",\n  \"negative\": \"合成输入：基线 B={A1,B1}，新源 N 为空（∅）。第1步：U={A1,B1}，L=B\\\\N={A1,B1}，A=∅。第2步：P=U\\\\L=∅；排除动作已完成、清单与计数一致（2=0+2），baseline_only_excluded=true（不因 P 为空改为 false）。第3步：因 P 为空，incremental_comparison_available=false，报告注明“排除后比较集合 P 为空，无法计算增量比较”；不输出编造数值。第4步：确认比较结果不含基线-only 配对，交付 baseline_only_excluded=true、incremental_comparison_available=false 及缺项原因。\"\n}"
+    }
+  ]
+}

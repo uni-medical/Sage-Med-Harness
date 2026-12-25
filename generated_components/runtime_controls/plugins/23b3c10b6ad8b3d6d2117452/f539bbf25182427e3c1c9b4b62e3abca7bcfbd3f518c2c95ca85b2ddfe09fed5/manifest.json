@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/23b3c10b6ad8b3d6d2117452",
+  "entryVersion": "f539bbf25182427e3c1c9b4b62e3abca7bcfbd3f518c2c95ca85b2ddfe09fed5",
+  "description": "本插件实现原文的阶段推进门控：读取调用方提供的外部判定 J(D_i,T_i)∈{0,1} 与合成阶段状态 {stageNames, stageIndex}。启用时仅在 J=1 且存在下一阶段时将阶段指针恰好前移一级并开放该阶段；J=0 时保持当前阶段且下一阶段关闭。停用配置 config.gateEnabled=false 时推进不受 J 约束，作为独立启停对照。插件通过宿主工具服务注册 stageGateSwitch 作为显式阶段切换请求入口，并向调用方返回阶段索引、下一阶段可访问性与更新后的合成状态；不计算 J、不解释诊断或治疗输出、不作临床判断、不接入真实业务系统。末阶段不自行编造终止规则。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "e0218d4b70c1aca2c719cbff761e46d0484580e6f0b59f668d1954aab00e07a7"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5e888c5258d4d8eee646d6b4ccc9d78d99269aa4298ca6932096bf3ab5cb8185"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "daa7e95aa02fd4f793c5d8987e3a42d85fa49ee1410e10669536234f01b6a9a3"
+    }
+  ]
+}

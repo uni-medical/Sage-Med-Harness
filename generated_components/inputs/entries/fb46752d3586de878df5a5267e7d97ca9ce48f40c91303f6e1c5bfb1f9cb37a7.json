@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9c22f266e0c2207bf58e52e37225fbd737d2cc0e61f17475bfcde5b2288403d9",
+    "type": "skill",
+    "name": "psychoeducation-delivery",
+    "description": "面向心理学概念或应对策略主题的心理教育交付：按主题检索经校验知识库条目，以可滑动图文 slides 或对话式回答呈现，不提供具体诊治或用药建议（主题条目与索引待确认）。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文要求特定治疗信息从经校验知识库检索而非 LLM 自由生成；知识库条目与主题索引未公开，本项由当前模型组织内容，属方法差异。",
+      "slides 的图文格式规范待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health",
+      "subdomain": "psychoeducation",
+      "task": "content-delivery",
+      "inputs": [
+        {
+          "type": "content-request",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "psychoeducation-slides",
+          "format": "text"
+        },
+        {
+          "type": "psychoeducation-answer",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: psychoeducation-delivery\ndescription: \"面向心理学概念或应对策略主题的心理教育交付：按主题检索经校验知识库条目，以可滑动图文 slides 或对话式回答呈现，不提供具体诊治或用药建议（主题条目与索引待确认）。\"\n---\n\n# psychoeducation-delivery\n## 输入\n用户请求的心理学概念或应对策略主题（如认知扭曲、韧性）及交付方式偏好（slides 或对话问答）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收用户请求并判断主题类型。\n- 主题范围：请求须指向心理学概念或应对策略（概念说明、典型表现、应对策略、示例）。\n- 超出范围：若请求涉及具体诊断、处方或用药调整等个体化诊疗，不进入内容交付，简短说明本功能不提供该类内容，指向专业精神卫生/医疗机构或危机支持资源后结束。\n- 危机提示：若输入中出现自伤、自杀或紧急危险信号，不进入内容交付，直接给出危机支持资源（当地紧急服务或危机热线）并建议联系专业人员后结束。\n- 交付方式：读取用户偏好为 slides 或对话式回答；未指定时默认对话式回答，并在输出注明。\n   预期 请求判定记录：主题是否属于心理教育范围、是否触发危机或诊治重定向、交付方式（slides 或对话式回答）。\n   失败时 输入为空或无法辨认主题时，说明需要具体的心理学概念或应对策略主题，停止流程，不生成内容。\n2. 按主题检索经校验知识库条目：使用主题关键词（如“认知扭曲”“韧性”）与知识库主题索引中的具名条目匹配，命中则取回该条目文本作为唯一内容来源。\n- 命中：记录条目 ID、标题、全文及条目所附图文素材引用，进入内容组织。\n- 未命中：不生成替代内容，说明“未在经校验知识库中检索到该主题的对应条目”，停止流程并建议选择知识库已收录的主题或咨询专业人员。\n- 约束：特定治疗信息必须来自该检索条目，不得在检索前或检索失败后由模型自行组织替代文本。\n   预期 检索结果：命中条目 ID、标题、正文及图文素材引用；或未命中标记。\n   失败时 知识库不可用、主题索引缺失或返回空结果时，报告未检索到对应条目或知识库不可用这一现状，停止流程，不输出模型拟写内容。\n3. 按条目正文与用户交付方式组织内容：\n- 净化条目：只使用第 2 步命中条目的文本与图文素材，可压缩为分点、调整篇幅与顺序以适配交付形式，不新增条目以外的概念解释、案例或建议；条目信息不足的部分明确标注未包含。\n- slides：按页拆分为简短文字页，每页含标题、要点与可用图注，形成可依次滑动阅读的页面序列。\n- 对话式：以问答形式直接回应用户问题，先给条目核心要点，再补充要点。\n- 在结尾附条目来源标识。\n   预期 草稿：与命中条目一致的 slides 页面序列或对话式回答，含条目来源标识。\n   失败时 条目正文为空或不足以组织所请求交付形式时，报告条目缺失的部分，仅交付条目已有内容；无任何可用内容时停止并说明缺项。\n4. 交付前检查交付内容：\n- 主题对应：内容主题与用户请求一致。\n- 来源一致：内容全部来自命中条目正文，无模型自由添加的治疗信息。\n- 边界：不包含具体诊断、用药或个体化治疗处方；危机信号已按重定向处理。\n- 格式：slides 为分页简短文字并可滑动阅读；对话式回答直接回应用户问题。\n- 检查不通过时回到第 3 步删改超出来源的语句或调整格式。\n   预期 检查结论：通过或需修正项列表。\n   失败时 检查发现超出条目来源的内容且无法删改至一致时，交付检索到的条目原文并说明可交付内容受限。\n5. 输出最终的对应主题的心理教育内容，形式为 slides 或对话式回答，并附条目来源与缺项说明：当前知识库条目与主题索引待确认；slides 的图文格式规范待确认。不承诺临床诊断或疗效。\n   预期 最终交付的心理教育内容（slides 或对话式回答），含条目来源标识及待确认缺项说明。\n   失败时 若前序步骤已停止或无可用条目，不改用模型生成替代，明确报告未完成项及原因。\n## 输出\n对应主题的心理教育内容（slides 或对话回答）\n## 完成条件\n返回内容与用户请求主题对应；内容由当前模型按该主题组织，来自校验知识库的约束待确认。\n返回内容与用户请求主题对应，且来自校验知识库而非 LLM 自由生成\n## 离线自检\n正常输入 合成输入：匿名用户请求“了解认知扭曲，请用 slides”。第1步判定为心理学概念，无危机或诊治重定向，交付方式 slides。第2步以关键词“认知扭曲”在主题索引中命中条目 E1（合成占位条目，含概念说明、典型表现、应对策略与示例），取回全文。第3步仅用 E1 文本拆分为 4 页简短 slides。第4步核对通过。第5步交付该 slides 序列并标注来源 E1。\n条件不满足 合成输入：匿名用户请求“积累韧性”并希望对话式回答。第1步判定为应对策略，交付方式为对话式。第2步以“韧性”检索知识库主题索引，未命中具名条目；按规则不生成内容，报告“未在经校验知识库中检索到该主题的对应条目”并停止，建议选择已收录主题或咨询专业人员；后续步骤不产出任何模型拟写文本。\n## 限制\n原文要求特定治疗信息从经校验知识库检索而非 LLM 自由生成；知识库条目与主题索引未公开，本项由当前模型组织内容，属方法差异。\nslides 的图文格式规范待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"psychoeducation-delivery\",\n    \"functionIds\": [\n      \"psychoeducation-delivery\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前模型按用户请求主题生成 slides 式或对话式心理教育内容；移除它会缺少该教育材料的唯一交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For instance, when users request speciﬁc therapeutic information, the system automatically retrieves validated content from a curated knowledge\\nbase rather than relying on LLM-generated responses. Similarly, if crisis\\nsignals are detected, the system redirects users to appropriate crisis support\\nresources.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"following person-centered therapy principles. \\n\\nDelivery of CBT Materials and Exercises (Activities and Psychoeducation): Users access clinically-validated CBT content through\\nconversational interactions. The cognitive layer architecture ensures\\naccurate delivery of:\\nPsychoeducation: Short, digestible content focused on educating users\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"about speciﬁc psychological concepts or coping strategies (e.g.,\\nunderstanding cognitive distortions, building resilience). These are\\neither presented as “slides” containing text and images that a user can\\nswipe through or can be delivered via the app’s conversational\\ninterface by querying the system’s validated knowledge base.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户请求的心理学概念或应对策略主题（如认知扭曲、韧性）及交付方式偏好（slides 或对话问答）\",\n      \"steps\": [\n        \"接收用户请求主题并判断属于心理学概念或应对策略。\",\n        \"按所请求主题组织简洁的心理教育内容：概念说明、典型表现、应对策略与示例。\",\n        \"交付方式为 slides 时，按页将内容组织为可依次滑动阅读的简短文字页；为对话时，以对话式回答直接回应用户问题。\",\n        \"对超出心理教育范围的具体诊治或用药请求，说明本项不提供该类内容并指向专业资源。\",\n        \"输出对应主题的 slides 或对话回答。\"\n      ],\n      \"output\": \"对应主题的心理教育内容（slides 或对话回答）\",\n      \"success\": \"返回内容与用户请求主题对应；内容由当前模型按该主题组织，来自校验知识库的约束待确认。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"mental-health\",\n        \"subdomain\": \"psychoeducation\",\n        \"task\": \"content-delivery\",\n        \"inputs\": [\n          {\n            \"type\": \"content-request\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"psychoeducation-slides\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"psychoeducation-answer\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"about speciﬁc psychological concepts or coping strategies (e.g.,\\nunderstanding cognitive distortions, building resilience). These are\\neither presented as “slides” containing text and images that a user can\\nswipe through or can be delivered via the app’s conversational\\ninterface by querying the system’s validated knowledge base.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文要求特定治疗信息从经校验知识库检索而非 LLM 自由生成；知识库条目与主题索引未公开，本项由当前模型组织内容，属方法差异。\",\n      \"slides 的图文格式规范待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"返回内容与用户请求主题对应，且来自校验知识库而非 LLM 自由生成\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：匿名用户请求“了解认知扭曲，请用 slides”。第1步判定为心理学概念，无危机或诊治重定向，交付方式 slides。第2步以关键词“认知扭曲”在主题索引中命中条目 E1（合成占位条目，含概念说明、典型表现、应对策略与示例），取回全文。第3步仅用 E1 文本拆分为 4 页简短 slides。第4步核对通过。第5步交付该 slides 序列并标注来源 E1。\",\n  \"negative\": \"合成输入：匿名用户请求“积累韧性”并希望对话式回答。第1步判定为应对策略，交付方式为对话式。第2步以“韧性”检索知识库主题索引，未命中具名条目；按规则不生成内容，报告“未在经校验知识库中检索到该主题的对应条目”并停止，建议选择已收录主题或咨询专业人员；后续步骤不产出任何模型拟写文本。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:bd822e9511015598063263a83d8f3bdb65b4e8a72d2bf20ecd7ffee346993b06",
+    "type": "skill",
+    "name": "simulate-patient-answers",
+    "description": "患者模拟器：在离线评估场景中，仅依据给定的完整指定病例描述，对追问问题逐条生成 yes/no/unsure 回答序列，并以约定结构输出供确定性管线消费。该组件不访问外部工具、不参与实时诊断、不修改候选分。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "患者模拟回答由当前模型生成，与原文所用模型存在差异，不声称复现原实验分数；该 agent 仅用于验证，不参与实时诊断。",
+      "需完整指定的病例描述作为输入，由部署方提供。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "evaluation",
+      "task": "patient-simulator-answer",
+      "inputs": [
+        {
+          "type": "case-description",
+          "format": "text"
+        },
+        {
+          "type": "followup-questions",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "followup-answers",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: simulate-patient-answers\ndescription: \"患者模拟器：在离线评估场景中，仅依据给定的完整指定病例描述，对追问问题逐条生成 yes/no/unsure 回答序列，并以约定结构输出供确定性管线消费。该组件不访问外部工具、不参与实时诊断、不修改候选分。\"\n---\n\n# simulate-patient-answers\n## 输入\n完整指定的病例描述（含真实诊断标签），以及系统生成的追问问题列表。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取完整指定的病例描述（含真实诊断标签）以及系统生成的追问问题列表，两者均由调用方提供。\n- 1. 将追问问题按给定顺序编号 q1..qn，记录总数 n。\n- 2. 确认病例描述是完整指定病例；若病例描述缺失或为空，或追问问题列表缺失，则停止并报告缺少“完整指定病例”或“追问问题列表”输入，不编造内容。\n- 3. 只看病例描述文本与问题列表，不读取候选疾病列表、评分或诊断结论。\n   预期 输入清单对象：case（完整指定病例描述原文，含真实诊断标签）、questions（按顺序编号的追问问题列表 q1..qn，n 为问题数）。\n   失败时 病例描述或问题列表缺失、为空或无法解析时，停止整个流程，向用户报告缺失的输入项，不输出任何回答。\n2. 确认本步以测试机制身份运行，与病例内容无关：\n- 1. 不调用任何外部工具（检索、数据库、代码执行、图谱查询等均不调用）。\n- 2. 不向任何实时诊断会话提交回答，回答不进入实时诊断流程，也不影响正在进行的诊断输出。\n- 3. 真实诊断标签仅用于评估侧比对，不写入回答内容，也不作为回答依据。\n- 4. 仅用于系统验证：回答完成后交回管线，由确定性逻辑消费。\n   预期 运行约束声明：无外部工具调用记录、未参与实时诊断、标签不进入回答。\n   失败时 若运行环境要求本组件访问外部工具或写入实时诊断会话，则停止流程并报告环境不满足离线验证条件，不产出回答。\n3. 对每个问题 qi 单独判断，仅依据输入病例描述中已明确陈述的信息作出患者回答，取值只限 yes、no、unsure 三种：\n- (a) 病例明确陈述患者存在或经历问题所问的症状/事实 → yes。\n- (b) 病例明确陈述患者不存在、否认该症状，或所问内容与病例明显矛盾 → no。\n- (c) 病例未提及、表述不足以确定患者是否存在该症状，或问题涉及病例之外的信息 → unsure。\n判定规则：\n- 只使用病例中明确给出的信息；不引入病例之外的事实、医学推断或外部知识；不得凭空补出症状。\n- 回答中不复述真实诊断标签，不给出病因推断。\n- 对同一问题只给一个取值；不得因相邻问题的回答推断本问题的答案。\n   预期 临时判定表：每条问题 qi 对应一个取值（yes/no/unsure）及依据片段（病例中的原句或“未提及”）。\n   失败时 若某问题无法映射到三种取值之一，统一记为 unsure 并在依据中注明无法判定；不猜测回答，继续处理其余问题。\n4. 按追问问题列表的原始顺序，把临时判定表整理为回答序列，长度必须等于 n，第 i 项对应 qi。\n- 1. 不增删、不合并、不重排问题。\n- 2. 仅保留取值 yes、no、unsure，不附加额外文本作为答案值。\n- 3. 若 n 为 0，回答序列为空数组。\n   预期 有序回答序列 answers = [a1..an]，每项取值仅限 yes/no/unsure，与 questions 一一对应。\n   失败时 若序列长度与 n 不一致，则停止输出并把该错误报告为内部一致性错误，不交付回答。\n5. 核验回答的信息边界：\n- 1. 逐条检查每个回答是否只由病例描述中明示或未提及的信息支撑；凡依据中出现病例之外的事实、外部知识或诊断标签，就把该条改为 unsure（病例未提供该信息）。\n- 2. 原问题在病例中确有明确陈述（存在 → yes、否认或矛盾 → no）的，保留原取值。\n- 3. 不改动问题顺序与数量。\n   预期 经边界核验后的有序回答序列 answers（长度 n，取值仅限 yes/no/unsure）。\n   失败时 若发现无法追溯依据的回答且改写为 unsure 后仍违反仅限三种取值，则停止输出并报告该条问题，不交付回答。\n6. 将回答序列以确定性格式交回管线：\n- 1. 输出字段：case_id 或病例标识（调用方提供时）、answers（来自第5步的有序 yes/no/unsure 序列）、确认标记（无外部工具、未参与实时诊断）。\n- 2. 不修改候选疾病分数；由管线把回答作为确认症状送入确定性评分更新，本组件不执行评分。\n- 3. 如调用方需要运行记录，可附每条的病例依据片段，但不得含真实诊断标签推断。\n   预期 最终产物：{answers: [yes/no/unsure ...], count: n, tools_used: false, live_diagnosis: false}，可供确定性评分逻辑消费。\n   失败时 若序列长度或取值不符合约束，则不交付并报告不合格；管线端评分更新不属于本组件职责。\n## 输出\n与追问问题一一对应的回答序列，每项取值仅限 yes/no/unsure。\n## 完成条件\n模拟回答仅基于给定病例信息；该 agent 不参与实时诊断流程且无外部工具访问；回答可被确定性处理并驱动评分更新。\n模拟回答仅基于给定病例信息；该 agent 不参与实时诊断流程；回答可被确定性处理并驱动评分更新。\n## 离线自检\n正常输入 合成病例（匿名）：\"患者，男，45岁。主诉持续咳嗽3周，伴低热。否认胸痛。无吸烟史。诊断标签：X型肺炎。\" 追问问题：q1=\"您有咳嗽吗？\" q2=\"您有过胸痛吗？\" q3=\"您有咯血吗？\"\n逐条判定：q1 病例明示持续咳嗽 → yes；q2 病例明示否认胸痛 → no；q3 病例未提及 → unsure。\n输出：answers=[\"yes\",\"no\",\"unsure\"]，count=3，tools_used=false，live_diagnosis=false；诊断标签未出现在回答中。\n条件不满足 合成病例（匿名）：\"患者，女，30岁。主诉间歇性头痛2周。诊断标签：Y型偏头痛。\" 追问问题：q1=\"您头痛时是否有视力模糊？\" q2=\"您是否服用过止痛药？\"\n判定：q1 病例未提及视力模糊 → unsure（不引入外部医学知识推断头痛常伴视力模糊）；q2 病例未提及用药 → unsure。\n输出：answers=[\"unsure\",\"unsure\"]，count=2，不猜 yes/no。若运行环境要求访问外部工具或实时诊断会话，第2步即停止并报告环境不满足离线验证条件，不产出回答。\n## 限制\n患者模拟回答由当前模型生成，与原文所用模型存在差异，不声称复现原实验分数；该 agent 仅用于验证，不参与实时诊断。\n需完整指定的病例描述作为输入，由部署方提供。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"simulate-patient-answers\",\n    \"functionIds\": [\n      \"patient-simulator-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"患者模拟 agent 仅依据完整指定病例信息回答追问问题，属文本理解与生成，可由当前模型直接完成，无需外部工具；移除它，自动化管线验证缺少基于给定病例生成 yes/no/unsure 回答序列的入口。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Patient simulator agent\\nTo ensure rigorous and automated pipeline evaluation, a\\nfourth persona is employed exclusively as a testing mechanism. The patient agent receives a fully specified case description and generates responses to the questions posed by the\\nfollowup interviewer, based only on the information contained\\nin the current case.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This agent operates entirely outside the\\nproduction environment, with no external tool access and no\\ninvolvement in live diagnostic sessions, serving exclusively for\\nsystem validation purposes.\\n\\n\\nDiagnosis refiner agent\\nThe diagnosis refiner agent serves as the final analytical\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"完整指定的病例描述（含真实诊断标签），以及系统生成的追问问题列表。\",\n      \"steps\": [\n        \"读取完整指定病例描述与追问问题集；此步仅使用该病例中包含的信息，不假设病例外事实。\",\n        \"退出正式诊断环境：该角色仅用于系统验证，不访问外部工具、不参与实时诊断。\",\n        \"对每个追问问题仅依据当前病例已有信息判定患者会如何回答，并给出受限格式 yes/no/unsure。\",\n        \"按系统问题顺序输出回答序列。\",\n        \"若病例信息不足以确定某问题的回答，输出 unsure，不臆测或补充。\",\n        \"输出结果供管线以确定性格式消费，不修改候选分数本身。\"\n      ],\n      \"output\": \"与追问问题一一对应的回答序列，每项取值仅限 yes/no/unsure。\",\n      \"success\": \"模拟回答仅基于给定病例信息；该 agent 不参与实时诊断流程且无外部工具访问；回答可被确定性处理并驱动评分更新。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"evaluation\",\n        \"task\": \"patient-simulator-answer\",\n        \"inputs\": [\n          {\n            \"type\": \"case-description\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"followup-questions\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"followup-answers\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Patient simulator agent\\nTo ensure rigorous and automated pipeline evaluation, a\\nfourth persona is employed exclusively as a testing mechanism. The patient agent receives a fully specified case description and generates responses to the questions posed by the\\nfollowup interviewer, based only on the information contained\\nin the current case.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"患者模拟回答由当前模型生成，与原文所用模型存在差异，不声称复现原实验分数；该 agent 仅用于验证，不参与实时诊断。\",\n      \"需完整指定的病例描述作为输入，由部署方提供。\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"模拟回答仅基于给定病例信息；该 agent 不参与实时诊断流程；回答可被确定性处理并驱动评分更新。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成病例（匿名）：\\\"患者，男，45岁。主诉持续咳嗽3周，伴低热。否认胸痛。无吸烟史。诊断标签：X型肺炎。\\\" 追问问题：q1=\\\"您有咳嗽吗？\\\" q2=\\\"您有过胸痛吗？\\\" q3=\\\"您有咯血吗？\\\"\\n逐条判定：q1 病例明示持续咳嗽 → yes；q2 病例明示否认胸痛 → no；q3 病例未提及 → unsure。\\n输出：answers=[\\\"yes\\\",\\\"no\\\",\\\"unsure\\\"]，count=3，tools_used=false，live_diagnosis=false；诊断标签未出现在回答中。\",\n  \"negative\": \"合成病例（匿名）：\\\"患者，女，30岁。主诉间歇性头痛2周。诊断标签：Y型偏头痛。\\\" 追问问题：q1=\\\"您头痛时是否有视力模糊？\\\" q2=\\\"您是否服用过止痛药？\\\"\\n判定：q1 病例未提及视力模糊 → unsure（不引入外部医学知识推断头痛常伴视力模糊）；q2 病例未提及用药 → unsure。\\n输出：answers=[\\\"unsure\\\",\\\"unsure\\\"]，count=2，不猜 yes/no。若运行环境要求访问外部工具或实时诊断会话，第2步即停止并报告环境不满足离线验证条件，不产出回答。\"\n}"
+    }
+  ]
+}

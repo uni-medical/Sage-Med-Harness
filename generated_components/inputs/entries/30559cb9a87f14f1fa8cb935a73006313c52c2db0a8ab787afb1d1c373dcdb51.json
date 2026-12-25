@@ -1,0 +1,67 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:f90f0c54fc634ebc2edbe0310e651bdd4f6cced937954342c5f08941a323475e",
+    "type": "skill",
+    "name": "biomedical-qa-with-hmru",
+    "description": "面向新生物医学问题，基于用户自备的记忆库按混合检索（词法+语义，可选BM25增强）、重排、紧凑记忆表示与任务利用指令构造推理上下文，交由当前模型作答并保留来源标识。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "缺少混合检索（词法+语义融合权重、BM25 实现与参数）与跨编码器重排（编码器配置）的可执行入口及待确认配置，检索与重排步骤需外部服务。",
+      "缺少冻结语言模型 HuatuoGPT-3-27B 骨干；由当前模型替代时答案可能不同，不复现原文数值。",
+      "待确认：紧凑表示中 Context 字段的截断或摘要规则；各任务类型对应的 I_t 指令文本模板。",
+      "需预先构建好的 memory bank 与检索接口；未提供时无法执行检索与重排步骤。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical-qa",
+      "subdomain": "memory-augmented-answering",
+      "task": "hmru-context-construction-and-answering",
+      "inputs": [
+        {
+          "type": "question",
+          "format": "text"
+        },
+        {
+          "type": "memory-bank",
+          "format": "json"
+        },
+        {
+          "type": "retrieval-evidence",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "answer",
+          "format": "text"
+        },
+        {
+          "type": "used-memory-items",
+          "format": "json"
+        },
+        {
+          "type": "reasoning-context",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: biomedical-qa-with-hmru\ndescription: \"面向新生物医学问题，基于用户自备的记忆库按混合检索（词法+语义，可选BM25增强）、重排、紧凑记忆表示与任务利用指令构造推理上下文，交由当前模型作答并保留来源标识。\"\n---\n\n# biomedical-qa-with-hmru\n## 输入\n用户提供的生物医学问题（含任务类型说明）、由训练记录构建的 memory bank（含来源标识）、冻结语言模型（原文以 HuatuoGPT-3-27B 为骨干），以及已检索到的记忆证据与任务利用指令 I_t。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 对每个新问题 q 构造记忆条目嵌入向量 E_bank（输入=原文字符器的原始嵌入向量，不得编造）；若用户未提供该向量，则语义检索无法执行，应标记 semantic_not_executed 并在输出中告知用户缺失。\n   预期 语义编码结果 E_bank。\n   失败时 若用户未提供 E_bank 且无可用嵌入模型，标记检索执行状态并停止语义检索。\n2. 对每个新问题执行混合检索（词法检索可叠加 BM25 增强）从记忆库中取回记忆条目。\n   预期 检索到的记忆条目集合 M_cand。\n   失败时 若无可执行入口，标记检索未执行并报告缺项。\n3. 对检索到的候选记忆条目执行跨编码器重排，选出与问题相关的证据集合 M*(q)。\n   预期 证据集合 M*(q)及重排得分。\n   失败时 若无重排入口，保留原检索排序作为 M*(q)并标记重排未执行。\n4. 按紧凑表示压缩每条记忆，仅保留 Input、Answer、Context 三字段并附来源标识。\n   预期 紧凑记忆列表。\n   失败时 若记忆条目缺来源标识，保留可追溯字段并标记来源缺失。\n5. 构造任务描述 D_s、任务条件化利用指令 I_t 与问题 q，按 C_t(q)=[D_s; v(M*(q)); q; I_t] 组成推理上下文。\n   预期 推理上下文 C_t(q)。\n   失败时 若任务类型未识别，使用通用任务描述与不启用指令标记。\n6. 将 C_t(q)送入语言模型生成答案；无冻结骨干时由当前模型作答并注明差异。\n   预期 答案及应答模型标识。\n   失败时 若模型不可用，返回上下文构造结果并报告模型缺项。\n7. 输出答案、进入推理提示的记忆条目来源追溯与答案匹配来源标记，并统计含答案匹配来源的问题比例，与未加 BM25 增强对照。\n   预期 最终QA输出与统计结果。\n   失败时 若缺少对照运行或统计条件，报告缺失项并仅输出当前配置结果。\n## 输出\n针对该生物医学问题的答案，以及本次实际进入推理提示的记忆条目（含来源标识、是否含答案匹配来源的标记）；使用紧凑表示的记忆条目；带任务利用指令的推理上下文。\n## 完成条件\n对每个新问题输出答案；用于生成的提示中确实包含检索到的记忆条目与任务利用指令；每条被使用的记忆均可通过来源标识回溯到原始训练记录；返回的记忆条目集合可统计含答案匹配来源的问题比例并与无 BM25 增强对照；送入模型的每条记忆仅保留 Input、Answer、Context 三字段。\n对每个新问题都输出一个答案；答案生成时使用的提示中确实包含检索到的记忆条目与任务利用指令；每条被使用的记忆都能通过来源标识回溯到原始训练记录。\n对每个问题返回一组检索到的记忆条目；可统计出含答案匹配来源的问题比例，并与未加 BM25 增强时对照。\n送入模型的每条记忆都只保留 Input、Answer、Context 三个字段；对同一问题能给出答案，且答案所依据的记忆可回溯到原记忆条目。\n生成的提示中明确包含针对该任务类型的利用指令；对同一问题，启用与不启用该指令时答案可对照观察差异。\n## 离线自检\n正常输入 正常合成输入 -> 取回2条记忆并重排，紧凑表示仅含三字段，构造含指令的上下文，答案可追溯。\n条件不满足 用户未提供嵌入向量时 -> 标记 semantic_not_executed，停止语义检索并报告缺项。\n## 限制\n缺少混合检索（词法+语义融合权重、BM25 实现与参数）与跨编码器重排（编码器配置）的可执行入口及待确认配置，检索与重排步骤需外部服务。\n缺少冻结语言模型 HuatuoGPT-3-27B 骨干；由当前模型替代时答案可能不同，不复现原文数值。\n待确认：紧凑表示中 Context 字段的截断或摘要规则；各任务类型对应的 I_t 指令文本模板。\n需预先构建好的 memory bank 与检索接口；未提供时无法执行检索与重排步骤。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"biomedical-qa-with-hmru\",\n    \"functionIds\": [\n      \"biomedical-qa-with-hmru\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除该新建技能将缺少把混合检索+重排取回的记忆条目按紧凑表示与任务利用指令拼成推理上下文、交由冻结语言模型生成生物医学问答答案并保留来源标识的唯一交付入口；目录与仓库无可用检索/嵌入入口，混合检索与跨编码器重排需外部执行，由技能步骤中对缺失环节留缺口并请当前模型完成上下文构造、答案生成与来源回溯。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"4.4 Hybrid Memory Retrieval and Utilization (HMRU)\\nWe propose Hybrid Memory Retrieval and Utilization (HMRU), a training-free framework that integrates\\ncomplementary evidence retrieval and task-aware memory utilization for biomedical applications. \\n\\nTo improve downstream evidence utilization, HMRU constructs a task-conditioned\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"context that integrates retrieved memories with task-specific instructions:\\n𝐶𝑡 (𝑞) = [𝐷 𝑡 ; 𝑅(M ∗ (𝑞)); 𝑞; 𝐼𝑡 ],\\n𝑦ˆ = 𝑓 𝜃 (𝐶𝑡 (𝑞)),\\n\\n\\n\\nwhere 𝐷 𝑡 describes the task, 𝐼𝑡 specifies evidence utilization instructions, and 𝑅 determines the memory\\nrepresentation. \\n\\nHMRU-C additionally adopts a compact memory\\nrepresentation:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"to 61.8 per cent on PharmKG and from 51.7 to 50.0 per cent on ADInt (Fig. \\n\\nOn PharmKG, BM25\\naugmentation reduced retrieval failures from 55.3 to 50.0 per cent and increased exact-match F1 from\\n39.3 to 43.0. \\n\\nWhat each step fixes\\nCorrect (answer source in prompt)\\nCorrect (no source)\\n\\n\\n\\nAnother memory's\\nanswer\\n\\n\\n\\nUtilization failure\\nRetrieval failure\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"𝑅compact (𝑚 𝑖 ) = [Input(𝑚 𝑖 ); Answer(𝑚 𝑖 ); Context(𝑚 𝑖 )].\\n(5)\\nFor long-term conversational memory, HMRU-T examines chronological evidence organization. \\n\\nWe examine how memory construction,\\n22\\n\\n\\nretrieval, utilization, and evolution influence downstream performance, identifying task-dependent limitations\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户提供的生物医学问题（含任务类型说明）、由训练记录构建的 memory bank（含来源标识）、冻结语言模型（原文以 HuatuoGPT-3-27B 为骨干），以及已检索到的记忆证据与任务利用指令 I_t。\",\n      \"steps\": [\n        \"对每个新问题：用混合检索（词法+语义，含 BM25 增强）从 memory bank 取回相关记忆条目；本机无检索/嵌入执行入口，此步骤需外部检索服务，缺失时在输出中标记未执行。\",\n        \"对取回的记忆条目按跨编码器重排选出证据集合 M*(q)。\",\n        \"按 HMRU-C 把每条取回记忆压缩为 R_compact(m_i)=[Input(m_i); Answer(m_i); Context(m_i)]，只保留三字段并记录来源标识。\",\n        \"构造任务描述 D_s、任务条件化利用指令 I_t 与问题 q，按 C_t(q)=[D_s; v(M*(q)); q; I_t] 组成推理上下文。\",\n        \"把该上下文送入冻结语言模型生成答案；无冻结骨干时由当前模型依据上下文作答并注明模型差异。\",\n        \"输出答案、本次进入推理提示的记忆条目（可追溯到原始训练记录）及其是否含答案匹配来源的标记。\",\n        \"对每个问题统计含答案匹配来源的问题比例，并与未加 BM25 增强时的对照配置比较。\"\n      ],\n      \"output\": \"针对该生物医学问题的答案，以及本次实际进入推理提示的记忆条目（含来源标识、是否含答案匹配来源的标记）；使用紧凑表示的记忆条目；带任务利用指令的推理上下文。\",\n      \"success\": \"对每个新问题输出答案；用于生成的提示中确实包含检索到的记忆条目与任务利用指令；每条被使用的记忆均可通过来源标识回溯到原始训练记录；返回的记忆条目集合可统计含答案匹配来源的问题比例并与无 BM25 增强对照；送入模型的每条记忆仅保留 Input、Answer、Context 三字段。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical-qa\",\n        \"subdomain\": \"memory-augmented-answering\",\n        \"task\": \"hmru-context-construction-and-answering\",\n        \"inputs\": [\n          {\n            \"type\": \"question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"memory-bank\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"retrieval-evidence\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"answer\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"used-memory-items\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"reasoning-context\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"4.4 Hybrid Memory Retrieval and Utilization (HMRU)\\nWe propose Hybrid Memory Retrieval and Utilization (HMRU), a training-free framework that integrates\\ncomplementary evidence retrieval and task-aware memory utilization for biomedical applications. \\n\\nTo improve downstream evidence utilization, HMRU constructs a task-conditioned\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"缺少混合检索（词法+语义融合权重、BM25 实现与参数）与跨编码器重排（编码器配置）的可执行入口及待确认配置，检索与重排步骤需外部服务。\",\n      \"缺少冻结语言模型 HuatuoGPT-3-27B 骨干；由当前模型替代时答案可能不同，不复现原文数值。\",\n      \"待确认：紧凑表示中 Context 字段的截断或摘要规则；各任务类型对应的 I_t 指令文本模板。\",\n      \"需预先构建好的 memory bank 与检索接口；未提供时无法执行检索与重排步骤。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每个新问题都输出一个答案；答案生成时使用的提示中确实包含检索到的记忆条目与任务利用指令；每条被使用的记忆都能通过来源标识回溯到原始训练记录。\\n对每个问题返回一组检索到的记忆条目；可统计出含答案匹配来源的问题比例，并与未加 BM25 增强时对照。\\n送入模型的每条记忆都只保留 Input、Answer、Context 三个字段；对同一问题能给出答案，且答案所依据的记忆可回溯到原记忆条目。\\n生成的提示中明确包含针对该任务类型的利用指令；对同一问题，启用与不启用该指令时答案可对照观察差异。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"正常合成输入 -> 取回2条记忆并重排，紧凑表示仅含三字段，构造含指令的上下文，答案可追溯。\",\n  \"negative\": \"用户未提供嵌入向量时 -> 标记 semantic_not_executed，停止语义检索并报告缺项。\"\n}"
+    }
+  ]
+}

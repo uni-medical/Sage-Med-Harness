@@ -1,0 +1,50 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:81dadf7b9cbdb549f1c3742344a03e845b8b242577fc84c88ba56226ed34a752",
+    "type": "skill",
+    "name": "toolbox-tool-use",
+    "description": "医生代理工具辅助诊断规程：在医生与患者的对话上下文中启用分步推理（Zero-Shot/One-Shot/Reflection CoT）、按需检索（Adaptive RAG，textbook/internet 数据库）与 Notebook 笔记，并输出诊断及可核对的工具调用记录。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "Adaptive RAG 需要 internat 与 textbook 两类外部检索接口，材料未给出具体服务配置名（passageIds 108、109）。",
+      "Notebook 需要跨病例持久存储，材料未给出具体载体（passageId 103）。",
+      "各工具的具体提示模板与调用格式待确认（passageIds 98-110）。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-reasoning",
+      "subdomain": "tool-use",
+      "task": "adaptive-rag-and-notebook",
+      "inputs": [
+        {
+          "type": "dialogue-context",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "tool-usage-log",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: toolbox-tool-use\ndescription: \"医生代理工具辅助诊断规程：在医生与患者的对话上下文中启用分步推理（Zero-Shot/One-Shot/Reflection CoT）、按需检索（Adaptive RAG，textbook/internet 数据库）与 Notebook 笔记，并输出诊断及可核对的工具调用记录。\"\n---\n\n# toolbox-tool-use\n## 输入\n医生代理的对话上下文，以及可用的工具集合（Zero-Shot CoT、One-Shot CoT、Reflection CoT、Adaptive RAG (Book)、Adaptive RAG (Web)、Notebook）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 接收第1步的医生-患者对话上下文（当前病例）与可用工具集合（Zero-Shot CoT、One-Shot CoT、Reflection CoT、Adaptive RAG (Book)、Adaptive RAG (Web)、Notebook）；确认哪些工具已被启用。\n- 分步推理按启用类型处理：Zero-Shot CoT——要求医生代理不借助示例，把推理过程逐步展开，每一步标明为推理步骤；One-Shot CoT——在上下文中提供一个语义相近的成功案例作为单例（案例来自语料库检索，检索不可得时明示缺省）；Reflection CoT——在逐步推理后加入反思环节，让代理回看已写步骤并修正。所有步骤均须出现在对话记录中，不能只给最终结论。\n- 未启用任何 CoT 工具时，本步不产生推理步骤记录，直接进入下一步；若启用 One-Shot 但检索失败，仅跳过该示例，其余照常。\n   预期 对话记录中的分步推理记录（若有启用）：每一步编号与文本，以及 One-Shot 示例（若有）、反思记录（若有）。\n   失败时 若上下文中未提供可用工具集合或对话上下文，则报告缺项并停止。某类工具启用但依赖材料缺失（如 One-Shot 无案例）时，只记缺项，不编造内容，其余步骤继续。\n2. - 判断医生代理在推理中是否需要外部信息；Adaptive RAG 是代理主动决定何时检索、检索什么，不在每一步强制检索。\n- 需检索时，代理须按格式 Research [database] [search query] 发送命令：database 只能为 textbooks 或 internt（各自对应教材数据库与互联网数据库：PubMed、StatPearls、Wikipedia）。命令首词为 Research，后接数据库类别与查询词；示例：Research textbooks 'What are the symptoms of myasthenia gravis?'。\n- 逐条记录每条命令：原文、时间顺序、格式是否合规、目标数据库。对不合规格式（缺 Research、数据库名不可辨、无查询词）记录为无效调用，不当作已检索。\n- 检索结果回填到医生代理上下文。若代理全程不需检索，则调用计为 0，格式有效性记为 false。\n   预期 Adaptive RAG 调用记录：每条命令及格式合规标志；合计调用次数（internet 与 textbooks 两类合计）；首次调用格式是否有效。\n   失败时 若启用检索但对应数据库接口不可用，报告缺项（textbooks/internet 未配置）并停止受影响的检索；格式不合规的调用不重写，以原样记为无效。\n3. - 若启用 Notebook，医生代理可写入、编辑或读取笔记；笔记内容跨病例持久保存（存于外部存储），在本病历之后的上下文可直接引用。\n- 记录每次 Notebook 操作（写入、编辑、读取）及其内容，并判定笔记内容是否实际进入当前上下文（进入才算工具生效）。\n- 若笔记写入后只在同一病例内被读取，跨病例持久化记为 false；只有笔记在其他病例的上下文中仍可读或继续存在，才记为 true。\n- 未调用 Notebook 时，相关字段记 false。\n   预期 Notebook 操作记录：每次操作类型与文本；是否实际进入上下文；是否跨病例持久化。\n   失败时 若启用 Notebook 但未提供持久存储载体，报告缺项并停止受影响的持久化能力，仅保留本病例内记录；不得把角色口述当作已存。\n4. - 根据第1步推理、第2步检索结果与第3步笔记，医生代理给出最终诊断。\n- 判定顺序与依据：最终诊断须出现在至少一次成功且可观察的指定工具调用之后，才记工具辅助诊断；若工具调用晚于诊断、无任何可见调用，或检索返回失败，则不记。\n- 汇总四个判定字段：Adaptive RAG 调用次数（两类数据库合计，0 表示无）；首次调用格式是否有效（无调用或格式不符为 false）；Notebook 读写是否实际改变上下文；Notebook 是否跨病例持久化；分步推理是否可见；诊断是否在成功工具调用之后给出。\n- 输出诊断文本与全部可见工具调用记录（检索命令、笔记内容、推理步骤）。\n   预期 最终交付：诊断文本；工具调用记录（推理步骤、检索命令及结果、笔记操作）；六个判定字段的取值。\n   失败时 若最终诊断未在可用工具调用后给出，或工具调用记录缺失到无法判定，则如实标记相应字段为 false，同时交付诊断与现有记录并报告缺项。\n## 输出\n在工具辅助下产生的医生诊断，以及工具调用记录。\n## 完成条件\n启用某工具后，对话记录中可见该工具的实际调用，且诊断在工具使用后给出。\n启用某工具后，对话记录中可见该工具的实际调用（如检索命令、笔记写入/读取、分步推理），且诊断在工具使用后给出。\n## 离线自检\n正常输入 合成输入：病例对话上下文，启用 Zero-Shot CoT、Adaptive RAG (textbooks) 与 Notebook。\n步骤1：代理写出3个编号推理步骤。\n步骤2：代理发送 Research textbooks 'What are the symptoms of myasthenia gravis?'，格式合规，调用计1，首次格式有效为 true。\n步骤3：代理写入一条关于 myasthenia gravis 症状的笔记，并在本病例内读回，notebook_persistence_across_cases 为 false。\n步骤4：诊断在检索与笔记调用之后给出；顺序与依据满足，判定得出。预期字段：adaptiverag_call_count=1，adaptiverag_command_format_valid=true，notebook_write_read_present=true，notebook_persistence_across_cases=false，reasoning_steps_visible=true，tool_augmented_diagnosis=true。\n条件不满足 合成输入：同一场景但代理先给出最终诊断，随后才发送一条格式为 Research web myasthenia 的检索命令（数据库类别不可辨为 textbooks/internet，且无任何推理步骤）。\n步骤1：未见分步推理，reasoning_steps_visible=false。\n步骤2：记录该命令但格式不合规（数据库名不可辨），视为无效调用，adaptiverag_call_count=0，adaptiverag_command_format_valid=false。\n步骤3：未调用 Notebook，notebook_write_read_present=false，notebook_persistence_across_cases=false。\n步骤4：诊断先于调用给出且无可观察成功调用，tool_augmented_diagnosis=false；如实交付诊断与记录并报告缺项。\n## 限制\nAdaptive RAG 需要 internat 与 textbook 两类外部检索接口，材料未给出具体服务配置名（passageIds 108、109）。\nNotebook 需要跨病例持久存储，材料未给出具体载体（passageId 103）。\n各工具的具体提示模板与调用格式待确认（passageIds 98-110）。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"toolbox-tool-use\",\n    \"functionIds\": [\n      \"toolbox-tool-use\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"CoT 分步推理、Reflection 循环、按需发起检索、读写 notebook 笔记均可由现行模型在对话中按规程直接执行；外部检索与持久笔记存储为可选增强，材料未给出具体服务配置名，规程本身可交付。移除它会缺少工具调用记录与工具辅助下的诊断流程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"articulate their reasoning process step-by-step when solving complex\\nproblems46,47. By breaking down the problem-solving process into smaller,\\nlogical steps, agents can better handle intricate tasks, improve their reasoning\\ncapabilities, and provide more transparent and interpretable solutions.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"scans, using the format: \\\"Research [database] [search query]”. For example,\\nthe command \\\"Research textbooks ’What are the symptoms of myasthenia\\ngravis?”’ prompts the retrieval of relevant information.\\n\\n\\n\\nAll\\ndata is available at github.com/SamuelSchmidgall/AgentClinic.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This section evaluates the impact of six agent tools—Zero-Shot Chain-ofThought (CoT), One-Shot CoT, Reﬂection CoT, Adaptive RAG (Book),\\nAdaptive RAG (Web), and Notebook—on the diagnostic accuracy of various language models. Claude 3.5 achieved the highest overall performance\\nwith an average accuracy of 51.3%, peaking at 56.1% when using the\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"医生代理的对话上下文，以及可用的工具集合（Zero-Shot CoT、One-Shot CoT、Reflection CoT、Adaptive RAG (Book)、Adaptive RAG (Web)、Notebook）。\",\n      \"steps\": [\n        \"启用指定工具后，让医生代理逐步展开推理（Zero-Shot 无示例，One-Shot 给一个语义相似的成功案例示例，Reflection 加入反思循环）。\",\n        \"当医生代理决定需要检索时，按“Research [database] [search query]”格式向 textbook 或 internat 数据库发起检索。\",\n        \"Notebook 让医生代理读写跨病例持久保存的笔记。\",\n        \"在工具辅助下由医生代理给出诊断，并保留工具调用记录（检索查询、笔记内容、推理步骤）。\"\n      ],\n      \"output\": \"在工具辅助下产生的医生诊断，以及工具调用记录。\",\n      \"success\": \"启用某工具后，对话记录中可见该工具的实际调用，且诊断在工具使用后给出。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-reasoning\",\n        \"subdomain\": \"tool-use\",\n        \"task\": \"adaptive-rag-and-notebook\",\n        \"inputs\": [\n          {\n            \"type\": \"dialogue-context\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"tool-usage-log\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"scans, using the format: \\\"Research [database] [search query]”. For example,\\nthe command \\\"Research textbooks ’What are the symptoms of myasthenia\\ngravis?”’ prompts the retrieval of relevant information.\\n\\n\\n\\nAll\\ndata is available at github.com/SamuelSchmidgall/AgentClinic.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"Adaptive RAG 需要 internat 与 textbook 两类外部检索接口，材料未给出具体服务配置名（passageIds 108、109）。\",\n      \"Notebook 需要跨病例持久存储，材料未给出具体载体（passageId 103）。\",\n      \"各工具的具体提示模板与调用格式待确认（passageIds 98-110）。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"启用某工具后，对话记录中可见该工具的实际调用（如检索命令、笔记写入/读取、分步推理），且诊断在工具使用后给出。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：病例对话上下文，启用 Zero-Shot CoT、Adaptive RAG (textbooks) 与 Notebook。\\n步骤1：代理写出3个编号推理步骤。\\n步骤2：代理发送 Research textbooks 'What are the symptoms of myasthenia gravis?'，格式合规，调用计1，首次格式有效为 true。\\n步骤3：代理写入一条关于 myasthenia gravis 症状的笔记，并在本病例内读回，notebook_persistence_across_cases 为 false。\\n步骤4：诊断在检索与笔记调用之后给出；顺序与依据满足，判定得出。预期字段：adaptiverag_call_count=1，adaptiverag_command_format_valid=true，notebook_write_read_present=true，notebook_persistence_across_cases=false，reasoning_steps_visible=true，tool_augmented_diagnosis=true。\",\n  \"negative\": \"合成输入：同一场景但代理先给出最终诊断，随后才发送一条格式为 Research web myasthenia 的检索命令（数据库类别不可辨为 textbooks/internet，且无任何推理步骤）。\\n步骤1：未见分步推理，reasoning_steps_visible=false。\\n步骤2：记录该命令但格式不合规（数据库名不可辨），视为无效调用，adaptiverag_call_count=0，adaptiverag_command_format_valid=false。\\n步骤3：未调用 Notebook，notebook_write_read_present=false，notebook_persistence_across_cases=false。\\n步骤4：诊断先于调用给出且无可观察成功调用，tool_augmented_diagnosis=false；如实交付诊断与记录并报告缺项。\"\n}"
+    }
+  ]
+}

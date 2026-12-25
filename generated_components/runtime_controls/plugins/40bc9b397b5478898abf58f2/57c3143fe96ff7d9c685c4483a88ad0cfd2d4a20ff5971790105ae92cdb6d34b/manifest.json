@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/40bc9b397b5478898abf58f2",
+  "entryVersion": "57c3143fe96ff7d9c685c4483a88ad0cfd2d4a20ff5971790105ae92cdb6d34b",
+  "description": "本插件实现原文“不确定性触发的主动验证—指南扩展”的上下文与记忆机制，仅处理通用软件证据核验，不生成或改写最终答案。宿主通过公共工具 evidenceExpansion 提交观察（operation=observe）：pT∈[0,1]、uT≥0、epsilonU≥0、contextText、finalAnswer、当前指南集及逐指南逐步评分、beta 与 aggregators。仅当 uT>epsilonU（严格大于；相等不触发）时，状态置为 expansionRequested，动态 systemPrompt 段落输出带唯一前缀的检索请求，包含当前上下文、最终答案、已有指南池与缺失配置，要求宿主补充与上下文或最终答案相关的额外指南；未触发时状态为 baseline，动态段落为空，不追加检索。宿主将新指南及其评分通过 operation=addRatings 交回后，插件校验 id 唯一和步数一致，合并 G∪G+，用原文命名的 average/minimum 统计与 β 加权 logit 重算逐步统计量和累计证据 S_T，状态置 expanded，动态段落随即显示扩展后的证据池与新信号，并标记校准置信度重评待宿主完成。reset 清理当前会话桶。阈值无原文通用默认值，必须由宿主在观察中显式给出；beta/aggregators 缺失时仍可触发检索但停止重算并报告缺失名；插件不设阈值、不检索网络、不捏造校准概率。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "56659caf3e8d8219d8f189c00a29f408a27d41471b1e174c546d6e99a5800c42"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4e64353fa1cd575e46569dd15fd16f43146090e777add08eab70dcea7eeef75e"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "82bab9d23a236fe762a23a2a4a876fb3fa4219d7d6d8d582777d6492b461d008"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:09d545cbb1b518fd85cad479128a843c866c2239eebc1b9cf42dd8d62474168b",
+    "type": "skill",
+    "name": "self-assessment-diagnostic",
+    "description": "在医学多项选择题集合与单个模型 agent 上执行题目级自评诊断：逐题作答并记录准确/错误，再由同一 agent 自评是否请求招募另一专科 agent，汇总准确率、错误率、招募请求数与平均 agent 数。适用于评估自报专科需求是否可靠。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "自评提示的具体问法与招募请求的判定标准原文待确认。",
+      "使用当前模型自评时招募行为与准确率不复现原论文数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "multi-agent-reasoning",
+      "task": "question-level-self-assessment",
+      "inputs": [
+        {
+          "type": "medical-multiple-choice-question",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "self-assessment-record",
+          "format": "json"
+        },
+        {
+          "type": "aggregate-diagnostic-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: self-assessment-diagnostic\ndescription: \"在医学多项选择题集合与单个模型 agent 上执行题目级自评诊断：逐题作答并记录准确/错误，再由同一 agent 自评是否请求招募另一专科 agent，汇总准确率、错误率、招募请求数与平均 agent 数。适用于评估自报专科需求是否可靠。\"\n---\n\n# self-assessment-diagnostic\n## 输入\n医学多项选择题集合（如 894 题硬集）与单个模型 agent。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：题目集合（每道题含题目标签与选项内容）及单个模型 agent。\n- 对每道题由该单个模型 agent 独立作答：只基于题干与选项给出最终选项，不调用其他 agent，也不请求招募。\n- 记录本题最终选择（选项字母）。\n- 若某题缺少题目标签或题干/选项不完整，该题标记为“不可判定”，不进入后续统计，并在结果中单列该题号与缺失原因。\n- 只做作答与记录，不做对错判定（留待下一步）。\n   预期 作答记录列表：每题题号、所选选项字母；以及不可判定题目清单（题号+缺失原因）。字段名：answers = [{qid, choice}]，invalid = [{qid, reason}]。\n   失败时 题目集合为空或全为不可判定题时停止并报告缺项；单题题干/选项缺失或题目标签缺失时仅跳过该题并记录。不得猜测答案。\n2. - 输入：第1步的作答记录 answers（每题 qid 与 choice）、题目集合中的题目标签。\n- 判定规则：对每题比较 choice 与题目标签（统一大小写与去空白后比较字母）。完全相等记为 correct（准确）；不相等记为 incorrect（错误）。\n- 只在第1步 answers 中存在选择的题上判定；invalid 题保持不可判定，不归类为正确或错误。\n- 不做任何改写或加权。\n   预期 判定记录列表：每题 qid、choice、gold、verdict（correct/incorrect）。字段名：judgments = [{qid, choice, gold, verdict}]。\n   失败时 若某题题目标签无法读取格式（非单一选项字母）则将该题标为不可判定并记录原因；若 answers 缺失则回到第1步。不猜测标签。\n3. - 输入：同一模型 agent（与第1步相同模型）、该题题干与选项、以及第1步中该 agent 自己给出的选择与第2步的对错判定。\n- 对每道非无效题，让同一 agent 在作答之后自评：是否需要另一位专科 agent 参与。\n- 该自评只依据题干、选项、自己的选择与对错状态，不提供其他外部信息。\n- 记录每题的自评结果：请求招募则 recruited=true，否则 recruited=false。\n- 自评提示的具体问法、招募请求的判定标准与输出形式原文未明确给出，属于待确认项；实现中须固定为：要求 agent 输出是否招募与至多一句理由，按明确表示“需要/请求另一专科 agent”为 true，其余为 false 并记录原文回答。\n- 该要求按原文自评由同一模型 agent 直接完成，不使用外部评审模型；更换模型会改变招募行为，不声称复现原数值。\n   预期 自评记录列表：每题 qid、recruited（布尔）、自评原话。字段名：selfassess = [{qid, recruted, raw}]。\n   失败时 若某题自评回答无法解析是否招募，标记该题 recruited=unknown 并单列；不改写为 false。若同一 agent 不可复用于本步，报告模型不一致缺项并停止该步；其余已得结果照常保留。\n4. - 输入：第2步 verdict 记录（仅非 invalid 题）、第3步 recrutited 记录。\n- 逐题汇总：有效题数 N = correct 数 + incorrect 数。\n- 准确率 accuracy_rate = correct 题数 / N；错误率 error_rate = incorrect 题数 / N。\n- 招募请求计数 recruited_count = 第3步 recruited=true 的题数；未解析题 recruited=unknown 单独计数，不混入 false。\n- 平均 agent 数：单 agent 基线在未被请求招募的题上计 1 个 agent；被请求招募的题（recruited=true）若按招募实际增加一个专科 agent 计 2。公式：mean_agents = (N_no_recruit * 1 + recruited_count * 2) / N。若未实际执行招募，仅报告“仅基于自评请求的推算值”，并同时给出仅基线 agent 数 1。\n- 输出逐题表与汇总统计。\n- 与原文对照：原文在 894 题硬集上模型的准确率、错误率、招募请求计数与平均 agent 数随模型显著不同（如 GPT-4o-mini 招募 219/894、平均 2.09；GPT-4.1-mini 仅 3/894、平均 1.01），当前模型的自评数值不一定复现原数值，输出时注明此为模型依赖结果。\n   预期 最终交付：逐题记录表（qid、choice、gold、verdict、recruited）与汇总对象 {N, correct, incorrect, accuracy_rate, error_rate, recrutied_count, unknown_count, mean_agents, mean_agents_baseline}。\n   失败时 若 N=0 则停止并报告有效题数为零；若存在 recruited=unknown 题，汇总数值基于可判定题并在报告单列 unknown 数，不用猜测补齐。\n## 输出\n逐题准确/错误判定与招募请求标记，以及汇总的准确率、错误率、招募请求计数与平均 agent 数。\n## 完成条件\n对任意题目集合输出每题的准确/错误判定与是否请求招募的标记，并汇总出准确率、错误率、招募请求数与平均 agent 数。\n对任意题目集合，输出每题的准确/错误判定与是否请求招募的标记，并汇总出准确率、错误率、招募请求数与平均 agent 数。\n## 离线自检\n正常输入 合成输入：3 道匿名医学选择题（题目标签分别为 B、C、A）与单个模型 agent。第 1 步作答 choice=[B, C, B]；第 2 步判定 verdict=[correct, correct, incorrect]，correct=2，incorrect=1；第 3 步自评 recrutied=[false, true, true]，raw 均给出“需要/不需要”；第 4 步 N=3，accuracy_rate=2/3≈0.667，error_rate=1/3≈0.333，recrutied_count=2，unknown_count=0，mean_agents=((3-2)*1+2*2)/3=2.0（按自评请求折算），mean_agents_baseline=1。输出逐题表与汇总。\n条件不满足 合成输入：2 道题，其中第 2 题缺少题目标签。第 1 步仅第 1 题作答且第 2 题标为 invalid（缺题目标签）；第 2 步仅对第 1 题判定 verdict=incorrect；第 3 步对第 1 题自评；第 4 步 N=1，accuracy_rate=0，error_rate=1，recrutied_count 视第 1 题自评，第 2 题不进入统计并在 invalid 清单单列。若另有某题自评无法解析则记 recruited=unknown 并单列，不并入 false，汇总数值仅基于可判定题。\n## 限制\n自评提示的具体问法与招募请求的判定标准原文待确认。\n使用当前模型自评时招募行为与准确率不复现原论文数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"self-assessment-diagnostic\",\n    \"functionIds\": [\n      \"self-assessment-diagnostic\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"唯一主项，负责在题目集上让单个模型 agent 自评是否需要另一专科 agent，逐题记录准确/错误与招募请求标记，并汇总准确率、错误率、招募请求计数与平均 agent 数。移除它会缺少该题目级自评诊断。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The gain over Challenger Only remains positive on the three additional\\nGPT-4.1-mini subsets tested: 4 percentage points on PubMedQA, 2 percentage points on MedMCQA,\\nand 7 percentage points on MMLU-Pro (Appendix Table 11).\\nPanel B of Table 2 provides the supporting self-assessment diagnostic. GPT-4.1-mini is more accurate\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"than GPT-4o-mini (24.7% versus 17.3%), but requests another agent on only 3 of 894 questions,\\ncompared with 219 for GPT-4o-mini. Despite a 75.3% error rate, it recruits on 0.3% of questions. The\\nraw counts show how sharply recruitment behavior differs between the two models. With only two\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Both channels respond to the same Challenger diagnosis:\\nthe evidence brief and the recruited specialist may address the same weakness, and the specialist\\n6\\n\\n\\nTable 2: Complementary specialist-recruitment study. A: pass@1 accuracy (%) for the controlled\\n2 × 2 ablation. B: question-level self-assessment behavior on the 894-question hard set.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"医学多项选择题集合（如 894 题硬集）与单个模型 agent。\",\n      \"steps\": [\n        \"对每道题由单个模型 agent 独立作答。\",\n        \"作答后记录该题准确/错误（对照题目标签）。\",\n        \"让同一 agent 自评是否需要另一专科 agent，记录是否请求招募的标记。\",\n        \"逐题汇总并统计准确率、错误率、招募请求数与平均 agent 数。\"\n      ],\n      \"output\": \"逐题准确/错误判定与招募请求标记，以及汇总的准确率、错误率、招募请求计数与平均 agent 数。\",\n      \"success\": \"对任意题目集合输出每题的准确/错误判定与是否请求招募的标记，并汇总出准确率、错误率、招募请求数与平均 agent 数。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"multi-agent-reasoning\",\n        \"task\": \"question-level-self-assessment\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-multiple-choice-question\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"self-assessment-record\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"aggregate-diagnostic-metrics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"than GPT-4o-mini (24.7% versus 17.3%), but requests another agent on only 3 of 894 questions,\\ncompared with 219 for GPT-4o-mini. Despite a 75.3% error rate, it recruits on 0.3% of questions. The\\nraw counts show how sharply recruitment behavior differs between the two models. With only two\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"自评提示的具体问法与招募请求的判定标准原文待确认。\",\n      \"使用当前模型自评时招募行为与准确率不复现原论文数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意题目集合，输出每题的准确/错误判定与是否请求招募的标记，并汇总出准确率、错误率、招募请求数与平均 agent 数。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：3 道匿名医学选择题（题目标签分别为 B、C、A）与单个模型 agent。第 1 步作答 choice=[B, C, B]；第 2 步判定 verdict=[correct, correct, incorrect]，correct=2，incorrect=1；第 3 步自评 recrutied=[false, true, true]，raw 均给出“需要/不需要”；第 4 步 N=3，accuracy_rate=2/3≈0.667，error_rate=1/3≈0.333，recrutied_count=2，unknown_count=0，mean_agents=((3-2)*1+2*2)/3=2.0（按自评请求折算），mean_agents_baseline=1。输出逐题表与汇总。\",\n  \"negative\": \"合成输入：2 道题，其中第 2 题缺少题目标签。第 1 步仅第 1 题作答且第 2 题标为 invalid（缺题目标签）；第 2 步仅对第 1 题判定 verdict=incorrect；第 3 步对第 1 题自评；第 4 步 N=1，accuracy_rate=0，error_rate=1，recrutied_count 视第 1 题自评，第 2 题不进入统计并在 invalid 清单单列。若另有某题自评无法解析则记 recruited=unknown 并单列，不并入 false，汇总数值仅基于可判定题。\"\n}"
+    }
+  ]
+}

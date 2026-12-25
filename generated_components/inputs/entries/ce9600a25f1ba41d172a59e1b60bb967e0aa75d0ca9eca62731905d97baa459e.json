@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:247cf288c4c03bbe1e42e9a8e4c7425712e58a6582646a4c354f75b9b4acee33",
+    "type": "skill",
+    "name": "final-differential-diagnosis-flow",
+    "description": "该流程接收前序阶段给出的有序高风险疾病列表（top10）、患者对话历史与真实临床回答，以及该患者 EMR 中的实际主要诊断（金标准）。先检查实际疾病是否在前10位：若不在则明确判为诊断失败；若在则开展10轮交互式鉴别问答并给出最终诊断。最终输出 diagnos_result_type、final_diagnosis_correct、final_diagnosis_in_high_risk_list 和 differential_rounds_completed，可用于新患者的去标识数据和独立复核。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：鉴别诊断对话的提示词与轮数配置",
+      "用当前模型执行鉴别诊断对话，与原文 DeepSeek R1 存在模型差异，不复现原实验分数"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "diagnosis",
+      "task": "final-differential-diagnosis",
+      "inputs": [
+        {
+          "type": "disease-probability",
+          "format": "array"
+        },
+        {
+          "type": "dialogue-history",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "diagnosis-conclusion",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: final-differential-diagnosis-flow\ndescription: \"该流程接收前序阶段给出的有序高风险疾病列表（top10）、患者对话历史与真实临床回答，以及该患者 EMR 中的实际主要诊断（金标准）。先检查实际疾病是否在前10位：若不在则明确判为诊断失败；若在则开展10轮交互式鉴别问答并给出最终诊断。最终输出 diagnos_result_type、final_diagnosis_correct、final_diagnosis_in_high_risk_list 和 differential_rounds_completed，可用于新患者的去标识数据和独立复核。\"\n---\n\n# final-differential-diagnosis-flow\n## 输入\n高风险疾病列表（如 top 10）与患者对话历史\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 入组判定与输入核对。\n- 必需输入：① 有序高风险疾病列表 L（取前10位组成 L10；若不足10项按输入缺口处理）；② 患者 EMR 记录中的实际主要诊断 A；③ 患者对话历史 H。同义疾病名视为同一疾病项，由当前模型按临床语义判定。\n- 若缺少 L、A 或 H，或 L 不足10项，不判定为诊断失败，也不进入鉴别问答；报告具体缺口并停止，诊断结果类型置为 none_or_other，final_diagnosis_correct 和 final_diagnosis_in_high_risk_list 置为 null，differential_rounds_completed 置为0。\n- 判断 A 是否属于 L10。若 A 不属于 L10，标记 hit=false，直接判定诊断失败，不开展鉴别问答，differential_rounds_completed 记0，交第3步输出明确失败；若 A 属于 L10，标记 hit=true，以 L10 为鉴别候选，进入第2步。\n- A 只用于命中判定和最终结果评测，不得作为第2、3步鉴别诊断的临床证据，也不得向患者应答方泄露。\n   预期 第1步结果：hit（布尔值）、L10（10个候选疾病）、A（实际主要诊断）、H（对话历史）；若输入不足则包含缺口清单。\n   失败时 L、A、H 任一缺失或 L 不足10项时停止流程并报告缺项；不得把缺项冒充为 explicit_failure；按可确定内容给出 none_or_other，final_diagnosis_correct 与 final_diagnosis_in_high_risk_list 为 null，differential_rounds_completed 为0。\n2. 10轮交互式鉴别问答。仅当第1步 hit=true 时执行；hit=false 时跳过本步，已完成轮数记0，直接进入第3步。\n- 以 L10 的10个候选疾病为鉴别范围，结合对话历史 H，由当前模型逐轮选择能够区分候选疾病的临床问题，每轮提出1个问题，并读取患者或能依据其真实病历作答的应答方返回的回答；逐轮记录问题、回答及候选支持度的更新。不得使用实际主要诊断 A 作为临床证据，不得替患者编造回答。\n- 每完成一次“提出1个问题并获得回答”计1轮；回答“不知道”也算获得回答并计1轮。目标完成10轮，达到10轮即停止提问。\n- differential_rounds_completed 为实际完成的问答轮数，为非负整数，不按最终诊断正确与否或出现早晚截断，也不补记未获答复的轮次。\n- 若某轮无回答、回答不完整或无法继续，立即停止问答并保留已完成轮数；若少于10轮，不得生成最终诊断，交第3步按未完成处理。\n   预期 第2步结果：鉴别问答记录 R（每轮问题、回答、候选支持变化）及 differential_rounds_completed（实际完成轮数 n）；hit=false 时 n=0。\n   失败时 患者或应答方不返回回答、真实应答通道不可用，或第1步 hit=false 时停止问答；不得用模拟编造的答案冒充满10轮。hit=false 时由第3步输出 explicit_failure；hit=true 但 n<10 时保留 n，交第3步输出 none_or_other 且两个终局判定为 null。\n3. 生成最终诊断并填写固定字段。汇总第1步的 hit、A、L10 与第2步的问答记录 R、完成轮数 n，按以下互斥分支处理：\n- hit=false：不给最终诊断；diagnosis_result_type=explicit_failure，final_diagnosis_correct=null，final_diagnosis_in_high_risk_list=null，differential_rounds_completed=0。\n- hit=true 且 n<10：鉴别诊断尚未完成，不给最终诊断；diagnosis_result_type=none_or_other，final_diagnosis_correct=null，final_diagnosis_in_high_risk_list=null，differential_rounds_completed=n，并说明问答未完成。\n- hit=true 且 n=10：当前模型对 R 中支持与反对这10个候选的证据进行综合，给出一个证据支持的单一疾病作为最终诊断 F；不得以 A 作为诊断依据。若仍不能形成单一结论，不给最终诊断，diagnosis_result_type=none_or_other，final_diagnosis_correct=null，final_diagnosis_in_high_risk_list=null，differential_rounds_completed=10。\n- 一旦形成最终诊断 F：diagnosis_result_type=final_diagnosis；将 F 与 A 按临床语义比较，相同则 final_diagnosis_correct=true，不同则 false；将 F 与 L10 中任一项按临床语义比较，属于则 final_diagnosis_in_high_risk_list=true，不属于则 false；differential_rounds_completed 保持 n。\n最终交付结果对象：final_diagnosis（疾病名或 null）、diagnosis_result_type、final_diagnosis_correct、final_diagnosis_in_high_risk_list、differential_rounds_completed，并附简短依据或未完成原因。\n   预期 最终结果对象：{final_diagnosis: 疾病名或null, diagnosis_result_type: explicit_failure|final_diagnosis|none_or_other, final_diagnosis_correct: 布尔值或null, final_diagnosis_in_high_risk_list: 布尔值或null, differential_rounds_completed: 非负整数}，以及判定依据或未完成原因。\n   失败时 若 hit、A、n 或问答记录缺失或相互冲突，不猜测最终诊断；将 final_diagnosis 置为 null，诊断结果类型置为 none_or_other，两个终局判定置为 null，保留能确定的完成轮数并报告缺口。若无法形成单一最终诊断，同样不给最终诊断，不得伪造 final_diagnosis_correct 或 final_diagnosis_in_high_risk_list。\n## 输出\n最终诊断结论（或在列表未命中时明确判为失败）\n## 完成条件\n对任意新患者，在给定高风险疾病列表后经 10 轮鉴别诊断对话输出最终诊断，且当实际疾病不在列表时明确判为失败\n对任意新患者，在给定高风险疾病列表后经 10 轮鉴别诊断对话输出最终诊断，且当实际疾病不在列表时明确判为失败\n## 离线自检\n正常输入 合成输入：有序高风险列表 L 的前10位为 [社区获得性肺炎, 急性支气管炎, 肺结核, 肺栓塞, 心力衰竭, 慢性阻塞性肺病急性加重, 支气管哮喘急性发作, 胸腔积液, 肺癌, 间质性肺病]；该患者实际主要诊断 A=社区获得性肺炎；H 为咳嗽、发热、咳痰等病史；存在可依据真实病历作答的患者应答方。按步骤推算：A 与 L10 第1项语义相同，hit=true；进入第2步，完成10轮提问并均获答，n=10；10轮回答均支持社区获得性肺炎且与其余候选相悖。第3步形成单一最终诊断 F=社区获得性肺炎。固定字段：diagnosis_result_type=final_diagnosis，final_diagnosis_correct=true（F 与 A 语义相同），final_diagnosis_in_high_risk_list=true（F 属于 L10），differential_rounds_completed=10。\n条件不满足 合成输入：同一有序高风险列表 L 的前10位 [社区获得性肺炎, 急性支气管炎, 肺结核, 肺栓塞, 心力衰竭, 慢性阻塞性肺病急性加重, 支气管哮喘急性发作, 胸腔积液, 肺癌, 间质性肺病]；该患者实际主要诊断 A=急性阑尾炎，与 L10 中任何一项均非语义相同；有对话历史和真实应答方。按步骤推算：第1步判断 A 不在 L10，hit=false；不进入第2步，鉴别问答轮数为0；第3步按直接失败分支不给最终诊断。固定字段：diagnosis_result_type=explicit_failure，final_diagnosis_correct=null，final_diagnosis_in_high_risk_list=null，differential_rounds_completed=0，final_diagnosis=null。\n## 限制\n待确认：鉴别诊断对话的提示词与轮数配置\n用当前模型执行鉴别诊断对话，与原文 DeepSeek R1 存在模型差异，不复现原实验分数\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"final-differential-diagnosis-flow\",\n    \"functionIds\": [\n      \"final-differential-diagnosis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"给定高风险疾病列表与对话历史后，top10 命中判定、10 轮鉴别诊断提问与最终诊断结论由当前模型直接完成，无需额外工具入口。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"actual disease is not among the top five, we compile a high-risk disease list consisting\\nof the top four diseases plus the actual diagnosis. \\n\\nIn Figure 7, we employ PPME LLM to conduct a 10-round interactive diagnosis\\nprocess to generate a high-risk disease list. If the actual disease does not appear within\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the top 10 positions on the list, the diagnosis is directly considered unsuccessful. If the\\nactual disease is among the top 10, the LLM proceeds to ask ten questions to perform\\ndifferential diagnosis among these 10 diseases. \\n\\nDe-identified data from the SRRSH\\ndataset can be requested through the management team by contacting the corresponding\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We also had PPME LLM perform the same task. The process\\nbegan with ten rounds of question-answer interactions using PPME LLM to establish\\ninitial diagnoses, identifying the top 10 diseases with the highest risk. Subsequently,\\nusing DeepSeek R1, we conducted 10 rounds of interactive differential diagnosis\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"高风险疾病列表（如 top 10）与患者对话历史\",\n      \"steps\": [\n        \"判定实际疾病是否在 top 10，不在则直接判为诊断失败\",\n        \"在 top 10 内由当前模型基于这 10 个高风险疾病进行 10 轮交互式鉴别诊断对话\",\n        \"生成最终诊断结论\"\n      ],\n      \"output\": \"最终诊断结论（或在列表未命中时明确判为失败）\",\n      \"success\": \"对任意新患者，在给定高风险疾病列表后经 10 轮鉴别诊断对话输出最终诊断，且当实际疾病不在列表时明确判为失败\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"diagnosis\",\n        \"task\": \"final-differential-diagnosis\",\n        \"inputs\": [\n          {\n            \"type\": \"disease-probability\",\n            \"format\": \"array\"\n          },\n          {\n            \"type\": \"dialogue-history\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"diagnosis-conclusion\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the top 10 positions on the list, the diagnosis is directly considered unsuccessful. If the\\nactual disease is among the top 10, the LLM proceeds to ask ten questions to perform\\ndifferential diagnosis among these 10 diseases. \\n\\nDe-identified data from the SRRSH\\ndataset can be requested through the management team by contacting the corresponding\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：鉴别诊断对话的提示词与轮数配置\",\n      \"用当前模型执行鉴别诊断对话，与原文 DeepSeek R1 存在模型差异，不复现原实验分数\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新患者，在给定高风险疾病列表后经 10 轮鉴别诊断对话输出最终诊断，且当实际疾病不在列表时明确判为失败\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：有序高风险列表 L 的前10位为 [社区获得性肺炎, 急性支气管炎, 肺结核, 肺栓塞, 心力衰竭, 慢性阻塞性肺病急性加重, 支气管哮喘急性发作, 胸腔积液, 肺癌, 间质性肺病]；该患者实际主要诊断 A=社区获得性肺炎；H 为咳嗽、发热、咳痰等病史；存在可依据真实病历作答的患者应答方。按步骤推算：A 与 L10 第1项语义相同，hit=true；进入第2步，完成10轮提问并均获答，n=10；10轮回答均支持社区获得性肺炎且与其余候选相悖。第3步形成单一最终诊断 F=社区获得性肺炎。固定字段：diagnosis_result_type=final_diagnosis，final_diagnosis_correct=true（F 与 A 语义相同），final_diagnosis_in_high_risk_list=true（F 属于 L10），differential_rounds_completed=10。\",\n  \"negative\": \"合成输入：同一有序高风险列表 L 的前10位 [社区获得性肺炎, 急性支气管炎, 肺结核, 肺栓塞, 心力衰竭, 慢性阻塞性肺病急性加重, 支气管哮喘急性发作, 胸腔积液, 肺癌, 间质性肺病]；该患者实际主要诊断 A=急性阑尾炎，与 L10 中任何一项均非语义相同；有对话历史和真实应答方。按步骤推算：第1步判断 A 不在 L10，hit=false；不进入第2步，鉴别问答轮数为0；第3步按直接失败分支不给最终诊断。固定字段：diagnosis_result_type=explicit_failure，final_diagnosis_correct=null，final_diagnosis_in_high_risk_list=null，differential_rounds_completed=0，final_diagnosis=null。\"\n}"
+    }
+  ]
+}

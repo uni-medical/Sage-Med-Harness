@@ -1,0 +1,52 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:5b1ddee5775ff67a190482a22831858a86a0c0af87856767631aba2e94c76c64",
+    "type": "skill",
+    "name": "vital-validation-pathway",
+    "description": "按已验证的 R 与风险等级路由到 VITAL 验证路径：核对等级与 R 阈值及患者下限规则一致后，输出该等级所需的 Layer 2 控制、Layer 3 测试、Layer 4 证据范围、HOTL/HITL 监督与批准层级，并列出强制项。适用于 context-of-use 与风险声明已完成、准备确定验证要求的时刻。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：HOTL/HITL 检查点与批准层级的具体人员角色需由使用者按组织治理结构指定。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "vital-validation",
+      "subdomain": "risk-routing",
+      "task": "validation-pathway-selection",
+      "inputs": [
+        {
+          "type": "risk-statement",
+          "format": "text"
+        },
+        {
+          "type": "control-and-test-status",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "validation-pathway",
+          "format": "structured-text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: vital-validation-pathway\ndescription: \"按已验证的 R 与风险等级路由到 VITAL 验证路径：核对等级与 R 阈值及患者下限规则一致后，输出该等级所需的 Layer 2 控制、Layer 3 测试、Layer 4 证据范围、HOTL/HITL 监督与批准层级，并列出强制项。适用于 context-of-use 与风险声明已完成、准备确定验证要求的时刻。\"\n---\n\n# vital-validation-pathway\n## 输入\n已完成的 context-of-use 与风险声明（含 R 与风险等级），以及该用例的 Layer 2 控制现状和 Layer 3 测试现状。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取输入的已完成 context-of-use 与风险声明（含 R、风险等级、自主性 A 与 Mpatient）以及 Layer 2 控制现状、Layer 3 测试现状。\n- 1. 核对等级与 R 阈值区间一致：低 R<5；中 5≤R<10；高 10≤R<20；很高 20≤R<35；临界 R≥35。若声明等级与 R 所在区间不一致，判为输入矛盾，报告并停止，不得自行改判。\n- 2. 核对患者下限规则是否已触发（只升不降）：Mpatient=1.5 时等级须为高或以上；Mpatient=3 时等级须为很高或以上；Mpatient=3 且 A≥7 时须为临界。声明等级低于触发下限时判为矛盾并停止，向用户报告 R、声明等级与触发规则。\n- 3. 二者全部通过后输出：核验后的风险等级、R 值、触发的患者下限规则记录、Layer 2 现状与 Layer 3 现状。R 精确落在 5、10、20、35 时按上述闭开区间归入较高等级。\n   预期 风险等级核验单：核验后的风险等级、R 值、患者下限规则触发记录、Layer 2 现状、Layer 3 现状。\n   失败时 若缺少 R 或风险等级，或等级与 R 区间矛盾，或等级低于患者下限规则要求，停止流程并以输入矛盾报告，不输出后续路径；缺失 Layer 2 或 Layer 3 现状时只标记该现状为未提供，继续路由并在相应要求中标为待补。\n2. 按第 1 步核验后的风险等级输出 Layer 2 要求：\n- 低：在全部 Layer 2 领域应用轻触基线。\n- 中：记录全部 Layer 2 要求。\n- 高：强化治理、设计控制、可追溯性与监控方面的 Layer 2 控制。\n- 很高：要求 Layer 2 全覆盖并具有正式归属。\n- 临界：不进入常规 Layer 2 路径，转第 7 步重设计处理。\n不变项：原文未给出各等级逐条控制清单，仅输出上级别要求并注明具体控制条目待第 1 步 Layer 2 现状对照补充。\n   预期 Layer 2 要求：风险等级对应的 Layer 2 要求描述与非强制/强制标识。\n   失败时 风险等级不在上述五级中时停止并报告无效等级；不臆造未给出的逐条控制清单。\n3. 按第 1 步核验后的风险等级输出 Layer 3 测试要求：\n- 低：运行 Layer 3 测试，以正确性检查为主。\n- 中：在 Layer 3 中加入基准案例与负对照。\n- 高：在 Layer 3 中运行场景测试、对抗测试与失效模式测试。\n- 很高：在 Layer 3 中执行更深入的测试，包括边界案例、交接失败与升级行为。\n- 临界：不进入常规测试路径，转重设计。\n不变项：原文未给出各等级测试数的量化阈值，不编造数量。\n   预期 Layer 3 测试要求：风险等级对应的测试类型与范围描述。\n   失败时 等级无效时停止；不臆造测试数量或通过阈值。\n4. 按第 1 步核验后的风险等级输出 Layer 4 证据范围：\n- 低：在 Layer 4 中每个评价域产出一份主要证据。\n- 中：产出基线证据包加书面风险理由。\n- 高：定义再验证触发条件与 Layer 4 证据包。\n- 很高：产出全面 Layer 4 证据包。\n- 临界：转重设计处理。\n不变项：再验证触发条件仅属高等级要求，不向低或中等级追加。\n   预期 Layer 4 证据范围：对应等级的证据包要求与再验证触发要求。\n   失败时 等级无效时停止；不臆造证据包的具体文件清单或再验证阈值。\n5. 按第 1 步核验后的风险等级输出人工监督要求：\n- 低：由业务负责人评审并本地批准；无 HOTL 或 HITL 强制点。\n- 中：使用前设置 HOTL 或评审检查点；无 HITL 强制点。\n- 高：对材料性输出实行 HITL；无使用前 HOTL 强制点。\n- 很高：强制 HITL。\n- 临界：按第 7 步重设计后，由执行层、质量与安全评审处理。\n不变项：材料性输出 HITL（高）与强制 HITL（很高）是不同的强制表述，均需在输出中标出。\n   预期 人工监督要求：对应等级的 HOTL/HITL 及检查点要求与强制标识。\n   失败时 等级无效时停止；不将某一等级的强制项外推到其他等级。\n6. 按第 1 步核验后的风险等级输出批准层级：\n- 低：业务负责人评审与本地批准。\n- 中：业务评审加治理评审。\n- 高：跨职能治理批准。\n- 很高：高级治理批准。\n- 临界：执行层、质量与安全评审。\n待确认项（必须在输出中标明）：HOTL/HITL 检查点与批准层级的具体人员角色需由使用者按组织治理结构指定，步骤不代填角色。\n   预期 批准层级要求与人员角色待确认项标注。\n   失败时 等级无效时停止；不编造具体人员角色。\n7. 汇总输出最终验证路径：列出核验后的风险等级、R 值、患者下限规则记录，并分项列出该等级的 Layer 2 控制、Layer 3 测试类型、Layer 4 证据包范围与再验证触发、人工监督（HOTL/HITL）及批准层级；对每一等级标出强制项：高等级材料性输出 HITL、很高等级强制 HITL、临界不进入常规路径并重设计以降低自主性（如可能）且需执行层、质量与安全评审。临界输入输出非常规路径说明与重设计建议，不套用其他等级常规路径。附上人员角色待确认项与未提供的现状标注。\n   预期 按风险等级确定的验证路径：所需 Layer 2 控制、Layer 3 测试类型、Layer 4 证据包范围、人工监督（HOTL/HITL）与批准层级，含强制项标识与待确认项。\n   失败时 前序任一步因等级无效或输入矛盾停止时，不输出验证路径，仅报告矛盾或缺项；不猜测等级。\n## 输出\n一份按风险等级确定的验证路径：所需 Layer 2 控制、Layer 3 测试类型、Layer 4 证据包范围、人工监督（HOTL/HITL）与批准层级。\n## 完成条件\n给定 R 与等级，输出所列控制、测试、证据、监督和批准要求与原文对应等级条目一致，且不遗漏强制项（高等级材料性输出 HITL、很高等级强制 HITL、临界等级重设计与执行层评审）。\n给定新用例的 R 与等级，输出所列控制、测试、证据、监督和批准要求与原文对应等级的条目一致，且不遗漏该等级的强制项（如高等级的材料性输出 HITL、很高等级的强制 HITL、临界等级的重设计与执行层评审）。\n## 离线自检\n正常输入 合成正常输入（匿名）：R=24，声明等级=很高，Mpatient=1.5，A=5，Layer 2 现状记录若干，Layer 3 现状记录若干。第 1 步：24 落在 20≤R<35 为很高，与等级一致；Mpatient=1.5 要求高或以上，满足；Mpatient 非 3 且 A=5 非≥7，未触发临界。第 2 步：很高→Layer 2 全覆盖并正式归属。第 3 步：很深测试，含边界案例、交接失败与升级行为。第 4 步：全面 Layer 4 证据包。第 5 步：强制 HITL。第 6 步：高级治理批准，并标注人员角色待确认。第 7 步：输出很高等级验证路径，强制项标识为强制 HITL。\n条件不满足 合成边界/矛盾输入（匿名）：R=8，声明等级=中，Mpatient=3，A=6。第 1 步：8 落在 5≤R<10 为中，与等级一致；但 Mpatient=3 要求等级为很高或以上，声明等级低于下限，判为输入矛盾，停止流程并报告 R、声明等级与触发规则；不输出验证路径。另一情形 R=35 声明等级=高：35 应归临界（R≥35），与声明等级矛盾，停止并报告。均不输出任何等级路径，不猜测等级。\n## 限制\n待确认：HOTL/HITL 检查点与批准层级的具体人员角色需由使用者按组织治理结构指定。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"vital-validation-pathway\",\n    \"functionIds\": [\n      \"vital-validation-route\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按已完成的 R 与风险等级路由到验证路径，输出所需 Layer 2 控制、Layer 3 测试类型、Layer 4 证据范围、HOTL/HITL 与批准层级。属规则映射，currentModel 可直接完成；移除它会缺少按等级确定的验证路径要求。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"1.0 = no plausible patient impact\\n1.25 = indirect patient impact\\n8\\n\\n\\n\\n\\nRisk score interpretation:\\n• Low: R < 5\\n• Moderate: 5 ≤ R < 10\\n• High: 10 ≤ R < 20\\n• Very High: 20 ≤ R < 35\\n• Critical: R ≥ 35\\nPatient floor rule:\\n• If Mpatient = 1.5, then use case should be classified High or above\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"human-agent interaction\\n\\n\\n\\n𝟓, then use case should be classified High or above\\n•\\nIf 𝑴𝒑𝒂𝒕𝒊𝒆𝒏𝒕 = 𝟑, then use case should be classified Very High or above\\n•\\nIf 𝑴𝒑𝒂𝒕𝒊𝒆𝒏𝒕 = 𝟑 𝒂𝒏𝒅 𝑨 ≥ 𝟕, then classify as Critical\\n\\n\\n\\nRoute to the validation pathway\\nIf Low: 𝑹 < 𝟓\\n•\\nApply a light-touch baseline\\nacross Layer 2\\n•\\nRun Layer 3 testing, mainly\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Require senior governance approval\\n\\nIf High: 𝟏𝟎 ≤ 𝑹 < 𝟐𝟎\\n•\\nStrengthen Layer 2 controls for governance,\\ndesign controls, traceability and monitoring\\n•\\nRun scenario testing, adversarial testing and\\nfailure-mode testing in Layer 3\\n•\\nDefine revalidation triggers and Layer 4\\nevidence pack\\n•\\nHITL for material outputs\\n•\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Route through cross-functional governance\\napproval\\n\\nIf Critical: 𝑹 ≥ 𝟑𝟓\\n•\\nTreat as outside the routine validation\\nroute\\n•\\nRedesign to reduce autonomy if possible\\n•\\nRequire executive, quality and safety\\nreview\\n\\n\\n\\nThe use cases operate upstream of\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"已完成的 context-of-use 与风险声明（含 R 与风险等级），以及该用例的 Layer 2 控制现状和 Layer 3 测试现状。\",\n      \"steps\": [\n        \"读取 R 与风险等级，核对等级与 R 阈值区间一致（低 R<5；中 5≤R<10；高 10≤R<20；很高 20≤R<35；临界 R≥35），并检查患者下限规则是否已触发。\",\n        \"按等级输出 Layer 2 要求：低为轻触基线；中需记录全部 Layer 2 要求；高需强化治理、设计控制、可追溯与监控；很高需完整 Layer 2 覆盖并正式归属；临界视为常规路径之外。\",\n        \"按等级输出 Layer 3 测试类型：低为主要正确性检查；中加基准与负对照；高为场景、对抗与失效模式测试并定义再验证触发；很高为更深测试，含边界、交接失败与升级行为；临界需重设计以降低自主性。\",\n        \"按等级输出 Layer 4 证据范围：低为每域一份主要证据；中为基线证据包加风险理由；高与很高为全面证据包。\",\n        \"明确人工监督：中为使用前 HOTL 或评审检查点；高为材料性输出 HITL；很高为强制 HITL；临界按重设计与执行层、质量与安全评审处理。\",\n        \"明确批准层级：低为业务负责人本地批准；中为业务加治理评审；高为跨职能治理批准；很高为高级治理批准；临界需执行层、质量与安全评审。\",\n        \"输出按风险等级确定的验证路径，列明所需控制、测试、证据、监督与批准要求，并标出该等级强制项。\"\n      ],\n      \"output\": \"一份按风险等级确定的验证路径：所需 Layer 2 控制、Layer 3 测试类型、Layer 4 证据包范围、人工监督（HOTL/HITL）与批准层级。\",\n      \"success\": \"给定 R 与等级，输出所列控制、测试、证据、监督和批准要求与原文对应等级条目一致，且不遗漏强制项（高等级材料性输出 HITL、很高等级强制 HITL、临界等级重设计与执行层评审）。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"vital-validation\",\n        \"subdomain\": \"risk-routing\",\n        \"task\": \"validation-pathway-selection\",\n        \"inputs\": [\n          {\n            \"type\": \"risk-statement\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"control-and-test-status\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"validation-pathway\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"human-agent interaction\\n\\n\\n\\n𝟓, then use case should be classified High or above\\n•\\nIf 𝑴𝒑𝒂𝒕𝒊𝒆𝒏𝒕 = 𝟑, then use case should be classified Very High or above\\n•\\nIf 𝑴𝒑𝒂𝒕𝒊𝒆𝒏𝒕 = 𝟑 𝒂𝒏𝒅 𝑨 ≥ 𝟕, then classify as Critical\\n\\n\\n\\nRoute to the validation pathway\\nIf Low: 𝑹 < 𝟓\\n•\\nApply a light-touch baseline\\nacross Layer 2\\n•\\nRun Layer 3 testing, mainly\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：HOTL/HITL 检查点与批准层级的具体人员角色需由使用者按组织治理结构指定。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"给定新用例的 R 与等级，输出所列控制、测试、证据、监督和批准要求与原文对应等级的条目一致，且不遗漏该等级的强制项（如高等级的材料性输出 HITL、很高等级的强制 HITL、临界等级的重设计与执行层评审）。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（匿名）：R=24，声明等级=很高，Mpatient=1.5，A=5，Layer 2 现状记录若干，Layer 3 现状记录若干。第 1 步：24 落在 20≤R<35 为很高，与等级一致；Mpatient=1.5 要求高或以上，满足；Mpatient 非 3 且 A=5 非≥7，未触发临界。第 2 步：很高→Layer 2 全覆盖并正式归属。第 3 步：很深测试，含边界案例、交接失败与升级行为。第 4 步：全面 Layer 4 证据包。第 5 步：强制 HITL。第 6 步：高级治理批准，并标注人员角色待确认。第 7 步：输出很高等级验证路径，强制项标识为强制 HITL。\",\n  \"negative\": \"合成边界/矛盾输入（匿名）：R=8，声明等级=中，Mpatient=3，A=6。第 1 步：8 落在 5≤R<10 为中，与等级一致；但 Mpatient=3 要求等级为很高或以上，声明等级低于下限，判为输入矛盾，停止流程并报告 R、声明等级与触发规则；不输出验证路径。另一情形 R=35 声明等级=高：35 应归临界（R≥35），与声明等级矛盾，停止并报告。均不输出任何等级路径，不猜测等级。\"\n}"
+    }
+  ]
+}

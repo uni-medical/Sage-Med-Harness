@@ -1,0 +1,87 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:539ba14fe1d0a42b80ab0369526ab233ef0693d8d0fa7f39b393b70bc2981e64",
+    "type": "skill",
+    "name": "generate-synthetic-counseling-session",
+    "description": "按 MAGneT 多智能体流程，从客户 intake form、客户态度与行为指令及指定轮数生成 CBT 导向的多轮合成咨询会话：会话级 CBT 计划、逐轮技术选择、五类专门候选回应与融合咨询师话语、客户回应；并计算 Distinct-n、EAD，给出 CTRS、WAI、PANAS 维度级评审（由当前模型评审，非原文实验模型）。用于需要可独立核验的合成咨询会话及其质量指标时。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文各智能体提示词称见 Appendix A/B 与本批未提供；需用户提供提示词或由用户确认采用本项目编写的中性角色提示。",
+      "原文以 Llama3-8B-Instruct 为 CBT/专门回应/回应生成智能体、GPT4o-mini 为技术智能体、Llama3-8B-Instruct 为客户智能体；本项由当前 DSH 模型分角色文本生成，非权重级复现，结果可能与原文不同。",
+      "CTRS 的具体评分条目、PANAS 的量表条目未在本批完整给出；本项仅按原文维度定义（CTRS 区分一般与 CBT 专项、PANAS 正负情绪变化）执行，需用户确认具体条目或接受维度级评审。",
+      "次项同属同一生成流程的评估环节；若用户仅需生成会话，可不执行后续评估步骤。",
+      "WAI 按原文 12 条目 1–7 分并分 Goal/Task/Bond 汇总，由当前模型评审而非独立人类评审员，不复现原表分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "counseling",
+      "subdomain": "synthetic-session-generation",
+      "task": "multi-agent-dialogue-generation",
+      "inputs": [
+        {
+          "type": "intake-form"
+        },
+        {
+          "type": "dialogue-history"
+        },
+        {
+          "type": "turn-count"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "counseling-session"
+        },
+        {
+          "type": "technique-selection-log"
+        },
+        {
+          "type": "session-quality-metrics"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "counseling",
+      "subdomain": "session-evaluation",
+      "task": "scale-scoring",
+      "inputs": [
+        {
+          "type": "counseling-session"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "distinct-metrics"
+        },
+        {
+          "type": "ctrs-score"
+        },
+        {
+          "type": "wai-score"
+        },
+        {
+          "type": "panas-score"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: generate-synthetic-counseling-session\ndescription: \"按 MAGneT 多智能体流程，从客户 intake form、客户态度与行为指令及指定轮数生成 CBT 导向的多轮合成咨询会话：会话级 CBT 计划、逐轮技术选择、五类专门候选回应与融合咨询师话语、客户回应；并计算 Distinct-n、EAD，给出 CTRS、WAI、PANAS 维度级评审（由当前模型评审，非原文实验模型）。用于需要可独立核验的合成咨询会话及其质量指标时。\"\n---\n\n# generate-synthetic-counseling-session\n## 输入\n客户 intake form（客户背景、客户问题、求助原因）、客户态度设定及行为指令、对话轮数（原文实验为 40 轮）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取用户提供的四项输入：客户 intake form（客户背景、客户问题、求助原因）、客户态度设定及行为指令、对话轮数（原文实验为 40 轮；未指定时使用 40 并注明），以及现有对话历史（首轮为空）。\n- 按角色分别载入信息，不把任何中间结果（CBT 计划、技术选择、候选回应、客户回应）当作已有输入；若用户已直接给出某中间结果，则直接沿用并标注来源。\n- 校验：轮数为正整数；intake 三个字段与客户态度/行为指令非空。任一项缺失时不编造，记为缺项并在最终报告中如实列出。\n- 明确声明：本流程以当前 DSH 模型分角色生成文本，不加载原文所用模型权重，非权重级复现；如用户要求原样复现实验或指定模型权重对照，则记为限制。原文各角色的原始提示词未随附，本流程采用中性角色提示，可能影响结果。\n   预期 输入记录：intake form 三字段、客户态度与行为指令、轮数 N、对话历史（初始为空），以及缺项清单（可为空）。\n   失败时 输入缺失或轮数非法时，不开始生成；向用户报告缺失项清单并停止。涉及指定模型权重复现的限制写入报告，其余可执行部分照常进行。\n2. - 由当前模型依据 intake form（背景、问题、求助原因）与求助原因生成一份会话级 CBT 计划，作为后续逐轮的会话级指引。\n- 计划需包含：问题评估与概念化（诱发情境—想法—情绪—行为的模式假设）、会谈目标（与客户问题对应的可观察目标）、分阶段安排（如建立关系与评估、认知重建、行为实验/问题解决、巩固与预防复发）及各阶段大致的轮次配比，并给出建议每轮优先使用的技术类别。\n- 计划只作指导，不预先写死具体咨询师话语；不引入临床承诺，不声称治疗有效。\n   预期 CBT 会话级计划，字段：概念化、会谈目标、阶段列表（含轮次范围）、各阶段建议技术类别。\n   失败时 intake form 信息不足以形成计划时，输出带缺项标注的部分计划（仅列出可由已给信息确定的项），并把信息不足写入最终限制报告；不得编造背景信息。\n3. - 进入第 t 轮（t=1..N）的咨询师话语生成。先由技术选择步骤独立判定：依据 CBT 计划（第2步）与当前对话历史及客户信息，从 {reflection, questioning, solution, normalizing, psycho-education} 中动态选择本轮要使用的技术子集（可为单类或多类），并给出选择理由。\n- 再根据技术选择得到的子集，对其中每一类技术各调用一个专门回应生成步骤，各自基于当前对话历史与客户信息产生一条候选回应：\n  - reflection：映照或复述客户表达，促其自我觉察与重评；\n  - questioning：以提问深入理解客户感受及其对替代视角的反应；\n  - solution：提供可执行的解决方案以缓解其心理困扰；\n  - normalizing：承认并正常化客户的体验为可理解、常见，建立共情与安全感；\n  - psycho-education：提供心理教育性知识。\n- 未进入技术子集的技术类别不生成候选；每条候选标注其所属类别与所依据的技术选择记录。\n   预期 第t轮技术选择记录（字段：轮次t、所选技术子集、选择理由）。\n   失败时 技术选择失败（未给出可识别的技术子集或依据）时不进入该轮生成，在结果中标注该轮技术选择缺失，不补编；跳过受影响的后续轮次，已生成轮次保留并注明，最终报告列出缺轮。\n4. - 对第3步技术选择所选子集中的每个技术类别，分别由当前模型基于当前对话历史与客户信息生成一条候选回应，并标注类别。\n- 五类候选相互独立，均只表达该类别技术的作用（见第3步各类别定义）；候选追问或断言不得超出已给客户信息。\n- 若所选子集中的某类候选未生成（输出缺失或不可解析），标注该类候选缺失，不补编。\n   预期 第t轮候选回应集合，元素字段：技术类别、候选文本；以及缺失类别列表（可为空）。\n   失败时 子集非空但所有候选均缺失时，该轮无法融合，标注该轮候选缺失并跳过该轮，报告缺轮；仅部分缺失时继续融合并在记录中标注缺失类别。\n5. - 由回应生成智能体（当前模型）融合第4步的候选回应：以技术选择子集为目标，按上下文与 CBT 计划把各候选整合为一条连贯、贴合上下文的咨询师话语。\n- 融合须保留各候选的核心功能含义；不得与对话历史或客户信息矛盾；不得加入候选之外的新技术主张。\n- 对融合话语标注本轮实际体现的技术类别与所引用的候选类别。\n   预期 第t轮咨询师话语：文本、体现的技术类别、引用的候选类别、缺失类别记录。\n   失败时 候选回应全部缺失或融合后与计划/历史明显矛盾且无法修正时，标注该轮咨询师话语缺失并跳过该轮，不补编；在最终报告列出缺轮与技术子集。\n6. - 由客户智能体（当前模型）把咨询师话语与当前对话历史作为输入，按 intake form、客户态度设定与行为指令生成第t轮客户回应。\n- 客户回应须体现：intake form 所载背景/问题/求助原因、所指定的态度（如配合/犹豫/抗拒等）及行为指令；不得越出角色扮演范围，不提供真实医疗建议。\n- 将本轮咨询师话语与客户回应依次追加到对话历史。\n   预期 第t轮客户回应文本；追加后的对话历史。\n   失败时 客户回应生成失败或为空时，标注该轮客户回应缺失，保留本轮咨询师话语并在最终报告中列出；不补编客户内容。\n7. - 重复第3步至第6步，轮次 t 从 1 递增至 N（第1轮从空历史开始；每轮技术选择、候选回应、融合、客户回应依次执行），直至达到指定轮数 N。\n- 若某轮因技术选择或候选回应缺失而被跳过或仅部分完成，在逐轮记录中标注，后续轮次按剩余轮次继续；不回溯补编缺失内容。\n- 轮数为 N，输出咨询师与客户交替的完整会话记录，并附每轮技术子集与客户回应记录。\n   预期 完整多轮会话记录（字段：轮次、咨询师话语、客户回应、采用技术子集、缺失标注），长度至 N 轮。\n   失败时 若多轮过程因任一轮不可恢复而中止，保留已生成轮次并说明中止轮次与原因；不补齐未完成轮次。\n8. - 对会话执行完整性与角色校验：\n  1. 统计实际生成轮数并对比指定轮数 N，列出缺轮距；\n  2. 核对每轮含咨询师话语与客户回应两个角色字段，交替顺序正确；\n  3. 列出每轮技术子集、候选缺失类别、客户态度设定；\n  4. 确认没有用未经生成的内容补齐空缺。\n- 逐项记录通过/不通过，输出校验表。\n   预期 校验表：指定轮数、实际轮数、缺轮列表、角色完整性、逐轮技术子集与客户态度记录。\n   失败时 实际轮数不等于指定轮数或角色不完整时，在报告中明示缺项与缺轮位置；已生成会话仍作为部分结果交付，不宣称完整达到 N 轮。\n9. - 由当前模型对生成的会话做多样性计算与质量评审（LLM-as-judge，由当前模型评审，非原实验模型；不复现原表分数）：\n  1. 多样性：从会话文本计算 n-grams（n∈{1,2,3}）、Distinct-n 与期望调整 Distinct（EAD）；Distinct-n 由不重复 n-gram 数除以总 n-gram 数得到，EAD 按期望唯一 n-gram 数与实际唯一 n-gram 数之比计算；n-gram 基于咨询师与客户全部生成文本，不做文本参考比较。\n  2. CTRS：分一般咨询技能与 CBT 专项技能两个维度评分，保留维度级结论并说明原文具体条目未随附、由当前模型按维度定义判分。\n  3. WAI：12 个条目按 1–7 分评分，条目归入 Goal（目标一致）、Task（任务一致）、Bond（联结）三类，各自汇总为类均值。\n  4. PANAS：评估会话前后客户正性情绪与负性情绪变化，有效会话应体现正性情绪上升、负性情绪下降。\n- 不使用依赖参考文本的 BLEU、BERTScore、ROUGE。\n- 评审维度不混用：多样性由文本计算，CTRS/WAI/PANAS 按各自量表维度分别判分。\n   预期 指标记录：Distinct-n（n∈{1,2,3}）、EAD、CTRS（一般/CBT 专项）、WAI 12 条目及 Goal/Task/Bond 汇总、PANAS 正负情绪变化；注明评审者=当前模型。\n   失败时 若会话为部分结果或缺轮，指标只对已有文本计算并标注样本范围；CTRS/PANAS 具体条目缺失时，明示仅给出维度级评审，不编造条目分。\n10. - 交叉校验指标：\n  1. 确认 Distinct-n 与 EAD 由已交付会话文本计算，而非估计值；\n  2. 确认 CTRS 的一般/CBT 专项、WAI 的 12 条目与 Goal/Task/Bond 汇总、PANAS 正负变化各按自身维度判分且未混用；\n  3. 核对汇总值与逐条目一致（如 WAI 类均值与 12 条目平均一致）；\n  4. 注明评审由当前模型完成而非原实验模型，分数可比性仅限本流程。\n- 汇总输出：完整合成会话、逐轮技术选择记录、全部指标与缺项清单。若任一项指标无法计算或评审，如实列出为缺项。\n   预期 最终报告：会话记录、逐轮技术子集与客户态度、Distinct-n/EAD、CTRS、WAI、PANAS、缺项清单与评审者说明。\n   失败时 若交叉校验发现指标与逐条目不一致，以逐条目重算并以重算值为准；无法重算的项列为缺项；最终不宣称缺失项已具备。\n## 输出\n达到指定轮数的多轮合成咨询会话（咨询师与客户交替记录），附各轮技术选择记录及会话质量指标：Distinct-n（n∈{1,2,3}）与 EAD、CTRS（一般/CBT 专项）、WAI（Goal/Task/Bond）、PANAS 正负情绪变化\n## 完成条件\n输出为达到指定轮数的完整多轮对话；每轮咨询师话语由融合专门回应候选回应产生，且技术选择受 CBT 计划与对话上下文引导；客户回应体现 intake form 与指定态度；同一会话的多项质量指标数值与汇总齐全\n输出为达到指定轮数的完整多轮对话；每轮咨询师话语由回应生成智能体融合专门回应智能体的候选回应产生，且技术选择受 CBT 计划与对话上下文引导；客户回应体现 intake form 与指定态度\n## 离线自检\n正常输入 匿名合成输入：intake form=“甲，在校学生，近三月因考试压力难以入睡、注意力下降；求助原因：希望缓解考试焦虑并恢复作息”；客户态度=“配合但担忧”及行为指令“逐步坦露，不主动给方案”；轮数 N=2。按步骤推得：第1步记录输入与轮数2；第2步生成 CBT 计划（考试压力情境—灾难化想法—焦虑—回避检查/熬夜行为的模式假设，目标恢复作息与降低焦虑，阶段：评估、认知重建，各1轮，建议技术含 normalizing、questioning、psycho-education、solution）；t=1 技术选择 {normalizing, questioning}，生成两条候选并融合为咨询师话语，客户按“配合但担忧”回应；t=2 技术选择 {reflection, solution} 并融合，客户回应追加；第7步得到2轮交替会话；第8步校验实际2轮=指定2轮、角色完整；第9步计算 n-gram、Distinct-n、EAD，并由当前模型给出 CTRS 两维度、WAI 12条目 1–7 分并汇总 Goal/Task/Bond、PANAS 正负情绪变化；第10步核对汇总一致并注明评审者为当前模型。\n条件不满足 匿名合成边界输入：intake form=“乙，在职，长期工作压力与担忧；求助原因：希望减少自责”，客户态度与行为指令齐备，轮数 N=2；替身（仅离线自检模拟）技术选择步骤在第2轮返回空子集或无法解析的技术子集。按步骤推得：第1、2步正常产出输入记录与 CBT 计划；第3步标注第2轮技术选择缺失且不补编；第4步因该轮子集非空但无可融合候选，第5步标注第2轮咨询师话语缺失并跳过该轮；第6步完成第1轮客户回应并入历史；第7步交付仅1轮完整会话并记录第2轮缺失；第8步校验实际1轮≠指定2轮，列出缺轮1个并明示不宣称达到 N 轮；第9步仅对第1轮文本计算多样性并标注样本范围，CTRS/PANAS 仅给维度级评审；第10步如实列出缺项与评审者说明。\n## 限制\n原文各智能体提示词称见 Appendix A/B 与本批未提供；需用户提供提示词或由用户确认采用本项目编写的中性角色提示。\n原文以 Llama3-8B-Instruct 为 CBT/专门回应/回应生成智能体、GPT4o-mini 为技术智能体、Llama3-8B-Instruct 为客户智能体；本项由当前 DSH 模型分角色文本生成，非权重级复现，结果可能与原文不同。\nCTRS 的具体评分条目、PANAS 的量表条目未在本批完整给出；本项仅按原文维度定义（CTRS 区分一般与 CBT 专项、PANAS 正负情绪变化）执行，需用户确认具体条目或接受维度级评审。\n次项同属同一生成流程的评估环节；若用户仅需生成会话，可不执行后续评估步骤。\nWAI 按原文 12 条目 1–7 分并分 Goal/Task/Bond 汇总，由当前模型评审而非独立人类评审员，不复现原表分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"generate-synthetic-counseling-session\",\n    \"functionIds\": [\n      \"generate-synthetic-counseling-session\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"当前模型无法加载 Llama3-8B-Instruct 与 GPT4o-mini 权重，但可分别承担 CBT 计划、技术选择、五类候选回应、融合回应与客户回应的文本生成；需按 MAGneT 逐轮规程与角色提示组织多步流程。移除它会缺少唯一的多轮合成会话产出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"tude variations to generate 450 40-turn dialogues\\nper method.6 Prompt details are provided in Appendix A and Appendix B. \\n\\nWe further\\nconduct ablations to isolate agent contributions:\\nMAGneT-C (no CBT agent), MAGneT-T (no technique\\nagent), and MAGneT-C-T (without both). Additional\\nablations removing specialized agents and ablation\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Moreover, this latency and\\ntoken cost is balanced by the performance improvement, thus giving us a performance-cost trade-off.\\n\\n\\nIn MAGneT, Llama3-8B-Instruct is\\nused for the CBT agent, specialized response\\nagents, and response generation agent, while GPT4o-mini (OpenAI, 2024b) serves as the technique\\nagent for stronger reasoning.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"where LLMs simulate both counselor and client.\\n\\n\\nTo promote\\nrealistic and diverse interactions, each session is\\ninitialized with detailed client intake forms (Lee\\net al., 2024), including client background, client\\nissues, and reasons for seeking therapy. Figure 1\\npresents a schematic diagram of MAGneT.\\n\\n\\nSpecialized Response Agents.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Multi-Agent Counselor Simulation\\n\\n\\n\\nNow we will describe each\\nagent in detail (see Appendix A for the details of\\nthe prompt used for each agent).\\n\\nTechnique Agent. \\n\\nThe technique agent\\ndynamically selects an appropriate subset of techniques to be employed in the current turn, guided\\nby the CBT plan and dialogue context.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"reliance on ground-truth references.\\n\\n\\n\\nThe client agent complements the multi-agent counselor by generating realistic, varied client responses.\\n\\n\\nThe client agent conditions its responses on the intake form, dialogue history, specified attitude, and associated behavioral\\ninstructions.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"final response generation agent responsible for producing a coherent, contextually appropriate counselor utterance. The final response generation agent\\nis guided by two controllers: a turn-level technique\\nselector agent and a session-level CBT-based planning agent.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"客户 intake form（客户背景、客户问题、求助原因）、客户态度设定及行为指令、对话轮数（原文实验为 40 轮）\",\n      \"steps\": [\n        \"读取用户提供的客户 intake form（客户背景、客户问题、求助原因）、客户态度设定及行为指令、对话轮数，按角色分别载入，不把任何中间结果当作已有输入。\",\n        \"按 intake form 与求助原因生成会话级 CBT 计划（评估、概念化、目标与阶段安排），作为后续逐轮的会话级指引。\",\n        \"从计划与当前对话历史生成当前轮咨询师话语：先由技术选择步骤依据 CBT 计划与上下文选择本轮技术子集，再由 reflection、questioning、solution、normalizing、psycho-education 五类专门回应各自基于对话历史与客户信息生成候选回应。\",\n        \"按技术选择结果融合候选回应，产出连贯且符合上下文的咨询师话语。\",\n        \"把咨询师话语与对话历史交给客户角色，按 intake form、指定态度与行为指令生成客户回应。\",\n        \"重复上述每轮过程直至达到指定轮数，输出咨询师与客户交替的完整会话；若某轮技术选择或候选回应缺失，须在结果中标注而未补编。\",\n        \"对生成的会话执行轮数与角色完整性校验，并列出各轮采用的技术子集与客户态度设定。\",\n        \"评估生成的会话质量：输出 Distinct-n（n∈{1,2,3}）与期望调整 Distinct（EAD）数值、CTRS 的一般咨询技能与 CBT 专项技能评分、WAI 12 条目（1–7 分）并汇总为 Goal/Task/Bond，以及 PANAS 正负情绪变化；不使用依赖参考文本的 BLEU、BERTScore、ROUGE。\",\n        \"对多样性与质量指标做交叉校验：确认 Distinct-n 与 EAD 由会话文本计算、CTRS/WAI/PANAS 评审维度未混用，汇总结果与逐条目一致，注明评审由当前模型完成而非原实验模型。\",\n        \"核对输出同时包含完整合成会话、逐轮技术选择记录与上述全部指标，缺失项如实列出。\"\n      ],\n      \"output\": \"达到指定轮数的多轮合成咨询会话（咨询师与客户交替记录），附各轮技术选择记录及会话质量指标：Distinct-n（n∈{1,2,3}）与 EAD、CTRS（一般/CBT 专项）、WAI（Goal/Task/Bond）、PANAS 正负情绪变化\",\n      \"success\": \"输出为达到指定轮数的完整多轮对话；每轮咨询师话语由融合专门回应候选回应产生，且技术选择受 CBT 计划与对话上下文引导；客户回应体现 intake form 与指定态度；同一会话的多项质量指标数值与汇总齐全\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"counseling\",\n        \"subdomain\": \"synthetic-session-generation\",\n        \"task\": \"multi-agent-dialogue-generation\",\n        \"inputs\": [\n          {\n            \"type\": \"intake-form\"\n          },\n          {\n            \"type\": \"dialogue-history\"\n          },\n          {\n            \"type\": \"turn-count\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"counseling-session\"\n          },\n          {\n            \"type\": \"technique-selection-log\"\n          },\n          {\n            \"type\": \"session-quality-metrics\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"where LLMs simulate both counselor and client.\\n\\n\\nTo promote\\nrealistic and diverse interactions, each session is\\ninitialized with detailed client intake forms (Lee\\net al., 2024), including client background, client\\nissues, and reasons for seeking therapy. Figure 1\\npresents a schematic diagram of MAGneT.\\n\\n\\nSpecialized Response Agents.\"\n        }\n      },\n      {\n        \"domain\": \"counseling\",\n        \"subdomain\": \"session-evaluation\",\n        \"task\": \"scale-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"counseling-session\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"distinct-metrics\"\n          },\n          {\n            \"type\": \"ctrs-score\"\n          },\n          {\n            \"type\": \"wai-score\"\n          },\n          {\n            \"type\": \"panas-score\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"To assess the diversity of generated counseling sessions, we compute Distinct-n scores (Li\\net al., 2016) for n ∈ {1, 2, 3}. \\n\\nTable 3: Evaluation of generated counseling sessions across CTRS, PANAS, and WAI dimensions. \\n\\nTable 4: Expert preference between MAGneT-generated and Psych8k-generated counseling sessions for clients\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文各智能体提示词称见 Appendix A/B 与本批未提供；需用户提供提示词或由用户确认采用本项目编写的中性角色提示。\",\n      \"原文以 Llama3-8B-Instruct 为 CBT/专门回应/回应生成智能体、GPT4o-mini 为技术智能体、Llama3-8B-Instruct 为客户智能体；本项由当前 DSH 模型分角色文本生成，非权重级复现，结果可能与原文不同。\",\n      \"CTRS 的具体评分条目、PANAS 的量表条目未在本批完整给出；本项仅按原文维度定义（CTRS 区分一般与 CBT 专项、PANAS 正负情绪变化）执行，需用户确认具体条目或接受维度级评审。\",\n      \"次项同属同一生成流程的评估环节；若用户仅需生成会话，可不执行后续评估步骤。\",\n      \"WAI 按原文 12 条目 1–7 分并分 Goal/Task/Bond 汇总，由当前模型评审而非独立人类评审员，不复现原表分数。\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"输出为达到指定轮数的完整多轮对话；每轮咨询师话语由回应生成智能体融合专门回应智能体的候选回应产生，且技术选择受 CBT 计划与对话上下文引导；客户回应体现 intake form 与指定态度\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：intake form=“甲，在校学生，近三月因考试压力难以入睡、注意力下降；求助原因：希望缓解考试焦虑并恢复作息”；客户态度=“配合但担忧”及行为指令“逐步坦露，不主动给方案”；轮数 N=2。按步骤推得：第1步记录输入与轮数2；第2步生成 CBT 计划（考试压力情境—灾难化想法—焦虑—回避检查/熬夜行为的模式假设，目标恢复作息与降低焦虑，阶段：评估、认知重建，各1轮，建议技术含 normalizing、questioning、psycho-education、solution）；t=1 技术选择 {normalizing, questioning}，生成两条候选并融合为咨询师话语，客户按“配合但担忧”回应；t=2 技术选择 {reflection, solution} 并融合，客户回应追加；第7步得到2轮交替会话；第8步校验实际2轮=指定2轮、角色完整；第9步计算 n-gram、Distinct-n、EAD，并由当前模型给出 CTRS 两维度、WAI 12条目 1–7 分并汇总 Goal/Task/Bond、PANAS 正负情绪变化；第10步核对汇总一致并注明评审者为当前模型。\",\n  \"negative\": \"匿名合成边界输入：intake form=“乙，在职，长期工作压力与担忧；求助原因：希望减少自责”，客户态度与行为指令齐备，轮数 N=2；替身（仅离线自检模拟）技术选择步骤在第2轮返回空子集或无法解析的技术子集。按步骤推得：第1、2步正常产出输入记录与 CBT 计划；第3步标注第2轮技术选择缺失且不补编；第4步因该轮子集非空但无可融合候选，第5步标注第2轮咨询师话语缺失并跳过该轮；第6步完成第1轮客户回应并入历史；第7步交付仅1轮完整会话并记录第2轮缺失；第8步校验实际1轮≠指定2轮，列出缺轮1个并明示不宣称达到 N 轮；第9步仅对第1轮文本计算多样性并标注样本范围，CTRS/PANAS 仅给维度级评审；第10步如实列出缺项与评审者说明。\"\n}"
+    }
+  ]
+}

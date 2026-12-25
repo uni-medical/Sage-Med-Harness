@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/162d6bd07214dabbaf18d89d",
+  "entryVersion": "964b82740ce2a98244c05c18d042d0495e8aec1bf66ec8d41a005f1b7abe5572",
+  "description": "本插件通过 Cordis 工具权限守卫实现原文的 single-request-per-turn：同一模型会话的同一请求轮次内最多放行一个临床信息请求工具调用，同轮后续调用被拦截并留待后续请求轮次；新请求轮次到达时重置该会话的准入状态。守卫按工具名筛选受控调用，默认匹配 med-info-request 前缀及若干显式名，可通过 config.requestToolNames、config.requestToolPrefix 配置；请求轮次取自参数 requestTurnId、turnId 或 turnState.turnId，会话标识优先取 exec.agent.session.id，其次取参数 sessionId。处理结果按会话保存当前轮次、是否已受理和已放行条目 id；放行返回 undefined，拦截返回带 single-request-per-turn 前缀的原因；缺失轮次、参数非法或内部错误均按拒绝处理。插件不修改入参，不执行条目解析、释放内容或评分。导出的纯函数供本地单元测试验证正例、反例与边界。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "477af15174f3acdab646b2cbbbcacb8e113e550613b08733614d27071fc7ffad"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b809a827d442f39a3d257fec22d31f7f94937c369cf8a923337dca0fe688db83"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "afc758815711c243833f571e0749eea1473f8ca838f3aa7194606426ca497422"
+    }
+  ]
+}

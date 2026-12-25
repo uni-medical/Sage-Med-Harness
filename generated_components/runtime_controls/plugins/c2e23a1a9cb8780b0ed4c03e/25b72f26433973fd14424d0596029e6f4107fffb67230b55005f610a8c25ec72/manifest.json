@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c2e23a1a9cb8780b0ed4c03e",
+  "entryVersion": "25b72f26433973fd14424d0596029e6f4107fffb67230b55005f610a8c25ec72",
+  "description": "eval-feedback-loop 是评价反馈闭环控制插件，不执行 QC 或建模。插件通过 session/event 监听宿主事件，在 tool/result 的 JSON 内容或直接结构化事件中识别两类评价：qc-verdict（要求 verdict 为 PASS 或 FAIL，且 evidence 非空）和 model-runtime-observation（要求显式 issues 列表或 triggered=true）。插件不计算指标、不判断阈值、不做临床判断，只经同一处理路径把评价写入按 session 隔离的内存状态。evalFeedbackLoop.record 用于接收本插件定义的结构化评价；evalFeedbackLoop.gate 返回控制结果，其中 allowOriginalPlan、allowFirstRoundFinalize、conditioningRequired、refinementRequired、qcFeedback 和 refirementTriggers 分别表示是否允许沿用原计划、是否允许首轮定稿、是否要求按 QC 反馈调整后续规划、是否要求在下游建模中额外精化，以及对应反馈和触发记录。若有 QC 反馈，门控禁止沿用原计划；若有建模运行观测，门控禁止首轮定稿并要求额外精化；无匹配评价时维持原计划与首轮定稿。插件支持按 stage 过滤；工具在没有会话时使用 __no_session__ 作为隔离作用域；插件卸载时清理状态。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ccb37cb79a36920f625480ca9f822eea0db25586f3b5928f7cd286fe7ba041a7"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ddc68b74d6af82f19061f1d85d86ee4f93784ee0b11c805be290a98adf2104da"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "4d8b17b2faf2b31e9ea6b2436e0816f6deba4b276abf175a00f50ff90cc37912"
+    }
+  ]
+}

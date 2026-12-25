@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9b779561eb95c799e00ec526",
+  "entryVersion": "cc49d473a380369e1dca5397cb526ea7d9f85875e382f9a3f4d736f2ecaf50f3",
+  "description": "本插件（med-pipe-memory）实现原文可见的 Data Pipe 中间结果键值记忆与 Task Planner 提示注入：提供工具 medPipeMemoryRecordResult(taskId, intermediate, result)，当 intermediate=true 时把任务结果写入当前会话内存 Data Pipe、生成唯一键并作为任务结果返回；当 intermediate=false 时走直接返回路径，不写入且不生成键。插件通过 ctx.systemPrompt.section（medPipeMemory:data-pipe-keys，order=500）在每次提示组装时读取当前会话已存键，仅把键/引用注入提示而不注入完整结果值，供规划器后续按需取用；无键时该段为空。状态按会话 ID 隔离，缺失时用 default；裸调工具无 agent 时使用 default。它不参与继续/终止规划、任务策略、结果质量评价、容量淘汰、权限放行/拦截或真实外部调用，不替换原生服务。纯函数导出（applyTaskResult、renderPipeSection、getSessionKeys、readPipeEntry、extractPipeKeys、resolveSessionId、validateRecordArgs）供双层测试。运行时仅注入 systemPrompt 与 tools，apply 返回 void。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f5f9e66acb3b67d09e9b07baae36697b0d47974f066d07be5e40f229993c5483"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4e26fa0d8063140c9f1832d1721f6c255624153e9d1f5546218a4f8509570535"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "7bc0b4fa59e95611828815b094a33a5a40dba6bc83add2b11a11113d4107975f"
+    }
+  ]
+}

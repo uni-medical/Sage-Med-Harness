@@ -57,6 +57,12 @@ export const REPO_PATHS = Object.freeze({
   runtimeControlsPluginsDir: 'runtime_controls/plugins',
   runtimeControlsChecksDir: 'runtime_controls/checks',
   dshNativeRuntime: 'runtime_controls/native-runtime.json',
+  // generated_components (sibling snapshot of verified paper-generated components)
+  generatedComponentsDir: 'generated_components',
+  generatedComponentsManifest: 'generated_components/manifest.json',
+  generatedComponentsRelations: 'generated_components/relations.json',
+  generatedComponentsLedger: 'generated_components/domain_resources/paper-components.json',
+  generatedComponentsRuntimeControlsInventory: 'generated_components/runtime_controls/inventory.json',
   // graph
   graphCapabilitiesIndex: 'graph/capabilities/index.json',
   graphInterfaces: 'graph/capabilities/interfaces.json',

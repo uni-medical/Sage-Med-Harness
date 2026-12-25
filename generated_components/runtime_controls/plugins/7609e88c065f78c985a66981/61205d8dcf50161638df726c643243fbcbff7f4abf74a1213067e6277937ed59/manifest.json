@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7609e88c065f78c985a66981",
+  "entryVersion": "61205d8dcf50161638df726c643243fbcbff7f4abf74a1213067e6277937ed59",
+  "description": "本插件实现 DrugPilot 原文的 Fe-Fo 纠偏机制（挂载于工具调用步骤的评价反馈角色）。监听真实 session/event 中的 tool/call 与 tool/result：用可配置的工具描述校验 LLM 生成的工具调用输出，区分未知工具、参数 JSON 格式、缺失必需参数、参数类型不符、幻觉参数等错误类别，并按错误类型生成纠偏提示（错误类型、原因、正确格式要求），同时重申原始任务描述 T，通过 ctx.systemPrompt.section 动态注入下一轮提示并要求重新生成，驱动重新生成；纠正通过后清除纠偏状态并继续正常流程；超过可配置上限则停止再生成。关闭（config.enabled=false）时不做任何纠偏注入，同一错误输出不被回注，宿主行为与未安装时一致。另提供带唯一前缀的只读取服务 ctx.provide('feFoCorrection', ...) 供测试与宿主查询纠偏状态，并可登记只读工具 feFo_status 供查询。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "28517b3033b63116c6c256f236a790585524942af670eb8518a89a327f025f61"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "aab0f3db396dbf1f8b23c9064cc67f214d9acfc48eb56b0b34a1076e5b03073f"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "117dc4c6d42e6802ef0f95e9cc0d43a6e2ab8a7aa3e94cebf9a8930e692805f2"
+    }
+  ]
+}

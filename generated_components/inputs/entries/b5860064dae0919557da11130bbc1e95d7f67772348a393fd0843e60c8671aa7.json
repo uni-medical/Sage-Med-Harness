@@ -1,0 +1,76 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:a0eb9904f69fb54e47ca81263f859a9574ffe4f37334e98e72ccee15c92c1db4",
+    "type": "skill",
+    "name": "llm-answer-accuracy-scoring",
+    "description": "依据标准答案（ground truth）评审长文本生成回答：将标准答案拆为 must-have 与 nice-to-have 陈述逐条比对，输出 0–1 准确度及事实性/幻觉评分与依据。缺失标准答案或评分提示模板时登记缺口。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：评分提示模板（原文指向 Appendix A4，passageIds 34），现有材料未包含该模板原文。",
+      "评委模型差异：原文使用其自有 LLM 作为评委，本项由 currentModel 评审，分数可能不同，不声称复现原论文分数。",
+      "标准答案（ground truth）需由使用者提供，passageIds 34,35。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical-qa",
+      "subdomain": "answer-evaluation",
+      "task": "llm-as-judge-scoring",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "generated-answer"
+        },
+        {
+          "type": "text",
+          "format": "ground-truth"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "score",
+          "format": "number"
+        },
+        {
+          "type": "text",
+          "format": "factuality-hallucination-score"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "biomedical-qa",
+      "subdomain": "answer-evaluation",
+      "task": "statement-splitting",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "ground-truth"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "text",
+          "format": "must-have-nice-to-have"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: llm-answer-accuracy-scoring\ndescription: \"依据标准答案（ground truth）评审长文本生成回答：将标准答案拆为 must-have 与 nice-to-have 陈述逐条比对，输出 0–1 准确度及事实性/幻觉评分与依据。缺失标准答案或评分提示模板时登记缺口。\"\n---\n\n# llm-answer-accuracy-scoring\n## 输入\n待评估的长文本生成回答；对应标准答案（ground truth，可含 must-have 与 nice-to-have 陈述）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 接收 plan.input 的待评估长文本回答与对应标准答案（ground truth，可已含或未含 must-have / nice-to-have 陈述）。\n- 核对回答非空，并有明确声明的标准答案；若标准答案缺失或为空，记录“缺少 ground truth”，不借用回答自身、记忆或外部知识充当标准答案，停止判分并进入第5步报告缺项。\n- 记录评委模型为 currentModel；原文以自有 LLM 作评委，更换评委可能改变分数，不声称复现原论文分数。\n   预期 输入登记：回答文本、标准答案文本、标准答案是否已拆分及拆分来源；标准答案缺失时含缺口记录与 currentModel 身份标签。\n   失败时 回答为空或标准答案缺失：不执行后续判分，仅在第5步输出缺口报告（列出缺失项、currentModel 差异、不给出任何分数）。\n2. - 若标准答案已显式拆分为 must-have / nice-to-have 陈述，直接采用并登记（第1步拆分来源），不重复拆分。\n- 否则（标准答案未拆分）由当前模型直接将其拆为两类陈述：must-have 为回答正确所必需的核心事实（直接构成对问题的关键结论）；nice-to-have 为补充性事实（非必需但可加分）。每条陈述写成一条可独立核对的原子断言，每条均须能在标准答案原文中找到出处；不添加标准答案未支持的新事实。\n- 登记两类陈述清单及各自条数，作为第3步的比对依据。若原文 Appendix A4 的评分提示模板未纳入材料，登记为“模板缺口”，不据此编造额外判据或权重。\n   预期 陈述清单：must-have 列表、nice-to-have 列表、各自条数、拆分来源（输入已给/当前模型拆分）及模板缺口标记。\n   失败时 标准答案无法拆出任何可核对的陈述时，不生成空清单继续判分，记录标准答案无法拆分并停止判分、进入第5步报告。\n3. - 对第2步两类陈述逐条比对第1步回答，为每条陈述判定一个状态，互斥三值：\n  - 覆盖：回答明确表达了该陈述的内容（同义即可，无需完全同措辞）；\n  - 遗漏：回答既未表达该陈述，也未与之矛盾；\n  - 矛盾：回答表述了与该陈述相反或不一致的内容。\n- 必须逐条输出状态与回答中的支持证据片段（或“无对应内容”），不跳条、不合并。同时登记回答中与各陈述直接冲突的事实性错误。\n   预期 比对清单：每条 must-have / nice-to-have 陈述的 ID、文本、状态（覆盖/遗漏/矛盾）、回答依据片段、回答问题标记；及矛盾条目汇总。\n   失败时 若某条陈述与回答的比对因标准答案表述模糊而无法判定，标为“无法判定”并保留原状，不作为覆盖或矛盾计分；其余条目照常完成。\n4. - 由当前模型按第3步比对清单汇总，给出 0–1 之间的准确度分数及事实性/幻觉评分，并写明判据摘要：\n  - 准确度：回答对标准答案的整体匹配度，1 为完整覆盖 must-have 且无矛盾，0 为基本未覆盖不一致；依据覆盖/遗漏/矛盾分布给出，写明扣分理由。\n  - 事实性：回答是否与标准答案陈述一致且不矛盾，矛盾条目扣分。\n  - 幻觉：回答中出现标准答案未支持或与之矛盾的事实性内容的程度，矛盾为最强信号，无依据的具体断言需标注依据。\n- 各分数须为数值且落在 0–1 闭区间；不精确时以分数+说明呈现，不虚构原文未给出的固定权重公式。\n- 分数依据为第3步逐条比对结果，不接受任何外部自动评分替代。\n   预期 评分结果：准确度（0–1）、事实性（0–1）或方向标注、幻觉（0–1）及逐项判分理由摘要。\n   失败时 任一分数无法在 0–1 内确定依据时，记录“评分不确定”与缺口，其余已定分数照常输出，不用猜测值补齐。\n5. - 汇总第1–4步产物，输出最终结果：回答准确度分数（0–1）、事实性与幻觉相关评分、与标准答案的比对依据摘要（陈述覆盖/遗漏/矛盾计数与关键证据）。\n- 必附声明：评委模型为 currentModel；原文评分使用其自有 LLM，评委更换可能改变分数，不复现原论文分数；评分提示模板（原文 Appendix A4）是否缺失及影响；标准答案缺失时不输出分数仅输出缺项报告。\n   预期 最终交付：answer_accuracy_score（0–1）、factuality_score、hallucination_score、依据摘要、currentModel 评委声明与缺口声明。\n   失败时 若第1步标准答案缺失或第2步无法拆分，输出缺口报告（含缺失项与已登记字段），不给 0–1 数值，明示不能完成评分。\n## 输出\n回答的准确度分数（0–1）及事实性/幻觉相关评分，附与标准答案的比对依据。\n## 完成条件\n对任意给定回答与标准答案输出 0–1 的分数，且评分依据为与标准答案的比对结果。\n对任意给定回答与标准答案输出 0–1 的分数，且评分依据为与标准答案的比对结果。\n## 离线自检\n正常输入 匿名合成输入：待评回答“重组人胰岛素A链含21个氨基酸残基，B链含30个残基，由二硫化键连接”；标准答案未拆分：“人胰岛素A链有21个氨基酸残基，B链有30个残基，三条二硫化键连接。”\n- 第1步：回答与标准答案非空，登记 currentModel 与提示模板缺口。\n- 第2步：当前模型拆分为 must-have（A链21残基、B链30残基、由二硫化键连接）；nice-to-have 注明“三条”数量为补充，且不添加标准答案外事实。\n- 第3步：两条 must-have 覆盖、二硫化键陈述部分覆盖（“二硫化键”覆盖、“三条”细节遗漏）；无矛盾。\n- 第4步：准确度约 0.8–0.9（无矛盾、核心覆盖，二硫化键数量细节遗漏扣分）；事实性高（接近1）；幻觉低。\n- 第5步：输出三项分数、比对依据摘要、currentModel 声明与模板缺口说明。\n条件不满足 匿名合成输入 A：待评回答“胰岛素有100个氨基酸”，标准答案缺失（用户未提供 ground truth）。\n- 第1步：判定缺少 ground truth，记录缺口，不启动判分。\n- 第2–4步：不执行，不编造标准答案。\n- 第5步：输出缺口报告（缺少标准答案、currentModel 声明），不输出 0–1 数值。\n匿名合成输入 B（边界）：标准答案“A链21残基，B链30残基”；回答“A链含30残基，B链含21残基”。\n- 第2步：must-have 两条。\n- 第3步：两条均为矛盾。\n- 第4步：准确度接近 0，事实性低、幻觉高，依据为两条矛盾。\n- 第5步：照常输出分数并注明 currentModel 与不复现原论文分数。\n## 限制\n待确认：评分提示模板（原文指向 Appendix A4，passageIds 34），现有材料未包含该模板原文。\n评委模型差异：原文使用其自有 LLM 作为评委，本项由 currentModel 评审，分数可能不同，不声称复现原论文分数。\n标准答案（ground truth）需由使用者提供，passageIds 34,35。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"llm-answer-accuracy-scoring\",\n    \"functionIds\": [\n      \"llm-answer-accuracy-scoring\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它将缺少“生成回答对比标准答案输出 0–1 准确度及事实性/幻觉分”的独立结果。评分输入为待评回答与标准答案（ground truth），判据为原文 LLM-as-judge 方法：将标准答案拆分为 must-have 与 nice-to-have 陈述后比对，由 currentModel 直接完成评审与汇总，无需外部工具或专用权重。更换评委模型（原文用其自有 LLM）可能改变分数，不声称复现原论文分数。属于独立多步量表评审流程，故以 Skill 新建。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Inspired by the LLM-as-a-judge approach,28 we prompt an LLM to compare the generated long-form answers with the ground truths and ask it to provide a score between 0 and 1 (see Appendix A4 for the prompt we used).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For factuality and hallucination scores, instead of leveraging an LLM to generate nice-to-have and must-have statements, we directly break the ground truths into such statements.\\nRAGAs metrics\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评估的长文本生成回答；对应标准答案（ground truth，可含 must-have 与 nice-to-have 陈述）。\",\n      \"steps\": [\n        \"接收待评回答与标准答案；若缺少标准答案，明确记录缺口，不假设用户已提供中间拆分结果。\",\n        \"若标准答案尚未拆分为 must-have 与 nice-to-have 陈述，按原文直接将其拆分为此类陈述并登记。\",\n        \"依据 must-have / nice-to-have 陈述逐条比对生成回答，判定每条陈述是被回答覆盖、遗漏还是与回答矛盾。\",\n        \"按覆盖情况给出 0 到 1 之间的准确度分数，并据矛盾或覆盖失败情形汇总事实性与幻觉相关评分；保留比对依据与判分说明。\",\n        \"输出准确度分数（0–1）及事实性/幻觉评分与依据摘要，并注明评委模型为 currentModel、与原文自有 LLM 不同，不复现原论文分数。\"\n      ],\n      \"output\": \"回答的准确度分数（0–1）及事实性/幻觉相关评分，附与标准答案的比对依据。\",\n      \"success\": \"对任意给定回答与标准答案输出 0–1 的分数，且评分依据为与标准答案的比对结果。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical-qa\",\n        \"subdomain\": \"answer-evaluation\",\n        \"task\": \"llm-as-judge-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"generated-answer\"\n          },\n          {\n            \"type\": \"text\",\n            \"format\": \"ground-truth\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"score\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"text\",\n            \"format\": \"factuality-hallucination-score\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Inspired by the LLM-as-a-judge approach,28 we prompt an LLM to compare the generated long-form answers with the ground truths and ask it to provide a score between 0 and 1 (see Appendix A4 for the prompt we used).\"\n        }\n      },\n      {\n        \"domain\": \"biomedical-qa\",\n        \"subdomain\": \"answer-evaluation\",\n        \"task\": \"statement-splitting\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"ground-truth\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"must-have-nice-to-have\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"For factuality and hallucination scores, instead of leveraging an LLM to generate nice-to-have and must-have statements, we directly break the ground truths into such statements.\\nRAGAs metrics\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：评分提示模板（原文指向 Appendix A4，passageIds 34），现有材料未包含该模板原文。\",\n      \"评委模型差异：原文使用其自有 LLM 作为评委，本项由 currentModel 评审，分数可能不同，不声称复现原论文分数。\",\n      \"标准答案（ground truth）需由使用者提供，passageIds 34,35。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意给定回答与标准答案输出 0–1 的分数，且评分依据为与标准答案的比对结果。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：待评回答“重组人胰岛素A链含21个氨基酸残基，B链含30个残基，由二硫化键连接”；标准答案未拆分：“人胰岛素A链有21个氨基酸残基，B链有30个残基，三条二硫化键连接。”\\n- 第1步：回答与标准答案非空，登记 currentModel 与提示模板缺口。\\n- 第2步：当前模型拆分为 must-have（A链21残基、B链30残基、由二硫化键连接）；nice-to-have 注明“三条”数量为补充，且不添加标准答案外事实。\\n- 第3步：两条 must-have 覆盖、二硫化键陈述部分覆盖（“二硫化键”覆盖、“三条”细节遗漏）；无矛盾。\\n- 第4步：准确度约 0.8–0.9（无矛盾、核心覆盖，二硫化键数量细节遗漏扣分）；事实性高（接近1）；幻觉低。\\n- 第5步：输出三项分数、比对依据摘要、currentModel 声明与模板缺口说明。\",\n  \"negative\": \"匿名合成输入 A：待评回答“胰岛素有100个氨基酸”，标准答案缺失（用户未提供 ground truth）。\\n- 第1步：判定缺少 ground truth，记录缺口，不启动判分。\\n- 第2–4步：不执行，不编造标准答案。\\n- 第5步：输出缺口报告（缺少标准答案、currentModel 声明），不输出 0–1 数值。\\n匿名合成输入 B（边界）：标准答案“A链21残基，B链30残基”；回答“A链含30残基，B链含21残基”。\\n- 第2步：must-have 两条。\\n- 第3步：两条均为矛盾。\\n- 第4步：准确度接近 0，事实性低、幻觉高，依据为两条矛盾。\\n- 第5步：照常输出分数并注明 currentModel 与不复现原论文分数。\"\n}"
+    }
+  ]
+}

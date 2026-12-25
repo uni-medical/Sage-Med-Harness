@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3cd96b6bcda51efb34123556",
+  "entryVersion": "da7f8a6b0a9765f784e3eb3c689dfd79333b59ca24dbe39fca91a07b36a2a73c",
+  "description": "本插件在有序合成 checkpoint 的上下文入口实现可见性截断与摘要滚动。它注册唯一前缀的 systemPrompt section，从当前会话状态渲染当前小时、仅 hour<=当前小时的合成事件、以及上一 checkpoint 摘要；保存于状态中的未来事件永不进入当前上下文。插件同时注册合成控制工具：start 由宿主设定当前小时、整段带数值 hour 的合成事件流及可选首轮前序摘要；agent 在提交结构化合成 decision 的同时提交非空短摘要，commit 只校验并保存摘要、不修改 decision 字段；next 仅在有已提交摘要且下一小时大于当前小时时推进，将刚保存摘要转为下一 checkpoint 的可见前序摘要，旧摘要不再暴露。未配置、未提交或未推进时分别保持空注入、拒绝推进与不提前暴露。外部依赖仅 DSH systemPrompt/tools，无网络、子进程、文件读取或真实业务数据。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5d6649b484bbd988b91c142d3ef0be06dabf2a9be70d2a1118d9c7e3dddb8e48"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4d3215581bf4a16c44410f9999b45f2a701c6df5261c136b92d66b32779bd6e9"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "cdb3371384acb4109947a53c31d8905570ebda1c581965b1d24e19762230bd1e"
+    }
+  ]
+}

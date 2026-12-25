@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:f03a54bf66a6970e2ef4696d92915c632aa2e4629b923676fb0886b06c8aa4aa",
+    "type": "skill",
+    "name": "research-plan-workflow",
+    "description": "接收用户自然语言研究主题及后续反馈，由当前模型作为独立临床研究科学家经问答澄清、起草和迭代修订研究计划，交付含七个指定章节的结构化计划与修订记录；适用于研究计划生成、审阅及按反馈定向修改。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：研究计划各章节的模板与必填字段清单",
+      "待确认：LLM 调用入口与部署配置"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-research",
+      "subdomain": "research-planning",
+      "task": "interative-plan-generation",
+      "inputs": [
+        {
+          "type": "research-topic",
+          "format": "natural-language"
+        },
+        {
+          "type": "revision-feedback",
+          "format": "natural-language"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "research-plan",
+          "format": "structured-text"
+        },
+        {
+          "type": "revision-record",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: research-plan-workflow\ndescription: \"接收用户自然语言研究主题及后续反馈，由当前模型作为独立临床研究科学家经问答澄清、起草和迭代修订研究计划，交付含七个指定章节的结构化计划与修订记录；适用于研究计划生成、审阅及按反馈定向修改。\"\n---\n\n# research-plan-workflow\n## 输入\n用户以自然语言给出的研究主题/高层研究假设，以及后续对已生成计划各章节的自然语言反馈\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 1. 读取本轮用户自然语言研究主题或研究假设。若输入已含上一版计划和修订反馈且不是新主题，则记为修订会话，不重新起草，直接转到第2步沿用上一版。\n2. 对新主题，围绕临床预测任务、数据集与人群、结局或变量、研究设计与分析方法、有效性评估关注点、预期效果与预期结果等尚未明确的细节，提出简洁问题并等待用户回答；不预设未给出的必填字段清单，已说明或不适用的问题不重复问。\n3. 汇总“主题澄清记录”，含原始主题、问答轮次、用户已确认事实、用户明确表示未知或待定的项目。不得自行补造未获得的数据集、数值、阈值或方法。\n   预期 第1步产出“主题澄清记录”：原始主题、问答与用户答复、已确认事实、待确认项目；若为修订会话，则标记“沿用上一版计划”并携带上一版计划。\n   失败时 若用户未提供研究主题或主题无法识别，停止起草并请用户补充主题；若部分细节缺失但主题可识别，记录为待确认且不补造，继续第2步。若为修订会话且上一版计划缺失，报告缺失并停止修订，不重造上一版。\n2. 1. 若第1步为修订会话且已有上一版计划，将其原样作为当前研究计划P并跳到第3步，不重写任何章节。\n2. 否则，根据主题澄清记录起草研究计划P的七个独立章节：标题写研究名称；研究目的写拟解决的临床问题与目标；研究设计写研究类型、数据来源、人群与预测任务等用户已给信息；研究方法写数据、变量、建模或分析步骤等已给信息；有效性评估写拟采用的评价内容或方式；预期效果写研究预期产生的作用或影响；预期结果写预期观察或报告的结果。每个章节用独立中文标题和至少一句针对该章节的内容；未确认细节在所属章节内标为“待确认：…”，不得编造数据、样本量、阈值或方法。\n3. 统计 required_sections_present_count：逐一检查“标题、研究目的、研究设计、研究方法、有效性评估、预期效果、预期结果”，某节以独立标题出现且该节至少有一段针对本节的文字（含“待确认”）计1，否则计0；重复标题不重复计，合计为0至7的整数。\n4. 本轮为初始起草，无上一版计划与反馈，feedback_target_sections_all_updated置null。\n5. 生成研究计划P，含sections、上述两字段、修订记录（空）和status='draft'。\n   预期 第2步产出研究计划P：sections含七个独立章节，附required_sections_present_count（0至7）、feedback_target_sections_all_updated=null、修订记录（空）、status='draft'；若为修订会话，则输出沿用上一版并标注待审阅。\n   失败时 若主题澄清记录为空或无法支撑任何章节起草（无研究主题），停止并报告缺少研究主题，不得输出虚构计划。若仅个别细节缺失，该章节写“待确认”，其余章节照常起草，required_sections_present_count如实统计，不补造。\n3. 1. 将当前研究计划P的七个章节完整呈现给用户审阅，请用户确认或指出拟修订的章节名称与具体要求。\n2. 记录本轮审阅结果：若用户明确确认且不再要求修订，status='confirmed'，保留P原内容，进入第5步；若用户给出修订反馈，抽取其中明确点名的章节（七个章节名称或能唯一对应到某一节的指称），记录反馈原文、named_sections与status='revision_requested'，进入第4步；若反馈只笼统说“修改”而无法唯一对应到七节，不修改P，提问请用户指明章节；若反馈未点名任何章节且不是确认，则named_sections为空列表、status='pending_review'，不修改。\n3. 第3步只审阅和收集反馈，不改动P的任何章节或字段。\n   预期 第3步产出“审阅与反馈记录”：当前版本P、用户确认状态或反馈原文、named_sections列表；确认时status='confirmed'并转第5步，有明确章节反馈时转第4步，未指明章节时继续等待。\n   失败时 用户未回应时保持待审阅，不视为确认；无法唯一对应的反馈不得擅自归到某章节，应请用户指明并暂停修改。不得把模型自己的猜测当作用户确认。\n4. 1. 输入当前研究计划P（来自第2步或上一轮）与本轮反馈记录。目标章节集合T只取反馈明确点名的七节之一：“标题、研究目的、研究设计、研究方法、有效性评估、预期效果、预期结果”；点名非七节内容不进入T。\n2. 对T中每一节，按用户反馈逐条修改其正文，保留其余各节原文与顺序完全不变；新增或创建某节也仅限T中名称且用户已给足内容。若反馈要求的必要细节缺失，先向用户提问，未得到答复前该节不改，并记入未更新；不得编造。\n3. 将每个目标章节与上一版同名章节比较：正文出现与本次反馈相关的信息增删改才视为“实质修改”；仅换行、空格、标点、改写措辞、标题或章节顺序调整不算。记updated_sections和未更新章节及原因。\n4. 计算feedback_target_sections_all_updated：若有上一版计划且T非空，所有T中章节均发生实质修改则为true，T中任一未发生实质修改则为false；无上一版计划或反馈未点名任何七节时置null。\n5. 对更新后的研究计划重新按第2步同一规则统计required_sections_present_count（0至7）。\n6. 追加一条修订记录：轮次、上一版P、用户反馈、T、实际更新章节、未更新章节及原因；轮次从1递增。status='revision_done'。\n   预期 第4步产出更新后的研究计划P'：七节正文、重新统计的required_sections_present_count、feedback_target_sections_all_updated（true或false或null），以及新增修订记录（轮次、反馈、目标章节、更新与未更新章节）。\n   失败时 若没有当前计划可改，停止并报告缺少上一版计划；若反馈未点名任何七节或无法对应，不修改计划，feedback_target_sections_all_updated=null，保留反馈记录并请求明确章节；若某个目标章节因缺少必要细节无法完成，该节保持上一版、其余目标照常处理，该轮feedback_target_sections_all_updated必须为false（只要T非空）并报告未满足原因。不得用猜测内容补齐。\n5. 1. 每轮修订后，先按第3步把最新版呈现给用户审阅；若用户再提出修订反馈，则按第4步规则只更新明确点名的七节、保留其余章节不变、追加修订记录并重算两字段，然后再次呈现；重复此循环，直至用户明确确认。\n2. 用户明确确认时，以最新确认版本作为最终研究计划，输出sections（七节）、required_sections_present_count、feedback_target_sections_all_updated（按本轮是否含上一版与点名反馈的规则取值；若确认回合无点名反馈则为null，若同轮既点名修订又确认则按修订后比较取true或false）、全部修订记录和status='confirmed'。确认前不得把草案当最终交付。\n3. 交付前核对七节是否各自独立出现，按第2步规则计数；若计数小于7，报告缺失章节并要求用户补充或确认，不编造缺失内容；只有七节均独立出现才算达到完整研究计划。\n   预期 第5步产出最终交付物（用户确认后）：含七个章节的研究计划、required_sections_present_count、feedback_target_sections_all_updated、全部修订记录和status='confirmed'；未确认时输出最新草案与待审阅状态。\n   失败时 用户未明确确认时不得结束为最终计划，继续审阅与修订循环或保持待确认；若用户确认但七节计数小于7，则报告缺失章节并询问是否补充，不得声称计划包含全部章节；若用户拒绝补充且仍要求交付，只能交付明确标注缺失或不完整的草案，不能补造内容。\n## 输出\n结构化研究计划（含标题、目的、设计、方法、有效性评估、预期效果、预期结果章节）及修订记录\n## 完成条件\n研究计划包含全部章节；每轮用户反馈后对应章节被更新；用户可继续请求修订直至确认\n研究计划包含上述全部章节；每轮用户反馈后对应章节被更新；用户可继续请求修订直至确认\n## 离线自检\n正常输入 匿名合成正常输入：新主题“用某院匿名合成ICU数据预测成人ICU患者出院后30天非计划再入院；预测变量为入ICU 24小时内生命体征和实验室指标”，并给出研究目的、设计与方法要点。\n第1步记录主题澄清，无阻碍性缺项，得澄清记录。\n第2步起草七个独立章节：标题、研究目的、研究设计、研究方法、有效性评估、预期效果、预期结果；每节均有内容，required_sections_present_count=7，feedback_target_sections_all_updated=null，修订记录为空，status='draft'。\n第3步交审，用户反馈“请将研究方法改为五折交叉验证并补充校准评估，把预期结果改为同时报告AUROC与校准误差；改完即定稿，无需再询问”。明确点名“研究方法”“预期结果”两节，同轮给定确认。\n第4步仅改这两节，其余五节不变；两节均发生实质修改，feedback_target_sections_all_updated=true；重算required_sections_present_count=7；追加第1轮修订记录。\n第5步因用户已同轮明确确认，定稿输出：七节完整、required_sections_present_count=7、feedback_target_sections_all_updated=true、修订记录1条、status='confirmed'。\n该例对两个fixed_fields均给出非空正常值，且与negative的计数6、updated=false形成对比。\n条件不满足 匿名合成边界输入（承接已有上一版计划）：上一版sections仅含标题、研究目的、研究设计、研究方法、预期效果、预期结果六节，缺“有效性评估”；用户本轮反馈“研究目的改为评估术后30天非计划再入院风险；研究方法无需修改，保持原样；我先看看效果”，未确认定稿。\n第1至2步识别为修订会话，原样沿用上一版，不重起草、不补齐缺失节，转第3步。\n第3步反馈明确点名“研究目的”和“研究方法”两节，转第4步。\n第4步只改“研究目的”（实质修改），“研究方法”未变，其余章节（含缺失的有效性评估）保持；T非空且未全部实质修改，feedback_target_sections_all_updated=false；重算required_sections_present_count=6；追加第1轮修订记录，报告缺“有效性评估”。\n第5步用户未确认，只输出最新草案与待审阅状态，不称最终计划、不补造缺失章节。\n该例required_sections_present_count=6与positive的7对比，feedback_target_sections_all_updated=false与positive的true对比。\n## 限制\n待确认：研究计划各章节的模板与必填字段清单\n待确认：LLM 调用入口与部署配置\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"research-plan-workflow\",\n    \"functionIds\": [\n      \"research-plan-generation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能只需由当前模型作为独立临床研究科学家，针对用户自然语言研究主题进行问答式交互，起草并迭代修订研究计划的标题、研究目的、研究设计、研究方法、有效性评估、预期效果与预期结果。无外部工具、数据或专用权重依赖，故新建单个 skill，移除它会缺少研究计划这一唯一交付结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The complete set of tools is provided in\\nSupplementary Table S1 (Supplementary Note 2).\\nModular Agents\\nResearch Planning Agent\\n\\nGiven a user-defined research topic, the agent interactively generates a research plan by asking questions to refine the details, as\\nshown in Figure 2(a) (Supplementary Note 3).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Based on the user’s responses, it drafts the title, research purpose, research\\ndesign, research method, validity evaluation, expected effects, and anticipated results, sections typically included in IRB\\ndocuments. Users can further refine the plan by requesting revisions to the generated content.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户以自然语言给出的研究主题/高层研究假设，以及后续对已生成计划各章节的自然语言反馈\",\n      \"steps\": [\n        \"解析用户研究主题，明确拟研究的临床预测任务、数据集与人群等细节；信息不足时向用户提问补齐。\",\n        \"基于用户回答起草研究计划章节：标题、研究目的、研究设计、研究方法、有效性评估、预期效果与预期结果。\",\n        \"将草案交用户审阅，请用户指出需修订的章节与内容。\",\n        \"按用户自然语言反馈仅更新所指章节，保留其余章节不变，并记录每轮修订。\",\n        \"重复审阅与修订，直至用户确认研究计划。\"\n      ],\n      \"output\": \"结构化研究计划（含标题、目的、设计、方法、有效性评估、预期效果、预期结果章节）及修订记录\",\n      \"success\": \"研究计划包含全部章节；每轮用户反馈后对应章节被更新；用户可继续请求修订直至确认\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-research\",\n        \"subdomain\": \"research-planning\",\n        \"task\": \"interative-plan-generation\",\n        \"inputs\": [\n          {\n            \"type\": \"research-topic\",\n            \"format\": \"natural-language\"\n          },\n          {\n            \"type\": \"revision-feedback\",\n            \"format\": \"natural-language\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"research-plan\",\n            \"format\": \"structured-text\"\n          },\n          {\n            \"type\": \"revision-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Based on the user’s responses, it drafts the title, research purpose, research\\ndesign, research method, validity evaluation, expected effects, and anticipated results, sections typically included in IRB\\ndocuments. Users can further refine the plan by requesting revisions to the generated content.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：研究计划各章节的模板与必填字段清单\",\n      \"待确认：LLM 调用入口与部署配置\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"研究计划包含上述全部章节；每轮用户反馈后对应章节被更新；用户可继续请求修订直至确认\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成正常输入：新主题“用某院匿名合成ICU数据预测成人ICU患者出院后30天非计划再入院；预测变量为入ICU 24小时内生命体征和实验室指标”，并给出研究目的、设计与方法要点。\\n第1步记录主题澄清，无阻碍性缺项，得澄清记录。\\n第2步起草七个独立章节：标题、研究目的、研究设计、研究方法、有效性评估、预期效果、预期结果；每节均有内容，required_sections_present_count=7，feedback_target_sections_all_updated=null，修订记录为空，status='draft'。\\n第3步交审，用户反馈“请将研究方法改为五折交叉验证并补充校准评估，把预期结果改为同时报告AUROC与校准误差；改完即定稿，无需再询问”。明确点名“研究方法”“预期结果”两节，同轮给定确认。\\n第4步仅改这两节，其余五节不变；两节均发生实质修改，feedback_target_sections_all_updated=true；重算required_sections_present_count=7；追加第1轮修订记录。\\n第5步因用户已同轮明确确认，定稿输出：七节完整、required_sections_present_count=7、feedback_target_sections_all_updated=true、修订记录1条、status='confirmed'。\\n该例对两个fixed_fields均给出非空正常值，且与negative的计数6、updated=false形成对比。\",\n  \"negative\": \"匿名合成边界输入（承接已有上一版计划）：上一版sections仅含标题、研究目的、研究设计、研究方法、预期效果、预期结果六节，缺“有效性评估”；用户本轮反馈“研究目的改为评估术后30天非计划再入院风险；研究方法无需修改，保持原样；我先看看效果”，未确认定稿。\\n第1至2步识别为修订会话，原样沿用上一版，不重起草、不补齐缺失节，转第3步。\\n第3步反馈明确点名“研究目的”和“研究方法”两节，转第4步。\\n第4步只改“研究目的”（实质修改），“研究方法”未变，其余章节（含缺失的有效性评估）保持；T非空且未全部实质修改，feedback_target_sections_all_updated=false；重算required_sections_present_count=6；追加第1轮修订记录，报告缺“有效性评估”。\\n第5步用户未确认，只输出最新草案与待审阅状态，不称最终计划、不补造缺失章节。\\n该例required_sections_present_count=6与positive的7对比，feedback_target_sections_all_updated=false与positive的true对比。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/4c7e493b16244961f6d449a1",
+  "entryVersion": "dc2ebd824f8e7f03c608cb1bba0113b1ad149866aed4233a04b343c24ddfe396",
+  "description": "history-window-two-pairs 是 DSH/Cordis 的上下文记忆插件：按会话维护抽象交互对历史，并在每次 systemPrompt 组装时通过动态 section historyWindowTwoPairs.recentPairs 只注入最近两个完整交互对（原文 Number of context rounds = 2），更早的交互对不进入该注入文本。状态按会话标识隔离；真实工具调用优先使用 exec.agent 的会话标识，其次使用显式 sessionId，否则使用隔离默认槽。输入接口为工具 history_window_two_pairs_record({pair:{user,assistant},sessionId?})，每次送入一对完整交互对；少于两对时只注入已到达的对，不补造。本插件不实现目标重述、置信过滤、128 token 上限、持久记忆或真实会话消息切分。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8c03f9666e4ef1d56ca746599f76130ae8e9c50009d7b61cc99b2fbc1f66e3e1"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "fedbeb583ed279cc52915163bdbc29b91c97452523a6dea5de1796efa97ca99b"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "5e01ac43e5a9213da91606eace9c7c139bfae83ef93efbe32138d65945a7d0e4"
+    }
+  ]
+}

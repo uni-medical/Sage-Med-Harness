@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:15ff4a45e3ce1cce59fe39eb58db56f56c87942628347a85d0fb6953f0b36773",
+    "name": "py-check-readability-f7e94ca49d91",
+    "source": {
+      "repository": "https://github.com/JackJ3636/LAMP-MedQA",
+      "revision": "20101052ee31a5be88be98dbbfa942be21cdeefd"
+    },
+    "description": "py-check-readability-f7e94ca49d91 --json <JSON 对象> · def check_readability(text: str) -> Tuple[bool, float, str]: Check readability against FKGL threshold.\nReturns (passed, fkgl_value, report).",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Check readability against FKGL threshold.\nReturns (passed, fkgl_value, report).",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "text"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Tuple[bool, float, str]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "readability-gate",
+      "task": "fkgl-check-and-retry",
+      "inputs": [
+        {
+          "type": "simplified-answer",
+          "format": "text"
+        },
+        {
+          "type": "readability-gate-config",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "fkgl-decision",
+          "format": "json"
+        },
+        {
+          "type": "readability-feedback",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/JackJ3636/LAMP-MedQA\",\n  \"revision\": \"20101052ee31a5be88be98dbbfa942be21cdeefd\",\n  \"directory\": \"\",\n  \"bin\": \"py-check-readability-f7e94ca49d91\",\n  \"python\": {\n    \"path\": \"evaluate_lightweight_pipeline.py\",\n    \"sha256\": \"493e62dace067d598b62081e047b41782bed17a9b4921c1de5842ef33447210d\",\n    \"name\": \"check_readability\",\n    \"signature\": \"def check_readability(text: str) -> Tuple[bool, float, str]:\",\n    \"description\": \"Check readability against FKGL threshold.\\nReturns (passed, fkgl_value, report).\",\n    \"parameters\": [\n      {\n        \"name\": \"text\",\n        \"annotation\": \"str\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"Tuple[bool, float, str]\"\n  },\n  \"project\": {\n    \"entry\": \"evaluate_lightweight_pipeline.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"evaluate_lightweight_pipeline.py\",\n        \"sha256\": \"493e62dace067d598b62081e047b41782bed17a9b4921c1de5842ef33447210d\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"bert_score\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"bert-score\"\n        }\n      },\n      {\n        \"module\": \"langchain_core\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"langchain-core>=0.2.0\"\n        }\n      },\n      {\n        \"module\": \"nltk\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"nltk\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"openai\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"requests\"\n        }\n      },\n      {\n        \"module\": \"rouge_score\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"rouge-score\"\n        }\n      },\n      {\n        \"module\": \"sacrebleu\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"sacrebleu\"\n        }\n      },\n      {\n        \"module\": \"sentence_transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"sentence-transformers\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"textstat\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"textstat\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"torch\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"transformers>=4.45.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

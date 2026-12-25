@@ -1,0 +1,63 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3a31683b1e729f4000759218c34c4ea9d5dc6ceef2a7c9e65333757c09b77e3d",
+    "type": "skill",
+    "name": "task-graph-tool-chain-selection",
+    "description": "根据急诊临床任务查询，先查持久化记忆，命中则复用已存Task-Graph-Tool执行链；未命中则从ED知识库检索top-k相关块，由当前模型依次选定图与决策支持工具并保存执行链。需提供知识库、图学习库与工具库描述；检索嵌入与存储配置按已配置的真实入口核验。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文将k设为5、相似度用嵌入计算，但未给出所用嵌入模型，top-k取值与嵌入模型待确认。",
+      "执行链库与记忆需持久化存储，原文未给出具体存储配置或环境变量；若本机无持久化存储，则“复用已存链”一项无法验收。",
+      "Graph Selector/DSS Selector依赖图学习库与决策支持工具库描述信息，需作为输入提供。",
+      "使用当前模型替代论文实验用LLM（DeepSeek R1），选择结果不可与原实验比较。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-knowledge",
+      "subdomain": "task-scheduling",
+      "task": "execution-chain-selection",
+      "inputs": [
+        {
+          "type": "task-query",
+          "format": "text"
+        },
+        {
+          "type": "ed-knowledge-base",
+          "format": "text"
+        },
+        {
+          "type": "graph-descriptions",
+          "format": "text"
+        },
+        {
+          "type": "tool-library-descriptions",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "task-graph-tool-chain",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: task-graph-tool-chain-selection\ndescription: \"根据急诊临床任务查询，先查持久化记忆，命中则复用已存Task-Graph-Tool执行链；未命中则从ED知识库检索top-k相关块，由当前模型依次选定图与决策支持工具并保存执行链。需提供知识库、图学习库与工具库描述；检索嵌入与存储配置按已配置的真实入口核验。\"\n---\n\n# task-graph-tool-chain-selection\n## 输入\n任务查询文本（如分诊、DDI检测、再入院预测、用药推荐等任务描述）、ED知识库条目与图描述（EMKG/DCDG/HG描述）、决策支持工具库描述。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从当前查询提取任务名或任务描述（如急诊分诊、药物相互作用检测、再入院预测、用药推荐），记为任务T，并打开持久化执行链库（存储配置名由运行环境提供）。在库中按任务名/标准化任务键执行记忆检索。若命中已存执行链，则直接复用该链（含图、工具、Input、Output）作为本步产物并跳到第6步的可交付输出，不重新生成；若未命中，则记录“未命中”，继续后续生成步骤。执行链库不可用（未配置或无法打开）时，无法确认是否曾执行，按未命中处理但须在结果中标注“复用未确认：执行链库不可用”，并允许继续生成；同时把不可用情况写入失败记录。\n   预期 本步产出字段：任务T（原文任务名/描述）；记忆检索结果 memory_status（hit 已复用旧链链对象 | miss 未命中 | miss_unverified 库不可用按未命中）；hit 时旧链对象包含 graph、tool、input、output 字段。\n   失败时 任务T为空或无法提取任务信息时，停止整个流程，报告缺少任务查询。执行链库不可用不算流程失败，但必须标注未核验复用并报告存储配置缺项。\n2. 按记忆检索分支处理：若第1步 memory_status=hit，复用已存Task-Graph-Tool执行链，不再生成、不调用图选择或工具选择，输出复用链；若 memory_status 为 miss 或 miss_unverified，则进入第3步生成新链。本步须核对复用链包含所选图、所选工具以及 Input、Output 字段，缺字段时按不完整链报告并视为未完成复用，转入后续生成步骤补齐。\n   预期 本步产出：reuse_decision（reuse 或 generate）、可复用的链对象（含 graph、tool、input、output）。\n   失败时 复用链字段缺失不全时视为不可复用，转入第3步；无法转入则停止并报告不完整执行链。\n3. 执行检索增强生成：将任务名T与ED知识库中每个知识块x分别用嵌入模型编码，按语义相似度 s(x,T)=(hT·hx)/(|hT||hx|) 计算余弦相似度，降序取 top-k 最相关条目，k默认5（可由运行配置调整并记录实际取值）。嵌入模型须由运行环境绑定，来源与配置名在结果中写明；若嵌入能力不可用，不臆造相似度，标记检索为缺项并停止后续图与工具选择。取回的 top-k 知识块与任务名合并为任务相关信息，作为图选择输入。\n   预期 本步产出：selected_knowledge（top-k条目列表，含条目ID、相似度分数、文本摘要）、embedding_model_used、实际 k 值、以及任务相关信息整合包。\n   失败时 ED知识库为空或嵌入模型不可用时停止；报告缺ED知识库条目或嵌入模型配置名，不得用关键词猜测代替向量相似度。若知识库存在但k大于条目数，返回全部可用条目并注明截断。\n4. 将任务相关信息整合包与图学习库中全部图描述（EMKG、DCDG、HG及其他已配置图描述）作为上下文输入当前LLM，由其推理返回最合适的图。输入须保留每个图的名称、完整描述及别名，输出结构化 graph 名称（必须来自图学习库中存在的图）；推理须与任务相关证据关联。若图学习库为空、未提供或LLM不可用，停止图选择并报告缺项，不得默认选择任一图。\n   预期 本步产出：selected_graph（所选图名称，如 EMKG/DCDG/HG）、选择理由摘要、对应图描述来源。\n   失败时 图候选集为空、LLM不可用、或返回图不在图学习库中时失败；报告缺图学习库描述或返回非法图，不得默认选图。\n5. 将任务相关信息整合包、第4步所选图信息以及决策支持工具库中每个工具的完整描述（ToolName、Input、Output及用途说明）作为上下文输入当前LLM，由其推理返回最合适的决策支持工具。返回结构为 tool_chain_item=（ToolName, Input, Output），其中所选工具必须来自工具库；Input/Output 的字段要求以工具描述为准。若工具库为空或LLM不可用，停止并报告缺项，不得默认择工具。\n   预期 本步产出：selected_tool（ToolName、Input、Output）、工具选择理由摘要、工具来源。\n   失败时 工具库为空、LLM不可用、或返回工具不在工具库中时失败；报告缺决策支持工具库描述或返回非法工具。\n6. 基于第4步所选图与第5步所选工具，组装Task-Graph-Tool执行链对象：Task（任务名）、Graph（所选图）、ToolName、Input、Output 及生成时间戳。若 memory_status=miss/miss_unverified，将新执行链写入持久化记忆库，键为任务名/标准化任务键，供后续相同任务复用；写入不可用时仍可返回链但标注“未持久化”，并报告存储配置缺项。若前序 memory_status=hit，直接交付复用的链且不重复写入。最后以结构化形式向用户交付执行链与可追溯字段。\n   预期 本步产出完整Task-Graph-Tool执行链：Task、Graph、ToolName、Input、Output、persisted状态（true/false+原因）、来源（reused/generated）及理由摘要。\n   失败时 前序必需产物（selected_graph 或 selected_tool）缺失时，不能声称完成链，停止并报告缺失环节。持久化写入失败时只影响复用能力，不阻止链交付，但必须如实标注未持久化。\n## 输出\n针对该任务的Task-Graph-Tool执行链（所选图、所选工具、输入与输出），并存入记忆。\n## 完成条件\n给定新任务可产出含图选择与工具选择的执行链；重复任务时复用已存链而非重新生成。\n给定新任务可产出含图选择与工具选择的执行链；重复任务时复用已存链而非重新生成\n## 离线自检\n正常输入 匿名合成任务“急诊分诊”，执行链库未命中；ED知识库含5条与分诊相关条目，嵌入可用时余弦相似度降序返回top-5；图学习库含EMKG/DCDG/HG描述，LLM推理选EMKG；工具库含急诊分诊工具（ToolName=ED_Triage，Input=症状描述，Output=分诊等级1-4），LLM选该工具；组装链并写入持久化库。再次查询“急诊分诊”时命中旧链直接复用，不调用图选择/工具选择。\n条件不满足 匿名合成任务“某罕见病任务”，执行链库不可用且记录 miss_unverified；ED知识库为空或嵌入模型未配置，相似度无法计算，停止在检索环节，报告缺ED知识库条目或嵌入模型配置名，不臆造top-k、不进行图与工具选择；同时说明复用未核验、持久化不可用，最终不交付伪执行链。\n## 限制\n原文将k设为5、相似度用嵌入计算，但未给出所用嵌入模型，top-k取值与嵌入模型待确认。\n执行链库与记忆需持久化存储，原文未给出具体存储配置或环境变量；若本机无持久化存储，则“复用已存链”一项无法验收。\nGraph Selector/DSS Selector依赖图学习库与决策支持工具库描述信息，需作为输入提供。\n使用当前模型替代论文实验用LLM（DeepSeek R1），选择结果不可与原实验比较。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"task-graph-tool-chain-selection\",\n    \"functionIds\": [\n      \"task-graph-tool-chain-selection\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按任务查询经记忆检索复用/新生成Task-Graph-Tool执行链（检索增强取top-k知识块、Graph Selector选图、Decision Support Tool Selector选工具并持久化），无可用目录组件；移除本项则缺失任务到图与工具的执行链调度，后续识别/预测/决策任务无法被选定图与工具。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The Task-Graph-Tool execution chain is the core mechanism by which the\\nagent achieves autonomous task scheduling and tool invocation. When task\\ninformation is obtained from the current query, a memory search is ﬁrst\\nconducted.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Selector, which determines the most appropriate graph for the task. This\\nstep is implemented by inputting both the task-related information and the\\ndescriptions of all graphs in the Graph Learning Library into the LLM,\\nwhich then performs reasoning and returns the most suitable graph\\n(EMKG, DCDG, or HG). Similarly, once the graph has been selected, the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"task-related information, selected graph information, and tool information\\nfrom the Decision Support Tool Library are provided as context to the LLM,\\nwhich then reasons and selects the most suitable decision support tool for\\nthe task.\\nBased on the above steps, the Task-Graph-Tool execution chain for a\\ngiven new task is generated.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"任务查询文本（如分诊、DDI检测、再入院预测、用药推荐等任务描述）、ED知识库条目与图描述（EMKG/DCDG/HG描述）、决策支持工具库描述。\",\n      \"steps\": [\n        \"从当前查询提取任务信息后先做记忆检索。\",\n        \"若该任务此前已执行过，则直接复用已存的Task-Graph-Tool执行链，不重新生成。\",\n        \"否则，用检索增强生成在ED知识库中按任务名与知识块的语义相似度取top-k最相关知识块（论文实现k=5）。\",\n        \"将任务相关信息与Graph Learning Library中所有图描述输入LLM，由Graph Selector推理返回最合适的图（EMKG/DCDG/HG）。\",\n        \"将任务相关信息、所选图信息与Decision Support Tool Library的工具信息输入LLM，由Decision Support Tool Selector推理选出最合适的决策支持工具。\",\n        \"生成Task-Graph-Tool执行链（含所选图、所选工具、Input、Output），保存到持久化记忆供后续复用。\"\n      ],\n      \"output\": \"针对该任务的Task-Graph-Tool执行链（所选图、所选工具、输入与输出），并存入记忆。\",\n      \"success\": \"给定新任务可产出含图选择与工具选择的执行链；重复任务时复用已存链而非重新生成。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-knowledge\",\n        \"subdomain\": \"task-scheduling\",\n        \"task\": \"execution-chain-selection\",\n        \"inputs\": [\n          {\n            \"type\": \"task-query\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"ed-knowledge-base\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"graph-descriptions\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"tool-library-descriptions\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"task-graph-tool-chain\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Selector, which determines the most appropriate graph for the task. This\\nstep is implemented by inputting both the task-related information and the\\ndescriptions of all graphs in the Graph Learning Library into the LLM,\\nwhich then performs reasoning and returns the most suitable graph\\n(EMKG, DCDG, or HG). Similarly, once the graph has been selected, the\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:fuse-emkg-dcdg-hybrid-graph\",\n        \"condition\": null,\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Selector, which determines the most appropriate graph for the task. This\\nstep is implemented by inputting both the task-related information and the\\ndescriptions of all graphs in the Graph Learning Library into the LLM,\\nwhich then performs reasoning and returns the most suitable graph\\n(EMKG, DCDG, or HG). Similarly, once the graph has been selected, the\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:build-emkg-from-guidelines\",\n        \"condition\": null,\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Selector, which determines the most appropriate graph for the task. This\\nstep is implemented by inputting both the task-related information and the\\ndescriptions of all graphs in the Graph Learning Library into the LLM,\\nwhich then performs reasoning and returns the most suitable graph\\n(EMKG, DCDG, or HG). Similarly, once the graph has been selected, the\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:build-dcdg-from-ehr\",\n        \"condition\": null,\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Selector, which determines the most appropriate graph for the task. This\\nstep is implemented by inputting both the task-related information and the\\ndescriptions of all graphs in the Graph Learning Library into the LLM,\\nwhich then performs reasoning and returns the most suitable graph\\n(EMKG, DCDG, or HG). Similarly, once the graph has been selected, the\"\n        }\n      }\n    ],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文将k设为5、相似度用嵌入计算，但未给出所用嵌入模型，top-k取值与嵌入模型待确认。\",\n      \"执行链库与记忆需持久化存储，原文未给出具体存储配置或环境变量；若本机无持久化存储，则“复用已存链”一项无法验收。\",\n      \"Graph Selector/DSS Selector依赖图学习库与决策支持工具库描述信息，需作为输入提供。\",\n      \"使用当前模型替代论文实验用LLM（DeepSeek R1），选择结果不可与原实验比较。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"给定新任务可产出含图选择与工具选择的执行链；重复任务时复用已存链而非重新生成\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成任务“急诊分诊”，执行链库未命中；ED知识库含5条与分诊相关条目，嵌入可用时余弦相似度降序返回top-5；图学习库含EMKG/DCDG/HG描述，LLM推理选EMKG；工具库含急诊分诊工具（ToolName=ED_Triage，Input=症状描述，Output=分诊等级1-4），LLM选该工具；组装链并写入持久化库。再次查询“急诊分诊”时命中旧链直接复用，不调用图选择/工具选择。\",\n  \"negative\": \"匿名合成任务“某罕见病任务”，执行链库不可用且记录 miss_unverified；ED知识库为空或嵌入模型未配置，相似度无法计算，停止在检索环节，报告缺ED知识库条目或嵌入模型配置名，不臆造top-k、不进行图与工具选择；同时说明复用未核验、持久化不可用，最终不交付伪执行链。\"\n}"
+    }
+  ]
+}

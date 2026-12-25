@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5f90bb29beab566562e9c2a3",
+  "entryVersion": "435452749044106a977db345283dcc85022f314ea197597e8d5a29ca08bb9c29",
+  "description": "本插件实现原文与 targetSpec 指定的任务跳过门控（permissions 角色）。它通过 Cordis 的 ctx.tools 守卫，在受控的后续逐结果评测工具执行前同步判断；不读取或重算患者记录，也不生成评测结果。调用方传入任务是合成统计的元数据：{taskId, patients（可评估患者数）, classes（结果类别集合）}，并作为受控工具调用的顶层参数 medTaskEligibility 传入。也可通过服务 medTaskEligibilityGate.configure({ enabled, targetToolNames }) 指定受控工具名并启停门控；默认启用。若未指定 targetToolNames，门控只拦截带 medTaskEligibility 标记的调用。门控启用时，对每个任务去重统计类别：patients < 40 或仅有一个结果类别，则记录 { taskId, skip: true, reason }，返回拒绝原因字符串，该工具不执行；否则记录 { taskId, skip: false, reason: null } 并返回 undefined 放行。启用时，受控调用缺少或带非法元数据按权限原则拒绝。门控停用时直接放行。宿主可通过 getDecision(taskId) 读取最近一次判定，通过 getState() 读取启停与受控工具配置。阈值 40 与单一类别规则来自原文；插件不产生临床判断或实验步骤。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "1693677b020995780ffef4edb7229dfde267ae7b69cf65ccb7a0ce0c5b02b55f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "9f2ba426af8086d472bd68b7c6329fb2e3b5795ed8fcc9a47249a52b7a6f7985"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "33443debcefa8d24955a8bffbd484f822157949054cb4ca79efead9563d4bfab"
+    }
+  ]
+}

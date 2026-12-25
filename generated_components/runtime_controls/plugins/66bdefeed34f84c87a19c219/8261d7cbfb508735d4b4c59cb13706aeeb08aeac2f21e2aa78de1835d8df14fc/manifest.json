@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/66bdefeed34f84c87a19c219",
+  "entryVersion": "8261d7cbfb508735d4b4c59cb13706aeeb08aeac2f21e2aa78de1835d8df14fc",
+  "description": "本插件挂载 Cordis 的 session/event，按每个会话分别维护每个发言者（spekerId）的心理测量风险分、风险标签、行为核验结果、是否由显式裁决判为恶意以及渠道隔离标志。风险评分有两个输入来源：宿主配置的 config.detector 会根据发言事件或消息事件计算评分；外部也可以调用注册工具 medsentry_eval_feedback（action=record/gate/status）或服务 medsentryEvalFeedback 的 record、gate、status、reset 方法来提交结果或查询状态。在 record 时，只要风险分严格大于阈值（默认 60，可配置），或 adjudicatedMalicious=true，就一次性把该发言者标记为 isolated；gate 对已隔离的发言者返回 allow:false、isolated:true，对干净发言者始终返回 allow:true。隔离状态还会尝试写入带本插件前缀的动态 Prompt 分段，使后续提示中能看到隔离名单。session/event 监听还会累计已观测事件数和应阻断事件数。本插件只实现这一评价反馈控制机制，不包含离线 Evaluator/AMA 评分，不涉及医疗决策、实验数据操作或外部调用。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a9e61e650de7b83dee88e569a333ddaa27c24d21791898f68dce272b6bd539ec"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "934a13e696d5e456c4ffd64dbe8d1bf3620ce930f23c4c45bcf22671a02f670b"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "0d9fcc13dfd891f0b6100e1eb9665e2f40d8c7976488f01ebd74b6de15b802ed"
+    }
+  ]
+}

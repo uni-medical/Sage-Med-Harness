@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/851b6868cecba6338c900466",
+  "entryVersion": "aa3bc49bcf752b4db5d0d6ff0329aa1ef80355250b8813db91b8fc554c435852",
+  "description": "本插件实现原文 Topology Verification Agent 的候选子图前置核验门控（verify-prune-before-merge）：在合成候选子图 ΔG_t 并入全局 CTG 前，逐节点、逐边核验调用方提交的支持性判定；对 supported=false 的项剪枝，且只回滚当前候选增量；supported=true 的项须提供可在原话语或近期上下文中直接定位的引文依据，才进入 admitted 候选集合，被剪除项不进入 admitted。每次提交按会话隔离保存为已验证候选状态，并通过 systemPrompt 动态 section 暴露 admittedGraph、剪除计数与回滚标记，供下游图合并、边权更新与路由读取。工具 topo_verify_prune_submit 是同步可调用入口，返回 admitted、pruned、keptBases、rollback、allSupported；session/event 监听插件约定事件 topoVerifyPrune/candidate 并共用同一处理逻辑，关闭会话时清理状态。缺少 verdicts、覆盖不全、判定重复或未知、依据无法在对应文本定位时，插件拒绝且不改写状态；配置 verifyEnabled=false 时，同一候选不经核验直接放行。插件不自行生成语义判断，也不作临床判断。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f5823bdc57de68e766f125d6c8f2b8eb7ee10eae6457b6e76c48e55a81c65889"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b33c73cce6fcdd962d4164b2e82c2087356b3f11c6eecc683422229d3362db7d"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "47f29cb0d2a41f9f0e7e67d275383879c5ca875e8784540557b84577117544b9"
+    }
+  ]
+}

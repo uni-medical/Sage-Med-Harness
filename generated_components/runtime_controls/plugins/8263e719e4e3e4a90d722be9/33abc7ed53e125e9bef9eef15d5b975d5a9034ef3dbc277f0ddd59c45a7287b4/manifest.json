@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8263e719e4e3e4a90d722be9",
+  "entryVersion": "33abc7ed53e125e9bef9eef15d5b975d5a9034ef3dbc277f0ddd59c45a7287b4",
+  "description": "本插件实现原文的 Artifact 展示切换控制：在当前合成对话轮维护当前展示物、累计轮数、已展示集合与类型历史；当前物为 3D 模型第一状态时仅产生对应第二状态候选，否则在排除当前物与已展示物后的合成库中按最新话语向量与描述向量的余弦相似度取前 5 项；在当前物累计第 4–5 轮时要求引入新物并限制在 personal_photo 与 generic_nostalgic 间交替；通过持久化 systemPrompt 动态分段注入当前状态、候选集与约束，并在收到 keep/switch 选择后保持或更新展示状态。接口为动作式工具 artifactStateSwitchControl（init、prepare、select、reset），仅处理合成数据，不接入真实业务系统，不作临床判断。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5c14b3522e93ec70a72771a82d77098e62a4288c0914980f86a1339e0bfb1fbc"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "3c5d919005b2a6504004d42b8c5e5f16f1885747d44a73c26cb05a821d20dbb9"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "e11893c356184728b1f14c35df2bbcac67343e602a1436099e36136c909ee130"
+    }
+  ]
+}

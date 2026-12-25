@@ -1,0 +1,88 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:26bbd0289613ba22c9f84269167690bb2ca22763cca0df001e29d5eb3e1c33c1",
+    "type": "skill",
+    "name": "synthesize-patient-records",
+    "description": "从疾病概念 c 与给定非结构化医学知识条目出发，按 c→O→B→S→E 四阶段合成患者记录，交付 P={B,S,E} 与潜在结构骨架 O，或在失败小节标记丢弃与缺项。适用于已有固定 schema、本体、Dprior、拒绝与校验规则、重试预算时执行和验收记录合成。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要可访问的权威医学知识来源数据作为 Stage I 输入，原文未给出具体来源清单。",
+      "需要 Dprior 各子属性的边际分布与条件分布数值，原文未给出具体来源。",
+      "需要固定 schema、必填字段清单与本体术语表，原文未给出。",
+      "需要确定性拒绝规则、生理范围与算术关系检查规则、预定义疾病分期/因果效应/时序规则的具体内容，原文未给出。",
+      "需要固定重试预算，原文未给出。",
+      "LLM 语义校验器判定 entailment/contradiction/neutral 的具体实现方式待确认。",
+      "以 currentModel 替代原文实验模型，方法差异可能影响一致性表现，不复现原文实验数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-data",
+      "subdomain": "synthetic-patient-record",
+      "task": "four-stage-record-synthesis",
+      "inputs": [
+        {
+          "type": "medical-knowledge",
+          "format": "unstructured-text"
+        },
+        {
+          "type": "epidemiological-prior",
+          "format": "distribution"
+        },
+        {
+          "type": "validation-rules",
+          "format": "config"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "patient-record",
+          "format": "structured-text"
+        },
+        {
+          "type": "disease-outline",
+          "format": "structured-schema"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-data",
+      "subdomain": "quality-verification",
+      "task": "verify-and-regenerate",
+      "inputs": [
+        {
+          "type": "candidate-content",
+          "format": "structured-text"
+        },
+        {
+          "type": "validation-rules",
+          "format": "config"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "verification-outcome",
+          "format": "structured-text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: synthesize-patient-records\ndescription: \"从疾病概念 c 与给定非结构化医学知识条目出发，按 c→O→B→S→E 四阶段合成患者记录，交付 P={B,S,E} 与潜在结构骨架 O，或在失败小节标记丢弃与缺项。适用于已有固定 schema、本体、Dprior、拒绝与校验规则、重试预算时执行和验收记录合成。\"\n---\n\n# synthesize-patient-records\n## 输入\n疾病概念 c、其关联的非结构化医学知识数据（权威医学知识库条目）、选定的流行病学先验分布 Dprior、固定 schema 与必填字段清单、本体术语表、确定性拒绝规则、预定义疾病分期与因果效应/时序规则、生理范围与算术关系检查规则、固定重试预算\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入：疾病概念 c、非结构化医学知识条目集合 K、固定 schema、必填字段清单、本体术语表、疾病属性临床兼容性规则、固定重试预算 N。仅依据 c、K 及上述 schema/本体/兼容性控制重建标准化疾病大纲 O：按固定 schema 逐字段提取，术语映射到指定本体，逐项检查每个属性是否与 c 临床兼容。严禁使用后续 Stage III 的预定义疾病分期、因果或时序规则补写 O 的任何字段。确定性检查：schema 字段与类型正确、必填字段齐全、术语均来自本体、每个属性通过兼容性规则、必填字段有 c 或 K 依据；K 中缺失的必填字段标为缺项，不得臆造。当前模型对 O 与 c、K 作语义核验，判定 entailment/contradiction/neutral；contradiction 或确定性失败时丢弃 O 并在 N 次预算内重试；neutral 不单独判失败，但必须同时满足必填项有依据、无矛盾且显式规则通过。成功返回 O 及字段来源映射。\n   预期 标准化疾病大纲 O（固定 schema、全部必填字段、本体术语、属性与疾病临床兼容、每字段的 c/K 来源）或丢弃标记。\n   失败时 若输入 c、K、schema、必填字段、本体或兼容性规则缺失，停止并报告缺项。若重试预算 N 耗尽后 O 仍有确定性失败或 contradiction，丢弃 O、停止后续阶段，并向用户报告失败字段、语义判定与缺项；不得用 Stage III 规则或猜测补全。\n2. 输入：第1步 O、流行病学先验分布 Dprior、SDOH 四维属性空间（Abio：年龄层、生理性别、生理状态、族裔；社会；家庭；Abeh：物质使用、沟通、饮食与活动模式）、确定性拒绝规则 I(VALID(v))、固定抽样尝试上限 N。本阶段不使用 LLM 生成文本。对每个变量 x 先由 Dprior 的边际或条件分布得到 P(x|O,Dprior)：排除或将 O 不相容取值（如年龄范围、性别限制）概率置零并重归一化；O 未约束该变量时使用 Dprior 原分布。若条件化后支持集为空或总概率为 0，报告分布缺口。按条件分布分层抽样，得到拼接向量 v=vbio⊕vsoc⊕vfam⊕vbeh，并以确定性拒绝规则计算 I(VALID(v))：为 0 则在上限 N 内整体重抽。成功输出 v 与结构化患者属性 B，并记录每个取值的分布来源。\n   预期 患者向量 v 与结构化属性记录 B，包含 SDOH 四维全部已抽样变量、取值及 Dprior 条件分布来源；I(VALID(v))=1。\n   失败时 若 Dprior 缺失、条件化后无可行取值、拒绝规则缺失或 N 次抽样后仍无可接受的 v，则判定 Stage II 失败，丢弃 B/v、停止该记录后续生成，向用户报告缺失分布、冲突约束或拒绝规则触发情况；不得调用 LLM 补写属性或用猜测值替代。\n3. 输入：第2步 v/B、第1步 O、预定义疾病分期、因果效应链接、时序规则、固定重试预算 N（扣除已用次数）。由当前模型生成症状轨迹 S，必须包含起病、持续、严重度、触发因素及叙述，并以患者属性为条件：至少一条因果/触发/严重度链接必须明确引用一项实际采样得到的 B 中属性名与取值；O 中的 triggers 或严重度范围仅约束疾病一致范围，不能替代已采样 B 属性的依据。确定性检查：S 字段齐全且类型正确；起病、持续、严重度、触发因素均存在；时序、先后顺序与病程符合预定义疾病分期、因果链接和时序规则；人口学与解剖兼容。语义核验 S 与 B、O 的跨节关系，判定 entailment/contradiction/neutral。确定性失败或 contradiction 时，仅局部重生成 S，保留 O/B，消耗 N 预算；neutral 不自动判失败，只要实际 B 属性依据存在、无 contradiction 且显式规则通过即可接受。成功返回 S 与各症状链接对应的 B 属性引用。\n   预期 症状轨迹 S：起病、持续、严重度、触发因素、叙述及每项因果/触发链接所引用的实际 B 变量和取值；完成确定性检查与语义判定。\n   失败时 若预定义分期、因果或时序规则缺失，或预算耗尽后 S 仍有确定性失败/contradiction，或 S 未引用任何实际 B 属性，则丢弃 S、保留 O 与 B，停止该记录 E 的生成并在交付包中标记 S 丢弃；报告失败字段、引用的 B 属性缺失情况及语义判定，不得用 O 属性替代 B 依据。\n4. 输入：第2步 v/B、第1步 O、第3步 S、生理范围规则、算术关系规则（可为空）、schema 中关于算术关系的明确要求、剩余重试预算。由当前模型生成细粒度定量检查结果 E：每项含具体指标名、数值和单位，禁止模糊描述。确定性检查：schema 与字段完整；每个指标为数值且含单位；数值落在给定生理范围内；人口学/解剖兼容。算术关系按以下规则处理：若提供了算术关系规则，逐条验证并确认成立；若未提供且 schema/O 未明确要求关系规则，则该检查不适用，不因此失败；若 schema/O 明确要求某关系规则而输入缺失或格式错误，报缺项并停止。语义核验 E 与 O、S 的一致性，判定 entailment/contradiction/neutral。数值模糊、超出范围、算术失败或 contradiction 时仅局部重生成 E，保留 O/B/S；neutral 不自动失败，只要指标定量、显式规则全部通过且无 contradiction 即可接受。\n   预期 定量检查结果 E：具体指标名、数值、单位、检查时点，及生理范围/算术关系检查结果和与 O、S 的语义判定。\n   失败时 若生理范围规则缺失、schema/O 要求的算术关系规则缺失或格式错误，报告缺项并停止。若预算耗尽后 E 仍有模糊描述、越界、算术失败或 contradiction，则丢弃 E、保留 O/B/S 并标记 E 丢弃；报告失败指标、规则与语义判定，不得编造数值。\n5. 输入：第1至4步候选 O、B/v、S、E，全部原始输入与规则，剩余固定重试预算 N。执行全局 verify-and-regenerate。确定性检查分节进行：O 的 schema、必填、本体、临床兼容及仅来自 c/K 的来源；B 的 P(vk|O,Dprior) 支持集、I(VALID(v))=1 与无 LLM 生成；S 的起病/持续/严重度/触发因素齐全、疾病分期与时序/因果规则、至少一项实际 B 属性作为因果或触发依据、人口学与解剖兼容；E 的定量指标与单位、生理范围、人口学/解剖兼容，以及算术关系——有规则则逐条检查，无规则且 schema/O 未要求则不适用，仅明确要求却缺失或格式错误时报缺项。另由当前模型作跨节语义核验，对 O-B、B-S、O-S、O-S-E 等关系逐项给出 entailment/contradiction/neutral。仅当出现 contradiction 或显式确定性规则失败时，定位失败节并在剩余 N 内局部重生成：O 仍只能依据 c/K/schema/本体/兼容性规则，B 仍由第2步确定性抽样，S 与 E 保留已通过的上游和未涉及小节；neutral 不自动构成失败，在无 contradiction、显式约束满足且 S 有实际 B 属性依据时接受。错误不得沿链传播。预算耗尽仍有失败时只将失败节标记为丢弃，其他通过节保持不变。\n   预期 全局校验报告：O、B、S、E 各节确定性检查逐项状态、跨节语义判定、局部重生成次数与剩余预算、各节 valid/discarded 标记，以及被保留的未改动小节。\n   失败时 若任一必需规则集缺失、工具式外部核验不可用（本流程由当前模型直接核验）或预算耗尽仍存在失败，报告具体缺项或失败节；丢弃失败节但保留其余已通过内容，不伪造通过记录，不放行含 contradiction 或显式违规的小节继续传播。\n6. 输入：第5步全局校验报告、通过或丢弃的各节产物 O、B、S、E。按 O 与 P={B,S,E} 组织交付包：记录疾病概念 c、潜在骨架 O、患者属性 B/v、症状 S、定量结果 E，以及每节校验状态、语义判定、重生成次数、丢弃标记和缺项原因。仅当 O、B、S、E 全部为 valid 且无未解决违规时，组装为完整候选记录 P={B,S,E} 加 O；只要任一节为 discarded，则将 P 标为不完整/无效，仅保留已有通过节与丢弃标记，不补齐、不重造、不冒充完整记录。\n   预期 完整的 O 与 P={B,S,E} 交付包候选，或包含有效节、discarded 标记与失败原因的失败交付包；附 provenance 与校验摘要。\n   失败时 若某节或规则证据缺失，交付包必须显式标为 incomplete 并保留缺项，不得生成替代值；若 O 已丢弃，不得声称存在有效患者记录 P，只交付失败原因与已保留信息。\n7. 输入：第6步交付包、全部原始规则与第5步报告。独立逐项判定成功判据，不得仅信任前序标记：1）O 符合固定 schema、必填齐全、术语来自本体、属性与疾病临床兼容，且只由 c、K 及 Stage I 控制生成，未借用 Stage III 分期/时序规则；2）v 的每个子属性取值属于条件分布 P(vk|O,Dprior) 支持集且 I(VALID(v))=1，抽样未调用 LLM；3）S 的起病、持续、严重度、触发因素齐全，至少一项因果/触发/严重度链接引用实际采样的 B 属性并有时序与预定义疾病分期/因果规则一致，O 未被用作替代 B 的依据；4）E 为含单位的具体数值，均在生理范围内，已提供或 schema/O 要求的算术关系全部成立（无规则且未要求时视为不适用），并与 O、S 一致；5）所有曾失败节均在固定预算内局部重生成或已标记丢弃，最终无 contradiction 或显式违规，neutral 仅在无 contradiction、显式规则满足和有实际 B 依据时视为通过，未涉及小节保持不变。五项全满足才交付有效最终结果 P={B,S,E} 与 O；任一项不满足则交付 incomplete，保留 O、有效节、discarded 标记与未解决原因。当前 DSH 模型替代原文生成与语义校验模型，按本 Skill 规则执行但不复现原文实验数值。\n   预期 最终交付：满足全部判据时为有效合成患者记录 P={B,S,E}（含患者属性 B、症状轨迹 S、定量检查 E）及潜在结构骨架 O、校验摘要；否则为明确标为 incomplete 的交付包，含已保留节、discarded 节和逐项失败/缺项原因。\n   失败时 任一判据不满足、O 无效、必需规则缺失或仍有 discarded 小节时，不得判成功；向用户报告未通过的具体判据、对应节、语义判定、重试次数与缺项，保留已通过输出，禁止猜测补齐失败节或声称得到完整患者记录。\n## 输出\n合成患者记录 P={B,S,E}（人口学与行为属性、症状轨迹、定量检查结果）及其潜在结构骨架 O；通过校验的最终记录或被丢弃的失败节\n## 完成条件\n每条记录包含 O 中全部必填字段并通过确定性检查（schema、人口学/解剖兼容、时序、生理范围、算术关系）与语义校验；属性取值来自 Dprior 抽样且无被拒绝规则判为不一致的组合；症状轨迹与患者属性存在因果关联且时序符合预定义疾病分期；检查结果为具体定量指标而非模糊描述；失败节在重试预算内被局部重生成。\n每条记录包含 O 中全部必填字段且通过确定性检查（schema、人口学/解剖兼容、时序、生理范围、算术关系）与语义校验；属性取值来自 Dprior 抽样且无被拒绝规则判为不一致的组合；症状轨迹与患者属性存在因果关联且时序符合预定义疾病分期；检查结果为具体定量指标而非模糊描述；失败节在重试预算内被局部重生成\nO 符合固定 schema 且必填字段齐全；所有属性通过与疾病的临床兼容性规则检查；术语来自指定本体；不合格输入被丢弃并重试\nv 的每个子属性取值来自 Dprior 对应分布；被拒绝规则判为不一致的组合不出现；抽样过程不调用 LLM 生成文本；覆盖长尾多样人群\n症状轨迹的起病、持续、严重度、触发因素均被给出；轨迹与患者属性存在因果关联；时序符合预定义疾病分期与因果效应链接\n检查结果为具体定量指标而非模糊描述；数值落在生理范围内且算术关系成立；与 O、S 一致\n每个失败节在重试预算内被局部重生成；最终记录通过全部确定性检查与语义校验；错误不沿因果链传播到后续阶段\n## 离线自检\n正常输入 合成输入：疾病概念 c=“合成热病Z”（虚构）；K 提供该病定义、分期“前驱期1–2天→进展期”、典型症状与实验室范围；schema 必填 stages/symptoms；本体含“甲组”等术语；Dprior 年龄{30–39:0.7,70–79:0.3}、性别{男:0.5,女:0.5}，另给属性；拒绝规则排除矛盾组合；预定义分期/时序规则明确；生理范围白细胞4–10×10^9/L；未给算术关系规则且 schema/O 未要求；预算 N=2。第1步仅据 c/K 得 O，含 stages=前驱期→进展期，通过。第2步按 O 约束 age_range=18–60、sex=女，将70–79与男置零，抽得 v：30–39岁、女、甲组、生理状态正常、社会压力=高、家庭独居、吸烟=否、饮食规律；I(VALID)=1。第3步 v/B 生成 S：起病第1天、持续3天、中度、触发因素为压力=高，引用实际 B 属性“社会压力=高”；时序符合 O 与预定义规则。语义核验 S-B-O 对“压力→症状”判 neutral，因 K 未明说，但存在实际 B 依据、无 contradiction、无违规，故接受。第4步生成 E：白细胞7.2×10^9/L，在4–10范围内；无算术规则可检查，不判失败。第5步各节通过、无重生成。第6–7步判定五项成立，交付有效 P={B,S,E} 与 O。\n条件不满足 合成边界输入：c 与 K 同正常例，但 K3（含疾病分期与病程的条目）被移除；schema 仍要求 stages 必填；输入仍保留 Stage III 的预定义时序规则“先经历前驱期1–2天再进入进展期”，Dprior 与拒绝规则同正常例，预算 N=2。第1步只能依据 c、K、schema、本体与兼容性规则重建 O，严禁使用 Stage III 时序规则补写 stages；K 中无 stages 依据，故 O 的必填字段 stages 缺失/无来源，确定性检查失败，O 被丢弃并在2次预算内重试仍缺项。第1步耗尽预算后停止后续阶段，第2–4步不执行，不生成 B/S/E。第5–6步交付包仅含 O discarded 标记与缺项原因。第7步判定判据1不成立，最终为 incomplete，无有效 P；报告 K 缺失 stages 来源且不得借 Stage III 规则掩盖缺项。\n## 限制\n需要可访问的权威医学知识来源数据作为 Stage I 输入，原文未给出具体来源清单。\n需要 Dprior 各子属性的边际分布与条件分布数值，原文未给出具体来源。\n需要固定 schema、必填字段清单与本体术语表，原文未给出。\n需要确定性拒绝规则、生理范围与算术关系检查规则、预定义疾病分期/因果效应/时序规则的具体内容，原文未给出。\n需要固定重试预算，原文未给出。\nLLM 语义校验器判定 entailment/contradiction/neutral 的具体实现方式待确认。\n以 currentModel 替代原文实验模型，方法差异可能影响一致性表现，不复现原文实验数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"synthesize-patient-records\",\n    \"functionIds\": [\n      \"synthesize-patient-records\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"四阶段因果链 c→O→B→S→E 记录合成与全局 verify-and-regenerate 无可用 CLI 或 MCP 入口（仓库 bin 为空，目录 MCP 仅提供疾病/表型检索、分类学查询与患者查询）。由 currentModel 直接完成 Stage I/III/IV 的 LLM 生成与语义校验，并按用户给定规则执行 Stage II 抽样与确定性检查；移除它会缺少合成患者记录 P={B,S,E} 与骨架 O 这一独立产出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Global Verify-and-Regenerate Mechanism\\n\\nFigure 2: Overview of our Patient-Zero Hierarchical Synthesis Framework. The pipeline factorizes patient\\ngeneration into a four-stage causal chain (c → O → B → S → E). Starting from an abstract disease concept (c),\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Patient-Zero models the generation as an ab initio synthesis process grounded in abstract medical\\nconcepts. \\n\\nThe process unfolds\\nin four stages, as illustrated in Figure 2. Each stage\\nuses a verify-and-regenerate mechanism. Deterministic checks handle schemas, demographic and\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"anatomical compatibility, temporal order, physiological ranges, and arithmetic relations. An LLM\\nsemantic verifier checks cross-section relations that\\nare difficult to encode. Failed sections are regenerated locally within a fixed retry budget.\\nStage I: Disease Outline Standardization (c →\\nO) Given a disease concept c and its associated\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"疾病概念 c、其关联的非结构化医学知识数据（权威医学知识库条目）、选定的流行病学先验分布 Dprior、固定 schema 与必填字段清单、本体术语表、确定性拒绝规则、预定义疾病分期与因果效应/时序规则、生理范围与算术关系检查规则、固定重试预算\",\n      \"steps\": [\n        \"Stage I：用 LLM 将噪声医学知识重建为固定 schema 的标准化疾病大纲 O；校验必填字段齐全、术语来自指定本体、每个属性与疾病临床兼容，不合格输入丢弃并在重试预算内重试。\",\n        \"Stage II：按 SDOH 四维（Abio 生物人口学、vsoc 社会、vfam 家庭、Abeh 行为生活方式）组织属性空间 A，按 Dprior 边际与条件分布分层抽样；以指示函数 I(VALID(v)) 确定性拒绝逻辑不一致组合；拼接 v=vbio⊕vsoc⊕vfam⊕vbeh；本阶段不使用 LLM 生成文本。\",\n        \"Stage III：以患者属性为条件生成症状轨迹 S（起病、持续、严重度、触发因素），LLM 生成叙述，按预定义疾病分期、因果效应链接与时序规则保证轨迹临床合理，并保持属性→症状的因果关联。\",\n        \"Stage IV：指示模型生成细粒度定量检查结果 E（具体数值指标而非模糊描述），受生理范围与算术关系确定性检查及语义校验约束。\",\n        \"每阶段执行 verify-and-regenerate：确定性检查 schema、人口学与解剖兼容、时序、生理范围、算术关系；LLM 语义校验器检查跨节关系并给出 entailment/contradiction/neutral 判定；失败节在固定重试预算内局部重生成，防止错误沿因果链传播。\",\n        \"输出最终记录 P={B,S,E} 与潜在结构骨架 O，或标记为丢弃的失败节。\",\n        \"成功判据：O 必填字段齐全且通过兼容性与本体检查；v 无被拒绝规则判为不一致的组合；S 具备起病、持续、严重度、触发因素且时序符合疾病分期；E 为具体指标且落在生理范围、算术关系成立并与 O、S 一致；全部确定性检查与语义校验通过，失败节在预算内局部重生成。仅当上述每项判据分别成立时判定；未涉及的状态保持不变。\"\n      ],\n      \"output\": \"合成患者记录 P={B,S,E}（人口学与行为属性、症状轨迹、定量检查结果）及其潜在结构骨架 O；通过校验的最终记录或被丢弃的失败节\",\n      \"success\": \"每条记录包含 O 中全部必填字段并通过确定性检查（schema、人口学/解剖兼容、时序、生理范围、算术关系）与语义校验；属性取值来自 Dprior 抽样且无被拒绝规则判为不一致的组合；症状轨迹与患者属性存在因果关联且时序符合预定义疾病分期；检查结果为具体定量指标而非模糊描述；失败节在重试预算内被局部重生成。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-data\",\n        \"subdomain\": \"synthetic-patient-record\",\n        \"task\": \"four-stage-record-synthesis\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-knowledge\",\n            \"format\": \"unstructured-text\"\n          },\n          {\n            \"type\": \"epidemiological-prior\",\n            \"format\": \"distribution\"\n          },\n          {\n            \"type\": \"validation-rules\",\n            \"format\": \"config\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"patient-record\",\n            \"format\": \"structured-text\"\n          },\n          {\n            \"type\": \"disease-outline\",\n            \"format\": \"structured-schema\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Patient-Zero models the generation as an ab initio synthesis process grounded in abstract medical\\nconcepts. \\n\\nThe process unfolds\\nin four stages, as illustrated in Figure 2. Each stage\\nuses a verify-and-regenerate mechanism. Deterministic checks handle schemas, demographic and\"\n        }\n      },\n      {\n        \"domain\": \"medical-data\",\n        \"subdomain\": \"quality-verification\",\n        \"task\": \"verify-and-regenerate\",\n        \"inputs\": [\n          {\n            \"type\": \"candidate-content\",\n            \"format\": \"structured-text\"\n          },\n          {\n            \"type\": \"validation-rules\",\n            \"format\": \"config\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"verification-outcome\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"anatomical compatibility, temporal order, physiological ranges, and arithmetic relations. An LLM\\nsemantic verifier checks cross-section relations that\\nare difficult to encode. Failed sections are regenerated locally within a fixed retry budget.\\nStage I: Disease Outline Standardization (c →\\nO) Given a disease concept c and its associated\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要可访问的权威医学知识来源数据作为 Stage I 输入，原文未给出具体来源清单。\",\n      \"需要 Dprior 各子属性的边际分布与条件分布数值，原文未给出具体来源。\",\n      \"需要固定 schema、必填字段清单与本体术语表，原文未给出。\",\n      \"需要确定性拒绝规则、生理范围与算术关系检查规则、预定义疾病分期/因果效应/时序规则的具体内容，原文未给出。\",\n      \"需要固定重试预算，原文未给出。\",\n      \"LLM 语义校验器判定 entailment/contradiction/neutral 的具体实现方式待确认。\",\n      \"以 currentModel 替代原文实验模型，方法差异可能影响一致性表现，不复现原文实验数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条记录包含 O 中全部必填字段且通过确定性检查（schema、人口学/解剖兼容、时序、生理范围、算术关系）与语义校验；属性取值来自 Dprior 抽样且无被拒绝规则判为不一致的组合；症状轨迹与患者属性存在因果关联且时序符合预定义疾病分期；检查结果为具体定量指标而非模糊描述；失败节在重试预算内被局部重生成\\nO 符合固定 schema 且必填字段齐全；所有属性通过与疾病的临床兼容性规则检查；术语来自指定本体；不合格输入被丢弃并重试\\nv 的每个子属性取值来自 Dprior 对应分布；被拒绝规则判为不一致的组合不出现；抽样过程不调用 LLM 生成文本；覆盖长尾多样人群\\n症状轨迹的起病、持续、严重度、触发因素均被给出；轨迹与患者属性存在因果关联；时序符合预定义疾病分期与因果效应链接\\n检查结果为具体定量指标而非模糊描述；数值落在生理范围内且算术关系成立；与 O、S 一致\\n每个失败节在重试预算内被局部重生成；最终记录通过全部确定性检查与语义校验；错误不沿因果链传播到后续阶段\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：疾病概念 c=“合成热病Z”（虚构）；K 提供该病定义、分期“前驱期1–2天→进展期”、典型症状与实验室范围；schema 必填 stages/symptoms；本体含“甲组”等术语；Dprior 年龄{30–39:0.7,70–79:0.3}、性别{男:0.5,女:0.5}，另给属性；拒绝规则排除矛盾组合；预定义分期/时序规则明确；生理范围白细胞4–10×10^9/L；未给算术关系规则且 schema/O 未要求；预算 N=2。第1步仅据 c/K 得 O，含 stages=前驱期→进展期，通过。第2步按 O 约束 age_range=18–60、sex=女，将70–79与男置零，抽得 v：30–39岁、女、甲组、生理状态正常、社会压力=高、家庭独居、吸烟=否、饮食规律；I(VALID)=1。第3步 v/B 生成 S：起病第1天、持续3天、中度、触发因素为压力=高，引用实际 B 属性“社会压力=高”；时序符合 O 与预定义规则。语义核验 S-B-O 对“压力→症状”判 neutral，因 K 未明说，但存在实际 B 依据、无 contradiction、无违规，故接受。第4步生成 E：白细胞7.2×10^9/L，在4–10范围内；无算术规则可检查，不判失败。第5步各节通过、无重生成。第6–7步判定五项成立，交付有效 P={B,S,E} 与 O。\",\n  \"negative\": \"合成边界输入：c 与 K 同正常例，但 K3（含疾病分期与病程的条目）被移除；schema 仍要求 stages 必填；输入仍保留 Stage III 的预定义时序规则“先经历前驱期1–2天再进入进展期”，Dprior 与拒绝规则同正常例，预算 N=2。第1步只能依据 c、K、schema、本体与兼容性规则重建 O，严禁使用 Stage III 时序规则补写 stages；K 中无 stages 依据，故 O 的必填字段 stages 缺失/无来源，确定性检查失败，O 被丢弃并在2次预算内重试仍缺项。第1步耗尽预算后停止后续阶段，第2–4步不执行，不生成 B/S/E。第5–6步交付包仅含 O discarded 标记与缺项原因。第7步判定判据1不成立，最终为 incomplete，无有效 P；报告 K 缺失 stages 来源且不得借 Stage III 规则掩盖缺项。\"\n}"
+    }
+  ]
+}

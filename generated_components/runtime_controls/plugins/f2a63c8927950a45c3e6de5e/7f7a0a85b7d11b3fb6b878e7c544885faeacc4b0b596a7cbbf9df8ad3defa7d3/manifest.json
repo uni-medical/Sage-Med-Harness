@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f2a63c8927950a45c3e6de5e",
+  "entryVersion": "7f7a0a85b7d11b3fb6b878e7c544885faeacc4b0b596a7cbbf9df8ad3defa7d3",
+  "description": "该插件是 Cordis 运行时的计划确认门控（permissions 角色）。decision agent 形成 enrichment 计划后，通过 `plan-confirmation-gate.submit-plan` 工具或 config.planEventTypes 配置的 `session/event` 事件登记计划，插件按会话保存抽象待确认态。待确认期间，`ctx.tools.guard` 会在实际工具执行前同步拦截 `plan-confirmation-gate.assign-task` 及 config.dispatchToolNames 列出的任务分配工具，并返回待确认原因，因而分配动作不会执行。只有确认真正到达（`plan-confirmation-gate.confirm-plan` 或 config.confirmEventTypes 配置的会话事件），并且 planId 与待确认计划匹配时，状态才变为 confirmed 并放行；如果确认携带错误的 planId，则待确认状态不变；如果没有待确认计划或计划已确认，则直接放行。插件卸载或停用时，会释放 guard、事件监听与工具注册，并清空状态。默认会话事件类型为 `plan-confirmation-gate/plan-submitted` 与 `plan-confirmation-gate/confirmed`。工具返回值包括 `submit-plan` 的 `{planId,status,dispatchAllowed}`、`confirm-plan` 的 `{confirmed,status,dispatchAllowed,planId}`、`assign-task` 放行时的 `{allowed,accepted,targetAgent,task,planId}`；守卫拦截或内部拒绝时均带原因。本插件仅处理抽象计划、合成任务与允许/拦截结果，不承担本体富化、术语检索、人工评审或临床判断。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c5d67f7750370abdcafcb56be39ad237ad91961ace78c063c13e658b1eb0d257"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "882d5f2bccbb1d26c85349331daf1bc4812896e47e476d6ebe0a1126d9311e7d"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "cedd0793fdd1d46e81a5b5060b4781cdde6157bed98b01fb38176d7f7aa1a32f"
+    }
+  ]
+}

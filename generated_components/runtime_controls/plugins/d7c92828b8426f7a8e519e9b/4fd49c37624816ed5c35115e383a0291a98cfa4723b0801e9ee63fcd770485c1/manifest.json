@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d7c92828b8426f7a8e519e9b",
+  "entryVersion": "4fd49c37624816ed5c35115e383a0291a98cfa4723b0801e9ee63fcd770485c1",
+  "description": "本插件实现原文的合法动作掩码采样：在动作分布归一化之前，依据合成状态 s_t 的当前容器、合成 supernet G 的合法出边与 EARLY EXIT 标识构造 A(s_t)，将不可行转移的权重置零，再仅在合法动作上归一化并采样 a_t，返回动作对象、其归一化概率及完整分布。插件以专属服务 maskLegalAction、工具 mask_legal_action_sample 和 agent/created 钩子（为新建 Agent 安装 maskLegalActionSample 方法）接入宿主；三者共用同一纯逻辑 selectLegalAction，并从宿主工具与编排服务产生可观测的掩码效果。插件仅处理合成状态、合成边和合成权重，不包含临床判断、真实业务调用或个人记录。默认 EARLY EXIT 标识为原文的 { earlyExit: true }，可由请求中的 earlyExitAction 覆盖。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "50f0f4653e1d90d1c61355cc981923e310be2a47e5c1ff9407501fbb22f8adfc"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f4abbd908f553b5c6ebf7983a7623f8b7afd40b3018aaabafb597e72d04f40a0"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "894e8912714ac7cc856ce2104e42c175fa3bab92cb0140003358184a35531f1e"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3900d06f137353d13250febd",
+  "entryVersion": "6ce968c5fdb52ea86b799d7b4f0520416f9a74458bdc1620f57af9681f3923d8",
+  "description": "本插件实现自校正循环的通用运行控制：检查器结果通过真实工具 medpao_self_correction_step 进入，读取当前会话和 loopId 对应的迭代状态，以 Ĉ ⊆ CurrentFindings、迭代上限和差异标记决定是否继续。若存在差异、目标概念尚未全部覆盖且未达上限，则生成只针对所列差异章节的 Re-Plan/Act 提示，通过真实 session.append('user/message', ...) 追加到当前 Agent 的会话，推进该 loopId 的迭代计数并返回 replan_act；若已覆盖、已达上限或无差异，则不追加任何重写提示，清除该 loopId 状态并返回 handback，控制交回宿主既有后处理路径。循环上限仅来自配置：apply 的 config.loopLimit 或 medpao_self_correction_config 工具（可按 sessionId 配置或配置宿主级），必须为 >=1 的安全整数，没有默认值；缺失或非法时阻止触发并报告缺少 loopLimit。插件不生成报告、不抽取实体、不做临床判断、不实现结构化后处理。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9bf319bc053646bf1ce2f8220484b9dc25f5541c3cbc6e6a2efddb5a5ec9cb22"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "6fbd0710a0fd9fab99cb877eef253f0744869634d443fb4a0976e24f2b4997b5"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "594e77c1a4adae5c92328da626a206c187aab79d3daa1bc8a69590ebb4f6afff"
+    }
+  ]
+}

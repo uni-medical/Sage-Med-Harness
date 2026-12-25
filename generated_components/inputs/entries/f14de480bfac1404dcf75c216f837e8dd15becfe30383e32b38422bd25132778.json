@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:490faad1965e7ea0fbc0d46b0f7e6e9fa794b27adac23831a0a611a443f00825",
+    "name": "py-deduplicate-results-21e615eb4a3d",
+    "source": {
+      "repository": "https://github.com/loopback-kr/DDx-Finder",
+      "revision": "0c7cfb1b394a0ced7dd42ee2be19a12103bcefd4"
+    },
+    "description": "py-deduplicate-results-21e615eb4a3d --json <JSON 对象> · def deduplicate_results(results: List[Dict]) -> List[Dict]: 중복 제거 - 제목 기준",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "중복 제거 - 제목 기준",
+        "inputs": [
+          {
+            "type": "List[Dict]",
+            "format": "results"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "List[Dict]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "literature-retrieval",
+      "task": "result-deduplication",
+      "inputs": [
+        {
+          "type": "article-list",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "article-list",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/loopback-kr/DDx-Finder\",\n  \"revision\": \"0c7cfb1b394a0ced7dd42ee2be19a12103bcefd4\",\n  \"directory\": \"\",\n  \"bin\": \"py-deduplicate-results-21e615eb4a3d\",\n  \"python\": {\n    \"path\": \"mcp/multi_db_mcp_server_v11.py\",\n    \"sha256\": \"a12d3da896ed6065c799f51165e8e48a5cc8b9eb686b5a0bb92dba7695f76e54\",\n    \"name\": \"deduplicate_results\",\n    \"signature\": \"def deduplicate_results(results: List[Dict]) -> List[Dict]:\",\n    \"description\": \"중복 제거 - 제목 기준\",\n    \"parameters\": [\n      {\n        \"name\": \"results\",\n        \"annotation\": \"List[Dict]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"List[Dict]\"\n  },\n  \"project\": {\n    \"entry\": \"mcp/multi_db_mcp_server_v11.py\",\n    \"root\": \"mcp\",\n    \"files\": [\n      {\n        \"path\": \"mcp/multi_db_mcp_server_v11.py\",\n        \"sha256\": \"a12d3da896ed6065c799f51165e8e48a5cc8b9eb686b5a0bb92dba7695f76e54\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"bs4\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"fastmcp\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

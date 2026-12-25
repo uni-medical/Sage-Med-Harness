@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5ae5f1ab790c9a5405e703e1",
+  "entryVersion": "9d7b404732186098eaa0715d5ab9a08e03ed339dfd584a6c30b961a151fc9988",
+  "description": "实现原文 Ranking Agent 的历史上下文排序控制。插件通过 inject 挂载 systemPrompt，并提供宿主服务 historyRankRefresh。调用方或上一轮业务路径调用 refresh({candidates, scores, isEnabled}) 提交抽象合成的上一轮候选回答集合 A_{t-1}、调用方已用 Q(·) 得到的逐候选质量分数（有限数值）和启停标志。启用时插件按 Q 值降序稳定重排（同分保持原序），构造 H_t 并注册动态 systemPrompt section history-rank-refresh:history，将排序后的候选作为下一轮历史上下文注入；停用时立即清空已存 H_t，动态 section 返回空串，不注入排序上下文，也不保留上次排序结果。另导出 sortByQuality、buildHistoryState、formatHistoryContext 供本地独立验算。本插件不计算 Q 评分、不生成候选、不提取冲突或执行检索、不比较最大一致性概率与 ε、不终止轮次或聚合共识，也不接入外部医疗语料库或真实业务系统。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a9f1f80336eeeb362e9337c2c66555b046681d67ffa080e413296e2c98599219"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8223de2d79a1910677d83bf3e313319cc36c924ad4c5e187e5d8f9a169693f1b"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a5cde928dad41c291ceb963b3da1145a897c8e8b75379d91c8c2a08000d5642c"
+    }
+  ]
+}

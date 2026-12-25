@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/30969f91109d3afaea9dc5b8",
+  "entryVersion": "8e153bf694b25dba9dec385cb53b00f9f447e6353d56a67370bf23cab427937c",
+  "description": "本插件实现问题级预测截止时间过滤的运行时访问控制。通过 qstfAccess 服务注册问题策略（setQuestionPolicy 入参 questionId、cutoff、taskType、targetEncounterId、可选 activate），并签发绑定会话/问题的 qstfViewId；filterView 对抽象合成记录执行：record.availableAt<t；document/report.finalizedAt<=t（t 后定稿文档即使描述更早记录也整体排除）；image.acquiredAt<t；胸片与报告分别按采集、定稿时间判定；taskType=code-task 时隐藏目标 encountId 的 dx/px 编码（无论是否早于 t）；缺时间或未知 kind 排除。通过 ctx.tools.guard 在所有受保护 EHR/SQL/影像工具执行前同步校验：调用必须携带当前会话当前问题有效且未过期的 qstfViewId，缺失、跨会话、跨问题、旧视图或无策略一律拒绝；有效则放行。状态按 session id 隔离；无会话调用使用隔离默认命名空间。只处理抽象事件与合成状态，不作临床判断。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5aaae5cd7d40aff2acb32f341efa5ef6284c8f7daf7d2ddc5b9f049a0f24fd2a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b28b7c8deec90242d2e67fd52e12f4f99f0c9b873eafce98f6284e6ff7f5c12c"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "c572f19a76b308e01e35a1157da8e893138c916b884782922e59df726410693b"
+    }
+  ]
+}

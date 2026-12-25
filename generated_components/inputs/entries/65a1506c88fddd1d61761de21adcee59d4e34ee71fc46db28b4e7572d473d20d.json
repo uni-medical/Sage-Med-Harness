@@ -1,0 +1,102 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:de28a7caed12cdd4453f20f054af4d755ede3be321e6535a4f65e8c7f610898a",
+    "type": "skill",
+    "name": "record-viewer-behavior",
+    "description": "将 WSI 查看器原始日志转为紧凑的行为命令序列：解析为 BehaviorRecord，按停留/平移启发切分为 StayInspect/PanInspect 动作，保留 5x/10x 倍率与标准化 ROI 框，并可选过滤低倍率概览、IoU>0.8 合并与剪枝。适用于新查看器日志提取训练与推理监督。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "IoU 合并阈值 0.8 以外的低倍率过滤阈值与剪枝参数配置待确认；当前可见代码未完整实现 IoU>0.8 合并与剪枝，需核对 bin:behavior-processing 输出并在步骤中补足规则。",
+      "bin:parse-wsi-logs 仅针对 nucleus.io/Aperio 日志格式，其他查看器需另写解析器。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology-data-engineering",
+      "subdomain": "viewer-log-discretization",
+      "task": "extract-behavior-commands",
+      "inputs": [
+        {
+          "type": "viewer-log",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "behavior-sequence",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "pathology-data-engineering",
+      "subdomain": "roi-extraction",
+      "task": "normalize-roi-boxes",
+      "inputs": [
+        {
+          "type": "behavior-record",
+          "format": "object-list"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "roi-box",
+          "format": "tuple"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/09d118987590c220f6e2f331",
+      "condition": "缺少日志解析则无法得到 BehaviorRecord 列表，离散化与 ROI 框提取无输入。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/zhihuanglab/Pathology-CoT",
+          "revision": "5ae3d0499e1c4d694ab1682236277118e8b6bf25"
+        },
+        "componentId": "user:09d118987590c220f6e2f331"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "lf,image_path:str,log:BehaviorRecord):\n        self.image_path = image_path\n        self.log = log\n\n    def log(self, message):\n        print(message)\n\ndef parse_wsi_logs(log_file_path: str) -> List[BehaviorRecord]:\n    \"\"\"Parse WSI log file and return a list of BehaviorRecord objects\"\"\"\n    \n    # First pass: Parse raw events (This part is correct)\n    wsi_events = {}\n    current_wsi = None\n\n    with open(log_file_path, 'r') as file:\n        for line in file:\n            timestamp_match = re.match(r'(\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d{3})', line)\n            if not timestamp_match:\n                continue\n\n            timestamp = timestamp_match.group(1)\n\n            if '*** Open slide ***' in line:\n                filename_match = re.search(r'filename: ([^,]+)', line)\n                resolution_match = re.search(r'(\\d+)x(\\d+) \\[', line)\n\n                if filename_match:\n                    current_wsi = filename_match.group(1)\n                    if current_wsi not in wsi_events:\n                        wsi_events[current_wsi] = {\n                            'resolution': {\n              ",
+        "quote": "with open(log_file_path, 'r') as file:\n        for line in file:\n            timestamp_match = re.match(r'(\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d{3})', line)\n            if not timestamp_match:\n                continue\n\n            timestamp = timestamp_match.group(1)\n\n            if '*** Open slide ***' in line:"
+      }
+    },
+    {
+      "type": "requires",
+      "to": "cli:user/added/8d5f8d5c7baf98022c87cf84",
+      "condition": "缺少 BehaviorProcessor 的 StayInspect/PanInspect 与倍率装箱，无法产出离散行为命令及 ROI 框。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/zhihuanglab/Pathology-CoT",
+          "revision": "5ae3d0499e1c4d694ab1682236277118e8b6bf25"
+        },
+        "componentId": "user:8d5f8d5c7baf98022c87cf84"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "ord(self, record: BehaviorRecord) -> List[VLMAction]:\n        \"\"\"\n        Converts a BehaviorRecord into a list of VLMAction objects.\n        \n        Note: This implementation uses heuristics based on the provided text.\n        It prioritizes clarity and can be tuned for more complex scenarios.\n        \"\"\"\n        actions = []\n        if not record.zoom_times:\n            return actions\n\n        # Convert times to seconds for easier comparison\n        dwell_times_s = [t / 1_000_000 for t in record.zoom_times]\n\n        # --- Identify \"StayInspect\" and \"PanInspect\" actions ---\n        i = 0\n        while i < len(dwell_times_s):\n            start_idx = i\n            \n            # Check for static inspect: dwell time > threshold\n            if dwell_times_s[i] > self.STATIC_INSPECT_SECONDS:\n                current_action_end_idx = i\n                action_type = \"StayInspect\"\n            # Check for panning inspect: sequence of 'pan' movements > threshold\n            elif record.zoom_chain[i:i+1] == ['pan']: # Check if it's the start of a pan sequence\n                pan_duration = 0\n                pan_end_idx = i\n     ",
+        "quote": "# Convert times to seconds for easier comparison\n        dwell_times_s = [t / 1_000_000 for t in record.zoom_times]\n\n        # --- Identify \"StayInspect\" and \"PanInspect\" actions ---\n        i = 0\n        while i < len(dwell_times_s):\n            start_idx = i\n            \n            # Check for static inspect: dwell time > threshold"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: record-viewer-behavior\ndescription: \"将 WSI 查看器原始日志转为紧凑的行为命令序列：解析为 BehaviorRecord，按停留/平移启发切分为 StayInspect/PanInspect 动作，保留 5x/10x 倍率与标准化 ROI 框，并可选过滤低倍率概览、IoU>0.8 合并与剪枝。适用于新查看器日志提取训练与推理监督。\"\n---\n\n# record-viewer-behavior\n## 输入\n一份 nucleus.io 查看器原始日志文件（带毫秒时间戳的视口事件与缩放变化），可选是否启用 IoU>0.8 合并、低倍率过滤与剪枝的参数配置。\n## 固定工具映射\nbin:parse-wsi-logs 必需 cli:user/added/09d118987590c220f6e2f331 3b0b912f58fe6913881f95ad213203b9c98fde8009ec16e6e17d6a919a27221a bash py-parse-wsi-logs-912140d4725a\nbin:behavior-processing 必需 cli:user/added/8d5f8d5c7baf98022c87cf84 7f6c7a5b60fc4d1cd66b411aab6c7492a21feccd6cd51a1b842ebc2c80c4fbf9 bash py-behaviorprocessor-process-record-286793ed8062\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 输入：一份 nucleus.io/Aperio 查看器原始日志文件路径，以及三个可选开关：是否屏蔽低倍率概览（默认否）、是否启用 IoU>0.8 合并（默认否）、是否剪枝（默认否）。\n- 始终调用 bin:parse-wsi-logs 解析该日志，输出 BehaviorRecord 列表；每条含 zoom_times（毫秒时间戳序列）、zoom_chain、zoom_levels、point_chain、bounding_boxes。\n- 检查返回：为空列表或异常则停止并报告；记录总数即原始视口数，须保留供最后报告。\n- 解析器仅针对该查看器日志格式，其他查看器格式视为失败并报告需另写解析器；不自行猜测或补造坐标。\n   调用条件 始终 调用 bash py-parse-wsi-logs-912140d4725a log_file_path = 用户提供的查看器原始日志文件路径（必填字符串）\n   预期 原始视口数计数、BehaviorRecord 列表（含 zoom_times、zoom_chain、zoom_levels、point_chain、bounding_boxes）\n   失败时 日志路径缺失、解析器不可用、返回空列表或异常：停止流程，报告缺失的输入或解析器问题，不进入后续步骤。日志格式非该查看器格式时报告需另写解析器。\n2. 输入：第1步的 BehaviorRecord 列表，以及两个可选停留阈值：static_inspect_threshold_s（默认 1.0 秒）、pan_inspect_threshold_s（默认 2.0 秒）。\n- 以这两个阈值构造 BehaviorProcessor 实例（构造函数参数 init 传 static_inspect_threshold_s、pan_inspect_threshold_s），对每条记录调用 process_record，参数 args 传该 BehaviorRecord，得到 VLMAction 列表并汇总为初始动作序列。\n- 每条 VLMAction 应含：action_type（StayInspect 或 PanInspect）、起止时间戳、离散倍率（5x 或 10x；倍率分档阈值 7.5 为启发式默认，按记录中的 zoom_levels 判定，原文未给出该分档数值，须在输出中标注所用参数）、bounding_box（由 bounding_boxes 标准化得到的 ROI 框，格式须统一）。\n- 逐条检查：缺 action_type、缺边界框或缺起止时间的动作视为无效，不静默补造；记录无效条数。\n- 若某条记录无 zoom_times 则跳过该记录并计数。\n- 构造或调用失败则停止并报告。\n   调用条件 始终 调用 bash py-behaviorprocessor-process-record-286793ed8062 init 传 static_inspect_threshold_s（默认 1.0 秒）、pan_inspect_threshold_s（默认 2.0 秒，可用户指定）；args 传第1步 BehaviorRecord 列表中当前记录\n   预期 初始 VLMAction 序列（每条含 action_type、起止时间戳、5x/10x 倍率、bounding_box），以及无效/跳过记录计数\n   失败时 构造或 process_record 返回异常、空结果或全部动作无效：停止流程并报告阈值参数与失败记录数；仅部分记录失败时保留其余动作并报告偏弃条数。\n3. 输入：第2步初始 VLMAction 序列，以及三个可选开关（默认均为否）：屏蔽低倍率概览、IoU>0.8 合并、剪枝。\n- 未启用屏蔽：保留全部倍率动作；启用屏蔽：移除低于保留倍率阈值的概览动作。保留倍率阈值原文未给出具体数值，须由参数配置并在输出中标注；未配置时该项视为缺项，跳过屏蔽并报告。\n- 未启用合并：动作列表不变；启用合并：对空间重叠 IoU>0.8 的两框合并为一项（重叠度 IoU = 交区域面积/并区域面积，判定用严格大于 0.8）；合并后的动作取两者时间戳并集、被并框的并集封套矩形，倍率取两者中较高者；IoU 等于 0.8 或更低时不合并。合并顺序与保留时间顺序一致。\n- 未启用剪枝：不删动作；启用剪枝：在空间重叠的候选框之间，保留倍率更高、范围更具体的视图，删除其被包含或重叠的低倍率视图。剪枝规则具体参数（包含判定阈值与剪枝窗口）原文未给出，须由配置并在输出中标注；未配置时报告缺项并跳过剪枝。\n- 屏蔽、合并、剪枝依次执行，仅当对应开关为是时执行，不影响其他开关也未启用时的原序列；每项被更改的动作计数须记录。\n   预期 处理后的 VLMAction 序列，以及屏蔽动作数、合并次数、剪枝删除数、所用参数记录\n   失败时 开关启用但所需参数未配置时，逐项报告缺项并跳过该项处理，其余已配置项照常执行并按原结果输出；不得用猜测阈值补齐。\n4. 输入：第3步处理后的 VLMAction 序列、第1步原始视口数。\n- 输出紧凑动作序列，每条含命令类型（action_type：StayInspect/PanInspect）、标准化 ROI 边界框（bounding_box）、离散倍率（5x/10x）、起止时间戳。\n- 输出压缩统计：原始视口数、最终动作数、无效记录数、各开关状态与所用参数（含阈值、倍率分档数值、保留倍率阈值是否缺项、合并/剪枝参数是否已配置）。\n- 确认最终序列保留高倍率视图（至少包含最高倍率档动作），且动作数远少于原始视口数；若最终序列为空则报告检查失败。\n   预期 行为命令序列、压缩前后视口数统计与参数配置说明\n   失败时 最终序列为空或未含任何高倍率视图时，报告「未满足保留高倍率视图」并保留统计；任一参数未配置时如实列出为缺项，不声称完整结果。\n## 输出\n结构化的行为命令序列：每条含命令类型、标准化 ROI 边界框与时间戳。\n## 完成条件\n每条行为命令带命令类型与标准化 ROI 框，原始高频视口被压缩为远少于原始视口数的离散动作序列，同时保留高倍率视图。\n对一份新的查看器日志，输出每条行为命令都带命令类型与标准化 ROI 框，且原始高频视口被压缩为远少于原始视口数的离散动作序列，同时保留高倍率视图。\n## 离线自检\n正常输入 合成日志：含 12 个视口事件（毫秒时间戳），其中 6 次低倍率（约 2x）连续停留各 1.5 秒，3 次 5x 停留各 1.2 秒，3 次 10x 停留各 0.8 秒；开关全为默认（否）。\n- 第1步 parse-wsi-logs 返回 12 条 BehaviorRecord。\n- 第2步 BehaviorProcessor（1.0/2.0 秒）逐条切分：6 个低倍率动作保留，3 个 5x 与 3 个 10x 动作分别判为 StayInspect 或 PanInspect（按阈值），输出到带标准化 ROI 框的 12 条动作。\n- 第3步三个开关均为否，列表不变。\n- 第4步输出 12 条含类型、ROI 框、倍率与起止时间戳的动作序列，并报告原始 12 视口→12 动作（未压缩），原始高倍率视图 5x/10x 全部保留；倍率分档阈值 7.5 与停留阈值为标出所用参数。\n条件不满足 合成边界日志：含 10 个原始视口，其中 1 个 10x 动作边界框与另 1 个 10x 动作框重叠 IoU 恰为 0.8；其余含 4 个低倍率 2x 视口；用户启用依次：屏蔽低倍率（保留倍率阈值未提供）、IoU>0.8 合并（已启用）、剪枝（启用但剪枝参数未提供）；另含 1 条缺 zoom_times 的记录。\n- 第1步 parse-wsi-logs 返回 10 条记录。\n- 第2步：缺 zoom_times 记录被跳过并计数 1，其余 5 条产出 VLMAction。\n- 第3步：屏蔽低倍率因阈值未配置 → 报告缺项并跳过，4 条低倍率动作保留；IoU>0.8 合并启用，但边界 IoU=0.8 不满足严格大于 → 不合并；剪枝因参数未配置 → 报告缺项并跳过。\n- 第4步输出 5 条动作（含 2 条 10x、5x/低倍率依上），报告原始 10 视口、无效/跳过 1 条、两个开关缺项未执行、两处未合并原因，并说明未满足压缩目标，不编造参数。\n## 限制\nIoU 合并阈值 0.8 以外的低倍率过滤阈值与剪枝参数配置待确认；当前可见代码未完整实现 IoU>0.8 合并与剪枝，需核对 bin:behavior-processing 输出并在步骤中补足规则。\nbin:parse-wsi-logs 仅针对 nucleus.io/Aperio 日志格式，其他查看器需另写解析器。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"record-viewer-behavior\",\n    \"functionIds\": [\n      \"record-viewer-behavior\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"把 nucleus.io 查看器原始日志转为带命令类型与标准化 ROI 框的离散行为序列；移除它将缺少行为命令与 ROI 框这一独立交付，后续数据集构建与诊断均无状态-动作输入。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The AI Session Recorder processes this raw stream using a series of heuristics inspired by the physical use of a\\nmicroscope, which has discrete, not continuous, magnification levels. \\n\\nThese initial actions are then filtered to remove low-magnification overviews, merged if they have high spatial\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"overlap (IoU > 0.8), and pruned to prioritize the most specific, high-magnification views. \\n\\nThis abstracted action sequence, composed of a\\ncommand type and a standardized ROI box, serves as the basis for both training our agent and generating reasoning\\nlabels.\\n4.3 AI Session Recorder: Rationale Generation\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"- Viewport coordinates (x, y positions)\\n- Bounding boxes for each view\\n\\nThen convert these into the standardized `BehaviorRecord` format. See `parse_wsi_logs()` in `NucleiioLog.py` for a reference implementation.\\n\\n### Example Output\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"def _bin_magnification(self, zoom_level: float) -> str:\\n        \\\"\\\"\\\"Bins a zoom level to 5x or 10x only.\\\"\\\"\\\"\\n        if zoom_level < 7.5:  # Threshold between 5x and 10x\\n            return '5x'\\n        else:\\n            return '10x'\\n\\n    def process_record(self, record: BehaviorRecord) -> List[VLMAction]:\\n        \\\"\\\"\\\"\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一份 nucleus.io 查看器原始日志文件（带毫秒时间戳的视口事件与缩放变化），可选是否启用 IoU>0.8 合并、低倍率过滤与剪枝的参数配置。\",\n      \"steps\": [\n        \"调用 bin:parse-wsi-logs 解析日志，得到 BehaviorRecord 列表（含 zoom_times、zoom_chain、zoom_levels、point_chain、bounding_boxes）。\",\n        \"以 static_inspect_threshold_s 与 pan_inspect_threshold_s 构造 BehaviorProcessor，对每条记录调用 process_record，得到 StayInspect/PanInspect 动作及 5x/10x 倍率与 ROI 框。\",\n        \"对相邻或高重叠动作按原文启发式处理：过滤低倍率概览、IoU>0.8 合并、剪枝保留最具体的高倍率视图。具体阈值参数原文未给出，需由 currentModel 依配置判断并在输出中标注所用参数。\",\n        \"输出每条含命令类型、标准化 ROI 框与起止时间戳的紧凑序列，并报告压缩前后视口数。\"\n      ],\n      \"output\": \"结构化的行为命令序列：每条含命令类型、标准化 ROI 边界框与时间戳。\",\n      \"success\": \"每条行为命令带命令类型与标准化 ROI 框，原始高频视口被压缩为远少于原始视口数的离散动作序列，同时保留高倍率视图。\",\n      \"toolRefs\": [\n        \"bin:parse-wsi-logs\",\n        \"bin:behavior-processing\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"pathology-data-engineering\",\n        \"subdomain\": \"viewer-log-discretization\",\n        \"task\": \"extract-behavior-commands\",\n        \"inputs\": [\n          {\n            \"type\": \"viewer-log\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"behavior-sequence\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"overlap (IoU > 0.8), and pruned to prioritize the most specific, high-magnification views. \\n\\nThis abstracted action sequence, composed of a\\ncommand type and a standardized ROI box, serves as the basis for both training our agent and generating reasoning\\nlabels.\\n4.3 AI Session Recorder: Rationale Generation\"\n        }\n      },\n      {\n        \"domain\": \"pathology-data-engineering\",\n        \"subdomain\": \"roi-extraction\",\n        \"task\": \"normalize-roi-boxes\",\n        \"inputs\": [\n          {\n            \"type\": \"behavior-record\",\n            \"format\": \"object-list\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"roi-box\",\n            \"format\": \"tuple\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"def _bin_magnification(self, zoom_level: float) -> str:\\n        \\\"\\\"\\\"Bins a zoom level to 5x or 10x only.\\\"\\\"\\\"\\n        if zoom_level < 7.5:  # Threshold between 5x and 10x\\n            return '5x'\\n        else:\\n            return '10x'\\n\\n    def process_record(self, record: BehaviorRecord) -> List[VLMAction]:\\n        \\\"\\\"\\\"\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:parse-wsi-logs\",\n        \"condition\": \"缺少日志解析则无法得到 BehaviorRecord 列表，离散化与 ROI 框提取无输入。\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"with open(log_file_path, 'r') as file:\\n        for line in file:\\n            timestamp_match = re.match(r'(\\\\d{4}-\\\\d{2}-\\\\d{2} \\\\d{2}:\\\\d{2}:\\\\d{2}\\\\.\\\\d{3})', line)\\n            if not timestamp_match:\\n                continue\\n\\n            timestamp = timestamp_match.group(1)\\n\\n            if '*** Open slide ***' in line:\"\n        }\n      },\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:behavior-processing\",\n        \"condition\": \"缺少 BehaviorProcessor 的 StayInspect/PanInspect 与倍率装箱，无法产出离散行为命令及 ROI 框。\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"# Convert times to seconds for easier comparison\\n        dwell_times_s = [t / 1_000_000 for t in record.zoom_times]\\n\\n        # --- Identify \\\"StayInspect\\\" and \\\"PanInspect\\\" actions ---\\n        i = 0\\n        while i < len(dwell_times_s):\\n            start_idx = i\\n            \\n            # Check for static inspect: dwell time > threshold\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"read-file\",\n        \"resourceRef\": \"item:parse-wsi-logs\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"with open(log_file_path, 'r') as file:\\n        for line in file:\\n            timestamp_match = re.match(r'(\\\\d{4}-\\\\d{2}-\\\\d{2} \\\\d{2}:\\\\d{2}:\\\\d{2}\\\\.\\\\d{3})', line)\\n            if not timestamp_match:\\n                continue\\n\\n            timestamp = timestamp_match.group(1)\\n\\n            if '*** Open slide ***' in line:\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:parse-wsi-logs\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"self.image_path = image_path\\n        self.log = log\\n\\n    def log(self, message):\\n        print(message)\\n\\ndef parse_wsi_logs(log_file_path: str) -> List[BehaviorRecord]:\\n    \\\"\\\"\\\"Parse WSI log file and return a list of BehaviorRecord objects\\\"\\\"\\\"\\n    \\n    # First pass: Parse raw events (This part is correct)\\n    wsi_events = {}\\n    current_wsi = None\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:behavior-processing\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"Converts a BehaviorRecord into a list of VLMAction objects.\\n        \\n        Note: This implementation uses heuristics based on the provided text.\\n        It prioritizes clarity and can be tuned for more complex scenarios.\\n        \\\"\\\"\\\"\\n        actions = []\\n        if not record.zoom_times:\\n            return actions\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"IoU 合并阈值 0.8 以外的低倍率过滤阈值与剪枝参数配置待确认；当前可见代码未完整实现 IoU>0.8 合并与剪枝，需核对 bin:behavior-processing 输出并在步骤中补足规则。\",\n      \"bin:parse-wsi-logs 仅针对 nucleus.io/Aperio 日志格式，其他查看器需另写解析器。\"\n    ],\n    \"requires\": [\n      \"parse-wsi-logs\",\n      \"behavior-processing\"\n    ],\n    \"expected\": [\n      \"对一份新的查看器日志，输出每条行为命令都带命令类型与标准化 ROI 框，且原始高频视口被压缩为远少于原始视口数的离散动作序列，同时保留高倍率视图。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:parse-wsi-logs\",\n      \"entryId\": \"cli:user/added/09d118987590c220f6e2f331\",\n      \"version\": \"3b0b912f58fe6913881f95ad213203b9c98fde8009ec16e6e17d6a919a27221a\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-parse-wsi-logs-912140d4725a\"\n    },\n    {\n      \"ref\": \"bin:behavior-processing\",\n      \"entryId\": \"cli:user/added/8d5f8d5c7baf98022c87cf84\",\n      \"version\": \"7f6c7a5b60fc4d1cd66b411aab6c7492a21feccd6cd51a1b842ebc2c80c4fbf9\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-behaviorprocessor-process-record-286793ed8062\"\n    }\n  ],\n  \"positive\": \"合成日志：含 12 个视口事件（毫秒时间戳），其中 6 次低倍率（约 2x）连续停留各 1.5 秒，3 次 5x 停留各 1.2 秒，3 次 10x 停留各 0.8 秒；开关全为默认（否）。\\n- 第1步 parse-wsi-logs 返回 12 条 BehaviorRecord。\\n- 第2步 BehaviorProcessor（1.0/2.0 秒）逐条切分：6 个低倍率动作保留，3 个 5x 与 3 个 10x 动作分别判为 StayInspect 或 PanInspect（按阈值），输出到带标准化 ROI 框的 12 条动作。\\n- 第3步三个开关均为否，列表不变。\\n- 第4步输出 12 条含类型、ROI 框、倍率与起止时间戳的动作序列，并报告原始 12 视口→12 动作（未压缩），原始高倍率视图 5x/10x 全部保留；倍率分档阈值 7.5 与停留阈值为标出所用参数。\",\n  \"negative\": \"合成边界日志：含 10 个原始视口，其中 1 个 10x 动作边界框与另 1 个 10x 动作框重叠 IoU 恰为 0.8；其余含 4 个低倍率 2x 视口；用户启用依次：屏蔽低倍率（保留倍率阈值未提供）、IoU>0.8 合并（已启用）、剪枝（启用但剪枝参数未提供）；另含 1 条缺 zoom_times 的记录。\\n- 第1步 parse-wsi-logs 返回 10 条记录。\\n- 第2步：缺 zoom_times 记录被跳过并计数 1，其余 5 条产出 VLMAction。\\n- 第3步：屏蔽低倍率因阈值未配置 → 报告缺项并跳过，4 条低倍率动作保留；IoU>0.8 合并启用，但边界 IoU=0.8 不满足严格大于 → 不合并；剪枝因参数未配置 → 报告缺项并跳过。\\n- 第4步输出 5 条动作（含 2 条 10x、5x/低倍率依上），报告原始 10 视口、无效/跳过 1 条、两个开关缺项未执行、两处未合并原因，并说明未满足压缩目标，不编造参数。\"\n}"
+    }
+  ]
+}

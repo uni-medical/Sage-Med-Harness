@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:8815d617ad517b230d3ec0db1163c62a28d379d8802bee8ba5f3a77742bb1347",
+    "name": "py-main-52783c59e4ea",
+    "source": {
+      "repository": "https://github.com/mendicant04/DermoGPT",
+      "revision": "24e9b0e70654b6c3a33769d4824a52e897269ab2"
+    },
+    "description": "py-main-52783c59e4ea --json <JSON 对象> · def main(args): Main function to run the evaluation.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Main function to run the evaluation.",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "args"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "dermatology",
+      "subdomain": "morphology-closed-set",
+      "task": "derm7pt-class-metrics",
+      "inputs": [
+        {
+          "type": "model-outputs",
+          "format": "jsonl"
+        },
+        {
+          "type": "baseline-outputs",
+          "format": "jsonl"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "class-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/mendicant04/DermoGPT\",\n  \"revision\": \"24e9b0e70654b6c3a33769d4824a52e897269ab2\",\n  \"directory\": \"\",\n  \"bin\": \"py-main-52783c59e4ea\",\n  \"python\": {\n    \"path\": \"src/infer/mcq/evaluation_derm7pt_performance.py\",\n    \"sha256\": \"b16799dcdbc8cd93be5cb55c116a1890dc6954dc236953b93a2aca6d5bd0898f\",\n    \"name\": \"main\",\n    \"signature\": \"def main(args):\",\n    \"description\": \"Main function to run the evaluation.\",\n    \"parameters\": [\n      {\n        \"name\": \"args\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"src/infer/mcq/evaluation_derm7pt_performance.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/infer/mcq/evaluation_derm7pt_performance.py\",\n        \"sha256\": \"b16799dcdbc8cd93be5cb55c116a1890dc6954dc236953b93a2aca6d5bd0898f\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5c4ab3724734ab862b7e0c94b842d7d84d77f58823e5003a74581af1ff04a424\",\n          \"requirement\": \"pandas==2.2.3\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

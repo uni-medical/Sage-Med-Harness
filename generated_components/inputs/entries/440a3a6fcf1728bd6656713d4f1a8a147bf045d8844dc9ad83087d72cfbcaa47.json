@@ -1,0 +1,90 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:6d167ad587e5526587dcc3ae7a311266cb5450a26ea9edadb0edcc096e0a92ad",
+    "type": "skill",
+    "name": "build-prb-from-training-emrs",
+    "description": "从用户提供的训练集精神科 EMR 对话与临床标准参考出发，由当前模型离线构建 Criteria-Grounded Psychiatric Reasoning Bank 条目集合 ei=(qi,ci,oi,gi,xi,ui,ρi)，不含诊断标签、不使用测试集，供后续护理/诊断推理与回退参考使用。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "可靠性阈值 τrel 的具体取值原文未给出（仅报告金标峰值在 0.2），硬问题标记的判定规则未给出，需确认。",
+      "原文可靠性评分由 LLM judge 产生，本项由当前 DSH 模型执行，模型差异可能导致分数分布不同，不声称复现原文分数。",
+      "需要用户提供训练集 EMR 对话与临床标准参考文本；本机未声明可自动获取的 EMR 数据源。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "psychiatric-screening",
+      "subdomain": "prb-construction",
+      "task": "distill-typed-prb-entries",
+      "inputs": [
+        {
+          "type": "emr-dialogue",
+          "format": "text"
+        },
+        {
+          "type": "clinical-reference",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "prb-entry-record",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "psychiatric-screening",
+      "subdomain": "prb-construction",
+      "task": "extract-fact-only-retrieval-state",
+      "inputs": [
+        {
+          "type": "emr-dialogue",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "retrieval-state",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "psychiatric-screening",
+      "subdomain": "prb-construction",
+      "task": "score-entry-reliability",
+      "inputs": [
+        {
+          "type": "prb-entry-record",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "reliability-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: build-prb-from-training-emrs\ndescription: \"从用户提供的训练集精神科 EMR 对话与临床标准参考出发，由当前模型离线构建 Criteria-Grounded Psychiatric Reasoning Bank 条目集合 ei=(qi,ci,oi,gi,xi,ui,ρi)，不含诊断标签、不使用测试集，供后续护理/诊断推理与回退参考使用。\"\n---\n\n# build-prb-from-training-emrs\n## 输入\n用户提供的训练集精神科 EMR 对话（去标识化）与临床标准参考文本（如 DSM-5 类标准）；不使用测试集 EMR 或测试派生状态\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 确认用户提供训练集精神科 EMR 对话（去标识化）与临床标准参考文本；不读取、不引用、不引入任何测试集 EMR 或测试派生状态。剔除带诊断标签的样本并计数记录。\n- 若缺训练集或标准参考任一项，停止整流程，报告缺失项，不以测试集替代。\n- 逐条遍历训练对话。对每条对话蒸馏 qi，仅含事实、中立命名，不写诊断结论。qi 必须覆盖九个字段：主诉、病程、严重度、睡眠、功能损害、安全风险、精神病/躁狂线索、应激源、物质使用；每个字段若对话未提供则显式标“未提及/不清楚”，不得推断填补。\n- qi 只记原始事实与缺失标记，不做诊断标签，也不做测试集匹配。输出 zh 列表，含新状态 zh 到当前 next 指针（允许 zh 对应多条 qi）。\n- 结束条件：所有训练样本均得到一条 qi；若有样本因缺对话不可用，跳过并记录。\n   预期 qi 列表：每条含样本索引、九字段事实表（各字段值或“未提及/不清楚”），及训练样本统计与被剔除样本记录。\n   失败时 若训练集或标准参考缺失，停止整流程并报告缺失项；单条对话不可读则跳过该对话并记录，其余继续。\n2. - 取上一步 qi 列表。对每条 qi：\n- 提取 oi：从九字段中逐字取其值不是“未提及/不清楚”的条目，以 [字段名:事实原句] 为锚点；不新增原文没有的事实。\n- gii：取值为“未提及/不清楚”的字段作为缺失检查候选；若该字段原始对话有模糊词（如“还行”“不清楚”），同时保留原文片段作 unclear 证据。\n- 对每个 gii 字段，按临床标准参考挑选最相关条目（标准号/条款文本），须在参考文本中有依据；参考未覆盖时标“未指定检查/参考未覆盖”。\n- 不经检索器、不调用外部索引；本步不产生诊断标签。\n   预期 oi/gi 对照表：每条按样本列出观察证据锚点列表与缺失检查候选列表（含对应标准条款或“参考未覆盖”）。\n   失败时 单条 qi 解析无任何字段可锚时（全为“未提及/不清楚”），记录该条为全缺失状态，继续其余；若标准参考文本不可用则停止整流程并报告缺项。\n3. - 取 oi/gi 与 qi 及标准参考，按题组主体为该样本合成：\n- ci：该 qi 检索状态对应的标准条款或排除检查；引用参考条款原文限定，不得自创标准。\n- xi：从对话中安全/排除线索（自伤风险、物质使用、精神病性行为等）提取；若 qi 对应字段为“未提及/不清楚”，xi 标“安全/排除线索未提及/不清楚”，不得当作阴性结论。\n- ui：每项下一步询问理由，写清：该项缺失检查为何影响标准判定、问什么、优先级信息增益，不写诊断结论。\n- 若参考条款无法覆盖某字段，ci/xi/ui 相应项标“参考未覆盖”，不臆造。\n   预期 ci/xi/ui 列表：每条含标准条款/排除检查、安全/排除线索、下一步询问理由。\n   失败时 若标准参考无法为某样本提供任何条款匹配，该样本 ci 标“参考未覆盖”且保留其余字段；整批不中止。\n4. - 由当前模型作为 LLM 判官，对每条 ei 的 ci/oi/gi/xi/ui 出 1–5 整数原始分 ρ_raw 与硬问题标记，从三个维度分别判：\n- dialogue-consistency（与对话一致）：内容是否仅由对话事实支撑；\n- reference-relevance（与参照相关）：条款是否与临床参考限定匹配；\n- unsupported-clinical-content（无依据临床内容）：是否出现对话无依据的临床主张。\n- 每维给 1–5 整数（1=严重不符，5=完全成立），ρ_raw 为三维均值四舍五入到最接近整数或保留一位小数，并写判据一句话。\n- 硬问题标记（已声明判定规则）：三条件任一成立即 true：A 出现无依据的临床主张/诊断标签；B 出现与对话矛盾的事实或数值；C 出现测试集派生内容。标记为 true 的条目保留供审计但不得判定为高可靠性。\n- 若 judge 某项判据不成立，降低对应维分数并在判据中写明。\n   预期 judge 记录：每条 ei 含 ρ_raw、三维 1–5 分与判据、硬问题标记与类别（A/B/C/无）。\n   失败时 若某条无法判分，标“未评价”且不进入后续归一化阈值筛选，其余继续；判官模型差异导致分数分布不同，不声称复现原 1–5 分布。\n5. - 汇总全部 ρ_raw，按所提 1≤ρ_raw≤5 样本内 min–max 归一化：ρi=(ρ_raw−min)/(max−min)，结果保留 4 位小数为 [0,1]。\n- 若批内 max=min（全部分数相同，如全体 3 分），设 ρi=0.5 并记录“退化归一化”。\n- 可靠性阈值 τrel 与 hard-issue 判定规则原文未给，仅报告金标峰值约 0.2；本技能不自行设定使用阈值，不编造 τrel。\n- 对硬问题标记为 true 的条目不因 ρi 高而消除标记。\n   预期 归一化 ρ 列表：每条含 ρ_raw、ρi、硬问题标记与退化标记，并输出本批 min/max。\n   失败时 若全部条目无 ρ_raw，不做归一化，停止整流程并报告 judge 不可用。\n6. - 核对每条产出七字段齐备：qi（九字段，缺失项标“未提及/不清楚”）、ci、oi、gi、xi、ui、ρi，且无任何诊断标签。\n- 删除字段内任何诊断标签；诊断标签指“提示 X 诊断”“符合 X 障碍”“建议诊断”等明确结论；保留中性观察与标准条款引用。\n- 核对未使用测试集 EMR、测试派生状态或测试支持注记；构建留存的来源仅为用户提供的训练集与标准参考。\n- 输出最终条目集合：每条 ei=(qi,ci,oi,gi,xi,ui,ρi,score_raw,hard_issue_flag,source_sample_idx)，各字段为中文文本/结构化文本。\n   预期 最终 PRB 条目集合：无标签条目数组，每条含 qi、ci、oi、gi、xi、ui、ρi 以及硬问题标记与来源样本索引，附训练集与参考来源清单。\n   失败时 若发现任何诊断标签，删除该条或标注为不合格不发布并报告；若发现测试集派生内容，删除该条并报告，不得作为 PRB 条目保留。\n## 输出\n无标签 PRB 条目集合，每条包含 qi 检索状态、ci 标准/排除条款、oi 观察证据锚点、gi 缺失检查候选、xi 安全/排除线索、ui 询问理由、ρi 归一化可靠性分数与硬问题标记\n## 完成条件\n每条条目七字段齐备且无诊断标签；qi 缺失项显式标注“未提及/不清楚”；ρi 已 min–max 归一化到 [0,1] 并附硬问题标记；构建未使用测试集 EMR 或测试派生状态\n每条 PRB 条目都含 qi、ci、oi、gi、xi、ui、ρi 七个字段且不含诊断标签；qi 中缺失项被显式标为“未提及/不清楚”；ρi 已归一化到 [0,1] 并附硬问题标记；构建过程未使用任何测试集 EMR 或测试派生状态\n## 离线自检\n正常输入 用户提供匿名训练对话“最近一个月失眠，白天犯困，情绪低落，但没说有没有自杀想法”，参考文本含“抑郁障碍：失眠、疲劳、抑郁情绪、需要评估自杀风险”。步骤1 得到 qi={主诉:情绪低落且失眠1月, 病程:1月, 严重度:未提及, 睡眠:失眠, 功能损害:白天犯困, 安全风险:未提及, 精神病/躁狂线索:未提及, 应激源:未提及, 物质使用:未提及}。步骤2 oi=[主诉,病程,睡眠,功能损害]，gi=[安全风险,精神病/躁狂,应激源,物质使用]。步骤3 按要求输出条款 ci、xi（安全风险未提及→线索未提及，非阴性）、ui。步骤4 判官三维 4/5/4 得ρ_raw=4，无硬问题。步骤5归一化ρi按批内min-max。步骤6七字段齐备无诊断结论，输出条目。\n条件不满足 训练对话“失眠，没提其他”，参考文本有条款。步骤1 qi 其余八字段标“未提及/不清楚”。步骤2 仅主诉/睡眠可锚，gi 含安全风险等。步骤3 对未提及字段 xi 标“安全/排除线索未提及/不清楚”，ui 仍记录理由。步骤4 判官若生成“符合抑郁障碍”诊断结论，则硬问题 A=true。步骤5即使ρi 较高仍保留硬问题标记，不撤销。步骤6 检出诊断标签则删除该条并报告不合格，不发布为PRB条目；若缺参考文本则步骤1即停止并报告缺失。\n## 限制\n可靠性阈值 τrel 的具体取值原文未给出（仅报告金标峰值在 0.2），硬问题标记的判定规则未给出，需确认。\n原文可靠性评分由 LLM judge 产生，本项由当前 DSH 模型执行，模型差异可能导致分数分布不同，不声称复现原文分数。\n需要用户提供训练集 EMR 对话与临床标准参考文本；本机未声明可自动获取的 EMR 数据源。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"build-prb-from-training-emrs\",\n    \"functionIds\": [\n      \"build-prb-from-training-emrs\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该技能是离线构建 Criteria-Grounded Psychiatric Reasoning Bank 的独立结果来源。它从用户提供的训练集精神科 EMR 对话与临床标准参考出发，由当前模型抽取事实型检索状态 qi、解析观察证据锚点 oi 与缺失检查 gi、合成标准索引 ci、安全/排除线索 xi 与询问理由 ui，并做可靠性评分与硬问题标记，输出七字段无标签条目集合。移除它就没有 PRB 条目，后续检索可靠性分 RT 与回退参考询问都无处取得。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Each PRB entry is a typed record\\nei =(qi ,ci ,oi ,gi ,xi ,ui ,ρi ),\\n\\nPRB as a State-Construction Operator\\n\\nPRB is a state-construction operator, not a knowledge bank, answer memory, or generic case retriever: it instantiates the support and reliability\\nfields of Et from the current retrieval state. Entries are built offline with an off-the-shelf LLM,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"anchor, gi the missing or unclear check, xi exclusion/safety cues, ui a next-inquiry rationale, and\\nρi reliability scores and hard-issue flags. PRB is\\nbuilt only from the training split—no test EMRs,\\ntest-derived states, or test support notes—and entries omit diagnostic labels, so it cannot act as an\\nanswer memory.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"marks missing fields as “not mentioned” or “unclear” and covers chief complaint, duration, severity, sleep, impairment, safety risk, psychosis/mania\\ncues, stressors, and substance use. qi is then parsed\\ninto observed-evidence anchors oi and missingcheck candidates gi , so retrieval updates Ot and\\nMt rather than injecting an undifferentiated paragraph.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"only as an offline preprocessor; the policy never\\nqueries it at inference time.\\n\\n\\n3.1.3 Reliability Assessment\\nAn LLM judge produces ρi from dialogue consistency, reference relevance, and any unsupported\\nclinical content, yielding a 1–5 score and hardissue flags. The raw score is min–max normalized\\nto [0, 1] before thresholding. Only entries above the\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户提供的训练集精神科 EMR 对话（去标识化）与临床标准参考文本（如 DSM-5 类标准）；不使用测试集 EMR 或测试派生状态\",\n      \"steps\": [\n        \"仅遍历用户提供的训练集 EMR 对话；若缺训练集或标准参考文本，停止并记录缺失，不以测试集替代。\",\n        \"对每条对话蒸馏仅含事实的检索状态 qi，覆盖主诉、病程、严重度、睡眠、功能损害、安全风险、精神病/躁狂线索、应激源、物质使用；缺失项显式标注“未提及/不清楚”。\",\n        \"将 qi 解析为观察证据锚点 oi 与缺失检查候选 gi。\",\n        \"结合对话与临床标准参考合成 ci（该检索状态对应的标准条款或排除检查）、xi（安全/排除线索）、ui（下一步询问理由）。\",\n        \"由当前模型作为 LLM 评委，从对话一致性、参考相关性、有无依据的临床内容三方面给出 1–5 分 ρi 与硬问题标记；对样本内原始分数 min–max 归一化到 [0,1]，只保留评分依据。\",\n        \"写入条目 ei=(qi,ci,oi,gi,xi,ui,ρi)，核对不含任何诊断标签、不含测试集派生内容。\"\n      ],\n      \"output\": \"无标签 PRB 条目集合，每条包含 qi 检索状态、ci 标准/排除条款、oi 观察证据锚点、gi 缺失检查候选、xi 安全/排除线索、ui 询问理由、ρi 归一化可靠性分数与硬问题标记\",\n      \"success\": \"每条条目七字段齐备且无诊断标签；qi 缺失项显式标注“未提及/不清楚”；ρi 已 min–max 归一化到 [0,1] 并附硬问题标记；构建未使用测试集 EMR 或测试派生状态\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"psychiatric-screening\",\n        \"subdomain\": \"prb-construction\",\n        \"task\": \"distill-typed-prb-entries\",\n        \"inputs\": [\n          {\n            \"type\": \"emr-dialogue\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"clinical-reference\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"prb-entry-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each PRB entry is a typed record\\nei =(qi ,ci ,oi ,gi ,xi ,ui ,ρi ),\\n\\nPRB as a State-Construction Operator\\n\\nPRB is a state-construction operator, not a knowledge bank, answer memory, or generic case retriever: it instantiates the support and reliability\\nfields of Et from the current retrieval state. Entries are built offline with an off-the-shelf LLM,\"\n        }\n      },\n      {\n        \"domain\": \"psychiatric-screening\",\n        \"subdomain\": \"prb-construction\",\n        \"task\": \"extract-fact-only-retrieval-state\",\n        \"inputs\": [\n          {\n            \"type\": \"emr-dialogue\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"retrieval-state\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"marks missing fields as “not mentioned” or “unclear” and covers chief complaint, duration, severity, sleep, impairment, safety risk, psychosis/mania\\ncues, stressors, and substance use. qi is then parsed\\ninto observed-evidence anchors oi and missingcheck candidates gi , so retrieval updates Ot and\\nMt rather than injecting an undifferentiated paragraph.\"\n        }\n      },\n      {\n        \"domain\": \"psychiatric-screening\",\n        \"subdomain\": \"prb-construction\",\n        \"task\": \"score-entry-reliability\",\n        \"inputs\": [\n          {\n            \"type\": \"prb-entry-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"reliability-score\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"only as an offline preprocessor; the policy never\\nqueries it at inference time.\\n\\n\\n3.1.3 Reliability Assessment\\nAn LLM judge produces ρi from dialogue consistency, reference relevance, and any unsupported\\nclinical content, yielding a 1–5 score and hardissue flags. The raw score is min–max normalized\\nto [0, 1] before thresholding. Only entries above the\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"可靠性阈值 τrel 的具体取值原文未给出（仅报告金标峰值在 0.2），硬问题标记的判定规则未给出，需确认。\",\n      \"原文可靠性评分由 LLM judge 产生，本项由当前 DSH 模型执行，模型差异可能导致分数分布不同，不声称复现原文分数。\",\n      \"需要用户提供训练集 EMR 对话与临床标准参考文本；本机未声明可自动获取的 EMR 数据源。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条 PRB 条目都含 qi、ci、oi、gi、xi、ui、ρi 七个字段且不含诊断标签；qi 中缺失项被显式标为“未提及/不清楚”；ρi 已归一化到 [0,1] 并附硬问题标记；构建过程未使用任何测试集 EMR 或测试派生状态\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"用户提供匿名训练对话“最近一个月失眠，白天犯困，情绪低落，但没说有没有自杀想法”，参考文本含“抑郁障碍：失眠、疲劳、抑郁情绪、需要评估自杀风险”。步骤1 得到 qi={主诉:情绪低落且失眠1月, 病程:1月, 严重度:未提及, 睡眠:失眠, 功能损害:白天犯困, 安全风险:未提及, 精神病/躁狂线索:未提及, 应激源:未提及, 物质使用:未提及}。步骤2 oi=[主诉,病程,睡眠,功能损害]，gi=[安全风险,精神病/躁狂,应激源,物质使用]。步骤3 按要求输出条款 ci、xi（安全风险未提及→线索未提及，非阴性）、ui。步骤4 判官三维 4/5/4 得ρ_raw=4，无硬问题。步骤5归一化ρi按批内min-max。步骤6七字段齐备无诊断结论，输出条目。\",\n  \"negative\": \"训练对话“失眠，没提其他”，参考文本有条款。步骤1 qi 其余八字段标“未提及/不清楚”。步骤2 仅主诉/睡眠可锚，gi 含安全风险等。步骤3 对未提及字段 xi 标“安全/排除线索未提及/不清楚”，ui 仍记录理由。步骤4 判官若生成“符合抑郁障碍”诊断结论，则硬问题 A=true。步骤5即使ρi 较高仍保留硬问题标记，不撤销。步骤6 检出诊断标签则删除该条并报告不合格，不发布为PRB条目；若缺参考文本则步骤1即停止并报告缺失。\"\n}"
+    }
+  ]
+}

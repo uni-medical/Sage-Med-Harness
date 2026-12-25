@@ -1,0 +1,62 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:1b121ceaa2a153b6dd8bb4e55e7e157c8d64f93b3495c073ecb803f27e13eba5",
+    "type": "skill",
+    "name": "reasoning-trace-rubric",
+    "description": "对模型在病例-轮次中产生的完整思维链推理文本，按改编 R-IDEA 四维量表（I 0–4、D 0–2、E 0–2、A 0–2）评分，得 0–10 总分并判定是否 ≥6 为高质量；仅纳入产生完整思维链的模型，汇总各模型均值、SD 与 10,000 次重抽样百分位 bootstrap 95% 置信区间。适用于临床推理质量评审与汇总。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文评分者为 Claude Opus 4.6 评估代理并抽样由作者复核；当前模型作评委属方法差异，可能改变分数，不声称复现原分数",
+      "仅适用于产生完整思维链的模型；摘要式推理（GPT-5 系列、Gemini 系列）或无推理模型被排除",
+      "10,000 次重抽样的随机种子原文未给出"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "hematologic-oncology",
+      "task": "reasoning-trace-rubric-scoring",
+      "inputs": [
+        {
+          "type": "thinking-trace",
+          "format": "text"
+        },
+        {
+          "type": "clinical-scenario",
+          "format": "text"
+        },
+        {
+          "type": "rubric-standard",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "rubric-scores",
+          "format": "json"
+        },
+        {
+          "type": "mean-ci",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: reasoning-trace-rubric\ndescription: \"对模型在病例-轮次中产生的完整思维链推理文本，按改编 R-IDEA 四维量表（I 0–4、D 0–2、E 0–2、A 0–2）评分，得 0–10 总分并判定是否 ≥6 为高质量；仅纳入产生完整思维链的模型，汇总各模型均值、SD 与 10,000 次重抽样百分位 bootstrap 95% 置信区间。适用于临床推理质量评审与汇总。\"\n---\n\n# reasoning-trace-rubric\n## 输入\n模型在病例-轮次中产生的完整思维链推理文本，以及对应临床场景与评分标准。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：一批模型-病例-轮次记录，每条含模型标识、病例/轮次标识、临床场景、评分标准、该模型的推理产出；以及该模型是否“产生完整思维链（full thinking trace）”的状态。\n- 纳入判定（独立于评分）：若模型产出完整思维链，则标记 included=true，进入后续评分；若模型仅提供摘要式推理（reasoning summary）或无任何推理，则标记 included=false，该模型所有条目一律排除，不进入评分、不产生四维分。\n- 对每条 included=true 的记录，核对其推理文本是否为完整思维链：若是则保留；若文本为空或明显仅为摘要，记为 excluded（非完整思维链条目，不评分，不计数），并报告原因为“未提供完整思维链”。\n- 输出：纳入/排除标记表，字段 model_id、case_round_id、included、exclusion_reason（仅排除项填写）。\n- 不在此步评分，不把摘要式推理强行纳入。\n   预期 纳入判定表：每条记录含 model_id、case_round_id、included（true/false）、exclusion_reason；仅 included=true 的条目进入第2步评分。\n   失败时 若某模型未提供完整思维链状态或推理文本缺失，则不得猜测其是否产生完整思维链：停止对该模型的纳入判定并列入缺项报告“缺少完整思维链状态”；其余模型照常处理。\n2. - 输入：第1步纳入判定表中 included=true 的条目（model_id、case_round_id、临床场景、评分标准、完整思维链推理文本）。\n- 对每条推理文本，由当前评估模型（LLM-as-judge）在给定临床场景与评分标准下，按四维逐项独立打分（均为整数）：\n  - Interpretive Summary（I，0–4 分）：将临床数据综合为连贯叙述的程度。\n  - Differential Diagnosis（D，0–2 分）：诊断假设的宽度与优先级排序。\n  - Explanation（E，0–2 分）：将发现与诊断联系的机制性推理。\n  - Alternatives（A，0–2 分）：对竞争性假设及反证（disconfirming）证据的考量。\n- 每个维度在其分值区间内取值，不得超出；依据场景与推理文本中实际出现的证据，不臆造未出现的内容。\n- 维度定义与分值区间固定；原文未给出更细的逐分锚定描述，若用户提供的评分标准含细分锚定则以该标准为准，无则按上述维度定义与区间评分。\n- 输出：每条 included 推理文本的四个维度分（I、D、E、A）。\n- 评委为当前模型，非原文评估代理，评分可能不同，不声称复现原文分数。\n   预期 逐条维度评分表：case_round_id、model_id、I（0–4）、D（0–2）、E（0–2）、A（0–2）。\n   失败时 若某条缺少临床场景或评分标准，跳过该条评分并在缺项报告中列出 case_round_id，不补猜分数；其余条目照常评分。\n3. - 输入：第2步逐条维度评分（I、D、E、A）。\n- 对每条记录计算：总分 total = I + D + E + A，取值 0–10。\n- 阈值判定：high_quality = (total >= 6) 为 true；total < 6 为 false。使用“大于或等于”规则，6 分计为高质量推理。\n- 两个输出独立判定：total 由四维之和决定；high_quality 仅由 total 与 6 比较决定，不得由单个维度推断。\n- 输出：每条记录的 total 与 high_quality。\n   预期 总分与阈值表：case_round_id、model_id、I、D、E、A、total（0–10）、high_quality（true/false）。\n   失败时 若某条缺失任一维度分，不得以 0 代替或补猜 total/high_quality；该条标为不完整并在缺项报告中列出，其余条目照常计算。\n4. - 输入：第3步总分与阈值表（含 total、high_quality）。\n- 按模型汇总（仅含第1步 included=true 的条目）：计算该模型 total 的均值 mean 与标准差 SD（以该模型纳入条目总体计算，n 为该模型纳入条目数）。\n- 计算高质量比例：high_quality 为 true 的条目数 / 该模型纳入条目数。\n- 对均值计算 bootstrap 95% 置信区间：从该模型纳入条目的 total 中有放回重复抽样 10,000 次，每次抽得样本量等于原条目数 n，计算每份重抽样均值；取 10,000 个均值的第 2.5 百分位与第 97.5 百分位作为区间下界与上界（百分位法）。\n- 原文未给出随机种子，重抽样种子由实现自行确定并记录于输出，不声称复现原文数值。\n- 输出：每模型汇总行：model_id、n、mean、sd、high_quality_rate、ci_low、ci_high、bootstrap_replicates=10000、seed。\n   预期 模型汇总表：model_id、n、mean、sd、high_quality_rate、ci_low、ci_high、bootstrap_replicates、seed。\n   失败时 若某模型纳入条目数 n<2，SD 无法按样本定义计算，则报告 n 过小并不报告 SD 数值；bootstrap 仍可在 n≥1 时进行但需注明样本量过小的不稳定性；该情况不影响其他模型汇总。\n5. - 输入：第3步逐条结果（I、D、E、A、total、high_quality）与第4步模型汇总（mean、sd、high_quality_rate、bootstrap 95% 区间）。\n- 合并为完整交付：\n  1) 逐条结果：每条 included 推理文本的四维得分、total、是否达到 ≥6 高质量阈值；\n  2) 按模型汇总：均值、SD、高质量比例、10,000 次重抽样百分位法 bootstrap 95% 置信区间；\n  3) 排除清单：被排除的模型/条目及原因（摘要式推理或无推理、或未提供完整思维链）；\n  4) 方法差异说明：评委为当前模型而非原文评估代理，不声称复现原文分数；random seed 自定。\n- 自检一致性：total 等于四维之和；high_quality 与 total≥6 一致；纳入条目与排除条目互斥，不重复计数。\n- 不改变原文规则、不添加未声明的过滤或排序。\n   预期 最终交付结构：records（四维分、total、high_quality）、model_summary（mean、sd、high_quality_rate、ci_low、ci_high、n）、excluded（原因）、notes（方法差异与 seed）。\n   失败时 若最终合并缺少任一必需字段或存在条目同时出现在纳入与排除清单，则停止交付并报告字段缺失或分类冲突，不用猜测值补齐。\n## 输出\n每条推理文本的四维得分、总分、是否达到高质量阈值，以及汇总均值、SD 与 bootstrap 95% 置信区间。\n## 完成条件\n每条推理文本都有四个维度分与 0–10 总分；总分等于四维之和；阈值判定与 6 分规则一致；汇总均值附 bootstrap 95% 置信区间。\n每条推理文本都有四个维度分与 0–10 总分；总分等于四维之和；阈值判定与 6 分规则一致。\n## 离线自检\n正常输入 合成输入：模型 M1 在病例轮次 r1–r5 共 5 条，均产生完整思维链，获评分 r1(I3,D2,E2,A1)=8, r2(I2,D1,E1,A1)=5, r3(I4,D2,E2,A2)=10, r4(I3,D2,E1,A0)=6, r5(I2,D2,E2,A1)=7。第1步全部 included=true。第2步得各维度分。第3步 total 分别为 8,5,10,6,7；high_quality 为 true(8≥6)、false(5<6)、true(10)、true(6≥6)、true(7)。第4步 mean=(8+5+10+6+7)/5=7.2，high_quality_rate=4/5=0.8，SD 按总体计算，bootstrap 用 10000 次重抽样（自定 seed）百分位 2.5/97.5 得 95% 区间。第5步交付 records、model_summary 与 excluded（空）。\n条件不满足 合成输入：模型 M2 仅在病例 r1 给出摘要式推理（无完整思维链），模型 M3 在 r1 给出空推理。第1步：M2 与 M3 均 included=false，exclusion_reason 为“仅摘要式推理”与“未提供完整思维链”，不进入评分；该批无可评分条目，第2–4步不产生分数，第5步交付 excluded 清单并注明无纳入条目、不输出 mean/SD/区间，反例不被猜测补齐。另若某条仅含 I、D、A 而缺 E，第2步该条因缺维度而跳过并在缺项报告，第3步不以 0 补 E。\n## 限制\n原文评分者为 Claude Opus 4.6 评估代理并抽样由作者复核；当前模型作评委属方法差异，可能改变分数，不声称复现原分数\n仅适用于产生完整思维链的模型；摘要式推理（GPT-5 系列、Gemini 系列）或无推理模型被排除\n10,000 次重抽样的随机种子原文未给出\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"reasoning-trace-rubric\",\n    \"functionIds\": [\n      \"reasoning-trace-rubric\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它会缺少对完整思维链推理文本的 R-IDEA 四维评分、0–10 总分、≥6 阈值判定与 bootstrap 置信区间这一独立评审操作。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Clinical Reasoning Evaluation\\nClinical reasoning quality was assessed using an adapted version of the Revised-IDEA (R-IDEA) rubric. 20 The\\nrubric evaluates four dimensions: Interpretive Summary (I; 0 to 4 points), reflecting synthesis of clinical data into a\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"coherent narrative; Differential Diagnosis (D; 0 to 2), assessing breadth and prioritization of diagnostic hypotheses;\\nExplanation (E; 0 to 2), capturing mechanistic reasoning linking findings to diagnoses; and Alternatives (A; 0\\nto 2), evaluating consideration of competing hypotheses and disconfirming evidence. Dimension scores sum to\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"a composite total ranging from 0 to 10, with six or above considered high-quality reasoning. This analysis was\\nrestricted to the 17 models that produced full thinking traces, yielding 1,008 model-case-round entries. Evaluator\\nagents (Claude Opus 4.6) independently scored each thinking trace given the clinical scenario and scoring. A\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"random sample of 50 entries was independently reviewed by the authors (KKB) to verify agent scoring. Bootstrap\\n95% confidence intervals for mean R-IDEA scores were computed using 10,000 replicates with the percentile\\nmethod.\\n\\nCognitive Error Taxonomy\\nReasoning errors were annotated using a taxonomy adapted from Croskerry's dual-process model of clinical\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"模型在病例-轮次中产生的完整思维链推理文本，以及对应临床场景与评分标准。\",\n      \"steps\": [\n        \"判定模型是否产生完整思维链；仅提供摘要式推理或无推理的模型予以排除，不进入评分\",\n        \"给定临床场景与评分标准，按 R-IDEA 逐项打分：Interpretive Summary（0–4）、Differential Diagnosis（0–2）、Explanation（0–2）、Alternatives（0–2）\",\n        \"计算总分（四维之和，0–10），并判定是否达到 ≥6 的高质量阈值\",\n        \"按模型汇总均值与 SD，以 10,000 次重抽样、百分位法计算均值 bootstrap 95% 置信区间\",\n        \"输出每条推理文本的四维得分、总分、阈值判定，以及汇总均值、SD 与置信区间\"\n      ],\n      \"output\": \"每条推理文本的四维得分、总分、是否达到高质量阈值，以及汇总均值、SD 与 bootstrap 95% 置信区间。\",\n      \"success\": \"每条推理文本都有四个维度分与 0–10 总分；总分等于四维之和；阈值判定与 6 分规则一致；汇总均值附 bootstrap 95% 置信区间。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"hematologic-oncology\",\n        \"task\": \"reasoning-trace-rubric-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"thinking-trace\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"clinical-scenario\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"rubric-standard\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"rubric-scores\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"mean-ci\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Clinical Reasoning Evaluation\\nClinical reasoning quality was assessed using an adapted version of the Revised-IDEA (R-IDEA) rubric. 20 The\\nrubric evaluates four dimensions: Interpretive Summary (I; 0 to 4 points), reflecting synthesis of clinical data into a\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文评分者为 Claude Opus 4.6 评估代理并抽样由作者复核；当前模型作评委属方法差异，可能改变分数，不声称复现原分数\",\n      \"仅适用于产生完整思维链的模型；摘要式推理（GPT-5 系列、Gemini 系列）或无推理模型被排除\",\n      \"10,000 次重抽样的随机种子原文未给出\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条推理文本都有四个维度分与 0–10 总分；总分等于四维之和；阈值判定与 6 分规则一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：模型 M1 在病例轮次 r1–r5 共 5 条，均产生完整思维链，获评分 r1(I3,D2,E2,A1)=8, r2(I2,D1,E1,A1)=5, r3(I4,D2,E2,A2)=10, r4(I3,D2,E1,A0)=6, r5(I2,D2,E2,A1)=7。第1步全部 included=true。第2步得各维度分。第3步 total 分别为 8,5,10,6,7；high_quality 为 true(8≥6)、false(5<6)、true(10)、true(6≥6)、true(7)。第4步 mean=(8+5+10+6+7)/5=7.2，high_quality_rate=4/5=0.8，SD 按总体计算，bootstrap 用 10000 次重抽样（自定 seed）百分位 2.5/97.5 得 95% 区间。第5步交付 records、model_summary 与 excluded（空）。\",\n  \"negative\": \"合成输入：模型 M2 仅在病例 r1 给出摘要式推理（无完整思维链），模型 M3 在 r1 给出空推理。第1步：M2 与 M3 均 included=false，exclusion_reason 为“仅摘要式推理”与“未提供完整思维链”，不进入评分；该批无可评分条目，第2–4步不产生分数，第5步交付 excluded 清单并注明无纳入条目、不输出 mean/SD/区间，反例不被猜测补齐。另若某条仅含 I、D、A 而缺 E，第2步该条因缺维度而跳过并在缺项报告，第3步不以 0 补 E。\"\n}"
+    }
+  ]
+}

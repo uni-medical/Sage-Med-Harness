@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a689aa5811f68ed4eade884f",
+  "entryVersion": "1703a3283f4b79d19830fc8cba1ecc73af1e059dfa5ecf97e32ded1ce457da34",
+  "description": "单文件 Cordis/DSH 上下文记忆插件。挂载 `systemPrompt` 动态分段 `medctx-memory-context`，并注册 `medctx-memory-pseudonymize` 与 `medctx-memory-restore` 两个专用工具。输入阶段接收上下文文本和上游已识别的 PHI 标识及语义伪名对（插件不实现 NER 或伪名生成），按最长标识优先并用占位符单趟替换，生成会话级映射表 φ={原标识→伪名}，按 session id 隔离存于进程内会话内存；最新伪名化上下文写入会话槽，`systemPrompt.assemble` 时动态读取，使进入模型的提示出现伪名而非原标识。工具结果只返回会话键、伪名化文本与计数，不回传 φ 或原标识细节。响应阶段读取同一会话 φ，把响应中的伪名反向映射后返回；未提供标识或未触发映射时文本原样通过且不新增映射。插件不涉及权限门控、执行编排、质量评价、LID/向量高斯扰动或外部调用，AVD 层保持独立。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "cabcf10ee1d4916a490f02afc6ceebaa1e291f82303cd5c6509881d2a9f718ea"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1a528d0306b78c6112c3964edadbc407eb89e36b35d61d6a4368914f7b709391"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "2bde01388a130eb87d543a5ad03d0c4a2b367b83c40b1ec9091dd8af33650500"
+    }
+  ]
+}

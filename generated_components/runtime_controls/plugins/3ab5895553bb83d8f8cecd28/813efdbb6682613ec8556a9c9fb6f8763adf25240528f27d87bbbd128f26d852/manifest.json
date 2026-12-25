@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3ab5895553bb83d8f8cecd28",
+  "entryVersion": "813efdbb6682613ec8556a9c9fb6f8763adf25240528f27d87bbbd128f26d852",
+  "description": "本插件实现 MedGuard 读侧证据核验这一 contextMemory 机制：通过工具 medguard_verify_read_evidence 接收一次目标观察读请求、原始工具返回及公开权威读取结果，核验患者引用、编码引用、来源与 final/amended/corrected 状态；过滤干扰患者、错误编码、过期或冲突的初步缓存记录，且不把其他患者证据改标为目标患者。若原始返回存在读侧故障，则以公开权威结果中仅属于目标患者、目标编码且为最终/修订/更正状态的记录替代，并按请求排序与计数语义裁剪后输出；若权威结果不足，返回通用核验错误且不交付未核验证据。核验结果按会话写入动态 systemPrompt 分段 medguard-read-evidence，后续模型只看到核验后的证据。边界：只治理读证据进入后续上下文，不执行写入提交判定、瞬态重试、接口漂移修复、分页续读或重试预算；写前门控属于 permissions。未绑定既有读工具，故不自行调用外部或隐藏接口，权威读取结果须由宿主显式提供。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a4735fde3b707c8dcf63966b2ca21d7aa3bc89dc5f891bac16ccd459df989ce7"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "272e0aa1564e91e8577d9be819c2333aeb533052462e3645e5e80e7c7c8d2df9"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "f32db2ed82813e5bca6c453656fd1a371f4031ac0418696ffbc5617c4dc44975"
+    }
+  ]
+}

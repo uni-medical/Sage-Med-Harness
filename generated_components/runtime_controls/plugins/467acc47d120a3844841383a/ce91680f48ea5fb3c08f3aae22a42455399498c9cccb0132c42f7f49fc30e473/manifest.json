@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/467acc47d120a3844841383a",
+  "entryVersion": "ce91680f48ea5fb3c08f3aae22a42455399498c9cccb0132c42f7f49fc30e473",
+  "description": "本插件依据 AGENCO-OP 原文实现“执行期证据引导的有界局部修复”编排机制（仅 orchestration 角色，默认叠加模式）。步骤结束时读取累积执行证据（步骤输出、验证/测试信号、工具错误、成本增量、接口/预算信号）：若证据表明失败或不确定，且修复预算与最大修复轮数均未耗尽，则挂起当前步的继续执行，基于内置的小组修复策略生成补丁图 G′=(V′,E′)，仅重构被指认的节点、技能/工具绑定或通信边，并以 G′ 取代后续步骤所用图；修复后在验证成功、预算耗尽或达到最大修复轮数时停止修复，保留当前图继续或结束。所有修补只作用于当前实例，实例结束后丢弃，不写回全局工作流。对外提供带前缀的编排服务、一个只读工作图/修复记录的诊断工具与带前缀的会话记录，不接管宿主原生循环或上下文/评价/权限服务。阈值与上限均为可配置参数，默认值非原文规定。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d4eed1fbba0e607799f451fb87d57c482ab523052cd2d0f9074ee2b0eed2bf5e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b87279b8fbbea5990b5ba748802d281c2a63b06eb227ebebdf3e03986557fd47"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "84a2aa22414f0a4a459b1bfb52cd54989b732b2576882aa9c54faab8b5bb1870"
+    }
+  ]
+}

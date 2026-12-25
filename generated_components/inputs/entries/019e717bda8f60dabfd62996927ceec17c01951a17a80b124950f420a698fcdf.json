@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:e96a15a2ce2baba9633898a9e86dd30317cd33fdf1af23a637c1ff25a0cb372c",
+    "name": "py-evaluator-evaluate-all-7ba4d972e542",
+    "source": {
+      "repository": "https://github.com/MacDunno/USTri",
+      "revision": "cc013afd65c949ec8ec51bfcc957174e21908389"
+    },
+    "description": "py-evaluator-evaluate-all-7ba4d972e542 --json {\"init\":{...},\"args\":{...}} ·     def evaluate_all(self) -> Dict: Evaluate all tasks",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Evaluate all tasks",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "init/data_root"
+          },
+          {
+            "type": "str",
+            "format": "init/pred_root"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "ultrasound",
+      "subdomain": "benchmark-evaluation",
+      "task": "task-specific-metrics",
+      "inputs": [
+        {
+          "type": "task-prediction",
+          "format": "json"
+        },
+        {
+          "type": "segmentation-mask",
+          "format": "fmc-uia"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evaluation-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MacDunno/USTri\",\n  \"revision\": \"cc013afd65c949ec8ec51bfcc957174e21908389\",\n  \"directory\": \"\",\n  \"bin\": \"py-evaluator-evaluate-all-7ba4d972e542\",\n  \"python\": {\n    \"path\": \"evaluate.py\",\n    \"sha256\": \"6b2dc3f7c5d17792bb42c4ce4556beda0f69237f5a9f350f14a525a6f48d6bb2\",\n    \"name\": \"Evaluator.evaluate_all\",\n    \"signature\": \"    def evaluate_all(self) -> Dict:\",\n    \"description\": \"Evaluate all tasks\",\n    \"parameters\": [],\n    \"returns\": \"Dict\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, data_root: str, pred_root: str):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"data_root\",\n          \"annotation\": \"str\",\n          \"required\": true\n        },\n        {\n          \"name\": \"pred_root\",\n          \"annotation\": \"str\",\n          \"required\": true\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"evaluate.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"evaluate.py\",\n        \"sha256\": \"6b2dc3f7c5d17792bb42c4ce4556beda0f69237f5a9f350f14a525a6f48d6bb2\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"SimpleITK\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"cv2\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:77affb75e79f19e2fa0d86a9942f2b8d0bfec41ba7f27b0de0ca9602a42214cf",
+    "type": "skill",
+    "name": "verify-attribution-admit",
+    "description": "对候选提取值及其引用页执行归属核验：读取页文本与渲染图像、先独立作答再比较候选，按归属而非一致性准入；交付带页、引文、模态归属与佐证标记的准入值、未佐证值及有依据弃答。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：核验器独立阅读与比较的具体输出格式。",
+      "读图依赖模型多模态能力读取渲染图像；目录无 get_pages 等价入口。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evidence-extraction",
+      "subdomain": "attribution-verification",
+      "task": "verdict-and-admition",
+      "inputs": [
+        {
+          "type": "candidate-value",
+          "format": "structured-text"
+        },
+        {
+          "type": "cited-page-text-and-image",
+          "format": "structured-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "admitted-attributed-value",
+          "format": "structured-text"
+        },
+        {
+          "type": "corroboration-mark",
+          "format": "structured-text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: verify-attribution-admit\ndescription: \"对候选提取值及其引用页执行归属核验：读取页文本与渲染图像、先独立作答再比较候选，按归属而非一致性准入；交付带页、引文、模态归属与佐证标记的准入值、未佐证值及有依据弃答。\"\n---\n\n# verify-attribution-admit\n## 输入\n候选值及其引用的页（页文本与渲染图像），以及该列定义。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取候选记录：候选列及该列定义、候选值、抽取代理引用的页标识与引文、页所附文本与渲染图像；弃答候选另读其弃答依据；无依据可读时照常完成其余输出，不猜测。\n- 页面数据未给渲染图像或执行者不具备读图能力时，按实际所读来源标明；无法读取时属未读，转第3步按未复现处理。运算内无外调。\n   预期 候选阅读包：候选记录、所读页的页标识、页文本与渲染图像（或其实际缺失状态）。\n   失败时 候选记录缺失（无候选值或页标识）则流程失败并报告；仅页图缺失时继续，记该页为未读。\n2. - 对每个候选，在其被引页的文本与渲染图像上先独立形成自己的该列答案，不参照候选值；已写出独立答案后才看候选。\n- 返回：被读页标识、支持其独立答案的引文、模态（答案取自页文本记 text，取自渲染图像记 image，无据按 modality_unspecified）、独立答案。\n- 未实际读取该页时记 not_read，不形成比较结论。\n   预期 验证器自己的阅读结果：页标识、引文、模态、独立答案及 is_read 标记。\n   失败时 页/图未能读取记 is_read=false，转第3步按未读处理；该列无法读时不臆造答案。\n3. - 若 is_read=true，比较第2步独立答案与候选值：一致记 reproduces_candidate，否则 does_not_reproduce；未读记 not_read。\n- 记录核验器返回页、引文、模态；核验器页标识为空或其页与候选引页不同时 page_identified=false。\n   预期 核验比较结果：verifier_reading_outcome、返回页、引文、模态、page_identified。\n   失败时 比较失败时记 not_read 并保留未读状态，进入第4步准入判定。\n4. - 复现（reproduces_candidate）：准 admitted；佐证 corroborated；route=false；引文取核验器引文，模态取核验器模态；page_identified=true 当页标识非空。\n- 未复现（does_not_reproduce）或未读（not_read）：仍准入 admitted，佐证 uncorroborated，route=true；引文改取抽取代理所引引文（无则 quotation_supplied=false）；模态按核验器给值，未给则 modality_unspecified；page_identified 按候选页被实际读取为真。\n- 准入以归属为条件，不要求一致。\n   预期 准入判定：每条候选的 admitted 值、page/引文/模态归属、corroboration_mark、routed_to_review、quotation_supplied、modality_reported。\n   失败时 无任何可归属页面时，该候选不入表并标 not_admitted，其余候选照常处理。\n5. - 弃答候选：仅当依据明确说明所读页及该页对该列报告了什么，才 admitted（abstention_admitted），corroboration_mark=not_applicable_abstention，quotation_supplied=false，route=false；否则 not_admitted。\n- 合并第4步已准入值，输出准入表。\n- 规范输出每条含：candidate_id、admission_status、corroboration_mark、page_identified、quotation_supplied、modality_reported、abstention_basis_stated、routed_to_review。\n   预期 最终准入表与弃答表，满足每条准入值带页/引文/模态三项归属与佐证标记。\n   失败时 弃答无依据不入表；输出剩余准入值并标 not_admitted 及原因。\n## 输出\n准入表中的值，每条带页、引文、模态归属与佐证标记；未佐证值与有依据的弃答。\n## 完成条件\n每个准入值均带页、引文、模态三项归属，佐证标记区分复现与未复现，弃答均附明确依据。\n对任意候选值，准入的每个值都带页、引文、模态三项归属，且佐证标记区分被独立阅读复现与未被复现的值；弃答均附明确依据。\n## 离线自检\n正常输入 输入：候选列 outcome_reported，候选值 reported（带页p1文本段落及图），抽取引文\"outcome reported\"，页p1实际可读。第2步独立答案为 reported、引文\"outcome reported\"、模态text。第3步 reproduces_candidate。第4步：admitted、corroborated、route=false、page_identified=true、quotation_supplied=true、modality=text。第5步输出该条。\n条件不满足 输入：候选值 reported 引页p2，但核验器独立读为 not_reported，抽取引文\"not reported\"。第3步 does_not_reproduce、page_identified=true。第4步：仍 admitted，但 corroboration_mark=uncorroborated、route=true，引文取抽取代理的\"not reported\"，modality按核验器；输出纳入并路由复核。\n## 限制\n待确认：核验器独立阅读与比较的具体输出格式。\n读图依赖模型多模态能力读取渲染图像；目录无 get_pages 等价入口。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"verify-attribution-admit\",\n    \"functionIds\": [\n      \"verify-attribution-admit\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"归属核验器的独立阅读、与候选比较、返回页/引文/模态及是否复现，以及按归属而非一致性准入，均为可由 currentModel 直接完成的判读与规则应用；移除它将缺少带归属与佐证标记的准入值。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the pages it cites, the verifier reads the page text and\\nrendered image and must formulate its own answer\\nfor the column before comparing it with the candidate; it returns the page, a supporting quotation,\\nthe modality, and whether its reading reproduces\\nthe candidate. \\n\\nExtraction Agents\\n\\nPDF Query Agent (Agent A). The PDF Query\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"such as trial design or whether an outcome is reported.\\n\\nProvenance-gated admission. A value is admitted to the table only after it has been read on its\\ncited page by the attribution verifier, which supplies\\nthe attribution that the interface presents. Admission is conditioned on provenance rather than on\\nagreement: when the verifier’s independent reading\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"does not reproduce a value, the value is admitted\\nwith the quotation cited by its extracting agent,\\nmarked as uncorroborated, and routed to review.\\n\\n\\nAn abstention is admitted only with an explicit basis, stating the pages read and what they report\\nfor the column. Every admitted value therefore\\ncarries an attribution, and the corroboration mark\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"候选值及其引用的页（页文本与渲染图像），以及该列定义。\",\n      \"steps\": [\n        \"读取被引页的文本与渲染图像。\",\n        \"先独立为该列形成自己的答案。\",\n        \"与候选值比较，返回页、支持性引文、模态，以及其阅读是否复现该候选。\",\n        \"若其阅读复现该值则准入表；若未复现，以抽取代理所引引文准入并标记为未佐证、路由至复核。\",\n        \"对弃答，仅当给出明确依据（所读页及该列报告内容）时准入。\"\n      ],\n      \"output\": \"准入表中的值，每条带页、引文、模态归属与佐证标记；未佐证值与有依据的弃答。\",\n      \"success\": \"每个准入值均带页、引文、模态三项归属，佐证标记区分复现与未复现，弃答均附明确依据。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evidence-extraction\",\n        \"subdomain\": \"attribution-verification\",\n        \"task\": \"verdict-and-admition\",\n        \"inputs\": [\n          {\n            \"type\": \"candidate-value\",\n            \"format\": \"structured-text\"\n          },\n          {\n            \"type\": \"cited-page-text-and-image\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"admitted-attributed-value\",\n            \"format\": \"structured-text\"\n          },\n          {\n            \"type\": \"corroboration-mark\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the pages it cites, the verifier reads the page text and\\nrendered image and must formulate its own answer\\nfor the column before comparing it with the candidate; it returns the page, a supporting quotation,\\nthe modality, and whether its reading reproduces\\nthe candidate. \\n\\nExtraction Agents\\n\\nPDF Query Agent (Agent A). The PDF Query\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：核验器独立阅读与比较的具体输出格式。\",\n      \"读图依赖模型多模态能力读取渲染图像；目录无 get_pages 等价入口。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意候选值，准入的每个值都带页、引文、模态三项归属，且佐证标记区分被独立阅读复现与未被复现的值；弃答均附明确依据。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"输入：候选列 outcome_reported，候选值 reported（带页p1文本段落及图），抽取引文\\\"outcome reported\\\"，页p1实际可读。第2步独立答案为 reported、引文\\\"outcome reported\\\"、模态text。第3步 reproduces_candidate。第4步：admitted、corroborated、route=false、page_identified=true、quotation_supplied=true、modality=text。第5步输出该条。\",\n  \"negative\": \"输入：候选值 reported 引页p2，但核验器独立读为 not_reported，抽取引文\\\"not reported\\\"。第3步 does_not_reproduce、page_identified=true。第4步：仍 admitted，但 corroboration_mark=uncorroborated、route=true，引文取抽取代理的\\\"not reported\\\"，modality按核验器；输出纳入并路由复核。\"\n}"
+    }
+  ]
+}

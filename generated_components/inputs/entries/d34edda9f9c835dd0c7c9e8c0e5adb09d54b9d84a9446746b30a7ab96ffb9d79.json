@@ -1,0 +1,164 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:75c11918edae0d7904d55c394a1dfe0bf205460f9300071067f891ca0cb206b5",
+    "name": "py-train-536e111ce41f",
+    "source": {
+      "repository": "https://github.com/qingfengtommy/SpineAgent",
+      "revision": "f3721242f69332e0592b65d728c826aa06bd12f3"
+    },
+    "description": "py-train-536e111ce41f --json <JSON 对象> · def train(\n    train_dataset,\n    model: DINOTxt,\n    tokenizer: Callable,\n    max_iteration: int,\n    warmup_length: int,\n    checkpointing_period: int,\n    output_dir: str,\n    dtype_str: str,\n    sampler_type: SamplerType,\n    lr_scheduler_type: str,\n    lr: float,\n    weight_decay: float,\n    batch_size: int = 256,\n    beta1: float = 0.9,\n    beta2: float = 0.99,\n    eps: float = 1e-8,\n    num_workers: int = 10,\n    eval_freq: int = 1000,\n    gc_freq: int = 100,\n    use_gram_loss: bool = False,\n    patch_sampling_rate_for_gram_loss: float = 0.5,\n    normalize_patch_tokens_for_gram_loss: bool = False,\n    gram_loss_weight: float = 1.0,\n    max_checkpoints_to_keep: int = None,\n    resume: bool = False,\n    seed: int = 11, ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "train",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "train_dataset"
+          },
+          {
+            "type": "DINOTxt",
+            "format": "model"
+          },
+          {
+            "type": "Callable",
+            "format": "tokenizer"
+          },
+          {
+            "type": "int",
+            "format": "max_iteration"
+          },
+          {
+            "type": "int",
+            "format": "warmup_length"
+          },
+          {
+            "type": "int",
+            "format": "checkpointing_period"
+          },
+          {
+            "type": "str",
+            "format": "output_dir"
+          },
+          {
+            "type": "str",
+            "format": "dtype_str"
+          },
+          {
+            "type": "SamplerType",
+            "format": "sampler_type"
+          },
+          {
+            "type": "str",
+            "format": "lr_scheduler_type"
+          },
+          {
+            "type": "float",
+            "format": "lr"
+          },
+          {
+            "type": "float",
+            "format": "weight_decay"
+          },
+          {
+            "type": "int",
+            "format": "batch_size"
+          },
+          {
+            "type": "float",
+            "format": "beta1"
+          },
+          {
+            "type": "float",
+            "format": "beta2"
+          },
+          {
+            "type": "float",
+            "format": "eps"
+          },
+          {
+            "type": "int",
+            "format": "num_workers"
+          },
+          {
+            "type": "int",
+            "format": "eval_freq"
+          },
+          {
+            "type": "int",
+            "format": "gc_freq"
+          },
+          {
+            "type": "bool",
+            "format": "use_gram_loss"
+          },
+          {
+            "type": "float",
+            "format": "patch_sampling_rate_for_gram_loss"
+          },
+          {
+            "type": "bool",
+            "format": "normalize_patch_tokens_for_gram_loss"
+          },
+          {
+            "type": "float",
+            "format": "gram_loss_weight"
+          },
+          {
+            "type": "int",
+            "format": "max_checkpoints_to_keep"
+          },
+          {
+            "type": "bool",
+            "format": "resume"
+          },
+          {
+            "type": "int",
+            "format": "seed"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging",
+      "subdomain": "spine-mri",
+      "task": "vision-encoder-pretrain",
+      "inputs": [
+        {
+          "type": "mri-series",
+          "format": "dicom"
+        },
+        {
+          "type": "configuration",
+          "format": "yaml"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "encoder-checkpoint",
+          "format": "pth"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/qingfengtommy/SpineAgent\",\n  \"revision\": \"f3721242f69332e0592b65d728c826aa06bd12f3\",\n  \"directory\": \"\",\n  \"bin\": \"py-train-536e111ce41f\",\n  \"python\": {\n    \"path\": \"pretraining/dinov3/eval/text/train_dinotxt.py\",\n    \"sha256\": \"40428860f1ec846be0c4874d34b40c32ff4c37bf096353beff00c31339bc5b91\",\n    \"name\": \"train\",\n    \"signature\": \"def train(\\n    train_dataset,\\n    model: DINOTxt,\\n    tokenizer: Callable,\\n    max_iteration: int,\\n    warmup_length: int,\\n    checkpointing_period: int,\\n    output_dir: str,\\n    dtype_str: str,\\n    sampler_type: SamplerType,\\n    lr_scheduler_type: str,\\n    lr: float,\\n    weight_decay: float,\\n    batch_size: int = 256,\\n    beta1: float = 0.9,\\n    beta2: float = 0.99,\\n    eps: float = 1e-8,\\n    num_workers: int = 10,\\n    eval_freq: int = 1000,\\n    gc_freq: int = 100,\\n    use_gram_loss: bool = False,\\n    patch_sampling_rate_for_gram_loss: float = 0.5,\\n    normalize_patch_tokens_for_gram_loss: bool = False,\\n    gram_loss_weight: float = 1.0,\\n    max_checkpoints_to_keep: int = None,\\n    resume: bool = False,\\n    seed: int = 11,\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"train_dataset\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model\",\n        \"annotation\": \"DINOTxt\",\n        \"required\": true\n      },\n      {\n        \"name\": \"tokenizer\",\n        \"annotation\": \"Callable\",\n        \"required\": true\n      },\n      {\n        \"name\": \"max_iteration\",\n        \"annotation\": \"int\",\n        \"required\": true\n      },\n      {\n        \"name\": \"warmup_length\",\n        \"annotation\": \"int\",\n        \"required\": true\n      },\n      {\n        \"name\": \"checkpointing_period\",\n        \"annotation\": \"int\",\n        \"required\": true\n      },\n      {\n        \"name\": \"output_dir\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"dtype_str\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"sampler_type\",\n        \"annotation\": \"SamplerType\",\n        \"required\": true\n      },\n      {\n        \"name\": \"lr_scheduler_type\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"lr\",\n        \"annotation\": \"float\",\n        \"required\": true\n      },\n      {\n        \"name\": \"weight_decay\",\n        \"annotation\": \"float\",\n        \"required\": true\n      },\n      {\n        \"name\": \"batch_size\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"beta1\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"beta2\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"eps\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"num_workers\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"eval_freq\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"gc_freq\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"use_gram_loss\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"patch_sampling_rate_for_gram_loss\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"normalize_patch_tokens_for_gram_loss\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"gram_loss_weight\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"max_checkpoints_to_keep\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"resume\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"seed\",\n        \"annotation\": \"int\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"pretraining/dinov3/eval/text/train_dinotxt.py\",\n    \"root\": \"pretraining\",\n    \"files\": [\n      {\n        \"path\": \"pretraining/dinov3/__init__.py\",\n        \"sha256\": \"cfcd49b9d41705ef9bd6ce61bccc38e8ab8fa52fa365de48c10a7d7e1710b631\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/checkpointer/__init__.py\",\n        \"sha256\": \"2d44449d0cdd2b7c803582def39b61bec1e55bf610a92bc3b072a7a2eddea877\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/checkpointer/checkpointer.py\",\n        \"sha256\": \"21d9840fb2bfcb217738a0843ccc72c87cfc518957ff18038e3350640ee3cade\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/configs/__init__.py\",\n        \"sha256\": \"3e43ad228d86c0be1cf711a1527c40c9f351a5910cfc250a341e18e000183493\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/configs/config.py\",\n        \"sha256\": \"bed862291a153e9008bd33cd4ee84235b8b169804a2552aca45460e992d5dd13\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/__init__.py\",\n        \"sha256\": \"d802fa917898098dfeff0d6baf9360620c1e3ab1b856413be0e3d86a993d77ec\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/adapters.py\",\n        \"sha256\": \"104068a78e6055a3198ee58f0658950d7a081ce8a79514e924d856f0e59ffad2\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/augmentations.py\",\n        \"sha256\": \"ed056cb708e00dbc989bb9c8fc59839536bed17263cc297634e7accaeca3be3e\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/collate.py\",\n        \"sha256\": \"49c0f80d055c8e66d4da64f5a3235a45ec3727323dc13d85b752549e4ed2a2a6\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/datasets/__init__.py\",\n        \"sha256\": \"4c7ce1ec121aff57a9c274296ebd9c59a0c087b46acabad0ed54927d11171719\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/datasets/ade20k.py\",\n        \"sha256\": \"c1e010b3420b62b811a943a539a9df07a23867b391a54cf4f48faf0d8f2b61cf\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/datasets/coco_captions.py\",\n        \"sha256\": \"9f602a8bc537db35a99d5c252df64bc9b2c1db606f49b73eb0e7cf163d107eeb\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/datasets/decoders.py\",\n        \"sha256\": \"7a7fc3ed86488c4e5be720be59545a40480ae647499a471c6c3178867aa01222\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/datasets/extended.py\",\n        \"sha256\": \"b23cbf6245a7cf8c24ce85197aad9edc5123fba5e16a45d672f77a82109b8983\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/datasets/image_net.py\",\n        \"sha256\": \"65720c18947dcf142985a77c333103083b8319930f78315e7535ea72614b0ba3\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/datasets/image_net_22k.py\",\n        \"sha256\": \"928e8e84e64098e29801ff5e138ea8ff54bb9f126cb1ad5e30dfdf38e5a8ac51\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/datasets/nyu.py\",\n        \"sha256\": \"bee8d10d28e74d2b7bfb1dd6b404ea2081c1f418071772c82933b92191204329\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/loaders.py\",\n        \"sha256\": \"66d1e0125d6a26f96ce19417bce34b9adfc61841c22879d90883536c1a808545\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/masking.py\",\n        \"sha256\": \"40f37aa4b4a7b7ac94ebf57000bdce50e24fd8771feb1edca7d8ec40bc5f01b2\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/meta_loaders.py\",\n        \"sha256\": \"b6301d9381c92a5462a3a4228340a64c660f9e38defcbaf70fc0f9977a2c0b63\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/samplers.py\",\n        \"sha256\": \"f51e00c1534badb4c0bd3c09258d03eca50111c6a965a011f35c94184673054c\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/data/transforms.py\",\n        \"sha256\": \"fe8de416012616da78c7191e3975c622171cd3c14d26bbbb3eb20c2645bb3840\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/distributed/__init__.py\",\n        \"sha256\": \"d17e0f68fa38f506ae19347c2b4fc99d1b1cdc7159bebf9a8ed8f863116e58a1\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/distributed/torch_distributed_primitives.py\",\n        \"sha256\": \"cde664c2bde4021778284b45018561e219d0ef6c93b8d652b9d596fbea689be9\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/distributed/torch_distributed_wrapper.py\",\n        \"sha256\": \"6dd47e7e8044c98b37ad0d00dc1a2f5732389ae38e779207ec794da35a4e5d52\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/eval/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/eval/text/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/eval/text/ac_comp_parallelize.py\",\n        \"sha256\": \"939d2a71d35c7135795372f31081d6359d6342a3e0f47c2ad6ca5cfa50e0335c\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/eval/text/build_dinotxt.py\",\n        \"sha256\": \"c3797ed848ff8a2cdae2ede553197b26acf38d3b140b6d7a43b63735c93065c1\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/eval/text/clip_loss.py\",\n        \"sha256\": \"b9a15a16a6ab5b734272d7e769baa94c44908b3c3622e6a126556eba29ff0f1e\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/eval/text/dinotxt_model.py\",\n        \"sha256\": \"04a9c4bbd58294b8193163c1d1a716b2b834a1e00e0d039e7222f9bfdb7af0e2\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/eval/text/gram_loss.py\",\n        \"sha256\": \"b32fa04dbb0ba76cbed6c0d4cf98c26180f5c5b0567b986b9f73b885253009d1\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/eval/text/text_tower.py\",\n        \"sha256\": \"c131ee186815f533ee93a402720f8208891718edb8e2f1f9b282559df5446d6a\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/eval/text/text_transformer.py\",\n        \"sha256\": \"4264fa001ff0062815a0323a107b8d2205f516de790c6775f60cc5daa5e95247\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/eval/text/tokenizer.py\",\n        \"sha256\": \"4c63dc45da6d2113795b3ca68fd7c27808124f4530d8090888d28fe389ae7f27\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/eval/text/train_dinotxt.py\",\n        \"sha256\": \"40428860f1ec846be0c4874d34b40c32ff4c37bf096353beff00c31339bc5b91\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/eval/text/vision_tower.py\",\n        \"sha256\": \"adb2825d99e883126e9903b0a54fbe7ab4920cedccc894d843efd2078c647f85\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/fsdp/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/fsdp/ac_compile_parallelize.py\",\n        \"sha256\": \"1d5ac721becdef6748acb604b6de6afbd820bccdc710013c790700958103c9aa\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/layers/__init__.py\",\n        \"sha256\": \"0707ef3e9c20aff594c3817f64a2c8ff34a21bd3b55e7d03471969fd314dde20\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/layers/attention.py\",\n        \"sha256\": \"dfc21def6ba17d00cba18ea23a8726e7f1dd5a0dc8e43510852c999a173d37a8\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/layers/block.py\",\n        \"sha256\": \"809a3615ec93019042ab440f31c21d5242186d9e503c67ac0f42a324ceae1950\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/layers/dino_head.py\",\n        \"sha256\": \"cd7a83f00ac449f962484bad0f2959be477781e57943508428d32ff88f41fe33\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/layers/ffn_layers.py\",\n        \"sha256\": \"fa2caadb52ff43a7e6888966a00ee07842fed9fd05c68305962cc1577d221fbe\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/layers/fp8_linear.py\",\n        \"sha256\": \"f5b4d46e8c159e1830bc99968baf9a2e8070f0c46d0dda235eac46cc11c34f47\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/layers/layer_scale.py\",\n        \"sha256\": \"f9a10ee763a62136f9e814bfe2f2209c2cb501dfdc5573f858ab01ba9a69c23f\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/layers/patch_embed.py\",\n        \"sha256\": \"c592c7262779c8e1789ed502aee81bdd55eba4607065f8d04ae95eea683d0ef1\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/layers/rms_norm.py\",\n        \"sha256\": \"8509ffc53f0bbe9e353a8b9e57ca2396795640b4ecc85140c27b17127c971869\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/layers/rope_position_encoding.py\",\n        \"sha256\": \"af8ea35acb76d18ad4d53b844d5057bf01472a848375c51d70583a87f044efd1\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/logging/__init__.py\",\n        \"sha256\": \"50d75171a7b1828f669023e675d26227c7570a75e9bc3e7e31edb921abfe120f\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/logging/helpers.py\",\n        \"sha256\": \"9dec29734a5c88d9b8e1763fff2c738ec1ad2c3a1ead40acb216dcf12a94d5aa\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/loss/__init__.py\",\n        \"sha256\": \"84e8e7856fc08af844accd51f4588fce0c85c33890f72e88c11bbb3b9c1d6caa\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/loss/dino_clstoken_loss.py\",\n        \"sha256\": \"2ee114321a3c38b4e9426bb200f3c13de4672e6531a7a3e30c4b399881529166\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/loss/gram_loss.py\",\n        \"sha256\": \"d4ec062c53cc40f039878fb90f88844ceb15c3685e695640038c6f56988a2256\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/loss/ibot_patch_loss.py\",\n        \"sha256\": \"bfb9e358aaf872949ce3150c22599f89f7dbdafd0137652b7e1944a9853f40d4\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/loss/koleo_loss.py\",\n        \"sha256\": \"942ccd42b06105c95c04d62ca2105d9e5bf22987b509c19fb81a645fac5a8cf6\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/models/__init__.py\",\n        \"sha256\": \"3e993968b5ffe2be00eaea8b16cd52f8d165ac683b9035d3ceb769cffdd72914\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/models/convnext.py\",\n        \"sha256\": \"ab969325158df58f4b0957f81f77d543392df61611dc0c72e89ba172ecdf0fb9\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/models/vision_transformer.py\",\n        \"sha256\": \"1af05405e19bc42188f80bfcb204b87ed1ec72af998e0bbd4658a85d7fae93f2\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/thirdparty/CLIP/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/thirdparty/CLIP/clip/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/thirdparty/CLIP/clip/simple_tokenizer.py\",\n        \"sha256\": \"b03605a8e83952e3202659351cb0d695b0c11927089bb6bf3d0379f5ac1144c7\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/thirdparty/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/train/__init__.py\",\n        \"sha256\": \"a6040401fdef80c38b7bed37e43c657dc908dfefe481244c99f65eb622e42dd1\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/train/cosine_lr_scheduler.py\",\n        \"sha256\": \"671d3a7c16fcc7b73a6ff76d702664ccfe141895d89bc9d0137bee6a3ce4b02c\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/train/multidist_meta_arch.py\",\n        \"sha256\": \"34f04732ad1d9150e120f3eab52b3711883d5bf8e4048bab83e0dc0816073c8c\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/train/param_groups.py\",\n        \"sha256\": \"b3d638888c03a63b7bc585c2f886ca4cedb6ba24f4e9511bfa3840f97b90716f\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/train/ssl_meta_arch.py\",\n        \"sha256\": \"1b11d7f9f94e6292c3be141ac50ebd10d7357103cb63ce4965b69e3da4ff0781\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/train/train.py\",\n        \"sha256\": \"474df167626ec79c38f81b74908b01dc8c5e65fbb16df8a4b9abebec0399b633\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/utils/__init__.py\",\n        \"sha256\": \"83e6ec1f0cea862f18ae111560e2eadf2fff1873e3fdd7d358dee8d32d0ade8d\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/utils/dtype.py\",\n        \"sha256\": \"0c53f5cc155ea7e9899bc611493193fef9b985f23cb7d990401e22c363ac4419\"\n      },\n      {\n        \"path\": \"pretraining/dinov3/utils/utils.py\",\n        \"sha256\": \"d6fe7fe621b2ae3db89e3af588fbee0c78afe2130f4548dff87c94cbd734fe40\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"ftfy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"a12394097bab519859ebddaadf00b0a48b6764e16bc4fe84175a3a444da64cc8\",\n          \"requirement\": \"ftfy\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pretraining/requirements.txt\",\n          \"sha256\": \"f0cc313282fbff2ee84cc5b4d2608829bcf5a6fda2d161d143529aff8076b58d\",\n          \"requirement\": \"numpy\"\n        }\n      },\n      {\n        \"module\": \"omegaconf\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pretraining/requirements.txt\",\n          \"sha256\": \"f0cc313282fbff2ee84cc5b4d2608829bcf5a6fda2d161d143529aff8076b58d\",\n          \"requirement\": \"omegaconf\"\n        }\n      },\n      {\n        \"module\": \"regex\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"a12394097bab519859ebddaadf00b0a48b6764e16bc4fe84175a3a444da64cc8\",\n          \"requirement\": \"regex\"\n        }\n      },\n      {\n        \"module\": \"termcolor\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pretraining/requirements.txt\",\n          \"sha256\": \"f0cc313282fbff2ee84cc5b4d2608829bcf5a6fda2d161d143529aff8076b58d\",\n          \"requirement\": \"torch>=2.1.0\"\n        }\n      },\n      {\n        \"module\": \"torchvision\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pretraining/requirements.txt\",\n          \"sha256\": \"f0cc313282fbff2ee84cc5b4d2608829bcf5a6fda2d161d143529aff8076b58d\",\n          \"requirement\": \"torchvision>=0.16.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

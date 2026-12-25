@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/983f2e6f05bed98969002e55",
+  "entryVersion": "a1a81b10acce96ef6871e47a3f419ce6d18d993b13be060b05c0c50245ec8b6a",
+  "description": "本插件实现原文可见段落中“非法、畸形或超预算编排决策的保守回退”运行期门控（角色 orchestration，叠加模式）。它注册宿主工具 `invalid-decision-fallback-gate`，并在 `session/event` 的 `turn/end` 上按 session 清理门控轨迹；不替换原生 AgentLoop，不执行任何评判、修订、候选选择或最终化业务。调用方（编排循环）须在执行决策前提交 `{ decision, state, fallback?, fallbackRules?, budgetPolicy? }`。`decision` 可为对象或 JSON 字符串；`state` 为原文共享状态字段（如 `yt, Ft, At, rhoF, rhoA, Ct, nt, rt, bt`）。插件仅在 `enabled !== false` 时干预（挂载配置项 `enabled`，缺省为 true）：解析 JSON 并校验 `action` 属于原文动作空间 `uf, ua, ur, us, ufinal`；畸形 JSON 或非法动作进入回退。动作合法时按宿主显式 `budgetPolicy` 检查预算：`maxToolCalls`（`nt >= limit`）、`maxRevisionRounds`（仅动作 `ur` 且 `rt >= limit`）、`minRemainingBudget`（`bt < limit`）、`actionCosts`（`bt < cost[action]`）。决策合法返回 `gate:'allowed', allowDecision:true`，不拦截、不回退。任一非法情形返回 `gate:'fallback', allowDecision:false, reason`（`malformed-json`、`invalid-action` 或 `budget-violation`）及由宿主规则显式选出的 `fallback`：`continue-validation`、`select-best-candidate` 或 `finalize-current-report`。分支可由 `fallbackRules`（按序首个 `when` 条件全部满足的规则生效；条件是状态路径到 `{op:'exists'|'missing'|'nonEmpty'|'empty'|'eq'|'neq'|'gt'|'gte'|'lt'|'lte', value}` 的映射）或显式 `fallback` 字符串给出，可从挂载配置或调用参数提供，调用参数优先。未配置规则或无规则命中时不设默认分支，返回 `gate:'blocked', allowDecision:false, configGaps:[...]`；合法动作但缺少预算策略或所需状态字段时也 fail-closed 返回 `blocked` 与配置缺口。`enabled:false` 时返回 `gate:'disabled', allowDecision:true, fallback:null`，原决策按宿主路径放行。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "79251171e053bd828e30f3a4ca375f5d0f7dfc97e6e7af027031cd45cae763f3"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8178d4cf65dcd6824e3c3609b3b26d1f201a5a684bef6edebdab3502a1046be6"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "8535096934fb796ea7be01272ae3b2422ddebe0212c6575d2672bcae11dfbbbe"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/56522d90f86157477f57b95d",
+  "entryVersion": "12f1d0b50fb7a7718db4d2bb8feb8ed3ec3c3f3fe111cb8e04f95ed1eeb161c9",
+  "description": "本插件实现 FastOMOP 可见原文中的上下文记忆机制：上游语义解析步骤产出结构化结果后，通过插件自有服务 fastomopContextMemory.remember({ userId, sessionId, stepId?, result }) 写入；插件按用户与会话组合键隔离保存，无标识时使用隔离默认态。每次宿主装配系统提示时，section fastomop-ctx-memory 根据 assembleCtx 提供的用户/会话身份读取对应保留条，将上游原样的概念 ID 映射、时间范围规范化结果及歧义候选/置信度动态注入提示，使下游直接消费早期结果而无需重新解释；无结果时返回空字符串。插件不推断、不修订上游映射，不决定下游代理、不执行权限放行/拦截或输出评价；不注册工具、不替换原生服务（replaces 为空）；无容量淘汰阈值，同 stepId 替换原条，无 stepId 按 JSON 内容去重追加。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "04ad10fd78a84f6e836c1331c87aed95375808c8f6da94a75a6e6421d1965bfb"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1a35495b65c4a08c255bf266fd5f3c95484107248fab56aa8b1616709de8d32b"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "dfac07417c49a2fa95564f452e0f5f1cdf9e9338201202eeb13dc9001695c7ea"
+    }
+  ]
+}

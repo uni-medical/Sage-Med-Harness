@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7a5dbf76e93dc42f9da351f8",
+  "entryVersion": "debfb664434191802c80063bb696d509481da10b83a9479aaa35a57d534abe1e",
+  "description": "本插件是 Cordis 宿主上的通用执行前规则复核门控（permissions 角色），不执行具体临床规则。它通过自有服务 preExecutionRuleReviewGate 提供接口：registerRuleset(ruleset,{sessionId?,rulesetId?,executionTools?}) 将可序列化规则集登记为待复核版本（version 0）；submitReview({ruleset},{sessionId?}) 接收复核修订、更新规则版本并标记 reviewed；getCurrentRuleset({sessionId?}) 供执行侧读取当前规则集版本；clear({sessionId?}) 清理会话状态。启用状态下插件用 ctx.tools.guard 同步拦截规则执行工具调用：读取会话当前规则集与复核状态；无规则集或已复核时放行；待复核且属于目标工具（executionTools 省略时视为所有工具）时拒绝该调用，返回包含规则集 JSON 的拒绝原因，同时记录 lastPresented 与 presentCount 作为可观察展示，执行工具本身不会运行。复核方经 submitReview 提交修订后版本递增，后续同一执行请求才被放行并由执行侧从服务读到修订后的规则集版本。配置 enabled:false 时不注册该守卫，执行请求直接采用初始规则集版本，不出现展示或修订步骤。状态按会话 ID 隔离，无会话裸调用使用独立默认桶。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ddbef579073eedd4e52de713be81a62df030aee695e8385e9839e2bf6a19bf28"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "14d3c938307c2b118892742bb0434139435ca32189802e385c3d00aa4faf4b34"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "96c5e24ba244ef0d726062baf935086f7cdd06d08d584a643f005814f97d78a5"
+    }
+  ]
+}

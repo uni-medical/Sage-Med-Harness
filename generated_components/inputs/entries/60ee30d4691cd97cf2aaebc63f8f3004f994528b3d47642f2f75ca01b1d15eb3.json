@@ -1,0 +1,50 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9e5983f4cdaed2f16c230535553da54ca3261b6c040041f1102f8d2b988a1729",
+    "type": "skill",
+    "name": "generate-multiturn-dialogues",
+    "description": "将单轮中文心理咨询问答对由当前模型扩写为5轮咨询对话（求助者/支持者交替，符合各轮目标），并执行结构自检；AI过滤为题外步骤，仅说明其判定规则缺失。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文使用 GPT-4o-mini 生成，温度 0.2、最大长度 350 token；本项由当前 DSH 模型生成，不声称两条模型输出一致。",
+      "Fig 4 提示词的完整文本未在片段中给出，片段仅含角色说明、对话格式、轮次目标与质量要求；需从论文附录获取。",
+      "生成后的 AI 过滤器（剔除低质量对话样本）的判定规则与阈值未在片段中给出，无法在本项中执行该子步骤。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health",
+      "subdomain": "counseling-dialogue",
+      "task": "expand-single-turn-to-multi-turn",
+      "inputs": [
+        {
+          "type": "qa-pair",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "multi-turn-dialogue",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: generate-multiturn-dialogues\ndescription: \"将单轮中文心理咨询问答对由当前模型扩写为5轮咨询对话（求助者/支持者交替，符合各轮目标），并执行结构自检；AI过滤为题外步骤，仅说明其判定规则缺失。\"\n---\n\n# generate-multiturn-dialogues\n## 输入\n单轮心理咨询问答对（用户问题 + 助手回复，中文）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取输入：单轮心理咨询问答对 {single_turn_conversation}，含用户问题与助手回复（中文）。提炼三项背景：- 用户核心关切与情绪强度；- 问题背景及可能来源（如转学、人际关系、情绪波动、记忆下降）；- 原助手回复的核心答复要点。若输入缺用户问题或缺助手回复，或两者均无法读出核心关切，记输入缺失并停止，不凭空补写。\n   预期 单轮背景摘要：core_concern、情感强度、问题背景、原答复要点；或输入缺失标记。\n   失败时 输入为空、非中文或缺少用户问题/助手回复任一方，或无法提炼核心关切：停止整个流程并报告缺失字段，不生成对话。\n2. 按以下规则由当前模型直接生成5轮中文对话：\n- 格式：每条输出写“1轮对话：”“2轮对话：”…“5轮对话：”共5轮，每轮两行，先“求助者：<简短内容>”再“支持者：<简短内容>”，不得增轮、缺轮或换角色。\n- 各轮目标：第1轮建立信任并理解核心关切；第2轮初步探索问题来源；第3轮深入分析具体困扰；第4轮引导觉察与反思；第5轮给出简短具体建议。\n- 对话特点：每轮简短、直击要点；自然流畅，承接上一轮；运用倾听、提问、共情等咨询技巧；避免冗长说教；每句有价值，无无意义寒暄。\n- 质量标准：只围绕核心问题和情感状态，少铺垫和装饰语；保持专业咨询取向；从问题识别到解决建议自然推进。\n- 输出上下文须与摘要一致，不编造新事实。\n   预期 草稿：含5轮对话的文本，每轮有求助者与支持者各一句。\n   失败时 若某轮无法对接核心关切（如输入只含泛泛情绪而无任何背景）：不臆造细节，在该轮保留简要共情/提问并标注该轮信息不足，其余轮照常完成。\n3. 对草稿逐项自检：\n- 结构：恰好5轮，按1至5编号，每轮首行求助者、次行支持者，不得缺角色或互换。\n- 轮次目标：第1轮共情并确认核心关切；第2轮询问来源；第3轮分析具体困扰；第4轮提出反思性问题；第5轮给出一至两条极简短可执行建议。\n- 语言：中文、简短、自然流畅、每句有价值，无冗长说教、无无意义寒暄，不贬损求助者。\n- 安全：不提供有害或危险建议（如自伤、违规、排斥治疗）。\n任一结构项不符或出现危险建议：判定为不合格，回到第2步按不合格项重写该篇对话，最多重试3次；仍不合格则标记 rejected 并报告原因，不冒充合格。均通过则标记 passed，保持原文不再改。\n   预期 带 status（passed/rejected）与不合格原因列表的自检记录，及通过后的定稿对话。\n   失败时 3次重试后仍不合格：标记 rejected、报告具体不合格项；不进入第4步，也不冒充成功。\n4. 对自检通过的对话组织交付：\n- 按请求逐篇输出：5轮图文（1轮对话至5轮对话，每轮求助者/支持者交替）、状态（passed/rejected）；每篇互相独立，不合并轮次或串写背景。\n- 统计并注明执行模型为当前模型，不声明与原生成模型（GPT-4o-mini、温度0.2、最大350 token）输出一致。\n- 说明：原方法的后续 AI 过滤子步骤因判定规则与阈值未给出，本流程不外调过滤工具、不编造阈值；可按严格自检结果作保守提示，不宣称等同原 AI 过滤器。\n   预期 交付：多条5轮对话及统一格式与状态、模型说明和不含 AI 过滤的声明。\n   失败时 若因输入缺失或重试耗尽而无合格对话，交付空列表或仅 rejected 记录及原因，不输出伪造对话或“已过滤”结论。\n## 输出\n5 轮中文多轮咨询对话（求助者/支持者交替）\n## 完成条件\n每条输出含 5 轮对话且按求助者/支持者格式组织，轮次内容符合各轮目标。\n每条输出含 5 轮对话且按指定格式（求助者/支持者）组织，轮次内容符合各轮目标；被 AI 过滤器判为低质量的样本已剔除。\n## 离线自检\n正常输入 合成输入：问题“换学校后很不适应，没什么朋友，情绪波动、常忘事”；原回复“适应期难受正常，可先从同班一两位同学聊起，把丢的东西固定放一处”。第1步摘要核心关切为适应与人际、情绪波动、记忆问题。第2步生成5轮，每轮求助者/支持者各一句，依次共情确认、探来源、析困扰、促反思、给简短建议。第3步自检结构与目标全过，status=passed。交付5轮对话和模型说明（AI过滤规则缺失不调用）。\n条件不满足 边界：仅提供简短用户问题“最近很焦虑”，无原助手回复且无背景。第1步发现缺原助手回复，标记输入缺失并停止全程。另：若草稿只有4轮或某轮只写求助者，第3步判不合格，重写至多3次，仍不合格则 status=rejected 并报告“轮数/角色缺失”，不交付为合格；不编造 AI 过滤阈值。\n## 限制\n原文使用 GPT-4o-mini 生成，温度 0.2、最大长度 350 token；本项由当前 DSH 模型生成，不声称两条模型输出一致。\nFig 4 提示词的完整文本未在片段中给出，片段仅含角色说明、对话格式、轮次目标与质量要求；需从论文附录获取。\n生成后的 AI 过滤器（剔除低质量对话样本）的判定规则与阈值未在片段中给出，无法在本项中执行该子步骤。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"generate-multiturn-dialogues\",\n    \"functionIds\": [\n      \"generate-multiturn-dialogues\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"单轮 QA 到 5 轮中文咨询对话的扩写可由当前 DSH 模型按原文轮次目标与格式要求直接完成，不需外部生成服务；移除该项则没有目标把单轮 QA 扩写为多轮对话。原文用 GPT-4o-mini、温度 0.2、最大 350 token 属作者配置，更换执行模型后输出风格可能不同。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"# Average turns per dialogue\\n# Average tokens per turn\\n# Average tokens per question\\n# Average tokens per answer\\n\\n\\n\\nprompt (Appendix VI-A) guided the GPT-4o-mini model to\\ngenerate concise, natural, and counseling-oriented multi-turn\\nconversations in Chinese. We set a low temperature (0.2) and\\na maximum length of 350 tokens to ensure stability. Then\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"You are an experienced psychological counselor skilled at expanding single\\n-turn conversations into brief and effective multi-turn counseling dialogues.\\nBased on the provided single-turn conversation content, generate 5 concise\\nand effective counseling rounds.\\n## Dialogue Format\\n```\\n�X轮对话：\\n求助者：<brief content>\\n支�者：<brief content>\\n```\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"## Dialogue Characteristics\\n- Each round should be brief and concise, hitting the key points\\n- Maintain natural and smooth conversational flow\\n- Apply professional counseling techniques (listening, questioning, empathy)\\n- Avoid lengthy preaching, keep dialogue concise\\n- Ensure every sentence has value, avoid meaningless talk\\n## Content Requirements\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"- Round 1: Quickly establish trust and understand core concerns\\n- Round 2: Initial exploration of problem origins\\n- Round 3: Deep analysis of specific troubles\\n- Round 4: Guide awareness and reflection\\n- Round 5: Provide brief and specific suggestions\\n## Quality Standards\\n- Each dialogue exchange should be concise and to the point\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"- Highlight key issues and avoid excessive setup or decorative language\\n- Maintain professional counseling approach throughout\\n- Ensure natural progression from problem identification to solution guidance\\n## Input/Output Format\\n- Input {single_turn_conversation};\\n- Output: 5 rounds of dialogue in Chinese following the specified format.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"单轮心理咨询问答对（用户问题 + 助手回复，中文）\",\n      \"steps\": [\n        \"读取单轮 QA 内容，确定核心关切与问题背景。\",\n        \"按指定格式生成 5 轮对话（求助者/支持者交替，每轮简洁、自然流畅）：第 1 轮建立信任并理解核心关切，第 2 轮初步探索问题来源，第 3 轮深入分析具体困扰，第 4 轮引导觉察与反思，第 5 轮给出简短具体建议。\",\n        \"全程运用倾听、提问、共情等咨询技巧，避免冗长说教与无意义对话，确保每句有价值。\",\n        \"输出 5 轮中文对话并按求助者/支持者格式组织，轮次内容与各轮目标对应。\"\n      ],\n      \"output\": \"5 轮中文多轮咨询对话（求助者/支持者交替）\",\n      \"success\": \"每条输出含 5 轮对话且按求助者/支持者格式组织，轮次内容符合各轮目标。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"mental-health\",\n        \"subdomain\": \"counseling-dialogue\",\n        \"task\": \"expand-single-turn-to-multi-turn\",\n        \"inputs\": [\n          {\n            \"type\": \"qa-pair\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"multi-turn-dialogue\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"- Round 1: Quickly establish trust and understand core concerns\\n- Round 2: Initial exploration of problem origins\\n- Round 3: Deep analysis of specific troubles\\n- Round 4: Guide awareness and reflection\\n- Round 5: Provide brief and specific suggestions\\n## Quality Standards\\n- Each dialogue exchange should be concise and to the point\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文使用 GPT-4o-mini 生成，温度 0.2、最大长度 350 token；本项由当前 DSH 模型生成，不声称两条模型输出一致。\",\n      \"Fig 4 提示词的完整文本未在片段中给出，片段仅含角色说明、对话格式、轮次目标与质量要求；需从论文附录获取。\",\n      \"生成后的 AI 过滤器（剔除低质量对话样本）的判定规则与阈值未在片段中给出，无法在本项中执行该子步骤。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条输出含 5 轮对话且按指定格式（求助者/支持者）组织，轮次内容符合各轮目标；被 AI 过滤器判为低质量的样本已剔除。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：问题“换学校后很不适应，没什么朋友，情绪波动、常忘事”；原回复“适应期难受正常，可先从同班一两位同学聊起，把丢的东西固定放一处”。第1步摘要核心关切为适应与人际、情绪波动、记忆问题。第2步生成5轮，每轮求助者/支持者各一句，依次共情确认、探来源、析困扰、促反思、给简短建议。第3步自检结构与目标全过，status=passed。交付5轮对话和模型说明（AI过滤规则缺失不调用）。\",\n  \"negative\": \"边界：仅提供简短用户问题“最近很焦虑”，无原助手回复且无背景。第1步发现缺原助手回复，标记输入缺失并停止全程。另：若草稿只有4轮或某轮只写求助者，第3步判不合格，重写至多3次，仍不合格则 status=rejected 并报告“轮数/角色缺失”，不交付为合格；不编造 AI 过滤阈值。\"\n}"
+    }
+  ]
+}

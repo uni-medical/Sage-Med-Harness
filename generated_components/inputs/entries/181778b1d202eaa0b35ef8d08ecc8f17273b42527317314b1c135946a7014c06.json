@@ -1,0 +1,59 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:cde9fdfbd3dfe48172a8edfad1b1d72a0e8dcc8720009e8b4cd0897911385e7e",
+    "name": "py-load-human-annotations-aeaa7f081282",
+    "source": {
+      "repository": "https://github.com/Beren-sds/StoryMI",
+      "revision": "330c9a300e7b31cf4a3cb74e6d4385474ab04ba7"
+    },
+    "description": "py-load-human-annotations-aeaa7f081282 --json <JSON 对象> · def load_human_annotations() -> pd.DataFrame: Load and average human annotations from both annotators.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Load and average human annotations from both annotators.",
+        "inputs": [],
+        "outputs": [
+          {
+            "type": "pd.DataFrame"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "alignment-analysis",
+      "task": "annotations-load",
+      "inputs": [
+        {
+          "type": "human-annotations",
+          "format": "csv"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "human-annotations",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Beren-sds/StoryMI\",\n  \"revision\": \"330c9a300e7b31cf4a3cb74e6d4385474ab04ba7\",\n  \"directory\": \"\",\n  \"bin\": \"py-load-human-annotations-aeaa7f081282\",\n  \"python\": {\n    \"path\": \"scripts/evaluate_glm5_cross_model.py\",\n    \"sha256\": \"4a563348ddca0872d09079ad4481b5439f09f65acd8104157438da1171bbf9e2\",\n    \"name\": \"load_human_annotations\",\n    \"signature\": \"def load_human_annotations() -> pd.DataFrame:\",\n    \"description\": \"Load and average human annotations from both annotators.\",\n    \"parameters\": [],\n    \"returns\": \"pd.DataFrame\"\n  },\n  \"project\": {\n    \"entry\": \"scripts/evaluate_glm5_cross_model.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"scripts/evaluate_glm5_cross_model.py\",\n        \"sha256\": \"4a563348ddca0872d09079ad4481b5439f09f65acd8104157438da1171bbf9e2\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"pandas==2.2.3\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

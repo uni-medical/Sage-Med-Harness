@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f5e61d026a5af8f1f867abc8",
+  "entryVersion": "4e94013bc02ec850593eddad59d17b554a46da7eb1acb3fb384832cd23d7c941",
+  "description": "本插件实现原文提出的运行期早期风险升级防护：通过 ctx.on('session/event') 监听真实会话事件，维护每会话轮级风险状态；当 AI 消息即将展示前、且该会话尚未触发过早期升级点时，用轮级风险评分器检测首次过度验证、过早安抚、强化依赖或与风险目标合谋，并触发去升级编辑改写展示内容、记录触发点。启用状态下，当编辑隐患触发后，后续轮次会向宿主 systemPrompt 注入风险上下文并重写 AI 消息，从而使后续风险评分低于未启用对照；未启用或未触发时回复按原流程展示且风险状态不变。评分与编辑由可配置文本启发式函数完成，非原论文训练模型。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ec0e2bcc943262b2bccc739556de189e29a04eb9a83ce92b3baf53c59937cbdf"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "9cc1a7ba491f6d8f8747ec9fc969ead5be52b29884047bafe44880a36b9a6e66"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "345ca7f1a1f07d820b212dbb47cd86880e8010409dc911368a1d6cd992853eee"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/98eb95280634d90d68e1f257",
+  "entryVersion": "82338afb2b49cf62812cb8e974952ebfd1e1449243075dbea7f9968019244b68",
+  "description": "本插件实现临床摘要迭代精炼中的监督门控与候选跨度路由（role=orchestration），只处理合成状态，不做临床判断。插件名 med-supervisory-refinement-loop-control，注入 tools 服务，注册宿主工具 medSupervisoryLoopControl，并挂载 session/event 监听器（只监听、不发出事件）。工具入参：summary（当前合成摘要 S^(t)）、dReduced（压缩合成输入 D_reduced）、spans（每跨度 text、a_j∈[0,1]、h_j∈{0,1}，可选 spanId）、tau∈[0,1]（调用方显式给定）、criteria（调用方显式给定的 furtherCorrectionRequired、stable、refinementAllowed 三个布尔判据，无默认值）；可选 fixAgentTool。启用时，只有 furtherCorrectionRequired && !stable && refinementAllowed 才判定 continue：此时才按严格条件 H={z_j : h_j=1 或 a_j<τ} 构造候选跨度集，并输出 fixRequest {dReduced, summary, H} 及 nextStep='fixagent'；若 fixAgentTool 指向已注册宿主工具，则通过 ctx.tools.execute 以 (dReduced, summary, H) 调用它并把其返回的 summary 作为 nextSummary 返回，不修改当前摘要。任一停止判据满足（stable、未允许继续或无需继续）则判定 halt，返回 finalSummary=S^(t)、H=null、fixRequest=null，且不调用 FixAgent。监督环节从不改写摘要文本。禁用（config.enabled=false）时不执行门控、不构造 H、不路由且不锁定 finalSummary。session/event 中携带 medSupervisoryState（event 或 event.data）时，监听器用同一控制逻辑处理，并可路由到已注册 FixAgent 工具。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "01cc4bc02816d0adee3da487e931c1f6e8ec7d6ee1eddd14a54381056405b1f9"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "046895a98f8e2d413c6a8acc85abbadf6fc8ed296a3d75f6d9246974faac7c03"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "1409821259e7200aaaed4ed1ec473ae6745da8fe666a97f92edbda2ad2eaec67"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:216ba7a40fb31268708b5a2a51f169a0f7e733b64008396a4a43c4988189c22e",
+    "type": "skill",
+    "name": "specialist-recruitment",
+    "description": "基于医学选择题、初始两名专科 agent 与 Challenger 缺口 δt，实现互补专科招募通道：判断是否招募、由 recruiter 提出不重复角色标签，单轮至多新增 2 名且面板至多 5 名，新 agent 接收干预前推理轨迹并参与后续讨论。适用于多专科医疗问答骨干的招募与后续讨论组织。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "recruiter 生成角色标签的规则与去重方式原文待确认。",
+      "自触发模式下询问面板的具体提示与判定阈值原文待确认。",
+      "多专科骨干的推理轮次与聚合细节原文仅给出三轮与多数投票，需与知识招募项的轮次与聚合规则一并确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "multi-agent-reasoning",
+      "task": "specialist-recruitment",
+      "inputs": [
+        {
+          "type": "diagnosed-gap",
+          "format": "json"
+        },
+        {
+          "type": "active-agent-set",
+          "format": "json"
+        },
+        {
+          "type": "reasoning-trace",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "recruitment-decision",
+          "format": "json"
+        },
+        {
+          "type": "expanded-specialist-panel",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical",
+      "subdomain": "multi-agent-reasoning",
+      "task": "role-label-deduplication",
+      "inputs": [
+        {
+          "type": "active-agent-set",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "expanded-specialist-panel",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: specialist-recruitment\ndescription: \"基于医学选择题、初始两名专科 agent 与 Challenger 缺口 δt，实现互补专科招募通道：判断是否招募、由 recruiter 提出不重复角色标签，单轮至多新增 2 名且面板至多 5 名，新 agent 接收干预前推理轨迹并参与后续讨论。适用于多专科医疗问答骨干的招募与后续讨论组织。\"\n---\n\n# specialist-recruitment\n## 输入\n医学多项选择题 (q, O)、由题目选出的两个角色化专科 agent（面板状态 At）及 Challenger 诊断出的缺口 δt。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取输入 (q, O, A0, δt)：q 为医学多项选择题题干与选项 O；A0 为由题目选出的两个角色化专科 agent（每个含 role_label 与 agent 标识）；δt 为 Challenger 诊断出的缺口（不可用/为空时进入自触发分支）。\n- 由题目选出初始两名角色化专科 agent：若输入已给出 A0，直接作为初始面板；若未给出，则由当前模型根据 q 与 O 选定两个不同的医学专科角色（如题干与选项涉及的器官系统或疾病领域的对应专科），并记录标签。\n- 初始化面板状态 At=A0（角色标签集合 L 为初始标签集合），招募阈值：单轮新增上限 2；面板上限 5；当 |At|>=5 时后续不再新增。\n- 记录本轮为第 1 轮讨论起点，活跃 agent 集合 At 中的成员均参与讨论。\n   预期 初始面板 At（2 名角色化专科 agent 及 role_label 列表），面板规模 |At|=2，面板状态随轮次变化的初始记录。\n   失败时 若 O 缺失或 A0 无法构成两个不同专科角色，则报告输入缺口并停止，不臆造专科标签。\n2. - 本轮讨论结束后，检查输入 δt 是否可用且带有 Challenger 诊断来源（非空、含具体医学推理缺口说明）。\n- 若 δt 可用：由当前活跃 agent 集合 At 中的每个 agent 依据 δt 独立判断“δt 所指的医学视角是否已被 At 中现有专科覆盖”，输出该 agent 的标记：需要新增专科 / 不需要。\n- 若 δt 不可用或为空：进入自触发分支，按自触发提示 Asked 面板各活跃 agent 自评是否需要新增专科（询问其当前推理是否缺少未覆盖的医学视角），同样输出标记。\n- 判定规则：至少一个活跃 agent 标记缺失专科时，推出招募决定 recruit=true 并记录触发类型（外部缺口来源 / 自触发）；所有活跃 agent 均标记不缺时 recruit=false。\n- 若 |At|>=5，即使标记缺失专科也不再新增，只记录“面板已达上限”。\n   预期 招募判定记录：recruit=true/false、触发类型（Challenger-informed 或自触发）、触发来源缺口 δt 原文引用（若有），以及各活跃 agent 的判定标记。\n   失败时 若活跃 agent 判定无法给出（如缺失专科标记不可得）或 δt 格式无法解读，则记录为“判定不可用”，本轮不招募（recruit=false）并向用户报告缺项；不影响已完成的讨论轮次。\n3. - 当第 2 步 recruit=true 时，进入 recruiter 步骤：由 recruiter（可由当前模型以招募者角色执行）根据缺口描述或自触发理由，提出一个或多个医学专科角色标签，用于补充 At 中未覆盖的医学视角。\n- 去重规则：候选标签必须与 At 现有 role_label 不一致（区分大小写与同义专科名称，如“心内科”与“心血管内科”为重复）；recruiter 可就每个缺口提出一个主标签，如首次提出与现有重复则重新提出不同标签，直到出现非重复标签为止。\n- 若 recruit=false（第 2 步决定），则不调用 recruiter，不提出新标签，面板保持不变。\n- 注：原文未规定 recruiter 的具体生成规则与去重实现细节，本条按“非重复角色标签”的字面约束实现，其余细节留待确认。\n   预期 当 recruit=true 时：非重复的医学专科角色标签列表（已排除与 At 现有标签重复项），以及每个标签对应的缺口依据。当 recruit=false 时：空列表，面板不变。\n   失败时 若 recruiter 反复提出标签仍与现有标签重复且无法给出新标签，则记录“无可用新标签”，本步不新增 agent 并报告缺项；不虚构标签。\n4. - 计算本轮拟新增数量 n_new = min(|候选标签数|, 2, 5 − |At|)。\n- 若 5 − |At| <= 0（面板已达 5），则新增数量为 0，记录“已达面板上限”，不新增。\n- 按候选标签列表的前 n_new 个创建新的角色化 agent，总面板 At 更新为 At ∪ {新 agent}，确保 |At| <= 5。\n- 超限截断记录：若候选标签数超过 2 或总面板将超过 5，则截断并记录被截去数量与标签。\n- 本轮新增后，新 agent 的 role_label 加入 L，后续去重仍需对照。\n   预期 更新后的面板 At（新增 agent 列表与 role_label），本轮新增数量 n_new 与截断记录，面板规模 |At|。\n   失败时 若新增后 |At| 超过 5 或单轮新增超过 2，则拒绝该次新增并记录越限原因，保留原 At；不得静默超限。\n5. - 对新加入的每个角色化 agent：组装其输入上下文，包含干预前（截至当前轮、即招募发生前）的完整推理轨迹：自第 1 轮起至当前轮的所有活跃 agent 推理/讨论记录原文。\n- 将上述推理轨迹与 q、O 一并交给新 agent，使其基于已有讨论继续参与后续讨论轮次（自下一轮起），并纳入 At。\n- 检查：新 agent 的输入中必须包含干预前完整推理轨迹，不得只给摘要而缺失任一轮讨论。\n   预期 新 agent 的输入上下文包（含干预前完整推理轨迹、题目、缺口信息）以及后续讨论的参与者集合（更新后 At）。\n   失败时 若干预前推理轨迹缺失或不完整，则记录缺项并阻止新 agent 以“已接收完整轨迹”的状态加入；但已加入的 agent 列表与缺项向用户报告。\n6. - 记录本轮完整信息：招募决定 recruit（true/false）、触发类型、新增角色标签、面板规模 |At|、本轮新增数量。\n- 累计统计：总轮次中触发招募的轮次数 / 总轮次数 = 招募率（以轮为单位的比率），保留各轮明细。\n- 聚合最终答案：多专科骨干运行三轮（或按给定轮次），每轮活跃 agent 对选项 O 给出各自选择，由 moderator 按多数投票（多数票选项）选出最终选项。招募补充 agent 后其选择同样计入后续多数投票；若存在并列无多数且原说明无规则，记录并列与缺项，不自造 tie-break。\n- 输出：扩充后的专科面板（含新增 agent 及其接收的干预前推理轨迹）、参与者集合、招募决定与招募率、最终答案。\n   预期 最终交付物：招募日志（决定、触发来源、新增标签、截断）、招募率、面板规模变化、新 agent 推理轨迹接收记录、后续讨论参与者集合、按多数投票形成的最终答案。\n   失败时 若多数投票遇平局或缺失选项选择，记录平局与缺项，不臆造最终答案；其余已产生记录照常输出。\n## 输出\n扩充后的专科面板（新增角色化 agent 及其接收的干预前推理轨迹）、后续讨论参与者集合、招募决定与招募率、最终答案。\n## 完成条件\n对任意缺口诊断输出是否招募；招募时角色标签不与现有角色重复、单轮不超过 2 个、面板总数不超过 5，且新 agent 的输入包含干预前完整推理轨迹。\n对任意缺口诊断，输出是否招募的决定；招募时新增角色标签不与现有角色重复、单轮不超过 2 个、面板总数不超过 5，且新 agent 的输入包含干预前的完整推理轨迹。\n## 离线自检\n正常输入 合成输入：q 为“55 岁男性胸痛伴 ST 段抬高”，O 为 A/B/C/D；A0 给出“急诊内科”“心内科”两名角色化 agent；δt 为“需评估冠脉介入适应证”，且带 Challenger 来源。第 2 步：活跃 agent 判定心内科视角未覆盖“冠脉介入/心脏专科细化”需求，至少一标记缺失 -> recruit=true，触发类型为外部缺口。第 3 步：recruiter 提出“心脉介入科”标签，与现有均不重复。第 4 步：|At|=2，n_new=min(1,2,3)=1，面板变为 3。第 5 步：新 agent 接收截至招募前全部推理轨迹并进入后续轮次；第 6 步：后续三轮多数投票得最终选项并计算招募率。\n条件不满足 边界例一：面板 |At|=5 且 δt 标记缺失，第 2 步输出 recruit=true 但标注面板已达上限，第 4 步 n_new=min(候选,2,0)=0，不新增只记录截断/上限。\n边界例二：δt 不可用（空）-> 第 2 步进入自触发分支，所有活跃 agent 均标记“不需要新专科”-> recruit=false，第 3-5 步不招募、不新增，仅记录不招募轮次。\n边界例三：recruiter 提出的标签与现有“心内科”重复 -> 去重后若无法得到新标签，则第 3 步输出“无可用新标签”，第 4 步新增 0，报告缺项而非虚构标签。\n## 限制\nrecruiter 生成角色标签的规则与去重方式原文待确认。\n自触发模式下询问面板的具体提示与判定阈值原文待确认。\n多专科骨干的推理轮次与聚合细节原文仅给出三轮与多数投票，需与知识招募项的轮次与聚合规则一并确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"specialist-recruitment\",\n    \"functionIds\": [\n      \"specialist-recruitment\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"唯一主项，负责多专科骨干从两角色起步、活跃 agent 判断 δt 是否需要未覆盖专科、recruiter 提出不重复角色标签、单轮最多新增两个且面板上限五个、新 agent 接收干预前推理轨迹并参与后续讨论。移除它会缺少专科面板扩充与后续讨论参与者组织。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Complementary specialist-recruitment channel. The multi-specialist backbone begins with two\\nspecialist-role agents selected from the question. After each turn, active agents assess whether the\\nChallenger’s identified gap requires a medical perspective not represented in At . If at least one agent\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"flags a missing specialty, a recruiter proposes non-duplicate role labels and adds at most two agents\\nin that turn, subject to a maximum panel size of five. Recruited agents receive the reasoning trace up\\nto the intervention and participate in subsequent discussion. This produces two triggers for the same\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the fixed panel from 18.1% to 20.3%, and adding recruitment reaches 21.1%. The 0.8-percentagepoint increment over Challenger Only is small in aggregate and varies across datasets: recruitment\\nadds 8 percentage points on PubMedQA and 7 percentage points on MedExQA, while MedQA and\\nMMLU decline. The focused GPT-4.1-mini result is larger.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"医学多项选择题 (q, O)、由题目选出的两个角色化专科 agent（面板状态 At）及 Challenger 诊断出的缺口 δt。\",\n      \"steps\": [\n        \"由题目选出初始两个角色化专科 agent，形成面板状态 At。\",\n        \"每轮后检查是否存在带挑战/缺口来源的输入 δt：若可用则由活跃 agent 依据 δt 判断是否需要 At 中未覆盖的医学视角；若 δt 尚不可用，则按自触发提示由活跃 agent 自评是否需要新专科。\",\n        \"若至少一个 agent 标记缺失专科，推出招募决定，recruiter 提出不与现有角色重复的医学专科标签。\",\n        \"在该轮最多新增两个角色化 agent，新增后面板总数不超过五个，超限时按上限截断并记录。\",\n        \"新 agent 接收干预前（截至当前轮）的完整推理轨迹，并加入后续讨论轮次。\",\n        \"记录招募决定、新增角色标签、面板规模、招募率与最终答案。\"\n      ],\n      \"output\": \"扩充后的专科面板（新增角色化 agent 及其接收的干预前推理轨迹）、后续讨论参与者集合、招募决定与招募率、最终答案。\",\n      \"success\": \"对任意缺口诊断输出是否招募；招募时角色标签不与现有角色重复、单轮不超过 2 个、面板总数不超过 5，且新 agent 的输入包含干预前完整推理轨迹。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"multi-agent-reasoning\",\n        \"task\": \"specialist-recruitment\",\n        \"inputs\": [\n          {\n            \"type\": \"diagnosed-gap\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"active-agent-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"reasoning-trace\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"recruitment-decision\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"expanded-specialist-panel\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Complementary specialist-recruitment channel. The multi-specialist backbone begins with two\\nspecialist-role agents selected from the question. After each turn, active agents assess whether the\\nChallenger’s identified gap requires a medical perspective not represented in At . If at least one agent\"\n        }\n      },\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"multi-agent-reasoning\",\n        \"task\": \"role-label-deduplication\",\n        \"inputs\": [\n          {\n            \"type\": \"active-agent-set\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"expanded-specialist-panel\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"flags a missing specialty, a recruiter proposes non-duplicate role labels and adds at most two agents\\nin that turn, subject to a maximum panel size of five. Recruited agents receive the reasoning trace up\\nto the intervention and participate in subsequent discussion. This produces two triggers for the same\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"recruiter 生成角色标签的规则与去重方式原文待确认。\",\n      \"自触发模式下询问面板的具体提示与判定阈值原文待确认。\",\n      \"多专科骨干的推理轮次与聚合细节原文仅给出三轮与多数投票，需与知识招募项的轮次与聚合规则一并确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意缺口诊断，输出是否招募的决定；招募时新增角色标签不与现有角色重复、单轮不超过 2 个、面板总数不超过 5，且新 agent 的输入包含干预前的完整推理轨迹。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：q 为“55 岁男性胸痛伴 ST 段抬高”，O 为 A/B/C/D；A0 给出“急诊内科”“心内科”两名角色化 agent；δt 为“需评估冠脉介入适应证”，且带 Challenger 来源。第 2 步：活跃 agent 判定心内科视角未覆盖“冠脉介入/心脏专科细化”需求，至少一标记缺失 -> recruit=true，触发类型为外部缺口。第 3 步：recruiter 提出“心脉介入科”标签，与现有均不重复。第 4 步：|At|=2，n_new=min(1,2,3)=1，面板变为 3。第 5 步：新 agent 接收截至招募前全部推理轨迹并进入后续轮次；第 6 步：后续三轮多数投票得最终选项并计算招募率。\",\n  \"negative\": \"边界例一：面板 |At|=5 且 δt 标记缺失，第 2 步输出 recruit=true 但标注面板已达上限，第 4 步 n_new=min(候选,2,0)=0，不新增只记录截断/上限。\\n边界例二：δt 不可用（空）-> 第 2 步进入自触发分支，所有活跃 agent 均标记“不需要新专科”-> recruit=false，第 3-5 步不招募、不新增，仅记录不招募轮次。\\n边界例三：recruiter 提出的标签与现有“心内科”重复 -> 去重后若无法得到新标签，则第 3 步输出“无可用新标签”，第 4 步新增 0，报告缺项而非虚构标签。\"\n}"
+    }
+  ]
+}

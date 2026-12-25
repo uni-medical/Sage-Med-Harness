@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:db0d05f14d8b49114eed7ae272c9aeca4edefc702bab76d25a292909caae47ef",
+    "type": "skill",
+    "name": "discourse-metric-scoring",
+    "description": "对对话记录中每条 Re-Agent 回应按三项 5 点量表（local coherence、global coherence、grammaticality）由当前模型逐条评分并人工评审替代自动评分，按给定条件标签汇总均值与标准差；适用于新对话记录的话语指标评估。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文自动评分代码与规则细节未公开，本项由当前模型按原文量表判据作评审，评委模型差异可能改变分数，不声称复现原文献中的分值。",
+      "量表由 5 点 Likert 尺度构成，本项按其等级描述逐条判分，边界等级（如 3 与 4 之间）的判据原文未细化。",
+      "原文献的汇总单位为其 factorial 条件（CoT/zero-shot × picture/topic × 词级/话语级错误），若新任务缺少这些条件标签，汇总分组需由使用者指定。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "aphasia-therapy",
+      "subdomain": "discourse-metrics",
+      "task": "score-re-agent-uttrance-metrics",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "dialogue-transcript"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "json",
+          "format": "uttrance-metric-scores"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "aphasia-therapy",
+      "subdomain": "discourse-metrics",
+      "task": "aggregate-metric-summary-by-condition",
+      "inputs": [
+        {
+          "type": "json",
+          "format": "uttrance-metric-scores"
+        },
+        {
+          "type": "text",
+          "format": "condition-label"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "json",
+          "format": "condition-mean-sd-summary"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: discourse-metric-scoring\ndescription: \"对对话记录中每条 Re-Agent 回应按三项 5 点量表（local coherence、global coherence、grammaticality）由当前模型逐条评分并人工评审替代自动评分，按给定条件标签汇总均值与标准差；适用于新对话记录的话语指标评估。\"\n---\n\n# discourse-metric-scoring\n## 输入\n一段 Re-Agent 与 AI-Aphasic 的逐轮对话记录文本，以及每条记录所属的条件标签（提示模板、刺激物类型、错误类型）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：用户提供的逐轮对话记录及每条记录的条件标签。条件标签按需包含提示模板（CoT/zero-shot）、刺激物类型（picture/topic）、错误类型（word-level/discourse-level），缺失时以用户指定的分组变量替代。\n- 逐轮提取 Re-Agent 的每条回应文本，并记录其前一句（AI-Aphasic 的上一回应）与当前目标刺激物作为评分语境；对话首轮无 AI-Aphasic 前句时，以上一轮的话题或空白语境标注，不编造前句。\n- 为每条 Re-Agent 回应建立记录：session_id、turn_id、回应原文、前一句原文、目标刺激物、条件标签（若用户给出）。\n- 若某条 Re-Agent 回应无法从记录中识别，保留该轮为待核对并在后续汇总中标注，不删除也不补写。\n   预期 回答记录表（字段：session_id、turn_id、回应原文、前一句原文、目标刺激物、条件标签），供第2–4步评分与第6步汇总使用。\n   失败时 若输入缺少对话记录或无法识别任意一条 Re-Agent 回应，列出缺失轮次并停止评分步骤，向用户报告缺少的字段；已识别的轮次不被覆盖。\n2. - 对每条 Re-Agent 回应评估 local coherence（局部连贯性），即其是否通过延续、扩展、重复、从属或并列与前一句逻辑相连，并符合 RET（要求患者扩展/细化描述）的推进方向。逐条按 5 点量表给 1–5 分：\n  1 = 根本性话题转移、不可理解或对自身话语的评论；\n  2 = 中度话题转移，或对前句的指代偶发不清；\n  3 = 轻度话题转移，或指代模糊；\n  4 = 基本连贯，但相对前句存在轻微不一致或歧义；\n  5 = 通过延续、扩展、重复、从属或并列与前句相连。\n- 评分依据第1步产出的回应原文与前一句原文；均无法判断时给 1 并注明“不可理解”。\n- 逐条给出分值及对应等级判据的简短理由。\n   预期 每条 Re-Agent 回应的 local_coherence（1–5）及等级理由，合并入回答记录表。\n   失败时 若某条回应缺失或无法读取前句语境，标注该条无法评分并在汇总中列为缺失，不得以猜测分值补齐；其余可评分条目照常完成。\n3. - 对每条 Re-Agent 回应评估 global coherence（全局连贯性），即其与目标话题或任务的主题及语境一致性；看是否保持聚焦于目标刺激物、话题与 RET 目标。逐条按 5 点量表给 1–5 分：\n  1 = 与主题完全无关、不可理解或对自身话语的评论；\n  2 = 与主题只有弱关联或切向关联；\n  3 = 可能与主题有关；\n  4 = 与主题明确相关，但可能缺乏完整相关性或具体性；\n  5 = 给出与主题直接且强相关的具体信息。\n- 评分依据第1步产出的回应原文、目标刺激物与条件标签；无法判断主题相关时给 1 并注明“不可理解/无相关”。\n- 逐条给出分值及等级理由。\n   预期 每条 Re-Agent 回应的 global_coherence（1–5）及等级理由，合并入回答记录表。\n   失败时 若某条回应缺少目标刺激物或话题，标注该条无法评分并在汇总中列为缺失；其余条目照常完成。\n4. - 对每条 Re-Agent 回应评估 grammaticality（语法性/语义正确性），看语法或语义错误是否妨碍理解。逐条按 5 点量表给 1–5 分：\n  1 = 重大错误使回应基本不可理解或完全无关；\n  2 = 显著错误使理解困难；\n  3 = 中度错误可能困惑用户，但整体意义可辨；\n  4 = 轻微错误不妨碍理解；\n  5 = 无语法或语义错误。\n- 仅依据回应原文；回应本身为空或完全不可辨识时给 1。\n- 逐条给出分值及等级理由。\n   预期 每条 Re-Agent 回应的 grammaticality（1–5）及等级理由，合并入回答记录表，形成完整逐条评分表（每条含三项 1–5 分）。\n   失败时 若某条回应原文缺失，标注为无法评分并在汇总中列为缺失；其余可评分条目照常完成。\n5. - 对每条经第2–4步评分的 Re-Agent 回应，逐条对照三项量表等级复核：read 每项分值与理由是否落在所判等级的判据内，三项分不越界于 1–5。\n- 记录使用的评审模型为当前 DSH 模型，并注明：这是按量表判据的模型评审，替代原文未公开的自动评分；评委模型差异可能改变分数，不声称复现原文献分数。\n- 复核通过则保留分值；发现等级与判据不符时按量表判据修正分值并记录修改原因，不修改无充分判据依据的分值。\n- 若使用者提供人工评审样本（如原文随机抽取 10% 由两名临床言语语言病理师评分），可将模型分与人工分并列记录，不覆盖模型分。\n   预期 经复核的逐条评分表，每条含 local_coherence、global_coherence、grammaticality（均 1–5）、各项理由与复核标记，供第6步汇总。\n   失败时 若某条回应三项评分不全，标注缺失并在汇总中剔除该条对该项的统计；向用户报告缺失条目数与原因。\n6. - 按第1步条件标签分组（用户指定分组字段，如提示模板 × 刺激物类型 × 错误类型，或缺省时以用户给出的任一分组变量）。每组分别计算三项指标的均值与标准差：\n  均值 = 该组该指标有效分值之和 ÷ 有效分值个数 n；\n  标准差 = sqrt( Σ(x_i − 均值)^2 ÷ n )（总体标准差，样本标准差可另列）；n 不足 2 时标准差记为不适用。\n- 分组统计仅使用第5步复核后的分值；缺失项不计入均值、标准差和对应 n，报告每组每项的有效 n。\n- 若用户未给条件标签且未指定分组变量，则只输出全部回应的总体均值与标准差并注明显。【无法分组】。\n- 最终输出：逐条三项分值（1–5）与等级判据、按条件分组的均值与标准差、每格 n、评审模型说明。\n   预期 最终评分表（每条 Re-Agent 回应的三项 1–5 分及判据）与条件汇总表（每条件每指标均值、标准差、n），并注明评审模型差异。\n   失败时 若所有回应均无可评分值或分组变量无效，停止汇总并报告缺少有效分值与分组字段；若仅部分条目缺失，输出汇总时保留有效 n 并在结果中标注缺失条目。\n## 输出\n每条 Re-Agent 回应的 local coherence、global coherence、grammaticality 分值（1–5），以及按条件汇总的均值与标准差\n## 完成条件\n换用新的对话记录后，每条 Re-Agent 回应都得到三项 1–5 分，且分值可对照量表等级逐条复核；汇总表按条件给出均值与标准差\n换用新的对话记录后，每条 Re-Agent 回应都得到 local coherence、global coherence、grammaticality 三个 1–5 分，且分值可对照上述量表等级逐条复核；汇总表按条件给出均值与标准差。\n## 离线自检\n正常输入 合成匿名对话：3轮记录，条件标签 CoT+picture+word-level。第1轮 Re-Agent 回应“A man is walking a dog.”，前句无，目标刺激物为图片；第2轮回应“Yes, the dog is running in the park with the man.”，前一句 AI-Aphasic 为“dog... park”；第3轮回应“The boy is eating an apple.”，前句为“man walk... dog”。第2–4步评分：第1轮 local 5、global 4、grammaticality 5；第2轮 local 5、global 5、grammaticality 5；第3轮 local 1、global 3、grammaticality 5。第5步复核通过。第6步按该条件汇总：local 均值 3.67、标准差 sqrt(((5-3.67)^2*2+(1-3.67)^2)/3)≈1.89；global 均值 4.00、标准差 sqrt(((4-4)^2+(5-4)^2+(3-4)^2)/3)≈0.82；grammaticality 均值 5.00、标准差 0；n=3。\n条件不满足 合成边界输入：2轮记录，缺少条件标签且无分组变量；第1轮 Re-Agent 回应正常，第2轮回应文本为空。第1步识别第2轮无法评分；第2–4步对第2轮标注缺失（空文本 grammaticality 记 1 但整体缺语境，标注无法评分），仅第1轮得到三项 1–5 分；第5步保留第1轮分值并报告缺失1条；第6步因无分组标签，仅输出总体均值/标准差（即第1轮三项值，n=1，标准差记不适用）并注明显【无法分组】；不臆造条件分组或补齐第2轮分值。\n## 限制\n原文自动评分代码与规则细节未公开，本项由当前模型按原文量表判据作评审，评委模型差异可能改变分数，不声称复现原文献中的分值。\n量表由 5 点 Likert 尺度构成，本项按其等级描述逐条判分，边界等级（如 3 与 4 之间）的判据原文未细化。\n原文献的汇总单位为其 factorial 条件（CoT/zero-shot × picture/topic × 词级/话语级错误），若新任务缺少这些条件标签，汇总分组需由使用者指定。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"discourse-metric-scoring\",\n    \"functionIds\": [\n      \"discourse-metric-scoring\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前 DSH 模型直接对对话记录中每条 Re-Agent 回应按原文三项 5 点 Likert 量表逐一评分（local coherence、global coherence、grammaticality），并按条件汇总均值与标准差。原文自动评分实现未公开，本项以当前模型作评审替代，评委模型差异可能改变分数，不声称复现原分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We adapted and used the following 5-point Likert scale to measure Re-Agent's local coherence (Glosser & Deser, 1991; Van Leer & Turkstra, 1999): 1—Radical topic shift, unintelligible utterance, comment on the discourse; 2—moderate topic shift or occasional lack of clarity in referencing to prior utterance; 3—slight topic shift or referentially vague; 4—most\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"ly coherent with minor inconsistencies or ambiguities in relation to the preceding utterance(s); and 5—relation through continuation, elaboration, repetition, subordination, or coordination of ideas from the preceding utterance(s).\\nGlobal coherence evaluates the overall thematic and contextual consistency of each utterance produced by the Re-Agent.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We adapted and used the following 5-point Likert scale to measure Re-Agent's global coherence (Glosser & Deser, 1991; Van Leer & Turkstra, 1999): 1 = no relation at all to the topic, unintelligible, or comment on the discourse; 2 = weak or tangential relation to the topic; 3 = possible relation to the topic; 4 = clear relation to the topic but may lack full\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"relevance or specificity; and 5 = concrete information directly and strongly related to the topic.\\n\\n\\nEach of the Re-Agent's responses receives a score of 1–5 for Grammaticality using this scale: 1 = major errors that render the response largely unintelligible or completely irrelevant; 2 = significant errors that make understanding difficult; 3 = moderate er\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"rors that may confuse the user, but the overall meaning is discernible; 4 = minor errors that do not impede understanding; and 5 = no grammatical or semantic errors.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We used automatic scoring of conversational transcripts for global coherence, local coherence, and grammaticality (see Appendix). Local coherence evaluates how well each utterance of Re-Agent's conversation logically and meaningfully follows from the preceding ones in line with RET.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一段 Re-Agent 与 AI-Aphasic 的逐轮对话记录文本，以及每条记录所属的条件标签（提示模板、刺激物类型、错误类型）\",\n      \"steps\": [\n        \"从对话记录中逐条提取 Re-Agent 的回应，并保留其前一句（AI-Aphasic 的上一回应）与当前目标刺激物作为评分语境。\",\n        \"对每条 Re-Agent 回应的 local coherence 按 5 点量表评分：看其是否通过延续、扩展、重复、从属或并列与前一句逻辑相连（5），或因话题转移/指代不清而失连贯（1–4）。\",\n        \"对每条 Re-Agent 回应的 global coherence 按 5 点量表评分：看其是否给出与目标刺激物直接且强相关的具体信息（5），或与主题弱关联/无关（1–4）。\",\n        \"对每条 Re-Agent 回应的 grammaticality 按 5 点量表评分：看语法或语义错误是否妨碍理解（5 为无错误，1 为重大错误致不可理解）。\",\n        \"为每条回应急录三项分值（1–5），并可对照量表等级逐条复核。\",\n        \"按条件标签（提示模板 × 刺激物类型 × 错误类型，或使用者指定分组）汇总三项指标的均值与标准差。\"\n      ],\n      \"output\": \"每条 Re-Agent 回应的 local coherence、global coherence、grammaticality 分值（1–5），以及按条件汇总的均值与标准差\",\n      \"success\": \"换用新的对话记录后，每条 Re-Agent 回应都得到三项 1–5 分，且分值可对照量表等级逐条复核；汇总表按条件给出均值与标准差\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"aphasia-therapy\",\n        \"subdomain\": \"discourse-metrics\",\n        \"task\": \"score-re-agent-uttrance-metrics\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"dialogue-transcript\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"json\",\n            \"format\": \"uttrance-metric-scores\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We used automatic scoring of conversational transcripts for global coherence, local coherence, and grammaticality (see Appendix). Local coherence evaluates how well each utterance of Re-Agent's conversation logically and meaningfully follows from the preceding ones in line with RET.\"\n        }\n      },\n      {\n        \"domain\": \"aphasia-therapy\",\n        \"subdomain\": \"discourse-metrics\",\n        \"task\": \"aggregate-metric-summary-by-condition\",\n        \"inputs\": [\n          {\n            \"type\": \"json\",\n            \"format\": \"uttrance-metric-scores\"\n          },\n          {\n            \"type\": \"text\",\n            \"format\": \"condition-label\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"json\",\n            \"format\": \"condition-mean-sd-summary\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Statistical Summary of Re-Agent Performance per Condition\\nThe analysis examined global coherence, local coherence, and grammaticality across four experimental conditions: CoT + picture, CoT + topic, zero-shot + picture, and zero-shot + topic.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文自动评分代码与规则细节未公开，本项由当前模型按原文量表判据作评审，评委模型差异可能改变分数，不声称复现原文献中的分值。\",\n      \"量表由 5 点 Likert 尺度构成，本项按其等级描述逐条判分，边界等级（如 3 与 4 之间）的判据原文未细化。\",\n      \"原文献的汇总单位为其 factorial 条件（CoT/zero-shot × picture/topic × 词级/话语级错误），若新任务缺少这些条件标签，汇总分组需由使用者指定。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"换用新的对话记录后，每条 Re-Agent 回应都得到 local coherence、global coherence、grammaticality 三个 1–5 分，且分值可对照上述量表等级逐条复核；汇总表按条件给出均值与标准差。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成匿名对话：3轮记录，条件标签 CoT+picture+word-level。第1轮 Re-Agent 回应“A man is walking a dog.”，前句无，目标刺激物为图片；第2轮回应“Yes, the dog is running in the park with the man.”，前一句 AI-Aphasic 为“dog... park”；第3轮回应“The boy is eating an apple.”，前句为“man walk... dog”。第2–4步评分：第1轮 local 5、global 4、grammaticality 5；第2轮 local 5、global 5、grammaticality 5；第3轮 local 1、global 3、grammaticality 5。第5步复核通过。第6步按该条件汇总：local 均值 3.67、标准差 sqrt(((5-3.67)^2*2+(1-3.67)^2)/3)≈1.89；global 均值 4.00、标准差 sqrt(((4-4)^2+(5-4)^2+(3-4)^2)/3)≈0.82；grammaticality 均值 5.00、标准差 0；n=3。\",\n  \"negative\": \"合成边界输入：2轮记录，缺少条件标签且无分组变量；第1轮 Re-Agent 回应正常，第2轮回应文本为空。第1步识别第2轮无法评分；第2–4步对第2轮标注缺失（空文本 grammaticality 记 1 但整体缺语境，标注无法评分），仅第1轮得到三项 1–5 分；第5步保留第1轮分值并报告缺失1条；第6步因无分组标签，仅输出总体均值/标准差（即第1轮三项值，n=1，标准差记不适用）并注明显【无法分组】；不臆造条件分组或补齐第2轮分值。\"\n}"
+    }
+  ]
+}

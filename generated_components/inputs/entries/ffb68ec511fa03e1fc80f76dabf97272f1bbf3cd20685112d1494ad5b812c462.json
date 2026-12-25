@@ -1,0 +1,59 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:af8a8ef18ea132e3abe36a55abb009023e3550a150583fa76197ad1bfa1931cc",
+    "name": "py-main-7755c00b110f",
+    "source": {
+      "repository": "https://github.com/xlwang208/VLM-SC-Med",
+      "revision": "afd0e10854562bc46cc70cdd428b3b6f291fa433"
+    },
+    "description": "py-main-7755c00b110f --json <JSON 对象> · def main():\n    ap = argparse.ArgumentParser(description=\"Evaluate predictions against manual GT (anonymous release).\") ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "main",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-data",
+      "subdomain": "evaluation",
+      "task": "manual-gt-scoring",
+      "inputs": [
+        {
+          "type": "manual-gt",
+          "format": "csv"
+        },
+        {
+          "type": "prediction-table",
+          "format": "csv"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metrics-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/xlwang208/VLM-SC-Med\",\n  \"revision\": \"afd0e10854562bc46cc70cdd428b3b6f291fa433\",\n  \"directory\": \"\",\n  \"bin\": \"py-main-7755c00b110f\",\n  \"python\": {\n    \"path\": \"src/vlm_sc_med/eval_manualgt.py\",\n    \"sha256\": \"6e959abf7e05846791d53cfdc2df98f1b82a6cbd596f195636ff379307b62413\",\n    \"name\": \"main\",\n    \"signature\": \"def main():\\n    ap = argparse.ArgumentParser(description=\\\"Evaluate predictions against manual GT (anonymous release).\\\")\",\n    \"description\": \"\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"src/vlm_sc_med/eval_manualgt.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/vlm_sc_med/__init__.py\",\n        \"sha256\": \"563166402f5ca39af6f1669156e72b9beb7e71ec320f7aee795d38b4ad37bafb\"\n      },\n      {\n        \"path\": \"src/vlm_sc_med/eval_manualgt.py\",\n        \"sha256\": \"6e959abf7e05846791d53cfdc2df98f1b82a6cbd596f195636ff379307b62413\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c1d1482aec3462ad83ed074c16a548d2082046b0b320b2ad913756eb731a2578\",\n          \"requirement\": \"numpy\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

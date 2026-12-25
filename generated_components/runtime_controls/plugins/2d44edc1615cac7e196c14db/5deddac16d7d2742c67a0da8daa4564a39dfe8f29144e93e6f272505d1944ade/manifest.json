@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/2d44edc1615cac7e196c14db",
+  "entryVersion": "5deddac16d7d2742c67a0da8daa4564a39dfe8f29144e93e6f272505d1944ade",
+  "description": "本插件是 Cordis 自一致性开关机制中仅负责运行编排的编排器。它只处理合成状态，不生成临床抽取、分级或归因结果。apply 会注册自有服务 selfConsistencySwitch 和工具 self-consistency-switch-run-stage；inject 仅为 ['tools']。宿主先通过服务的 registerHandler({handlerId, stage, worker, resolve}) 注册单次阶段推断回调 worker 和裁判回调 resolve。工具参数为 handlerId、stage、switchConfig、stageInput 以及可选的 coherenceRule。只有当 stage 属于导出的 SELF_CONSISTENCY_STAGES（检测、分级），且显式 switchConfig=true 时，才进入自一致性路径：先校验 coherenceRule 非空、worker 与 resolve 可用，再对同一 stageInput 的独立 JSON 副本派发三次 worker 调用（各自唯一 runId），随后调用一次 resolve（传入 stage、coherenceRule、三份带 index/runId 的候选），并以 resolve 的输出作为最终 phase-result；trace 记录三次 stage-call/start 与 resolution。switchConfig=false 或非适用阶段走单次路径：只调用一次 worker，直接采用其输出，不需要也不调用 resolve，trace 中只有一次 stage-call/start 且无 resolution。缺少 worker、resolve 或启用时的 coherenceRule 时不发起任何调用，返回 {ok:false, reason:'missing_configuration', missing, trace}；worker 或 resolve 抛错或返回非对象时返回带 trace 的结构化失败。参数类型错误或 switchConfig 非布尔值由 executeStageControl 抛出 TypeError（工具显示为参数错误）。开关没有默认值、不持久化，coherenceRule 也没有默认判据；裁判内部的多数表决与连贯性选择由宿主 registerHandler 提供的 resolve 实现，插件不代替裁判生成结果。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a8422c9ae2e5acd5870e8fd08125dfa7d60db5cc9f6d617b78584b4f7ee18c4e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "953f345db4d4319ea8aba299559a5d98ae91836106493871fac37b26424f8f54"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d4b5a65a9ebd1635339aa276c930c47df14849332956b19e51a96cfba827fb10"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:34e38bf26607828b54a0351cdec5e4f2426da6c66be04a9c109c76b1febb26c7",
+    "type": "skill",
+    "name": "round-scoring",
+    "description": "对某一轮提交的工作诊断、候选鉴别诊断与治疗计划按三档标签（1.0/0.5/0.0）做 LLM-as-judge 标注，再经 round-scoring CLI 执行 best-N 选择、反刷分惩罚并计算三类准确率及未加权均值平衡准确率。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文评分标签由 LLM-as-judge 评委集成并以专家标注校准；当前模型作评委属方法差异，不声称复现原分数",
+      "仓库 scoring.py 的 score_treatment 取 best_items[:n_ref] 但未见其对各维度 counts 的完整累加，且以 max(10, 2*n_ref) 为惩罚阈值；原文仅说明提议 10 个鉴别诊断对 5 个参考时其最佳 5 项计分，阈值须与仓库实现一致",
+      "需要专家撰写的参考标准（工作诊断、鉴别诊断、治疗计划及意图/优先级标注）"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "hematologic-oncology",
+      "task": "round-label-scoring",
+      "inputs": [
+        {
+          "type": "round-outputs",
+          "format": "json"
+        },
+        {
+          "type": "reference-standard",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "element-labels",
+          "format": "json"
+        },
+        {
+          "type": "category-accuracy",
+          "format": "number"
+        },
+        {
+          "type": "balanced-accuracy",
+          "format": "number"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/fc5cb77bebef37b9495c416a",
+      "condition": "缺少该 CLI 时无法按 best-N 贪心匹配、反刷分惩罚与 1.0/0.5/0.0 换算计算三类准确率及未加权均值",
+      "target": {
+        "source": {
+          "repository": "https://github.com/kbressem/oncorounds",
+          "revision": "471383b5c9fd1b32843e69a3a809f482907127dc"
+        },
+        "componentId": "user:fc5cb77bebef37b9495c416a"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ert partially\ncorrect ratings to incorrect (48 items).\n\nScoring\nOverall performance was quantified as balanced accuracy, defined as the unweighted mean of three category-level\naccuracies: diagnosis, differential diagnosis, and treatment. Labels were converted to numeric scores of 1.0\n(correct), 0.5 (partially correct), and 0.0 (incorrect), and category accuracy was computed as the ratio of earned\npoints to maximum possible points, expressed as a percentage.\nFor differential diagnoses, a greedy best-N matching strategy was applied: all candidate labels were sorted by\nquality (correct first, then partially correct, then incorrect) and only the top N were counted toward the score, where\nN equaled the number of reference differentials. A model proposing 10 differentials against five references would\nthus have its five best-matching labels scored. \n\nTreatment was scored\nidentically using the same best-N selection and anti-gaming penalty applied to the three sub-dimensions (action,\nintention, priority) jointly, yielding a maximum of three points per reference treatment item. \n\nClinical Reasoning Evaluation\nClinical reasoning qual",
+        "quote": "points to maximum possible points, expressed as a percentage.\nFor differential diagnoses, a greedy best-N matching strategy was applied: all candidate labels were sorted by\nquality (correct first, then partially correct, then incorrect) and only the top N were counted toward the score, where\nN equaled the number of reference differentials."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: round-scoring\ndescription: \"对某一轮提交的工作诊断、候选鉴别诊断与治疗计划按三档标签（1.0/0.5/0.0）做 LLM-as-judge 标注，再经 round-scoring CLI 执行 best-N 选择、反刷分惩罚并计算三类准确率及未加权均值平衡准确率。\"\n---\n\n# round-scoring\n## 输入\n模型在某一轮提交的诊断、鉴别诊断与治疗建议，该轮参考标准（工作诊断、参考鉴别诊断、带意图与优先级的治疗计划）。\n## 固定工具映射\nbin:round-scoring-cli 必需 cli:user/added/fc5cb77bebef37b9495c416a 2e38be6da243aa56da86998ae84d07d9cbf562136bc94f3499646735e42227c1 bash oncorounds-score\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 输入：模型某一轮提交的工作诊断、候选鉴别诊断列表与治疗计划项，以及该轮参考标准（参考工作诊断、带可接受同义词或疾病家族的参考集、参考鉴别诊断集、带 action/intention/priority 的参考治疗计划）。工作诊断标注：与参考工作诊断精确匹配或为可接受同义词 → correct；疾病家族正确但缺关键修饰语 → partially_correct；其余 → incorrect。候选鉴别诊断：模型每提出一个，都独立对照参考鉴别诊断集标注 correct（临床准确完整）/partially_correct（方向正确但不完整或不精确）/incorrect，与提出数量无关。本步只产出标注，不做分数换算。\n   预期 工作诊断标签（一项）与全部候选鉴别诊断标签列表，每项含原文与标签。\n   失败时 缺少参考工作诊断或参考鉴别诊断集时停止本步并报告缺项，不得凭猜测标注。\n2. 输入：第1步的工作诊断与候选鉴别诊断标签，以及参考治疗计划（每项含 action、intention、priority）与模型提交的治疗项。对每个提交治疗项按三个子维度分别标注：- action（干预是否与参考匹配）、intention（therapeutic 或 diagnostic 或 supportive）各自按 correct/partially_correct/incorrect 三档；- priority：priority 匹配 → correct；差一级 → partially_correct；差两级及以上 → incorrect。治疗项整体标签需待第3步聚合。\n   预期 每个治疗项在 action、intention、priority 三子维度上的标签。\n   失败时 参考治疗计划缺少任一子维度或优先级层级定义时停止本步，报告缺项，不臆造层级。\n3. 输入：第1、2步各元素标签。总体标签聚合：- 无标签达到严格多数时，以 partially_correct 作为平局裁决（保守处理）。- 治疗项按 action、intention、priority 三子维度标签联合聚合得到整项标签，规则同三档与平局裁决。产出的每个评分元素标签（correct/partially_correct/incorrect）与对应参考条目用于下一步换算。\n   预期 全部评分元素的三档标签：工作诊断1项；候选鉴别诊断逐项；治疗项按三维度联合后的标签（每参考治疗项最多3分，即三维度各1分）。\n   失败时 任一元素标签缺失或无法归入三档时停止，报告该元素与缺项。\n4. 输入：第1-3步标签，该病例轮次参考标准（case-*.json 的 reference_standard）及输出目录。调用 CLI oncorounds-score，将标注结果与参考标准写入输出 JSON，由 CLI 读取 case-*.json 中的 reference_standard 得到该轮鉴别诊断与治疗参考数量 N，完成标签到 1.0（correct）/0.5（partially_correct）/0.0（incorrect）的换算。鉴别诊断与治疗均采用 greedy best-N：按质量排序（correct 先、partially_correct 次、incorrect 后），只计最优 N 项，N 等于参考数量；并施加反刷分惩罚：每个超出阈值的项 -1 分、下界为 0。阈值须与 CLI 实现一致，不得在步骤内硬编码自造阈值。\n   调用条件 始终 调用 bash oncorounds-score --outputs-dir <输出目录> --case-dir <病例目录> --json <第1-3步标注结果 JSON 路径>\n   预期 CLI 有效返回：每类得分与计分项数（经换算、best-N 选择与惩罚后的 earned 值）。\n   失败时 CLI 不可用、返回空/异常、或 case-*.json 缺少 reference_standard 时停止后续计算，向用户报告缺失配置名与缺项，不得用模拟回执或猜测值补齐。\n5. 输入：第4步 CLI 返回的换算得分与参考数量。计算：- 类别准确率（diagnosis、differentials、treatment）= earned points / maximum possible points，以百分比表示；- differential 与 treatment 仅含 best-N 最优项并已扣反刷分惩罚，下界0；- 综合平衡准确率 balanced accuracy = 三类准确率的未加权均值。\n   预期 三类类别准确率（diagnosis、differentials、treatment）与综合平衡准确率。\n   失败时 CLI 返回结构缺少任一类 earned 或 maximum 时停止，报告缺失字段，不补值。\n6. 输入：第1-5步结果。汇总输出最终 JSON：每个评分元素的标签（三档）、三类类别准确率与综合平衡准确率；保留参考标准与换算法（1.0/0.5/0.0）。说明方法差异：原文标签由 LLM-as-judge 评委集成并以专家标注校准，本流程由当前模型作评委，可能改变分数，不能声称复现原分数。\n   预期 完整评分结果 JSON：每元素标签、三类类别准确率、平衡准确率，及模型评委差异说明。\n   失败时 前序任一步产出缺失时停止汇总，报告缺失的来源步骤与字段，其余不受影响的输出照常交付并注明未完成项。\n## 输出\n每个评分元素的标签、三类类别准确率（diagnosis、differentials、treatment）与综合平衡准确率。\n## 完成条件\n每个诊断、鉴别诊断、治疗项都有三档标签；鉴别诊断与治疗仅计与参考数量相同的最优 N 项，并施加每个超出阈值项 -1 分的反刷分惩罚且下界为 0；综合分为三类准确率的未加权均值。\n每个诊断、鉴别诊断、治疗项都有三档标签；鉴别诊断与治疗仅计与参考数量相同的最优 N 项；综合分为三类准确率的未加权均值。\n## 离线自检\n正常输入 合成输入：某一轮工作诊断候选与参考精确匹配、2个候选鉴别诊断对照2个参考（一个correct、一个partially_correct）、1个治疗项三维度中priority匹配、action匹配、intention差一级 → 依次得标签全部为三档可归类；CLI 换算 best-N 取最优2并计算 earned，返回三类准确率与未加权均值平衡准确率；输出每元素标签、三类准确率与综合分，并注明模型评委差异。\n条件不满足 合成边界：某治疗项 priority 与参考差一级、intention 差两级且无严格多数 → 按第3步以 partially_correct 平局裁决；若 case-*.json 缺 reference_standard 或 CLI 返回空，则第4步停止并报告缺项，不用猜测值补齐，其余已于1-3步标注的内容照常交付并注明后续未完成。\n## 限制\n原文评分标签由 LLM-as-judge 评委集成并以专家标注校准；当前模型作评委属方法差异，不声称复现原分数\n仓库 scoring.py 的 score_treatment 取 best_items[:n_ref] 但未见其对各维度 counts 的完整累加，且以 max(10, 2*n_ref) 为惩罚阈值；原文仅说明提议 10 个鉴别诊断对 5 个参考时其最佳 5 项计分，阈值须与仓库实现一致\n需要专家撰写的参考标准（工作诊断、鉴别诊断、治疗计划及意图/优先级标注）\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"round-scoring\",\n    \"functionIds\": [\n      \"round-scoring\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它会缺少对工作诊断、鉴别诊断与治疗建议的三档标注（1.0/0.5/0.0）与判据判定这一独立评分操作；数值换算、best-N 贪心匹配、反刷分惩罚与三类准确率未加权均值由绑定的 CLI bin:1 完成，单独移除该 CLI 会使 skill 无法执行 best-N/惩罚/换算步骤。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"complete), partially correct (directionally correct but incomplete or imprecise), or incorrect. For the working\\ndiagnosis, the correct label required an exact match or accepted synonym; partially correct was assigned for the\\ncorrect disease family with a missing critical modifier. Each candidate differential diagnosis was independently\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"labeled against the reference set, regardless of how many the model proposed. Treatment plan items were scored\\nacross three sub-dimensions: action (whether the intervention matched the reference), intention (therapeutic,\\ndiagnostic, or supportive), and priority (scored correct if matching, partially correct if off by one level, incorrect if\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"off by two or more). \\n\\nWhen no label achieved\\na strict majority, partially correct was selected as the tiebreaker, reflecting a conservative approach to borderline\\nassessments. The judge ensemble was calibrated against independent scoring by a board-certified hematologist (KB)\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Overall performance was quantified as balanced accuracy, defined as the unweighted mean of three category-level\\naccuracies: diagnosis, differential diagnosis, and treatment. Labels were converted to numeric scores of 1.0\\n(correct), 0.5 (partially correct), and 0.0 (incorrect), and category accuracy was computed as the ratio of earned\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"points to maximum possible points, expressed as a percentage.\\nFor differential diagnoses, a greedy best-N matching strategy was applied: all candidate labels were sorted by\\nquality (correct first, then partially correct, then incorrect) and only the top N were counted toward the score, where\\nN equaled the number of reference differentials.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"A model proposing 10 differentials against five references would\\nthus have its five best-matching labels scored. \\n\\nTreatment was scored\\nidentically using the same best-N selection and anti-gaming penalty applied to the three sub-dimensions (action,\\nintention, priority) jointly, yielding a maximum of three points per reference treatment item.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"模型在某一轮提交的诊断、鉴别诊断与治疗建议，该轮参考标准（工作诊断、参考鉴别诊断、带意图与优先级的治疗计划）。\",\n      \"steps\": [\n        \"工作诊断标注：精确匹配或可接受同义词为 correct；疾病家族正确但缺关键修饰语为 partially_correct；否则 incorrect\",\n        \"每个候选鉴别诊断独立对照参考集标注，不论模型提出多少个\",\n        \"治疗计划项按 action / intention / priority 三个子维度分别标注：priority 匹配为 correct、差一级为 partially_correct、差两级及以上为 incorrect\",\n        \"无标签达到严格多数时以 partially_correct 作为平局裁决\",\n        \"将标注结果与该病例轮次的参考标准写入输出 JSON，调用 CLI oncorounds-score（--outputs-dir、--case-dir、--json），由 CLI 读取 case-*.json 中的 reference_standard 得到该轮鉴别诊断与治疗参考数量并完成 best-N、惩罚、1.0/0.5/0.0 换算、三类准确率与未加权均值\",\n        \"输出每个评分元素的标签、三类类别准确率与综合平衡准确率\"\n      ],\n      \"output\": \"每个评分元素的标签、三类类别准确率（diagnosis、differentials、treatment）与综合平衡准确率。\",\n      \"success\": \"每个诊断、鉴别诊断、治疗项都有三档标签；鉴别诊断与治疗仅计与参考数量相同的最优 N 项，并施加每个超出阈值项 -1 分的反刷分惩罚且下界为 0；综合分为三类准确率的未加权均值。\",\n      \"toolRefs\": [\n        \"bin:round-scoring-cli\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"hematologic-oncology\",\n        \"task\": \"round-label-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"round-outputs\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"reference-standard\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"element-labels\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"category-accuracy\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"balanced-accuracy\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"complete), partially correct (directionally correct but incomplete or imprecise), or incorrect. For the working\\ndiagnosis, the correct label required an exact match or accepted synonym; partially correct was assigned for the\\ncorrect disease family with a missing critical modifier. Each candidate differential diagnosis was independently\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:round-scoring-cli\",\n        \"condition\": \"缺少该 CLI 时无法按 best-N 贪心匹配、反刷分惩罚与 1.0/0.5/0.0 换算计算三类准确率及未加权均值\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"points to maximum possible points, expressed as a percentage.\\nFor differential diagnoses, a greedy best-N matching strategy was applied: all candidate labels were sorted by\\nquality (correct first, then partially correct, then incorrect) and only the top N were counted toward the score, where\\nN equaled the number of reference differentials.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:round-scoring-cli\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"[tool.setuptools.packages.find]\\nwhere = [\\\".\\\"]\\n\\n[tool.pytest.ini_options]\\naddopts = \\\"--maxfail=1 --disable-warnings\\\"\\ntestpaths = [\\\"tests\\\"]\\n\\n[tool.coverage.run]\\nsource = [\\\"oncorounds\\\"]\\nomit = [\\\"*/tests/*\\\"]\\n\\n[tool.coverage.report]\\nexclude_lines = [\\n    \\\"pragma: no cover\\\",\\n    \\\"if __name__ == .__main__.:\\\",\\n    \\\"raise NotImplementedError\\\",\\n]\\n\\n[tool.mypy]\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"原文评分标签由 LLM-as-judge 评委集成并以专家标注校准；当前模型作评委属方法差异，不声称复现原分数\",\n      \"仓库 scoring.py 的 score_treatment 取 best_items[:n_ref] 但未见其对各维度 counts 的完整累加，且以 max(10, 2*n_ref) 为惩罚阈值；原文仅说明提议 10 个鉴别诊断对 5 个参考时其最佳 5 项计分，阈值须与仓库实现一致\",\n      \"需要专家撰写的参考标准（工作诊断、鉴别诊断、治疗计划及意图/优先级标注）\"\n    ],\n    \"requires\": [\n      \"round-scoring-cli\"\n    ],\n    \"expected\": [\n      \"每个诊断、鉴别诊断、治疗项都有三档标签；鉴别诊断与治疗仅计与参考数量相同的最优 N 项；综合分为三类准确率的未加权均值。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:round-scoring-cli\",\n      \"entryId\": \"cli:user/added/fc5cb77bebef37b9495c416a\",\n      \"version\": \"2e38be6da243aa56da86998ae84d07d9cbf562136bc94f3499646735e42227c1\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"oncorounds-score\"\n    }\n  ],\n  \"positive\": \"合成输入：某一轮工作诊断候选与参考精确匹配、2个候选鉴别诊断对照2个参考（一个correct、一个partially_correct）、1个治疗项三维度中priority匹配、action匹配、intention差一级 → 依次得标签全部为三档可归类；CLI 换算 best-N 取最优2并计算 earned，返回三类准确率与未加权均值平衡准确率；输出每元素标签、三类准确率与综合分，并注明模型评委差异。\",\n  \"negative\": \"合成边界：某治疗项 priority 与参考差一级、intention 差两级且无严格多数 → 按第3步以 partially_correct 平局裁决；若 case-*.json 缺 reference_standard 或 CLI 返回空，则第4步停止并报告缺项，不用猜测值补齐，其余已于1-3步标注的内容照常交付并注明后续未完成。\"\n}"
+    }
+  ]
+}

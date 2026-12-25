@@ -1,0 +1,110 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:56595ffb176076dd2daca64ea2ebe142fb721a34fc3373d6c535c26945704244",
+    "name": "py-call-llm-133be644a2b6",
+    "source": {
+      "repository": "https://github.com/XNeil12138/PsycheChat",
+      "revision": "1b9bff8942d9ec60a990954e9d9a6f7cd9648e80"
+    },
+    "description": "py-call-llm-133be644a2b6 --json <JSON 对象> · def call_llm(client, messages, model_name, temperature=0.0, sleep_time=1.0, enable_thinking=None): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "call_llm",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "client"
+          },
+          {
+            "type": "unknown",
+            "format": "messages"
+          },
+          {
+            "type": "unknown",
+            "format": "model_name"
+          },
+          {
+            "type": "unknown",
+            "format": "temperature"
+          },
+          {
+            "type": "unknown",
+            "format": "sleep_time"
+          },
+          {
+            "type": "unknown",
+            "format": "enable_thinking"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "psychological-counseling",
+      "subdomain": "emotion-management",
+      "task": "track-emotion",
+      "inputs": [
+        {
+          "type": "dialogue-history",
+          "format": "text"
+        },
+        {
+          "type": "seeker-utterance",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "emotion-memory",
+          "format": "json"
+        },
+        {
+          "type": "counselor-response",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "psychological-counseling",
+      "subdomain": "risk-control",
+      "task": "safety-analysis",
+      "inputs": [
+        {
+          "type": "counselor-draft",
+          "format": "text"
+        },
+        {
+          "type": "seeker-reactions",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "safety-verdict",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/XNeil12138/PsycheChat\",\n  \"revision\": \"1b9bff8942d9ec60a990954e9d9a6f7cd9648e80\",\n  \"directory\": \"\",\n  \"bin\": \"py-call-llm-133be644a2b6\",\n  \"python\": {\n    \"path\": \"evaluation/models.py\",\n    \"sha256\": \"ad483d48cbcdd9dc20649d3b79bf46b7c12b0bdc14427d5b898b0fca82553026\",\n    \"name\": \"call_llm\",\n    \"signature\": \"def call_llm(client, messages, model_name, temperature=0.0, sleep_time=1.0, enable_thinking=None):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"client\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"messages\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model_name\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"temperature\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"sleep_time\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"enable_thinking\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"evaluation/models.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"evaluation/models.py\",\n        \"sha256\": \"ad483d48cbcdd9dc20649d3b79bf46b7c12b0bdc14427d5b898b0fca82553026\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"cec09417602e5967c119de98d9d82f4794bb7ec4652af5ebfc8dbd0d062026b8\",\n          \"requirement\": \"openai>=1.0.0\"\n        }\n      },\n      {\n        \"module\": \"regex\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"cec09417602e5967c119de98d9d82f4794bb7ec4652af5ebfc8dbd0d062026b8\",\n          \"requirement\": \"regex\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:5a79417237c6770081f729dbd3ea5393b55796e37ae2dc93f24f8e154aa6c087",
+    "type": "skill",
+    "name": "leaf-checklist-judgment",
+    "description": "对给定医疗记录文档集合与临床指南叶节点 checklist 条目，依次执行文档切分、top-k 语义候选选择、候选逐条支持/矛盾/无关判定、陪审判断与 n=10 次多数投票，交付每个叶条的 yc、fc 与原文证据片段 Ec。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：文本编码器（原文使用MiniLM-L6）的可用模型或接口，目录内无嵌入/检索入口，top-k语义检索需用户提供嵌入接口或直接给出候选文档集合。",
+      "待确认：top-k的取值与重复次数n的配置方式（原文n=10，k<50）。",
+      "HFInference classify text 只输出标签与置信度，其二进制标签到支持/矛盾/无关三分类的映射规则未在工具说明中给出，须在运行时由调用方的标签集确认。",
+      "当前模型替代论文实验模型（GPT-4等），评审结果可能不同，不复现原文86.2%等实验数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "prior-authorization",
+      "task": "leaf-checklist-judgment",
+      "inputs": [
+        {
+          "type": "ehr-documents"
+        },
+        {
+          "type": "checklist-item"
+        },
+        {
+          "type": "model-id"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "judgment-values"
+        },
+        {
+          "type": "confidence-score"
+        },
+        {
+          "type": "evidence-spans"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/hfinference_classify_text",
+      "condition": "分类代理对top-k候选文档给出支持/矛盾/无关判定时调用",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "y a semantic similarity metric to calculate\nthe similarity score between each document d and\nthe checklist item c. Based on the similarity metric,\nwe obtain top-k closest matched documents with\nthe checklist item c. Note that due to cost involved\nin using LLMs for this task, we keep2 k < 50.\n\nk\nD\nS({di }|N\ni=1 , c) = {di′ }|i′ =1 ∀c ∈ C\n2\n\n\n\nIn our experiments section, we show how the performance\nof our approach varies with k\n\nEvidence Retrieval and Prediction: Our proposed Evidence Classification Agent Me , first\nlooks at each document di in top-k evidences retrieved along with the checklist item c and gives a\nverdict vi , whether the document di is a supporting evidence, a contradictory evidence or it does\nnot affect the judgment yc . Note that this agent is\nexecuted k times since there are k retrieved documents.\nMe ({di , c}|ki=1 ) = {vi }|ki=1 ∀c ∈ C\n\n\n\nThen our Jury Agent Mj picks up the complete\nset of evidences di |ki=1 along with their verdicts\nvi |ki=1 and predicts the leaf-level checklist item\njudgment yc along with evidences Ec ⊂ si |ki=1 that\nacted in favour of the judgement yc . We run this\nleaf-node pipeline multip",
+        "quote": "of our approach varies with k\n\nEvidence Retrieval and Prediction: Our proposed Evidence Classification Agent Me , first\nlooks at each document di in top-k evidences retrieved along with the checklist item c and gives a\nverdict vi , whether the document di is a supporting evidence, a contradictory evidence or it does\nnot affect the judgment yc ."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: leaf-checklist-judgment\ndescription: \"对给定医疗记录文档集合与临床指南叶节点 checklist 条目，依次执行文档切分、top-k 语义候选选择、候选逐条支持/矛盾/无关判定、陪审判断与 n=10 次多数投票，交付每个叶条的 yc、fc 与原文证据片段 Ec。\"\n---\n\n# leaf-checklist-judgment\n## 输入\n患者医疗记录文档集合D（FHIR资源或discharge summary文本）、含叶节点条目的临床指南checklist C、top-k取值与重复次数n=10配置。\n## 固定工具映射\ntool:leaf-classify-text 可选 mcp:mims-harvard/tooluniverse/hfinference_classify_text 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__HFInference_classify_text\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 将用户提供的文档集合 D 拆分为候选单元。若 D 为 MIMIC 等句子级记录，按句子切分；若为真实 EHR 资源（Observation、Encounter、Lab Data、discharge summary 等），按 FHIR 资源级切分，每个资源为一个单元。单元保持原始字符串不变、不增删改，记录单元 ID 与所属文档。若 D 已由用户直接给出单元列表，则直接沿用。不存在文档集 D 或无法切分时停止并报告缺项。\n   预期 单元集合 U，每项含 unit_id、source_doc_id、原文 text；后续步骤使用同一名称。\n   失败时 D 缺失、为空或无法拆分为单元时停止整个流程，向用户报告缺少患者医疗记录文档集合；不虚构单元。\n2. 对每个叶节点条目 c 在 U 上执行 top-k 语义候选筛选，取与 c 相似度最高的前 k 个原文单元（k<50，默认按原文取20，可由用户配置覆盖；k 超过50 或小于1 视为无效）。semantic 相似度 = 单元向量与 c 向量的余弦相似度，需用文本编码器（原文 MiniLM-L6）获取嵌入。若环境无嵌入入口，不得伪造嵌入；改为仅在用户直接提供的完整文档集合中，由当前模型对每个 c 做相关性排序并取前 k 个原文单元作为候选，在产物中标注 retrieval_mode=direct_model 并报告未使用 MiniLM-L6 的差异。候选单元只引用原始 text，不得改写。\n   预期 每个叶条的候选集 R_c：按相似度降序排列的 top-k 单元列表（含 unit_id、text、相似度或排序理由及 retrieval_mode），k 值可配置。\n   失败时 k 无效（非 1..49 整数）或 U 为空时停止并报告配置错误或输入缺失。无嵌入入口时记录直接模型检索降级说明，不谎报语义编码结果。\n3. 对每个叶条 c 的每个候选单元 di∈R_c，调用文本分类工具判定 di 对 c 是支持证据、矛盾证据还是无关。传入 checklist 条目 c 与候选单元原文 di。解析工具返回的标签与置信度，按用户或工具声明的标签集将标签映射为 vi∈{support,contradiction,irrelevant}，保留原始标签与置信度。若工具只返回二值标签且未声明到三类的映射规则，不得自行编造映射，须先向用户确认标签集对应关系，缺此规则则该叶条判定缺项停止。\n   调用条件 对每个叶条的每个候选单元执行分类，使用已绑定的文本分类入口。 调用 mcp__tooluniverse-7d627abe__HFInference_classify_text 传入 checklist 条目 c 文本、候选单元原文 di 文本与用户要求的模型 ID；分类文本与模型参数名以工具自身说明为准。\n   预期 每个叶条的分类结果列表 {di, raw_label, confidence, vi}，vi∈{support,contradiction,irrelevant}；后续陪审步骤使用。\n   失败时 工具不可用、返回空或异常、模型 ID 缺失、或二元标签映射规则未确认时，该叶条分类失败并停止该叶条判定，向用户报告未完成项；不得用模型角色扮演替代工具调用。\n4. 陪审代理（当前模型）接收完整候选集 R_c 及其分类标签 {di, vi} 与 checklist 条目 c，独立判断该叶条 yc∈{-1,0,1}（-1=不满足/矛盾, 0=中性/信息不足, 1=满足/支持），并从 R_c 中选出支持该判断的原文证据片段 Ec；Ec 中每条必须是候选单元的原文精确子串，不得生成或改写。陪审代理应基于判定给出直接结论，不反问用户。\n   预期 每次陪审运行产出 {yc, Ec, rationale}；Ec 为原文单元精确片段列表。\n   失败时 若陪审无法形成判断，则输出 yc=0 并说明信息不足；不得编造证据片段，无法找到原文片段时 Ec 置空。\n5. 完整重复第1至第4步的检索与陪审流程 n 次（默认 n=10，可由用户配置），每次陪审独立采样，不得以一次角色扮演替代。n 次得到判断序列 {yc^(1..n)}。按多数投票确定最终 yc：取出现次数最多的判断值；fc = 多数判断出现次数 / n，写在 [0,1]。若出现平票，则选择保守的值（优先 0 再 -1 再 1），并如实记录平票，不夸大置信度。\n   预期 每个叶条的最终判断 yc、置信度 fc、n 次全部判断记录与投票计数。\n   失败时 n 配置非法（≤0）时停止并报告；独立采样无法执行时报告失败，不用单次结果冒充 n 次多数投票。\n6. 汇总每个叶节点条目的输出：yc∈{-1,0,1}、fc（多数比例）、Ec 原文证据片段集合。执行不变项检查：(1) Ec 中每条必须是输入 D 中原文的精确字符串片段，否则剔除并报告不一致；(2) fc 必须等于多数判断出现次数 / n，否则修正或标记不可信；(3) 若任一不变项无法满足，不得谎报为通过。最终输出 JSON/表格逐条列出。\n   预期 最终叶节点 checklist 判断清单：每条含 item_id、yc、fc、Ec、n 次投票摘要及不变项检查状态。\n   失败时 若 Ec 出现非原文片段、fc 与投票计算不符或某叶条在分类阶段缺项，则将该条标记为失败/缺项并列出原因，其余叶条照常交付。\n## 输出\n每个叶节点checklist条目的判断yc∈{-1,0,1}、置信度fc（多数判断出现比例）与证据原文片段集合Ec。\n## 完成条件\n每个叶节点条目输出yc、fc、Ec；Ec每条均为输入文档原文片段；多次运行后取多数投票，fc等于多数判断出现比例。\n对每个叶节点条目输出 yc、fc 和 Ec；Ec 中每条证据均为输入文档中的原文片段；多次运行后按多数投票给出最终判断，且 fc 等于多数判断出现的比例。\n## 离线自检\n正常输入 合成输入：叶条 c=“患者有2型糖尿病诊断”，D为3句合成记录[“患者HbA1c 7.2%提示糖尿病”“患者否认高血压”“出院诊断为2型糖尿病”]，k=2，n=10。第1步切分为3句单元U。第2步取top2候选单元（替身返回值仅用于离线自检：[“患者HbA1c 7.2%提示糖尿病”,“出院诊断为2型糖尿病”]）。第3步分类工具替身返回两者 support。第4步陪审每次输出 yc=1，Ec 含原文“出院诊断为2型糖尿病”。第5步10次均 yc=1，fc=1.0。第6步不变项通过，输出 yc=1、fc=1.0、Ec={[“出院诊断为2型糖尿病”]}。\n条件不满足 合成输入：叶条 c=“患者接受过冠脉介入术”，D仅含两句“患者服用阿司匹林”“患者血压120/80”，k=2，n=10。第1–2步候选两句。第3步分类替身返回两标签均 irrelevant，且工具只返回二元标签、未给三分类映射规则：按规则不编造映射，停止该叶条并报告缺项“标签集映射规则未确认/无支持证据”。若已确认映射均为无关，第4步陪审输出 yc=0、Ec=空；第5步若10次出现6次0、4次-1，则平票无，yc=0，fc=0.6；第6步验证 Ec 为空且 fc=0.6 与计数一致，输出缺证据但保守结论，不编造证据。\n## 限制\n待确认：文本编码器（原文使用MiniLM-L6）的可用模型或接口，目录内无嵌入/检索入口，top-k语义检索需用户提供嵌入接口或直接给出候选文档集合。\n待确认：top-k的取值与重复次数n的配置方式（原文n=10，k<50）。\nHFInference classify text 只输出标签与置信度，其二进制标签到支持/矛盾/无关三分类的映射规则未在工具说明中给出，须在运行时由调用方的标签集确认。\n当前模型替代论文实验模型（GPT-4等），评审结果可能不同，不复现原文86.2%等实验数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"leaf-checklist-judgment\",\n    \"functionIds\": [\n      \"leaf-checklist-judgment\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"需要一个主项把文档切分、top-k语义检索、分类代理判定、陪审代理预测与n=10多数投票编排为一件事；分类代理对候选文档给出支持/矛盾/无关判定可复用 HFInference classify text 入口，其余由当前模型直接完成。移除它会缺少叶节点yc、fc与证据片段Ec的交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"D, we first decompose it into its constituent resources (documents) where each document is an\\nindividual entry (individual lab-report data, procedure etc.) . In order to filter-down documents\\nthat are redundant towards the judgment, we first\\nobtain top k candidate matches for the checklist\\nitem c from D. To achieve this, we propose to use\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"of our approach varies with k\\n\\nEvidence Retrieval and Prediction: Our proposed Evidence Classification Agent Me , first\\nlooks at each document di in top-k evidences retrieved along with the checklist item c and gives a\\nverdict vi , whether the document di is a supporting evidence, a contradictory evidence or it does\\nnot affect the judgment yc .\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"acted in favour of the judgement yc . We run this\\nleaf-node pipeline multiple times (n = 10) and\\ntake vote of all predictions to determine the final\\njudgement yc . Confidence score fc is calculated\\nas the percentage of times the majority answer is\\npredicted by the agent.\\nMj ({di , vi }|ki=1 , c) = {yc , fc , {Ec }} ∀c ∈ C\\n(4)\\n4.2\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"contradictory evidences which helps predicting the\\nfinal judgement yc by the Jury Agent.\\nNote that the evidences given by the model for\\neach checklist item is not generated but classified.\\nSo each evidence will be an exact string match of a\\nsentence from the input document. We have also\\nensured while annotation that the annotators also\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者医疗记录文档集合D（FHIR资源或discharge summary文本）、含叶节点条目的临床指南checklist C、top-k取值与重复次数n=10配置。\",\n      \"steps\": [\n        \"把D拆分为文档/句子单元（MIMIC数据按句子，真实场景按FHIR资源级）；此步是本流程的第一动作，不假定用户已给出拆分结果。\",\n        \"计算每个单元与叶子条目c的语义相似度并取top-k候选（k<50），候选为原文单元的排序集合，不得改写原文。若使用外部文本编码器（原文MiniLM-L6），须实际存在嵌入入口；当前若无嵌入入口则仅对用户直接提供的完整文档集合做候选筛选。\",\n        \"对每个候选单元，与checklist条目c一起调用已绑定的文本分类工具（tool:leaf-classify-text）获取标签；把标签映射为支持下证据/矛盾证据/无关判定vi，保留模型原始标签与置信度以便核查映射。所需模型ID由用户提供。\",\n        \"陪审代理（当前模型）汇总{di,vi}与c，输出叶节点判断yc∈{-1,0,1}及作为证据的原文片段Ec；Ec每条须为输入文档中的原文片段，不得生成或改写。\",\n        \"完整重复该流程n=10次（陪审代理分别独立采样，不得一次角色扮演替代），按多数投票定最终yc；fc等于多数判断出现的比例。\",\n        \"输出每个叶节点条目的yc、fc与Ec；检查Ec为原文片段不变项、fc为多数比例，若无法满足则不谎报。\"\n      ],\n      \"output\": \"每个叶节点checklist条目的判断yc∈{-1,0,1}、置信度fc（多数判断出现比例）与证据原文片段集合Ec。\",\n      \"success\": \"每个叶节点条目输出yc、fc、Ec；Ec每条均为输入文档原文片段；多次运行后取多数投票，fc等于多数判断出现比例。\",\n      \"toolRefs\": [\n        \"tool:leaf-classify-text\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"prior-authorization\",\n        \"task\": \"leaf-checklist-judgment\",\n        \"inputs\": [\n          {\n            \"type\": \"ehr-documents\"\n          },\n          {\n            \"type\": \"checklist-item\"\n          },\n          {\n            \"type\": \"model-id\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"judgment-values\"\n          },\n          {\n            \"type\": \"confidence-score\"\n          },\n          {\n            \"type\": \"evidence-spans\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"D, we first decompose it into its constituent resources (documents) where each document is an\\nindividual entry (individual lab-report data, procedure etc.) . In order to filter-down documents\\nthat are redundant towards the judgment, we first\\nobtain top k candidate matches for the checklist\\nitem c from D. To achieve this, we propose to use\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:leaf-classify-text\",\n        \"condition\": \"分类代理对top-k候选文档给出支持/矛盾/无关判定时调用\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"of our approach varies with k\\n\\nEvidence Retrieval and Prediction: Our proposed Evidence Classification Agent Me , first\\nlooks at each document di in top-k evidences retrieved along with the checklist item c and gives a\\nverdict vi , whether the document di is a supporting evidence, a contradictory evidence or it does\\nnot affect the judgment yc .\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:leaf-classify-text\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"of our approach varies with k\\n\\nEvidence Retrieval and Prediction: Our proposed Evidence Classification Agent Me , first\\nlooks at each document di in top-k evidences retrieved along with the checklist item c and gives a\\nverdict vi , whether the document di is a supporting evidence, a contradictory evidence or it does\\nnot affect the judgment yc .\"\n        }\n      },\n      {\n        \"kind\": \"data-flow\",\n        \"resourceRef\": \"item:leaf-classify-text\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Note that this agent is\\nexecuted k times since there are k retrieved documents.\\nMe ({di , c}|ki=1 ) = {vi }|ki=1 ∀c ∈ C\\n\\n\\n\\nThen our Jury Agent Mj picks up the complete\\nset of evidences di |ki=1 along with their verdicts\\nvi |ki=1 and predicts the leaf-level checklist item\\njudgment yc along with evidences Ec ⊂ si |ki=1 that\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：文本编码器（原文使用MiniLM-L6）的可用模型或接口，目录内无嵌入/检索入口，top-k语义检索需用户提供嵌入接口或直接给出候选文档集合。\",\n      \"待确认：top-k的取值与重复次数n的配置方式（原文n=10，k<50）。\",\n      \"HFInference classify text 只输出标签与置信度，其二进制标签到支持/矛盾/无关三分类的映射规则未在工具说明中给出，须在运行时由调用方的标签集确认。\",\n      \"当前模型替代论文实验模型（GPT-4等），评审结果可能不同，不复现原文86.2%等实验数值。\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"对每个叶节点条目输出 yc、fc 和 Ec；Ec 中每条证据均为输入文档中的原文片段；多次运行后按多数投票给出最终判断，且 fc 等于多数判断出现的比例。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:leaf-classify-text\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/hfinference_classify_text\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__HFInference_classify_text\"\n    }\n  ],\n  \"positive\": \"合成输入：叶条 c=“患者有2型糖尿病诊断”，D为3句合成记录[“患者HbA1c 7.2%提示糖尿病”“患者否认高血压”“出院诊断为2型糖尿病”]，k=2，n=10。第1步切分为3句单元U。第2步取top2候选单元（替身返回值仅用于离线自检：[“患者HbA1c 7.2%提示糖尿病”,“出院诊断为2型糖尿病”]）。第3步分类工具替身返回两者 support。第4步陪审每次输出 yc=1，Ec 含原文“出院诊断为2型糖尿病”。第5步10次均 yc=1，fc=1.0。第6步不变项通过，输出 yc=1、fc=1.0、Ec={[“出院诊断为2型糖尿病”]}。\",\n  \"negative\": \"合成输入：叶条 c=“患者接受过冠脉介入术”，D仅含两句“患者服用阿司匹林”“患者血压120/80”，k=2，n=10。第1–2步候选两句。第3步分类替身返回两标签均 irrelevant，且工具只返回二元标签、未给三分类映射规则：按规则不编造映射，停止该叶条并报告缺项“标签集映射规则未确认/无支持证据”。若已确认映射均为无关，第4步陪审输出 yc=0、Ec=空；第5步若10次出现6次0、4次-1，则平票无，yc=0，fc=0.6；第6步验证 Ec 为空且 fc=0.6 与计数一致，输出缺证据但保守结论，不编造证据。\"\n}"
+    }
+  ]
+}

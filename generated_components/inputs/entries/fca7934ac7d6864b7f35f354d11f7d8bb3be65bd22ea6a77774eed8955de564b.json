@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ea4183862ea09605b16792c09d7e4677b68734ed9246820c4615ed827442cf22",
+    "type": "skill",
+    "name": "clinical-value-evaluation",
+    "description": "对生成放射学报告与对应 ground truth 报告做独立 0–10 临床价值评审，按 Accuracy、Localization、Professionalism、Clinical Admissibility 四维给出逐条依据、评分与整体临床价值说明；不承诺复现原论文分数。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "四个维度的具体评分细则与汇总方式原文未给出，待确认。",
+      "原文评委为DeepSeek-V3.2，当前由DSH模型评审，更换评委可能改变分数，不声称复现原论文分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-evaluation",
+      "subdomain": "radiology",
+      "task": "report-scoring",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "plain"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "json",
+          "format": "scores"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: clinical-value-evaluation\ndescription: \"对生成放射学报告与对应 ground truth 报告做独立 0–10 临床价值评审，按 Accuracy、Localization、Professionalism、Clinical Admissibility 四维给出逐条依据、评分与整体临床价值说明；不承诺复现原论文分数。\"\n---\n\n# clinical-value-evaluation\n## 输入\n生成的放射学报告文本与对应的ground truth参考报告\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 逐句比对生成报告与 ground truth 报告：先按检查类型、解剖部位和句式对齐两句，再标记一致发现、遗漏的阳性/阴性发现、与参考矛盾的错报，以及由生成报告新引入但参考未提及的发现；每条标注影响维度：发现有无/对错影响 Accuracy，位置/侧别/叶段/边界/数量/分布影响 Localization。无参考对应句时不得确认生成结论，记为“无法核对”。\n   预期 句级比对表：生成句、参考句或“无对应”、发现判定（一致/遗漏/错报/新增/无法核对）、影响维度与原文依据。\n   失败时 任一报告为空则停止并报告缺失；语言不一致无法可靠对齐时列出不可对齐句并继续可对齐部分，整体不得壹断；仅可报告缺失而不补造发现。\n2. 按 Accuracy（发现正确性）0–10 打分并给逐条依据：逐句比对后，比较生成报告与参考的阳性/阴性发现集合，计算一致项、遗漏项、错报项、新增项；对参考未提及而生成新增的发现，明确标出不可验证，按无法确认处理。按覆盖与错误程度评分（10=发现与参考完全一致；7–9=轻微遗漏或措辞误差，核心发现一致；4–6=重要遗漏或错报；0–3=大量错报、核心发现错误或基本不对应），每条评分须只逐条列生成与参考的依据，不得用位置、术语或可读性替代 Accuracy 评价。\n   预期 accuracy：整数0–10及支持依据列表（每条含生成句与参考句对照和影响方向）。\n   失败时 若参考无发现信息可比较，将该维标为无法评分并说明原因，不得猜测；其余维度照常。\n3. 按 Localization（解剖描述精度）0–10打分并给逐条依据：核查报告对左右侧、肺叶/肺段、解剖方位与层次、病变边界是否清楚/不清、数量与分布（单发/多发、弥漫/局灶等）的描述精度。仅评价已经陈述的解剖定位与分布描述是否精确、明确、与参考一致；不得将发现有无或措辞流畅当作定位评分。分级：10=解剖位置、侧别、叶段与分布完整精确；7–9=大致准确但局部细节或边界不完整；4–6=关键定位存疑或部分错误；0–3=位置普遍错误或缺失。每项给依据；若报告未提定位则据缺失程度评分。\n   预期 localization：整数0–10及支持依据列表（逐条列具体定位、侧别、叶段、边界、分布描述与偏差）。\n   失败时 若报告只有整体结论无定位线索，标记评分依据不足而不臆造定位；报告整体缺失时该维停止评分并报告缺项。\n4. 按 Professionalism（标准化放射学术语使用）0–10打分并给逐条依据：逐句判断是否使用规范放射学报告术语（如放射影像的定位、形态、密度、边界、分布、结论与分段的规范表达），是否避免口语、误译词、错别、错用与含糊表达，是否按报告格住（发现/印象）组织。评分等级：10=通篇规范、术语准确、结构与语用无误；7–9=基本规范但少量轻微不当；4–6=可读但多处非标准或不准确术语；0–3=大量口语、术语错用或结构混乱。每条附生成原句与术语问题。\n   预期 professionalism：整数0–10及依据列表（逐条列不规范术语/用语问题及标准替换意向）。\n   失败时 文本截断致无法判定时标“未完整”，仅依可见部分评分并声明；输入为空则停止该维并报告。\n5. 按 Clinical Admissibility（临床可采纳性）0–10做整体判断，用已得 Accuracy、Localization、Professionalism 的证据和逐句比对结果，不另造新维度分：评估报告是否结构完整、无重大矛盾/事实错误、足以进入临床工作流而无需大改。0–3=重大错误或严重缺项不可采纳；4–6=需实质性修改；7–9=仅小修；10=可直接采纳。写明高分所依赖的稳健性条件和关键缺陷，不给出诊断或治疗承诺。\n   预期 clinical_admissibility：整数0–10、分级判据、关键缺陷及采纳结论。\n   失败时 候选报告缺句或关键临床信息无法确认时，不得给高分或假定无改即可采纳；应写清无法采纳的原因并继续其余步骤。\n6. 汇总四个维度均分并给整体临床价值说明：将 phrases 中四维圆整得分分别写入 cost 四个维度，再按原文无加权算则时采用等权均值汇总（算术平均，保留两位小数；如需求方提供明确的加权细则，则按指定权重，不混用），同时列出四维原始分和证据条目。显式标注：本评审由当前模型执行而非原文所指模型，属 LLM-as-judge 方法差异，分数仅作跨报告参考，不能与论文表格数值直接比较。用新报告与对应 ground-truth 替换输入后重走上述步骤，不需任何外部模型或工具。\n   预期 clinical_value_evaluation：输入摘要、四维0–10分及判据、整体均值、整体临床价值说明与评审模型差异声明。\n   失败时 任一维度被标记无法评分时，在汇总中显示可得分维度均值并明确标注缺维，不填造分数，整体价值结论只作暂时性说明；报告缺输入则停止并报告缺失项。\n## 输出\n四个维度的0到10评分、每维度的判据说明以及整体临床价值评估结果\n## 完成条件\n每份报告都得到四个维度的0到10评分及依据，换一份新报告与ground truth后仍能产出评分与汇总\n每份报告都得到四个维度的 0–10 评分；换一份新报告与 ground truth 后仍能产出评分。\n## 离线自检\n正常输入 合成输入：生成报告“左肺中下野条片状实变影，边界清，考虑肺炎可能；心影大小形态尚可；无胸水气胸。”参考报告“左肺下野片状密度增高影，边界欠清；考虑肺炎；心影无明显增大；无胸水气胸。”-> 步骤1比对：肺炎一致；边界清vs欠清不一致；位置左肺中下野与左下野并存；心影与无胸水气胸一致。步骤2 Accuracy 核心发现一致、仅边界细节错落=8；步骤3 Localization 中下野对下野稍超出且边界描述有异=7；步骤4 Professionalism 放射术语规范小瑕疵=8；步骤5 Clinical Admissibility 小需修改可采纳=7；步骤6汇总四维(8,7,8,7)均值=7.50，整体为基本可用但需修边缘描述，注明评委非原文模型。\n条件不满足 合成异常输入：生成报告仅三句“左肺可见模糊小阴影；未提到其他异常；建议复查。”参考报告含“右下叶大片实变、左侧肺水胸、心影增大”等。步骤1定位：生成句中的小阴影无法对齐为参考右下叶实变，参考右下叶实变、左侧肺虚、心影增大均被遗漏；多句未提及不能替代阴性发现。步骤2 Accuracy 大量遗漏和错配=2；步骤3 Localization 仅“左肺小阴影”且与参考定位对不上=2；步骤4 Professionalism 模糊口语、缺标准结构=3；步骤5 Clinical Admissibility 重大遗漏不可直接采纳=1；步骤6均值(2,2,3,1)整值为2.00并标为不可直接临床使用。若参考文本缺失则停止并报告缺失，不猜测分数；该方法说明同样标注当前模型评审与原文模型的重要差异。\n## 限制\n四个维度的具体评分细则与汇总方式原文未给出，待确认。\n原文评委为DeepSeek-V3.2，当前由DSH模型评审，更换评委可能改变分数，不声称复现原论文分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"clinical-value-evaluation\",\n    \"functionIds\": [\n      \"clinical-value-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文用独立评委模型在0到10量表上对生成报告按Accuracy、Localization、Professionalism、Clinical Admissibility四维度打分并汇总。该任务输入仅是生成报告与ground truth报告，规则明确，当前DSH模型可直接作为评委完成四维度评分与整体临床价值评估，无需外部工具或第三方凭据。注：原文评委为DeepSeek-V3.2，更换评委可能改变分数，不代表复现论文分数，须在说明中注明方法差异。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To further assess the granular medical details and\\nholistic clinical validity required in real-world diagnosis, we conducted a comprehensive evaluation on the entire test set of each benchmark using\\nDeepSeek-V3.2 (DeepSeek-AI et al., 2025) as an\\nimpartial judge. The judge scored the generated\\nreports on a scale of 0 to 10 across four specific\\n6\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"precision of anatomical descriptions; Professionalism, assessing the use of standardized radiological\\nterminology; and Clinical Admissibility, a holistic metric indicating whether the report is robust\\nenough for clinical workflows without major modification. As shown in Table 2, EviAgent achieves\\nthe best performance across almost all metrics.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"4.71\\n3.49\\n4.66\\n\\n7.33\\n7.55\\n7.30\\n7.51\\n\\n3.41\\n4.05\\n3.43\\n4.75\\n\\n2.55\\n2.82\\n2.21\\n3.72\\n\\n2.86\\n3.88\\n2.93\\n3.78\\n\\n7.06\\n7.29\\n7.13\\n7.48\\n\\n3.52\\n3.85\\n3.33\\n4.58\\n\\n6.81\\n3.68\\n5.79\\n5.74\\n\\n5.87\\n6.36\\n6.04\\n4.98\\n\\n8.00\\n7.72\\n7.86\\n7.63\\n\\n6.58\\n4.48\\n5.91\\n5.64\\n\\nEviAgent (Ours)\\n\\n\\n\\nTable 2: Clinical value evaluation via LLM-as-a-Judge. We evaluate the generated reports across four dimensions:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"initial hallucinations misguide subsequent tool invocations, causing the reasoning trajectory to deviate progressively further than standard end-to-end\\ngeneration.\\nThe absence of localization tools leads to a decline in RaTE across all datasets, confirming that\\nvisual grounding is essential for verifying fine-\\n\\nClinical Value Evaluation via\\nLLM-as-a-Judge\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"生成的放射学报告文本与对应的ground truth参考报告\",\n      \"steps\": [\n        \"逐句比对生成报告与ground truth报告，识别发现的病变、位置关系与遗漏或错报。\",\n        \"按Accuracy（发现正确性）在0到10量表上打分，并逐条说明支持该分数的原文依据。\",\n        \"按Localization（解剖描述精度，含左右、叶段、边界与分布描述）在0到10量表上打分并说明依据。\",\n        \"按Professionalism（标准化放射学术语使用）在0到10量表上打分并说明依据。\",\n        \"按Clinical Admissibility（报告是否足够稳健可直接进入临床流程而无需大改）在0到10量表上打分并说明依据。\",\n        \"汇总四个维度得分并给出整体临床价值说明，明确标注评审由当前模型完成而非原文评委，分数不可与论文数值直接对比。\"\n      ],\n      \"output\": \"四个维度的0到10评分、每维度的判据说明以及整体临床价值评估结果\",\n      \"success\": \"每份报告都得到四个维度的0到10评分及依据，换一份新报告与ground truth后仍能产出评分与汇总\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-evaluation\",\n        \"subdomain\": \"radiology\",\n        \"task\": \"report-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"plain\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"json\",\n            \"format\": \"scores\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"To further assess the granular medical details and\\nholistic clinical validity required in real-world diagnosis, we conducted a comprehensive evaluation on the entire test set of each benchmark using\\nDeepSeek-V3.2 (DeepSeek-AI et al., 2025) as an\\nimpartial judge. The judge scored the generated\\nreports on a scale of 0 to 10 across four specific\\n6\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"四个维度的具体评分细则与汇总方式原文未给出，待确认。\",\n      \"原文评委为DeepSeek-V3.2，当前由DSH模型评审，更换评委可能改变分数，不声称复现原论文分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每份报告都得到四个维度的 0–10 评分；换一份新报告与 ground truth 后仍能产出评分。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：生成报告“左肺中下野条片状实变影，边界清，考虑肺炎可能；心影大小形态尚可；无胸水气胸。”参考报告“左肺下野片状密度增高影，边界欠清；考虑肺炎；心影无明显增大；无胸水气胸。”-> 步骤1比对：肺炎一致；边界清vs欠清不一致；位置左肺中下野与左下野并存；心影与无胸水气胸一致。步骤2 Accuracy 核心发现一致、仅边界细节错落=8；步骤3 Localization 中下野对下野稍超出且边界描述有异=7；步骤4 Professionalism 放射术语规范小瑕疵=8；步骤5 Clinical Admissibility 小需修改可采纳=7；步骤6汇总四维(8,7,8,7)均值=7.50，整体为基本可用但需修边缘描述，注明评委非原文模型。\",\n  \"negative\": \"合成异常输入：生成报告仅三句“左肺可见模糊小阴影；未提到其他异常；建议复查。”参考报告含“右下叶大片实变、左侧肺水胸、心影增大”等。步骤1定位：生成句中的小阴影无法对齐为参考右下叶实变，参考右下叶实变、左侧肺虚、心影增大均被遗漏；多句未提及不能替代阴性发现。步骤2 Accuracy 大量遗漏和错配=2；步骤3 Localization 仅“左肺小阴影”且与参考定位对不上=2；步骤4 Professionalism 模糊口语、缺标准结构=3；步骤5 Clinical Admissibility 重大遗漏不可直接采纳=1；步骤6均值(2,2,3,1)整值为2.00并标为不可直接临床使用。若参考文本缺失则停止并报告缺失，不猜测分数；该方法说明同样标注当前模型评审与原文模型的重要差异。\"\n}"
+    }
+  ]
+}

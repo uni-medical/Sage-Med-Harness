@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/19c7375f4cf62171f42f7b7e",
+  "entryVersion": "e492305a01fe401fc063b6f86bad7f4b00308742338c367c9b073033475b29a9",
+  "description": "本插件是 DSH 默认叠加（replaces=[]）的跨回合阶段编排器：按会话保存有序 {skill, gate} 计划、当前阶段、产物路径、gate 判定、终止/完成状态。它通过 ctx.on('session/event') 监听 turn/end（把宿主 step 边界映射为回合结束边界），通过服务与工具接收外部 gate 判定及显式磁盘产物；gate 通过时在下一边界用真实 agent.followup 自动派发下一阶段并携带已通过产物路径直到链路完成；gate 失败则立即终止、禁止后续派发并返回带阶段/技能/gate/产物列表的可重跑诊断；缺少或错配 gate 判定按失败关闭 halt 处理。提供 medSciStageOrch 服务与 medSciStageOrch_plan/report/status 工具，通过 appendPluginRecord 记录插件审计（前缀隔离），不实现 gate 算法、权限、上下文压缩，不替换原生 ReAct 主循环，不读写磁盘文件。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "48377cd7aab0bcb37fbbb7a012fb36fba27c5d76d4112f15b73c85086676f381"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "9986d7d74ba753303274f9980008e6df54a852abe5bbda4a616fd7b400aafe34"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "1e48f2783ca293dfb8818b989d773234d52fc6d14c4046be8ebf84320bb7c4fe"
+    }
+  ]
+}

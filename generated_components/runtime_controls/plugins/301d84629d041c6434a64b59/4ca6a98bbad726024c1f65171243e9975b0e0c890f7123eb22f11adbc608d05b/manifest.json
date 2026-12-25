@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/301d84629d041c6434a64b59",
+  "entryVersion": "4ca6a98bbad726024c1f65171243e9975b0e0c890f7123eb22f11adbc608d05b",
+  "description": "本插件为 evaluationFeedback 角色的默认叠加型 ESM 插件（不替换宿主原生服务）。它在真实宿主执行流中监听 `session/event`，用 `tool/call`（callId→工具名）与 `tool/result`（toolCallId、content、isError）的关联识别「最终结果工具」提交的结构化 JSON，并在提交被判定为一步完成时执行两层校验：(1) 结构化校验——最终结果文本必须为可解析的 JSON 对象；(2) 步骤功能性校验——按原文 Training/Inference 步骤规则核对输出中的脚本路径存在性、Accepted 参数/命名、工件目录存在，以及（配置了重跑命令时）脚本在数据子集上可重跑并产出与提交工件同名的工件。校验通过则把该步骤的通过标记与结果写回插件状态；失败则向同一会话回注一条宿主可观察的错误反馈（`session.append('user/message', …, {surfaceOp:'append'})`），要求 LLM Agent 继续当前步骤并重新通过最终结果工具提交。插件同时通过 `ctx.provide('medFeedEval', …)` 暴露只读查询（状态、校验、待重做步骤标记），并提供 `medFeedEvalStatus` 工具便于宿主/测试读取。所有校验与状态转移集中在导出纯函数 `evaluateSubmission` / `createRegistry` 中，状态按会话隔离并在会话结束时清理；严格遵循导入白名单，不发起网络与子进程。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f2350ac673a701aa843d06b285b9e5f0d65cb8ef1ffb38100539927e5f635644"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b43853d763dff3b3e350f88209b940f8009bbd126088ca88168ce65af9d24b2e"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "7db62a4a5696fff9d37109e6bf6d2852f78d4553c83ef9b2cf36ecf3a1aab3f9"
+    }
+  ]
+}

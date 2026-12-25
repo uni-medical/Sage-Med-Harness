@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/55934d912c28e7ca96a69f76",
+  "entryVersion": "8626bf40e8abe8da56c0b1d0af4c7427d0428cfc0693ef8fd2303290ff7f4baf",
+  "description": "本插件是 Cordis/DSH 的纯编排控制插件，实现推理循环记忆控制：监听全局 session/event 中 type 为 config.eventType（默认 reasoning-loop/round）的合成回合事件，并注册工具 reasoningLoopMemoryControl；两条入口共用同一处理路径。每个被接受的回合事件包含合成三元组 action、reasoning、decision（continue 或 summarize）。插件按 session id 隔离读取累计推理记忆，将本轮三元组按序追加；decision=continue 时返回更新后的记忆 M_{t+1}、下一轮入口 evidence-acquisition、nextRound 与 contextMemory 作为继续信号；decision=summarize 时冻结包含终止轮三元组的记忆为推理链 Z，返回 {to:'SUM', reasoningChain} 交接对象且不再提供 continue。循环已冻结后，新回合被拒绝且记忆、交接链保持不变。无 agent 会话的工具调用按显式 loopId 隔离，缺省时使用独立默认状态。插件不生成医学报告/答案，不作临床判断，不读取图像、文件、网络、环境变量或真实业务系统。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "80581312e875fa7032aee0a1b16bc72d6456209b9d7cc80536cdc8ef892e8de2"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "972f4416dd7fb8255e113bf9670a537534866cec50452095a403e57c2df987f5"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "2f7d44cb5d5d45fe0406381a9c5243a85f67d073f660f6d94b65820d9f45b0d0"
+    }
+  ]
+}

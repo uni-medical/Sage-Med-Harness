@@ -1,0 +1,116 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:151c107567f41c15a125193635a0702738def478c069448077b3d8414d9c410e",
+    "name": "py-patho-r1-describe-d3a099736b89",
+    "source": {
+      "repository": "https://github.com/Pureeeee/PathNavigate_",
+      "revision": "4fbb75d8fedb57ad474e359d0292b5530e511d2b"
+    },
+    "description": "py-patho-r1-describe-d3a099736b89 --json <JSON 对象> · def patho_r1_describe(\n    image: Image.Image,\n    question: str,\n    choices: str,\n    patho_r1_processor,\n    patho_r1_model,\n    coords: tuple = (0, 0),\n    magnification: int = 20,\n    max_new_tokens: int = 512,\n    structured_max_tokens: int = 288,\n    episodic_memory: str = \"\",\n    option_aware: bool = False,\n    structured: bool = False,\n    missing_info: str = \"\",\n) -> str: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "patho_r1_describe",
+        "inputs": [
+          {
+            "type": "Image.Image",
+            "format": "image"
+          },
+          {
+            "type": "str",
+            "format": "question"
+          },
+          {
+            "type": "str",
+            "format": "choices"
+          },
+          {
+            "type": "unknown",
+            "format": "patho_r1_processor"
+          },
+          {
+            "type": "unknown",
+            "format": "patho_r1_model"
+          },
+          {
+            "type": "tuple",
+            "format": "coords"
+          },
+          {
+            "type": "int",
+            "format": "magnification"
+          },
+          {
+            "type": "int",
+            "format": "max_new_tokens"
+          },
+          {
+            "type": "int",
+            "format": "structured_max_tokens"
+          },
+          {
+            "type": "str",
+            "format": "episodic_memory"
+          },
+          {
+            "type": "bool",
+            "format": "option_aware"
+          },
+          {
+            "type": "bool",
+            "format": "structured"
+          },
+          {
+            "type": "str",
+            "format": "missing_info"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "str"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "whole-slide-image",
+      "task": "patch-evidence-description",
+      "inputs": [
+        {
+          "type": "image",
+          "format": "pil-image"
+        },
+        {
+          "type": "question",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evidence-string",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Pureeeee/PathNavigate_\",\n  \"revision\": \"4fbb75d8fedb57ad474e359d0292b5530e511d2b\",\n  \"directory\": \"\",\n  \"bin\": \"py-patho-r1-describe-d3a099736b89\",\n  \"python\": {\n    \"path\": \"surprisenav/perception.py\",\n    \"sha256\": \"31d7627dec02e6dc78c97bde9b8afcbfe434118486f8001673d317dd5261c569\",\n    \"name\": \"patho_r1_describe\",\n    \"signature\": \"def patho_r1_describe(\\n    image: Image.Image,\\n    question: str,\\n    choices: str,\\n    patho_r1_processor,\\n    patho_r1_model,\\n    coords: tuple = (0, 0),\\n    magnification: int = 20,\\n    max_new_tokens: int = 512,\\n    structured_max_tokens: int = 288,\\n    episodic_memory: str = \\\"\\\",\\n    option_aware: bool = False,\\n    structured: bool = False,\\n    missing_info: str = \\\"\\\",\\n) -> str:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"image\",\n        \"annotation\": \"Image.Image\",\n        \"required\": true\n      },\n      {\n        \"name\": \"question\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"choices\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"patho_r1_processor\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"patho_r1_model\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"coords\",\n        \"annotation\": \"tuple\",\n        \"required\": false\n      },\n      {\n        \"name\": \"magnification\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"max_new_tokens\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"structured_max_tokens\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"episodic_memory\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"option_aware\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"structured\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"missing_info\",\n        \"annotation\": \"str\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"str\"\n  },\n  \"project\": {\n    \"entry\": \"surprisenav/perception.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"surprisenav/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"surprisenav/perception.py\",\n        \"sha256\": \"31d7627dec02e6dc78c97bde9b8afcbfe434118486f8001673d317dd5261c569\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"qwen_vl_utils\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1017f38d268c66c68817cd207b3a47d525bf6c2014ce4cf5804495a10bb26f27\",\n          \"requirement\": \"qwen-vl-utils\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1017f38d268c66c68817cd207b3a47d525bf6c2014ce4cf5804495a10bb26f27\",\n          \"requirement\": \"torch\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

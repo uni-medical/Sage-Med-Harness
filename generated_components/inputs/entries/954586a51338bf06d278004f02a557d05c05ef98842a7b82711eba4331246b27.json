@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:df76f3ff321f883392c2e836c47afaa67b64ef1adf7e7d8b5540bb9b15ce86f0",
+    "type": "skill",
+    "name": "role-based-medagents-mdagents",
+    "description": "基于患者临床数据与病例严重程度，用当前模型直接执行 MDAgents（按严重程度初始化角色化代理集合）或 MedAgents（代理按角色协作）方法，交付协作生成的患者状态摘要与最终 0–1 风险概率，并标注规则缺项。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：角色定义与病例严重程度的分级规则。",
+      "以 currentModel 替代原文实验骨干模型，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "risk-prediction",
+      "task": "role-based-state-summary",
+      "inputs": [
+        {
+          "type": "clinical-data",
+          "format": "patient-summary"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "clinical-text",
+          "format": "patient-state-summary"
+        },
+        {
+          "type": "probability",
+          "format": "decimal"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: role-based-medagents-mdagents\ndescription: \"基于患者临床数据与病例严重程度，用当前模型直接执行 MDAgents（按严重程度初始化角色化代理集合）或 MedAgents（代理按角色协作）方法，交付协作生成的患者状态摘要与最终 0–1 风险概率，并标注规则缺项。\"\n---\n\n# role-based-medagents-mdagents\n## 输入\n患者的临床数据与病例严重程度\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收输入：患者的临床数据与病例严重程度。\n- 校验：临床数据为空/缺失，或病例严重程度为空/缺失时，停止并报告缺少的输入项，不产出摘要或概率。\n- 确定模式：若输入已明示模式（MDAgents 或 MedAgents）则采用之；未明示时，由本技能选用一种模式执行（默认 MedAgents；临床数据以结构化记录为主且给出严重程度时可选 MDAgents），并注明所选模式与理由，不因此停止。\n- 初始化角色：MDAgents 下按病例严重程度初始化一组多样化的角色化代理（严重程度越高，角色数量与细化程度越丰富）；MedAgents 下使用一组预定义临床角色（如急诊/重症医师、药师、检验/影像解读人员、合并症分析人员等可覆盖所给数据的角色）。原文未给出严重程度分级阈值与角色清单，须在待确认项中注明“分级规则/角色定义缺失，当前采用通用角色配置”，不得编造阈值。角色集合一经确定即固定，进入下一步。\n   预期 输出 模式与角色集合（包含模式名、角色列表、严重程度输入值、待确认项）。\n   失败时 若临床数据或严重程度缺失，则停止并列出缺失项；若仅分级规则或角色清单缺失，不停止，标注待确认项后继续。\n2. 按上一步确定的角色集合，让每个角色独立检视同一份患者临床数据，分别写出该角色视角的观察（异常指标、病情线索、风险因素），只依据用户提供信息，不引入外部假设。\n- 汇总：将各角色观察去重合并为一个协作生成的患者状态摘要，按“关键异常/病情线索/风险因素/数据缺口”组织，保留对结论有影响的观测值。\n- 角色意见冲突时，标注分歧并保留两种视角，不擅自取舍；数据不足以判断的项记入“数据缺口”。\n- 无论后续能否确定结局任务，本步都必须完成并交付摘要。\n   预期 输出 患者状态摘要（含 角色观察列表、合并摘要、分歧点、数据缺口、待确认项）。\n   失败时 若某角色无法从数据中获得有效观察，则在该角色条目下记录“无有效观察”，其余角色照常汇总；摘要不得因个别角色缺失而被丢弃。\n3. 依据第2步的患者状态摘要与任务类型输出结局预测。\n- 任务类型：若输入明示结局任务（如死亡/住院时长等），按该任务预测；未明示时，原文未定义缺省任务，须在待确认项中注明缺口，并依据摘要可确定的结局（如院内死亡风险、病情恶化风险）给出概率，同时注明所假设的结局；若连结局都无法确定，则说明无法确定原因，但仍须交付第2步摘要。\n- 概率：结合摘要中的风险因素证据推理，给出目标结局未来发生的概率，取 0 到 1 之间（含端点），保留两位小数，并附不超过三句的依据；不得给出诊疗承诺。\n- 待确认项中列明：严重程度分级规则缺失、角色定义缺失、任务类型未明示（如有），说明当前使用通用配置，不得编造阈值或角色。\n   预期 输出 患者状态摘要与最终风险概率（含 目标结局、概率值0–1、依据、待确认项）。\n   失败时 若摘要缺失或无有效风险证据，则概率标为无法确定并说明原因，摘要照常交付；不得用猜测值补齐概率。\n## 输出\n患者状态摘要与最终风险概率\n## 完成条件\n输出包含协作生成的患者状态摘要和最终概率\n输出包含协作生成的患者状态摘要和最终概率。\n## 离线自检\n正常输入 合成输入：患者 ICU 临床数据（体温 39.1℃，白细胞 18×10^9/L，乳酸 4.2 mmol/L，收缩压 82 mmHg），严重程度“高危”，未附模式与角色清单。\n- 第1步：临床数据与严重程度均具备，未明示模式，技能选 MedAgents，初始化通用角色（重症医师、药师、检验分析人员、合并症分析人员），待确认项注明分级规则与角色定义缺失。\n- 第2步：各角色分别分析，汇总为患者状态摘要（高热、白细胞升高、高乳酸、低血压、疑似感染及循环不稳定风险；数据缺口：无培养结果）。\n- 第3步：未明示结局，注明缺口并假设结局为“院内死亡风险”，依据摘要给出 0–1 概率（如 0.80）与依据，交付摘要与概率两项。\n条件不满足 单变量反例A：患者 ICU 临床数据齐全但未提供病例严重程度。\n- 第1步：判定缺少病例严重程度，停止并报告缺少项，不产出摘要与概率。\n单变量反例B：仅提供临床数据与严重程度“低危”，未附模式与角色清单。\n- 第1步：不停止，选定模式并按低危初始化较少角色（如医生与检验人员），待确认项注明分级规则缺失。\n- 第2步：各角色分析并汇总摘要，分歧点如实保留。\n- 第3步：目标结局缺失时注明缺口，按可确定结局给出 0–1 概率；若摘要无足够风险证据，则概率标“无法确定”，摘要仍交付。\n## 限制\n待确认：角色定义与病例严重程度的分级规则。\n以 currentModel 替代原文实验骨干模型，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"role-based-medagents-mdagents\",\n    \"functionIds\": [\n      \"role-based-medagents-mdagents\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文 MedAgents 与 MDAgents 基线让代理按预定义角色协作生成患者状态摘要，或按病例严重程度初始化角色化代理集合，再据此做结局预测。currentModel 可按角色分工逐步执行全部步骤；移除它会缺少协作生成的患者状态摘要与最终概率。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"MDAgents: A baseline where a diverse ensemble constraints, the high token overhead of serialized tabof agents is initialized depending on patient case ular EHR data exceeded the effective limit of InternVL2.5, necessitating its evaluation on a restricted\\nseverity (Kim et al., 2024).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"MedAgents: A baseline where agents follow predefined roles and collaborate to create a pa4. Results\\ntient state summary to enable outcome prediction (Tang et al., 2024).\\n\\n\\nUnimodal Results\\nIn Table 3, we present the Single Agent Unimodal\\nsetup where agents are restricted to the PS modality. For the mortality prediction task, specialized\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"architectures such as MedAgents (Tang et al., 2024)\\nand MDAgents (Kim et al., 2024) have successfully\\napplied role-playing strategies where agents adopt\\nspecific specialist personas to achieve SOTA results\\non medical question-answering benchmarks.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者的临床数据与病例严重程度\",\n      \"steps\": [\n        \"确定使用模式：MDAgents 按病例严重程度初始化角色化代理集合，或 MedAgents 按预定义角色由代理协作生成患者状态摘要。\",\n        \"按角色分工让各角色分别分析患者数据，汇总为一个患者状态摘要。\",\n        \"依据患者状态摘要与任务类型，输出风险结局概率。\"\n      ],\n      \"output\": \"患者状态摘要与最终风险概率\",\n      \"success\": \"输出包含协作生成的患者状态摘要和最终概率\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"risk-prediction\",\n        \"task\": \"role-based-state-summary\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-data\",\n            \"format\": \"patient-summary\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"clinical-text\",\n            \"format\": \"patient-state-summary\"\n          },\n          {\n            \"type\": \"probability\",\n            \"format\": \"decimal\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"MedAgents: A baseline where agents follow predefined roles and collaborate to create a pa4. Results\\ntient state summary to enable outcome prediction (Tang et al., 2024).\\n\\n\\nUnimodal Results\\nIn Table 3, we present the Single Agent Unimodal\\nsetup where agents are restricted to the PS modality. For the mortality prediction task, specialized\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：角色定义与病例严重程度的分级规则。\",\n      \"以 currentModel 替代原文实验骨干模型，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出包含协作生成的患者状态摘要和最终概率。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：患者 ICU 临床数据（体温 39.1℃，白细胞 18×10^9/L，乳酸 4.2 mmol/L，收缩压 82 mmHg），严重程度“高危”，未附模式与角色清单。\\n- 第1步：临床数据与严重程度均具备，未明示模式，技能选 MedAgents，初始化通用角色（重症医师、药师、检验分析人员、合并症分析人员），待确认项注明分级规则与角色定义缺失。\\n- 第2步：各角色分别分析，汇总为患者状态摘要（高热、白细胞升高、高乳酸、低血压、疑似感染及循环不稳定风险；数据缺口：无培养结果）。\\n- 第3步：未明示结局，注明缺口并假设结局为“院内死亡风险”，依据摘要给出 0–1 概率（如 0.80）与依据，交付摘要与概率两项。\",\n  \"negative\": \"单变量反例A：患者 ICU 临床数据齐全但未提供病例严重程度。\\n- 第1步：判定缺少病例严重程度，停止并报告缺少项，不产出摘要与概率。\\n单变量反例B：仅提供临床数据与严重程度“低危”，未附模式与角色清单。\\n- 第1步：不停止，选定模式并按低危初始化较少角色（如医生与检验人员），待确认项注明分级规则缺失。\\n- 第2步：各角色分析并汇总摘要，分歧点如实保留。\\n- 第3步：目标结局缺失时注明缺口，按可确定结局给出 0–1 概率；若摘要无足够风险证据，则概率标“无法确定”，摘要仍交付。\"\n}"
+    }
+  ]
+}

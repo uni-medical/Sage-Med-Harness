@@ -1,0 +1,60 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:e51726b6fd80a6501d68606f032787ffa5bea0938a5c0f0a5f456961b63b1e80",
+    "name": "py-prepare-image-382aef5b5532",
+    "source": {
+      "repository": "https://github.com/univanxx/3mdbench",
+      "revision": "97cfbd4193dfe404d24d51d0e7dbd333faf95f67"
+    },
+    "description": "py-prepare-image-382aef5b5532 --json <JSON 对象> · def prepare_image(img): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "prepare_image",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "img"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-image",
+      "subdomain": "image-precrocessing",
+      "task": "resize-and-convert-image",
+      "inputs": [
+        {
+          "type": "medical-image",
+          "format": "image"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "medical-image",
+          "format": "image"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/univanxx/3mdbench\",\n  \"revision\": \"97cfbd4193dfe404d24d51d0e7dbd333faf95f67\",\n  \"directory\": \"\",\n  \"bin\": \"py-prepare-image-382aef5b5532\",\n  \"python\": {\n    \"path\": \"utils/assessment_utils.py\",\n    \"sha256\": \"bafe0314058b023cc4382f3e6dfb782d4269051e1a82ecedfda3cf1c13c886f4\",\n    \"name\": \"prepare_image\",\n    \"signature\": \"def prepare_image(img):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"img\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"utils/assessment_utils.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"utils/assessment_utils.py\",\n        \"sha256\": \"bafe0314058b023cc4382f3e6dfb782d4269051e1a82ecedfda3cf1c13c886f4\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"c275e6b6d4535dcc7e13792c7bc2f9a65f667e9b185812283a128756a67e377b\",\n          \"requirement\": \"torch==2.4.0\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"c275e6b6d4535dcc7e13792c7bc2f9a65f667e9b185812283a128756a67e377b\",\n          \"requirement\": \"transformers==4.48.3\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

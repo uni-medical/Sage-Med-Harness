@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:96e021ebfa0325ff34d32c7977fb66f90153b08ce6a765e9c51817136aa08bba",
+    "type": "skill",
+    "name": "support-recall-at-k-skill",
+    "description": "在给定案例及其候选支撑证据（或已返回的前 k 条支撑证据）后，按 support recall@k 评估证据支撑：逐条判定有效支撑并计算前 k 条中有效支撑占应有支撑证据总数的比例。输入含 k 值；输出每案例 recall@k 与缺失材料清单。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：k 的具体取值。",
+      "待确认：证据材料与案例的对应关系格式。",
+      "由 currentModel 比对与计数，不声称复现原论文数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evidence",
+      "subdomain": "evidence-grounding",
+      "task": "evaluate",
+      "inputs": [
+        {
+          "type": "case-set",
+          "format": "json"
+        },
+        {
+          "type": "evidence-material",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "support-recall-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: support-recall-at-k-skill\ndescription: \"在给定案例及其候选支撑证据（或已返回的前 k 条支撑证据）后，按 support recall@k 评估证据支撑：逐条判定有效支撑并计算前 k 条中有效支撑占应有支撑证据总数的比例。输入含 k 值；输出每案例 recall@k 与缺失材料清单。\"\n---\n\n# support-recall-at-k-skill\n## 输入\n待评估的案例集合及其对应的证据材料（或已返回的前 k 条支撑证据列表），以及指标参数 k 的取值。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从使用者输入读取 k 与案例集合，逐案例确认两项产物：(a) 排在前 k 位的候选支撑证据列表（若使用者只给了有序的完整支撑证据列表，则截取前 k 条，不足 k 条时按实际条数）；(b) 该案例对应的证据材料（案例原文、其支撑证据清单或标准答案）。- k 校验：若未给出 k 或 k 不是正整数，停止整个流程并向使用者索要正整数 k，不得自行选取默认值。- 逐案例分别判定：候选前 k 列表存在且证据材料存在者为可评估案例；若使用者直接给出已计数结果（前 k 条中有效支撑条数与应有支撑证据条数），直接沿用该数值并视为可评估；候选列表缺失、证据材料缺失或 k 非法者为缺失/不可评估案例，即使候选列表存在也不得进入计算，也不得以猜测的证据补足。- 逐案例保留原始材料，不做筛选、排序或改写。- 输出“案例盘点表”：每行标注案例标识、k（全局同一值，取自输入）、候选前 k 证据列表或直接给出的计数结果、证据材料是否齐全、可评估/缺失分类及缺失项名称。\n   预期 案例盘点表：含全局 k 值；每个案例的状态（可评估/缺失）、缺失项名称（候选证据列表、证据材料或计数结果）、候选前 k 条证据列表（若有）及其对应的证据材料。\n   失败时 k 缺失或非正整数时停止整个流程并报告需提供正整数 k；部分案例的候选列表或证据材料缺失时不停流程，将这些案例标为缺失并记入盘点表，缺少项在最终结果的原样列出，不得猜测补齐。\n2. 仅对盘点表中状态为“可评估”的案例逐条执行支撑判定：- 逐案例取第 1 步所得的前 k 条候选证据（使用者直接给出计数结果的案例跳过本条，直接沿用其数值）。- 对其中的每一条证据，与同一案例的证据材料逐条比对（比较实体、属性、关系或陈述中指向的对象与取值等是否一致，证据须直接陈述该事实；单凭领域常识、模型自身记忆或推测而无证据材料支持的，不计为有效支撑）。- 每条证据给出标注：有效支撑 / 无效支撑，并附上该证据条目的简短理由；一条证据至多计 1 次。不得把同一证据的不同表述重复计数。- 若有候选证据同时在证据材料中标注为应有支撑证据，逐条记录对应关系；同时统计证据材料所声明的应有支撑证据总数（分母）。- 每条证据均独立判定，某条有效与否不影响其他条目的判定。- 输出“逐条判定表”：案例标识、k、第 1 至第 k 条证据的序号、标注与理由、前 k 条中有效支撑条数、分母（证据材料所声明的应有支撑证据总数，若材料未声明则记“未声明”）。\n   预期 逐条判定表：每个可评估案例下前 k 条候选证据各自的序号、有效/无效标注与理由，前 k 条有效支撑条数，及证据材料声明的应有支撑证据总数（分母）；直接给出计数结果的案例沿用原值。\n   失败时 对个别可评估案例，比对后仍无法确认某条证据是否为有效支撑时，将该条标为“无法确认”并记为该案例的未决项，不得计为有效支撑；该案例仍在第 3 步给出已确认部分的结果并注明未决项。若整份证据材料不可读取或不可解析，则将该案例退回“缺失”，并在最终结果中列出。\n3. 对每个可评估案例计算 support recall@k。第 2 步的直接计数结果优先。公式：support recall@k = min(前 k 条中有效支撑条数, 应有支撑证据总数) / 应有支撑证据总数（应有支撑证据总数为 0 时无定义）。- 前 k 条中有证据被标为有效支撑（1 条及以上）时，按上式分子计数；前 k 条中无有效支撑时，recall@k = 0。- 第 2 步留有未决项时，先按已确认的有效支撑条数计算并给出数值，同时标注为“临时值（存在未决项）”，不得把未决项计入分子。- 分母未声明、不可得或为 0 时，不计算数值，记为“无法计算（缺应有支撑证据总数）”，不得用前 k 条条数或其他数值替代分母。- 使用者直接给出计数结果的案例沿用其数值，不重新计算。若数值超出 0 至 1 或分子大于分母，如实保留并在结果中注明。- 输出“每案例 recall@k 表”：案例标识、所用 k 值、分子、分母、support recall@k 数值（或无法计算及原因）、是否含未决项的临时值标记。\n   预期 每案例 recall@k 表：每个案例的 k 值、分子（前 k 条有效支撑条数，已按分母封顶）、分母（应有支撑证据总数）、support recall@k 数值或无法计算的原因，以及临时值或未决项标记。\n   失败时 分母缺失或为 0 的案例只跳过该案例的数值计算，输出“无法计算”及缺项；其余案例照常计算。不得改用其他量充当分母，也不得填 0 或任意默认数值。\n4. 汇总第 1–3 步的全部结果，交付最终输出：- 按案例标识汇总列出每案例的 support recall@k 数值（或“无法计算”及原因、或“缺失”及缺失项名称）；临时值须标注。- 面向全体案例的结果中明确标注本次所用 k 值（若使用者提供了多个 k，逐个 k 分别列出）。- 单独列出“缺失对应证据材料的案例”清单：每个案例的标识与缺项名称；证据材料可读但分母未声明的，列入分母缺项；整份材料不可读取的，列入缺失。清单为空时明确写明“无缺失案例”。- 不得以平均值、补齐值或推理值替代任何案例的缺失数值；不得声称结果复现原论文数值。\n   预期 support recall@k 评估结果：明确标注的 k 值；每案例 support recall@k 数值（含临时值/未决项/无法计算及原因）；缺失对应证据材料的案例清单（含缺项名称）或“无缺失案例”。\n   失败时 若所有案例均为缺失或无法计算，输出相应的缺失清单与原因，并明确未得出可用的 support recall@k 数值；流程在第 4 步正常结束并交付该结果，不报成功数值。\n## 输出\n每个案例的 support recall@k 数值，以及明确标注的 k 取值。\n## 完成条件\n对每个案例输出 support recall@k 数值，且 k 的取值在结果中明确标注。\n对每个案例输出 support recall@k 数值，且 k 的取值在结果中明确标注。\n## 离线自检\n正常输入 合成输入：k=2；案例 A 候选前 2 条证据为 e1、e2，证据材料 E_A 标 e1 为支撑、e2 为无关陈述，并声明应有支撑证据 3 条。逐步推得：第 1 步 k=2 合法，A 可评估。第 2 步 e1 有效支撑、e2 无效支撑，前 2 条有效支撑数 1，分母 3。第 3 步 support recall@2 = min(1,3)/3 = 1/3 ≈ 0.333。第 4 步输出“k=2；案例 A：support recall@2 = 0.333；缺失案例：无”。\n条件不满足 合成输入：k=3；案例 B 候选前 3 条证据 e1、e2、e3 存在，证据材料 E_B 可读但未声明应有支撑证据总数；案例 C 有证据材料且声明应有支撑 2 条，但未提供任何候选证据；案例 D 候选证据有 3 条且声明应有支撑 2 条，e2 的支撑关系无法确认。逐步推得：第 1 步 B、C 可评估但 B 缺分母、C 无候选支撑证据不可参与计算，D 可评估并记 e2 待比。第 2 步 B 中 e1 判定为有效支撑，C 无判定，D 中 e1 有效、e2 标“无法确认”、e3 无效；第 3 步 B 分母未声明记为“无法计算（缺应有支撑证据总数）”，C 不作计算，D 按已确认 1 条得临时值 min(1,2)/2 = 0.5；第 4 步输出“k=3；B：无法计算（缺应有支撑证据总数）；C：缺失（无排在前 3 位的候选支撑证据）；D：support recall@3 = 0.5（临时值，含未决项 e2）；缺失对应证据材料的案例：B（应有支撑证据总数未声明）、C（无候选支撑证据）”。\n## 限制\n待确认：k 的具体取值。\n待确认：证据材料与案例的对应关系格式。\n由 currentModel 比对与计数，不声称复现原论文数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"support-recall-at-k-skill\",\n    \"functionIds\": [\n      \"evidence-grounding-support-recall\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"论文以 support recall@k 评估证据支撑，即前 k 个支撑证据中被召回的比例；在给定案例与证据材料后，比对与计数可由 currentModel 直接完成，目录中无组件计算该指标，故新建 skill。k 的具体取值与证据-案例对应关系待确认。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This division keeps outputs as auditable\\nhypotheses rather than autonomous recommendations.\\n\\n\\n\\nHuman Review\\n\\nMemory / Provenance Log\\n\\n\\n\\nagainst SIDER and PrimeKG, by citation validity, and by\\nattribution classification accuracy on a labeled subset of\\ncases. \\n\\nEvidence grounding is assessed by support recall@k\\n2\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评估的案例集合及其对应的证据材料（或已返回的前 k 条支撑证据列表），以及指标参数 k 的取值。\",\n      \"steps\": [\n        \"读取使用者给定的 k 取值，确认每个案例可用的支撑证据排序或证据材料。\",\n        \"对每个案例取排在前 k 位的支撑证据（不足 k 条时按实际条数），逐条与对应证据材料比对是否为有效支撑。\",\n        \"对每个案例计算 support recall@k（前 k 条中有效支撑条数除以应有的支撑证据条数），并输出结果中明确标注所用 k 值。\",\n        \"汇总各案例的 support recall@k 结果，列出缺失对应证据材料的案例。\"\n      ],\n      \"output\": \"每个案例的 support recall@k 数值，以及明确标注的 k 取值。\",\n      \"success\": \"对每个案例输出 support recall@k 数值，且 k 的取值在结果中明确标注。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evidence\",\n        \"subdomain\": \"evidence-grounding\",\n        \"task\": \"evaluate\",\n        \"inputs\": [\n          {\n            \"type\": \"case-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"evidence-material\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"support-recall-report\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"This division keeps outputs as auditable\\nhypotheses rather than autonomous recommendations.\\n\\n\\n\\nHuman Review\\n\\nMemory / Provenance Log\\n\\n\\n\\nagainst SIDER and PrimeKG, by citation validity, and by\\nattribution classification accuracy on a labeled subset of\\ncases. \\n\\nEvidence grounding is assessed by support recall@k\\n2\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：k 的具体取值。\",\n      \"待确认：证据材料与案例的对应关系格式。\",\n      \"由 currentModel 比对与计数，不声称复现原论文数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每个案例输出 support recall@k 数值，且 k 的取值在结果中明确标注。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：k=2；案例 A 候选前 2 条证据为 e1、e2，证据材料 E_A 标 e1 为支撑、e2 为无关陈述，并声明应有支撑证据 3 条。逐步推得：第 1 步 k=2 合法，A 可评估。第 2 步 e1 有效支撑、e2 无效支撑，前 2 条有效支撑数 1，分母 3。第 3 步 support recall@2 = min(1,3)/3 = 1/3 ≈ 0.333。第 4 步输出“k=2；案例 A：support recall@2 = 0.333；缺失案例：无”。\",\n  \"negative\": \"合成输入：k=3；案例 B 候选前 3 条证据 e1、e2、e3 存在，证据材料 E_B 可读但未声明应有支撑证据总数；案例 C 有证据材料且声明应有支撑 2 条，但未提供任何候选证据；案例 D 候选证据有 3 条且声明应有支撑 2 条，e2 的支撑关系无法确认。逐步推得：第 1 步 B、C 可评估但 B 缺分母、C 无候选支撑证据不可参与计算，D 可评估并记 e2 待比。第 2 步 B 中 e1 判定为有效支撑，C 无判定，D 中 e1 有效、e2 标“无法确认”、e3 无效；第 3 步 B 分母未声明记为“无法计算（缺应有支撑证据总数）”，C 不作计算，D 按已确认 1 条得临时值 min(1,2)/2 = 0.5；第 4 步输出“k=3；B：无法计算（缺应有支撑证据总数）；C：缺失（无排在前 3 位的候选支撑证据）；D：support recall@3 = 0.5（临时值，含未决项 e2）；缺失对应证据材料的案例：B（应有支撑证据总数未声明）、C（无候选支撑证据）”。\"\n}"
+    }
+  ]
+}

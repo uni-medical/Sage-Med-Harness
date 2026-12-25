@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2cabb2f5ceaf366b07670974903a628b7ec1a563edc6e51973d21a7f71fcefcd",
+    "type": "skill",
+    "name": "uncertainty-routed-medvqa-answer",
+    "description": "对医学图像与自然语言问题执行 SMART-Med 不确定性路由：生成初始评估并附加 CERTAIN/UNCERTAIN；CERTAIN 直接采用初评，UNCERTAIN 时由所给专家角色协作、moderator 汇总定稿。角色集与提示词缺项时不可运行。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "缺少本地小规模 MLLM 权重（原文以 Qwen3-VL-4B-Instruct 为 MAS 基座模型，见 passage 70），本次 choices 中未登记可核实的 CLI 入口。",
+      "专家 agent 的角色集合、招募子集大小与 moderator 提示词原文称见 Appendix F，本批未提供。",
+      "以上缺口解决前无法实际运行，不能编造角色或提示词。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-vqa",
+      "subdomain": "uncertainty-routing",
+      "task": "certainty-gated-answer-or-collaboration",
+      "inputs": [
+        {
+          "type": "medical-image",
+          "format": "image"
+        },
+        {
+          "type": "medical-question",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "final-answer",
+          "format": "text"
+        },
+        {
+          "type": "certainty-mark",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: uncertainty-routed-medvqa-answer\ndescription: \"对医学图像与自然语言问题执行 SMART-Med 不确定性路由：生成初始评估并附加 CERTAIN/UNCERTAIN；CERTAIN 直接采用初评，UNCERTAIN 时由所给专家角色协作、moderator 汇总定稿。角色集与提示词缺项时不可运行。\"\n---\n\n# uncertainty-routed-medvqa-answer\n## 输入\n一张医学图像（X-ray、CT、MRI、病理切片等）与一个自然语言医学问题。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入：一张医学图像（X 射线、CT、MRI、病理切片等）与一个自然语言医学问题。\n- 由本地小规模多模态语言模型（基座为 Qwen3-VL-4B-Instruct，经域内微调；本机未登记该权重入口）生成初始评估 ȳ，并紧接一个确定性标记，输出形如 ȳ ∈ Y ∪ {CERTAIN, UNCERTAIN}。\n- CERTAIN 表示路由器对其初评足够确定；UNCERTAIN 表示不确定。\n- 路由器参数 πθ 为优化目标，决定何时触发多智能体协作。\n- 该步需严格按输出模式（确定性等级、推理链、最终答案）解析；格式不匹配时不得推断标记，按缺项处理。\n- 原文将面向多智能体推理的多模态大模型称为 MLLM；若本机无可用权重，则本步不能真实执行，须报告缺项。\n   预期 路由器产物 router_output：{image, question, y_tilde（初始评估文本）, certainty（CERTAIN 或 UNCERTAIN）}。\n   失败时 若本地 MLLM 权重/推理入口不可用，或返回为空、异常、无法解析出 certainty 标记：停止流程，向用户报告缺少的模型入口与不可执行原因，不以猜测标记补齐。\n2. 读取 router_output（第 1 步）的 certainty。\n- 若 certainty == CERTAIN：直接采用初始评估 ȳ 作为最终答案 y，跳过后续专家协作与 moderator，不调用任何专家 agent。\n- 若 certainty == UNCERTAIN（或任何非 CERTAIN 的明确不确定标记）：不采用初评，进入第 3 步协作。\n- 若 certainty 缺失或为非法值：不得默认任一分支，按缺项处理。\n- 不额外对 CERTAIN 初评做二次采样或改写；答案即 ȳ 原文。\n   预期 决策产物 route_decision：{brancb（DIRECT 或 COLLABORATE）, y（仅为 CERTAIN 时的最终答案 ȳ，否则为空）}。\n   失败时 certainty 非 CERTAIN/UNCERTAIN 之一或为空：停止并报告路由器输出格式缺陷；不得以猜测走任一分支。\n3. 仅在 route_decision.brunch == COLLABORATE（即路由器输出 UNCERTAIN）时执行。\n- 动态招募一小部分专家 agent 做协作推理，每个专家输出一份分析报告。\n- 专家集合、角色描述、招募子集大小与 moderator 提示词按原文由附录 F 规定；本批证据未提供这些内容。因此本步在提供该附录前不能真实运行：不得自行编造角色、数量或提示词。\n- 当调用方已给出附录 F 所规定的角色集合与提示词时，方可按提示词调用各专家并收集其分析报告；否则本步以缺项结束。\n- CERTAIN 分支不进入本步，已由第 2 步直接交付 y。\n   预期 当且仅当进入协作且角色/提示词齐备时，产物 expert_reports：各被招募专家 agent 的分析报告列表；否则产出一个缺口报告（缺少附录 F 的角色集合、招募子集大小或 moderator 提示词）。\n   失败时 若非 CERTAIN 但缺少附录 F 的角色集合、招募子集大小或提示词：停止协作，向用户报告具体缺项，不以任意角色或提示词替代。若某个专家调用失败或返回空报告：报告该专家失败，不伪造其报告。\n4. 仅在 COLLABORATE 分支收集到专家报告后执行；CERTAIN 分支不调用本步。\n- 由 moderator agent 汇总 expert_reports（第 3 步）中各位被招募专家的分析报告，并据此作出最终决定，输出最终答案 y。\n- moderator 采用附录 F 规定的提示词；该提示词本批未给出，故在缺附录 F 时不得执行。\n- 最终交付：每条输入一个最终答案 y；触发协作时同时附各专家分析报告与 moderator 最终决策（CERTAIN 时仅交付 y，且未调用专家与 moderator）。\n- 若 moderator 无法给出决定或返回异常，按失败报告，不自拟答案。\n   预期 最终交付 final_answer：{y, rata（当触发协作时含 expert_reports 与 moderator_decision；CERTAIN 时不含）}。\n   失败时 若 moderator 提示词缺失或调用失败、返回空结果：不使用未汇总的专家报告或路由器初评替代；报告失败并说明缺项，停止交付最终答案。\n## 输出\n最终答案 y；触发协作时附加各专家分析报告与 moderator 最终决策。\n## 完成条件\n每条输入输出一个最终答案；CERTAIN 时答案等于路由器初始评估且未调用专家 agent；UNCERTAIN 时答案来自专家协作与 moderator 汇总。\n每条输入都输出一个最终答案；当路由器输出 CERTAIN 时答案等于其初始评估且未调用专家 agent；当输出 UNCERTAIN 时答案来自专家协作与 moderator 汇总。\n## 离线自检\n正常输入 合成输入：图像为匿名胸部 X 射线，问题“该图最可能的影像学异常是什么？”；路由器（替身返回值，仅用于离线自检）输出“疑似右上肺浸润影。CERTAIN”。第 2 步读取 certainty=CERTAIN，直接令 y=“疑似右上肺浸润影。”并跳过专家协作；第 3、4 步不触发。最终交付仅一个答案 y，未调用任何专家 agent 与 moderator。\n条件不满足 情形一（触发协作但缺角色/提示词）：合成输入为匿名病理切片与问题“切片提示何种组织学层次？”；路由器替身返回“提示上皮层。UNCERTAIN”。第 2 步走 COLLABORATE；第 3 步因证据未提供附录 F 的角色集合、招募子集大小与 moderator 提示词，停止协作并报告缺项，不编造角色与提示词，不交付最终答案。情形二（格式异常）：路由器替身返回“提示上皮层。”但缺少确定性标记；第 1 步无法解析 certainty，或第 2 步读到非法标记，停止并报告格式缺陷，不默认分支。\n## 限制\n缺少本地小规模 MLLM 权重（原文以 Qwen3-VL-4B-Instruct 为 MAS 基座模型，见 passage 70），本次 choices 中未登记可核实的 CLI 入口。\n专家 agent 的角色集合、招募子集大小与 moderator 提示词原文称见 Appendix F，本批未提供。\n以上缺口解决前无法实际运行，不能编造角色或提示词。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"uncertainty-routed-medvqa-answer\",\n    \"functionIds\": [\n      \"uncertainty-routed-medvqa-answer\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"以当前模型实现路由器的不确定性判断与 CERTAIN 直接采用、UNCERTAIN 时专家协作及 moderator 汇总的编排；移除它会缺少按确定性标记分流并产出最终答案的独立流程。但本地 Qwen3-VL-4B-Instruct 权重未在本次 choices 中登记，CLI 证据不足，且 Appendix F 的角色集合与 moderator 提示词缺失，实际推理无法执行。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"that plays the role of a general practitioner. Its parameters are our optimization target πθ , which\\ndecides when to invoke multi-agent collaboration.\\nConcretely, we instantiate a local MLLM as the router. It generates an initial assessment ỹ and\\nappends a certainty token after ỹ for each medical query:\\nỹ ∈ Y ∪ {CERTAIN | UNCERTAIN},\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"where the certainty token indicates whether the router is sufficiently certain about its initial assessment\\nỹ. As shown in Fig. 2, if the router is confident (outputs CERTAIN), SMART-Med directly adopts\\nỹ as the final answer and skips the expensive multi-agent collaboration. Otherwise, the router\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"recruits a small subset of expert agents to perform collaborative reasoning. In this case, a moderator\\nagent gathers the analysis reports from the recruited experts and makes the final decision. This\\ndiscussion-and-decision workflow follows prior work [24, 30], with the designed prompts and role\\ndescriptions provided in Appendix F.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一张医学图像（X-ray、CT、MRI、病理切片等）与一个自然语言医学问题。\",\n      \"steps\": [\n        \"由路由器（本地小规模 MLLM，原文以 Qwen3-VL-4B-Instruct 为基座）生成初始评估 ỹ，并按输出格式附加确定性标记 CERTAIN 或 UNCERTAIN。\",\n        \"若标记为 CERTAIN，直接采用 ỹ 作为最终答案并跳过协作。\",\n        \"若标记为 UNCERTAIN，动态招募一小部分专家 agent 进行协作推理，每个专家输出分析报告。\",\n        \"由 moderator agent 汇总各专家报告并作出最终决定，输出最终答案 y。\"\n      ],\n      \"output\": \"最终答案 y；触发协作时附加各专家分析报告与 moderator 最终决策。\",\n      \"success\": \"每条输入输出一个最终答案；CERTAIN 时答案等于路由器初始评估且未调用专家 agent；UNCERTAIN 时答案来自专家协作与 moderator 汇总。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-vqa\",\n        \"subdomain\": \"uncertainty-routing\",\n        \"task\": \"certainty-gated-answer-or-collaboration\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-image\",\n            \"format\": \"image\"\n          },\n          {\n            \"type\": \"medical-question\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"final-answer\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"certainty-mark\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"that plays the role of a general practitioner. Its parameters are our optimization target πθ , which\\ndecides when to invoke multi-agent collaboration.\\nConcretely, we instantiate a local MLLM as the router. It generates an initial assessment ỹ and\\nappends a certainty token after ỹ for each medical query:\\nỹ ∈ Y ∪ {CERTAIN | UNCERTAIN},\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"缺少本地小规模 MLLM 权重（原文以 Qwen3-VL-4B-Instruct 为 MAS 基座模型，见 passage 70），本次 choices 中未登记可核实的 CLI 入口。\",\n      \"专家 agent 的角色集合、招募子集大小与 moderator 提示词原文称见 Appendix F，本批未提供。\",\n      \"以上缺口解决前无法实际运行，不能编造角色或提示词。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条输入都输出一个最终答案；当路由器输出 CERTAIN 时答案等于其初始评估且未调用专家 agent；当输出 UNCERTAIN 时答案来自专家协作与 moderator 汇总。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：图像为匿名胸部 X 射线，问题“该图最可能的影像学异常是什么？”；路由器（替身返回值，仅用于离线自检）输出“疑似右上肺浸润影。CERTAIN”。第 2 步读取 certainty=CERTAIN，直接令 y=“疑似右上肺浸润影。”并跳过专家协作；第 3、4 步不触发。最终交付仅一个答案 y，未调用任何专家 agent 与 moderator。\",\n  \"negative\": \"情形一（触发协作但缺角色/提示词）：合成输入为匿名病理切片与问题“切片提示何种组织学层次？”；路由器替身返回“提示上皮层。UNCERTAIN”。第 2 步走 COLLABORATE；第 3 步因证据未提供附录 F 的角色集合、招募子集大小与 moderator 提示词，停止协作并报告缺项，不编造角色与提示词，不交付最终答案。情形二（格式异常）：路由器替身返回“提示上皮层。”但缺少确定性标记；第 1 步无法解析 certainty，或第 2 步读到非法标记，停止并报告格式缺陷，不默认分支。\"\n}"
+    }
+  ]
+}

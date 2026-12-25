@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ea6ddf926e13050f93906078",
+  "entryVersion": "89a569e400c11229cbbb5b80b014401664a9d99262a1a41881cf0b1291a5e8cd",
+  "description": "本插件实现 Agent-Critic 反馈轮次上限控制，作为只处理合成事件与合成状态的 DSH 编排插件运行。它通过 ctx.provide 注册宿主服务 criticFeedbackRoundLimit，并按 sessionId 隔离状态。方法包括 configure(sessionId,{limit,enabled})、recordAgentResponse(sessionId,response)、recordCriticFeedback(sessionId,{approved})、getDecision(sessionId)、clear(sessionId)。每次有效 Critic 反馈计一轮：Critic 通过时正常接受并结束；未通过且上限控制启用且 round>=limit（默认 5）时，标记 forcedAccept 与 ended，返回 action 为 force-accept、shouldRevise 与 shouldSubmitToCritic 均为 false，并把当前响应冻结为 acceptedResponse。前 4 轮未通过不会提前强制接受；关闭控制时达到 5 轮也不会强制接受，仍保持可继续修订状态。结束后继续传入的反馈不再增加轮次。插件同时监听 session/event 中的合成事件 critic/feedback（data.approved 为布尔）与 agent/response（data.response），复用同一状态转换逻辑；不发出也不伪造任何会话事件，不连接真实临床或业务系统。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a9192608a191aeef4e9c1bf77d773d5aabdb3b6f38c1aadcdf380abdb10d68f9"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "12a582039b57daff15f38807faea296f38f1093eaffc0c2df4fe4466afe0da2f"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "6e3ccb4d17821ab2ff055930aa5b6def2e6a4064b474c3fbbf056ce3ceab340e"
+    }
+  ]
+}

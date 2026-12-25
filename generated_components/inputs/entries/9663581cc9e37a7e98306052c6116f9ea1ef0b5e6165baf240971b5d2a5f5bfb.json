@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:ed0f8415af0df64c8b30518d390d5813b38391f1660760ab9c6c47ff7539bf7f",
+    "name": "py-parse-observation-862ab35a3204",
+    "source": {
+      "repository": "https://github.com/MiRL-IITM/medpao-agent",
+      "revision": "306088c73cf5ea29d27c3ace71a63a439357df2d"
+    },
+    "description": "py-parse-observation-862ab35a3204 --json <JSON 对象> · def parse_observation(observation_text: str) -> tuple[str, bool, str]: Parse the observation response to extract components.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Parse the observation response to extract components.",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "observation_text"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "tuple[str, bool, str]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "agent-orchestration",
+      "task": "observation-parsing",
+      "inputs": [
+        {
+          "type": "llm-response",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "observation-tuple",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MiRL-IITM/medpao-agent\",\n  \"revision\": \"306088c73cf5ea29d27c3ace71a63a439357df2d\",\n  \"directory\": \"\",\n  \"bin\": \"py-parse-observation-862ab35a3204\",\n  \"python\": {\n    \"path\": \"mcp_client.py\",\n    \"sha256\": \"b473b47b79b0117ea886c8eb10250b2dd49675286c056f3959d3bc9587bf1164\",\n    \"name\": \"parse_observation\",\n    \"signature\": \"def parse_observation(observation_text: str) -> tuple[str, bool, str]:\",\n    \"description\": \"Parse the observation response to extract components.\",\n    \"parameters\": [\n      {\n        \"name\": \"observation_text\",\n        \"annotation\": \"str\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"tuple[str, bool, str]\"\n  },\n  \"project\": {\n    \"entry\": \"mcp_client.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"mcp_client.py\",\n        \"sha256\": \"b473b47b79b0117ea886c8eb10250b2dd49675286c056f3959d3bc9587bf1164\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"huggingface_hub\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"mcp\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"regex\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

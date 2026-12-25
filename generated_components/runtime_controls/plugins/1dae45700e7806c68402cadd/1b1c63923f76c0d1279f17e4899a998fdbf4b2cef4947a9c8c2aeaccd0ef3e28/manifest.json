@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/1dae45700e7806c68402cadd",
+  "entryVersion": "1b1c63923f76c0d1279f17e4899a998fdbf4b2cef4947a9c8c2aeaccd0ef3e28",
+  "description": "实现 MedMCP 的权限门控机制：模型提出的每次工具调用在执行前被拦截，展示工具名、参数、面向非技术读者的自然语言说明与固定风险分类标签，仅凭显式用户决定放行或丢弃，两种决定都写入只增审计日志。插件以默认叠加方式挂载，替换宿主工具的 execute 作为前置拦截点，并提供带专属前缀的权限门控服务与审批状态；对非工具调用不产生任何影响。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5654eb476d8e9d64878c4be768e58cc393fefb389189212e10415d3fcb4dc404"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "147a7b34d94f83d5b0dd66198a6ef761ecc438d91609c2781ca56ca80bfe36bd"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "14253ef5756dc7acaf9abb6861409526def61d87dd8f3c90c33d3990d55107d4"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f74830675215605cc35a4604",
+  "entryVersion": "c2bb32f5366e2ff20eff463eb91976fa91bcb0b9b6ec899903629d123a195201",
+  "description": "本插件在 Cordis 中实现充分性检索循环的轮边界编排控制，仅处理抽象事件与合成状态。插件注册工具 med_sufficiency_loop_round，接收查询锚点 Q′、当前查询集 Qt、累计证据 Ct（可直接传 evidence，也可传 previousEvidence 与 retrieved，由插件按非空字符串文档 id 确定性去重合并）、充分性标志 st、缺口 gt、下一查询集 Qt+1 和轮数 t；Tmax 与 m 必须通过 apply 配置或调用参数显式提供，没有内置默认值。st=1 时，插件将 Qt+1 强制设为空，把当前 Ct 固定为闭合证据集，并终止循环；st=0 时，若 t>=Tmax 或 Qt+1 为空，也会终止循环并固定当前 Ct；只有 st=0、t<Tmax、Qt+1 非空且其长度等于 m 时，才进入续轮。进入续轮时，插件在真实 Agent 上调用 agent.followup 同步入队一条用户消息（含 id、role、source、content），消息内容为下一轮查询；Qt+1 因此交给宿主在下一回合发出。若同步入队失败，插件会在 microtask 和 session/event 的 turn/end 处重试；同一待续轮决策只消费一次。插件不生成 st、gt 或 Qt+1，不执行 Top-K 检索，不作临床判断。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "be79820b65f3f2584638694657020ee7430bb3d160efbbd239b4dc3ba5c09202"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8aae7dfb13a9ff425e975f8dd318bb735ea79aee8bf344372abe7476333854f9"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "6a1b0935069110d18d1ec8abf3c80b5db49bb5f1b392eae60cfc76d5e9e09a12"
+    }
+  ]
+}

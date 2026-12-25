@@ -1,0 +1,60 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:3b1651f04a56583d249cb3960e98023ca3629fb0c1520390bf1028cc3e2f5bf1",
+    "name": "py-transcribe-ec0b6323bf50",
+    "source": {
+      "repository": "https://github.com/tifat58/enhanced-interpretable-report-generation-demo",
+      "revision": "7729c0ec46b09f3a36dbd1d12aa576d989d2df88"
+    },
+    "description": "py-transcribe-ec0b6323bf50 --json <JSON 对象> · def transcribe(file): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "transcribe",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "file"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "health-informatics",
+      "subdomain": "radiology-report",
+      "task": "audio-video-transcription",
+      "inputs": [
+        {
+          "type": "audio-video",
+          "format": "mp3-mp4"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "transcription",
+          "format": "plain-text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/tifat58/enhanced-interpretable-report-generation-demo\",\n  \"revision\": \"7729c0ec46b09f3a36dbd1d12aa576d989d2df88\",\n  \"directory\": \"\",\n  \"bin\": \"py-transcribe-ec0b6323bf50\",\n  \"python\": {\n    \"path\": \"utils.py\",\n    \"sha256\": \"9c025505e862096fb3b2752d0defcf8fe26420bf4d066754fbcc4c1721a14fd8\",\n    \"name\": \"transcribe\",\n    \"signature\": \"def transcribe(file):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"file\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"utils.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"utils.py\",\n        \"sha256\": \"9c025505e862096fb3b2752d0defcf8fe26420bf4d066754fbcc4c1721a14fd8\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"pydub\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"354b71c5401071dc22f56085f976600739976fc7639ceeb805ce5fc3d770b184\",\n          \"requirement\": \"pydub==0.25.1\"\n        }\n      },\n      {\n        \"module\": \"whisper\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

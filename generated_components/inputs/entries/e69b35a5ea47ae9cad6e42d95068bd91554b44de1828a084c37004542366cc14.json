@@ -1,0 +1,80 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:8fa50ccb90db1be86a4e3bcc611dbee5c1e87bf61d117488ab073f2039a223aa",
+    "name": "py-run-pairwise-tests-48f57bba0638",
+    "source": {
+      "repository": "https://github.com/JackJ3636/LAMP-MedQA",
+      "revision": "20101052ee31a5be88be98dbbfa942be21cdeefd"
+    },
+    "description": "py-run-pairwise-tests-48f57bba0638 --json <JSON 对象> · def run_pairwise_tests(metrics_a: Dict[str, List[float]],\n                       metrics_b: Dict[str, List[float]],\n                       name_a: str, name_b: str,\n                       n_bootstrap: int = 10000) -> Dict[str, dict]: Run all statistical tests between two systems for all shared metrics.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Run all statistical tests between two systems for all shared metrics.",
+        "inputs": [
+          {
+            "type": "Dict[str, List[float]]",
+            "format": "metrics_a"
+          },
+          {
+            "type": "Dict[str, List[float]]",
+            "format": "metrics_b"
+          },
+          {
+            "type": "str",
+            "format": "name_a"
+          },
+          {
+            "type": "str",
+            "format": "name_b"
+          },
+          {
+            "type": "int",
+            "format": "n_bootstrap"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, dict]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "statistics",
+      "subdomain": "significance-testing",
+      "task": "paired-bootstrap-wilcoxon",
+      "inputs": [
+        {
+          "type": "per-sample-scores",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "significance-marks",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/JackJ3636/LAMP-MedQA\",\n  \"revision\": \"20101052ee31a5be88be98dbbfa942be21cdeefd\",\n  \"directory\": \"\",\n  \"bin\": \"py-run-pairwise-tests-48f57bba0638\",\n  \"python\": {\n    \"path\": \"statistical_tests.py\",\n    \"sha256\": \"9105f886fad41b451b9fbfefad4ea71ab22f5ced6ad9d04d8e4918e6572835ec\",\n    \"name\": \"run_pairwise_tests\",\n    \"signature\": \"def run_pairwise_tests(metrics_a: Dict[str, List[float]],\\n                       metrics_b: Dict[str, List[float]],\\n                       name_a: str, name_b: str,\\n                       n_bootstrap: int = 10000) -> Dict[str, dict]:\",\n    \"description\": \"Run all statistical tests between two systems for all shared metrics.\",\n    \"parameters\": [\n      {\n        \"name\": \"metrics_a\",\n        \"annotation\": \"Dict[str, List[float]]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"metrics_b\",\n        \"annotation\": \"Dict[str, List[float]]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"name_a\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"name_b\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"n_bootstrap\",\n        \"annotation\": \"int\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"Dict[str, dict]\"\n  },\n  \"project\": {\n    \"entry\": \"statistical_tests.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"statistical_tests.py\",\n        \"sha256\": \"9105f886fad41b451b9fbfefad4ea71ab22f5ced6ad9d04d8e4918e6572835ec\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"bert_score\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"bert-score\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"numpy\"\n        }\n      },\n      {\n        \"module\": \"rouge_score\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"rouge-score\"\n        }\n      },\n      {\n        \"module\": \"sacrebleu\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"sacrebleu\"\n        }\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"sentence_transformers\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"sentence-transformers\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"textstat\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"textstat\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"torch\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

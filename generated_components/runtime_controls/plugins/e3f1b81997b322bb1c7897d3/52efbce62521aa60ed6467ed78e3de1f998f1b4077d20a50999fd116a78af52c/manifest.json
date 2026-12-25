@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e3f1b81997b322bb1c7897d3",
+  "entryVersion": "52efbce62521aa60ed6467ed78e3de1f998f1b4077d20a50999fd116a78af52c",
+  "description": "vera-flow-orchestration 是 DSH orchestration 运行层的单目标控制插件，合并实现两项可独立启停的通用控制，并通过自有编排服务 veraFlowOrchestration 提供唯一的状态读写入口（按 sessionId 隔离，session/event 的 turn/end 与 resetSession 共用清理逻辑）。1）路由分流：submitInterpretation 接收问题解释给出的 f、z、r，校验 f∈{yes-no,description}、z 为非空字符串、r∈{direct,multi-step}；direct 返回 bypassVisualEvidence=true 且仅含 answer-generation 阶段的派发，跳过中间视觉证据；multi-step 返回以 f、z 引导的 visual-evidence-construction→evidence-review→evidence-fusion 阶段。2）固定计划：lockPlan 在首份有序计划上保存只读快照；prepareStep/conditionStep 仅把已完成观察作为后续步骤条件返回，不修改计划；submitStep 校验步骤顺序与动作身份；requestRevision 在启用时拦截改写动作身份/顺序或计划项的修订。配置 enableRouteBranch、enablePlanLock 默认 true；停用路由时两类输入统一回退直接答案生成，停用计划锁时允许修订更新计划并不再强制步骤身份/顺序。本插件不生成 πvis、不执行视觉证据构建/审查融合/答案生成，也不作临床判断。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "54b587e67f234e1c1e87a450df9dd175ccbea869c861007f8ca1459d6b58c4e2"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "35c0038dabf05946ba5966641a250ce9b24e59e7257f5433db66b01fed9108d9"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a4eeb43e8b1bc233735c1ca0fc9a49d0438bae311c3840efd26b3aa091c1e17f"
+    }
+  ]
+}

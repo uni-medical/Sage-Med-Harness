@@ -1,0 +1,59 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:6bd5d2a4b827d9fce47acbedf691fbe43363e206382695879c7266b6d68c9581",
+    "name": "py-ctrl-9beab4722b08",
+    "source": {
+      "repository": "https://github.com/shawnzhg/LitReview-SCRIBE",
+      "revision": "f4221e5fcbc23fbbb3d51176a7936ce40f2952b8"
+    },
+    "description": "py-ctrl-9beab4722b08 --help · __main__ Computes the contextwise controllability radius per pair and window from the entry and exit\ndistances. Usage: python -m ccbench.fair.ctrl [--windows ...].",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Computes the contextwise controllability radius per pair and window from the entry and exit\ndistances. Usage: python -m ccbench.fair.ctrl [--windows ...].",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "benchmark",
+      "subdomain": "attribution",
+      "task": "window-radius",
+      "inputs": [
+        {
+          "type": "distance-table",
+          "format": "parquet"
+        },
+        {
+          "type": "window-list",
+          "format": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ctrl-radius",
+          "format": "csv"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/shawnzhg/LitReview-SCRIBE\",\n  \"revision\": \"f4221e5fcbc23fbbb3d51176a7936ce40f2952b8\",\n  \"directory\": \"\",\n  \"bin\": \"py-ctrl-9beab4722b08\",\n  \"python\": {\n    \"path\": \"evaluation/ccbench/fair/ctrl.py\",\n    \"sha256\": \"1cf578b16ff575dcd22cb76c0881bcefff9d76bff0a914796f27655cf2308392\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"Computes the contextwise controllability radius per pair and window from the entry and exit\\ndistances. Usage: python -m ccbench.fair.ctrl [--windows ...].\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"evaluation/ccbench/fair/ctrl.py\",\n    \"root\": \"evaluation\",\n    \"files\": [\n      {\n        \"path\": \"evaluation/ccbench/__init__.py\",\n        \"sha256\": \"9778cd98a044ceb60fd78c8f0aadbe9ddb6902a19b8b467110821a708a16324f\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/config.py\",\n        \"sha256\": \"34fb3fb5baaf07648799646270db3b614639924b70d83e7de972f86e9e28ac75\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/fair/__init__.py\",\n        \"sha256\": \"7154b3b68b259dc24f2146b04f375bbaababd6e48f0e5fdd37cd8deab500cfe2\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/fair/ctrl.py\",\n        \"sha256\": \"1cf578b16ff575dcd22cb76c0881bcefff9d76bff0a914796f27655cf2308392\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/paths.py\",\n        \"sha256\": \"f42033c01c85e97846519933e2338a5ed9f96a7251c6dd97a6126883822d8246\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

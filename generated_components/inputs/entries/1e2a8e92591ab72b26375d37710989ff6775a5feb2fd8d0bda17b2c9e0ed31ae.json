@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:8e924fc36317c02e4e4ea9cf92aec96f2b88221f1eaf29c6e2a307d0f50c9e03",
+    "type": "skill",
+    "name": "skill-versioned-evaluation",
+    "description": "用于对 skill 及其配套软件配置进行版本化经验性评测：逐实验臂按请求集重复运行、记录会话差异并汇总变异性报告，使评测结果可对应到具体版本。用户持有待评 skill、软件配置与请求集时使用。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：评测请求集与重复运行次数的确定方式。",
+      "以 currentModel 评测时结果会随模型与版本变化，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "skill",
+      "task": "versioned-repeated-evaluation",
+      "inputs": [
+        {
+          "type": "skill-under-test",
+          "format": "text"
+        },
+        {
+          "type": "request-set",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evaluation-result",
+          "format": "json"
+        },
+        {
+          "type": "variability-report",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: skill-versioned-evaluation\ndescription: \"用于对 skill 及其配套软件配置进行版本化经验性评测：逐实验臂按请求集重复运行、记录会话差异并汇总变异性报告，使评测结果可对应到具体版本。用户持有待评 skill、软件配置与请求集时使用。\"\n---\n\n# skill-versioned-evaluation\n## 输入\n待评测的 skill 及其配套的软件配置，以及用于评测的请求集。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 1. 输入清点：接收待评 skill（含版本号或待定版本号）、配套软件配置、请求集（含各条请求原文）。若任一项缺失或请求集为空，报告缺项并停止，不得编造请求或配置。2. 版本记录：为每个实验臂登记 skill 版本号与软件配置版本（文件标识/哈希或其自身记录的版本号），二者成对写入版本记录，并说明评测结果将引用的版本标识。3. 实验臂定义：每个实验臂=一种 skill 版本×软件配置、开启或未启用该 skill 的处理组合；至少明确一个启用 skill 的臂；对照组（未启用 skill 的臂）的设定需用户确认后纳入。4. 请求集确定：按用户给定的请求集（原文未规定其确定方式，属待确认项；用户未提供时报告缺项，不得自行编造请求集）。5. 重复运行次数的确定方式原文未规定（待确认项）：须由用户确定或确认每次实验臂的重复次数，且不得以单次运行作为结论；未确定时报告待确认并停止，不得默认取1。6. 逐臂标注：汇出实验臂清单：臂ID、skill版本、软件配置版本、是否启用skill、请求集版本、重复次数。\n   预期 实验臂与版本清单 arm_versions：含每臂臂ID、skill版本号、软件配置版本号、是否启用skill、请求集及版本/标识、用户确认的每臂请求集重复次数。\n   失败时 skill、软件配置或请求集缺失，或重复次数未确定：报告具体缺项并停止，不进入运行；不编造请求集、版本号或重复次数。\n2. 1. 运行方式：对实验臂清单中的每个臂，按用户请求集逐条提交其原文；同一请求在同一臂内以独立会话按确认的重复次数重复运行，禁止以单次运行或其复用结果代替重复运行。2. 会话记录：每次运行建立一条运行记录，字段至少含：运行ID、臂ID、请求ID、重复序号、本次会话与请求原文是否一致、会话中实际中的中间过程（澄清问题与所做选择、工具或步骤顺序、到达结果的路径）、执行时所依据的 skill 与软件配置版本标识、运行结果（成功/失败/中止）、产物（配置文件、溯源记录/旁注文件、结果文件）是否产出、是否可重跑。3. 会话差异采集：记录每次运行中会话层面的差异：是否提出不同澄清问题、澄清问题内容、是否经不同路径（不同步骤/不同中间答案）到达同一答案，以及不同模型或模型版本（模型可能被用户无法控制的节奏更新；当前模型评测所得结果不等同于亦不由原实验分数复现）。4. 结果登记：从产物中登记可核对事实：是否产出可重跑的配置与溯源记录（溯源旁注文件需与结果一同存放，每模块每步骤各有对应记录）、分析结论与可重跑性状态。对未启用 skill 的臂，若未产出可重跑的配置与溯源记录，按事实登记为未产出，不视为运行失败。5. 缺项：原文未规定每次运行如何自动或人工采集会话中的澄清问题与路径差异，若会话记录无法取到，则登记为不可得并保留缺项，不得以典型运行猜测补齐。6. 每次运行完毕即写入运行日志，后续汇总只使用这些原始记录。\n   预期 运行日志 run_log：每次运行的记录列表，每条含运行ID、臂ID、请求ID、重复序号、会话差异（澄清问题有无与内容、路径差异）、所用skill与软件配置版本标识、结果状态、是否产出可重跑的配置与溯源记录、是否产生产物。\n   失败时 若某次运行失败、中止或产物缺失，仍登记该次运行并继续其余重复；若会话差异信息不可获得，登记缺项而不推断；若所有臂均无法执行，停止并报告以执行条件缺失。\n3. 1. 逐条配对：对 run_log 中每个臂×请求ID，取出该臂该请求的全部重复次运行记录，逐字段横向比较：澄清问题（有无、条数、内容是否不同）、路径（步骤或中间结果顺序是否不同）、结果是否成功、是否产出可重跑的配置与溯源记录、是否产出产物、所用skill与软件配置版本标识是否一致。2. 变更性计算：对每个臂×请求分别汇总：重复次数（应为确认次数）、成功次数与失败/中止次数、各结果状态下相同的次数、澄清问题相同与不同的次数、路径相同与不同的次数、是否产出可重跑配置与溯源记录的各计数、产物一致性情况；并注明每次运行引用的 skill 版本与软件配置版本标识。3. 会话不变性说明：同一请求同一措辞不保证产生同一会话（不确定义）；不得将澄清问题或路径不同视作运行失败，仅作为变更性报告。4. 输出会话记录的结构化对比表。\n   预期 逐请求重复对比表 repeat_compare：每个臂×请求一行，含重复次数、成功/失败计数、澄清问题相同/不同次数、路径相同/不同次数、是否产出可重跑配置与溯源记录次数、产物一致性、版本标识引用。\n   失败时 若某臂某请求缺少重复记录或记录条数少于确认次数，报告缺失并标明该对比不完整，不以其推断变更性结论；其余对比照常完成。\n4. 1. 每臂汇总：对每个臂，汇总来自 repeat_compare 的逐请求对比，报告：(a) 结果变更性：各请求的成功次数分布、跨请求不变的模式（如某类结果是否稳定出现）；(b) 会话变更性：澄清问题与路径在不同重复间的差异分布、差异是否集中在特定请求或臂；(c) 产物层面事实：是否每次运行均产出可重跑的配置与溯源记录，产出次数及其随臂、随请求的变化；未启用skill的臂按构造通常缺该项，按事实报告而非扣分推断；(d) 版本归属：该臂报告对应的 skill 版本号与软件配置版本号，二者成对记录。2. 跨臂可比性说明：只有同样重复方式与同样请求集的结果可相互比较；不得把单次运行的偶然结果当作臂间差异。3. 模型与模型版本差异：标明评测所用当前模型（如 DeepSeek）及其版本若可得，报告测评结果会随模型与版本变化，不复现原实验分数。4. 格式化：变异性报告以“臂→版本→请求→重复统计”的层次输出，每条结论附所依据的运行记录ID。\n   预期 变异性报告 variability_report：每个臂一节，含统计（各请求重复次数、成功/失败、澄清问题差异、路径差异、可重跑配置与溯源记录产出情况）、所对应的 skill 版本号与软件配置版本号、模型与版本说明、结论所依据的运行记录ID。\n   失败时 若某臂的记录不完整，只为该无臂标注“不完整”，缺项单列，其余臂照常输出报告；若版本标识缺失则该臂结论不进入对应到版本的结果。\n5. 1. 汇总交付：将之前步骤的产物整合为一份评测结果包：版本记录（skill 版本号与软件配置版本号成对）、实验臂与请求集设定及重复次数、运行日志、变异性报告、以及便于第三方核对的本版文件清单（skill 文件与软件配置文件的路径或哈希标识、版本号）。2. 对应性检查：确认评测结果中每条结论可对应到具体 skill 版本与软件配置版本（臂版本清单→运行日志→对比表→变异性报告这条链上的版本一致）；不一致处报告并退回标注，禁止改小版本号强行匹配。3. 版本化：将 skill 文件与配套软件配置一同纳入版本控制（或生成包含二者路径/哈希与版本号的版本记录），每份配置记录应可重跑；若某产物不可得，在版本记录中标注不可得。4. 输出：列出评测结果、变更性报告、版本化知识/记录三者并可被引用；提示使用者会话不确定、结果随模型版本变化，应以重跑配置与溯源记录而非会话本身复现分析。\n   预期 交付物 evaluation_package：评测结果（含变异性报告与运行记录摘要）、版本记录 version_record（skill版本号与软件配置版本号成对、文件清单/哈希、模型与日期）、以及版本化后的 skill 与软件配置文件集。\n   失败时 若版本标识不能与某条评测结果对应，报告该缺口并在交付中标注不完整项，不将未确认版本的结果纳入正式版本记录；其余已对应交付照常输出。\n## 输出\nskill 的评测结果、变异性报告，以及版本化的 skill 与软件配置。\n## 完成条件\n每个实验臂均重复运行并报告变异性；skill 与软件配置一同版本化，且评测结果可对应到具体版本。\n每个实验臂均重复运行并报告变异性；skill 与软件配置一同版本化，且评测结果可对应到具体版本。\n## 离线自检\n正常输入 合成输入：请求集R含请求R1、R2；实验臂A（skill版本2.1.0＋配置版本s1，启用skill）与臂B（无skill＋配置版本s1），用户确认每臂每请求重复3次。运行日志记录A臂R1三次均产出可重跑配置与溯源记录、结论一致、澄清问题有2种、路径有2种、成功3/3；B臂R1三次结论一致、均未产出可重跑配置与溯源记录；R2类似。对比表逐臂逐请求给出重复次数3、成功计数、澄清问题相同/不同次数、路径相同/不同次数、可重跑配置与溯源记录产出计数；变异性报告说明A臂结果稳定但会话变更、B臂结果稳定且缺可重跑产物；版本记录成对登记2.1.0与s1，全部结论可对应到该版本。\n条件不满足 合成输入：用户给出 skill 与配置但请求集为空，且重复次数未定。第1步报告请求集缺失、重复次数待确认，不编造请求或次数，停止于步骤1。边界：若用户确认重复次数3但某臂某请求只记录到2次运行（一次中止），第3步标注该臂×请求对比不完整，第4步该臂变异性报告标“不完整”并单列缺项，其余臂照常输出；第5步交付标注该臂结论不完整、不纳入正式版本对应。\n## 限制\n待确认：评测请求集与重复运行次数的确定方式。\n以 currentModel 评测时结果会随模型与版本变化，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"skill-versioned-evaluation\",\n    \"functionIds\": [\n      \"skill-versioned-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文要求 skill 与研究中使用的软件配置一同版本化并经验性评测，且因会话不确定，每个实验臂须重复运行并报告变异性。目录无覆盖该评测流程的 Skill，由 currentModel 按请求集重复运行并汇总变异性报告，故新建。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"evaluated empirically and versioned together with the soaware conﬁguraAon used in a study.\\n\\n\\nWhether a re-runnable conﬁguraAon and provenance record is produced at all is a fourth, and the\\narm without MErlin will usually fail it by construcAon.\\nThe same request, phrased the same way, does not produce the same session twice: the assistant\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"may ask a diﬀerent clarifying quesAon, or reach the same answer by a diﬀerent route since\\nsessions are not determinisAc; each arm has to be repeated and its variability reported rather than\\na single run.\\n\\n\\n\\nAnalysis was driven end to end through natural-language requests to a\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评测的 skill 及其配套的软件配置，以及用于评测的请求集。\",\n      \"steps\": [\n        \"确定评测请求集与实验臂，记录每个 skill 与软件配置的版本号。\",\n        \"对每个实验臂按请求集逐条请求重复运行，不采用单次运行作为结论。\",\n        \"记录每次运行中会话的差异（如不同澄清问题或不同路径）与所得结果。\",\n        \"汇总每个实验臂的变异性报告，并说明其对应的 skill 与软件配置版本。\",\n        \"输出评测结果、变异性报告及版本化记录。\"\n      ],\n      \"output\": \"skill 的评测结果、变异性报告，以及版本化的 skill 与软件配置。\",\n      \"success\": \"每个实验臂均重复运行并报告变异性；skill 与软件配置一同版本化，且评测结果可对应到具体版本。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evaluation\",\n        \"subdomain\": \"skill\",\n        \"task\": \"versioned-repeated-evaluation\",\n        \"inputs\": [\n          {\n            \"type\": \"skill-under-test\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"request-set\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evaluation-result\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"variability-report\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"evaluated empirically and versioned together with the soaware conﬁguraAon used in a study.\\n\\n\\nWhether a re-runnable conﬁguraAon and provenance record is produced at all is a fourth, and the\\narm without MErlin will usually fail it by construcAon.\\nThe same request, phrased the same way, does not produce the same session twice: the assistant\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：评测请求集与重复运行次数的确定方式。\",\n      \"以 currentModel 评测时结果会随模型与版本变化，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个实验臂均重复运行并报告变异性；skill 与软件配置一同版本化，且评测结果可对应到具体版本。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：请求集R含请求R1、R2；实验臂A（skill版本2.1.0＋配置版本s1，启用skill）与臂B（无skill＋配置版本s1），用户确认每臂每请求重复3次。运行日志记录A臂R1三次均产出可重跑配置与溯源记录、结论一致、澄清问题有2种、路径有2种、成功3/3；B臂R1三次结论一致、均未产出可重跑配置与溯源记录；R2类似。对比表逐臂逐请求给出重复次数3、成功计数、澄清问题相同/不同次数、路径相同/不同次数、可重跑配置与溯源记录产出计数；变异性报告说明A臂结果稳定但会话变更、B臂结果稳定且缺可重跑产物；版本记录成对登记2.1.0与s1，全部结论可对应到该版本。\",\n  \"negative\": \"合成输入：用户给出 skill 与配置但请求集为空，且重复次数未定。第1步报告请求集缺失、重复次数待确认，不编造请求或次数，停止于步骤1。边界：若用户确认重复次数3但某臂某请求只记录到2次运行（一次中止），第3步标注该臂×请求对比不完整，第4步该臂变异性报告标“不完整”并单列缺项，其余臂照常输出；第5步交付标注该臂结论不完整、不纳入正式版本对应。\"\n}"
+    }
+  ]
+}

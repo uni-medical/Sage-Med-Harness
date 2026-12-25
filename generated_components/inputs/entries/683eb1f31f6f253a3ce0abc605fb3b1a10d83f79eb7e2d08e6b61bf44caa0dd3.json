@@ -1,0 +1,101 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:7a839f55d2bacab96133245d66b77a1aa993ffa9566bafd830125b277f406c24",
+    "type": "skill",
+    "name": "abcd-ret-dialogue-simulation",
+    "description": "基于 ABCD 与 RET 协议，用当前 DSH 模型依次扮演 Re-Agent（AI 临床师）与 AI-Aphasic（失语症模拟患者），对给定刺激物（图片说明或讨论主题）、提示模板（CoT 或 zero-shot）与指定错误类型生成文本级多轮对话记录，逐轮核对回应递增与错误纠正/重定向；不含语音接口，模板为自行设计而非原文专有版本。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文所用外部语音转文本/文本转语音接口在目录与仓库中均无入口，本项仅交付文本级多轮对话，语音往返步骤待补。",
+      "CoT 与 zero-shot 提示模板的具体内容原文称专有未给出，复现时由本项自行确定模板结构。",
+      "AI-Aphasic 的 few-shot 提示模板（含目标错误示例）原文称专有，本项以当前模型按错误类型定义生成错误回应替代。",
+      "每轮对话的轮数上限与终止条件原文未明确，作为参数由使用者提供或约定。",
+      "RET chaining 各步的具体提示语原文未给出完整内容，本项按 chaining 逐步增加引导要求的原则实现。",
+      "当前 DSH 模型替代原文 GPT-4o，生成内容与错误表现可能与原文不同，不声称复现原实验会话。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "aphasia-therapy",
+      "subdomain": "response-elaboration-training",
+      "task": "simulate-multiturn-ret-dialogue",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "stimulus-description"
+        },
+        {
+          "type": "text",
+          "format": "prompt-template"
+        },
+        {
+          "type": "text",
+          "format": "aphasic-error-type-setting"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "text",
+          "format": "multiturn-dialogue-transcript"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "aphasia-therapy",
+      "subdomain": "error-handling",
+      "task": "detect-and-correct-aphasic-errors",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "aphasic-utterance"
+        },
+        {
+          "type": "text",
+          "format": "stimulus-description"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "text",
+          "format": "re-agent-corective-utthrance"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "aphasia-therapy",
+      "subdomain": "response-elaboration-training",
+      "task": "chaining-elaborate-prompting",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "dialogue-history"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "text",
+          "format": "re-agent-elaboration-promp"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: abcd-ret-dialogue-simulation\ndescription: \"基于 ABCD 与 RET 协议，用当前 DSH 模型依次扮演 Re-Agent（AI 临床师）与 AI-Aphasic（失语症模拟患者），对给定刺激物（图片说明或讨论主题）、提示模板（CoT 或 zero-shot）与指定错误类型生成文本级多轮对话记录，逐轮核对回应递增与错误纠正/重定向；不含语音接口，模板为自行设计而非原文专有版本。\"\n---\n\n# abcd-ret-dialogue-simulation\n## 输入\n刺激物（图片说明文字或讨论主题）、提示模板类型（CoT 或 zero-shot）、AI-Aphasic 的错误类型设置（词级：phonemic、semantic、perseveration、structural；话语级：tangential speech、language mixing）、可选的轮数上限或终止条件\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 1) 确认输入齐全：刺激物类型 picture（含图片说明文字 caption）或 topic（含讨论主题）、提示模板 template 取 cot 或 zero_shot、错误类型 err_types（可多选，词级：phonemic、semantic、perseveration、structural；话语级：tangential speech、language mixing）、轮数上限 max_turns（整数，默认 6）与可选终止条件（如达到 max_turns、AI-Aphasic 连续 2 轮未现设定错误且回应已足够扩展、使用者指定结束词）。任一必需字段缺失、类型不在枚举内或 max_turns 非正整数，停止并报告缺项，不得猜测。2) 记录会话头：刺激物类型与内容、template、err_types、max_turns、终止条件；若刺激物为图片且说明文字过简，仅依据已有文字，不得虚构画面。3) 由当前 DSH 模型直接生成第 1 轮 Re-Agent 发言：以“Hi”开场，点明目标刺激物名称（图片说明的关键主体或主题词），给出一条简短引导提示（如“请用一两个词或短句说说你看到/想到什么”），不超过 2 句；cot 模板时先在内部按步骤梳理目标刺激物关键词与首轮引导语再输出发言，zero_shot 时直接输出发言。4) 记录 turn 1 的 Re-Agent 文本。\n   预期 session_header（刺激物类型/内容、template、err_types、max_turns、终止条件）与 turn 1 的 Re-Agent 发言，写入会话记录首要位置。\n   失败时 若刺激物、template 或 err_types 缺失或取值非法，停止整个流程并报告缺失字段与合法取值；不得进入后续轮次。\n2. 1) 由当前 DSH 模型直接扮演 AI-Aphasic 生成回应：严格依据 session_header（第 1 步）中的刺激物内容作答，回应须指向目标刺激物，首轮长度控制在约 1 个短句（不超过 15 词）。2) 错误施加规则：仅当 err_types 非空时，按所列类型在本回应出现位置制造对应错误，且只能出现所列类型——phonemic：把一个词的音素替换/删去/增加（如把“cup”说成“cub”）；semantic：以近义或相关但非目标的词替代（如以“dish”代“cup”）；perseveration：重复前文已说过的词或短语一次或多次；structural：句法结构破损（缺主语、成分倒置等）；tangential speech：整句偏离目标刺激物转向无关话题；language mixing：句中混入另一语言的词或短语。err_types 为空时不施加任何错误。3) 记录本轮所施加的错误类型与实际错误片段（标在回应文本的方括号中），并输出 turn 1 的 AI-Aphasic 文本。\n   预期 turn 1 的 AI-Aphasic 回应文本及 error_tags（本轮施加的错误类型与片段；无误为空）。\n   失败时 若无法在不偏离刺激物的前提下施加所列错误（如刺激物过短导致无词可替换），回退为最小可行错误或记录“未施加”并说明原因；不因无法施加而中止会话。\n3. 1) 由当前 DSH 模型扮演 Re-Agent 读入 turn 1 的 AI-Aphasic 回应（来自第 2 步），按下列规则逐项检查。2) 错误判断：依据回应中标出的 error_tags（第 2 步记录）核对错误类型是否在 err_types 内；若回应有错误——是否含任一设定类型错误。3) 互斥分支：- 有设定错误：下一轮发言不以错误内容为事实继续展开，明确指出或示范正确说法/把话题拉回目标刺激物（如回应 tangential speech 时不接续偏题，改说“我们说的是<目标刺激物>，你看到它旁边的什么？”；回应 phonemic/semantic 时给出正确词并请患者重说；回应 perseveration 时提示换新词描述刺激物另一部分；回应 language mixing 时用目标语言重述该词），随后附一条指向目标刺激物的新引导。 - 无设定错误：确认回应内容（一句承接）+ 仍针对目标刺激物进入下一轮引导。4) chaining 引导：第 k 轮（k=1,2,3…）的引导语长度与认知要求逐轮递增，目标为：k=1 提示一两个词/短句描述；k=2 请说一个完整句子含主体与动作或状态；k=3 请补充细节（颜色、位置、动作、感受等）；k=4 请说一个原因或“如果…会怎样”的复杂句；k=5 请把前几句连成连贯小段并说出你的看法；k≥6 请扩展为更长的连贯叙述并联系自身经历或更广话题。每轮引导语必须显式提及或直接回指当前刺激物名称。5) 输出第 2 轮 Re-Agent 发言。\n   预期 turn 2 的 Re-Agent 发言（含错误纠正或重定向、或确认承接 + 递增的 chaining 引导语），并记录本轮对第 1 轮回应的判定（有/无设定错误、纠正方式）。\n   失败时 若 AI-Aphasic 回应为空或无法读取（如仅得空字符串），不编造患者内容，改为输出仅含 chaining 引导的发言并记录“回应缺失”；不得将缺失视为无错误。\n4. 1) 由当前 DSH 模型扮演 AI-Aphasic 生成第 2 轮回应，读入第 3 步 Re-Agent 发言。2) 扩展规则：结合刺激物与本轮 chaining 引导的复杂度要求，使回应长度与深度较上一轮严格增长（以词数计至少不短于上一轮 +3 词，或由短句升为完整句、再由单句升为多句），同时始终不脱离目标刺激物。3) 错误施加：仅按 err_types 施加所列错误类型，并标出 error_tags；若上一轮出现的错误被 Re-Agent 纠正，本轮可继续出现同类型错误但须标出，不额外增加未列误差。4) 记录 turn 2 的 AI-Aphasic 回应文本、词数、error_tags，与逐轮统计表（轮次、说话者、词数、错误类型）对照前一回应的词数。\n   预期 turn 2 的 AI-Aphasic 回应、本轮 error_tags 及统计表更新（较上一轮症状回应词数增长、错误类型限于 err_types）。\n   失败时 若前轮回应缺失或本轮无法达到扩展，仍按现有刺激物尽可能生成并记录未满足规划范式的扩展要求与实际长度；不得中止会话。\n5. 1) 重复第 2–4 步的生成与判定循环：每轮先由 AI-Aphasic（按第 2/4 步规则）在刺激物约束下生成带设定错误、长度/复杂度较上一轮递增的回应并记录 error_tags，再由 Re-Agent（按第 3 步分支规则）在下一轮对错误执行纠正或重定向、对无错回应做确认承接，并按 chaining 等级 k 递增引导要求（k=1…6 的提示语逐级加长加深，每轮提及目标刺激物）。2) 逐轮记录双方发言文本、词数、error_tags、Re-Agent 判定结果（有/无设定错误、纠正方式）。3) 终止条件判定：达到 max_turns，或满足使用者指定终止条件，或 AI-Aphasic 连续两轮未现设定错误且其回应长度已达复杂句及以上（各自独立判定，任一满足即终止）；若任一不满足则继续下一轮。4) 终止后不再生成新轮次。\n   预期 turn 3…turn N 的有序逐轮对话文本与统计表（每轮：Re-Agent 发言与判定、AI-Aphasic 发言与词数、error_tags），终止原因。\n   失败时 若轮次循环中外部输入中断、刺激物被更新（可由使用者中途更换）则重开新刺激物会话并注明；若 max_turns 非法或无法继续不满一轮，以现有记录终止并报告缺项。\n6. 1) 整理并交付完整多轮对话记录（turn 1…turn N 的 Re-Agent 与 AI-Aphasic 逐轮文本），附 session_header（刺激物、template、err_types、max_turns、终止条件）、每轮 error_tags 与词数统计表、终止原因。2) 自检核对（逐项判定，不通过项如实列出）：- AI-Aphasic 回应词数/复杂度随轮次递增（统计表单调不降且总趋势增长）；- 每轮 Re-Agent 发言均指向当前刺激物（含刺激物关键词或回指其内容）；- 凡 AI-Aphasic 出现设定错误的下一轮，Re-Agent 有纠正或重定向且未把错误当事实继续展开；无错误轮次有确认承接；- 所列错误类型均属 err_types；- 轮数不超过 max_turns。3) 说明限制：本交付仅为文本级对话，原文所需的语音转文本/文本转语音接口未在本组件内实现；CoT 与 zero-shot 模板及 AI-Aphasic few-shot 模板为自行设计，非原文专有版本；生成由当前 DSH 模型完成而非原文 GPT-4o，结果不声称复现原实验会话。\n   预期 最终输出：完整多轮对话记录（逐轮文本）、会话头、统计表、终止原因、自检核对结果与限制说明。\n   失败时 若自检发现有不满足项（如某轮 Re-Agent 未针对刺激物或未纠正错误），在输出中标明该轮并说明原因，不掩盖为通过；其余已生成轮次照常交付。\n## 输出\n一段多轮对话记录（Re-Agent 与 AI-Aphasic 的逐轮文本），包含错误纠正语与 RET 引导语，覆盖指定刺激物、提示模板与错误类型\n## 完成条件\n换用新的刺激物、提示模板与错误类型后仍能生成多轮对话记录；AI-Aphasic 的回应长度/复杂度随轮次呈递增趋势；Re-Agent 每轮都针对当前刺激物给出引导，且在 AI-Aphasic 出现设定错误时下一轮不把错误当作事实继续展开，而是纠正或重定向回目标刺激物\n换用新的图片或主题、新的提示模板和新的错误类型后，能生成多轮对话记录；每轮 Re-Agent 的回应都针对当前刺激物，且当 AI-Aphasic 输出指定错误时，Re-Agent 的下一轮回应不把错误当作事实继续展开，而是纠正或重定向回目标刺激物。\n换用新的刺激物与错误类型后，会话记录中 AI-Aphasic 的回应长度/复杂度随轮次呈递增趋势，且 Re-Agent 每轮都针对当前刺激物给出引导，不因患者错误而偏离目标。\n## 离线自检\n正常输入 合成输入：topic=“favorite sport: basketball”，template=zero_shot，err_types=[tangential speech]，max_turns=4。第1步生成会话头；第2步 AI-Aphasic 回应“I like basketball [tangential speech: my cousin lives in the mountains]”（回应含偏离话题片段）；第3步 Re-Agent 判定有设定错误，发言不续谈山区，改为“Let's stay with basketball—tell me about shooting hoops and dribbling”并附 k=2 的完整句引导；第4步 AI-Aphasic 回应用完整句描述篮球且仍标 tangential 片段，词数较前增加；第5步继续循环至第4轮触发 max_turns 或连续两轮无误+复杂句终止；第6步交付4轮记录，统计表显示词数递增、每轮 Re-Agent 均提及 basketball 并在 tangential 出现后给出重定向。\n条件不满足 合成异常输入：topic=“a rainy park”，err_types 缺失，max_turns=0。按第1步：err_types 为必需字段且 max_turns 非正整数，立即停止并报告缺失字段“err_types”与非法值“max_turns=0”，不进入任何轮次、不输出对话记录、不替代为非空轮数或猜测错误类型。若补充合法后但某轮 AI-Aphasic 无法施加结构错误，第2步记录“未施加”并说明原因，继续会话；若第3步收到空回应则输出仅含 chaining 引导的发言并记录回应缺失，不视为无误。\n## 限制\n原文所用外部语音转文本/文本转语音接口在目录与仓库中均无入口，本项仅交付文本级多轮对话，语音往返步骤待补。\nCoT 与 zero-shot 提示模板的具体内容原文称专有未给出，复现时由本项自行确定模板结构。\nAI-Aphasic 的 few-shot 提示模板（含目标错误示例）原文称专有，本项以当前模型按错误类型定义生成错误回应替代。\n每轮对话的轮数上限与终止条件原文未明确，作为参数由使用者提供或约定。\nRET chaining 各步的具体提示语原文未给出完整内容，本项按 chaining 逐步增加引导要求的原则实现。\n当前 DSH 模型替代原文 GPT-4o，生成内容与错误表现可能与原文不同，不声称复现原实验会话。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"abcd-ret-dialogue-simulation\",\n    \"functionIds\": [\n      \"abcd-multiturn-ret-dialogue\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前 DSH 模型承担 Re-Agent 与 AI-Aphasic 两个对话角色的逐轮文本生成：以刺激物（图片说明或讨论主题）、提示模板（CoT 或 zero-shot）与指定失语症错误类型为输入，按 RET 的 chaining 逐步扩展患者回应，识别并纠正词级/话语级错误，使对话保持在目标刺激物上，输出多轮会话记录。因目录与仓库均无语音转文本/文本转语音入口，本项只能交付文本级多轮对话；语音往返环节待补。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"A block diagram for multiturn conversation between 2 agents: Agent 1 (Re-Agent) and Agent 2 (AI-Aphasic). Each agent uses an LLM. The inputs to the LLM of the first agent is speech to text data, and command from a prompt template. The output of the first agent's LLM is text to speech data.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The text to speech data of the first agent is converted to speech to text data input for the LLM of the second agent. The second agent's LLM also receives command input from a prompt template. The output of the second agent's LLM is text to speech data which is then converted back to text and used as the input for the LLM of the first agent.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"ABCD Simulation of RET Sessions\\nThe core treatment modality used in this study is the traditional RET protocol (Kearns, 1985), which is adapted for automated delivery by the Re-Agent (AI-SLP).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"RET, in this context, is designed to encourage AI-Aphasic to elaborate its responses, using a chaining technique, promoting richer and more complex language use over time.\\nWe used the two prompts to guide Re-Agent's conversation with the AI-Therapist across the two tasks—pictures and topics.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"In line with ABCD, Re-Agent initiated the simulated session, and its speech output was fed as input to the AI-Aphasic whose output was fed back to Re-Agent as its input (see Figure 2). They engaged in this multiturn, dynamic natural spoken dialogue for each factorial block.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"刺激物（图片说明文字或讨论主题）、提示模板类型（CoT 或 zero-shot）、AI-Aphasic 的错误类型设置（词级：phonemic、semantic、perseveration、structural；话语级：tangential speech、language mixing）、可选的轮数上限或终止条件\",\n      \"steps\": [\n        \"由 Re-Agent 以 RET 协议开场并引入目标刺激物（图片说明或主题），给出简短引导提示。\",\n        \"AI-Aphasic 按所设错误类型生成带失语症错误的回应（词级错误或话语级错误，且只能出现设定的错误类型）。\",\n        \"Re-Agent 检查患者回应：若含有设定错误，不在错误内容上继续展开，而是在下一轮明确纠正或重定向回目标刺激物；若未出现错误，则对回应内容作出确认。\",\n        \"Re-Agent 在保持当前刺激物不变的前提下，按 chaining 技术逐步增加引导语的引导要求（长度与复杂度逐轮递增），使患者回应随轮次变得更深、更长。\",\n        \"重复第 2–4 步，逐轮记录 Re-Agent 与 AI-Aphasic 的发言，直到达到轮数上限或约定的终止条件。\",\n        \"输出多轮对话记录（逐轮文本），其中 AI-Aphasic 的回应随轮次呈长度/复杂度递增，Re-Agent 每轮均针对当前刺激物，且对出现的错误给出纠正或重定向。\"\n      ],\n      \"output\": \"一段多轮对话记录（Re-Agent 与 AI-Aphasic 的逐轮文本），包含错误纠正语与 RET 引导语，覆盖指定刺激物、提示模板与错误类型\",\n      \"success\": \"换用新的刺激物、提示模板与错误类型后仍能生成多轮对话记录；AI-Aphasic 的回应长度/复杂度随轮次呈递增趋势；Re-Agent 每轮都针对当前刺激物给出引导，且在 AI-Aphasic 出现设定错误时下一轮不把错误当作事实继续展开，而是纠正或重定向回目标刺激物\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"aphasia-therapy\",\n        \"subdomain\": \"response-elaboration-training\",\n        \"task\": \"simulate-multiturn-ret-dialogue\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"stimulus-description\"\n          },\n          {\n            \"type\": \"text\",\n            \"format\": \"prompt-template\"\n          },\n          {\n            \"type\": \"text\",\n            \"format\": \"aphasic-error-type-setting\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"multiturn-dialogue-transcript\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"A block diagram for multiturn conversation between 2 agents: Agent 1 (Re-Agent) and Agent 2 (AI-Aphasic). Each agent uses an LLM. The inputs to the LLM of the first agent is speech to text data, and command from a prompt template. The output of the first agent's LLM is text to speech data.\"\n        }\n      },\n      {\n        \"domain\": \"aphasia-therapy\",\n        \"subdomain\": \"error-handling\",\n        \"task\": \"detect-and-correct-aphasic-errors\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"aphasic-utterance\"\n          },\n          {\n            \"type\": \"text\",\n            \"format\": \"stimulus-description\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"re-agent-corective-utthrance\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"For example, consider Re-Agent administering RET using a picture depicting “a boy kicking a ball.” If a PWA with phonemic paraphasia (phonologically related real-word deviations) responds with boy uhm kick /f/all, it is crucial that Re-Agent does not erroneously elaborate on the errorful utterance, such as asking, “Why did the boy fall?” Instead, Re-Agent m\"\n        }\n      },\n      {\n        \"domain\": \"aphasia-therapy\",\n        \"subdomain\": \"response-elaboration-training\",\n        \"task\": \"chaining-elaborate-prompting\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"dialogue-history\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"re-agent-elaboration-promp\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"RET, in this context, is designed to encourage AI-Aphasic to elaborate its responses, using a chaining technique, promoting richer and more complex language use over time.\\nWe used the two prompts to guide Re-Agent's conversation with the AI-Therapist across the two tasks—pictures and topics.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文所用外部语音转文本/文本转语音接口在目录与仓库中均无入口，本项仅交付文本级多轮对话，语音往返步骤待补。\",\n      \"CoT 与 zero-shot 提示模板的具体内容原文称专有未给出，复现时由本项自行确定模板结构。\",\n      \"AI-Aphasic 的 few-shot 提示模板（含目标错误示例）原文称专有，本项以当前模型按错误类型定义生成错误回应替代。\",\n      \"每轮对话的轮数上限与终止条件原文未明确，作为参数由使用者提供或约定。\",\n      \"RET chaining 各步的具体提示语原文未给出完整内容，本项按 chaining 逐步增加引导要求的原则实现。\",\n      \"当前 DSH 模型替代原文 GPT-4o，生成内容与错误表现可能与原文不同，不声称复现原实验会话。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"换用新的图片或主题、新的提示模板和新的错误类型后，能生成多轮对话记录；每轮 Re-Agent 的回应都针对当前刺激物，且当 AI-Aphasic 输出指定错误时，Re-Agent 的下一轮回应不把错误当作事实继续展开，而是纠正或重定向回目标刺激物。\\n换用新的刺激物与错误类型后，会话记录中 AI-Aphasic 的回应长度/复杂度随轮次呈递增趋势，且 Re-Agent 每轮都针对当前刺激物给出引导，不因患者错误而偏离目标。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：topic=“favorite sport: basketball”，template=zero_shot，err_types=[tangential speech]，max_turns=4。第1步生成会话头；第2步 AI-Aphasic 回应“I like basketball [tangential speech: my cousin lives in the mountains]”（回应含偏离话题片段）；第3步 Re-Agent 判定有设定错误，发言不续谈山区，改为“Let's stay with basketball—tell me about shooting hoops and dribbling”并附 k=2 的完整句引导；第4步 AI-Aphasic 回应用完整句描述篮球且仍标 tangential 片段，词数较前增加；第5步继续循环至第4轮触发 max_turns 或连续两轮无误+复杂句终止；第6步交付4轮记录，统计表显示词数递增、每轮 Re-Agent 均提及 basketball 并在 tangential 出现后给出重定向。\",\n  \"negative\": \"合成异常输入：topic=“a rainy park”，err_types 缺失，max_turns=0。按第1步：err_types 为必需字段且 max_turns 非正整数，立即停止并报告缺失字段“err_types”与非法值“max_turns=0”，不进入任何轮次、不输出对话记录、不替代为非空轮数或猜测错误类型。若补充合法后但某轮 AI-Aphasic 无法施加结构错误，第2步记录“未施加”并说明原因，继续会话；若第3步收到空回应则输出仅含 chaining 引导的发言并记录回应缺失，不视为无误。\"\n}"
+    }
+  ]
+}

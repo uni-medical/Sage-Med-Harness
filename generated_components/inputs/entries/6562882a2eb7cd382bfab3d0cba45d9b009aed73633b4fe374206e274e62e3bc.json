@@ -1,0 +1,109 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:1d7585f8bcfad08a70ee303766a6f5f4a9934fd9d2b3c21ed1d562b6b33d0c5d",
+    "type": "skill",
+    "name": "generate-patient-friendly-letter-flow",
+    "description": "将正式医学报告转为患者友好信件：低随机性提取基准 ICD-10 编码，生成 n 份信件并核对编码有效性与描述，按 Flesch-Kincaid 等级计算可读性，以 0.3 可读性 + 0.7 准确率计分，再经多轮自我反思选优交付。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "反思迭代轮数、每轮生成信件数量n及温度等具体配置原文未给出，需确认。",
+      "Flesch-Kincaid Grade Level的可读性模块来源及标准化映射规则待确认。",
+      "Reflexion框架的AlfWorld模块未提供可核实入口，需确认是否以当前模型自我反思替代。",
+      "原文使用GPT-4o，当前模型替代后不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "healthcare",
+      "subdomain": "patient-letter-generation",
+      "task": "generate-reflect-select-letter",
+      "inputs": [
+        {
+          "type": "medical-report",
+          "format": "text"
+        },
+        {
+          "type": "report-source",
+          "format": "optional"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "patient-friendly-letter",
+          "format": "text"
+        },
+        {
+          "type": "icd10-codes",
+          "format": "list"
+        },
+        {
+          "type": "accuracy-rate",
+          "format": "number"
+        },
+        {
+          "type": "readability-grade",
+          "format": "number"
+        },
+        {
+          "type": "overall-score",
+          "format": "number"
+        }
+      ],
+      "database": [
+        "icd10-code-database"
+      ]
+    },
+    {
+      "domain": "healthcare",
+      "subdomain": "readability-scoring",
+      "task": "flesch-kincaid-grade-level",
+      "inputs": [
+        {
+          "type": "patient-friendly-letter",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "readability-grade",
+          "format": "number"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/icd10_get_code_info",
+      "condition": "缺少编码查询工具则无法验证信件的ICD-10编码有效性并取回描述进行匹配比对，准确率无法计算。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "perature\n2\n\n\nis kept at 0 to minimize variance, and these codes are stored to be compared later. A second LLM\ncall is then used to generate a number of patient-friendly reports (n=5, for example) based on the\noriginal, and this time we ask the agent to produce ICD-10 codes based on the content of each\npatient-friendly letter. These ICD-10 codes are verified against the master ICD-10 code database\n(using the simple-icd-10 package [15]) and the description for each code is also retrieved and\ncompared against the LLM’s output to see if they match. The accuracy of each letter is calculated\nas the number of validated and identical ICD-10 codes between the patient-friendly version and the\noriginal medical report, divided by the total number of ICD-10 codes on the original report. This\nvalue should be maximized. Readability is quantified using the Flesch-Kincaid Grade Level. This\nvalue is calculated using a predefined formula incorporating the average sentence length, number of\nsyllables and number of words per sentence [16] and can be accessed by importing the readability\nmodule [",
+        "quote": "(using the simple-icd-10 package [15]) and the description for each code is also retrieved and\ncompared against the LLM’s output to see if they match. The accuracy of each letter is calculated\nas the number of validated and identical ICD-10 codes between the patient-friendly version and the"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: generate-patient-friendly-letter-flow\ndescription: \"将正式医学报告转为患者友好信件：低随机性提取基准 ICD-10 编码，生成 n 份信件并核对编码有效性与描述，按 Flesch-Kincaid 等级计算可读性，以 0.3 可读性 + 0.7 准确率计分，再经多轮自我反思选优交付。\"\n---\n\n# generate-patient-friendly-letter-flow\n## 输入\n一份正式医学报告文本（直接提供），以及可选的报告来源（从已连接EHR/FHIR服务器拉取）。\n## 固定工具映射\ntool:icd10-code-lookup 必需 mcp:mims-harvard/tooluniverse/icd10_get_code_info 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__ICD10_get_code_info\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 1. 输入：使用用户直接给出的正式医学报告文本（如放射学报告）；若报告仅位于已连接的 EHR/FHIR 服务器，先取得该服务器上的报告全文作为输入，本步骤不自行联网抓取。\n- 2. 以 temperature=0 调用当前模型，从原始报告中提取国际疾病分类第十修订版（ICD-10，原文缩写 ICD-10）编码，作为基准编码库 master_codes 保存并去重；每个编码记录 code 与原文报告给出的名称/描述（若报告无描述则记为空，不补造）。\n- 3. 若报告中没有可提取的编码，记录 master_codes 为空（0 个），继续后续步骤，但在准确率计算步骤中按无基准编码处理。\n   预期 基准编码库 master_codes：编码去重列表，每项含 code 与 report_description（可为空）；并记录 master_total = 不重复编码总数。\n   失败时 若原始报告文本缺失或不可读取，停止流程并报告缺少输入报告；若模型未能提取出任何编码，不中断，记录 master_total=0 并在最终交付中标注为缺项。\n2. - 1. 使用第 1 步的原始报告与 master_codes，基于原始报告生成 n 份患者友好信件（默认 n=5；n 与温度原文未固定，属待确认配置，按传入配置或默认 5 执行，并在交付中说明取值）。\n- 2. 每封信件同时要求模型输出该信件内容对应的 ICD-10 编码列表，每个编码附模型给出的描述/名称，供后续验证与比对；信件面向患者，目标阅读难度为美国 6 年级水平。\n- 3. 每份信件的生成结果分别记录为 draft_i = {letter_text, letter_codes:[{code, model_description}]}，i=1..n。\n   预期 候选信件集合 drafts：n 份草稿，每份含 letter_text 与 letter_codes（code + model_description）。\n   失败时 若某份草稿生成失败或缺少 letter_codes，保留该份标记为生成不完整，用其余草稿继续；若全部失败则停止并报告生成缺口。\n3. - 1. 对每份信件的每个 letter_codes 编码依次调用已绑定的 ICD-10 编码查询工具（tool:icd10-code-lookup，catalog:1）。调用时传入：op=get_description、code=该信件的编码、catalog=1。\n- 2. 读取工具返回的描述 description；若工具表明该编码不在编码库中，则标记该编码 validated=false。\n- 3. 若编码验证有效，则将工具返回描述与模型给的 model_description 按语义比对（如“2型糖尿病”与“2型糖尿病 mellitus”视为一致），语义一致则 identical=true，否则 identical=false；描述为空或无法判定时记为不一致。\n- 4. 只有 validated=true 且 identical=true 的编码才计入“已验证且一致”数量。\n   调用条件 对每份信件 letter_codes 中的每一个 ICD-10 编码都需要验证并取回官方描述时调用，逐个编码至少调用一次 调用 mcp__tooluniverse-7d627abe__ICD10_get_code_info --op get_description --code <第2步 drafts[i].letter_codes[j].code> --catalog 1\n   预期 每份信件的编码核验结果 verified_codes：每个编码的 {code, validated, description_from_catalog, identical}；以及每份信件的 validated_identical_count。\n   失败时 若查询工具不可用或返回空/异常，该编码标为无法核验并计入失败清单；该份信件准确率标注为不完整而非猜测值，继续核验其余编码；若工具整体不可用，跳过需要验证的准确率结论并报告缺项，不阻断可读性与选优步骤的其余部分。\n4. - 1. 使用第 1 步的 master_total 与第 3 步每份信件的 validated_identical_count，计算每份信件的准确率：accuracy_i = 已验证且一致的编码数 / 原始报告编码总数 = validated_identical_count / master_total。\n- 2. 若原始报告编码总数 master_total = 0，则准确率不可计算，标注为缺项，不以 0 或 1 猜测。\n- 3. 准确率取值限定在 [0,1]，所有分母只取原始报告去重编码总数。\n- 4. 记录每份信件的 accuracy_i，供第 6 步计分。\n   预期 每份信件的准确率 accuracy_i（取值 [0,1]；master_total=0 时为缺项）。\n   失败时 若 master_total=0 或编码核验不完整，则该份信件的 accuracy_i 标为缺项，不中断流程，在最终结果中如实标注。\n5. - 1. 对每份信件的正文计算 Flesch-Kincaid Grade Level（原文拼写，即 Flesch-Kincaid 可读性年级等级）。所需统计量：平均句长（每句单词数）、音节数、每句词数。\n- 2. 采用该可读性公式：Flesch-Kincaid Grade Level = 0.39 × (平均句长) + 11.8 × (每词音节数) − 15.59，其中每词音节数 = 音节数 / 词数；若目标为 Flesch 阅读难度（Reading Ease）则其关系为 Grade Level ≈ 206.835 − 0.846 × (Reading Ease)，二者取其一即可，须在交付中说明所用形式。\n- 3. 计算每份信件的固定年级等级 readability_raw_i。\n- 4. 标准化到接近 6.0：readability_i = max(0, 1 − |readability_raw_i − 6.0| / 6.0)（当原始等级为 6.0 时取 1.0，偏离越大越接近 0）。公式来源为可读性模块，具体归一化映射原文未明示，属待确认项，交付时须说明该标准化规则。\n- 5. 记录每份信件的可读性等级与标准化值。\n   预期 每份信件的可读性结果：readability_raw_i（Flesch-Kincaid 等级）、readability_i（标准化到 [0,1] 的值）。\n   失败时 若信件正文为空或无法统计词/句/音节，该份信件的可读性标为无法计算，不补值；其余信件照常完成。\n6. - 1. 对每份信件按公式计算总分：overall_score_i = (readability_i * 0.3) + (accuracy_i * 0.7)。\n- 2. 权重固定为可读性 0.3、准确率 0.7，总分最大目标值 1.0。\n- 3. 若某份信件 accuracy_i 或 readability_i 为缺项，则该份信件 overall_score 标为缺项，不以猜测值参与排名。\n- 4. 记录每份信件的 overall_score_i。\n   预期 每份信件的 overall_score_i（或无完整输入时为缺项）。\n   失败时 缺项信件不参与选优排名，在结果中标注缺项原因；若全部信件均缺项，停止并报告无法计分。\n7. - 1. 采用反思迭代（原文使用 Reflexion 的 Alfworld 模块；该模块未提供可核实入口，此处由当前模型执行自我反思迭代替代，迭代轮数原文未固定，属待确认配置）。\n- 2. 每轮：对当前候选信件集按 overall_score 排序，选出最高分信件的 accuracy 与 readability 结果作为反馈证据，指出可改进点（保留全部原始 ICD-10 编码及其描述一致性、降低阅读年级向 6.0 靠拢），据此改写或再生成候选信件，并对新候选择重复第 3–6 步的编码核验、准确率、可读性与总分计算。\n- 3. 将每轮得到的新信件与已有最优信件按 overall_score 比较；若新信件分数不低于当前最优则更新最优，否则保留原最优。\n- 4. 迭代达到设定轮数后结束，输出分数最高的那封信件作为最终交付版本。\n- 5. 说明：原文测试模型为 GPT-4o，当前模型替代后不复现原实验分数分值，仅复现方法流程。\n   预期 最终交付 bese_letter：含 letter_text、letter_codes（ICD-10 编码列表及与原始报告的逐项核对）、accuracy、readability_raw 与标准化 readability、overall_score、所用 n 与迭代轮数，以及是否需修改的判定（依据须由分数与编码核对结果推出）。\n   失败时 若某轮候选全部缺项或无可用分数，则保留上一轮最优版本；若全程无可计分信件，停止并报告缺项。\n## 输出\n经反思迭代选出的最优患者友好信件，含其ICD-10编码、准确率、可读性等级与overall_score。\n## 完成条件\n输出信件的ICD-10编码可与原始报告基准编码逐项核对，准确率按验证且一致的编码数/原始报告编码总数计算；可读性按Flesch-Kincaid Grade Level计算；overall_score按0.3可读性+0.7准确率计算；且为多轮反思后选出的最优版本。\n对任意新报告，输出信件中的 ICD-10 编码可与原始报告编码逐项核对，准确率按“验证且一致的编码数/原始报告编码总数”计算；可读性按 Flesch-Kincaid Grade Level 公式计算；overall_score 按 0.3 可读性 + 0.7 准确率计算；且输出为多轮反思后选出的最优版本。\n## 离线自检\n正常输入 合成正常输入：报告“右肺下叶实变，提示肺炎；2型糖尿病” -> 第1步提取基准编码 J18.9（肺炎）、E11.9（2型糖尿病），master_total=2；第2步生成5份信件，每份附 letter_codes；第3步逐编码查询工具（替身返回值，仅用于离线自检）返回有效描述，其中写给 E11.9 的描述与模型描述语义一致则计为 validated+identical；第4步 accuracy_i = 一致数/2；第5步按 Flesch-Kincaid 等级公式算得如 raw=8.0，readability=max(0,1−|8.0−6.0|/6.0)=0.667；第6步 overall_score=0.667×0.3+1.0×0.7=0.900；第7步多轮反思后选择分数最高且覆得全部编码的信件输出，含 ICD-10 编码、accuracy、readability、overall_score、n 与轮数。\n条件不满足 合成边界输入：报告中含 0 个可提取编码（master_total=0），或查询工具对某个编码返回“不存在/空描述”。此时第4步准确率标为缺项（不以0或1猜测）；第3步不存在的编码 validated=false、不计入一致数，其余编码照常核验；第5步可读性仍按公式计算；第6步该信件 overall_score 标为缺项、不参与最优排名；若全部信件均缺项则第7步停止并报告缺项清单；若工具整体不可用，跳过准确率类结论文段并报告为缺项，不影响可读性计算。\n## 限制\n反思迭代轮数、每轮生成信件数量n及温度等具体配置原文未给出，需确认。\nFlesch-Kincaid Grade Level的可读性模块来源及标准化映射规则待确认。\nReflexion框架的AlfWorld模块未提供可核实入口，需确认是否以当前模型自我反思替代。\n原文使用GPT-4o，当前模型替代后不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"generate-patient-friendly-letter-flow\",\n    \"functionIds\": [\n      \"generate-patient-friendly-letter\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文的多步规程（温度0提取原始报告ICD-10编码作为基准；生成n份患者友好信件及信件ICD-10编码；核对编码库与描述匹配并计算准确率；按Flesch-Kincaid Grade Level计算可读性；按overall_score=(readability*0.3)+(accuracy*0.7)汇总；反射迭代选最优）由当前模型直接完成；ICD-10编码验证与描述比对交给复用的编码查询工具。移除本项将缺少信件生成、可读性计算与反思选优这一交付结果。论文实验模型为GPT-4o，改用当前模型不复现原实验分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"1) operates as follows: we first make one LLM call to extract the International\\nClassification of Diseases, Tenth Revision (ICD-10) codes from the original report. The temperature\\n2\\n\\n\\nis kept at 0 to minimize variance, and these codes are stored to be compared later. A second LLM\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"call is then used to generate a number of patient-friendly reports (n=5, for example) based on the\\noriginal, and this time we ask the agent to produce ICD-10 codes based on the content of each\\npatient-friendly letter. These ICD-10 codes are verified against the master ICD-10 code database\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(using the simple-icd-10 package [15]) and the description for each code is also retrieved and\\ncompared against the LLM’s output to see if they match. The accuracy of each letter is calculated\\nas the number of validated and identical ICD-10 codes between the patient-friendly version and the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"original medical report, divided by the total number of ICD-10 codes on the original report. This\\nvalue should be maximized. Readability is quantified using the Flesch-Kincaid Grade Level. This\\nvalue is calculated using a predefined formula incorporating the average sentence length, number of\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Each generated patient letter’s overall score is calculated by weighting the\\nreadability and accuracy - we wanted to prioritize medical accuracy so opted to compute the score as\\nfollows:\\noverall_score = (readability * 0.3) + (accuracy * 0.7)\\nThe readability value is standardized to be as close to 6.0 as possible, therefore, we can aim for an\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"overall_score that has a maximum value of 1.0. Reflexion’s Alfworld module is then used to\\nreflect on the overall_score, looking to improve both the accuracy and readability of each letter on\\neach iteration. The algorithm outputs the best version of the letter, which is then directly pushed to\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一份正式医学报告文本（直接提供），以及可选的报告来源（从已连接EHR/FHIR服务器拉取）。\",\n      \"steps\": [\n        \"以temperature为0调用当前模型从原始报告提取ICD-10编码并作为基准编码库保存（论文示例：n=5份信件）。\",\n        \"调用当前模型基于原始报告生成n份患者友好信件，每份同时输出其内容对应的ICD-10编码。\",\n        \"对每份信件的每个编码调用ICD-10查询工具（catalog:1）验证编码有效性并取回描述，将描述与信件模型输出的描述比对是否一致。\",\n        \"计算每份信件的准确率=验证且一致的ICD-10编码数 / 原始报告ICD-10编码总数（若有匹配）。\",\n        \"用可读性模块的Flesch-Kincaid Grade Level公式（平均句长、音节数、每句词数）量化每份信件的可读性，并标准化到尽可能接近6.0级。\",\n        \"计算每份信件的overall_score = (readability * 0.3) + (accuracy * 0.7)。\",\n        \"用反射框架AlfWorld对overall_score做多轮自我反思迭代，为每轮生成反馈并改进信件，最终输出其认为最优的信件版本。\"\n      ],\n      \"output\": \"经反思迭代选出的最优患者友好信件，含其ICD-10编码、准确率、可读性等级与overall_score。\",\n      \"success\": \"输出信件的ICD-10编码可与原始报告基准编码逐项核对，准确率按验证且一致的编码数/原始报告编码总数计算；可读性按Flesch-Kincaid Grade Level计算；overall_score按0.3可读性+0.7准确率计算；且为多轮反思后选出的最优版本。\",\n      \"toolRefs\": [\n        \"tool:icd10-code-lookup\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"healthcare\",\n        \"subdomain\": \"patient-letter-generation\",\n        \"task\": \"generate-reflect-select-letter\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-report\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"report-source\",\n            \"format\": \"optional\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"patient-friendly-letter\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"icd10-codes\",\n            \"format\": \"list\"\n          },\n          {\n            \"type\": \"accuracy-rate\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"readability-grade\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"overall-score\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [\n          \"icd10-code-database\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"1) operates as follows: we first make one LLM call to extract the International\\nClassification of Diseases, Tenth Revision (ICD-10) codes from the original report. The temperature\\n2\\n\\n\\nis kept at 0 to minimize variance, and these codes are stored to be compared later. A second LLM\"\n        }\n      },\n      {\n        \"domain\": \"healthcare\",\n        \"subdomain\": \"readability-scoring\",\n        \"task\": \"flesch-kincaid-grade-level\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-friendly-letter\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"readability-grade\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"original medical report, divided by the total number of ICD-10 codes on the original report. This\\nvalue should be maximized. Readability is quantified using the Flesch-Kincaid Grade Level. This\\nvalue is calculated using a predefined formula incorporating the average sentence length, number of\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:icd10-code-lookup\",\n        \"condition\": \"缺少编码查询工具则无法验证信件的ICD-10编码有效性并取回描述进行匹配比对，准确率无法计算。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"(using the simple-icd-10 package [15]) and the description for each code is also retrieved and\\ncompared against the LLM’s output to see if they match. The accuracy of each letter is calculated\\nas the number of validated and identical ICD-10 codes between the patient-friendly version and the\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:icd10-code-lookup\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"(using the simple-icd-10 package [15]) and the description for each code is also retrieved and\\ncompared against the LLM’s output to see if they match. The accuracy of each letter is calculated\\nas the number of validated and identical ICD-10 codes between the patient-friendly version and the\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"反思迭代轮数、每轮生成信件数量n及温度等具体配置原文未给出，需确认。\",\n      \"Flesch-Kincaid Grade Level的可读性模块来源及标准化映射规则待确认。\",\n      \"Reflexion框架的AlfWorld模块未提供可核实入口，需确认是否以当前模型自我反思替代。\",\n      \"原文使用GPT-4o，当前模型替代后不复现原实验分数。\"\n    ],\n    \"requires\": [\n      \"icd10-code-lookup\"\n    ],\n    \"expected\": [\n      \"对任意新报告，输出信件中的 ICD-10 编码可与原始报告编码逐项核对，准确率按“验证且一致的编码数/原始报告编码总数”计算；可读性按 Flesch-Kincaid Grade Level 公式计算；overall_score 按 0.3 可读性 + 0.7 准确率计算；且输出为多轮反思后选出的最优版本。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:icd10-code-lookup\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/icd10_get_code_info\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__ICD10_get_code_info\"\n    }\n  ],\n  \"positive\": \"合成正常输入：报告“右肺下叶实变，提示肺炎；2型糖尿病” -> 第1步提取基准编码 J18.9（肺炎）、E11.9（2型糖尿病），master_total=2；第2步生成5份信件，每份附 letter_codes；第3步逐编码查询工具（替身返回值，仅用于离线自检）返回有效描述，其中写给 E11.9 的描述与模型描述语义一致则计为 validated+identical；第4步 accuracy_i = 一致数/2；第5步按 Flesch-Kincaid 等级公式算得如 raw=8.0，readability=max(0,1−|8.0−6.0|/6.0)=0.667；第6步 overall_score=0.667×0.3+1.0×0.7=0.900；第7步多轮反思后选择分数最高且覆得全部编码的信件输出，含 ICD-10 编码、accuracy、readability、overall_score、n 与轮数。\",\n  \"negative\": \"合成边界输入：报告中含 0 个可提取编码（master_total=0），或查询工具对某个编码返回“不存在/空描述”。此时第4步准确率标为缺项（不以0或1猜测）；第3步不存在的编码 validated=false、不计入一致数，其余编码照常核验；第5步可读性仍按公式计算；第6步该信件 overall_score 标为缺项、不参与最优排名；若全部信件均缺项则第7步停止并报告缺项清单；若工具整体不可用，跳过准确率类结论文段并报告为缺项，不影响可读性计算。\"\n}"
+    }
+  ]
+}

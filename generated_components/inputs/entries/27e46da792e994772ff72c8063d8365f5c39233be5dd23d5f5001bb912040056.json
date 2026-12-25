@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:4a4b77a81370fa17c31a220adb70ccf41d99fc58f4305a32f5e0e03ea2440cf0",
+    "name": "py-rtf-compare-83ee98be84e8",
+    "source": {
+      "repository": "https://github.com/yanmingyu92/ClinAgent",
+      "revision": "a0938bfa2987fffb991f7f025448ef0c406e812f"
+    },
+    "description": "py-rtf-compare-83ee98be84e8 --json <JSON 对象> · def rtf_compare(a: Path, b: Path, ignore_whitespace: bool = True) -> dict: Mirror compareRtfFiles; same key names for P1 parity.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Mirror compareRtfFiles; same key names for P1 parity.",
+        "inputs": [
+          {
+            "type": "Path",
+            "format": "a"
+          },
+          {
+            "type": "Path",
+            "format": "b"
+          },
+          {
+            "type": "bool",
+            "format": "ignore_whitespace"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "dict"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-programming",
+      "subdomain": "rtf-qc",
+      "task": "rtf-compare",
+      "inputs": [
+        {
+          "type": "rtf-output",
+          "format": "rtf"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "rtf-comparison-result",
+          "format": "object"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/yanmingyu92/ClinAgent\",\n  \"revision\": \"a0938bfa2987fffb991f7f025448ef0c406e812f\",\n  \"directory\": \"\",\n  \"bin\": \"py-rtf-compare-83ee98be84e8\",\n  \"python\": {\n    \"path\": \"bench-program/track1-pilot01/tools.py\",\n    \"sha256\": \"ebcc88017ceb7aa333c63492052934673ea6985c6e11895010d2397775beecd1\",\n    \"name\": \"rtf_compare\",\n    \"signature\": \"def rtf_compare(a: Path, b: Path, ignore_whitespace: bool = True) -> dict:\",\n    \"description\": \"Mirror compareRtfFiles; same key names for P1 parity.\",\n    \"parameters\": [\n      {\n        \"name\": \"a\",\n        \"annotation\": \"Path\",\n        \"required\": true\n      },\n      {\n        \"name\": \"b\",\n        \"annotation\": \"Path\",\n        \"required\": true\n      },\n      {\n        \"name\": \"ignore_whitespace\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"dict\"\n  }\n}"
+    }
+  ]
+}

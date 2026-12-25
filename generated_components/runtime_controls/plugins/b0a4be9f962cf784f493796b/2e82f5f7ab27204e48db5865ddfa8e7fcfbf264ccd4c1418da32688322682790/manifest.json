@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b0a4be9f962cf784f493796b",
+  "entryVersion": "2e82f5f7ab27204e48db5865ddfa8e7fcfbf264ccd4c1418da32688322682790",
+  "description": "本插件实现 decode-time JSON Schema 输出门控：通过 ctx.on('session/event') 监听 tool/call 的 callId 与 tool/result 的 toolCallId，解析结果内容更新评价门态，并注册受控解码工具 decodeTimeJsonSchemaEnforce 与评价服务 decodeTimeJsonSchemaEnforceEvaluation。调用方通过 config.schema 或参数 schema 提供固定 JSON Schema，必须恰含 14 个唯一必填字段，properties 定义全部 14 个字段且至少一个必填字段有非空 enum 分类词表；插件不内置原文 Appendix A.1 的字段名、类型或枚举。工具接收 candidate（对象或 JSON 文本）：若为文本先 JSON.parse，必须是 JSON 对象，校验 14 个必填字段齐全、type 与 enum（additionalProperties:false 时拒绝未定义字段）。合格对象在 accepted:true 的 value 中交付并清除重试门；不合规则返回 accepted:false、event:'constraint-rejection'、retry:true 和 issues，绝不把不合规对象作为交付值；缺 schema 时返回 missing-schema 与 missingConfig:'schema' 并停止交付。每个会话状态隔离，裸调无会话使用隔离默认槽；相同 requestId 固定 schema 哈希，重试更换 schema 被 schema-pinned-conflict 阻断。实时事件回调和工具执行共用 reduceGateState 更新 retry-required、accepted、blocked 门态，可通过 inspect 读取。关闭插件即不经过此门，原始文本或不合规对象可原样返回，形成对照。插件不做临床判断、不评分、不联网；仅约束语法与字段形态。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "759b8a1bed726c02cd63fcce26c08ce800712c72dd8a90165c9695d64244ec7a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "fb81c1906d7e559ec4083c7ce1deea0d4730e19c3b4325367d22a7be44d20921"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "70963d2491607b469d232b19b3bcd6d56eaf14752c9cc0e8a2cb6c58ba7e0028"
+    }
+  ]
+}

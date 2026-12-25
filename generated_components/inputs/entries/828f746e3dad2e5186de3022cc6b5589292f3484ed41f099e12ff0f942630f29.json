@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:7073278243d6c915a40e523ebf115f563d3e9ab38d8832c21f43ce79f04a7f7b",
+    "type": "skill",
+    "name": "health-awareness-gap-calc",
+    "description": "对每位参与者计算健康意识差距（自报健康意识−客观健康意识），并按已标注的年龄、性别、城乡、ICD-10域咨询数等亚组汇总分布（n、均值、标准差、中位数、范围与四分位数），同时给出全样本对照与各亚组缺失排除数；仅做差值计算与分布汇总，不做统计检验或因果结论。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：客观健康意识的测量方式（题项、来源与评分标准）在材料中未给出，缺该测量定义时只能处理已提供客观评分的情况。",
+      "待确认：亚组划分的年龄分段、城乡归类及 Icd-10 域咨询数阈值（料中提到湖北与陕西的省区重组，但亚组细分标准未明示）。",
+      "材料指出自报健康意识评分可能受自评偏差影响，本流程仅做差值计算与亚组汇总，不复现原研究统计检验与原始分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "health-awareness",
+      "subdomain": "gap-calculation",
+      "task": "compute-self-vs-objective-gap",
+      "inputs": [
+        {
+          "type": "awareness-score",
+          "format": "numeric-rating"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gap-value",
+          "format": "numeric-difference"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "health-awareness",
+      "subdomain": "subgroup-aggregation",
+      "task": "summarize-gap-distribution-by-subgroup",
+      "inputs": [
+        {
+          "type": "gap-value",
+          "format": "numeric-difference"
+        },
+        {
+          "type": "subgroup-label",
+          "format": "cathegorical"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gapp-distribution",
+          "format": "grouped-summary"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: health-awareness-gap-calc\ndescription: \"对每位参与者计算健康意识差距（自报健康意识−客观健康意识），并按已标注的年龄、性别、城乡、ICD-10域咨询数等亚组汇总分布（n、均值、标准差、中位数、范围与四分位数），同时给出全样本对照与各亚组缺失排除数；仅做差值计算与分布汇总，不做统计检验或因果结论。\"\n---\n\n# health-awareness-gap-calc\n## 输入\n每位参与者的自报健康意识评分与客观健康意识评分，以及亚组标签（年龄、性别、城乡、ICD-10 域咨询数），并明确材料中客观健康意识的测量方式。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 逐条读取输入：participant_id、self_reported_awareness（自报健康意识评分）、objective_awareness（客观健康意识评分），以及亚组标签 age_group、gender、residence（urban/rural）、icd10_domain_consultation_count 与装置/试验臂标签 trial_arm（若为在线咨询则另含 province）。\n- 判定：两评分均存在且为有限数值则标为可计算；任一评分缺失、为空或非数值则标为无法计算。不得用0、均值或任何估计值填补，原文未规定客观评分的分制、来源与阈值，本流程只使用已提供的客观评分数值。\n- 亚组标签缺失或空串：该参与者只从对应亚组汇总中排除，并记入该亚组的排除数；不得自行推定年龄分段、城乡归类或ICD-10域咨询数的多域阈值。\n- 输出 calc_status 清单与各亚组排除计数。\n   预期 评分核对清单 score_check：每位 participant_id 的 calc_status（可计算/无法计算）、各标签是否缺失的手册 flag，以及各亚组因标签缺失被排除的人数。\n   失败时 输入为空或无任何参与者记录时停止流程并报告缺少输入；个别参与者评分或标签缺失时不停步骤，仅将其标为无法计算或排除并记录数量，报告时列明。\n2. - 对 calc_status=可计算的每位参与者计算 health_awareness_gap = self_reported_awareness − objective_awareness（原文定义：自报健康意识与客观健康意识之差），保持原量表分值与方向，不得归一化或取绝对值。\n- calc_status=无法计算的参与者不进入差值序列，不填任何估计值。\n- 输出逐参与者差值表。\n   预期 逐参与者差值表 gap_per_participant：字段 participant_id、self_reported_awareness、objective_awareness、health_awareness_gap、calc_status、标签原值与各标签缺失flag。\n   失败时 若全部参与者均为无法计算，则无差值可汇总，停止后续汇总并向用户报告全部缺失的评分字段。\n3. - 对每位可计算参与者读取亚组标签：age_group、gender、residence、icd10_domain_consultation_count，并保留 trial_arm 与 province（若存在）作为附加汇总维度。\n- 某标签缺失或为空则该参与者只从该亚组维度排除并计入该维度排除数，不影响其在其他维度与全样本中的计入。\n- 逐维度列出参与人数（subgroup_n）、排除数（excluded_n）与总可计算数，核对 n 与排除数等于可计算总数。\n- 输出亚组绑定表。\n   预期 亚组标签绑定表 sub_group_bindings：各维度（age_group、gender、residence、icd10_domain_consultation_count，及可选 trial_arm、province）的 sub_group 成员列表、subgroup_n 与 excluded_n。\n   失败时 若某维度标签在全样本均缺失，该维度无法分层，跳过该维度亚组汇总并报告缺项，其余维度照常完成。\n4. - 定义分布描述量：样本量 n；均值 mean = Σgap/n；样本标准差 SD = sqrt(Σ(gap−mean)²/(n−1))（n=1时无法定义且不填，n=0不输出）；中位数 median；最小值 min、最大值 max；以及 p25、p75（按从小到大排序的位置法，free quantile由汇总表注明）。\n- 对全样本（所有可计算参与者）先计算一套描述量作为对照；再对第3步每个亚组维度下的每个非空亚组用同一套公式分别汇总。\n- n=0 的亚组不输出分布，只报样本量0与排除数。\n   预期 分布汇总表 gap_distribution：每个汇总单元（全样本及各亚组）的 n、mean、SD、median、min、max、p25、p75，并注明 SD 与四分位数所用算法及 n=1 时不填 SD。\n   失败时 若全样本可计算 n=0 则停止并报告；若某亚组 n=1 仅报告单个差值，不计算 SD 且不填补。\n5. - 输出各亚组分布结果表，并与未分层的全样本分布并列对照，列出每个汇总单元的 sub_group、n、excluded_n、mean、SD、median、min、max及与全样本的算术差值（亚组均值−全样本均值仅作描述）。\n- 只呈现数值描述，不做任何显著性检验、P值或因果解释，不写临床效果结论。\n- 在输出中注明：客观健康意识的原始测量方式、量表分制未在材料中给出，本流程仅处理已提供客观评分的参与者；自报评分可能存在自评偏差，本流程只做差值计算与亚组汇总，不复现原研究的统计检验与原始分数。\n   预期 亚组对照结果表 gap_by_subgroup_comparyson：全样本及各亚组行的分布表现、样本量与排除数，以及测量口径说明与使用限制声明。\n   失败时 若任一层面无法划分（标签缺失）或无可比单元，在相应表中留空并标明缺项，不杜撰该层面对照；其余层面照常输出。\n6. - 将第2步逐参与者差值表、第4–5步各层（按年龄、性别、城乡、ICD-10域咨询数及可选中心臂）亚组样本量、排除数与分布描述量汇总，并附上全样本对照，构成正式交付物。\n- 仅交付计算与汇总结果和测量口径缺项/disclaimer声明，不宣称临床效果或推断；若某项输入（如客观健康意识测量方式、亚组划分阈值）未给出，在声明的缺项中保留而非独立造。\n   预期 最终交付物 health_awareness_gap_report：含逐参与者自报与客观健康意识之差、按各亚组的分布汇总（n、mean、SD、median、min、max、p25、p75）、全样本对照、各亚组排除人数及缺项说明。\n   失败时 若前序步骤已停止（无有效输入或全部评分缺失），则无法生成报告，需报告缺失字段和停止原因；若部分层缺失，则输出其余层并明确列出缺项。\n## 输出\n逐参与者健康意识差距数值及按年龄、性别、城乡、ICD-10 域咨询数等亚组汇总的分布结果，附各亚组样本量与排除数。\n## 完成条件\n对每位具备两项评分的参与者给出自报与客观健康意识之差；按各亚组汇总并在结果中呈现差异分布与样本量。\n对每个用户给出自报与客观健康意识之差；可按亚组汇总并呈现分布。\n## 离线自检\n正常输入 合成正常输入（匿名）：6名参与者，均为5点量表评分。P1（报酬自报4/客观3，age_group=青年，gender=女，residence=urban，icd=1域）、P2（报酬自报3/客观4，青年，女，urban，1域）、P3（报酬自报5/客观4，老年，男，rural，2域）、P4（报酬自报4/客观2，老年，女，urban，2域）、P5（报酬自报2/客观3，青年，男，rural，1域）、P6（报酬自报3/客观3，老年，男，urban，1域），所有标签齐全。按步骤推得：calc_status全部可计算；逐人差值 P1=1、P2=−1、P3=1、P4=2、P5=−1、P6=0。全样本n=6，mean=2/6≈0.333，排序值[−1,−1,0,1,1,2]，median=(0+1)/2=0.5，min=−1，max=2；各亚组n与排除数均吻合，例如age_group=老年 n=3（差值1,2,0，mean=1.0，median=1），gender=女 n=3（1,−1,2，mean≈0.667，median=1），residence=rural n=2（1,−1，mean=0，median=0），icd=2域 n=2（1,2，mean=1.5，median=1.5），各亚组排除数为0；最终报告给出逐人差值、全样本与各亚组分布和对照，并注明客观测量方式未注明等缺项，不含统计检验或因果解释。\n条件不满足 合成边界/异常输入（匿名）：5名参与者。P1（自报4，客观缺失/空，age_group=老年，gender=女，residence=urban，icd=1域）；P2（自报3，客观2，age_group缺失，gender=男，residence=rural，icd=2域）；P3（自报5，客观4，age_group=青年，gender缺失，residence=urban，icd缺失）；P4（自报2，客观“unknown”非数值，age_group=青年，gender=女，residence缺失，icd=1域）；P5（自报3，客观3，age_group=老年，gender=男，residence=rural，icd=2域；年龄、性别、城乡齐全）。按步骤推得：P1、P4 无法计算（不填估计值），不进入任何差值序列；可计算者为 P2、P3、P5，差值分别 P2=1、P3=1、P5=0，全样本 n=3，mean≈0.667，SD=sqrt(((1−0.667)²+(1−0.667)²+(0−0.667)²)/2)≈0.577，median=1，min=0，max=1。亚组排除：age_group 排除1（P2），性别排除1（P3），residence 排除1（P4），icd 排除1（P3）；故 age_group=老年 仅 P5（n=1，不计算SD，仅报差值0），青年仅P3（n=1，差值1）；gender=男仅P2（n=1）；rural=P2、P5（n=2，差值1,0，mean=0.5）；icd=1域=n=0，只报样本量0与排除1，不输出分布。流程不停止，输出可计算部分的逐人差值、各亚组分布与排除数，并在报告中明确无法计算者及缺失维度缺项；同时标注所有可能缺失的病因划分阈值与客观测量方式未给出。整体不产生任何估计补齐。\n## 限制\n待确认：客观健康意识的测量方式（题项、来源与评分标准）在材料中未给出，缺该测量定义时只能处理已提供客观评分的情况。\n待确认：亚组划分的年龄分段、城乡归类及 Icd-10 域咨询数阈值（料中提到湖北与陕西的省区重组，但亚组细分标准未明示）。\n材料指出自报健康意识评分可能受自评偏差影响，本流程仅做差值计算与亚组汇总，不复现原研究统计检验与原始分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"health-awareness-gap-calc\",\n    \"functionIds\": [\n      \"health-awareness-gap\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"健康意识差距为自报健康意识与客观健康意识之差，并按亚组汇总分布，属数值计算与分组汇总，可直接由当前 DSH 模型完成，无外部入口依赖，故新建 Skill 作为唯一主项交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"trial arms, self-reported health awareness showed no significant difference (e-learning plus: 3.79 ± 1.06; consultation-only: 3.72 ± 1.13;\\nP = 0.12), suggesting a possible misalignment between actual knowledge acquisition and perceived understanding. To quantify the efficacy\\nof e-learning in mitigating this discrepancy, we defined the health\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"awareness gap as the difference between self-reported and objective\\nhealth awareness. \\n\\nTo benchmark P&P Care with existing healthcare solutions, we collected 110 dialogue samples from rural clinics and urban community\\nhealth centres (10 per province; 924 conversation turns and 28,890\\nChinese words) with informed consent. \\n\\n1,053 included in final analysis\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The violin plot shows distributions of the health\\nawareness gap (defined as the difference between self-reported and objective\\nhealth awareness) across subgroups. \\n\\nin line with evidence that older populations who often face steeper\\nhealth literacy gradients could derive disproportionate advantage from\\nstructured educational support for digital tools30,31.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"cularly among older individuals, women, urban residents and those\\nseeking multiple ICD-10 domain consultations, suggesting its role\\nin recalibrating self-assessment accuracy. \\n\\nBy narrowing this gap, the integrated e-learning version may foster judicious health decisions; further\\nstudies should determine its effects on real-world care utilization.\\n\\n\\nThe\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"每位参与者的自报健康意识评分与客观健康意识评分，以及亚组标签（年龄、性别、城乡、ICD-10 域咨询数），并明确材料中客观健康意识的测量方式。\",\n      \"steps\": [\n        \"核对每位参与者的自报健康意识评分与客观健康意识评分均已提供；若有参与者只给出单项评分，将其标注为无法计算但不填入估计值。\",\n        \"按定义的健康意识差距 = 自报健康意识 − 客观健康意识，逐参与者计算差值，注意保持原量表分值与方向不变。\",\n        \"读取每位参与者的年龄、性别、城乡、ICD-10 域咨询数等亚组标签；若某亚组标签缺失，将该参与者从相应亚组汇总中排除并记录排除数。\",\n        \"按各亚组分别汇总健康意识差距的分布，报告各亚组样本量、均值、离差范围及中位数等分布描述量。\",\n        \"输出各亚组分布结果，并与未分亚组的全样本分布对照；不对差异作超出材料依据的因果解释。\",\n        \"不宣称任何临床效果结论，仅呈现计算与汇总结果。\"\n      ],\n      \"output\": \"逐参与者健康意识差距数值及按年龄、性别、城乡、ICD-10 域咨询数等亚组汇总的分布结果，附各亚组样本量与排除数。\",\n      \"success\": \"对每位具备两项评分的参与者给出自报与客观健康意识之差；按各亚组汇总并在结果中呈现差异分布与样本量。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"health-awareness\",\n        \"subdomain\": \"gap-calculation\",\n        \"task\": \"compute-self-vs-objective-gap\",\n        \"inputs\": [\n          {\n            \"type\": \"awareness-score\",\n            \"format\": \"numeric-rating\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"gap-value\",\n            \"format\": \"numeric-difference\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"awareness gap as the difference between self-reported and objective\\nhealth awareness. \\n\\nTo benchmark P&P Care with existing healthcare solutions, we collected 110 dialogue samples from rural clinics and urban community\\nhealth centres (10 per province; 924 conversation turns and 28,890\\nChinese words) with informed consent. \\n\\n1,053 included in final analysis\"\n        }\n      },\n      {\n        \"domain\": \"health-awareness\",\n        \"subdomain\": \"subgroup-aggregation\",\n        \"task\": \"summarize-gap-distribution-by-subgroup\",\n        \"inputs\": [\n          {\n            \"type\": \"gap-value\",\n            \"format\": \"numeric-difference\"\n          },\n          {\n            \"type\": \"subgroup-label\",\n            \"format\": \"cathegorical\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"gapp-distribution\",\n            \"format\": \"grouped-summary\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The violin plot shows distributions of the health\\nawareness gap (defined as the difference between self-reported and objective\\nhealth awareness) across subgroups. \\n\\nin line with evidence that older populations who often face steeper\\nhealth literacy gradients could derive disproportionate advantage from\\nstructured educational support for digital tools30,31.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：客观健康意识的测量方式（题项、来源与评分标准）在材料中未给出，缺该测量定义时只能处理已提供客观评分的情况。\",\n      \"待确认：亚组划分的年龄分段、城乡归类及 Icd-10 域咨询数阈值（料中提到湖北与陕西的省区重组，但亚组细分标准未明示）。\",\n      \"材料指出自报健康意识评分可能受自评偏差影响，本流程仅做差值计算与亚组汇总，不复现原研究统计检验与原始分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每个用户给出自报与客观健康意识之差；可按亚组汇总并呈现分布。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（匿名）：6名参与者，均为5点量表评分。P1（报酬自报4/客观3，age_group=青年，gender=女，residence=urban，icd=1域）、P2（报酬自报3/客观4，青年，女，urban，1域）、P3（报酬自报5/客观4，老年，男，rural，2域）、P4（报酬自报4/客观2，老年，女，urban，2域）、P5（报酬自报2/客观3，青年，男，rural，1域）、P6（报酬自报3/客观3，老年，男，urban，1域），所有标签齐全。按步骤推得：calc_status全部可计算；逐人差值 P1=1、P2=−1、P3=1、P4=2、P5=−1、P6=0。全样本n=6，mean=2/6≈0.333，排序值[−1,−1,0,1,1,2]，median=(0+1)/2=0.5，min=−1，max=2；各亚组n与排除数均吻合，例如age_group=老年 n=3（差值1,2,0，mean=1.0，median=1），gender=女 n=3（1,−1,2，mean≈0.667，median=1），residence=rural n=2（1,−1，mean=0，median=0），icd=2域 n=2（1,2，mean=1.5，median=1.5），各亚组排除数为0；最终报告给出逐人差值、全样本与各亚组分布和对照，并注明客观测量方式未注明等缺项，不含统计检验或因果解释。\",\n  \"negative\": \"合成边界/异常输入（匿名）：5名参与者。P1（自报4，客观缺失/空，age_group=老年，gender=女，residence=urban，icd=1域）；P2（自报3，客观2，age_group缺失，gender=男，residence=rural，icd=2域）；P3（自报5，客观4，age_group=青年，gender缺失，residence=urban，icd缺失）；P4（自报2，客观“unknown”非数值，age_group=青年，gender=女，residence缺失，icd=1域）；P5（自报3，客观3，age_group=老年，gender=男，residence=rural，icd=2域；年龄、性别、城乡齐全）。按步骤推得：P1、P4 无法计算（不填估计值），不进入任何差值序列；可计算者为 P2、P3、P5，差值分别 P2=1、P3=1、P5=0，全样本 n=3，mean≈0.667，SD=sqrt(((1−0.667)²+(1−0.667)²+(0−0.667)²)/2)≈0.577，median=1，min=0，max=1。亚组排除：age_group 排除1（P2），性别排除1（P3），residence 排除1（P4），icd 排除1（P3）；故 age_group=老年 仅 P5（n=1，不计算SD，仅报差值0），青年仅P3（n=1，差值1）；gender=男仅P2（n=1）；rural=P2、P5（n=2，差值1,0，mean=0.5）；icd=1域=n=0，只报样本量0与排除1，不输出分布。流程不停止，输出可计算部分的逐人差值、各亚组分布与排除数，并在报告中明确无法计算者及缺失维度缺项；同时标注所有可能缺失的病因划分阈值与客观测量方式未给出。整体不产生任何估计补齐。\"\n}"
+    }
+  ]
+}

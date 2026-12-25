@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:85c53e795544436c9e4f78bea09cf607cd1ef247da1fe63b9d514db415b24ac1",
+    "name": "py-fetch-pubmed-data-a147d53b84d5",
+    "source": {
+      "repository": "https://github.com/shan23chen/MedBrowseComp",
+      "revision": "446e9b31372df271c13d2ee76f1b0db0e335ccd8"
+    },
+    "description": "py-fetch-pubmed-data-a147d53b84d5 --json <JSON 对象> · def fetch_pubmed_data(pubmed_id: str) -> dict: Fetches author list and abstract text for a given PubMed ID.\n\nArgs:\n    pubmed_id: The PubMed ID string.\n\nReturns:\n    A dictionary containing 'authors' (pipe-separated string)\n    and 'abstract' (string). Returns empty strings if data\n    ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Fetches author list and abstract text for a given PubMed ID.\n\nArgs:\n    pubmed_id: The PubMed ID string.\n\nReturns:\n    A dictionary containing 'authors' (pipe-separated string)\n    and 'abstract' (string). Returns empty strings if data\n    ",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "pubmed_id"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "dict"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "dataset-curation",
+      "task": "pubmed-fetch",
+      "inputs": [
+        {
+          "type": "pubmed-id",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "author-abstract",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/shan23chen/MedBrowseComp\",\n  \"revision\": \"446e9b31372df271c13d2ee76f1b0db0e335ccd8\",\n  \"directory\": \"\",\n  \"bin\": \"py-fetch-pubmed-data-a147d53b84d5\",\n  \"python\": {\n    \"path\": \"random_helper/pubmed_utils.py\",\n    \"sha256\": \"77d2876360f50f38de38e195c6b9ee2776b54c2984a58a1bb61c4a6a59a1aeb8\",\n    \"name\": \"fetch_pubmed_data\",\n    \"signature\": \"def fetch_pubmed_data(pubmed_id: str) -> dict:\",\n    \"description\": \"Fetches author list and abstract text for a given PubMed ID.\\n\\nArgs:\\n    pubmed_id: The PubMed ID string.\\n\\nReturns:\\n    A dictionary containing 'authors' (pipe-separated string)\\n    and 'abstract' (string). Returns empty strings if data\\n    \",\n    \"parameters\": [\n      {\n        \"name\": \"pubmed_id\",\n        \"annotation\": \"str\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"dict\"\n  },\n  \"project\": {\n    \"entry\": \"random_helper/pubmed_utils.py\",\n    \"root\": \"random_helper\",\n    \"files\": [\n      {\n        \"path\": \"random_helper/pubmed_utils.py\",\n        \"sha256\": \"77d2876360f50f38de38e195c6b9ee2776b54c2984a58a1bb61c4a6a59a1aeb8\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"Bio\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

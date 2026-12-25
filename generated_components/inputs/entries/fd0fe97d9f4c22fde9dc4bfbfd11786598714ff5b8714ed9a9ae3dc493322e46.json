@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:8f5498f8c8ba468a1ef1147ed9988564c74656a67b62f00eab66a2acf0ce3234",
+    "type": "skill",
+    "name": "evaluate-prediction-accuracy",
+    "description": "给定带真实疗效标签的测试集与模型预测，计算 accuracy、precision、recall、F1，构建预测-真实标签列联表并列出误分类示例；适用于对新输入复核预测，指标可直接由列联表复算。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：外部验证集的具体来源与规模。",
+      "测试问题集需由用户提供，不得假定已含模型预测结果。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical",
+      "subdomain": "prediction-evaluation",
+      "task": "accuracy-evaluation",
+      "inputs": [
+        {
+          "type": "labeled-test-set",
+          "format": "json"
+        },
+        {
+          "type": "binary-prediction",
+          "format": "boolean"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evalation-metrics",
+          "format": "json"
+        },
+        {
+          "type": "contingency-table",
+          "format": "table"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: evaluate-prediction-accuracy\ndescription: \"给定带真实疗效标签的测试集与模型预测，计算 accuracy、precision、recall、F1，构建预测-真实标签列联表并列出误分类示例；适用于对新输入复核预测，指标可直接由列联表复算。\"\n---\n\n# evaluate-prediction-accuracy\n## 输入\n一组带真实疗效标签 y 的测试问题（含外部验证集）以及模型对这些问题给出的预测答案。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取测试问题集与模型预测答案，逐条核对字段：问题文本、真实疗效标签 y（须为二值标签，具体正/负取值全集由原文数据或用户口径确定；若未给出则停下询问，不臆造映射）与模型最终预测答案。缺任一字段、标签非二值、预测为多类或空白属信息不足，单条跳过并在报告中列出，不补齐。\n   预期 有效记录列表，含 question_id、text、y、pred；数据有效计数、缺失记录清单、标签映射说明。\n   失败时 全库无有效记录时停止并报告；部分缺字段只跳过该条并列入缺项清单，其余照常进入下一步。\n2. 对有效记录两两比对，按既有口径确定预测与标签映射，统计真阳性、假阳性、真阴性、假阴性，构建预测-真实标签列联表（行=模型预测，列=真实 y）。\n   预期 列联表（TP、FP、TN、FN 及各行列合计），误分类记录清单（FP、FN 每条含 y 与 pred）。\n   失败时 若有效记录为空或映射不成立，停止并报告原因；否则输出列联表。\n3. 由列联表计算 accuracy=(TP+TN)/N，precision=TP/(TP+FP)（分母为0按缺项/未定义处理），recall=TP/(TP+FN)（分母为0按缺项/未定义处理），F1=2·precision·recall/(precision+recall)（分母为0按缺项/未定义处理）；同时输出混淆数。\n   预期 四项指标及混淆计数、未定义指标说明。\n   失败时 公式所需分母为0时该项标注未定义并报告，其余指标照常输出；不取猜测值。\n4. 汇总输出：accuracy、precision、recall、F1；预测-真实标签列联表；误分类示例（逐条 y、pred、判错性质）。注明样本量 N 与缺项/跳过数，并保证任一项可由列联表复算核对。\n   预期 最终交付物：指标数值、列联表、误分类示例清单、有效/跳过计数说明。\n   失败时 汇总输入缺项时仅输出可得部分并标明缺失；输出无法复算或与列联表不一致时按失败报告，不静默修正。\n## 输出\naccuracy、precision、recall、F1 四项指标及预测-真实标签列联表与误分类示例。\n## 完成条件\n对任意带标签的测试集，输出上述四项指标数值和列联表，且指标可由预测与标签直接复算核对。\n对任意带标签的测试集，输出上述四项指标数值和列联表，且指标可由预测与标签直接复算核对。\n## 离线自检\n正常输入 合成测试集3条：标签 {1,0}，问题 A(y=1,pred=1)、B(y=1,pred=0)、C(y=0,pred=0)。录入有效，列联表得 TP=1、FP=0、FN=1、TN=1，N=3；accuracy=(1+1)/3≈0.667，precision=1/(1+0)=1.0，recall=1/(1+1)=0.5，F1=2·1·0.5/1.5≈0.667；误分类示例1条：B 假阴性。\n条件不满足 合成测试集4条：标签 {1,0}，问题 D(y=1,pred=1)、E(y=0,pred=1)、F(y=1,pred=0)、G 仅标签 y=0 无预测。G 缺字段被跳过列入缺项；有效3条列联表 TP=1、FP=1、FN=1、TN=0；accuracy=1/3≈0.333，precision=1/2=0.5，recall=1/2=0.5，F1=0.5；误分类示例：E 假阳性、F 假阴性。若全库缺预测字段则整体停止并报告缺项，不以猜测值填充。\n## 限制\n待确认：外部验证集的具体来源与规模。\n测试问题集需由用户提供，不得假定已含模型预测结果。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"evaluate-prediction-accuracy\",\n    \"functionIds\": [\n      \"evaluate-prediction-accuracy\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"给定一组带真实疗效标签 y 的测试问题及模型预测答案，accuracy、precision、recall、F1 及预测-真实标签列联表可由当前模型按定义直接计算并核对，无需外部工具、专用权重或目录组件。移除本项将缺少量化指标与列联表。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We reported accuracy, precision, recall, and F1.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Table 2 presents the contingency table for Coated-LLM’s predictions and examples of misclassifications in the external validation.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We reported accuracy, precision, recall, and F1. \\n\\nDifferences in aggregation were quantified by calculating percent aggregation, using the maximum fluorescence (Fmax) of the Aβ42-alone control as a reference.\\n\\n\\nCosine similarity was used for k-nearest neighbor (where k = 5) retrieval of learning examples, which were used in dynamic few-shot prompting.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一组带真实疗效标签 y 的测试问题（含外部验证集）以及模型对这些问题给出的预测答案。\",\n      \"steps\": [\n        \"读取测试问题集及每条问题的真实疗效标签 y 与模型预测答案。\",\n        \"将预测与真实标签比对，统计真阳性、假阳性、真阴性、假阴性，构建预测-真实标签列联表。\",\n        \"由列联表计算 accuracy、precision、recall、F1，并列出误分类示例。\",\n        \"输出四项指标、列联表及误分类示例，保证指标可由预测与标签直接复算核对。\"\n      ],\n      \"output\": \"accuracy、precision、recall、F1 四项指标及预测-真实标签列联表与误分类示例。\",\n      \"success\": \"对任意带标签的测试集，输出上述四项指标数值和列联表，且指标可由预测与标签直接复算核对。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical\",\n        \"subdomain\": \"prediction-evaluation\",\n        \"task\": \"accuracy-evaluation\",\n        \"inputs\": [\n          {\n            \"type\": \"labeled-test-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"binary-prediction\",\n            \"format\": \"boolean\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evalation-metrics\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"contingency-table\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We reported accuracy, precision, recall, and F1. \\n\\nDifferences in aggregation were quantified by calculating percent aggregation, using the maximum fluorescence (Fmax) of the Aβ42-alone control as a reference.\\n\\n\\nCosine similarity was used for k-nearest neighbor (where k = 5) retrieval of learning examples, which were used in dynamic few-shot prompting.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：外部验证集的具体来源与规模。\",\n      \"测试问题集需由用户提供，不得假定已含模型预测结果。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意带标签的测试集，输出上述四项指标数值和列联表，且指标可由预测与标签直接复算核对。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成测试集3条：标签 {1,0}，问题 A(y=1,pred=1)、B(y=1,pred=0)、C(y=0,pred=0)。录入有效，列联表得 TP=1、FP=0、FN=1、TN=1，N=3；accuracy=(1+1)/3≈0.667，precision=1/(1+0)=1.0，recall=1/(1+1)=0.5，F1=2·1·0.5/1.5≈0.667；误分类示例1条：B 假阴性。\",\n  \"negative\": \"合成测试集4条：标签 {1,0}，问题 D(y=1,pred=1)、E(y=0,pred=1)、F(y=1,pred=0)、G 仅标签 y=0 无预测。G 缺字段被跳过列入缺项；有效3条列联表 TP=1、FP=1、FN=1、TN=0；accuracy=1/3≈0.333，precision=1/2=0.5，recall=1/2=0.5，F1=0.5；误分类示例：E 假阳性、F 假阴性。若全库缺预测字段则整体停止并报告缺项，不以猜测值填充。\"\n}"
+    }
+  ]
+}

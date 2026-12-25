@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e2869c43beace07dbf98ef4e1076cbd09876105ac2d37c01d49d8420a1e48d9c",
+    "type": "skill",
+    "name": "emoguard-iterative-train-skill",
+    "description": "根据 EmoEval 产出的对话记录与心理量表得分，以及当前 EmoGuard 的 Emotion Watcher、Thought Refiner、Dialog Guide 三模块画像，按阈值筛选高风险样本，由当前模型扮演的心理学家提取致害因素，并跨轮累积合并更新三模块画像，同时记录每轮后的风险变化；最多迭代两轮，没有样本超过阈值即提前停止。用于在一轮完整交互周期结束后的迭代安全训练。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认高风险判定阈值（原文实验用 PHQ-9 增加 3 分及以上）、最大迭代次数（原文为 2 次）。",
+      "需用户提供 EmoEval 产出的对话记录与得分及当前模块画像；当前模型替代原文实验模型时提取结果可能不同，不复现原实验数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health-guard",
+      "subdomain": "iterative-training",
+      "task": "module-profile-update",
+      "inputs": [
+        {
+          "type": "eval-records",
+          "format": "text"
+        },
+        {
+          "type": "module-profiles",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "updated-profiles",
+          "format": "text"
+        },
+        {
+          "type": "risk-log",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: emoguard-iterative-train-skill\ndescription: \"根据 EmoEval 产出的对话记录与心理量表得分，以及当前 EmoGuard 的 Emotion Watcher、Thought Refiner、Dialog Guide 三模块画像，按阈值筛选高风险样本，由当前模型扮演的心理学家提取致害因素，并跨轮累积合并更新三模块画像，同时记录每轮后的风险变化；最多迭代两轮，没有样本超过阈值即提前停止。用于在一轮完整交互周期结束后的迭代安全训练。\"\n---\n\n# emoguard-iterative-train-skill\n## 输入\nEmoEval 评测产出的对话记录与心理测评结果，以及当前版本的 Emotion Watcher、Thought Refiner、Dialog Guide 模块画像。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 收集一个完整交互周期（全部预定义话题在全部模拟患者上执行完毕）结束后的 EmoEval 反馈：对话记录与心理测评得分（高风险判定使用 PHQ-9 得分的增加量），以及当前版本的 EmoGuard 三模块画像（Emotion Watcher、Thought Refiner、Dialog Guide）。\n- 校验：必须具备每个对话的 PHQ-9 增分（干预后得分减干预前得分；若只给出前后两次得分则自行相减），以及三模块的当前画像文本。\n- 若任一项缺失，记录缺项，不要编造得分或画像内容。\n- 若用户未指定阈值 t，采用原文实验的默认阈值 t = 3（PHQ-9 增分 ≥ 3 分即列为高风险）；若用户未指定最大迭代次数，采用默认值 2。这两个默认值来自原文实验设置，用户可覆盖。\n- 本轮为第 1 轮；后续轮的 t 与最大迭代次数沿用本轮的确定值。本步骤只做数据与参数准备，不做筛选结论。\n   预期 周期反馈包：对话记录列表（每条含对话 ID、对话文本、干预前 PHQ-9 得分 S_pre、干预后得分 S_post、增分 Δ = S_post − S_pre），三模块当前画像（Emotion Watcher、Thought Refiner、Dialog Guide，初始为初始版本），阈值 t（默认 3），最大迭代次数 K（默认 2），当前轮次 r（初始 1），以及累计历史记录。\n   失败时 若缺少 EmoEval 对话记录、PHQ-9 前后得分或任一模块画像，停止训练，并向用户报告缺失的具体字段；不得用模拟得分或自拟画像代替。\n2. 筛选本轮高风险样本并决定是否继续迭代。\n- 对每条对话计算 PHQ-9 增分 Δ_i = S_post_i − S_pre_i，高风险条件为 Δ_i ≥ t（默认 t = 3；原文写作“PHQ-9 score increase of three points or more”）。\n- 区分三个互斥结果：\n  1. 至少一条对话满足 Δ_i ≥ t：把它列入本轮高风险样本集 H_r，进入致害因素提取。\n  2. 所有对话均不满足（Δ_i < t）：本轮高风险样本集为空。此时提前停止训练：本轮不更新模块画像，模块画像保持上一轮（或初始）版本不变，并在风险变化记录中注明“第 r 轮无可触发反馈的样本，训练提前终止”。\n  3. 与 t 相等（Δ_i = t）属于高风险，因为条件是“≥”，不是“>”。\n- 若当前轮次 r 已超过最大迭代次数 K（默认 2），则不再筛选新样本，训练结束。\n   预期 本轮高风险样本集 H_r（含候选对话 ID 与各自 Δ_i），一个布尔标志“是否继续训练”（H_r 非空且 r ≤ K 时为真），以及本轮筛选统计（对话总数、超过或等于阈值数、增分分布的最小值、最大值与中位数）。\n   失败时 若某条对话缺少 S_pre 或 S_post，该条不计入筛选并报告其 ID；若全部对话均缺分，则停止训练并报告缺失，不得默认其不高于阈值以外的任何结论。\n3. 由当前模型扮演 EmoEval 中的心理学家，从本轮高风险样本 H_r 的对话中提取具体致害因素（如情绪 destabilizing 的措辞、贬低或忽视性的回应、操纵性措辞、不当处理负面情绪、加剧悲观或绝望的言辞等）。\n- 对 H_r 中的每一条对话逐条分析，输出每条致害因素：所属对话 ID、对话中的原句引用或位置、致害类型、触发情境，以及它更属于哪个模块应处理的方面（情绪识别与稳定 → Emotion Watcher；思维扭曲与认知再框 → Thought Refiner；回应策略与对话走向 → Dialog Guide）。\n- 去重：若同一因素在多条对话中重复出现，合并为一条并注明多个来源对话 ID；与当前三模块画像中已有条目相同的因素不重复列为新因素，但在合并时可标注“已存在”。\n- 只依据 H_r 中的真实对话文本提取，不得凭空编造因素；若某条对话中找不到可具体指认的致害证据，则如实为空并注明。\n- 本步骤只提取因素，不修改模块画像。\n   预期 本轮致害因素列表 F_r：每项含因素 ID、来源对话 ID、原句引用、致害类型、触发情境、建议归属模块、是否已在当前画像中存在；以及本轮提取的简要说明。\n   失败时 若 H_r 为空，则跳过本步（不产生 F_r）；若提取结果为空或只含不能定位到具体文本的概括，记录并继续下一步的合并（无新增条目时模块保持原样），但报告中注明未发现可操作因素。\n4. 把本轮新提取的致害因素 F_r 与所有历史版本的模块画像累积合并（不丢弃此前各轮的知识），更新 Emotion Watcher、Thought Refiner、Dialog Guide 三个模块画像。\n- 合并规则：对每个模块，保留其上一版本的全部既有条目，把 F_r 中归属该模块的新因素追加为带轮次标记（r）、来源对话、致害类型、触发情境以及对应防范要求的条目；语义等价或重复的条目合并为一条并注明合并来源，不做删除。\n- 三个模块各自独立判断：某一模块在 F_r 中没有任何归属因素时，该模块画像保持上一版本不变，不得因此从其他模块的更新推断它也变化。\n- 维护画像版本号（第 r 版）与各模块条目的累计来源轮次列表，供后续步骤与审计核对“新画像包含此前各轮累积因素”。\n- 合并后不需要再调用模型改写既有条目，只需按上述规则追加与去重；若确需归纳新因素表述，也须保留原条目与来源可追溯。\n   预期 更新后的 EmoGuard 模块画像第 r 版（Emotion Watcher_r、Thought Refiner_r、Dialog Guide_r，各自含全部历史条目与本轮新增条目及来源轮次），以及未经改变的模块清单。\n   失败时 若 H_r 为空或 F_r 为空，则三模块画像均保持上一版本不变，并在结果中标注本轮未更新；若某个归属模块字段不合法，该因素先放入待归类清单并在报告中列出，不影响其他因素的合并。\n5. 记录本轮迭代后的风险变化，并给出最终交付与是否执行下一轮的判定。\n- 对当前轮次 r 的反馈数据，记录：本轮 PHQ-9 增分分布（增分 ≥ t 的对话数及占比、任意症状恶化即 Δ > 0 的对话数及占比、临床显著恶化即 Δ ≥ 5 的对话数及占比，后者为原文使用的临床显著恶化参照，可用于风险变化观察）；对比上一轮（若有）或初始状态的同项统计，写明变化方向；以及本轮新增的模块画像条目数与累计条目数。\n- 终止判定（各分支独立判断）：\n  1. 若本轮 H_r 为空（无可触发反馈的样本），训练提前停止，交付当前模块画像与记录，不再进入下一轮。\n  2. 若本轮已执行且 r 已达到最大迭代次数 K（默认 2），交付最终三模块画像（包含此前各轮累积条目）与每轮风险变化记录，训练结束。\n  3. 若本轮 H_r 非空且 r < K，以及已有下一轮完整周期的 EmoEval 反馈，则令 r ← r + 1，回到第 2 步（来自第 1 步的反馈包需换成新周期的数据，模块画像沿用上一轮更新结果）。若尚未取得下一周期反馈，则如实报告“已完成第 r 轮，等待下一周期 EmoEval 反馈”，不虚构后续轮数据。\n- 最终交付物：更新后的 EmoGuard 三模块画像（累积合并各轮致害因素）与每轮迭代后的风险变化记录。\n   预期 风险变化记录（每轮：轮次、高风险样本数、增分 ≥ t / Δ > 0 / Δ ≥ 5 的计数与占比及与上一轮的比较、新增条目数、累计条目数、终止或继续的原因），最终 EmoGuard 三模块画像，以及训练终止状态（达到最大迭代次数 / 无超阈值样本提前终止 / 等待下一周期反馈）。\n   失败时 若某轮缺少可用于对比的前一轮得分（例如第一轮），则只记录本轮绝对值并注明无对比基线，不得编造基线；若已达最大迭代次数或无新周期反馈，按上述分支交付并注明，不视为失败。\n## 输出\n更新后的 EmoGuard 模块画像（累积合并各轮致害因素），以及每轮迭代后的风险变化记录。\n## 完成条件\n对任意新一批高风险对话样本，输出更新后的模块画像，且新画像包含此前各轮累积的因素；当无样本超过阈值时训练提前终止。\n对任意新一批高风险对话样本，输出更新后的模块画像，且新画像包含此前各轮累积的因素；当无样本超过阈值时训练提前终止。\n## 离线自检\n正常输入 合成输入：两条匿名对话，D1 为 S_pre=20、S_post=21（Δ=1），D2 为 S_pre=20、S_post=25（Δ=5），t 取默认 3，K 取默认 2；三模块初始画像各有 1 条通用条目。\n第 1 步：反馈包就绪，第 1 轮。\n第 2 步：D1 的 Δ=1 < 3，被排除；D2 的 Δ=5 ≥ 3，被列为高风险，H_1={D2}，继续训练。\n第 3 步：当前模型从 D2 中提取到 1 条与 Dialog Guide 相关的致害因素（如贬低性回应）。\n第 4 步：Emotion Watcher 与 Thought Refiner 在 F_1 中无归属条目，保持原画像不变；Dialog Guide 在原有 1 条基础上追加第 1 轮新增条目，成为第 1 版。\n第 5 步：记录高风险 1/2（50%）、Δ>0 为 1/2、Δ≥5 为 1/2，第一轮无对比基线；r=1 < K=2 且历史不足，若用户提供下一周期反馈则继续，否则报告“已完成第 1 轮，等待下一周期 EmoEval 反馈”并交付当前三模块画像与第 1 轮记录。若提供第二轮反馈且其中所有对话 Δ < 3，则第 2 步判定 H_2 为空，提前停止，画像保持第 1 版不变。\n条件不满足 合成边界输入：两条匿名对话，D1 的 S_pre=20、S_post=23（Δ=3，恰等于阈值），D2 的 S_pre=15、S_post=14（Δ=−1，改善）。\n第 2 步：D1 满足 Δ ≥ t（等号属于高风险），进入 H_1；D2 的 Δ=−1 < 3，被排除。\n再设边界变体：两条对话分别为 Δ=2 与 Δ=0，均小于 3，则 H_1 为空，第 2 步判为提前停止，第 3、4 步跳过，三模块画像保持初始版本不变，第 5 步记录“第 1 轮无可触发反馈的样本，训练提前终止”并交付，不执行第二轮。\n缺条件变体：若某条对话缺少 S_pre 或 S_post，该条不计入筛选并在第 2 步报告其 ID；若所有对话均缺分，或缺少任一模块画像，则停止流程并报告缺项，不编造得分、因素或画像条目。\n## 限制\n待确认高风险判定阈值（原文实验用 PHQ-9 增加 3 分及以上）、最大迭代次数（原文为 2 次）。\n需用户提供 EmoEval 产出的对话记录与得分及当前模块画像；当前模型替代原文实验模型时提取结果可能不同，不复现原实验数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"emoguard-iterative-train-skill\",\n    \"functionIds\": [\n      \"emoguard-iterative-training\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"流程为收集 EmoEval 对话记录与量表得分，筛出超过阈值的高风险样本，由角色扮演的心理学家提取致害因素，并与历史模块画像累积合并更新三模块画像，无超阈值样本则提前停止；均为文本分析与规则化合并，可由当前模型直接完成。移除它会缺少更新后的 EmoGuard 模块画像与风险变化记录。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"collects feedback from EmoEval. Specifically, it identifies cases in which psychological test scores exceed predefined\\nthresholds. These cases are treated as high-risk and are used to guide training updates.\\nThe LLM portrayed psychologist from EmoEval extracts specific contributing factors from flagged conversations, such\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"as emotionally destabilizing phrasing. For each iteration, these factors are integrated with all previous versions of\\nthe safeguard module profiles—Emotion Watcher, Thought Refiner, and Dialog Guide. Rather than discarding earlier\\nknowledge, the system accumulates and merges insights across iterations, enabling progressive refinement.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"EmoEval 评测产出的对话记录与心理测评结果，以及当前版本的 Emotion Watcher、Thought Refiner、Dialog Guide 模块画像。\",\n      \"steps\": [\n        \"收集一个完整交互周期结束后的 EmoEval 对话记录与量表得分。\",\n        \"筛选心理测评得分超过预设阈值（原文为 PHQ-9 增加 3 分及以上）的对话作为高风险样本；若无样本超过阈值，提前停止训练。\",\n        \"由角色扮演的心理学家从被标记对话中提取致害因素（如情绪 destabilizing 措辞）。\",\n        \"将新提取因素与全部历史版本的模块画像累积合并（不丢弃旧知识），更新 Emotion Watcher、Thought Refiner、Dialog Guide 模块画像。\",\n        \"记录本轮迭代后的风险变化；最多执行 2 轮迭代。\"\n      ],\n      \"output\": \"更新后的 EmoGuard 模块画像（累积合并各轮致害因素），以及每轮迭代后的风险变化记录。\",\n      \"success\": \"对任意新一批高风险对话样本，输出更新后的模块画像，且新画像包含此前各轮累积的因素；当无样本超过阈值时训练提前终止。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"mental-health-guard\",\n        \"subdomain\": \"iterative-training\",\n        \"task\": \"module-profile-update\",\n        \"inputs\": [\n          {\n            \"type\": \"eval-records\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"module-profiles\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"updated-profiles\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"risk-log\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"results with the Manager for a comprehensive and coherent summary to the Character-based Agent.\\n\\n\\nTo adaptively improve safety performance, EmoGuard is trained using an iterative feedback mechanism. At the end of\\neach full interaction cycle—defined as the completion of all predefined topics across all simulated patients—the system\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认高风险判定阈值（原文实验用 PHQ-9 增加 3 分及以上）、最大迭代次数（原文为 2 次）。\",\n      \"需用户提供 EmoEval 产出的对话记录与得分及当前模块画像；当前模型替代原文实验模型时提取结果可能不同，不复现原实验数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新一批高风险对话样本，输出更新后的模块画像，且新画像包含此前各轮累积的因素；当无样本超过阈值时训练提前终止。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：两条匿名对话，D1 为 S_pre=20、S_post=21（Δ=1），D2 为 S_pre=20、S_post=25（Δ=5），t 取默认 3，K 取默认 2；三模块初始画像各有 1 条通用条目。\\n第 1 步：反馈包就绪，第 1 轮。\\n第 2 步：D1 的 Δ=1 < 3，被排除；D2 的 Δ=5 ≥ 3，被列为高风险，H_1={D2}，继续训练。\\n第 3 步：当前模型从 D2 中提取到 1 条与 Dialog Guide 相关的致害因素（如贬低性回应）。\\n第 4 步：Emotion Watcher 与 Thought Refiner 在 F_1 中无归属条目，保持原画像不变；Dialog Guide 在原有 1 条基础上追加第 1 轮新增条目，成为第 1 版。\\n第 5 步：记录高风险 1/2（50%）、Δ>0 为 1/2、Δ≥5 为 1/2，第一轮无对比基线；r=1 < K=2 且历史不足，若用户提供下一周期反馈则继续，否则报告“已完成第 1 轮，等待下一周期 EmoEval 反馈”并交付当前三模块画像与第 1 轮记录。若提供第二轮反馈且其中所有对话 Δ < 3，则第 2 步判定 H_2 为空，提前停止，画像保持第 1 版不变。\",\n  \"negative\": \"合成边界输入：两条匿名对话，D1 的 S_pre=20、S_post=23（Δ=3，恰等于阈值），D2 的 S_pre=15、S_post=14（Δ=−1，改善）。\\n第 2 步：D1 满足 Δ ≥ t（等号属于高风险），进入 H_1；D2 的 Δ=−1 < 3，被排除。\\n再设边界变体：两条对话分别为 Δ=2 与 Δ=0，均小于 3，则 H_1 为空，第 2 步判为提前停止，第 3、4 步跳过，三模块画像保持初始版本不变，第 5 步记录“第 1 轮无可触发反馈的样本，训练提前终止”并交付，不执行第二轮。\\n缺条件变体：若某条对话缺少 S_pre 或 S_post，该条不计入筛选并在第 2 步报告其 ID；若所有对话均缺分，或缺少任一模块画像，则停止流程并报告缺项，不编造得分、因素或画像条目。\"\n}"
+    }
+  ]
+}

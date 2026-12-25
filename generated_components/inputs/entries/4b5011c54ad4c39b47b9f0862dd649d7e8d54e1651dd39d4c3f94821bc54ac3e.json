@@ -1,0 +1,76 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:bed9c79774860582dbafaada459349a6f14c6c32cadb3c024833e50769bf8dfd",
+    "name": "py-normalize-r-rows-bef6de2a5cdf",
+    "source": {
+      "repository": "https://github.com/bryanwong17/BEACON",
+      "revision": "a5e8774c183c25224634280d89be5dd5eb9f8a4e"
+    },
+    "description": "py-normalize-r-rows-bef6de2a5cdf --json <JSON 对象> · def normalize_R_rows(\n    R: Dict[str, Dict[str, float]], choices: List[str], eps: float = 1e-6\n) -> Dict[str, Dict[str, float]]: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "normalize_R_rows",
+        "inputs": [
+          {
+            "type": "Dict[str, Dict[str, float]]",
+            "format": "R"
+          },
+          {
+            "type": "List[str]",
+            "format": "choices"
+          },
+          {
+            "type": "float",
+            "format": "eps"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, Dict[str, float]]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "belief",
+      "task": "normalize-r-rows",
+      "inputs": [
+        {
+          "type": "support-scores",
+          "format": "dict"
+        },
+        {
+          "type": "choices",
+          "format": "list-str"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "normalized-support",
+          "format": "dict"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/bryanwong17/BEACON\",\n  \"revision\": \"a5e8774c183c25224634280d89be5dd5eb9f8a4e\",\n  \"directory\": \"\",\n  \"bin\": \"py-normalize-r-rows-bef6de2a5cdf\",\n  \"python\": {\n    \"path\": \"pipeline/belief.py\",\n    \"sha256\": \"709429569f4759da5ea5e69d33afa728b9b83cf2a24da086c37bdb158163e23e\",\n    \"name\": \"normalize_R_rows\",\n    \"signature\": \"def normalize_R_rows(\\n    R: Dict[str, Dict[str, float]], choices: List[str], eps: float = 1e-6\\n) -> Dict[str, Dict[str, float]]:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"R\",\n        \"annotation\": \"Dict[str, Dict[str, float]]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"choices\",\n        \"annotation\": \"List[str]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"eps\",\n        \"annotation\": \"float\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"Dict[str, Dict[str, float]]\"\n  },\n  \"project\": {\n    \"entry\": \"pipeline/belief.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"pipeline/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"pipeline/belief.py\",\n        \"sha256\": \"709429569f4759da5ea5e69d33afa728b9b83cf2a24da086c37bdb158163e23e\"\n      }\n    ],\n    \"missing\": []\n  }\n}"
+    }
+  ]
+}

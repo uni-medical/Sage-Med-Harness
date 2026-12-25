@@ -1,0 +1,48 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:00ceca4434cc1be44135a70dfcfa16a2b4d29066a86258658936da138581cb88",
+    "type": "skill",
+    "name": "standard-json-output",
+    "description": "接收分析流程中当前 LLM 生成的模型输出，将其规范化为标准 JSON 文档，若模型输出不符合标准 JSON 格式则不予通过，以降低模型幻觉；适用于 TransAgent 对话式分析流程阶段。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：标准 JSON 的具体字段结构或 schema。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "transagent",
+      "subdomain": "output-format",
+      "task": "standardize-json",
+      "inputs": [
+        {
+          "type": "model-output",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "standard-json-output",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: standard-json-output\ndescription: \"接收分析流程中当前 LLM 生成的模型输出，将其规范化为标准 JSON 文档，若模型输出不符合标准 JSON 格式则不予通过，以降低模型幻觉；适用于 TransAgent 对话式分析流程阶段。\"\n---\n\n# standard-json-output\n## 输入\n分析流程中当前模型生成的模型输出。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：分析流程中当前 LLM（大语言模型）生成的模型输出文本，这是本步唯一依据的输入。\n- 判断任务范围：把该输出整理为符合标准 JSON 语法规则的单一 JSON 文档，以减少模型幻觉；不评价内容是否在科学上合理。\n- 解析与规范性检查：让模型输出整体作为一个标准 JSON 文档解析。若整体能解析为单一 JSON 文档（语法无误，可含嵌套对象、数组、字符串、数值、布尔值或 null），则 output_is_standard_json = true，不再改写内容；若出现自由文本、多文档、缺少引号或逗号、未闭合括号、无法解析或输出为空，则 output_is_standard_json = false，此时不猜测、不补齐、不改写，原样返回标记为不合规的输出。\n- 注意：标准 JSON 的具体字段结构或 schema 尚未在原文中明确，本步不从格式约定方式自行假定字段；原始输出若已经是标准 JSON，即视为完成规范化的结果。\n   预期 标准 JSON 核验结果：原样的模型输出，以及 output_is_standard_json 布尔值（true 表示整体可解析为单一标准 JSON 文档；false 表示不可解析）。\n   失败时 若流程未提供模型输出，则本步失败、停止后续分析，向用户报告缺少模型输出这一必需输入；若模型输出非空但无法解析为标准 JSON，则按规则置 output_is_standard_json=false，不替模型编造内容，向用户报告该输出不符合标准 JSON 格式，需要由模型重新生成合规输出。\n## 输出\n符合标准 JSON 格式的模型输出。\n## 完成条件\n换一份新输入后，模型输出可被解析为标准 JSON，且字段结构一致。\n换一份新输入后，模型输出可被解析为标准 JSON，且字段结构一致。\n## 离线自检\n正常输入 合成输入：某分析流程中当前 LLM 生成的模型输出为 {\"analysis_type\":\"regulatory_annotation\",\"target\":\"合成序列A\",\"confidence\":0.8}。本步将该文本整体按标准 JSON 解析，语法无误且为单一文档，得到 output_is_standard_json=true，原样输出作为合规模型输出完成。\n条件不满足 合成输入：某分析流程中当前 LLM 生成的模型输出为“分析完成：序列A属于监管要素，置信度较高”（自由文本，非 JSON 语法）。本步解析失败，按规则置 output_is_standard_json=false，不猜测或补写字段，向用户报告该输出不符合标准 JSON 格式、需要由模型重新生成合规输出。\n## 限制\n待确认：标准 JSON 的具体字段结构或 schema。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"standard-json-output\",\n    \"functionIds\": [\n      \"standard-json-output\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除该项后模型输出不受标准 JSON 格式约束，缺少降低模型幻觉的机制；该项只约束输出格式，当前模型可直接完成，无外部工具依赖。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"limitations, such as instruction-following ability, context understanding, and context length. \\n\\nTo reduce model hallucinations, we standardized the model's output to be in\\nstandard JSON format.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"分析流程中当前模型生成的模型输出。\",\n      \"steps\": [\n        \"从分析流程中取得模型输出，按标准 JSON 格式整理输出内容，逐字段核对结构一致，避免自由文本造成的幻觉。\"\n      ],\n      \"output\": \"符合标准 JSON 格式的模型输出。\",\n      \"success\": \"换一份新输入后，模型输出可被解析为标准 JSON，且字段结构一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"transagent\",\n        \"subdomain\": \"output-format\",\n        \"task\": \"standardize-json\",\n        \"inputs\": [\n          {\n            \"type\": \"model-output\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"standard-json-output\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"limitations, such as instruction-following ability, context understanding, and context length. \\n\\nTo reduce model hallucinations, we standardized the model's output to be in\\nstandard JSON format.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：标准 JSON 的具体字段结构或 schema。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"换一份新输入后，模型输出可被解析为标准 JSON，且字段结构一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：某分析流程中当前 LLM 生成的模型输出为 {\\\"analysis_type\\\":\\\"regulatory_annotation\\\",\\\"target\\\":\\\"合成序列A\\\",\\\"confidence\\\":0.8}。本步将该文本整体按标准 JSON 解析，语法无误且为单一文档，得到 output_is_standard_json=true，原样输出作为合规模型输出完成。\",\n  \"negative\": \"合成输入：某分析流程中当前 LLM 生成的模型输出为“分析完成：序列A属于监管要素，置信度较高”（自由文本，非 JSON 语法）。本步解析失败，按规则置 output_is_standard_json=false，不猜测或补写字段，向用户报告该输出不符合标准 JSON 格式、需要由模型重新生成合规输出。\"\n}"
+    }
+  ]
+}

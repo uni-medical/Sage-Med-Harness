@@ -1,0 +1,112 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:fba5c1d4c365f6511e874de55791bc4b60c263a8ede21c440326c031fb62fb45",
+    "name": "py-score-reasoning-with-deepseek-500fb87743da",
+    "source": {
+      "repository": "https://github.com/Nanboy-Ronan/DUCK",
+      "revision": "311c0d3087afae7f2cab2afdf1e560c923d1142e"
+    },
+    "description": "py-score-reasoning-with-deepseek-500fb87743da --json <JSON 对象>。df 传入非空 JSON 对象数组，列名一致。out_dir 使用工作目录内已有的相对路径。result 按行输出 JSON 对象数组 · def score_reasoning_with_deepseek(\n    df: pd.DataFrame,\n    out_dir: Path,\n    model: str,\n    base_url: str,\n    api_key_env: str,\n    max_samples: Optional[int] = None,\n    concurrency: int = 10,\n    request_timeout_sec: float = 120.0,\n    retries: int = 3,\n    sleep_sec: float = 0.4,\n) -> pd.DataFrame: ",
+    "requiredResources": [
+      {
+        "type": "service",
+        "name": "DeepSeek LLM judge 凭据",
+        "required": true,
+        "configRef": "DEEPSEEK_API_KEY"
+      }
+    ],
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "score_reasoning_with_deepseek",
+        "inputs": [
+          {
+            "type": "list[dict]",
+            "format": "df"
+          },
+          {
+            "type": "str",
+            "format": "out_dir"
+          },
+          {
+            "type": "str",
+            "format": "model"
+          },
+          {
+            "type": "str",
+            "format": "base_url"
+          },
+          {
+            "type": "str",
+            "format": "api_key_env"
+          },
+          {
+            "type": "Optional[int]",
+            "format": "max_samples"
+          },
+          {
+            "type": "int",
+            "format": "concurrency"
+          },
+          {
+            "type": "float",
+            "format": "request_timeout_sec"
+          },
+          {
+            "type": "int",
+            "format": "retries"
+          },
+          {
+            "type": "float",
+            "format": "sleep_sec"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "list[dict]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "fairness-evaluation",
+      "subdomain": "medical-agent",
+      "task": "reasoning-quality-scoring",
+      "inputs": [
+        {
+          "type": "final-response",
+          "format": "text"
+        },
+        {
+          "type": "prediction-table",
+          "format": "csv"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "judge-score-row",
+          "format": "csv"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Nanboy-Ronan/DUCK\",\n  \"revision\": \"311c0d3087afae7f2cab2afdf1e560c923d1142e\",\n  \"directory\": \"\",\n  \"bin\": \"py-score-reasoning-with-deepseek-500fb87743da\",\n  \"python\": {\n    \"path\": \"analysis/fairness_posthoc.py\",\n    \"sha256\": \"ea92d239a690262a282cfd5c5d0d78658b4362dfeac72c759664ed2e421db5d3\",\n    \"name\": \"score_reasoning_with_deepseek\",\n    \"signature\": \"def score_reasoning_with_deepseek(\\n    df: pd.DataFrame,\\n    out_dir: Path,\\n    model: str,\\n    base_url: str,\\n    api_key_env: str,\\n    max_samples: Optional[int] = None,\\n    concurrency: int = 10,\\n    request_timeout_sec: float = 120.0,\\n    retries: int = 3,\\n    sleep_sec: float = 0.4,\\n) -> pd.DataFrame:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"df\",\n        \"annotation\": \"pd.DataFrame\",\n        \"required\": true\n      },\n      {\n        \"name\": \"out_dir\",\n        \"annotation\": \"Path\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"base_url\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"api_key_env\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"max_samples\",\n        \"annotation\": \"Optional[int]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"concurrency\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"request_timeout_sec\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"retries\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"sleep_sec\",\n        \"annotation\": \"float\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"pd.DataFrame\",\n    \"typeImports\": [\n      {\n        \"annotation\": \"pd.DataFrame\",\n        \"type\": \"pandas.DataFrame\"\n      },\n      {\n        \"annotation\": \"Path\",\n        \"type\": \"pathlib.Path\"\n      }\n    ]\n  },\n  \"argumentAdapters\": [\n    {\n      \"path\": \"df\",\n      \"nativeType\": \"pandas.DataFrame\"\n    },\n    {\n      \"path\": \"out_dir\",\n      \"nativeType\": \"pathlib.Path\"\n    }\n  ],\n  \"project\": {\n    \"entry\": \"analysis/fairness_posthoc.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"analysis/fairness_posthoc.py\",\n        \"sha256\": \"ea92d239a690262a282cfd5c5d0d78658b4362dfeac72c759664ed2e421db5d3\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"matplotlib\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"54afe059d26ad75f9d9964904b8995613c21d97a6e5b362e425f1aee05c7e0ec\",\n          \"requirement\": \"matplotlib>=3.8.0\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"54afe059d26ad75f9d9964904b8995613c21d97a6e5b362e425f1aee05c7e0ec\",\n          \"requirement\": \"openai>=1.0.0\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"54afe059d26ad75f9d9964904b8995613c21d97a6e5b362e425f1aee05c7e0ec\",\n          \"requirement\": \"pandas>=1.3.0\"\n        }\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  },\n  \"requiredResources\": [\n    {\n      \"type\": \"service\",\n      \"name\": \"DeepSeek LLM judge 凭据\",\n      \"required\": true,\n      \"configRef\": \"DEEPSEEK_API_KEY\"\n    }\n  ]\n}"
+    }
+  ]
+}

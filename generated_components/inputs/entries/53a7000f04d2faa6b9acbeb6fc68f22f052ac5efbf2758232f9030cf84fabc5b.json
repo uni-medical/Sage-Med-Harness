@@ -1,0 +1,67 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:7c8c045e1d27899c641616dd8d88bdfe63c0d8ad4b07e00c929bf831dfb89ae5",
+    "type": "skill",
+    "name": "genebass-burden-parsing",
+    "description": "解析使用者提供的 Genebass 基因负担 PheWAS 记录：从 BETA_Burden 数值符号判定效应方向（正/负），在证据记录中仅保留方向信息并丢弃具体数值。适用于将 Genebass 报告转为可用证据记录；若需先获取数据，可经已绑定的 Genebass 查询入口查询。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：Genebass 输入数据的格式。",
+      "待确认：效应方向如何从 BETA_Burden 符号映射。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "variant-disease",
+      "subdomain": "gene-burden",
+      "task": "genebass-burden-parsing",
+      "inputs": [
+        {
+          "type": "genebass-burden-report",
+          "format": "tabular"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "genebass-evidence-record",
+          "format": "tabular"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/genebass_gene_burden_phewas",
+      "condition": null,
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "onvergence check (Table 5 and Fig. \n\nThis allows for consistent comparisons across rapidly evolving evidence sources and prioritization methods. \n\nThe baseline_evidence mode assesses the additional value of a new source compared to an existing baseline, while the MCP interface facilitates agent-based discovery workflows.\nOur replication successfully retrieves the benchmark set by Minikel et al. \n\nFor instance, Genebass reports signed burden effect sizes (BETA_Burden), which provide the direction of the effect, but our parser discards these values.",
+        "quote": "For instance, Genebass reports signed burden effect sizes (BETA_Burden), which provide the direction of the effect, but our parser discards these values."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: genebass-burden-parsing\ndescription: \"解析使用者提供的 Genebass 基因负担 PheWAS 记录：从 BETA_Burden 数值符号判定效应方向（正/负），在证据记录中仅保留方向信息并丢弃具体数值。适用于将 Genebass 报告转为可用证据记录；若需先获取数据，可经已绑定的 Genebass 查询入口查询。\"\n---\n\n# genebass-burden-parsing\n## 输入\n用户提供的 Genebass 报告数据（含 BETA_Burden 等字段）；若需先获取数据，可经 catalog:38 查询基因负担 PheWAS。\n## 固定工具映射\ntool:mcp-genebass-phewas 可选 mcp:mims-harvard/tooluniverse/genebass_gene_burden_phewas 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__Genebass_gene_burden_phewas\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 1. 确认输入：使用者直接提供的 Genebass 报告数据（表格、文本或结构化记录），每条记录至少含基因标识（Ensembl gene ID 或基因符号）、burden_set 标识（如有）与 BETA_Burden 字段。\n2. 若使用者未直接提供数据且希望由本流程查询，则调用已绑定的 Genebass PheWAS 查询入口，按基因 ID/基因符号及 burden_set 取回记录；取回结果中保留 BETA_Burden 的原始数值用于下一步判定，但记下该数值仅作中间量、不得进入最终产出。\n3. 若输入格式（表格/JSON/文本）尚未确认，逐行尝试按常见分隔或键值结构抽取“基因标识、burden_set、BETA_Burden”三列；若仍无法定位 BETA_Burden 列，则记录为输入格式缺项并停止，不猜测列含义。\n4. 核对每条记录的 BETA_Burden 是否为可解析的实数（可为科学计数法、可带正负号）；非数值（空、文本、NA）记录单独标为“数值不可解析”。\n- 本步只做读取与抽取，不判定方向、不输出最终记录。\n   调用条件 仅当使用者未直接提供 Genebass 记录、且明确需要通过查询入口获取待解析数据时调用；得到记录后进入下一步 调用 mcp__tooluniverse-7d627abe__Genebass_gene_burden_phewas 传入使用者给出的基因标识（Ensembl gene ID 或基因符号）与 burden_set 过滤条件；参数名以工具自身说明为准。返回记录中的 BETA_Burden 字段作为第 1 步产物的原始数值来源。\n   预期 第1步产出的“原始 Genebass 记录集”：每条记录含 基因标识、burden_set、BETA_Burden 原始数值，以及一个解析状态标记（可解析 / 数值不可解析）。\n   失败时 若既无使用者提供的数据、查询调用也不可用或返回空/异常，则停止流程并报告缺项（缺少 Genebass 记录来源或查询入口不可用）；若查询返回记录缺 BETA_Burden 列，则停止并报告缺少该字段。若仅部分记录 BETA_Burden 不可解析，不停止整体，将这些记录标记为“数值不可解析”并在下一步跳过，其余记录照常处理。\n2. 对第1步“原始 Genebass 记录集”中每条解析状态为“可解析”的记录，按 BETA_Burden 的数值符号判定效应方向：\n- BETA_Burden > 0 → effect_direction = “positive”（正向）。\n- BETA_Burden < 0 → effect_direction = “negative”（负向）。\n- BETA_Burden = 0 或无法解析 → effect_direction = “unknown”（方向无法确定），不得归入正或负。\n- 比较严格按数值符号，不设任何额外的幅度阈值；本方法不使用效应大小的量级作为方向依据。\n- 对标记“数值不可解析”的记录不判定方向，保留为 unknown 并注明原因。\n   预期 第2步产出的“带方向的中间记录集”：每条原始记录附加 effect_direction 字段，取值 positive / negative / unknown，并附原 BETA_Burden 数值的临时引用（仅用于本步与下一步核对丢弃）。\n   失败时 若整批记录均无法解析 BETA_Burden，则不产出任何 positive/negative 方向记录，停止并向使用者报告全部记录方向为 unknown 及原因；若仅部分为 unknown，其余记录照常产出方向。\n3. 生成最终证据记录，对第2步“带方向的中间记录集”逐条构造：\n- 保留字段：基因标识（gene_id / gene_symbol）、burden_set（如有）、effect_direction（来自第2步，正/负/未知）。\n- 丢弃字段：BETA_Burden 的具体数值以及任何由该数值派生的效应大小字段（如绝对值、效应量级），一律不写入最终记录。\n- 仅以方向承载效应信息；若某记录方向为 unknown，仍可保留于证据记录但标注方向未知，不参与正负证据判定。\n- 不得在备注、原始值拷贝或附加字段中回填 BETA_Burden 数值。\n   预期 第3步产出的“Genebass 证据记录集”：每条含 基因标识、burden_set（如有）、effect_direction（positive/negative/unknown），且不含 BETA_Burden 数值字段或任何效应大小字段。\n   失败时 若无法从第2步获得任何方向记录（例如第2步全部 unknown 或上一步已停止），则停止并报告无可交付的 Genebass 证据记录。若构造过程中发现某条记录被误填入了 BETA_Burden 数值，删除该字段后再交付，不中断其余记录。\n4. 1. 核对第3步“Genebass 证据记录集”：逐条检查是否存在 BETA_Burden 或任何效应数值字段；若发现则删除并记录已修正。\n2. 统计方向分布：positive 条数、negative 条数、unknown 条数；确认每条非 unknown 记录的方向由第2步符号判定得出而非猜测。\n3. 输出最终交付物：解析后的 Genebass 证据记录（含效应方向，数值已丢弃），并附核对说明（数值字段已全部丢弃；因记录字符的符号信息可确认方向正确）。\n4. 若原文未给出的输入格式或符号映射约束在此前仍不明确，在交付说明中列为待确认项，不据此改变已判定的方向。\n   预期 最终 Genebass 证据记录（含基因标识、burden_set、effect_direction，数值字段全部丢弃）及核对说明（方向分布、数值字段丢弃确认）。\n   失败时 若第3步未产出证据记录集，则停止并报告无交付物；若核对发现数值字段无法移除或方向与符号记录矛盾且无法定位原因，则停止并报告该记录为未通过核对，不将矛盾方向作为最终结论交付；部分记录核对通过时仅交付通过核对的部分并列出未通过记录。\n## 输出\n解析后的 Genebass 证据记录（含效应方向，数值被丢弃）。\n## 完成条件\n解析结果中保留 BETA_Burden 的效应方向，且数值字段被丢弃。\n解析结果中保留 BETA_Burden 的效应方向，且数值字段被丢弃。\n## 离线自检\n正常输入 合成输入（匿名）：使用者提供 3 条 Genebass 记录：{gene_id:EG-A1, burden_set:all, BETA_Burden:0.42}、{gene_id:EG-B2, burden_set:all, BETA_Burden:-1.15}、{gene_id:EG-C3, burden_set:rare, BETA_Burden:2.03e-1}。按步骤：第1步均解析为可解析；第2步 0.42>0→positive，-1.15<0→negative，2.03e-1>0→positive；第3步生成证据记录并丢弃全部 BETA_Burden 数值；第4步核对无数值字段，方向分布 positive=2、negative=1、unknown=0。最终交付 3 条只含效应方向的证据记录，数值字段均已丢弃。\n条件不满足 合成异常（匿名）：4 条记录：{gene_id:EG-D4, BETA_Burden:0} → 第2步判定 unknown（零值不定方向）；{gene_id:EG-E5, BETA_Burden:NA} → 第1步标记数值不可解析，第2步 unknown；{gene_id:EG-F6, BETA_Burden:-0.03} → negative；一条无 BETA_Burden 列的记录 → 第1步报告该记录缺字段，输入结构无法确认时按缺项停止（若同批他记录可解析，则其余照常处理）。推得：最终证据记录中含 2 条 unknown（保留但标注方向未知）、1 条 negative，数值全部丢弃；若整批均不可解析则停止并报告全部方向为 unknown 及原因，不编造方向。\n## 限制\n待确认：Genebass 输入数据的格式。\n待确认：效应方向如何从 BETA_Burden 符号映射。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"genebass-burden-parsing\",\n    \"functionIds\": [\n      \"genebass-burden-parsing\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"catalog:38 只负责查询返回 Genebass 基因负担 PheWAS 记录，不执行丢弃数值、保留效应方向的解析逻辑；移除本项将缺少含效应方向的解析后证据记录。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For instance, Genebass reports signed burden effect sizes (BETA_Burden), which provide the direction of the effect, but our parser discards these values.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户提供的 Genebass 报告数据（含 BETA_Burden 等字段）；若需先获取数据，可经 catalog:38 查询基因负担 PheWAS。\",\n      \"steps\": [\n        \"读取 Genebass 记录，解析每条记录的 BETA_Burden 字段。\",\n        \"依据 BETA_Burden 数值符号确定效应方向（正/负）。\",\n        \"保留效应方向信息，丢弃 BETA_Burden 的具体数值字段。\",\n        \"输出含效应方向的 Genebass 证据记录，并核对数值字段已被丢弃。\"\n      ],\n      \"output\": \"解析后的 Genebass 证据记录（含效应方向，数值被丢弃）。\",\n      \"success\": \"解析结果中保留 BETA_Burden 的效应方向，且数值字段被丢弃。\",\n      \"toolRefs\": [\n        \"tool:mcp-genebass-phewas\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"variant-disease\",\n        \"subdomain\": \"gene-burden\",\n        \"task\": \"genebass-burden-parsing\",\n        \"inputs\": [\n          {\n            \"type\": \"genebass-burden-report\",\n            \"format\": \"tabular\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"genebass-evidence-record\",\n            \"format\": \"tabular\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"For instance, Genebass reports signed burden effect sizes (BETA_Burden), which provide the direction of the effect, but our parser discards these values.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:mcp-genebass-phewas\",\n        \"condition\": null,\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"For instance, Genebass reports signed burden effect sizes (BETA_Burden), which provide the direction of the effect, but our parser discards these values.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:mcp-genebass-phewas\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"For instance, Genebass reports signed burden effect sizes (BETA_Burden), which provide the direction of the effect, but our parser discards these values.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：Genebass 输入数据的格式。\",\n      \"待确认：效应方向如何从 BETA_Burden 符号映射。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"解析结果中保留 BETA_Burden 的效应方向，且数值字段被丢弃。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:mcp-genebass-phewas\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/genebass_gene_burden_phewas\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__Genebass_gene_burden_phewas\"\n    }\n  ],\n  \"positive\": \"合成输入（匿名）：使用者提供 3 条 Genebass 记录：{gene_id:EG-A1, burden_set:all, BETA_Burden:0.42}、{gene_id:EG-B2, burden_set:all, BETA_Burden:-1.15}、{gene_id:EG-C3, burden_set:rare, BETA_Burden:2.03e-1}。按步骤：第1步均解析为可解析；第2步 0.42>0→positive，-1.15<0→negative，2.03e-1>0→positive；第3步生成证据记录并丢弃全部 BETA_Burden 数值；第4步核对无数值字段，方向分布 positive=2、negative=1、unknown=0。最终交付 3 条只含效应方向的证据记录，数值字段均已丢弃。\",\n  \"negative\": \"合成异常（匿名）：4 条记录：{gene_id:EG-D4, BETA_Burden:0} → 第2步判定 unknown（零值不定方向）；{gene_id:EG-E5, BETA_Burden:NA} → 第1步标记数值不可解析，第2步 unknown；{gene_id:EG-F6, BETA_Burden:-0.03} → negative；一条无 BETA_Burden 列的记录 → 第1步报告该记录缺字段，输入结构无法确认时按缺项停止（若同批他记录可解析，则其余照常处理）。推得：最终证据记录中含 2 条 unknown（保留但标注方向未知）、1 条 negative，数值全部丢弃；若整批均不可解析则停止并报告全部方向为 unknown 及原因，不编造方向。\"\n}"
+    }
+  ]
+}

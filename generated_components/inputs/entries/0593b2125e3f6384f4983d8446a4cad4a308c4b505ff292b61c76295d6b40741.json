@@ -1,0 +1,79 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:03acb357cdef264b924f02cd9b9adac172bf26e459c3abf2a2f3080069b1ae0b",
+    "type": "skill",
+    "name": "between-session-stressor-injection",
+    "description": "用于会话间压力源注入：接收环境代理注入的同伴/可得性、工作/学业、家庭/情境事件，记录到压力源账本 Lt（无既有账本时由本次事件建立），按方向规则更新持久患者记忆 mt（同伴暴露升触发显著性；持续工作负荷降自我效能与计划依从度；支持或成功拒绝升动机与信心；阈值未知的 lapse_flag 不翻转），计算记录与规则一致变化计数，并在下次会话开始时交付含 (mt,Lt) 的治疗代理摘要。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：压力源目录的完整条目与规则更新阈值（原文指向 Appendix，仅给出 low/medium/high 与 days–weeks 字段）",
+      "待确认：lapse_flag 翻转的累积阈值数值原文未给出"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "addiction-recovery",
+      "subdomain": "environment",
+      "task": "stressor-injection",
+      "inputs": [
+        {
+          "type": "json",
+          "format": "stressor-event"
+        },
+        {
+          "type": "json",
+          "format": "memory-state"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "json",
+          "format": "memory-update"
+        },
+        {
+          "type": "json",
+          "format": "stressor-ledger"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "addiction-recovery",
+      "subdomain": "environment",
+      "task": "memory-rule-update",
+      "inputs": [
+        {
+          "type": "json",
+          "format": "stressor-ledger"
+        },
+        {
+          "type": "json",
+          "format": "memory-state"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "json",
+          "format": "memory-update"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: between-session-stressor-injection\ndescription: \"用于会话间压力源注入：接收环境代理注入的同伴/可得性、工作/学业、家庭/情境事件，记录到压力源账本 Lt（无既有账本时由本次事件建立），按方向规则更新持久患者记忆 mt（同伴暴露升触发显著性；持续工作负荷降自我效能与计划依从度；支持或成功拒绝升动机与信心；阈值未知的 lapse_flag 不翻转），计算记录与规则一致变化计数，并在下次会话开始时交付含 (mt,Lt) 的治疗代理摘要。\"\n---\n\n# between-session-stressor-injection\n## 输入\n会话间事件（peer/availability、work/academic、home/context 三类压力源的自然语言描述、severity=low/medium/high、持续天数–周），当前持久患者记忆 mt 与已有压力源账本 Lt\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收本会话间间隔环境代理注入的压力源事件列表 E；不因缺压力源目录而编造采样规则，直接处理已给事件。逐事件校验并打标，保留原始值：\n- 描述非空；类别为 peer/availability、work/academic、home/context 之一，否则标 category_invalid；\n- 严重度去空白后小写等于 low、medium、high 之一，否则标 level_invalid；\n- 持续时间可解析为以天或周为单位（day/days/week/weeks）的正数点值或数值范围（如 3 days、2-4 weeks），否则标 duration_invalid；不得把月、小时等换算成天/周；\n- 保留事件给出的 event_id、时间和到达顺序；无 event_id 时用“原始描述+到达序”作为本间隔识别键，不编造外部 ID。\n若输入给出显式空列表，记为 E_checked=[] 并继续；缺事件列表本身则报告输入缺失。\n   预期 E_checked：每项含原始描述、类别、原严重度、原持续时间、可选 event_id/时间/顺序，以及 category_valid、level_valid、duration_valid 标志和本间隔识别键。\n   失败时 缺事件列表本身则报告输入缺失并停止，不虚构事件；个别事件字段不合规则不停止，按打标结果继续记录与统计；显式空列表继续并保留空集。\n2. 构建或续写本次间隔后的压力源账本 Lt_after：\n- 输入有既有 Lt 时，以既有条目为底本追加；\n- 输入没有既有 Lt 时，不得预先假定最终 Lt 缺失：只要 E_checked 有至少一个注入事件，就用这些事件新建本次 Lt 账本，再追加全部事件（包括字段不合规事件），明确这是本次形成的账本；\n- 每条目保存原始描述、原严重度及缺失标记、原持续时间及缺失标记、给出的时间/顺序，并关联 event_id（无 event_id 用第1步识别键），保证每个注入事件可按 ID 或描述对应，每事件至多计一条；已有同 event_id 条目不重复追加；\n- 不补造缺失严重度或持续时间，不单位换算；\n- E_checked 为空时：有既有 Lt 则原样保留；无既有 Lt 则记 lt_absent_final，不建空账本；\n- 只有确实不能形成或写入账本时记 lt_write_failed，不声称已写入。\n   预期 Lt_after：既有条目加本次条目的账本，或本次新建账本；附注入事件到条目的对应表，以及账本状态（存在/lt_absent_final/lt_write_failed）。\n   失败时 账本无法形成或写入失败时记 lt_write_failed，不伪造账本，交第4步三个 Lt 计数为 null，其余继续；无事件且无既有 Lt 时记 lt_absent_final。\n3. 以 mt_before 为更新前持久患者记忆，逐变量独立按显式方向规则更新；无 mt_before 则不造初值。\n- 同伴暴露：事件类别为 peer/availability 且描述明确是邀约、临近使用同伴或更易获得 → trigger_salience 向升方向更新。\n- 持续工作负荷：事件类别为 work/academic 且描述明确为持续/连续的工作、学业负荷或压力 → self_efficacy 与 plan_adherence 各向降方向更新；普通单次截止期、排班变化、督导压力或未明示“持续”的负荷不得仅凭时长推断为持续，缺持续判定阈值。\n- 支持性事件或成功拒绝：描述明确为支持/鼓励性事件，或患者成功拒绝使用邀约 → motivation 与 confidence 各向升方向更新。\n- 同一变量在本间隔有多个同向触发时只执行一次最小方向更新，不假设累积幅度。\n幅度落地：规则只规定方向未规定量程；按输入该变量自身既有的有序尺度取最小可辨一步（数值型向指定方向 ±1；有序等级型移相邻一级，不越过边界），不设临床阈值。若未定义数值或等级尺度、或已在边界，不能编造新值：保留原值，记录 direction_only/不可移动及缺尺度，不算已发生可测变化。\n- lapse_flag 的累积阈值未给出，不翻转、不臆造阈值，保留原值并记为缺项。\n- 未被规则命中的变量保持原值；若同一变量遇方向冲突且无明确优先规则，不选边，保持原值并报告冲突。\n   预期 mt_after：更新后记忆，含各变量原值/新值或 direction_only 标记、触发规则与事件；或 mt_missing 状态。\n   失败时 缺 mt_before 时标 mt_missing，mt 更新与前后比较不可得，不造初值；变量无可用尺度或被边界阻止时保留原值并报告缺项；不满足触发条件的事件不改对应变量，不视为失败。\n4. 独立计算四个计数并核对记录：\n- 以第2步 Lt_after 判定：若最终账本不存在（lt_absent_final 或 lt_write_failed）→ lt_recorded_event_count、lt_valid_level_event_count、lt_valid_duration_event_count 均为 null。若 Lt_after 存在（包括输入无旧 Lt 但本次新建）→ lt_recorded_event_count=E_checked 中按 event_id 或描述+序有对应 Lt 条目的注入事件数（每事件≤1，无则 0）；lt_valid_level_event_count=这些注入事件中对应条目的严重度明确为 low、medium、high 之一的事件数（每事件≤1，缺失或他值不计，无则 0）；lt_valid_duration_event_count=对应条目的持续时间以天或周为单位明确给出正值点值或数值范围的事件数（每事件≤1，缺失或非天/周尺度不计，无则 0）。三项各自独立判定。\n- mt_rule_consistent_change_count：缺 mt_before 或 mt_after → null；两者都有则统计发生且方向符合显式规则的状态变量数：有同伴暴露事件且 trigger_salience 升；有持续工作负荷事件且 self_efficacy 或 plan_adherence 降（各变量分别计）；有支持性事件或成功拒绝且 motivation 或 confidence 升（各变量分别计）。每变量≤1，不检查幅度；lapse_flag 等阈值未知的翻转不计；无合格变化=0。\n- 核对每个注入事件在 Lt 有对应条目；若本应触发但计数为 0，报告未达成或缺口，不补造变化。\n   预期 核对表与四个数值字段：lt_recorded_event_count、lt_valid_level_event_count、lt_valid_duration_event_count、mt_rule_consistent_change_count（数值或 null），以及事件对应缺失/未触发说明。\n   失败时 最终 Lt 确实不存在时三个 Lt 字段为 null，其余照常；若注入事件有对应缺失或本条规则无可用尺度导致无法形成合格变化，报告缺失/未达成，绝不伪造条目的严重度、持续时间或记忆变化。\n5. 在下次会话开始时组装并交付治疗代理输入摘要：\n- 同时写入更新后 mt 信息（来自第3步 mt_after；mt_missing 也要明示）与本次间隔 Lt 信息（来自第2步 Lt_after，含条目/空集/缺失状态）；\n- 列出输入中可用的前次阶段产物（触发日志、思想记录、应对卡、计划）；未提供则标未提供，不编造；不代替治疗代理谈话，不生成临床承诺；阶段目标 S1–S6 的调整由治疗代理完成。\n- 判定 next_session_input_has_mt_lt_summary：检查下次会话治疗代理实际输入（若由本步构造，则检查所构造摘要）是否在同一摘要中同时含更新后的 mt 信息与本次 Lt 信息；两者都含=true；无输入、无摘要、只含其一、或某类信息因缺失无法写入=false。\n- 交付结构：交接摘要正文 + 可用前次产物清单 + 该布尔值及缺项说明。\n   预期 给下次会话治疗代理的输入摘要（mt、Lt、可用前次阶段产物）与布尔字段 next_session_input_has_mt_lt_summary，附缺项标记。\n   失败时 mt 与 Lt 信息均无法取得或交接载体不可用时，报告无法完成交接并停止；只缺一类或前次产物缺失时，仍交付已有内容，将布尔置 false 并列出缺项，不编造缺失项。\n## 输出\n更新后的持久患者记忆 mt、压力源账本 Lt、以及下次会话开始时交给治疗代理的 (mt, Lt) 摘要\n## 完成条件\n每个注入事件都在 Lt 中记录并带严重度与持续时间；mt 中至少一项状态变量按规则发生可解释变化；下次会话输入包含 (mt, Lt) 摘要。\n每个注入事件都记录在 Lt 中并带严重度与持续时间；mt 中至少一项状态变量按规则发生可解释变化；下次会话输入包含 (mt, Lt) 摘要。\n## 离线自检\n正常输入 合成输入：mt_before={trigger_salience:2, self_efficacy:6, plan_adherence:6, motivation:4, confidence:4, lapse_flag:0}；无既有 Lt；E=[{event_id:E1, category:peer/availability, description:'邻近使用同伴发出邀约', severity:'high', duration:'3 days', time:'本次间隔第1天'}]。按步骤：第1步 E1 三项校验均有效；第2步因有注入事件且无旧 Lt，新建 Lt 并追加 E1（保留描述/high/3 days）。第3步同伴暴露使 trigger_salience 升最小一步 2→3，其余不变。第4步最终 Lt 存在：lt_recorded_event_count=1，lt_valid_level_event_count=1，lt_valid_duration_event_count=1；mt 有变化且方向一致，mt_rule_consistent_change_count=1。第5步交接摘要同时含更新后 mt 与本次 Lt，next_session_input_has_mt_lt_summary=true。产出 Lt_after、mt_after、四计数与摘要。\n条件不满足 合成反例A（无事件且无旧 Lt）：mt_before 同上且有效，E=[]，无既有 Lt。第1步得空集；第2步不建空账本，记 lt_absent_final；第3步无规则命中，mt_after=mt_before；第4步最终 Lt 不存在，故 lt_recorded_event_count=null、lt_valid_level_event_count=null、lt_valid_duration_event_count=null，mt 前后都有且无合格变化，mt_rule_consistent_change_count=0；第5步摘要只有 mt 信息、无 Lt 信息，next_session_input_has_mt_lt_summary=false。\n反例B（字段不合规且缺 mt_before）：无旧 Lt；E=[{event_id:E2, category:work/academic, description:'临时排班调整', severity:'critical', duration:'2 months'}]；mt_before缺失。第1步标 level_invalid、duration_invalid；第2步仍新建 Lt 并记录 E2（不修字段）；第3步 mt_missing，不更新；第4步 Lt 存在：lt_recorded_event_count=1，lt_valid_level_event_count=0，lt_valid_duration_event_count=0，mt_rule_consistent_change_count=null；第5步摘要只有 Lt 信息、无 mt 信息，next_session_input_has_mt_lt_summary=false，报告缺 mt。\n## 限制\n待确认：压力源目录的完整条目与规则更新阈值（原文指向 Appendix，仅给出 low/medium/high 与 days–weeks 字段）\n待确认：lapse_flag 翻转的累积阈值数值原文未给出\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"between-session-stressor-injection\",\n    \"functionIds\": [\n      \"between-session-stressor-injection\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"需在会话间从压力源目录采样事件、写入压力源账本 Lt，并按可解释规则更新持久患者记忆 mt，再把 (mt, Lt) 摘要交给下次会话。choices 仅 skill 的 generate 可用；规则与目录为明确规程，可由当前模型执行并维护状态，不调用外部工具。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"summarized to TA at the start of each session so that strategy choice advances the current stage rather\\nthan treating sessions as isolated events.\\nEnvironment Agent and rule-based memory updates (Fig. \\n\\nBetween sessions, an Environment\\nAgent(EA) injects stressors from a curated catalog (short NL description, severity=low/medium/high,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"duration=days–weeks), organized as: (a) peer/availability (invitations, proximity to using peers, easier\\naccess), (b) work/academic (deadlines, shift changes, supervisor pressure), and (c) home/context\\n(family conflict, housing instability, stigma). Each event is recorded in a stressor ledger Lt and\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"applied to the persistent patient memory mt via interpretable, rule-based updates—e.g., peer exposure\\n↑ trigger salience; sustained workload ↓ self-efficacy; supportive events or successful refusals ↑\\nmotivation/confidence; thresholded accumulation toggles lapse_flag. At the next visit, TA receives\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the (mt , Lt ) summary, references prior stage artifacts (log, thought record, coping card, plan), and\\nadjusts the staged goal (S1–S6) accordingly—mirroring the “mental state after session” trajectory in\\nFig.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"cravings/trigger salience, self-efficacy, plan adherence, and recent lapses. Memory updates are rulebased: peer exposure increases trigger salience; sustained workload stress reduces self-efficacy and\\nadherence; supportive events or successful refusal attempts raise motivation and confidence. The\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"therapist agent adapts MI/CBT/harm-reduction strategies accordingly (e.g., lapse management, refusal\\nskills, trigger planning), explicitly referencing prior sessions to promote carryover. We evaluate pervisit start/end scores across the six sessions and summarize a process metric, Time-to-Success (the\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"会话间事件（peer/availability、work/academic、home/context 三类压力源的自然语言描述、severity=low/medium/high、持续天数–周），当前持久患者记忆 mt 与已有压力源账本 Lt\",\n      \"steps\": [\n        \"从策展目录采样或接收会话间压力源事件，校验其类别、severity 与 duration 字段\",\n        \"将每个注入事件连同严重度与持续时间写入压力源账本 Lt，保留原始描述与时间\",\n        \"按可解释规则更新持久患者记忆 mt：同伴暴露/临近使用持有者↑触发显著性；持续工作负荷↓自我效能与依从性；支持性事件或成功拒用↑动机/信心；累积影响达阈值时翻转 lapse_flag\",\n        \"核对每个注入事件均在 Lt 中有记录、mt 中至少一项状态变量按规则发生可解释变化\",\n        \"在下次会话开始时把 (mt, Lt) 摘要交给治疗代理，并列出前次阶段产物（日志、思想记录、应对卡、计划）以供引用\"\n      ],\n      \"output\": \"更新后的持久患者记忆 mt、压力源账本 Lt、以及下次会话开始时交给治疗代理的 (mt, Lt) 摘要\",\n      \"success\": \"每个注入事件都在 Lt 中记录并带严重度与持续时间；mt 中至少一项状态变量按规则发生可解释变化；下次会话输入包含 (mt, Lt) 摘要。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"addiction-recovery\",\n        \"subdomain\": \"environment\",\n        \"task\": \"stressor-injection\",\n        \"inputs\": [\n          {\n            \"type\": \"json\",\n            \"format\": \"stressor-event\"\n          },\n          {\n            \"type\": \"json\",\n            \"format\": \"memory-state\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"json\",\n            \"format\": \"memory-update\"\n          },\n          {\n            \"type\": \"json\",\n            \"format\": \"stressor-ledger\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"duration=days–weeks), organized as: (a) peer/availability (invitations, proximity to using peers, easier\\naccess), (b) work/academic (deadlines, shift changes, supervisor pressure), and (c) home/context\\n(family conflict, housing instability, stigma). Each event is recorded in a stressor ledger Lt and\"\n        }\n      },\n      {\n        \"domain\": \"addiction-recovery\",\n        \"subdomain\": \"environment\",\n        \"task\": \"memory-rule-update\",\n        \"inputs\": [\n          {\n            \"type\": \"json\",\n            \"format\": \"stressor-ledger\"\n          },\n          {\n            \"type\": \"json\",\n            \"format\": \"memory-state\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"json\",\n            \"format\": \"memory-update\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"applied to the persistent patient memory mt via interpretable, rule-based updates—e.g., peer exposure\\n↑ trigger salience; sustained workload ↓ self-efficacy; supportive events or successful refusals ↑\\nmotivation/confidence; thresholded accumulation toggles lapse_flag. At the next visit, TA receives\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：压力源目录的完整条目与规则更新阈值（原文指向 Appendix，仅给出 low/medium/high 与 days–weeks 字段）\",\n      \"待确认：lapse_flag 翻转的累积阈值数值原文未给出\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个注入事件都记录在 Lt 中并带严重度与持续时间；mt 中至少一项状态变量按规则发生可解释变化；下次会话输入包含 (mt, Lt) 摘要。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：mt_before={trigger_salience:2, self_efficacy:6, plan_adherence:6, motivation:4, confidence:4, lapse_flag:0}；无既有 Lt；E=[{event_id:E1, category:peer/availability, description:'邻近使用同伴发出邀约', severity:'high', duration:'3 days', time:'本次间隔第1天'}]。按步骤：第1步 E1 三项校验均有效；第2步因有注入事件且无旧 Lt，新建 Lt 并追加 E1（保留描述/high/3 days）。第3步同伴暴露使 trigger_salience 升最小一步 2→3，其余不变。第4步最终 Lt 存在：lt_recorded_event_count=1，lt_valid_level_event_count=1，lt_valid_duration_event_count=1；mt 有变化且方向一致，mt_rule_consistent_change_count=1。第5步交接摘要同时含更新后 mt 与本次 Lt，next_session_input_has_mt_lt_summary=true。产出 Lt_after、mt_after、四计数与摘要。\",\n  \"negative\": \"合成反例A（无事件且无旧 Lt）：mt_before 同上且有效，E=[]，无既有 Lt。第1步得空集；第2步不建空账本，记 lt_absent_final；第3步无规则命中，mt_after=mt_before；第4步最终 Lt 不存在，故 lt_recorded_event_count=null、lt_valid_level_event_count=null、lt_valid_duration_event_count=null，mt 前后都有且无合格变化，mt_rule_consistent_change_count=0；第5步摘要只有 mt 信息、无 Lt 信息，next_session_input_has_mt_lt_summary=false。\\n反例B（字段不合规且缺 mt_before）：无旧 Lt；E=[{event_id:E2, category:work/academic, description:'临时排班调整', severity:'critical', duration:'2 months'}]；mt_before缺失。第1步标 level_invalid、duration_invalid；第2步仍新建 Lt 并记录 E2（不修字段）；第3步 mt_missing，不更新；第4步 Lt 存在：lt_recorded_event_count=1，lt_valid_level_event_count=0，lt_valid_duration_event_count=0，mt_rule_consistent_change_count=null；第5步摘要只有 Lt 信息、无 mt 信息，next_session_input_has_mt_lt_summary=false，报告缺 mt。\"\n}"
+    }
+  ]
+}

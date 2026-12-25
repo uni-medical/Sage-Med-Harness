@@ -1,0 +1,101 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:b4db1caa4020e3de9f3e71806edb0942088f2dd8039ea1d7d5f104e0b3cb6c8b",
+    "type": "skill",
+    "name": "state-conditioned-hypothesis-loop",
+    "description": "在给定上下文 c（prompt+tool schema）、oracle 函数 d 与预算 B 下，以完整状态 n_t=(D_t,W_t,H_t) 为条件运行迭代：维护带证据 ID 与状态标签的自由文本假设，记录开放问题与人类指令，并产出可追溯的每轮状态。d、B 规则及 H_t 表示待确认。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：oracle 函数 d 的可调用形式（签名与返回结构）原文未给出。",
+      "待确认：预算 B 的取值规则（单位、步数或资源定义）原文未给出。",
+      "待确认：LLM 隐式信念 H_t 的表示方式与更新规则原文未说明。",
+      "待确认：信息增益 I_t 的计算式与定性模型更新的具体判据原文仅提及而未展开。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "hypothesis-loop",
+      "subdomain": "state-conditioned-discovery",
+      "task": "iterative-hypothesis-maintenance",
+      "inputs": [
+        {
+          "type": "context-prompt",
+          "format": "text"
+        },
+        {
+          "type": "tool-schema",
+          "format": "json"
+        },
+        {
+          "type": "evaluation-history",
+          "format": "json"
+        },
+        {
+          "type": "hypothesis-set",
+          "format": "text"
+        },
+        {
+          "type": "oracle-function",
+          "format": "callable"
+        },
+        {
+          "type": "budget-b",
+          "format": "number"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "full-state",
+          "format": "json"
+        },
+        {
+          "type": "hypothesis-set",
+          "format": "text"
+        },
+        {
+          "type": "trace-log",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "hypothesis-loop",
+      "subdomain": "state-conditioned-discovery",
+      "task": "traceability-record",
+      "inputs": [
+        {
+          "type": "open-questions",
+          "format": "text"
+        },
+        {
+          "type": "human-directives",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "trace-log",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: state-conditioned-hypothesis-loop\ndescription: \"在给定上下文 c（prompt+tool schema）、oracle 函数 d 与预算 B 下，以完整状态 n_t=(D_t,W_t,H_t) 为条件运行迭代：维护带证据 ID 与状态标签的自由文本假设，记录开放问题与人类指令，并产出可追溯的每轮状态。d、B 规则及 H_t 表示待确认。\"\n---\n\n# state-conditioned-hypothesis-loop\n## 输入\n上下文 c（prompt 与 tool schema）、可调用的 oracle 函数 d、预算 B；以及每轮迭代产生的评估历史 D_t、发现世界假设 W_t 与 LLM 隐式信念 H_t。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 初始化状态。\n- 由上下文 c（prompt 与 tool schema）得到 n_0(c)：仅收录 c 中实际给出的 prompt 文本与 tool schema 条目，不补写缺失字段；若 c 缺 prompt 或 tool schema，记录缺项后再继续或按 failure 处理。\n- 置 W_0 ← ∅（发现世界假设集合为空）、D_0 ← ∅（评估历史为空）。\n- H_0（LLM 隐式信念）的表示方式与初始取值原文未给出，属规则缺口；不编造表示，将 H_0 记为“待确认-未指定”，并在后续步骤中不得据其推断结论。\n- 记录初始预算 B 的给定值；B 的取值规则（单位、步数或资源定义）原文未给出，属规则缺口，只能用已给定数值，不得自行设定。\n   预期 初始状态 n_0：含 c_0（prompt+tool schema）、W_0=∅、D_0=∅、H_0 标为待确认未指定，以及已记录预算 B 原值。\n   失败时 若 c 缺失或其 prompt/tool schema 无法取得，停止流程并报告缺少上下文 c；若 B 未给出或取值规则不可判定，报告缺项（不得自行设定 B），在缺项确认前不进入迭代。\n2. 在预算 B 内进入迭代 e=1,2,...，每轮开始先核对预算。\n- 核对剩余量：按已给定的 B 规则判断剩余预算；原文未给出使用单位与递减规则，属规则缺口，按 c/输入中实际给定的口径执行。\n- 若剩余预算不满足继续一轮所需量，或 B 已耗尽，则不再开始新轮，终止并进入第 7 步交付当前 n_t。\n- 若剩余预算允许继续，开始第 e 轮，并先在本轮记录中写入“开放问题”与“人类指令”两项：只记录输入中实际给出的内容，同时记录其来源（如第 t 轮评估条目 ID 或人类输入原文）；若本项为空，记为空值并注明“本轮未给定”，不得编造。\n- 为每轮分配可追溯编号 r_e（如 e=1 对应 r_1），供第 3 至第 7 步引用。\n   预期 预算判定结果（继续或终止）；进入迭代时的轮次编号 e 与本轮开放问题、人类指令记录（含来源）。\n   失败时 若预算剩余量无法判定（缺 B 规则或计数口径冲突），停止本轮并报告缺项，不推演预算余量；若仅开放问题/人类指令记录为空值，不打乱流程，继续本轮并在产出中标注为空。\n3. 调用 oracor 函数 d 获取模拟结果。\n- d 的可调用形式（签名与返回结构）原文未给出，属规则缺口；按输入中实际给出的 d 执行，不编造签名。\n- 以当前被模拟对象为输入调用 d，取回结果作为本轮模拟结果，并将其作为一条本轮评估条目记入待更新的 D_t 候选（分配证据 ID，如 ev_<e>_<序号>，ID 与条目绑定，供第 5 步假设引用）。\n- 若 d 未给出或无法调用，不得用角色扮演或模拟回执伪造结果：将本轮模拟结果标为缺失，不生成新的评估条目证据 ID，进入后续步骤时不得据缺失结果推出假设状态结论。\n   预期 本轮模拟结果（或其缺失标记）与对应评估条目及证据 ID（如 ev_<e>_<序号>）；缺失时只产出缺失标记与说明。\n   失败时 d 未提供、调用失败、返回异常或空结果时，不编造返回；记录失败原因，向用户报告“oracle 函数 d 不可用或返回异常”，本轮新增证据项为空，其余步骤按缺少本轮证据的方式保守进行，不得将本轮标为成功。\n4. 用本轮模拟结果更新定性模型，并计算信息增益 I_t。\n- 原文仅提及以模拟结果更新定性模型并产生较高信息增益 I_t，未给出具体判据与 I_t 计算式，属规则缺口：仅在输入已明确定义定性模型与其更新规则时按其执行；否则将定性模型保持原值、I_t 记为“待确认（未给出计算式）”，不得自行构造公式或阈值。\n- 信息增益 I_t 仅用于记录追溯，不作为本流程任何状态标签自动更新的依据。\n- 更新后定性模型若发生变化，须连同变化依据（引用的证据 ID）写入本轮的追溯记录。\n   预期 更新后的定性模型状态与 I_t 记录（有明确规则时按规则计算；无规则时标明待确认且保持原值），以及引用的证据 ID。\n   失败时 若定性模型更新规则或 I_t 计算式缺失且输入也未给出，不为缺项编造取值；将对应项标注为待确认，定性模型保持原值，流程继续执行未受影响的步骤继续。\n5. 维护自由文本假设集合 W_t：每条假设为自由文本陈述，附支撑其的证据 ID 列表（ID 来自 D_t 中评估条目）与状态标签，标签只能取 open、supported、weak、dropped 之一。\n- 新假设：本轮提出或输入给出的自由文本假设加入 W_t，至少绑定一个实际存在的证据 ID，初始标签从 open 起始。\n- 状态判定（原文未给出各标签的判据，属规则缺口）：若输入明确给出判据则按其执行；否则不得自行用分数或阈值改动标签，未获得判据的假设保持当前标签并在记录注明“判据待确认”。\n- 若输入明确判据，则按每条假设独立判定其状态，互不影响；任一假设状态变化仅由其自身证据与判据决定。\n- 不变项：每条保留在 W_t 的假设始终带至少一个真实来源的证据 ID 与四种合法标签之一，不得出现无证据 ID 的假设或第五种标签。\n   预期 更新后的假设集合 W_t：每条含自由文本陈述、证据 ID 列表、状态标签（open/supported/weak/dropped）及本轮变化说明。\n   失败时 若某假设无可引用证据 ID 或标签不在四值内，则该条不写入 W_t 并报告该条异常；若标签判据缺失，仅保持原标签并标注缺项，不停止其他假设与流程。\n6. 更新评估历史 D_t 与 LLM 隐式信念 H_t；两项独立判断。\n- D_t：把本轮第 3 步产生且有效的评估条目（含模拟结果与证据 ID）追加至 D_t；本轮结果缺失或调用失败时不追加伪造条目，D_t 保持原值。已存在的条目保持不可变。\n- H_t：LLM 隐式信念的表示与更新方式原文未说明，属规则缺口；不编造其内容或更新规则。若输入未给出表示与更新规则，H_t 保持为“待确认-当前未指定”，不因 D_t 或 W_t 变化而想当然地更新 H_t。若输入明确给出表示与规则，则按其执行，否则不推断。\n   预期 更新后的评估历史 D_t（追加有效评估条目或保持原值）与 H_t（按已给定规则更新，或保持待确认未指定）。\n   失败时 若 D_t 追加的条目缺证据 ID 或不完整，则跳过该条并报告；若 H_t 表示或更新规则缺失，只保持原值并标注待确认，不影响 D_t 与本轮其他产出。\n7. 产出本轮状态并回到下一轮。\n- 输出状态 n_t=(D_t,W_t,H_t)，并附本轮可追溯记录：轮次编号 r_e、开放问题与人类指令（含来源）、模拟结果引用与证据 ID、定性模型/I_t 记录（含待确认标注）、每条假设的证据 ID 与状态标签及其变化说明。\n- 核对不变项：每条假设带至少一个证据 ID 与 open/supported/weak/dropped 之一；所有追溯项指向实际存在的对象。\n- 完成本轮产出后回到第 2 步，开始 e+1 轮，直到第 2 步判定预算耗尽终止；终止时交付最新 n_t 与全部轮次的追溯记录，满足预算 B 内终止的要求。\n- 交付时须保留待确认缺项清单（d 形式、B 规则、H_t 表示与更新、标签与 I_t 判据），不得声称已补齐。\n   预期 最终状态 n_t=(D_t,W_t,H_t)（含假设证据 ID 与四值标签）与逐轮可追溯记录，以及未解决缺项清单。\n   失败时 若任一轮缺少追溯记录或假设证据/标签核验不通过，则报告该轮核验失败，不补齐其内容，并在向用户交付时列出全部未确认缺项；不得声称本产出覆盖了待确认规则对应的结论。\n## 输出\n每轮迭代后的状态 n_t，包含更新后的评估历史 D_t、假设集合 W_t（每条含证据 ID 与状态标签 open/supported/weak/dropped）以及 LLM 隐式信念 H_t，并附可追溯的迭代记录。\n## 完成条件\n给定新的 c、d、B，运行后每轮都产出可追溯记录；每条假设都带至少一个证据 ID 和 open/supported/weak/dropped 之一的状态标签；迭代在预算 B 内终止。\n给定新的 c、d、B，运行后每轮都产出可追溯记录；每条假设都带至少一个证据 ID 和 open/supported/weak/dropped 之一的状态标签；迭代在预算 B 内终止。\n## 离线自检\n正常输入 合成输入：c={prompt:'分析给定工具调用行为', tool schema:[{name:'run_sim'}]}；oracle 函数 d 为合成可调用函数（替身返回值，仅用于离线自检，此声明不在正文）：d 返回 {pred:'ok', detail:'finish'}；预算 B=2（按输入给定步数口径）。第1步：n_0=(D_0=∅,W_0=∅,H_0=待确认未指定)。第2步：e=1 剩余预算允许，记录开放问题“最小调用示例”与人类指令“无”，编号 r_1。第3步：调用 d 得结果，生成评估条目与证据 ID ev_1_1。第4步：I_t 与定性模型规则未给出，标注待确认并保持原值。第5步：W_1 含假设“调用顺序影响结果”并绑定 ev_1_1，判据未给出故标签保持 open 且注明判据待确认。第6步：D_1 追加 ev_1_1，H_1 保持待确认未指定。第7步：产出 n_1 与 r_1。回到第2步 e=2 同理产出 n_2、r_2；第3轮开始前 B=2 已耗尽，终止并交付 n_2 与 r_1、r_2 及缺项清单。\n条件不满足 合成输入：c 同前，d 未给出（列为缺项，待用户补充），预算 B 未给出；标签判据缺失。第2步核对预算时因 B 未给定且取值规则未给出，无法判定剩余量，按第2步 failure 停止迭代并报告缺项，不推演预算余量。若假设绕过预算问题（例如在已有 B=1 时单独测试），第3步 d 不可用：不伪造模拟结果、不生成证据 ID ev；第5步新假设无真实证据 ID，按规则不写入 W_t 并报告该条异常；第6步 D_t 保持原值，H_t 保持待确认未指定；第7步交付 n_t 与原值、异常报告及全部缺项清单，不声称成功。\n## 限制\n待确认：oracle 函数 d 的可调用形式（签名与返回结构）原文未给出。\n待确认：预算 B 的取值规则（单位、步数或资源定义）原文未给出。\n待确认：LLM 隐式信念 H_t 的表示方式与更新规则原文未说明。\n待确认：信息增益 I_t 的计算式与定性模型更新的具体判据原文仅提及而未展开。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"state-conditioned-hypothesis-loop\",\n    \"functionIds\": [\n      \"state-conditioned-hypothesis-loop\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该流程仅以给定上下文 c（prompt+tool schema）为起点，由 currentModel 直接完成初始化 n_0(c)、每轮记录开放问题与人类指令、维护自由文本假设及其证据 ID 和 open/supported/weak/dropped 状态标签、依据模拟结果更新定性模型并在预算 B 内产出可追溯迭代记录；不依赖目录中的任何 CLI/MCP 入口，也无需外部权重或服务调用。移除本项将缺少以完整状态 n_t=(D_t,W_t,H_t) 为条件的迭代循环、假设状态维护与可追溯记录这一独立结果。oracle 函数 d、预算 B 的取值规则以及 LLM 隐式信念 H_t 的表示与更新方式原文未给出，属规则缺口，需在规程中显式标为待确认，不得编造。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"conditioned on the full state 𝑠𝑡 = (D𝑡 , W𝑡 , H𝑡 ), which\\nincludes the evaluation history D𝑡 , the discovery-world hypotheses W𝑡 , and the LLM’s implicit belief H𝑡 . \\n\\n• Hypotheses: free-text statements with supporting\\nevidence IDs and a status tag (open, supported, weak,\\ndropped).\\n\\n\\n\\n• Open questions and human directives: recorded\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"per iteration for traceability.\\n\\n\\nRequire: context 𝑐, oracle 𝑓 , budget 𝐵\\n1: 𝑠0 ← 𝑠0 (𝑐)\\n⊲ prompt + tool schema\\n2: W0 ← ∅; D0 ← ∅\\n3: for 𝑡 = 1, . \\n\\nThese traces show the agent using\\nsimulation outcomes to update qualitative models, producing high information gain 𝐼𝑡 (Eq.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"上下文 c（prompt 与 tool schema）、可调用的 oracle 函数 d、预算 B；以及每轮迭代产生的评估历史 D_t、发现世界假设 W_t 与 LLM 隐式信念 H_t。\",\n      \"steps\": [\n        \"以完整状态 n_t=(D_t,W_t,H_t) 为条件初始化：n_0 ← n_0(c)（prompt + tool schema），W_0 ← ∅，D_0 ← ∅。\",\n        \"在预算 B 内进入迭代 e=1,2,...；每轮开始时核对 B 剩余量，并在每轮记录当前开放问题与人类指令以便追溯。\",\n        \"调用 oracle 函数 d 获取模拟结果；d 的具体形式与 B 的取值规则待确认，若未给出则在 gaps 中记录并按已给定值执行。\",\n        \"用模拟结果更新定性模型，并计算本轮信息增益 I_t（按原文式定义，若原文未给出计算式则标为待确认）。\",\n        \"维护自由文本假设集合 W_t：为每条假设记录支撑它的证据 ID（来源为 D_t 中的评估条目）与状态标签，标签取 open、supported、weak、dropped 之一。\",\n        \"更新评估历史 D_t 与 LLM 隐式信念 H_t；H_t 的表示与更新方式原文未说明，待确认。\",\n        \"每轮产出状态 n_t=(D_t,W_t,H_t) 及本轮可追溯记录，并回到第 2 步直至预算 B 终止。\"\n      ],\n      \"output\": \"每轮迭代后的状态 n_t，包含更新后的评估历史 D_t、假设集合 W_t（每条含证据 ID 与状态标签 open/supported/weak/dropped）以及 LLM 隐式信念 H_t，并附可追溯的迭代记录。\",\n      \"success\": \"给定新的 c、d、B，运行后每轮都产出可追溯记录；每条假设都带至少一个证据 ID 和 open/supported/weak/dropped 之一的状态标签；迭代在预算 B 内终止。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"hypothesis-loop\",\n        \"subdomain\": \"state-conditioned-discovery\",\n        \"task\": \"iterative-hypothesis-maintenance\",\n        \"inputs\": [\n          {\n            \"type\": \"context-prompt\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"tool-schema\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"evaluation-history\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"hypothesis-set\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"oracle-function\",\n            \"format\": \"callable\"\n          },\n          {\n            \"type\": \"budget-b\",\n            \"format\": \"number\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"full-state\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"hypothesis-set\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"trace-log\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"conditioned on the full state 𝑠𝑡 = (D𝑡 , W𝑡 , H𝑡 ), which\\nincludes the evaluation history D𝑡 , the discovery-world hypotheses W𝑡 , and the LLM’s implicit belief H𝑡 . \\n\\n• Hypotheses: free-text statements with supporting\\nevidence IDs and a status tag (open, supported, weak,\\ndropped).\\n\\n\\n\\n• Open questions and human directives: recorded\"\n        }\n      },\n      {\n        \"domain\": \"hypothesis-loop\",\n        \"subdomain\": \"state-conditioned-discovery\",\n        \"task\": \"traceability-record\",\n        \"inputs\": [\n          {\n            \"type\": \"open-questions\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"human-directives\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"trace-log\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"per iteration for traceability.\\n\\n\\nRequire: context 𝑐, oracle 𝑓 , budget 𝐵\\n1: 𝑠0 ← 𝑠0 (𝑐)\\n⊲ prompt + tool schema\\n2: W0 ← ∅; D0 ← ∅\\n3: for 𝑡 = 1, . \\n\\nThese traces show the agent using\\nsimulation outcomes to update qualitative models, producing high information gain 𝐼𝑡 (Eq.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：oracle 函数 d 的可调用形式（签名与返回结构）原文未给出。\",\n      \"待确认：预算 B 的取值规则（单位、步数或资源定义）原文未给出。\",\n      \"待确认：LLM 隐式信念 H_t 的表示方式与更新规则原文未说明。\",\n      \"待确认：信息增益 I_t 的计算式与定性模型更新的具体判据原文仅提及而未展开。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"给定新的 c、d、B，运行后每轮都产出可追溯记录；每条假设都带至少一个证据 ID 和 open/supported/weak/dropped 之一的状态标签；迭代在预算 B 内终止。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：c={prompt:'分析给定工具调用行为', tool schema:[{name:'run_sim'}]}；oracle 函数 d 为合成可调用函数（替身返回值，仅用于离线自检，此声明不在正文）：d 返回 {pred:'ok', detail:'finish'}；预算 B=2（按输入给定步数口径）。第1步：n_0=(D_0=∅,W_0=∅,H_0=待确认未指定)。第2步：e=1 剩余预算允许，记录开放问题“最小调用示例”与人类指令“无”，编号 r_1。第3步：调用 d 得结果，生成评估条目与证据 ID ev_1_1。第4步：I_t 与定性模型规则未给出，标注待确认并保持原值。第5步：W_1 含假设“调用顺序影响结果”并绑定 ev_1_1，判据未给出故标签保持 open 且注明判据待确认。第6步：D_1 追加 ev_1_1，H_1 保持待确认未指定。第7步：产出 n_1 与 r_1。回到第2步 e=2 同理产出 n_2、r_2；第3轮开始前 B=2 已耗尽，终止并交付 n_2 与 r_1、r_2 及缺项清单。\",\n  \"negative\": \"合成输入：c 同前，d 未给出（列为缺项，待用户补充），预算 B 未给出；标签判据缺失。第2步核对预算时因 B 未给定且取值规则未给出，无法判定剩余量，按第2步 failure 停止迭代并报告缺项，不推演预算余量。若假设绕过预算问题（例如在已有 B=1 时单独测试），第3步 d 不可用：不伪造模拟结果、不生成证据 ID ev；第5步新假设无真实证据 ID，按规则不写入 W_t 并报告该条异常；第6步 D_t 保持原值，H_t 保持待确认未指定；第7步交付 n_t 与原值、异常报告及全部缺项清单，不声称成功。\"\n}"
+    }
+  ]
+}

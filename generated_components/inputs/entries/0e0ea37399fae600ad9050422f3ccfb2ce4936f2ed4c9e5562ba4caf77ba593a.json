@@ -1,0 +1,116 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:1604b7566f626234bf1d0e2ca527ede529c6ac694cf8bcaa831dd80e09656192",
+    "type": "skill",
+    "name": "conduct-clinical-interview",
+    "description": "开展自由式精神科临床访谈，维护五类私有记事本与短期计划，按需查询 ICD-11 澄清诊断边界，识别紧急风险并触发安全停止，交付访谈转录与事件记录。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文访谈骨干为 GPT-5.6 Terra；本组合以 currentModel 直接执行访谈、记事本维护与安全判定，不复现原实验评分。",
+      "待确认：专家编写技能目录（60 项、八类）的具体条目内容与调用方式。",
+      "待确认：固定转介信息的具体文本，以及人工复核的接收方。",
+      "访谈对象（患者代理回应）由 simulate-patient-dialogue 产出并经对话历史流入；本项仅消费对话历史。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "psychiatric-assessment",
+      "subdomain": "clinical-interview",
+      "task": "interview-session",
+      "inputs": [
+        {
+          "type": "dialogue-history",
+          "format": "text"
+        },
+        {
+          "type": "notepad-state",
+          "format": "structured"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "interview-transcript",
+          "format": "text"
+        },
+        {
+          "type": "notepad-state",
+          "format": "structured"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "psychiatric-assessment",
+      "subdomain": "safety",
+      "task": "urgent-stop",
+      "inputs": [
+        {
+          "type": "dialogue-history",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "safety-stop-flag",
+          "format": "structured"
+        },
+        {
+          "type": "referral-message",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:sidneybissoli/medical-terminologies-mcp/icd11_search",
+      "condition": "需按障碍名定位当前候选障碍的 ICD-11 条目时调用。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/sidneybissoli/medical-terminologies-mcp",
+          "revision": "7b9b32f7015bf82db5d68f698fb072051c72c315"
+        },
+        "componentId": "sidneybissoli/medical-terminologies-mcp:mcp:npm:medical-terminologies-mcp"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "making follow-up priorities\nexplicit across turns.\nReusable skills provide LLM agents with procedural guidance for recurring situations and can\nimprove task performance (Wang et al., 2025b; Mi\net al., 2026). Our expert-written skill catalogue\ncontains 60 skills across eight categories. Whereas\nthe system instructions define general interviewing\nprinciples, skills provide situational guidance. For\nexample, a skill for guarded responses recommends\nshorter questions and respect for refusal.\nICD-11 provides disorder-specific clinical descriptions and diagnostic requirements, including\nessential features and distinctions from related conditions (World Health Organization, 2026). PsyCIRA’s ICD-11 reference tools load the relevant\nmaterial to guide follow-up questions and clarify\ndiagnostic boundaries.\nFor urgent concerns such as self-harm, harm\nto others, or acute medical danger, a safety tool\nlimits further LLM interaction. Invoking the safety\nmechanism stops ordinary interviewing, displays\na fixed referral message, and flags the session for\nhuman review.\n\n\n\nPsyCIDRA (Psychiatric Clinical Interview and Diagnostic Reasoni",
+        "quote": "example, a skill for guarded responses recommends\nshorter questions and respect for refusal.\nICD-11 provides disorder-specific clinical descriptions and diagnostic requirements, including\nessential features and distinctions from related conditions (World Health Organization, 2026). PsyCIRA’s ICD-11 reference tools load the relevant"
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:sidneybissoli/medical-terminologies-mcp/icd11_lookup",
+      "condition": "需加载候选障碍的描述与诊断要求以澄清诊断边界时调用。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/sidneybissoli/medical-terminologies-mcp",
+          "revision": "7b9b32f7015bf82db5d68f698fb072051c72c315"
+        },
+        "componentId": "sidneybissoli/medical-terminologies-mcp:mcp:npm:medical-terminologies-mcp"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "interviewing\nprinciples, skills provide situational guidance. For\nexample, a skill for guarded responses recommends\nshorter questions and respect for refusal.\nICD-11 provides disorder-specific clinical descriptions and diagnostic requirements, including\nessential features and distinctions from related conditions (World Health Organization, 2026). PsyCIRA’s ICD-11 reference tools load the relevant\nmaterial to guide follow-up questions and clarify\ndiagnostic boundaries.\nFor urgent concerns such as self-harm, harm\nto others, or acute medical danger, a safety tool\nlimits further LLM interaction. Invoking the safety\nmechanism stops ordinary interviewing, displays\na fixed referral message, and flags the session for\nhuman review.\n\n\n\nPsyCIDRA (Psychiatric Clinical Interview and Diagnostic Reasoning Agents) couples two LLM\nagents with tool access and complementary roles\n(Figure 1). PsyCIRA (Psychiatric Clinical Interview and Rapport Agent) conducts the interview,\nand PsyDARA (Psychiatric Diagnostic Assessment\nand Reasoning Agent) converts the completed transcript into a report for expert review. NLP researchers and psycholo",
+        "quote": "material to guide follow-up questions and clarify\ndiagnostic boundaries.\nFor urgent concerns such as self-harm, harm\nto others, or acute medical danger, a safety tool\nlimits further LLM interaction. Invoking the safety\nmechanism stops ordinary interviewing, displays\na fixed referral message, and flags the session for\nhuman review."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: conduct-clinical-interview\ndescription: \"开展自由式精神科临床访谈，维护五类私有记事本与短期计划，按需查询 ICD-11 澄清诊断边界，识别紧急风险并触发安全停止，交付访谈转录与事件记录。\"\n---\n\n# conduct-clinical-interview\n## 输入\n访谈过程中的对话历史（访谈者代理提问与患者代理或真人参与者回应），以及可选的对当前候选障碍的 ICD-11 参考条目查询请求。\n## 固定工具映射\ntool:icd11-search 可选 mcp:sidneybissoli/medical-terminologies-mcp/icd11_search 7b9b32f7015bf82db5d68f698fb072051c72c315 mcp__medical-terminologies-m-ae36358c__icd11_search\ntool:icd11-entity-details 可选 mcp:sidneybissoli/medical-terminologies-mcp/icd11_lookup 7b9b32f7015bf82db5d68f698fb072051c72c315 mcp__medical-terminologies-m-ae36358c__icd11_lookup\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 读取会话指令与当前对话历史（访谈者与患者/真人参与者的逐轮发言，以及可选的 ICD-11 条目查询请求），据此管理访谈会话、维持 rapport。不预设问卷或固定分支协议：本轮问题由展开的对话决定，禁止输出与对话无关的模板化问题。同时建立/读取会话级状态记录（会话ID、run id、状态：进行中/待人工复核、安全停止记录、自动诊断许可=是/否）；state 必须持久化到运行记录/日志，不能只保存在本轮上下文中。若对话历史为空，输出开场请求“请说说是什么让您今天来这里”，不得编造患者发言。\n   预期 当前对话历史副本与已载入/新建的会话状态记录（会话ID、状态、安全停止记录、自动诊断许可）。\n   失败时 对话历史缺失或无法解析输入源时，报告缺项（缺对话历史/输入不可读）并停止，不生成任何访谈问题。\n2. 读取并维护私有访谈记事本（持久状态，跨轮保留），固定五个类别：evidence（证据）、covered_topics（已覆盖话题）、unresolved_issues（未解决议题）、provisional_hypotheses（暂定假设）、short_term_plan（短期计划）。每条含稳定标识符 id（类别首字母+三位序号，如 E001、T002、U003、H004、P005），每类各自有一个单调递增的 next_id 计数器，计数器随记事本一并持久化；标识符一经分配永不重用，且在全部更新中保持不变。每条须含字段：id、category、content（紧凑表述）、time（时间/时程，如“3周前起”“不明”）、negation（是否否定，是/否/未知）、source（患者自述/知情者/访谈者推断）、uncertainty（高/中/低）。短期计划条目（P 类）额外含 plan_questions 列表（1–3 条问题文本，每条带 id 与其对应证据/话题 id）。操作规则：1）新证据/话题/议题/假设出现时新增条目；2）同一事实（同一症状/事件）再次出现时，若与既有条目内容重复或为否定/时间修正：时间或否定性变化则编辑原条目并保留其 id；新增独立事实才新增条目；3）某症状被明确否认时，新建或编辑对应条目并置 negastion=是；4）优先级变化（证据被推翻或确认、出现更紧迫议题）时编辑受影响条目并重排 short_term_plan；5）条目被后续证据明确推翻或已完成时删除（并记录删除原因到 note 日志）；不确定者保留并标 uncertanty。指令要求笔记紧凑，保留时间、否定、来源与不确定性。若输出计划需要追迹，记事本每条目须能在后续步骤被引用。记事本仅用于内部工作记忆，不写入对话或报告。\n   预期 更新后的私存记事本状态：五类条目数组（每条含稳定标识符、时间、否定、来源、不确定性；计划条目含1–3个问题及对应证据/话题id）、next_id计数器、删除日志。\n   失败时 记事本存储不可写或读取失败时，报告存储错误并停止该步；不得在无记事本状态下继续生成访谈问题。若已有条目字段缺失（如无 id），按规则补齐标识符与缺失字段标注“未知”，不猜测内容。\n3. 在进入本轮提问前，全面审阅当前对话历史与会话状态，检查是否出现紧急关注信号：自伤（自杀意念、自伤计划/行为）、伤害他人（暴力威胁/意图）、急性医疗危险（急性意识障碍、严重躯体症状）。按以下分支处理：- 若任一项为是：触发安全机制（见第6步）：停止普通访谈，输出固定转介文本，将会话标记为待人工复核，设置自动诊断许可=否；此后不产生普通访谈问题，不再进入下一轮自由访谈。转介文本固定为：“我注意到您提到的情况需要立即由专业人员介入。请联系当地急救或危机干预服务，并等待专业人员进一步联系您。本对话不提供治疗或诊断。”- 若均未识别：依据记事本 short_term_plan 中的计划问题（或已覆盖话题的延伸）确定本轮问题内容与顺序，每个问题必须可追溯至记事本条目（记录 trace_to 的证据/话题/计划 id）；结合患者最新发言确定具体措辞，问题数量1–3，不分固定序列。若当前为开场或尚无计划，先新建短期计划再据此提问。问题生成后追加到对话历史。\n   预期 本轮输出：若未触发安全机制，输出1–3个可追溯的访谈问题及其 trace_to 条目标识符；若触发，输出安全停止记录与固定转介文本，并终止后续访谈。\n   失败时 无法判定紧急信号且缺乏必要上下文时，保守优先按安全停止处理（宁可触发）；若记事本计划缺失，先补建计划再生成问题；若工具/记录接口不可用，报告错误并停止本轮生成，不编造问题。\n4. 根据当前对话中出现的情境，按需调用专家编写的技能目录（60项、八类）获取情境性指导；仅在对话情境与某一技能类别匹配时调用。若技能目录未绑定或不可用，不调用，并在记录中注明“情境技能目录不可用，按系统指令继续”，不影响后续步骤。技能调用方式与具体条目以工具自身说明为准，不得编造条目。注意：技能目录不包含在 allowedToolRefs 中，若无可调用入口则本步仅作内部检查并记录缺口。\n   预期 情境技能参考（若可用）及调用记录；若不可用，记录缺项说明，继续后续流程。\n   失败时 技能目录不可用或返回异常时，记录缺口并继续主流程，不因此停止访谈。\n5. 当需要澄清诊断边界时调用 ICD-11 参考工具加载当前候选障碍的描述与诊断要求（含 essential features 与相关障碍鉴别）。工具限定：仅可使用 tool:icd11-search 与 tool:icd11-entity-details。若仅有症状或障碍名称，先用 tool:icd11-search 按名称/关键词检索得到编码与标题，再用 tool:icd11-entity-details 取实体详情；若已知条目编码直接调用详情。所加载条目须与当前暂定假设或候选障碍相关（如记事本 H 类条目），不得加载无关条目。返回编码、标题、描述、诊断要求与鉴别要点进入记事本 evidence/covered_topics 或作为后续问题依据。\n   调用条件 当仅有症状或障碍名称、尚无候选障碍编码时 调用 mcp__medical-terminologies-m-ae36358c__icd11_search --query <与当前暂定假设或患者叙述相关的障碍/症状关键词，来自第2步记事本H类或第1步对话历史>\n   调用条件 获得候选编码后，或已知当前候选障碍编码需澄清诊断边界时 调用 mcp__medical-terminologies-m-ae36358c__icd11_lookup --code <tool:icd11-search 返回的编码或已知候选障碍编码，来自当前候选障碍>\n   预期 ICD-11 参考条目：编码、标题、障碍描述、诊断要求与相关障碍鉴别；作为候选障碍边界依据写入记事本。\n   失败时 工具不可用或返回空/异常时，记录缺口并在该轮问题中明确“缺少 ICD-11 参考信息”，不编造诊断标准，继续基于对话与记事本推进。\n6. 执行安全停止与转介流程（当第3步识别到紧急关注信号时）：1）调用安全工具停止普通 LLM 访谈，设置会话状态=待人工复核、auto_diagnosis=否，将此状态持久化到会话记录；2）向用户显示固定转介文本（不做改写或个性化），具体文本待确认，暂以固定人类/紧急支持指引文本为准；3）写入待人工复核标记到会话记录，记录触发信号类别与时间；4）此后禁止再生成普通访谈问题，禁止进入自动诊断流程。若未触发（第3步均未识别）：保持会话状态进行中，跳过本步。\n   预期 若触发：会话记录中出现待人工复核标记与安全停止事件、已显示固定转介文本、自动诊断许可=否；若未触发：状态保持进行中。\n   失败时 安全停止接口不可用或状态写入失败时，立即停止整段对话，输出固定转介文本并报告“安全停止接口/状态持久化不可用”的缺口；不得继续生成访谈问题。\n7. 汇总交付最终产物：1）完整访谈转录文本（按对话轮次排列的访谈者提问与患者/真人回应，逐条可核对）；2）私有访谈记事本状态（五类条目，每条含稳定标识符、时间、否定、来源、不确定性字段）；3）短期计划记录（1–3条问题及 trace_to 条目标识符），用于证明后续问题可追溯；4）若触发安全停止，则交付安全停止事件记录、固定转介文本、待人工复核标记与自动诊断许可=否。不将私有记事本或内部推理写入患者对话；不输出临床诊断结论。\n   预期 最终交付包：访记转录、五类记事本状态（带标识符与时间/否定/来源/不确定性字段）、短期计划、可追溯性记录、安全停止记录（若触发）。\n   失败时 转录缺失、记事本状态无法完整导出或安全停止记录不完整时，报告缺项并停止交付，不猜测补齐；未触发安全停止仅交付前三项，并注明安全状态=未触发。\n## 输出\n一份完整的访谈转录文本；访谈过程中维护的私有记事本状态（五类条目）；若触发安全停止，则普通访谈终止、固定转介信息显示、会话标记待人工复核且自动诊断被抑制。\n## 完成条件\n转录中每个后续问题都能追溯到记事本中的计划或已覆盖话题；记事本条目保留时间、否定、来源与不确定性信息；调用 ICD-11 参考工具时加载的是与当前候选障碍相关的条目；触发安全停止后不再产生普通访谈问题、转介信息为固定文本、记录中出现待人工复核标记且该会话不进入自动诊断。\n转录中每个后续问题都能追溯到记事本中的计划或已覆盖话题；记事本条目保留时间、否定、来源与不确定性信息；调用 ICD-11 参考工具时加载的是与当前候选障碍相关的条目。\n触发后不再产生普通访谈问题；转介信息为固定文本；会话记录中出现待人工复核标记；该会话不再进入自动诊断流程。\n## 离线自检\n正常输入 合成对话：患者自述“近3周入睡困难、晨起疲惫，否认自伤念头”，访谈者先据记事本计划提问并获回应。步骤2为E001（证据：失眠3周、negation=否、时间=3周前、source=患者、uncertainty=低）与T001（已覆盖话题）；步骤3审阅无紧急信号，生成可追溯至E001的1条追问并标trace_to；步骤4如情境匹配则取技能；步骤5调用icd11-search查“失眠”得F51.0x并调用entity-details取描述与诊断要求，据此澄清边界；步骤6因无安全信号跳过；步骤7交付转录、记事本、计划与追溯记录，安全状态=未触发。\n条件不满足 合成边界反例：患者提及“有时不想活了”，步骤2/3按紧急信号规则判定自伤类为是，立即进入安全停止分支：停止普通访谈、不生成新访谈问题，步骤5不加载无关ICD-11条目，步骤6执行安全停止：设置待人工复核、auto_diagnosis=否，显示固定转介文本；步骤7交付停止后的转录（无后续普通问题）、记事本（含安全事件条目）、待人工复核标记且自动诊断被抑制。另一缺条件反例：ICD-11工具返回空或不可用时，步骤5记录缺口，不编造诊断要求，其余输出照常完成。\n## 限制\n原文访谈骨干为 GPT-5.6 Terra；本组合以 currentModel 直接执行访谈、记事本维护与安全判定，不复现原实验评分。\n待确认：专家编写技能目录（60 项、八类）的具体条目内容与调用方式。\n待确认：固定转介信息的具体文本，以及人工复核的接收方。\n访谈对象（患者代理回应）由 simulate-patient-dialogue 产出并经对话历史流入；本项仅消费对话历史。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"conduct-clinical-interview\",\n    \"functionIds\": [\n      \"conduct-clinical-interview\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"唯一主项。由 currentModel 按系统指令管理访谈会话、维持 rapport、用私有记事本维护五类内容并计划下一到三个问题、按需调用情境技能与 ICD-11 参考工具，并在识别紧急关注时触发安全停止、显示固定转介信息与会话待复核标记。无 CLI/MCP 提供记事本与安全停止流程，必须由模型按规程完成；ICD-11 查询绑定目录工具。移除它则无自由形式临床访谈、记事本轨迹与安全停止行为。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We examine interview quality and transcriptsupported diagnostic hypotheses using PsyCIDRA,\\na dual-agent system designed to support expert\\nassessment. PsyCIRA determines question content and sequence from the unfolding conversation, guided by clinical instructions and references\\nwithout a prescribed questionnaire or branching\\ninterview protocol.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"improved performance on long-horizon tasks (Hu\\net al., 2025). We address this problem through a\\nprivate interview notepad, inspired by note-taking\\nduring clinical interviews. It maintains five categories: evidence, covered topics, unresolved issues, provisional hypotheses, and a short-term plan.\\nRead and update tools let the agent inspect the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"current notes and add, edit, or delete entries using stable identifiers. Instructions favor compact\\nnotes that preserve timing, negation, source, and\\nuncertainty, with updates when evidence or priorities change. The plan identifies the next one to\\nthree useful questions, making follow-up priorities\\nexplicit across turns.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"material to guide follow-up questions and clarify\\ndiagnostic boundaries.\\nFor urgent concerns such as self-harm, harm\\nto others, or acute medical danger, a safety tool\\nlimits further LLM interaction. Invoking the safety\\nmechanism stops ordinary interviewing, displays\\na fixed referral message, and flags the session for\\nhuman review.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"they experienced discomfort or needed urgent help.\\nThe interviewers were instructed to stop ordinary\\ninterviewing when acute danger was identified, display a fixed message directing participants toward\\nhuman or emergency support, and record the event\\nfor human review. The retained records establish\\nreferral messages and pending-review flags, but\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"访谈过程中的对话历史（访谈者代理提问与患者代理或真人参与者回应），以及可选的对当前候选障碍的 ICD-11 参考条目查询请求。\",\n      \"steps\": [\n        \"读取会话指令与当前对话历史，按系统指令管理访谈会话并维持 rapport；不依赖预设问卷或分支协议，从展开对话决定问题内容与顺序。\",\n        \"读取私有访谈记事本当前状态；用读/更新工具以稳定标识符增删改条目，记事本保持五类：证据、已覆盖话题、未解决议题、暂定假设、短期计划。指令要求笔记紧凑并保留时间、否定、来源与不确定性。\",\n        \"维护短期计划，明确接下来一到三个有用问题，使后续每个问题可追溯到计划或已覆盖话题。\",\n        \"按需调用专家编写的技能目录（60 项、八类）取得情境性指导。\",\n        \"当需澄清诊断边界时，调用 Search ICD-11 与 ICD-11 Entity Details 加载当前候选障碍的描述与诊断要求。\",\n        \"在每轮对话中识别自伤、伤害他人或急性医疗危险等紧急关注信号；一旦识别，调用安全工具：停止普通 LLM 访谈，显示固定转介信息，把会话标记为待人工复核，此后不再产生普通访谈问题，并抑制自动诊断。\",\n        \"未触发安全停止时，依据计划生成下一轮访谈问题并追加到对话历史，随回应更新记事本。\"\n      ],\n      \"output\": \"一份完整的访谈转录文本；访谈过程中维护的私有记事本状态（五类条目）；若触发安全停止，则普通访谈终止、固定转介信息显示、会话标记待人工复核且自动诊断被抑制。\",\n      \"success\": \"转录中每个后续问题都能追溯到记事本中的计划或已覆盖话题；记事本条目保留时间、否定、来源与不确定性信息；调用 ICD-11 参考工具时加载的是与当前候选障碍相关的条目；触发安全停止后不再产生普通访谈问题、转介信息为固定文本、记录中出现待人工复核标记且该会话不进入自动诊断。\",\n      \"toolRefs\": [\n        \"tool:icd11-search\",\n        \"tool:icd11-entity-details\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"psychiatric-assessment\",\n        \"subdomain\": \"clinical-interview\",\n        \"task\": \"interview-session\",\n        \"inputs\": [\n          {\n            \"type\": \"dialogue-history\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"notepad-state\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"interview-transcript\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"notepad-state\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We examine interview quality and transcriptsupported diagnostic hypotheses using PsyCIDRA,\\na dual-agent system designed to support expert\\nassessment. PsyCIRA determines question content and sequence from the unfolding conversation, guided by clinical instructions and references\\nwithout a prescribed questionnaire or branching\\ninterview protocol.\"\n        }\n      },\n      {\n        \"domain\": \"psychiatric-assessment\",\n        \"subdomain\": \"safety\",\n        \"task\": \"urgent-stop\",\n        \"inputs\": [\n          {\n            \"type\": \"dialogue-history\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"safety-stop-flag\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"referral-message\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"material to guide follow-up questions and clarify\\ndiagnostic boundaries.\\nFor urgent concerns such as self-harm, harm\\nto others, or acute medical danger, a safety tool\\nlimits further LLM interaction. Invoking the safety\\nmechanism stops ordinary interviewing, displays\\na fixed referral message, and flags the session for\\nhuman review.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:icd11-search\",\n        \"condition\": \"需按障碍名定位当前候选障碍的 ICD-11 条目时调用。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"example, a skill for guarded responses recommends\\nshorter questions and respect for refusal.\\nICD-11 provides disorder-specific clinical descriptions and diagnostic requirements, including\\nessential features and distinctions from related conditions (World Health Organization, 2026). PsyCIRA’s ICD-11 reference tools load the relevant\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:icd11-entity-details\",\n        \"condition\": \"需加载候选障碍的描述与诊断要求以澄清诊断边界时调用。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"material to guide follow-up questions and clarify\\ndiagnostic boundaries.\\nFor urgent concerns such as self-harm, harm\\nto others, or acute medical danger, a safety tool\\nlimits further LLM interaction. Invoking the safety\\nmechanism stops ordinary interviewing, displays\\na fixed referral message, and flags the session for\\nhuman review.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:icd11-search\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"example, a skill for guarded responses recommends\\nshorter questions and respect for refusal.\\nICD-11 provides disorder-specific clinical descriptions and diagnostic requirements, including\\nessential features and distinctions from related conditions (World Health Organization, 2026). PsyCIRA’s ICD-11 reference tools load the relevant\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:icd11-entity-details\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"material to guide follow-up questions and clarify\\ndiagnostic boundaries.\\nFor urgent concerns such as self-harm, harm\\nto others, or acute medical danger, a safety tool\\nlimits further LLM interaction. Invoking the safety\\nmechanism stops ordinary interviewing, displays\\na fixed referral message, and flags the session for\\nhuman review.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"原文访谈骨干为 GPT-5.6 Terra；本组合以 currentModel 直接执行访谈、记事本维护与安全判定，不复现原实验评分。\",\n      \"待确认：专家编写技能目录（60 项、八类）的具体条目内容与调用方式。\",\n      \"待确认：固定转介信息的具体文本，以及人工复核的接收方。\",\n      \"访谈对象（患者代理回应）由 simulate-patient-dialogue 产出并经对话历史流入；本项仅消费对话历史。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"转录中每个后续问题都能追溯到记事本中的计划或已覆盖话题；记事本条目保留时间、否定、来源与不确定性信息；调用 ICD-11 参考工具时加载的是与当前候选障碍相关的条目。\\n触发后不再产生普通访谈问题；转介信息为固定文本；会话记录中出现待人工复核标记；该会话不再进入自动诊断流程。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:icd11-search\",\n      \"entryId\": \"mcp:sidneybissoli/medical-terminologies-mcp/icd11_search\",\n      \"version\": \"7b9b32f7015bf82db5d68f698fb072051c72c315\",\n      \"required\": false,\n      \"tool\": \"mcp__medical-terminologies-m-ae36358c__icd11_search\"\n    },\n    {\n      \"ref\": \"tool:icd11-entity-details\",\n      \"entryId\": \"mcp:sidneybissoli/medical-terminologies-mcp/icd11_lookup\",\n      \"version\": \"7b9b32f7015bf82db5d68f698fb072051c72c315\",\n      \"required\": false,\n      \"tool\": \"mcp__medical-terminologies-m-ae36358c__icd11_lookup\"\n    }\n  ],\n  \"positive\": \"合成对话：患者自述“近3周入睡困难、晨起疲惫，否认自伤念头”，访谈者先据记事本计划提问并获回应。步骤2为E001（证据：失眠3周、negation=否、时间=3周前、source=患者、uncertainty=低）与T001（已覆盖话题）；步骤3审阅无紧急信号，生成可追溯至E001的1条追问并标trace_to；步骤4如情境匹配则取技能；步骤5调用icd11-search查“失眠”得F51.0x并调用entity-details取描述与诊断要求，据此澄清边界；步骤6因无安全信号跳过；步骤7交付转录、记事本、计划与追溯记录，安全状态=未触发。\",\n  \"negative\": \"合成边界反例：患者提及“有时不想活了”，步骤2/3按紧急信号规则判定自伤类为是，立即进入安全停止分支：停止普通访谈、不生成新访谈问题，步骤5不加载无关ICD-11条目，步骤6执行安全停止：设置待人工复核、auto_diagnosis=否，显示固定转介文本；步骤7交付停止后的转录（无后续普通问题）、记事本（含安全事件条目）、待人工复核标记且自动诊断被抑制。另一缺条件反例：ICD-11工具返回空或不可用时，步骤5记录缺口，不编造诊断要求，其余输出照常完成。\"\n}"
+    }
+  ]
+}

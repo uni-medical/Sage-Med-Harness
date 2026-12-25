@@ -1,0 +1,99 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:39242fde2a0ce11e7d17f2c1ed0d0a9426826f3be9a06a6f6271152ca15ea140",
+    "type": "skill",
+    "name": "trajonco-multi-cancer-risk",
+    "description": "对具备索引日期、目标癌症类型和纵向结构化EHR的新患者，执行时间有序XML转换、按词元上限切分、顺序worker摘要与长期记忆去重、manager综合评分；输出1–10风险评分、叙述理由和可追溯事件列表，供1年多癌风险研究使用，不构成临床诊断。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "worker 与 manager agent 的 prompt 模板内容（Appendix C）未在材料中给出，需使用者提供。",
+      "风险评分 1–10 与 low/moderate/high 等级的映射规则待确认。",
+      "chunk 最大 token 数 l（原文实验用 16k）与最近 k 条事件的窗口大小 k 为可配置参数，需在运行时指定。",
+      "当前模型替代原文 GPT-4.1-mini 基础模型，输出与风险分数可能不同，不声称复现原论文数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "oncology",
+      "task": "ehr-temporal-risk",
+      "inputs": [
+        {
+          "type": "ehr-trajectory",
+          "format": "tabular-xml"
+        },
+        {
+          "type": "cancer-type",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "risk-score",
+          "format": "integer"
+        },
+        {
+          "type": "narrative-summary",
+          "format": "text"
+        },
+        {
+          "type": "event-list",
+          "format": "xlen"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical",
+      "subdomain": "oncology",
+      "task": "xml-time-chunking",
+      "inputs": [
+        {
+          "type": "ehr-trajectory",
+          "format": "xlen"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "chunk-sequence",
+          "format": "xlen"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical",
+      "subdomain": "oncology",
+      "task": "ltm-deduplication",
+      "inputs": [
+        {
+          "type": "event-stream",
+          "format": "jsonl"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "long-term-memory",
+          "format": "jsonl"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: trajonco-multi-cancer-risk\ndescription: \"对具备索引日期、目标癌症类型和纵向结构化EHR的新患者，执行时间有序XML转换、按词元上限切分、顺序worker摘要与长期记忆去重、manager综合评分；输出1–10风险评分、叙述理由和可追溯事件列表，供1年多癌风险研究使用，不构成临床诊断。\"\n---\n\n# trajonco-multi-cancer-risk\n## 输入\n患者的纵向结构化 EHR 记录（含时间戳的诊断、检验、用药、影像、症状等事件）、预测时点前 1 年的输入范围、以及目标癌症类型（15 类之一）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收患者纵向结构化EHR、索引日期index_date和目标癌症名称target_cancer（非空）。计算输入截止点cutoff=index_date减1年（按日历计算，含cutoff当日）；仅纳入时间戳不晚于cutoff的记录，保留从记录起点到cutoff的全部历史。校验每条纳入记录具有可解析的原始时间戳和稳定记录ID；时间戳缺失或无法解析时不得编造，记录ID后停止。将记录转换为统一XML：每条记录为带原记录ID与原始时间戳的record元素，其下以field元素逐一保留原始字段名、取值、单位、否定表述及全部附带信息，不提炼、不删改、不补全；按解析后的时间戳升序排列，同时间戳保持输入顺序。target_cancer仅作为任务参数，不据此删改EHR。原文未规定具体XML字段名，以上为本实现约定。\n   预期 统一时间有序XML文档X及记录清单（每条含原始记录ID、解析时间戳、来源字段数）；清单记录数等于纳入窗口内的记录数，且每条原记录可定位。\n   失败时 缺少索引日期、目标癌症为空、无纳入记录或任一条纳入记录缺时间戳/时间戳不可解析时，停止流程并报告缺失字段与涉及记录ID；保留已核验的其他记录，不生成XML成功结论，也不进入切分。\n2. 读取X、运行时参数l（最大词元数，正整数）。l必须由使用者明确给出；不设默认值，也不把某实验取值当作固定参数。词元计数优先使用使用者指定的tokenizer；未指定时采用确定性替代计数：每个XML开始/结束标签各计1个词元，文本节点按空白分隔词计词元并计入chunk包装标签，同时记录所用计数方式。按唯一时间戳将X切成短段，再按时间升序贪心聚合完整时间戳段：若将下一段加入当前chunk仍不超过l则加入，否则关闭当前chunk并新建。若单个时间戳段的记录合计超过l，则继续按记录或字段边界切分，使每个子块不超过l，且每个子块的包装标签和其中记录都保留原始时间戳与来源记录ID；若单个不可再分的字段本身连同最小包装仍超过l，则不得截断，停止并报告该记录与l不足。不得改变跨时间戳顺序，不得拆散后丢失字段。\n   预期 时间连贯的有序chunk序列{c1,…,cC}，每项含chunk编号、起止时间戳、XML正文、词元数与计数方式；每个chunk词元数不超过l，多时间戳chunk内各记录保留自身时间戳，超长单时间戳切分后的各子块保留该原时间戳，全部输入记录恰好覆盖一次。\n   失败时 l缺失、非正整数，或存在无法在l内无损容纳的不可分字段时，停止并报告具体记录、时间戳、最小可行词元数与所缺参数；不截断内容，不输出不合规chunk，也不进入worker链。\n3. 输入为第2步chunk序列、target_cancer和正整数k（最近事件窗口大小，须使用者提供，无默认值）。初始化S_0为空、工作条目表M_work为空。顺序对i=1..C执行worker：取当前M_work中最近k条（不足k条取全部，初始为空），将当前chunk ci、任务指令IW、上一摘要S_{i-1}和该窗口一并交给worker。IW为：评估该患者未来1年发生target_cancer的风险；从当前分块提取可能相关的显著临床事件与风险因素（可略宽泛以保留潜在信号），结合上一摘要分析时间顺序、持续、加重、缓解等模式；更新患者病史叙述，给出当前风险等级low/moderate/high及理由；只把未出现在最近k条窗口中的新事件作为候选条目，注明事件原始时间戳、来源记录ID和chunk编号；不得虚构。风险等级无原文定量阈值，按证据对目标癌症的提示强度定性判断：无或仅一般非特异信号判low，有需警惕但不强或不持续的信号判moderate，有强、持续、进展或多信号聚集判high，并写明理由。worker输出S_i（累积叙述、风险等级、理由、所依据记录ID）和候选新事件E_i；将E_i中首次出现的事件按时间顺序追加到M_work，重复转发仅关联来源ID而不新增，然后进入下一worker。逐字提示模板原文未提供，IW为按已报道职责重建的功能性模板，不声称复现原模板逐字内容。\n   预期 最终摘要S_C（患者累积叙述、最终low/moderate/high等级、理由及证据记录ID）、各轮候选E_i、工作条目表M_work（含内容、原始时间戳、来源记录ID与chunk编号）；每轮均收到最近k条窗口且按顺序处理全部chunk。\n   失败时 k缺失或非正整数、chunk序列为空、worker无法产出必要字段时，停止worker链并报告轮次、chunk编号和缺失字段；保留已完成轮次摘要与候选，不编造S_C或风险等级，标记记忆尚未定稿。\n4. 对第3步全部候选E_i和工作条目M_work执行LTM去重核验，形成最终M。按时间顺序逐条核对：若候选与M中已有条目是同一临床事实的重复记录（EHR copy-forward，内容相同或仅措辞、就诊记录日期重复变化而临床状态未变），不新增条目，只把新来源记录ID合并到已有条目；若出现新数值、新严重程度、新状态或实质性时间进展，则视为新事件追加。去重不能只看最近k条，须核对完整M，防止窗口之外的重复转发进入。每条M条目必须含唯一条目ID、事件内容、原始事件时间戳（取该临床事实首次出现的时间）、全部来源记录ID和chunk编号；时间戳不清或内容为空不得写入。最终M按事件时间非降序排列。将完整M和S_C一并固定为manager输入，确保manager同时以非结构化摘要和结构化记忆为条件；此时只定稿记忆，不提前生成评分。\n   预期 去重后的最终长期记忆M（条目ID、内容、时间戳、来源记录ID、chunk编号、时间有序）及去重审计记录（合并或保留的条目数）；M中不存在同一临床事实的重复转发条目，供第5步manager读取全部条目和S_C。\n   失败时 M_work条目缺时间戳或内容为空且无法从来源记录恢复时，将该条目标记无效并向用户报告，不写入M；若k口径无法核验或第3步缺失，报告缺项并停止定稿，不用猜测条目补足。部分无效条目不阻止其他合规条目形成M，但最终输出须说明被排除条目。\n5. manager接收第3步S_C、第4步完整M、target_cancer和索引日期，按统一模板IM综合两者：不得只看摘要而忽略M，也不得只看M而忽略摘要；M为空时明确说明无结构化记忆条目，仅依据S_C并在证据不足处标注。输出结构化结果：1）risk_score为1至10的整数；本实现约定10表示最高风险、1表示最低风险，因材料未明示方向须在结果中注明；原文未给出low/moderate/high到1至10的映射公式，禁止按固定公式换算，由manager依据事件性质、严重性、持续与进展时序综合判断并给出支持理由，不虚构概率或诊断。2）patient_narrative：患者级叙述摘要，概括完整轨迹中的关键事件及时间关系。3）risk_rationale：评分理由，必须同时引用S_C中的具体摘要结论和M中的具体条目ID或内容；若M非空却未引用任一条目则结果不合格。4）final_events：最终识别的癌症相关事件集合，每项含内容、原始时间戳、对应M条目ID（若有）及来源EHR记录ID；事件必须可追溯到输入记录，可去掉与target_cancer无关者，但不得编造无来源事件。输出时标明非临床诊断或筛查建议。\n   预期 完整患者级交付物：risk_score（1–10整数及方向说明）、patient_narrative、risk_rationale（同时引用S_C与M条目）、final_events（带时间戳和来源记录ID）及可追溯映射；满足同一模板仅替换target_cancer即可运行。\n   失败时 S_C或M缺失、manager无法给出1–10整数、理由未同时引用摘要与记忆（M非空时）或事件无来源时，报告对应缺项并停止该交付，不用默认分数或无依据事件补齐；已有叙述与可核验事件可保留但须标明风险评分未定。\n## 输出\n患者级叙述摘要、1 年癌症风险评分（1–10 整数）及支持理由、带时间戳的最终癌症相关事件集合\n## 完成条件\n对任意新患者与指定癌症类型输出风险评分、叙述理由与可追溯到输入 EHR 的带时间戳事件列表；chunk 均不超过 token 上限且时间戳有序完整；重复事件不重复写入 M\n对任意新患者与指定癌症类型，输出包含风险评分（1–10）、叙述性理由和带时间戳的事件列表；同一 prompt 模板仅替换癌症类型即可运行；事件可追溯到输入 EHR 中的具体记录\n每个 chunk 不超过设定的 token 上限；chunk 内事件按时间戳有序且时间戳完整保留；所有输入记录均被覆盖且无丢失；单个超长时间戳被切分后各 chunk 仍带原时间戳\n重复出现的事件（EHR copy-forwarding）不被重复写入 M；M 中每条目含内容与时间戳；manager 输出同时引用摘要与 M 中的事件\n## 离线自检\n正常输入 合成匿名患者P-SYN-001，target_cancer=lung，index_date=2025-01-01，cutoff=2024-01-01，l=15（未指定tokenizer，按标签各1词元、文本按空白词的替代计数），k=3。EHR含6条记录：R1 2021-03-02诊断tobacco use disorder；R2 2022-04-10检验hemoglobin 10.2 g/dL；R3 2023-05-15影像pulmonary nodule 8 mm；R4 2023-05-15影像pulmonary nodule 8 mm unchanged；R5 2023-08-01影像pulmonary nodule 8 mm unchanged；R6 2023-11-20症状unintentional weight loss 6 kg。第1步生成升序XML并保留R1—R6及原时间戳。第2步每条记录连同最小chunk包装不超过15词元；R3与R4同时间戳合并不下15，故拆为两个相邻chunk且均保留2023-05-15；全部6条恰好覆盖一次。第3步顺序运行6个worker，每轮附最近3条M_work，S_C形成包含吸烟、贫血、稳定肺结节、体重下降及时间关系的累积叙述并给出low/moderate/high之一及理由。第4步M保留R1、R2、R3/R4/R5对应的结节条目（首次时间2023-05-15并合并三个来源）及R6，共4条去重条目；R4、R5不新增结节条目。第5步manager返回1–10整数（具体值由证据综合判断，不预设固定值）、患者叙述、同时引用S_C结论与M条目ID的理由，以及带时间戳和来源记录ID的最终事件；结节、体重下降等均可回溯到原记录。\n条件不满足 合成匿名患者N-SYN-001，target_cancer=lung，index_date=2025-01-01，l=5，k=3；仅1条记录R1，时间戳2022-01-02，诊断文本pulmonary nodule 8 mm。第1步可将R1转为含时间戳的XML。第2步按替代计数，仅文本字段的开始标签、4个文本词元和结束标签已需6个词元，超过l=5；即使只保留该不可分字段并加最小chunk的XML包装也仍超过5，无法通过切分使每个chunk合规。因此不截断字段、不伪造timestamp，停止于第2步，报告记录R1、时间戳2022-01-02、l=5不足及最小可行词元数；不生成不合规chunk，不进入worker，不交付风险评分、理由或事件列表。\n## 限制\nworker 与 manager agent 的 prompt 模板内容（Appendix C）未在材料中给出，需使用者提供。\n风险评分 1–10 与 low/moderate/high 等级的映射规则待确认。\nchunk 最大 token 数 l（原文实验用 16k）与最近 k 条事件的窗口大小 k 为可配置参数，需在运行时指定。\n当前模型替代原文 GPT-4.1-mini 基础模型，输出与风险分数可能不同，不声称复现原论文数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"trajonco-multi-cancer-risk\",\n    \"functionIds\": [\n      \"multi-cancer-risk-prediction\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"纵向 EHR 转统一时间有序 XML、按时间戳切分并聚合为不超过 l 个 token 的 chunk、顺序 worker agent 提取事件与更新累积摘要、去重 LTM 存储带时间戳事件、manager agent 综合最终摘要与 LTM 输出 1–10 风险评分、叙述理由与事件清单，均可由 currentModel 直接完成，无需外部专用权重。缺少的 prompt 模板、l、k 与风险等级映射规则已写入 gaps。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For cancer early detection task, X is the input longitudinal EHR prior to 1 year\\nbefore the index date, and the task is to predict whether the patient will be diagnosed\\nwith that specific cancer at 1 year (y = 1 for cases, y = 0 for controls).\\n\\n4.3 Data preprocessing\\n4.3.1 Unified XML format\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"context into chunks and uses multi-agent communication to ensure sequential information aggregation and temporal reasoning (see Section 4.4.1). \\n\\nWe partitioned the XML EHR input\\ninto chunks of maximum l tokens while preserving temporal ordering and timestamp\\ncompleteness. Specifically, we split XML input into short segments by timestamp,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"In stage one, a series of worker agents Wi sequentially process each chunk ci .\\nEach worker agent takes the current chunk ci , a task-specific instruction IW , and the\\nsummary message Si−1 from the preceding agent as input. Its function is to extract\\nsalient task-related information from ci , analyze temporal patterns in relation to the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"aggregated summary, and produce an updated summary message Si , which includes a\\nrunning narrative of the patient history, an estimated cancer risk level (low, moderate,\\nor high), and a rationale for that assessment. This sequential process allows for the\\nprogressive task-related information aggregation across the entire longitudinal EHR.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"final output O, comprising a patient-level narrative, a 1-year cancer risk score from\\n1 to 10 with supporting rationale, and the final set of cancer-related events identified\\nacross the record. \\n\\nThe CoA framework transforms a long-context reasoning problem into a structured agent communication chain, with each agent assigned a shorter context, thereby\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and timestamps as entries Ei in M. To prevent overwhelmingly redundant entries\\ncaused by EHR “copy-forwarding” [40], we employed a deduplication mechanism: each\\nagent’s prompt is augmented with the last k events from M and is instructed to\\nonly store new, unrecorded information.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者的纵向结构化 EHR 记录（含时间戳的诊断、检验、用药、影像、症状等事件）、预测时点前 1 年的输入范围、以及目标癌症类型（15 类之一）\",\n      \"steps\": [\n        \"将输入 EHR 转为统一、按时间戳排序的 XML 表示，保留数据丰富度与时间戳完整性（passage 87）。\",\n        \"按时间戳将 XML 切分为短段，在最大 token 上限 l 内聚合为时间连贯的 chunk 序列 {c1,...,cC}；单个时间戳记录超过 l 时继续切分，并保留原时间戳（passage 89–91）。\",\n        \"顺序运行 worker agent：每个 worker 读取当前 chunk ci、任务指令 IW 与前一 worker 的摘要 Si-1，提取显著肿瘤相关事件、分析时序模式，并输出更新摘要 Si（含 low/moderate/high 风险等级与理由）（passage 93–94）。\",\n        \"每个 worker 的 prompt 附带 LTM M 中最近 k 条事件，指示其仅写入新的、未记录的事件及时间戳作为条目 Ei，避免重复（passage 100）。\",\n        \"manager agent 以最终摘要 SC 与完整 LTM M 为条件，确定最终癌症相关事件集合、输出 1–10 整数风险评分、患者级叙述理由与带时间戳事件列表（passage 96、101）。\"\n      ],\n      \"output\": \"患者级叙述摘要、1 年癌症风险评分（1–10 整数）及支持理由、带时间戳的最终癌症相关事件集合\",\n      \"success\": \"对任意新患者与指定癌症类型输出风险评分、叙述理由与可追溯到输入 EHR 的带时间戳事件列表；chunk 均不超过 token 上限且时间戳有序完整；重复事件不重复写入 M\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"oncology\",\n        \"task\": \"ehr-temporal-risk\",\n        \"inputs\": [\n          {\n            \"type\": \"ehr-trajectory\",\n            \"format\": \"tabular-xml\"\n          },\n          {\n            \"type\": \"cancer-type\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"risk-score\",\n            \"format\": \"integer\"\n          },\n          {\n            \"type\": \"narrative-summary\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"event-list\",\n            \"format\": \"xlen\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"a chain-of-agents (CoA) architecture [15], where patient trajectories are converted into\\na unified, time-ordered XML representation and partitioned into temporally coherent\\nchunks, preserving rich information in an LLM-friendly format while avoiding costly\\ntask-specific feature engineering and data cleaning. Sequential worker agents process\"\n        }\n      },\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"oncology\",\n        \"task\": \"xml-time-chunking\",\n        \"inputs\": [\n          {\n            \"type\": \"ehr-trajectory\",\n            \"format\": \"xlen\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"chunk-sequence\",\n            \"format\": \"xlen\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"context into chunks and uses multi-agent communication to ensure sequential information aggregation and temporal reasoning (see Section 4.4.1). \\n\\nWe partitioned the XML EHR input\\ninto chunks of maximum l tokens while preserving temporal ordering and timestamp\\ncompleteness. Specifically, we split XML input into short segments by timestamp,\"\n        }\n      },\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"oncology\",\n        \"task\": \"ltm-deduplication\",\n        \"inputs\": [\n          {\n            \"type\": \"event-stream\",\n            \"format\": \"jsonl\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"long-term-memory\",\n            \"format\": \"jsonl\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and timestamps as entries Ei in M. To prevent overwhelmingly redundant entries\\ncaused by EHR “copy-forwarding” [40], we employed a deduplication mechanism: each\\nagent’s prompt is augmented with the last k events from M and is instructed to\\nonly store new, unrecorded information.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"worker 与 manager agent 的 prompt 模板内容（Appendix C）未在材料中给出，需使用者提供。\",\n      \"风险评分 1–10 与 low/moderate/high 等级的映射规则待确认。\",\n      \"chunk 最大 token 数 l（原文实验用 16k）与最近 k 条事件的窗口大小 k 为可配置参数，需在运行时指定。\",\n      \"当前模型替代原文 GPT-4.1-mini 基础模型，输出与风险分数可能不同，不声称复现原论文数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新患者与指定癌症类型，输出包含风险评分（1–10）、叙述性理由和带时间戳的事件列表；同一 prompt 模板仅替换癌症类型即可运行；事件可追溯到输入 EHR 中的具体记录\\n每个 chunk 不超过设定的 token 上限；chunk 内事件按时间戳有序且时间戳完整保留；所有输入记录均被覆盖且无丢失；单个超长时间戳被切分后各 chunk 仍带原时间戳\\n重复出现的事件（EHR copy-forwarding）不被重复写入 M；M 中每条目含内容与时间戳；manager 输出同时引用摘要与 M 中的事件\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成匿名患者P-SYN-001，target_cancer=lung，index_date=2025-01-01，cutoff=2024-01-01，l=15（未指定tokenizer，按标签各1词元、文本按空白词的替代计数），k=3。EHR含6条记录：R1 2021-03-02诊断tobacco use disorder；R2 2022-04-10检验hemoglobin 10.2 g/dL；R3 2023-05-15影像pulmonary nodule 8 mm；R4 2023-05-15影像pulmonary nodule 8 mm unchanged；R5 2023-08-01影像pulmonary nodule 8 mm unchanged；R6 2023-11-20症状unintentional weight loss 6 kg。第1步生成升序XML并保留R1—R6及原时间戳。第2步每条记录连同最小chunk包装不超过15词元；R3与R4同时间戳合并不下15，故拆为两个相邻chunk且均保留2023-05-15；全部6条恰好覆盖一次。第3步顺序运行6个worker，每轮附最近3条M_work，S_C形成包含吸烟、贫血、稳定肺结节、体重下降及时间关系的累积叙述并给出low/moderate/high之一及理由。第4步M保留R1、R2、R3/R4/R5对应的结节条目（首次时间2023-05-15并合并三个来源）及R6，共4条去重条目；R4、R5不新增结节条目。第5步manager返回1–10整数（具体值由证据综合判断，不预设固定值）、患者叙述、同时引用S_C结论与M条目ID的理由，以及带时间戳和来源记录ID的最终事件；结节、体重下降等均可回溯到原记录。\",\n  \"negative\": \"合成匿名患者N-SYN-001，target_cancer=lung，index_date=2025-01-01，l=5，k=3；仅1条记录R1，时间戳2022-01-02，诊断文本pulmonary nodule 8 mm。第1步可将R1转为含时间戳的XML。第2步按替代计数，仅文本字段的开始标签、4个文本词元和结束标签已需6个词元，超过l=5；即使只保留该不可分字段并加最小chunk的XML包装也仍超过5，无法通过切分使每个chunk合规。因此不截断字段、不伪造timestamp，停止于第2步，报告记录R1、时间戳2022-01-02、l=5不足及最小可行词元数；不生成不合规chunk，不进入worker，不交付风险评分、理由或事件列表。\"\n}"
+    }
+  ]
+}

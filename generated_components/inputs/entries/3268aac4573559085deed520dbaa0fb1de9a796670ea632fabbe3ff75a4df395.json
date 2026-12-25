@@ -1,0 +1,100 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c5bd7dcc88c7c244ec88df0a2b3d5e06f23e580f123e7d0d570e6403c91717cc",
+    "type": "skill",
+    "name": "evidence-guided-mcts-search",
+    "description": "针对已具备 LLM、评估器、原始成功门与 operator library 的新任务，按 (Spar,Epar,C(r)) 选合法动作生成候选、逐项评估并保留置信度与几何保持性、在 Bsearch 预算内迭代、确定性排序，并据原始成功门判定 Task Success。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：LLM 型号、evaluator 实现与原始成功门定义在原文中未给出具体配置名，本组合以当前 DeepSeek 模型承担 Policy/Critic 推理，可能改变结果且不复现原实验分数。",
+      "待确认：operator library 动作空间的具体 operator 标识与参数模式未在材料中给出，缺少可执行入口（目录与仓库均无对应命令），第 2 步候选生成在入口核实前无法执行。",
+      "待确认：Critic Agent 的评估维度与置信度计算方式，以及几何保持性判据，原文未逐项定义。",
+      "待确认：确定性排序的具体规则与并列处理方式原文未给出。",
+      "待确认：Bsearch 预算取值，原文实验使用 100 个已评估候选。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "geometry-search",
+      "subdomain": "motif-search",
+      "task": "evidence-guided-mcts-search",
+      "inputs": [
+        {
+          "type": "task-input",
+          "format": "task-spec"
+        },
+        {
+          "type": "operator-library",
+          "format": "action-space"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "candidate-pool",
+          "format": "evaluated-candidates"
+        },
+        {
+          "type": "ranked-candidates",
+          "format": "deterministic-ranking"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "geometry-search",
+      "subdomain": "motif-search",
+      "task": "candidate-metric-evaluation",
+      "inputs": [
+        {
+          "type": "task-input",
+          "format": "task-spec"
+        },
+        {
+          "type": "operator-library",
+          "format": "action-space"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "candidate-metrics",
+          "format": "metric-records"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "geometry-search",
+      "subdomain": "motif-search",
+      "task": "success-gate-judgement",
+      "inputs": [
+        {
+          "type": "candidate-pool",
+          "format": "evaluated-candidates"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "task-success",
+          "format": "binary-status"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: evidence-guided-mcts-search\ndescription: \"针对已具备 LLM、评估器、原始成功门与 operator library 的新任务，按 (Spar,Epar,C(r)) 选合法动作生成候选、逐项评估并保留置信度与几何保持性、在 Bsearch 预算内迭代、确定性排序，并据原始成功门判定 Task Success。\"\n---\n\n# evidence-guided-mcts-search\n## 输入\n一个待求解的任务（如 GeomMotif 任务的输入），以及可用的 LLM、evaluator、原始成功门与 operator library 动作空间；搜索预算 Bsearch（原文实验为 100 个已评估候选）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取待求解任务输入（任务描述、约束与评分所涉几何对象）并设定搜索预算 Bsearch（原文实验为 100 个已评估候选；若未指定则报告缺项，不得默认）。\n- 核实外部依赖：可用的 LLM（当前 DeepSeek 模型承担 Policy/Critic 推理，不复现原实验分数）、评估器（evaluator）实现与配置名、原始成功门（success gate）定义与配置名、operator library 动作空间（operator identifier 列表及各参数模式）。任一实现、配置名或可执行入口未给出/不可用，即报告缺项并停止，不得编造动作空间、评估器或成功门，也不得用角色扮演模拟回执。\n- 初始化已评估候选池为空；初始化 Sub=Epar=空。\n- 输出：任务输入、Bsearch、三项外部依赖核实状态。\n   预期 task_input（任务描述与约束）、Bsearch 数值、deps_status（evaluator/success gate/operator library 的实现与配置名核实结果）、空候选池与初始 Sub/Epar。\n   失败时 Bsearch 未给出，或 evaluator、success gate、operator library 任一缺少实现/配置名/可执行入口：停止整个流程，向用户报告具体缺项名称（LLM 型号差异单独说明，不阻止流程），不产出候选。\n2. 在当前已评估候选数 < Bsearch 且 Task Success 尚未为真的条件下，由 Policy Agent（当前模型）依据 (Spar,Epar,C(r)) 从 operator library 选择下一个未执行过的 operator identifier 与执行参数，交由外部 evaluator 生成候选。\n- 证据输入：Spar 为状态摘要、Epar 为执行/参数证据、C(r) 为已评估候选的 Critic 单项指标集合；Data/Expert 接口的防泄漏与 schema 校验按 operator library 提供的校验规则执行。\n- 合法动作规格 a = (operator identifier, 执行参数)：须属于 operator library 所列 operator 及其参数模式，且未在此前步骤中执行过；不得挑选库外 operator 或自编参数。\n- 将 a 与证据接口交给 evaluator 生成候选实体；候选仅由 evaluator 产出，不得以模型臆造候选代替。\n- 输出：本步 action a（含 operator identifier 与执行参数）及 evaluator 返回的新候选实体及其有效返回结构。\n   预期 本步 action a（operator identifier、执行参数、合法性校验结果）与 evaluator 生成的新候选实体（含候选标识与可评估表示）。\n   失败时 operator library 缺少可用未执行动作（无合法未用过 operator/参数）：停止迭代并按当前候选池小于 Bsearch 报告缺项；模型返回库外标识或非法参数时拒绝该动作并要求重选，连续失败则停止并报告；evaluator 调用失败、返回空或异常结构：停止该步，保留已有候选池，向用户报告评估器错误与已完成候选数。\n3. 由 Critic Agent（当前模型）对 evaluator 返回的候选逐项评估，保留各单项指标，不合并不同解释。\n- 评估维度至少包含：置信度（confidence，数值或等级）、几何保持性（geometry_preserving，布尔或判定依据）、以及其他单项评估指标（如组成/约束满足性）；各指标须逐项保留为独立字段，不得合并为单一总分或单一文本结论。\n- 明确不变量：高置信但几何错误的候选与低置信但几何保持的候选不得被合并为同一解释；输出中须分别保留其 confidence 与 geometry_preserving 两项值，并可被 Critic Agent、Policy Agent、终端选择器读取。\n- 对生成的候选调用原始成功门（success gate）判定 success（布尔）；同时记录该候选已计入 Bsearch 预算。\n- 将候选与其评估记录追加至已评估候选池；更新 Sub 与 Epar。\n- 输出：带逐项指标的候选评估记录（含候选标识、confidence、geometry_preserving、其他单项指标、success、评估顺序）。\n   预期 候选评估记录（candidate_id、confidence、geometry_preserving、其他单项指标、success 判定、evaluated_index），并已追加至候选池；更新后的 Sub 与 Epar。\n   失败时 Critic 任一单项指标缺失或无法判定时，该候选标记为指标不完整并报告缺项，不得用猜测值补齐或与其他候选合并；success gate 不可用或返回非布尔时停止流程并报告成功门缺项；已评估数达到 Bsearch 后不得继续生成。\n4. 对已评估候选判定搜索终止并回环：\n- 每次新增已评估候选后，检查两项互斥条件：\n  - 若候选池中存在至少一个 success=true 的候选，则 Task Success 记为真，终止搜索；\n  - 若候选池无 success=true 且已评估候选数 < Bsearch，则返回第 2 步继续迭代（由 Policy Agent 依新的 (Spar,Epar,C(r)) 选下一动作）；\n  - 若候选池无 success=true 且已评估候选数 = Bsearch，终止搜索，Task Success 记为假。\n- 迭代过程中不重排、不缩短候选池；已评估候选数为预算内实际成功评估的候选数量，不计入生成失败或被拒动作。\n- 输出：终止状态（terminated、termination_reason）、Task Success 布尔与已评估候选总数。\n   预期 terminated 状态、termination_reason（found_success|budget_exhausted|stopped_by_failure）与 Task Success 布尔初值。\n   失败时 因 evaluator/gate/library 失败导致候选数未达 Bsearch 即中止时，报告已评估数与缺口原因，Task Success 不被强制置真；不得以未评估候选填补预算。\n5. 搜索结束后（第 4 步终止），由终端选择器对已评估候选集合执行确定性排序，并保留全部单项指标。\n- 排序使用基准成功指示（benchmark success indicator，即该候选的 success 值）作为排序依据；并列按确定性规则处理（候选生成序号或 candidate_id 升序作为第二键，保证同一集合多次排序顺序完全一致）。\n- 排序只改变顺序，不得删除、合并或改写任何候选的 confidence、geometry_preserving、其他单项指标与 success 字段；高置信几何错误候选与低置信几何保持候选仍保持各自独立条目。\n- 排序规则须可对同一已评估候选集合重复执行并得相同顺序；若原文未明确并列后的具体规则，按候选生成序号确定性处理并标注为缺项说明。\n- 输出：排序后的候选列表 ranked_list（含每项全部单项指标）与排序规则说明。\n   预期 ranked_list（按 success 指示与确定性并列键排序后的候选记录，每条保留全部单项指标）及 ranking_rule 说明。\n   失败时 候选记录缺少 success 或任一单项指标时，排序前报告指标缺失，保留原记录不合并；排序无法得到唯一确定顺序时报告并保留原集合，不随机或按未记录规则处理。\n6. 基于排序结果输出最终产物并复核 Task Success 判定。\n- 输出候选池（至多 Bsearch 个已评估候选，各含 candidate_id、confidence、geometry_preserving、其他单项指标、success）与 ranked_list；候选池中至少一个候选 success=true 时 Task Success=true，否则 false。\n- 复核不变量：每条候选单项指标均被保留并可读；高置信几何错误与低置信几何保持候选未被合并为同一解释；对同一候选集合重复排序顺序一致；排序使用 benchmark success indicator。\n- 输出结构另含 data 支撑记录与排序依据；LLM 型号差异在原实验分数复现上单列说明，不冒充复现原分数。\n- 输出格式仅用于表达已得出的结果。\n   预期 最终交付：候选池（candidate_pool）、排序列表（ranked_list）、各候选单项指标、Task Success 布尔与判定依据（success indicator 统计），以及模型差异与缺项说明。\n   失败时 任一不变量复核失败（指标丢失、候选被合并、排序不可复现或 Task Success 与 success 指示统计矛盾）时，报告具体缺陷与受影响候选，不发布带缺陷的最终结论；缺项以文字列出而非猜测补齐。\n## 输出\n至多 Bsearch 个已评估候选的候选池，附各单项指标的评估记录，以及按确定性规则排序后的候选列表与基于该排序的 Task Success 判定。\n## 完成条件\n在 Bsearch 个已评估候选预算内产出候选池，每个候选的单项指标均被保留且可被 Critic Agent、Policy Agent 与终端选择器读取，高置信几何错误与低置信几何保持的候选不被合并为同一解释；对同一候选集合重复排序得到相同顺序；候选池中至少一个候选通过原始成功门时记为 Task Success。\n给定新任务与相同 LLM、输入、评估器、成功门和动作空间，在 Bsearch 个已评估候选预算内产出候选池；候选池中至少一个候选通过原始成功门时记为 Task Success；排序结果可复现且不丢失各单项指标。\n每个候选的单项指标均被保留并可被 Critic Agent、Policy Agent 和终端选择器读取；高置信但几何错误与低置信但几何保持的候选在输出中不被合并为同一解释。\n对同一候选集合重复排序得到相同顺序；Task Success 按“候选池中至少一个候选通过原始成功门”判定，且排序不丢失各单项指标。\n## 离线自检\n正常输入 合成输入：Bsearch=3，任务为一个可判定几何保持性的合成任务；operator library 提供 op_a/op_b；evaluator 与 success gate 由替身返回值用于离线自检。第 1 步核实依赖并初始化空池。第 2 步 Policy 依据 (Sub,Epar,C(r)) 选 op_a 得候选 c1，evaluator 返回 c1；第 3 步 Critic 评 c1：confidence=0.9、geometry_preserving=false、success=false，追加池。第 4 步池无 success 且评估数 1<3，回第 2 步。第 2 步选 op_b 得 c2，Critic 评 c2：confidence=0.4、geometry_preserving=true、success=true；第 4 步发现 success=true，Task Success=true 并终止。第 5 步按 success 指示排序，c2(success=true) 在前、c1(success=false) 在后，两项指标均保留且 c1/c2 未合并。第 6 步复排顺序一致，Task Success=true 与池中成功候选一致，交付候选池与 ranked_list。\n条件不满足 边界合成输入：Bsearch=2，evaluator 与 success gate 可用，但候选 c1 评估为 confidence=0.9、geometry_preserving=false、success=false，c2 评估为 confidence=0.4、geometry_preserving=true、success=false（均未通过原始成功门）。第 1 步初始化；第 2 步依次生成 c1、c2；第 3 步逐项保留两候选的 confidence 与 geometry_preserving，不因高置信把 c1 与 c2 合并为同一解释；第 4 步两次均无 success=true 且评估数达 Bsearch=2，termination_reason=budget_exhausted，Task Success=false；第 5 步按 success 指示（均为 false）确定排序，并列以生成序号处理，保留各单项指标；第 6 步复核通过，交付候选池与 ranked_list，Task Success=true 不成立，并说明未找到成功候选。另若第 1 步缺少 success gate 实现/配置名，则停止并报告缺项，不产出候选。\n## 限制\n待确认：LLM 型号、evaluator 实现与原始成功门定义在原文中未给出具体配置名，本组合以当前 DeepSeek 模型承担 Policy/Critic 推理，可能改变结果且不复现原实验分数。\n待确认：operator library 动作空间的具体 operator 标识与参数模式未在材料中给出，缺少可执行入口（目录与仓库均无对应命令），第 2 步候选生成在入口核实前无法执行。\n待确认：Critic Agent 的评估维度与置信度计算方式，以及几何保持性判据，原文未逐项定义。\n待确认：确定性排序的具体规则与并列处理方式原文未给出。\n待确认：Bsearch 预算取值，原文实验使用 100 个已评估候选。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"evidence-guided-mcts-search\",\n    \"functionIds\": [\n      \"evidence-guided-mcts-search\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原方法为多步规程：Policy Agent 在条件 (Spar, Epar, C(r)) 下从 operator library 选取合法 operator 标识与执行参数，Critic Agent 对候选逐项评估并保留置信度、几何保持性等各单项指标，在 Bsearch 个已评估候选预算内迭代，搜索结束后按确定性规则排序，并据候选池是否含至少一个通过原始成功门的候选判定 Task Success。角色推理与判读由当前 DeepSeek 模型直接完成，但候选生成、逐项评估与成功门判定依赖外部 evaluator、原始 success gate 与 operator library 动作空间，本次材料未给出其实现、配置名或可执行入口，故新建 Skill 时保留该外部入口依赖并记录缺口；用当前模型替代论文实验模型时不复现原实验分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"ELMS: Evidence-based LLM guided MCTS framework\\n\\n\\n\\nPolicy\\nAgent\\n\\n\\n\\ninfer failure mode\\nfrom evidence\\n\\n\\n\\nAfter search, evaluated states are ranked deterministically for benchmark reporting.\\n\\n\\nTo address this question, we introduce Evidence-based LLM-guided Monte Carlo Search.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"During search, the Policy Agent selects an operator identifier and execution parameters. \\n\\nConditioned on (Spar , Epar , C (r) ), the Policy Agent returns a legal action specifi(r)\\ncation a from the operator library in Appendix. \\n\\nThe no-leakage interfaces, prompts, and schema validation rules\\nare provided in Appendix.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The Policy Agent then maps the verified critic to legal operator choices\\nand execution parameters from the operator library.\\n\\n\\nThe individual metrics remain available\\nto the Critic Agent, Policy Agent, and terminal selector so that high-confidence but geometrically\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Candidates are ranked deterministically for benchmark reporting; because this ranking uses the benchmark success indicator, Task Success is interpreted\\nas whether the 100-candidate pool contains at least one successful candidate. \\n\\nTable 4: Matched-budget GeomMotif search ablation with identical LLM, inputs, evaluator, success\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一个待求解的任务（如 GeomMotif 任务的输入），以及可用的 LLM、evaluator、原始成功门与 operator library 动作空间；搜索预算 Bsearch（原文实验为 100 个已评估候选）。\",\n      \"steps\": [\n        \"读取任务输入与搜索预算 Bsearch（原文实验取 100 个已评估候选）。\",\n        \"在预算内选择未执行过的 operator identifier 与执行参数：由当前模型依据 (Spar, Epar, C(r)) 从 operator library 选取合法动作规格，交由外部 evaluator 生成候选；所依赖的 evaluator 与 operator library 接口未在材料中给出，此步在入口核实前无法执行。\",\n        \"对生成的候选由外部 evaluator 逐项评估，保留置信度、几何保持性等各单项指标，不合并高置信但几何错误与低置信但几何保持的候选解释。\",\n        \"对每个已评估候选以原始成功门判定是否成功，并计入 Bsearch 预算；若已评估候选数未达 Bsearch 且未完成任务，返回第 1 条继续迭代。\",\n        \"搜索结束后按确定性规则对已评估候选排序，并列按确定性方式处理，排序过程保留全部各单项指标。\",\n        \"基于排序结果输出候选池与 Task Success 判定：候选池中至少一个候选通过原始成功门记为 Task Success。\"\n      ],\n      \"output\": \"至多 Bsearch 个已评估候选的候选池，附各单项指标的评估记录，以及按确定性规则排序后的候选列表与基于该排序的 Task Success 判定。\",\n      \"success\": \"在 Bsearch 个已评估候选预算内产出候选池，每个候选的单项指标均被保留且可被 Critic Agent、Policy Agent 与终端选择器读取，高置信几何错误与低置信几何保持的候选不被合并为同一解释；对同一候选集合重复排序得到相同顺序；候选池中至少一个候选通过原始成功门时记为 Task Success。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"geometry-search\",\n        \"subdomain\": \"motif-search\",\n        \"task\": \"evidence-guided-mcts-search\",\n        \"inputs\": [\n          {\n            \"type\": \"task-input\",\n            \"format\": \"task-spec\"\n          },\n          {\n            \"type\": \"operator-library\",\n            \"format\": \"action-space\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"candidate-pool\",\n            \"format\": \"evaluated-candidates\"\n          },\n          {\n            \"type\": \"ranked-candidates\",\n            \"format\": \"deterministic-ranking\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"ELMS: Evidence-based LLM guided MCTS framework\\n\\n\\n\\nPolicy\\nAgent\\n\\n\\n\\ninfer failure mode\\nfrom evidence\\n\\n\\n\\nAfter search, evaluated states are ranked deterministically for benchmark reporting.\\n\\n\\nTo address this question, we introduce Evidence-based LLM-guided Monte Carlo Search.\"\n        }\n      },\n      {\n        \"domain\": \"geometry-search\",\n        \"subdomain\": \"motif-search\",\n        \"task\": \"candidate-metric-evaluation\",\n        \"inputs\": [\n          {\n            \"type\": \"task-input\",\n            \"format\": \"task-spec\"\n          },\n          {\n            \"type\": \"operator-library\",\n            \"format\": \"action-space\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"candidate-metrics\",\n            \"format\": \"metric-records\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The Policy Agent then maps the verified critic to legal operator choices\\nand execution parameters from the operator library.\\n\\n\\nThe individual metrics remain available\\nto the Critic Agent, Policy Agent, and terminal selector so that high-confidence but geometrically\"\n        }\n      },\n      {\n        \"domain\": \"geometry-search\",\n        \"subdomain\": \"motif-search\",\n        \"task\": \"success-gate-judgement\",\n        \"inputs\": [\n          {\n            \"type\": \"candidate-pool\",\n            \"format\": \"evaluated-candidates\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"task-success\",\n            \"format\": \"binary-status\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Candidates are ranked deterministically for benchmark reporting; because this ranking uses the benchmark success indicator, Task Success is interpreted\\nas whether the 100-candidate pool contains at least one successful candidate. \\n\\nTable 4: Matched-budget GeomMotif search ablation with identical LLM, inputs, evaluator, success\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [\n      {\n        \"kind\": \"environment-ref\",\n        \"resourceRef\": \"paper:1\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"During search, the Policy Agent selects an operator identifier and execution parameters. \\n\\nConditioned on (Spar , Epar , C (r) ), the Policy Agent returns a legal action specifi(r)\\ncation a from the operator library in Appendix. \\n\\nThe no-leakage interfaces, prompts, and schema validation rules\\nare provided in Appendix.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：LLM 型号、evaluator 实现与原始成功门定义在原文中未给出具体配置名，本组合以当前 DeepSeek 模型承担 Policy/Critic 推理，可能改变结果且不复现原实验分数。\",\n      \"待确认：operator library 动作空间的具体 operator 标识与参数模式未在材料中给出，缺少可执行入口（目录与仓库均无对应命令），第 2 步候选生成在入口核实前无法执行。\",\n      \"待确认：Critic Agent 的评估维度与置信度计算方式，以及几何保持性判据，原文未逐项定义。\",\n      \"待确认：确定性排序的具体规则与并列处理方式原文未给出。\",\n      \"待确认：Bsearch 预算取值，原文实验使用 100 个已评估候选。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"给定新任务与相同 LLM、输入、评估器、成功门和动作空间，在 Bsearch 个已评估候选预算内产出候选池；候选池中至少一个候选通过原始成功门时记为 Task Success；排序结果可复现且不丢失各单项指标。\\n每个候选的单项指标均被保留并可被 Critic Agent、Policy Agent 和终端选择器读取；高置信但几何错误与低置信但几何保持的候选在输出中不被合并为同一解释。\\n对同一候选集合重复排序得到相同顺序；Task Success 按“候选池中至少一个候选通过原始成功门”判定，且排序不丢失各单项指标。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：Bsearch=3，任务为一个可判定几何保持性的合成任务；operator library 提供 op_a/op_b；evaluator 与 success gate 由替身返回值用于离线自检。第 1 步核实依赖并初始化空池。第 2 步 Policy 依据 (Sub,Epar,C(r)) 选 op_a 得候选 c1，evaluator 返回 c1；第 3 步 Critic 评 c1：confidence=0.9、geometry_preserving=false、success=false，追加池。第 4 步池无 success 且评估数 1<3，回第 2 步。第 2 步选 op_b 得 c2，Critic 评 c2：confidence=0.4、geometry_preserving=true、success=true；第 4 步发现 success=true，Task Success=true 并终止。第 5 步按 success 指示排序，c2(success=true) 在前、c1(success=false) 在后，两项指标均保留且 c1/c2 未合并。第 6 步复排顺序一致，Task Success=true 与池中成功候选一致，交付候选池与 ranked_list。\",\n  \"negative\": \"边界合成输入：Bsearch=2，evaluator 与 success gate 可用，但候选 c1 评估为 confidence=0.9、geometry_preserving=false、success=false，c2 评估为 confidence=0.4、geometry_preserving=true、success=false（均未通过原始成功门）。第 1 步初始化；第 2 步依次生成 c1、c2；第 3 步逐项保留两候选的 confidence 与 geometry_preserving，不因高置信把 c1 与 c2 合并为同一解释；第 4 步两次均无 success=true 且评估数达 Bsearch=2，termination_reason=budget_exhausted，Task Success=false；第 5 步按 success 指示（均为 false）确定排序，并列以生成序号处理，保留各单项指标；第 6 步复核通过，交付候选池与 ranked_list，Task Success=true 不成立，并说明未找到成功候选。另若第 1 步缺少 success gate 实现/配置名，则停止并报告缺项，不产出候选。\"\n}"
+    }
+  ]
+}

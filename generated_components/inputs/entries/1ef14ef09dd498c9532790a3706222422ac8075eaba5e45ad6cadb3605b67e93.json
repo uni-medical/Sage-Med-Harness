@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:7f59d1d0f47082d5694ee5945b85295f6387973788757d9734ab7f02b818879d",
+    "type": "skill",
+    "name": "kg-to-prompt-text",
+    "description": "将医学问题与图谱子图关系改写为连贯自然语言段落，按问题类型套用提示模板，组装含原始问题的增强提示；可由子图检索记录直接输入。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "提示模板与图谱感知接口层的具体配置为待确认项；当前仅按原文段落描述生成模板。",
+      "子图记录来自检索工具返回，若使用者已持有带来源元数据的记录亦可直接输入。",
+      "currentModel 替代论文实验所用 LLM 时，增强提示在后端模型上的回答效果可能不同，不复现原论文数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "knowledge-graph",
+      "subdomain": "prompt-enhancement",
+      "task": "subgraph-linearization",
+      "inputs": [
+        {
+          "type": "graph-roledges",
+          "format": "records"
+        },
+        {
+          "type": "medical-question",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "enhanced-prompt",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/monarch_search",
+      "condition": "缺少该调用则无外部图谱关系记录，该步骤虽有输入规则但无法完成子图关系取数。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ncrete, operational construct that\n193 is encoded both in the schema of the knowledge graph and in the traversal code that manipulates it. \n\nAlthough the final graph is stored in a unified JSON file, each triple\nretains provenance metadata that distinguishes curated textbooks, biomedical ontologies (UMLS,\nMeSH, SNOMEDCT), and literaturemined statements. This dimension is harmonised during offline\ngraph construction; its provenance tags indirectly modulate confidence scores and inclusion thresholds\nwhen the subgraph is linearised into text. Thus, evidence from highconfidence curated sources is\nautomatically weighted more heavily in graphtotext conversion.\n\n\n\nThereafter, we execute subgraph retrieval to capture relevant relationships. \n\nThis dualconstraint approach ensures that while\ncapturing essential connections, the system filters out tangential information that could otherwise dilute the\nreasoning process.\n\n\n\nThis analysis helps identify critical paths of\n224 reasoning that link question elements to potential answers, such as genedisease associations or treatment\n225 efficacy relationships.\n\n\nFurthermore, we integrate the",
+        "quote": "graph construction; its provenance tags indirectly modulate confidence scores and inclusion thresholds\nwhen the subgraph is linearised into text. Thus, evidence from highconfidence curated sources is\nautomatically weighted more heavily in graphtotext conversion.\n\n\n\nThereafter, we execute subgraph retrieval to capture relevant relationships."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: kg-to-prompt-text\ndescription: \"将医学问题与图谱子图关系改写为连贯自然语言段落，按问题类型套用提示模板，组装含原始问题的增强提示；可由子图检索记录直接输入。\"\n---\n\n# kg-to-prompt-text\n## 输入\n子图检索返回的关系记录（含来源元数据）与原始医学问题\n## 固定工具映射\ntool:monarch-kg-search 必需 mcp:mims-harvard/tooluniverse/monarch_search 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__Monarch_search\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 读取输入 medical_question（原文不改写）与子图检索关系记录列表，每条记录含实体、关系、类别、来源及置信度元数据；若记录为空、缺失或字段不全，标记「无可用图谱关系」并跳到第4步。\n- 按语义类型判断问题类型：基因/蛋白/变异与疾病关联、药物/疗法疗效评估、其他医学问题；类型依据见第3步。\n- 记录中任一字段缺失（实体名、关系或来源）则剔出该条并在产物 missing_fields 记明，不补造。\n   调用条件 始终：子图检索记录需由工具取数时调用；用户已直接给出带来源元数据的记录则跳过。 调用 mcp__tooluniverse-7d627abe__Monarch_search 按实体名或关键词检索；参数名以工具自身说明为准。传入 medical_question 或其中实体/关键词，以及需返回的 CURIE 标识、类别与来源置信度记录。\n   预期 表格式化的有效关系记录列表（实体、关系、类别、来源、置信度）及 missing_fields 列表；records_available 标记。\n   失败时 工具不可用、报错或返回空结果时，报告缺项（外部图谱检索不可用或无匹配），不使用模拟结果，流程在该步停止并说明无法取得图谱关系。\n2. - 对有效记录（来源为 MonArch/KG、含来源置信度），按「高置信度/经人工策展来源」更重加权后的顺序排列；具体线性化阈值原文未给出，保留为待确认项，不编造数值。\n- 将结构化关系改写为连贯自然语言段落：一条或一组相关关系合成完整陈述句，主谓宾语义角色不变，保留关系方向，不改写成建议或结论。\n- 每条关系在句中保留来源与置信度标记（如「据某来源，置信度 X%」）；高置信度来源的关系在同一段落中排在前面并给出更高权重陈述，跨来源冲突时并列呈现不作裁决。\n- 记录为空时本步不产出图谱段落，仅在产物中标注「无可用图谱关系」。\n   预期 自然语言图谱段落 graph_paragraph（可多段，首段为高权重关系），其中每条关系保留来源/置信度；empty_graph 标记。\n   失败时 某记录无法保义改写（实体或关系词缺失）时，该条不入段落并在 missing_fields 记明；其余记录照常完成。\n3. - 判断问题类型并选择对应图谱查询策略与结果格式：\n  - 基因-疾病关联类：策略为沿问题实体查直连/路径关联（如 A-B-C），结果格式为「实体—关系—实体」路径链；\n  - 治疗疗效评估类：策略为沿治疗/药物（含药物名、方案）查疗效与不良结局关系，结果格式为疗效方向+证据来源；\n  - 其他类型：策略为邻域查询，结果格式为一般关系陈述。\n- 仅当问题文本含相应实体或关键词时命中对应类型；多类型同时命中时全部列出，不猜测唯一类型；无法判断则归其他。\n- 将所选框定关系条目写入 graph_paragraph 的焦点段，非焦点关系移后。\n   预期 problem_type 标记、所选 query_strategy 与 result_format 说明，以及按策略排序后的 graph_paragraph。\n   失败时 问题无法判断类型时记为「其他」并沿用一般策略，不阻断流程；策略与问题不符时在该步注明不确定。\n4. - 套用提示模板：依次拼接「幂律/任务说明」「针对 problem_type 的查询策略与结果格式指令」「图谱知识自然语言段落 graph_paragraph」「原始 medical_question 原文」。\n- 引导语言模型：要求回答时聚焦图谱段落中的关键关系，保留来源置信度线索；模型只把段落作为参考知识，不据此直接给出诊疗承诺。\n- 原始问题逐字保留，不改写、不增删；记录为空时提示中明示「无可用图谱关系可供参考」，并仍输出仅含原始问题的提示。\n- 该提示由当前执行模型生成文本，供后端语言模型使用；不同模型可能给出不同答案，复现论文数值不在本步骤承诺内。\n   预期 增强提示 prompt_text（含图谱知识段与原始问题原文），以及 problem_type、query_strategy、missing_fields 元信息；空记录时 prompt_text 明示无图谱关系。\n   失败时 原始问题缺失时停止并报告缺项；图谱段落部分缺失时保留其余部分照常完成，并在元信息中说明。\n## 输出\n增强后的 LLM 提示（含图谱知识自然语言段落与原始问题）\n## 完成条件\n图谱关系以连贯段落呈现且保留原有语义关系，提示中包含针对问题类型的查询策略\n生成的提示中图谱关系以连贯段落形式呈现且保留原有语义关系，并包含针对问题类型的查询策略\n## 离线自检\n正常输入 合成输入：问题「BRCA1 突变与乳腺癌相关吗？」；检索记录（替身返回值，仅用于离线自检）含 BRCA1—相关—乳腺癌（来源 MSH，药源，置信度 0.9）与二甲双胍—疗效—某癌（置信度 0.4）。步骤1 判为基因-疾病关联；步骤2 段落先列高权重乳腺癌关系后列疗效关系；步骤3 选用实体-关系-实体路径策略；步骤4 提示含策略指令、两段关系自然语言与原文问题。\n条件不满足 合成输入：问题「该疗法对某些晚期患者疗效如何？」；检索返回空记录（替身返回值，仅用于离线自检）。步骤1 标记「无可用图谱关系」；步骤2 无图谱段落；步骤3 问题判为治疗疗效评估并取疗效方向格式；步骤4 提示明示无图谱关系并只含原始问题与策略指令。若检索工具报错，步骤1 停止并报告缺项。\n## 限制\n提示模板与图谱感知接口层的具体配置为待确认项；当前仅按原文段落描述生成模板。\n子图记录来自检索工具返回，若使用者已持有带来源元数据的记录亦可直接输入。\ncurrentModel 替代论文实验所用 LLM 时，增强提示在后端模型上的回答效果可能不同，不复现原论文数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"kg-to-prompt-text\",\n    \"functionIds\": [\n      \"kg-prompt-enhancement\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"将检索到的图谱关系改写为连贯自然语言段落并按问题类型套用提示模板、组装增强提示，全部为文本生成与改写，可由 currentModel 直接完成；移除它则没有把子图关系转为自然语言上下文并生成增强提示的独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"225 efficacy relationships.\\n\\n\\nFurthermore, we integrate the extracted graph knowledge into the reasoning process. This integration\\ninvolves reformulating the knowledge graph information into natural language context that the language\\nmodel can effectively utilize, structuring it to highlight the most pertinent relationships and facts.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The copyright holder for this preprint\\n(which was not certified by peer review) is the author/funder, who has granted bioRxiv a license to display the preprint in perpetuity. \\n\\n231 Cancer), thus transforming the structured graph into a coherent paragraphbased format that preserves\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"232 semantic relationships while being compatible with the language model’s input requirements.\\n\\n\\nInitially, through meticulous prompt engineering techniques, we constructed specialized\\nprompt templates, thereby converting graph information into structured text while guiding the LLM to\\nfocus on this critical knowledge.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Immediately following this, we implemented a graphaware interface layer,\\ncustomtailoring different knowledge graph query strategies and result formatting methods for various types\\nof medical questions (such as genedisease associations, treatment efficacy evaluations, etc.). \\n\\nBeyond this, we also implemented an adaptive\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"子图检索返回的关系记录（含来源元数据）与原始医学问题\",\n      \"steps\": [\n        \"从子图检索结果中取与问题实体相连的关系记录，并保留每条关系的来源置信度信息；若记录为空，标明无可用图谱关系并仍产出仅含原始问题的提示。\",\n        \"按原文规则把结构化关系改写为连贯自然语言段落，保持原有语义关系，并使高置信度策展来源的关系在文本中获得更高权重。\",\n        \"判断问题类型（如基因-疾病关联、疗效评估），据此选择对应的图谱查询策略与结果格式。\",\n        \"套用提示模板，把图谱知识段落与原始问题组装为结构化增强提示，并明示未变项（原始问题原文不改写）。\"\n      ],\n      \"output\": \"增强后的 LLM 提示（含图谱知识自然语言段落与原始问题）\",\n      \"success\": \"图谱关系以连贯段落呈现且保留原有语义关系，提示中包含针对问题类型的查询策略\",\n      \"toolRefs\": [\n        \"tool:monarch-kg-search\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"knowledge-graph\",\n        \"subdomain\": \"prompt-enhancement\",\n        \"task\": \"subgraph-linearization\",\n        \"inputs\": [\n          {\n            \"type\": \"graph-roledges\",\n            \"format\": \"records\"\n          },\n          {\n            \"type\": \"medical-question\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"enhanced-prompt\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"225 efficacy relationships.\\n\\n\\nFurthermore, we integrate the extracted graph knowledge into the reasoning process. This integration\\ninvolves reformulating the knowledge graph information into natural language context that the language\\nmodel can effectively utilize, structuring it to highlight the most pertinent relationships and facts.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:monarch-kg-search\",\n        \"condition\": \"缺少该调用则无外部图谱关系记录，该步骤虽有输入规则但无法完成子图关系取数。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"graph construction; its provenance tags indirectly modulate confidence scores and inclusion thresholds\\nwhen the subgraph is linearised into text. Thus, evidence from highconfidence curated sources is\\nautomatically weighted more heavily in graphtotext conversion.\\n\\n\\n\\nThereafter, we execute subgraph retrieval to capture relevant relationships.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:monarch-kg-search\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"graph construction; its provenance tags indirectly modulate confidence scores and inclusion thresholds\\nwhen the subgraph is linearised into text. Thus, evidence from highconfidence curated sources is\\nautomatically weighted more heavily in graphtotext conversion.\\n\\n\\n\\nThereafter, we execute subgraph retrieval to capture relevant relationships.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"提示模板与图谱感知接口层的具体配置为待确认项；当前仅按原文段落描述生成模板。\",\n      \"子图记录来自检索工具返回，若使用者已持有带来源元数据的记录亦可直接输入。\",\n      \"currentModel 替代论文实验所用 LLM 时，增强提示在后端模型上的回答效果可能不同，不复现原论文数值。\"\n    ],\n    \"requires\": [\n      \"monarch-kg-search\"\n    ],\n    \"expected\": [\n      \"生成的提示中图谱关系以连贯段落形式呈现且保留原有语义关系，并包含针对问题类型的查询策略\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:monarch-kg-search\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/monarch_search\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__Monarch_search\"\n    }\n  ],\n  \"positive\": \"合成输入：问题「BRCA1 突变与乳腺癌相关吗？」；检索记录（替身返回值，仅用于离线自检）含 BRCA1—相关—乳腺癌（来源 MSH，药源，置信度 0.9）与二甲双胍—疗效—某癌（置信度 0.4）。步骤1 判为基因-疾病关联；步骤2 段落先列高权重乳腺癌关系后列疗效关系；步骤3 选用实体-关系-实体路径策略；步骤4 提示含策略指令、两段关系自然语言与原文问题。\",\n  \"negative\": \"合成输入：问题「该疗法对某些晚期患者疗效如何？」；检索返回空记录（替身返回值，仅用于离线自检）。步骤1 标记「无可用图谱关系」；步骤2 无图谱段落；步骤3 问题判为治疗疗效评估并取疗效方向格式；步骤4 提示明示无图谱关系并只含原始问题与策略指令。若检索工具报错，步骤1 停止并报告缺项。\"\n}"
+    }
+  ]
+}

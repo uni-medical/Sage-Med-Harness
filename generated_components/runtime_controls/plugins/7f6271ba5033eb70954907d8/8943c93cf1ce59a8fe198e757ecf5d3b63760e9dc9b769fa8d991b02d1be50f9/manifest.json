@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7f6271ba5033eb70954907d8",
+  "entryVersion": "8943c93cf1ce59a8fe198e757ecf5d3b63760e9dc9b769fa8d991b02d1be50f9",
+  "description": "本插件实现原文所述降级判定附加与不可变记录（目标 degraded-verdict-metadata）：调用入口以本插件自有工具 dshDegradedVerdict.recordVerdict 提供路由判定与降级条件，检测到降级条件后返回带降低置信度元数据（degraded、confidenceLevel='reduced'、degradationReasons、evaluatedTiers、skippedTiers、cascadeContinue）的判定；同时将降级状态、已评估/跳过层级、判定摘要、每信号分解与可读理由生成为深度冻结的不可变记录，经宿主会话接口 appendPluginRecord 写入插件审计记录（事件类型 'plugin:dsh-degraded-verdict/audit'），并以插件自有服务 dshDegradedVerdictAudit 与只读工具 dshDegradedVerdict.inspect 供下游独立读取。非降级不写入记录；停用时判定不带元数据也不写记录。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b7cc49256d0cdb216129e0a596cd80c5a2ce7a6f781d97f82363cdab6c5c0510"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "fa151b1272a4b2920c2d04b6dfcb37a4e02570268f68baeff0915b44caa685be"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d2c6973362616a0b447cc1dc8b63254c6b0860894090d9f010a3b9a81f5769f6"
+    }
+  ]
+}

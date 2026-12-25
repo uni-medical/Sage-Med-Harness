@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b4f89752f58b09278bd5573e",
+  "entryVersion": "57286cfe84913d797a4caf31fc93c4af88196deda51030fb73aff0772c958716",
+  "description": "本插件在 Cordis 中实现候选接受门：上游把合成验证候选通过工具 candidate-acceptance-gate 传入，或在 session/event 的真实 tool/result 事件中传入候选 JSON 时，本插件会从全部 detections 中选择置信度最高者作为候选；仅当该候选的类别等于 requestedCategory、候选嵌入与 referenceEmbeddings 的最大归一化余弦相似度 S≥0.6（Tapp=0.6），且目标不是上下文稳定目标或 anchorDetected=true 时，才判定 accepted=true、verficationStatus='ACCEPTED'；否则一律不判接受，返回 accepted=false、verficationStatus='NOT_VERIFIED'。插件按会话保存最近一次判定，提供只读服务 candidateAcceptanceGate（read/isAccepted），供后续已找到、恢复或继续搜索路径用于门控读取。配置 gateEnabled 默认 true；显式设为 false（兼容 enabled:false）时，即使全部条件满足也不由本门判为接受。本插件不执行 DINOv2 编码、不运行检测器、不访问真实图像或个人记录，也不实现导航恢复或完成上报。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8d95033ad56a2f22a5153062e5677a4b173794984be05cf3ef476b2428edd9d1"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "60212b0906758b117902cdbd4b6ee3d2b44d9603d9e73f06e5b1a2986494180d"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "3fef8e07c5f38ad66928afd01bf667a81e4f44b85af7dcdcc7341a1d67cd392e"
+    }
+  ]
+}

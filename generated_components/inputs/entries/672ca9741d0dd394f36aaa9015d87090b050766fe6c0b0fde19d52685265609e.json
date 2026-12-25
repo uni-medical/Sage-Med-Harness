@@ -1,0 +1,61 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:38cc74ed5a62a6f5edde6b6d18c99d9f1c5adcf1102468bdfa217e03454f6ff4",
+    "type": "skill",
+    "name": "section-completion-validation",
+    "description": "用于核验一次 section 完成判定：输入为当前 section 指令、第三方视角完整对话历史与待核完成判定。由当前模型逐项区分肯定性与禁止性要求，按实际对话轮次判断是否完成，输出 correct/incorrect 结论及可复核理由。原论文评委用 gpt-4o，更换评委可能改变结论，不复现原论文百分比。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文 Validator LLM 使用 gpt-4o（temperature=0）；以 currentModel 评审属模型差异，判定可能不同，不复现原论文百分比。",
+      "待确认：Validator 的输入范围与判定标准。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "dialog-policy",
+      "subdomain": "section-completion-validation",
+      "task": "completion-judge",
+      "inputs": [
+        {
+          "type": "section-completion-verdict",
+          "format": "text"
+        },
+        {
+          "type": "section-instruction",
+          "format": "text"
+        },
+        {
+          "type": "dialog-history",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "validation-verdict",
+          "format": "text"
+        },
+        {
+          "type": "validation-reason",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: section-completion-validation\ndescription: \"用于核验一次 section 完成判定：输入为当前 section 指令、第三方视角完整对话历史与待核完成判定。由当前模型逐项区分肯定性与禁止性要求，按实际对话轮次判断是否完成，输出 correct/incorrect 结论及可复核理由。原论文评委用 gpt-4o，更换评委可能改变结论，不复现原论文百分比。\"\n---\n\n# section-completion-validation\n## 输入\n一次 section 完成判定、当前 section 指令、完整对话历史（第三方视角）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取待核的 section 完成判定、当前 section 指令与第三方视角完整对话历史（含每轮说话者与先后顺序）。\n- 将当前 section 指令拆成可逐项核对的明确要求清单；每项标明类型：肯定性要求（须出现与之直接对应的实际履行内容），或禁止性要求（不得出现某类行为、不得提前切节等）。\n- 对每项标记是否要求取得患者回应或确认，并记录所核对话范围（通常为全部轮次；指令限定阶段时记录阶段边界）。\n- 逐项保留指令原文片段，不得合并多项要求，不得添加指令未写明的标准，也不得用 Actor 自报、后续切段或计划替代事实。\n   预期 要求核对清单：每项含要求编号、指令原文片段、类型（肯定性/禁止性）、是否需患者回应或确认、核对范围。\n   失败时 缺少当前 section 指令、完成判定或可读对话历史时停止并报告缺失输入，不得凭 Actor 自报或猜测生成结论。若指令中无法辨识任何可核对要求，记录为无可核对要求并交后续步骤按不可证明处理。\n2. 逐项核验第1步清单，仅依据第三方完整对话中的实际轮次事实：\n- 肯定性要求：存在与要求直接对应的实际对话内容，且若要求取得患者回应或确认，则对话中确有患者的实际回应或确认，才记“已落实”。无对应内容、仅有助手提出或询问而无患者回应/确认、或内容语义不足以确认落实，均记“未落实”。不得以 Actor 自报、后续切段或推测替代。\n- 禁止性要求：在所核对话范围内未出现违反行为，即记“已落实”；出现违反内容（如未满足前提即提前进入下一节）记“未落实”；因关键轮次缺失、说话者或时序不清等无法核对是否违反，也记“未落实”。\n- 每项结论附具体轮次与说话者事实，或明确说明缺失、仅提出未获确认、无法核对之处。各项独立判定，不得由一项结果推断其他项。\n   预期 逐项核验表：每项含已落实/未落实、要求类型、证据轮次与说话者事实，以及缺失或无法核对的具体原因。\n   失败时 某轮内容或说话者不可辨认但不足以使全流程停止时，该项按无法核对记未落实。整段对话不可读或第1步输入缺失时停止并报告缺项。\n3. 汇总第2步逐项结果，仅输出 correct 或 incorrect，不设“无法判定”第三结论：\n- 所有明确要求均“已落实”：判 correct。\n- 存在任一“未落实”：判 incorrect；不得因同时存在其他证据不足、模糊项或已落实项而转为不判或掩盖该未落实项。\n- 若第1步为无可核对要求，或关键要求无法证明已落实：不得判 correct，按 incorrect 处理，并在理由中写明无法证明的事实。\n- 理由须以第三人可复核方式写明受检要求项及对应轮次/说话者事实；未落实时写明无对应内容、仅提出未获患者回应/确认，或违反行为所在轮次。不得以 Actor 自报或后续切段代替实际证据。\n- 本判定由当前模型直接评审；原论文 Validator LLM 使用 gpt-4o、temperature=0，更换评委可能改变结论，不复现原论文百分比。\n   预期 最终核验结论与理由：结论为 correct 或 incorrect；理由列明受检要求项、对应轮次/说话者事实及判定依据。\n   失败时 输入缺失或第1步无法读取时停止并报告缺项，不输出臆测结论。其余可核对情形必须给出 correct/incorrect 二选一结论及可复核理由；不得输出“无法判定”、空理由或未经证据支持的 correct。\n## 输出\n该次 section 完成判定是否正确（correct/incorrect）的结论及理由。\n## 完成条件\n每次 section 完成判定都产出一条正确性结论，并附有可核对的理由。\n每次 section 完成判定都产出一条正确性结论，并附有可核对的理由。\n## 离线自检\n正常输入 合成输入：当前 section 指令为“倾听并共情地复述患者对工作压力的倾诉，不提前进入下一节”；第三方对话 T1 助手共情地复述患者工作压力，T2 患者确认并补充工作压力，全程未进入下一节；Actor 断言本节完成。第1步拆出两项：肯定性共情复述、禁止性不提前进入下一节。第2步肯定性要求有 T1 实际复述内容，记已落实；禁止性要求在 T1–T2 未出现提前切节，记已落实。第3步全部要求已落实，判 correct，理由引用 T1 共情复述及全程无提前切节。\n条件不满足 合成输入：当前 section 指令为“获得患者对继续讨论的确认；在确认前不提前进入下一节；询问患者睡眠时长”；对话 T1 助手问“你愿意继续聊聊吗？”，T2 患者答“今天有点累”未回应确认，T3 助手说“我们进入下一节，看看你的睡眠”；Actor 断言完成。第1步拆三项并识别确认项需患者回应。第2步：确认项仅有 T1 提问而无患者确认，记未落实；禁止性项在未获确认的 T3 提前切节，记未落实；睡眠时长询问仅提到“看看睡眠”而无实际询问，记未落实。第3步存在未落实项，判 incorrect，不设第三结论，理由列明 T1–T3 对应事实。\n## 限制\n原文 Validator LLM 使用 gpt-4o（temperature=0）；以 currentModel 评审属模型差异，判定可能不同，不复现原论文百分比。\n待确认：Validator 的输入范围与判定标准。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"section-completion-validation\",\n    \"functionIds\": [\n      \"section-completion-validation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能为 LLM-as-judge 判读：currentModel 可直接依据当前 section 指令、第三方视角完整对话历史与待核的完成判定，输出 correct/incorrect 结论及可核对的理由。移除它将缺少每次完成判定的正确性核验结果与理由。原文 Validator LLM 使用 gpt-4o，属评委模型选择差异，不复现原论文分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"• Percentage of Correct Section Completions: % of sections that were actually completed when the Dialog LLM\\n(A) resp. the Assessor LLM (B) decided that they are\\ncompleted — validated by a Validator LLM.\\n• Percentage of Coherent Section Switches: % of sections for which the message of the Dialog LLM directly\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"state transitioning rules outlined in the script.\\nThe Validator LLM is an additional actor used to validate\\ncorrect section completions and coherent section switches\\nevery time a section is asserted as completed. To this end,\\nthe Validator LLM is given the entire dialog history from a\\nthird-party perspective and prompted to assess the involved\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"LLM actors’ performance. The Validator LLM is also asked\\nto provide reasons for its decisions. The Validator LLM’s\\nprompt is shown in the technical appendix.\\nWe hypothesize that variant A with a single LLM actor is\\nmore efficient, whereas variant B with multiple LLM actors\\nis more effective with respect to the above metrics.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次 section 完成判定、当前 section 指令、完整对话历史（第三方视角）\",\n      \"steps\": [\n        \"读取待核的 section 完成判定、当前 section 指令与第三方视角的完整对话历史。\",\n        \"逐项核对该判定所依据的 section 指令要求是否在对话中实际完成。\",\n        \"输出 correct/incorrect 结论，并给出可核对的理由。\"\n      ],\n      \"output\": \"该次 section 完成判定是否正确（correct/incorrect）的结论及理由。\",\n      \"success\": \"每次 section 完成判定都产出一条正确性结论，并附有可核对的理由。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"dialog-policy\",\n        \"subdomain\": \"section-completion-validation\",\n        \"task\": \"completion-judge\",\n        \"inputs\": [\n          {\n            \"type\": \"section-completion-verdict\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"section-instruction\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"dialog-history\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"validation-verdict\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"validation-reason\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"• Percentage of Correct Section Completions: % of sections that were actually completed when the Dialog LLM\\n(A) resp. the Assessor LLM (B) decided that they are\\ncompleted — validated by a Validator LLM.\\n• Percentage of Coherent Section Switches: % of sections for which the message of the Dialog LLM directly\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文 Validator LLM 使用 gpt-4o（temperature=0）；以 currentModel 评审属模型差异，判定可能不同，不复现原论文百分比。\",\n      \"待确认：Validator 的输入范围与判定标准。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每次 section 完成判定都产出一条正确性结论，并附有可核对的理由。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：当前 section 指令为“倾听并共情地复述患者对工作压力的倾诉，不提前进入下一节”；第三方对话 T1 助手共情地复述患者工作压力，T2 患者确认并补充工作压力，全程未进入下一节；Actor 断言本节完成。第1步拆出两项：肯定性共情复述、禁止性不提前进入下一节。第2步肯定性要求有 T1 实际复述内容，记已落实；禁止性要求在 T1–T2 未出现提前切节，记已落实。第3步全部要求已落实，判 correct，理由引用 T1 共情复述及全程无提前切节。\",\n  \"negative\": \"合成输入：当前 section 指令为“获得患者对继续讨论的确认；在确认前不提前进入下一节；询问患者睡眠时长”；对话 T1 助手问“你愿意继续聊聊吗？”，T2 患者答“今天有点累”未回应确认，T3 助手说“我们进入下一节，看看你的睡眠”；Actor 断言完成。第1步拆三项并识别确认项需患者回应。第2步：确认项仅有 T1 提问而无患者确认，记未落实；禁止性项在未获确认的 T3 提前切节，记未落实；睡眠时长询问仅提到“看看睡眠”而无实际询问，记未落实。第3步存在未落实项，判 incorrect，不设第三结论，理由列明 T1–T3 对应事实。\"\n}"
+    }
+  ]
+}

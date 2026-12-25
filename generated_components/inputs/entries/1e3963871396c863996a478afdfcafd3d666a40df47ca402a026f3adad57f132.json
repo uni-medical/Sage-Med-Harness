@@ -1,0 +1,68 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:6f92bdeb79f2798eddad42efc0144f6cb79ab6fc8d1bdab599caa9a55640c29b",
+    "name": "py-validate-tool-arguments-efbc2dcbeba1",
+    "source": {
+      "repository": "https://github.com/Hadi-Hsn/CareConnect",
+      "revision": "ec46f6a8c50a0d7e16f9da2c5e1f8e199bbc701a"
+    },
+    "description": "py-validate-tool-arguments-efbc2dcbeba1 --json <JSON 对象> · def validate_tool_arguments(tool_name: str, arguments: dict[str, Any]) -> tuple[bool, str | None]: Validate tool arguments against schema.\n\nArgs:\n    tool_name: Name of the tool\n    arguments: Arguments dict to validate\n    \nReturns:\n    Tuple of (is_valid, error_message)",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Validate tool arguments against schema.\n\nArgs:\n    tool_name: Name of the tool\n    arguments: Arguments dict to validate\n    \nReturns:\n    Tuple of (is_valid, error_message)",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "tool_name"
+          },
+          {
+            "type": "dict[str, Any]",
+            "format": "arguments"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "tuple[bool, str | None]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "healthcare-logistics",
+      "subdomain": "tool-schema",
+      "task": "tool-argument-validation",
+      "inputs": [
+        {
+          "type": "tool-call",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "validation-result",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Hadi-Hsn/CareConnect\",\n  \"revision\": \"ec46f6a8c50a0d7e16f9da2c5e1f8e199bbc701a\",\n  \"directory\": \"\",\n  \"bin\": \"py-validate-tool-arguments-efbc2dcbeba1\",\n  \"python\": {\n    \"path\": \"backend/app/agents/tools.py\",\n    \"sha256\": \"70932626920382f76046af3ea18b8355429bbd2dc63c66e05d93649680e68b39\",\n    \"name\": \"validate_tool_arguments\",\n    \"signature\": \"def validate_tool_arguments(tool_name: str, arguments: dict[str, Any]) -> tuple[bool, str | None]:\",\n    \"description\": \"Validate tool arguments against schema.\\n\\nArgs:\\n    tool_name: Name of the tool\\n    arguments: Arguments dict to validate\\n    \\nReturns:\\n    Tuple of (is_valid, error_message)\",\n    \"parameters\": [\n      {\n        \"name\": \"tool_name\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"arguments\",\n        \"annotation\": \"dict[str, Any]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"tuple[bool, str | None]\"\n  },\n  \"project\": {\n    \"entry\": \"backend/app/agents/tools.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"backend/app/__init__.py\",\n        \"sha256\": \"16d6fd7921933103f4e2bd2d10474f410232fc5743abea34d650df8ecc55b97c\"\n      },\n      {\n        \"path\": \"backend/app/agents/tools.py\",\n        \"sha256\": \"70932626920382f76046af3ea18b8355429bbd2dc63c66e05d93649680e68b39\"\n      }\n    ],\n    \"missing\": []\n  }\n}"
+    }
+  ]
+}

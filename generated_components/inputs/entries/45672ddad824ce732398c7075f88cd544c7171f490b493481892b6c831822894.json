@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c7854822bdf42d4c6b1d167386588db7d335bbf210f76752e640fad3632c3ace",
+    "type": "skill",
+    "name": "provenance-trace",
+    "description": "对研究中形成的最终陈述逐条建立来源追溯：为每条陈述列出指向文献、数据或计算记录的来源标识，核对标识在输入材料中是否真实存在并按固定字段统计覆盖情况。适用于研究结果报告前的来源追溯与审计。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "来源标识的编码方式与存储结构待确认（原文未规定），本项按可定位的条目标识记录。",
+      "追踪只证明陈述与来源的对应关系，不证明来源本身可靠；来源可靠性由用户确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "research-provenance",
+      "subdomain": "statement-tracing",
+      "task": "link-statements-to-sources",
+      "inputs": [
+        {
+          "type": "literature-data-computation-records",
+          "format": "text"
+        },
+        {
+          "type": "final-statements",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "traced-statements",
+          "format": "text"
+        },
+        {
+          "type": "provenance-relation-record",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: provenance-trace\ndescription: \"对研究中形成的最终陈述逐条建立来源追溯：为每条陈述列出指向文献、数据或计算记录的来源标识，核对标识在输入材料中是否真实存在并按固定字段统计覆盖情况。适用于研究结果报告前的来源追溯与审计。\"\n---\n\n# provenance-trace\n## 输入\n研究过程中产生的文献、数据与计算记录，以及最终形成的陈述\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 从输入中取出最终形成的每条陈述，按其在最终文本中出现的顺序编号为 S1…Sn（n 为非负整数），不得改写陈述内容。\n- 逐条剥离其附带的来源标识（可能是文献、数据、计算记录中的条目编号、名称或路径等，形式不限），记录为 [{陈述编号, 标识原文}]。\n- 输入中无任何陈述时，陈述列表为空（statement_count=0），直接进入第2步。\n- 不得凭记忆或常识为陈述补写未在输入中出现的标识。\n   预期 陈述清单：[{陈述编号 S1…Sn, 陈述原文, 附带的来源标识列表}]，以及 statement_count=n。\n   失败时 若输入仅为指示性文本而完全没有可识别的最终陈述，报告“输入缺少最终陈述”，停止流程；若某条陈述无法识别其附带的任何标识，仍保留该陈述并记标识列表为空，继续流程。\n2. - 对每条陈述的每个来源标识，在输入给出的文献、数据、计算记录三份材料中查找是否存在与之对应的具体条目（编号、名称、路径或可唯一定位的记录）。\n- 能唯一定位到某份材料中的条目：记为可定位，并记录 (陈述编号, 标识原文, 记录类型∈{literature,data,computation}, 定位信息如条目编号/标题/行号)。\n- 在输入材料中找不到对应条目，或标识为空：记为不可定位，该标识不得作为支撑来源；该陈述若没有其他可定位标识，则将其悬置并标注“来源缺口：标识 X 在输入材料中不存在或无法定位”。\n- 不得因为标识措辞合理、与其他标识格式相近而推定其存在。\n   预期 核对结果清单：[{陈述编号, 标识原文, 是否可定位, 记录类型, 定位信息}]，以及悬置陈述列表（含不可定位标识原因）。\n   失败时 若某条标识因输入记录存在多处释义相同而无法唯一确定对应条目，判为不可定位并在报告中注明歧义；本步不因个别标识失败而停止，其余标识照常核对。\n3. - 逐条判定每个固定字段，各自独立计算：\n  - statement_count：第1步得到的最终陈述总数 n。\n  - traced_statement_count：至少有一个标识在第2步判为可定位的陈述数。\n  - untraced_statement_count：没有任何标识，或所有标识在第2步均判为不可定位的陈述数；恒有 traced + untraced = statement_count。\n  - all_identifiers_resolvable：全部陈述附带的全部标识均在第2步可定位时为 true；存在任一不可定位标识即为 false；无陈述且无标识时为 true。\n  - record_type_covered：只统计可定位标识所指向的记录类型。无任何可定位标识时为 none；仅含 literature 时为 literature_only；仅含 data 时为 data_only；仅含 computation 时为 computation_only；覆盖至少两种类型时为 multiple。\n  - identifier_encoding_declared：仅检查输入是否明确给出标识的编码方式（如编号规则、格式约定）。给出为 true，未给出为 false。此字段只记录有无，不据此判罚。\n   预期 追溯统计表：{statement_count, traced_statement_count, untraced_statement_count, all_identifiers_resolvable, record_type_covered, identifier_encoding_declared}。\n   失败时 若第1步或第2步产物缺失导致字段无法计算，明确列出无法计算的字段名并停止输出统计表，不得以 0 或猜测值填充。\n4. - 为每条陈述生成来源关系记录，保存：陈述编号、陈述原文、附带的每个来源标识、该标识可定位到的记录类型与定位信息、核验状态（可定位/不可定位/悬置）。\n- 一条陈述对应多个来源时逐条列出，保持原对应关系，不合并、不替换标识。\n- 在记录头注明“保留条件”：来源标识的编码方式与存储结构未按要求固定，本表按可定位的条目标识记录；追溯只证明陈述与来源的对应关系，不证明来源本身可靠，来源可靠性、是否需实验验证及合规要求由使用者确认。\n- 第2步中悬置的陈述在记录中保留原陈述并显式标注来源缺口，不删除、不补写。\n   预期 来源关系记录（逐条陈述的追溯条目表）+ 记录头中的保留条件说明。\n   失败时 若存在悬置陈述，流程不停止，但在第5步输出中必须携带缺口清单；若输入中三份材料任一完全缺失，仍按现有材料核对，缺失类型对应的标识一律判为不可定位并报告。\n5. - 汇总第4步的来源关系记录，按陈述顺序输出带来源追溯的最终陈述：每条陈述后可回列其来源标识及记录类型；对悬置陈述原文保留并标注“未附可定位来源”或“缺口：不可定位标识 X”。\n- 同时输出第3步统计表全部六个字段、第4步来源关系记录，以及若存在的缺口清单与保留条件说明。\n- 不修改、不润色陈述内容，不输出超出输入材料所支持的任何结论。\n   预期 带来源追溯的最终陈述；来源关系记录；追溯统计表（六字段）；缺口清单与保留条件说明。\n   失败时 若缺少第3或第4步产物，报告缺失环节并停止交付；若存在任意不可定位标识，交付不视为完全通过，须在结果头部保明缺口数量与涉及陈述。\n## 输出\n带来源追溯的最终陈述，每条陈述附可回溯到文献、数据或计算的来源标识\n## 完成条件\n每条最终陈述都附有可定位到输入文献、数据或计算记录的来源标识，且该标识在输入材料中真实存在\n每条最终陈述都附有可定位到输入文献、数据或计算记录的来源标识，且该标识在输入材料中真实存在\n## 离线自检\n正常输入 合成正常输入：最终陈述 2 条。S1“试验组均值高于对照组 3.2 个单位。”附标识 [D-07]；S2“该效应方向与既有文献一致。”附标识 [L-02, C-11]。输入材料：数据记录表含条目 D-07；文献条目表含 L-02；计算日志含 C-11。第1步得 2 条陈述。第2步 D-07→data 可定位；L-02→literature 可定位；C-11→computation 可定位。第3步：statement_count=2，traced_statement_count=2，untraced_statement_count=0，all_identifiers_resolvable=true，record_type_covered=multiple，identifier_encoding_declared=false（输入未给编码规则）。第4–5步输出两条带标识陈述、来源关系记录与统计表，无缺口。\n条件不满足 在正例基础上只改一个条件：S2 所附的 C-11 在输入计算记录中不存在（其余 D-07、L-02 仍存在）。第1步仍得 2 条陈述；第2步 D-07、L-02 可定位，C-11 不可定位，S2 记悬置。第3步：statement_count=2，traced_statement_count=1（仅 S1），untraced_statement_count=1，all_identifiers_resolvable=false，record_type_covered=literature_only（唯一剩余可定位类型为文献），identifier_encoding_declared=false。第5步输出 S2 保留并标注来源缺口 C-11，交付结果报告“缺口 1 处，涉及 S2 与 C-11”，不补写或替换该标识。\n## 限制\n来源标识的编码方式与存储结构待确认（原文未规定），本项按可定位的条目标识记录。\n追踪只证明陈述与来源的对应关系，不证明来源本身可靠；来源可靠性由用户确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"provenance-trace\",\n    \"functionIds\": [\n      \"provenance-trace\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前模型为每条最终陈述标注来源标识，并逐条核对标识在输入文献、数据或计算记录中真实存在；属静态记录与核对规程，不访问外部对象。未使用环境变量配置，不声明 environment-ref。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"analytical decision could materially affect the scientific conclusion. Users also remain responsible\\nfor confirming source reliability, determining whether results warrant experimental validation, and\\nensuring compliance with ethical, privacy, and regulatory requirements.\\n\\n\\nThis provenance connects final statements to the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"literature, data, and computations that support them. \\n\\nNevertheless, substantial portions of the expert\\nrubrics remained unmet by every system, indicating the continued need for human review. \\n\\nCompliance Readiness and Auditability\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"研究过程中产生的文献、数据与计算记录，以及最终形成的陈述\",\n      \"steps\": [\n        \"列出最终形成的每条陈述。\",\n        \"为每条陈述标注其来源标识，指向支撑它的文献、数据或计算记录中的具体条目。\",\n        \"核对每个来源标识在输入的文献、数据或计算记录中真实存在且可定位；不存在或无法定位的标识记为缺口并悬置该陈述。\",\n        \"建立来源关系记录，保持陈述与文献、数据、计算之间的对应关系。\",\n        \"输出带来源追溯的最终陈述及来源关系记录。\"\n      ],\n      \"output\": \"带来源追溯的最终陈述，每条陈述附可回溯到文献、数据或计算的来源标识\",\n      \"success\": \"每条最终陈述都附有可定位到输入文献、数据或计算记录的来源标识，且该标识在输入材料中真实存在\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"research-provenance\",\n        \"subdomain\": \"statement-tracing\",\n        \"task\": \"link-statements-to-sources\",\n        \"inputs\": [\n          {\n            \"type\": \"literature-data-computation-records\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"final-statements\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"traced-statements\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"provenance-relation-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"analytical decision could materially affect the scientific conclusion. Users also remain responsible\\nfor confirming source reliability, determining whether results warrant experimental validation, and\\nensuring compliance with ethical, privacy, and regulatory requirements.\\n\\n\\nThis provenance connects final statements to the\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"来源标识的编码方式与存储结构待确认（原文未规定），本项按可定位的条目标识记录。\",\n      \"追踪只证明陈述与来源的对应关系，不证明来源本身可靠；来源可靠性由用户确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条最终陈述都附有可定位到输入文献、数据或计算记录的来源标识，且该标识在输入材料中真实存在\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：最终陈述 2 条。S1“试验组均值高于对照组 3.2 个单位。”附标识 [D-07]；S2“该效应方向与既有文献一致。”附标识 [L-02, C-11]。输入材料：数据记录表含条目 D-07；文献条目表含 L-02；计算日志含 C-11。第1步得 2 条陈述。第2步 D-07→data 可定位；L-02→literature 可定位；C-11→computation 可定位。第3步：statement_count=2，traced_statement_count=2，untraced_statement_count=0，all_identifiers_resolvable=true，record_type_covered=multiple，identifier_encoding_declared=false（输入未给编码规则）。第4–5步输出两条带标识陈述、来源关系记录与统计表，无缺口。\",\n  \"negative\": \"在正例基础上只改一个条件：S2 所附的 C-11 在输入计算记录中不存在（其余 D-07、L-02 仍存在）。第1步仍得 2 条陈述；第2步 D-07、L-02 可定位，C-11 不可定位，S2 记悬置。第3步：statement_count=2，traced_statement_count=1（仅 S1），untraced_statement_count=1，all_identifiers_resolvable=false，record_type_covered=literature_only（唯一剩余可定位类型为文献），identifier_encoding_declared=false。第5步输出 S2 保留并标注来源缺口 C-11，交付结果报告“缺口 1 处，涉及 S2 与 C-11”，不补写或替换该标识。\"\n}"
+    }
+  ]
+}

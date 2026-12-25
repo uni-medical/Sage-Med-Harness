@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/1140e925f8c850c353f8c3a8",
+  "entryVersion": "fe98f30bb3014092aca6db3ad230aa2a626a0aa92f7019d85fc86cfb9fe740b3",
+  "description": "mac-termination-gate 是 Cordis 叠加式会话终止门控插件，只实现原文 MAC 讨论的自动终止检查，不接管原生 AgentFactory 或医生调度器。插件以 session/event 的 turn/end 事件按会话累计总发言轮次，并注册工具 mac-termination-gate-check，读取调用方提供的当前总轮次 turnCount 与监督代理稳定判定 stabelized（缺失按 false）。满足“监督判定差分已稳定”或“总轮次达到 13”任一条件时，将本次讨论状态置为 terminated 并返回 speechScheduleBlock=true，阻止编排方再安排下一位医生发言；两条件均不满足时返回 active 与 false。触发后同一会话或讨论的终止状态保持锁定。配置 gateEnabled 默认 true，设为 false 时事件钩子不动作、工具不阻断。插件只处理抽象事件与合成状态，不作临床判断，不生成最终诊断列表。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5096b48151e18e96db3c803bdaf06b62c821cc73eabc1bff8f2b3ea6ff76e073"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1c3bed3768af338ef71088e8dbe0ec64f51b8c1815205eda4912073f7cd70af3"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "144ac5d7503532125a3203608cbad627e8294cd0bfb69d66a3b92cb517bfa467"
+    }
+  ]
+}

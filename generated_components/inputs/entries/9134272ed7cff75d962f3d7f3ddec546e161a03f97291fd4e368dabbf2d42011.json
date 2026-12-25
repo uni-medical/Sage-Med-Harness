@@ -1,0 +1,84 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:aadb819e12975d8de768f5f3f09d3adb0cb5f3e482b580d5e97e7fcbc013ca2c",
+    "name": "py-dualstreamgrpo-train-step-fe86b623c3b5",
+    "source": {
+      "repository": "https://github.com/zhcz328/MedEyes",
+      "revision": "44dae169b4ec58e0854124956cf20b0b9aadadaa"
+    },
+    "description": "py-dualstreamgrpo-train-step-fe86b623c3b5 --json {\"init\":{...},\"args\":{...}} ·     def train_step(\n            self,\n            batch: Dict,\n            iteration: int\n    ) -> Dict[str, float]: Single training step with dual-stream optimization",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Single training step with dual-stream optimization",
+        "inputs": [
+          {
+            "type": "nn.Module",
+            "format": "init/model"
+          },
+          {
+            "type": "Dict",
+            "format": "init/config"
+          },
+          {
+            "type": "str",
+            "format": "init/device"
+          },
+          {
+            "type": "Dict",
+            "format": "args/batch"
+          },
+          {
+            "type": "int",
+            "format": "args/iteration"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, float]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging",
+      "subdomain": "reinforcement-learning",
+      "task": "dual-stream-grpo-optimization",
+      "inputs": [
+        {
+          "type": "trajectory-batch",
+          "format": "dict-on-off-policy"
+        },
+        {
+          "type": "rewarch",
+          "format": "float"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "policy-parameters",
+          "format": "nn-module-state"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/zhcz328/MedEyes\",\n  \"revision\": \"44dae169b4ec58e0854124956cf20b0b9aadadaa\",\n  \"directory\": \"\",\n  \"bin\": \"py-dualstreamgrpo-train-step-fe86b623c3b5\",\n  \"python\": {\n    \"path\": \"training/dual_stream_grpo.py\",\n    \"sha256\": \"8bd6ca059369bd80ae1f2d08b93f77c69f97e5080c7d721025da699033c4fc8a\",\n    \"name\": \"DualStreamGRPO.train_step\",\n    \"signature\": \"    def train_step(\\n            self,\\n            batch: Dict,\\n            iteration: int\\n    ) -> Dict[str, float]:\",\n    \"description\": \"Single training step with dual-stream optimization\",\n    \"parameters\": [\n      {\n        \"name\": \"batch\",\n        \"annotation\": \"Dict\",\n        \"required\": true\n      },\n      {\n        \"name\": \"iteration\",\n        \"annotation\": \"int\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"Dict[str, float]\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(\\n            self,\\n            model: nn.Module,\\n            config: Dict,\\n            device: str = 'cuda'\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"model\",\n          \"annotation\": \"nn.Module\",\n          \"required\": true\n        },\n        {\n          \"name\": \"config\",\n          \"annotation\": \"Dict\",\n          \"required\": true\n        },\n        {\n          \"name\": \"device\",\n          \"annotation\": \"str\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"training/dual_stream_grpo.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"training/__init__.py\",\n        \"sha256\": \"f4a53b82b088df34f8a096a58dc17715a277142dce55bd2a53650e1fe88ba927\"\n      },\n      {\n        \"path\": \"training/dual_stream_grpo.py\",\n        \"sha256\": \"8bd6ca059369bd80ae1f2d08b93f77c69f97e5080c7d721025da699033c4fc8a\"\n      },\n      {\n        \"path\": \"training/rewards.py\",\n        \"sha256\": \"9abb212644eaa68cf3617e87b59f5507f02179c036c2a5f263c368059a6af900\"\n      },\n      {\n        \"path\": \"training/trainer.py\",\n        \"sha256\": \"edbcafb2f0ec48ff5ffaaab27f9979f04a261d6e1eed32042efe07de0dffb97d\"\n      },\n      {\n        \"path\": \"utils/__init__.py\",\n        \"sha256\": \"417bf1611da43b2fe9c2c20a28098ef66fd30fe3fcb798a1248418af4dd2a67d\"\n      },\n      {\n        \"path\": \"utils/metrics.py\",\n        \"sha256\": \"25bdfd85b1bfd393ef430bbe3c1f0ad35fcd0ccc94509c18d9f0db0dda9e82d4\"\n      },\n      {\n        \"path\": \"utils/prompt_generator.py\",\n        \"sha256\": \"df85a692afce2a5a090dc4136d4d88b2d20c5ce4d9e9d1532622710ff14bf7a2\"\n      },\n      {\n        \"path\": \"utils/tool_utils.py\",\n        \"sha256\": \"c2092a62d0991e2e39e3dd600631c7a85e42a9114df99c02406eaf1f9127c39b\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"cv2\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"matplotlib\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7047067fb01e689ce3d3d49f1850488be094995ca0a139f793e4c99fd1c33e27\",\n          \"requirement\": \"matplotlib>=3.7.0\"\n        }\n      },\n      {\n        \"module\": \"nltk\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7047067fb01e689ce3d3d49f1850488be094995ca0a139f793e4c99fd1c33e27\",\n          \"requirement\": \"numpy>=1.24.0\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7047067fb01e689ce3d3d49f1850488be094995ca0a139f793e4c99fd1c33e27\",\n          \"requirement\": \"torch>=2.0.0\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7047067fb01e689ce3d3d49f1850488be094995ca0a139f793e4c99fd1c33e27\",\n          \"requirement\": \"tqdm>=4.65.0\"\n        }\n      },\n      {\n        \"module\": \"wandb\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7047067fb01e689ce3d3d49f1850488be094995ca0a139f793e4c99fd1c33e27\",\n          \"requirement\": \"wandb>=0.15.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

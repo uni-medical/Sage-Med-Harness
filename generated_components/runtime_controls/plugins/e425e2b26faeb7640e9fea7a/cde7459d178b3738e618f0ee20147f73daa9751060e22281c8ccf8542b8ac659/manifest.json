@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e425e2b26faeb7640e9fea7a",
+  "entryVersion": "cde7459d178b3738e618f0ee20147f73daa9751060e22281c8ccf8542b8ac659",
+  "description": "本插件是 Cordis/DSH 的执行编排叠加插件（med-orchestration-loop），只挂载 turn Hook 并提供自有服务与工具；不替换 @deepseek-ai/dsh-agent-loop，不调用 setFactory，不重挂载原生 AgentLoop，也不接管 sandboxPolicy。核心行为：按 session 维护跨回合状态，包括已完成轮次 turn、候选结果及置信度、Pmax、ΔPmax、已问历史、已锁定的停止策略和最终结果；在全局 session/event 的 turn/end 上，仅对已登记会话消费一次决策：当 turn >= maxTurns（默认 10）、Pmax > pmaxThreshold（默认 0.97）或 ΔPmax > deltaPmaxThreshold（默认 0.85）时，标记 completed/phase=evaluate，并输出最终候选结果，不再触发下一回合；否则回到 generate_question，并通过 agent.followup({id, role:'user', source:{kind:'user'}, content:[...]}) 调度下一回合，提示按 generate_question -> await_response -> update_state 顺序执行。阈值与轮次上限在 apply 配置中提供，也可在 begin 时按会话锁定；运行中不更新。提供自有服务 medOrchestration 与工具 med_orchestration_begin、med_orchestration_submit、med_orchestration_get、med_orchestration_cancel；候选置信度由调用方或子代理写入，本体不包含医学诊断、Bayesian 更新或 DEIG 计算。med_orchestration_submit 在尚无活跃状态时会按插件策略自动创建状态，从而无需用户逐轮触发，后续回合由 turn/end 自动推进；autoDrive=false 可做纯状态验证。服务还暴露 spawnAgent 以使用宿主 agents.create，但不会主动启动 LLM 回合。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "eabe5136948b3d1e101286d3e2d8ad25d3360a30b0846dd8321eb9932d61a604"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "85bea82f01f87f3e062ac414c6c8a04dd61e4e09829466edc6923f04a14032ce"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "6e000cbf8e5301726549b12ac0d58bd6be12651369156fe910915425969119ce"
+    }
+  ]
+}

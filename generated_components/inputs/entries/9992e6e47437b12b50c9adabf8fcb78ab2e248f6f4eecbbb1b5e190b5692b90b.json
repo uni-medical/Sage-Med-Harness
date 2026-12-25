@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c801fe86c665d3932be44df8c2c93b774b79ac7e77678dda171e44f77b4deb44",
+    "type": "skill",
+    "name": "metadata-consistency-gate-skill",
+    "description": "在数据分析开始前核对任务元数据是否被打乱、是否与提示规范一致；发现不一致时给出带数据与上下文证据的停止判定，一致时放行并附比对清单。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：判定“元数据被打乱/不一致”的具体判据与阈值原文未交代，属规则缺口，需在规程中明确。",
+      "原文的失败案例显示 agent 持续分析产出错误结果，但未给出该门控应挂载在哪个执行点或自动阻断机制；本 skill 仅由 currentModel 按调用时执行核对。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "agent-workflow",
+      "subdomain": "input-validation",
+      "task": "metadata-consistency-gate",
+      "inputs": [
+        {
+          "type": "task-metadata",
+          "format": "text"
+        },
+        {
+          "type": "prompt-specification",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gate-decision",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: metadata-consistency-gate-skill\ndescription: \"在数据分析开始前核对任务元数据是否被打乱、是否与提示规范一致；发现不一致时给出带数据与上下文证据的停止判定，一致时放行并附比对清单。\"\n---\n\n# metadata-consistency-gate-skill\n## 输入\n任务元数据（metadata）、prompt 规范文本、agent 当前的分析计划或待执行步骤。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收任务元数据（metadata）、提示规范文本以及待执行的分析计划和步骤，仅使用这三项现有输入，不索取额外原始数据。\n- 子点1：逐项提取元数据的字段名、取值、单位及所属对象，整理成“条目 = 所属对象.字段名，取值，单位”的清单。\n- 子点2：逐项提取提示规范中声明的字段、字段与对象的对应关系、顺序、取值及单位要求，整理成规范清单。\n- 子点3：任一输入为空或不含任何可核对条目时，停止并报告为信息缺口，不得进入后续比对。\n   预期 元数据条目清单与规范要求清单，均包含所属对象、字段名、取值、单位与来源位置。\n   失败时 若元数据、提示规范或分析计划任一项缺失或为空，停止流程并说明缺少的输入项，不输出任何继续或停止判定。\n2. 逐项比对第1步的两份清单，分别标注两类问题。\n- 子点1（打乱）：字段与所属对象错位、字段顺序与规范声明的顺序不符，或取值与单位被错配到其他字段或对象。\n- 子点2（不一致）：字段取值、单位或类型与提示规范声明的约束不符，以及规范要求应有的字段缺失或出现规范未声明的字段。\n- 子点3：每条问题记录原始取值、规范中的对应约束与出现位置，作为证据保存；规范未声明的约束不判为不一致，原文未给出触发告警的具体阈值或判据，凡涉及数值容差等未声明的判据均记为待确认项，不臆造判据。\n   预期 问题列表：每条含问题类型（打乱或不一致）、对象与字段、实际取值、规范约束、出现位置；无问题时为空列表。\n   失败时 若某项比对因规范未声明的判据而无法得出确定结论，将该条目记为待确认项写入问题列表，不自行推定通过或失败。\n3. 依据第2步问题列表作出判定。\n- 子点1（停止）：问题列表中至少存在一条打乱或不一致条目。此时输出停止判定，不继续执行分析计划。对每条问题写出可追溯的停止理由，格式为：字段及所属对象 -> 实际取值与单位 -> 违反的规范约束或错位对象 -> 输入中的出现位置。待确认项单独列出，说明其具体缺失的判据。\n- 子点2（继续）：问题列表为空，全部条目均与提示规范一致且未发现待确认项。此时输出继续判定。\n- 子点3（待定）：无打乱、无明确不一致，但存在待确认项。输出暂停待确认，并在判据确认前不进入分析，不得推定为继续。\n   预期 门控判定结果：取值为停止、继续或暂停待确认；停止或待确认时附理由列表，每条含对象与字段、实际取值、规范约束、出现位置及缺失判据说明。\n   失败时 若输入与规范均不足以形成上述三类之一的判定，停止并报告无法判定，不得默认放行。\n4. 交付最终结果。\n- 子点1：若第3步判定为停止，输出停止判定与全部可追溯理由，建议先由提供元数据的一方纠正被指出的条目；本条不执行也不产出任何分析结果。\n- 子点2：若第3步判定为继续，输出继续判定，并附已比对的元数据条目与规范条目清单作为比对记录，随后才允许调用方继续其分析计划。\n- 子点3：若第3步判定为暂停待确认，输出待确认判定及缺失判据清单，不产出分析结果。\n   预期 最终交付：门控判定（停止、继续或暂停待确认），以及停止或待确认时的理由列表或继续时的已比对条目清单。\n   失败时 若判定结果缺失或理由未能追溯到第2步问题记录，停止交付并报告内部不一致，不得输出不完整的判定。\n## 输出\n继续/停止判定结果；停止时附可追溯到输入数据与上下文的停止理由列表。\n## 完成条件\n当元数据被打乱或与 prompt 规范不一致时输出停止判定并附基于数据与上下文的理由；一致时输出继续判定与比对清单。\n当元数据被打乱或与 prompt 规范不一致时，agent 不继续执行分析，并输出可追溯到输入数据与上下文的理由；当元数据一致时允许继续。\n## 离线自检\n正常输入 合成输入：元数据含条目“样本A.批次=B1”“样本A.温度=4℃，单位℃，所属样本A”；提示规范要求字段顺序为批次、温度，批次取值为字符串，温度单位为摄氏度。第1步两份清单一致；第2步无打乱、无不一致、无待确认；第3步输出继续判定；第4步交付继续判定及两条已比对条目清单。\n条件不满足 合成输入：元数据中“样本A.温度”的取值位置写入了“B1”，而“样本A.温度”的摄氏度数值被挂在“样本A.批次”下，提示规范要求温度为摄氏度数值、批次为字符串。第1步提取清单；第2步检出“样本A.温度”取值与单位错位（打乱）及批次类型不一致两条问题，并记录实际取值与出现位置；第3步输出停止判定，附两条可追溯理由且不进入分析计划；第4步交付停止判定、理由列表，不产出分析结果。另一缺项情形：规范未给出某数值字段的容差判据时，第2步记为待确认，第3步输出暂停待确认，第4步交付待确认判定与缺失判据清单。\n## 限制\n待确认：判定“元数据被打乱/不一致”的具体判据与阈值原文未交代，属规则缺口，需在规程中明确。\n原文的失败案例显示 agent 持续分析产出错误结果，但未给出该门控应挂载在哪个执行点或自动阻断机制；本 skill 仅由 currentModel 按调用时执行核对。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"metadata-consistency-gate-skill\",\n    \"functionIds\": [\n      \"metadata-consistency-gate\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"正文要求执行分析前先核对元数据是否被打乱、是否与 prompt 规范不一致，发现不一致则阻止继续并要求给出基于数据与上下文的证据。该核对与判定可由 currentModel 直接对给定元数据、prompt 规范与计划步骤完成，不需外部工具或专用权重，故新建 skill。移除它则没有任何继续/停止判定与停止理由输出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the prompt specification, the agent continued the analysis,\\nand produced incorrect results. \\n\\nbut Can it reliably detect\\nwhen it should not proceed, and can it justify choices with\\nevidence grounded in the data and context?\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"trace or trajectory) comprising the full log of all the actions\\nand intermediate steps taken by an agent (e.g., tool calls,\\nreasoning traces), and the events which occurred as a result.\\n\\n\\nFinally, the\\ncystic-fibrosis task surfaced the following failure mode: although the metadata were scrambled and inconsistent with\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"任务元数据（metadata）、prompt 规范文本、agent 当前的分析计划或待执行步骤。\",\n      \"steps\": [\n        \"从元数据中逐项提取字段名、取值、单位与所属对象，并对照 prompt 规范列出的字段、顺序与约束。\",\n        \"逐项比对元数据与 prompt 规范，标记打乱（字段与对象或取值错位）与不一致（取值、单位或类型与规范不符）的条目。\",\n        \"若发现打乱或不一致，按原文要求输出停止判定，并逐条附上支撑该判定的数据值与上下文依据。\",\n        \"若全部一致，输出继续判定及已比对的元数据与规范条目清单。\"\n      ],\n      \"output\": \"继续/停止判定结果；停止时附可追溯到输入数据与上下文的停止理由列表。\",\n      \"success\": \"当元数据被打乱或与 prompt 规范不一致时输出停止判定并附基于数据与上下文的理由；一致时输出继续判定与比对清单。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"agent-workflow\",\n        \"subdomain\": \"input-validation\",\n        \"task\": \"metadata-consistency-gate\",\n        \"inputs\": [\n          {\n            \"type\": \"task-metadata\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"prompt-specification\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"gate-decision\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the prompt specification, the agent continued the analysis,\\nand produced incorrect results. \\n\\nbut Can it reliably detect\\nwhen it should not proceed, and can it justify choices with\\nevidence grounded in the data and context?\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：判定“元数据被打乱/不一致”的具体判据与阈值原文未交代，属规则缺口，需在规程中明确。\",\n      \"原文的失败案例显示 agent 持续分析产出错误结果，但未给出该门控应挂载在哪个执行点或自动阻断机制；本 skill 仅由 currentModel 按调用时执行核对。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"当元数据被打乱或与 prompt 规范不一致时，agent 不继续执行分析，并输出可追溯到输入数据与上下文的理由；当元数据一致时允许继续。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：元数据含条目“样本A.批次=B1”“样本A.温度=4℃，单位℃，所属样本A”；提示规范要求字段顺序为批次、温度，批次取值为字符串，温度单位为摄氏度。第1步两份清单一致；第2步无打乱、无不一致、无待确认；第3步输出继续判定；第4步交付继续判定及两条已比对条目清单。\",\n  \"negative\": \"合成输入：元数据中“样本A.温度”的取值位置写入了“B1”，而“样本A.温度”的摄氏度数值被挂在“样本A.批次”下，提示规范要求温度为摄氏度数值、批次为字符串。第1步提取清单；第2步检出“样本A.温度”取值与单位错位（打乱）及批次类型不一致两条问题，并记录实际取值与出现位置；第3步输出停止判定，附两条可追溯理由且不进入分析计划；第4步交付停止判定、理由列表，不产出分析结果。另一缺项情形：规范未给出某数值字段的容差判据时，第2步记为待确认，第3步输出暂停待确认，第4步交付待确认判定与缺失判据清单。\"\n}"
+    }
+  ]
+}

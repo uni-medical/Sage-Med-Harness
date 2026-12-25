@@ -1,0 +1,76 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:ffbd8640c9d0aa7f8c95d18dcc63095eff019d68cfaffb13de198657c5c32a17",
+    "name": "py-new-views-3840e515e648",
+    "source": {
+      "repository": "https://github.com/bhaskargurram-ai/medscope",
+      "revision": "ab490ce969a5345ef31906bc7153512ab6d825bb"
+    },
+    "description": "py-new-views-3840e515e648 --json <JSON 对象> · def new_views(dev: list[View], out_dir: str | Path, lama: Callable, telea: Callable = telea_inpaint) -> list[View]: Ring, restored and partial views for every dev case (files saved under out_dir; existing files reused).",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Ring, restored and partial views for every dev case (files saved under out_dir; existing files reused).",
+        "inputs": [
+          {
+            "type": "list[View]",
+            "format": "dev"
+          },
+          {
+            "type": "str | Path",
+            "format": "out_dir"
+          },
+          {
+            "type": "Callable",
+            "format": "lama"
+          },
+          {
+            "type": "Callable",
+            "format": "telea"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "list[View]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "analysis",
+      "subdomain": "edit-trace",
+      "task": "sensitivity-check",
+      "inputs": [
+        {
+          "type": "image",
+          "format": "png"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/bhaskargurram-ai/medscope\",\n  \"revision\": \"ab490ce969a5345ef31906bc7153512ab6d825bb\",\n  \"directory\": \"\",\n  \"bin\": \"py-new-views-3840e515e648\",\n  \"python\": {\n    \"path\": \"medscope/fw/stage0.py\",\n    \"sha256\": \"6d6b61c21117187ea2f6ee0e20c20e33eaf6425d9bd823cc08dfb4b06f171afd\",\n    \"name\": \"new_views\",\n    \"signature\": \"def new_views(dev: list[View], out_dir: str | Path, lama: Callable, telea: Callable = telea_inpaint) -> list[View]:\",\n    \"description\": \"Ring, restored and partial views for every dev case (files saved under out_dir; existing files reused).\",\n    \"parameters\": [\n      {\n        \"name\": \"dev\",\n        \"annotation\": \"list[View]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"out_dir\",\n        \"annotation\": \"str | Path\",\n        \"required\": true\n      },\n      {\n        \"name\": \"lama\",\n        \"annotation\": \"Callable\",\n        \"required\": true\n      },\n      {\n        \"name\": \"telea\",\n        \"annotation\": \"Callable\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"list[View]\"\n  },\n  \"project\": {\n    \"entry\": \"medscope/fw/stage0.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"medscope/__init__.py\",\n        \"sha256\": \"0c0552ae5c3a0f176cc077c8b8ebd15b3e40925d6d3c31cb5bd3e92e5701e9b9\"\n      },\n      {\n        \"path\": \"medscope/actions.py\",\n        \"sha256\": \"d259fcac89ddff7b3d549708839326597fb278b66886dfa3ee45e4189dc3ef02\"\n      },\n      {\n        \"path\": \"medscope/agent/__init__.py\",\n        \"sha256\": \"3aeb120e2db262a827924622506a6bfb92ffe4aa3d59998465363be38a96784a\"\n      },\n      {\n        \"path\": \"medscope/agent/episode.py\",\n        \"sha256\": \"e67abe5f0a83943b0c9825e69d3db736092440fa0d6d66ef935110227be00004\"\n      },\n      {\n        \"path\": \"medscope/agent/prompts.py\",\n        \"sha256\": \"26d5a53258396e439106d20baae5937d2ad093d0bed6eb552ce1990361f8edc7\"\n      },\n      {\n        \"path\": \"medscope/agent/trajectories.py\",\n        \"sha256\": \"30c9b9bbf2e10ad7393131d8939b3bba91ed82ca66da1724a9614eb3a4365ddc\"\n      },\n      {\n        \"path\": \"medscope/confidence.py\",\n        \"sha256\": \"7e2ea07c6e0648cd598550f40818f83c0e3687d0dcecaa25c6be78c32b0f928c\"\n      },\n      {\n        \"path\": \"medscope/data/__init__.py\",\n        \"sha256\": \"0b43e9c54af3e793bfc8f49c6a6b1bd41edbbd61480b586b5c3e04941cc2a0c7\"\n      },\n      {\n        \"path\": \"medscope/data/counterfactual.py\",\n        \"sha256\": \"4d301f990769c676e3c70e5ca05449f2060c394e504f306f30fc23586f2c5170\"\n      },\n      {\n        \"path\": \"medscope/data/schema.py\",\n        \"sha256\": \"3f9fa162fb351ac2c003867107cf7aa2ad5e4331833d169eff6a103027c1cc52\"\n      },\n      {\n        \"path\": \"medscope/data/views.py\",\n        \"sha256\": \"aecc1780fad723c67b810b5768b30aede0e94c107e5044ac2cfa44f7c53ec1ed\"\n      },\n      {\n        \"path\": \"medscope/env/__init__.py\",\n        \"sha256\": \"7a6dae042208a7ceb1953fa2cdf8980a064a8e93e4923462e7039b3937b63291\"\n      },\n      {\n        \"path\": \"medscope/env/tools.py\",\n        \"sha256\": \"55bc66f237df551037637287e1e4c031557d3d3d86a4ac58c7b3ce48d571f6b5\"\n      },\n      {\n        \"path\": \"medscope/eval/__init__.py\",\n        \"sha256\": \"f7c07249f1f5b0cd680b3d9c0a33aad908ccd3d565941b2598d10c6a6f93c8ae\"\n      },\n      {\n        \"path\": \"medscope/eval/metrics.py\",\n        \"sha256\": \"897aa02d0711849acf4ab95f1202909024a4929712d8d17c6117ac474b06a300\"\n      },\n      {\n        \"path\": \"medscope/fw/__init__.py\",\n        \"sha256\": \"9585487f7247c31185a69250ae9f9f4de4baf60c5d8a860c5cc1239f34a5154c\"\n      },\n      {\n        \"path\": \"medscope/fw/stage0.py\",\n        \"sha256\": \"6d6b61c21117187ea2f6ee0e20c20e33eaf6425d9bd823cc08dfb4b06f171afd\"\n      },\n      {\n        \"path\": \"medscope/mas/__init__.py\",\n        \"sha256\": \"74067951546742da8b57ad0e1834a75cb8131f18978feb8b53a83c552fcbfe41\"\n      },\n      {\n        \"path\": \"medscope/mas/reports.py\",\n        \"sha256\": \"68757c7057ace361e2c454659819e69b04a4438932f82029deaa572851aed540\"\n      },\n      {\n        \"path\": \"medscope/rewards.py\",\n        \"sha256\": \"593b24247702c02324637bacdf1180e30758c0562b6d999c1c285eec83abd02d\"\n      },\n      {\n        \"path\": \"medscope/screen/__init__.py\",\n        \"sha256\": \"5ec04c392369696d603d64d92249747e85f9713aea6ab2f51e8657342ae6fe4d\"\n      },\n      {\n        \"path\": \"medscope/screen/probes.py\",\n        \"sha256\": \"8d2a0e3f45945bda45520dcc0eda4839e003a5983c7e03097910912116f35882\"\n      },\n      {\n        \"path\": \"medscope/screen/stage_a.py\",\n        \"sha256\": \"fd326b57e28737bd4a4f62eb03b6beab8c2bc2e5ec46271272fea2bb25372307\"\n      },\n      {\n        \"path\": \"medscope/train/__init__.py\",\n        \"sha256\": \"703ed0b1ed41266e0213e3758be5668b344749025e19332a70469c9ebdd917ab\"\n      },\n      {\n        \"path\": \"medscope/train/cmcc.py\",\n        \"sha256\": \"f9619e90d7c77d827ebb7e86219fc7e6395cdbf68092438058d7414d749dbd0f\"\n      },\n      {\n        \"path\": \"medscope/train/common.py\",\n        \"sha256\": \"2f7fafce9db850af7fa28c45c3820c42841163accc6fcc74b5adeb994ea63f41\"\n      },\n      {\n        \"path\": \"medscope/train/hf_policy.py\",\n        \"sha256\": \"56b4502535b7cd2cb39d84013fa7484acec39676fb7437ff0411f164269a2046\"\n      },\n      {\n        \"path\": \"medscope/train/look.py\",\n        \"sha256\": \"8ee9307cfa179e01cfb621d40aceb8017fa5798ca0d8bb72812ab96199e05a56\"\n      },\n      {\n        \"path\": \"medscope/train/sft.py\",\n        \"sha256\": \"c9a90e9b89d6d9336262f848fbf1d7bfe6137be7df72dec58620a259915aeca5\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"cv2\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"d821a02f2fc0d9b815eda84d06021d51636796d1ffb4f19ac5c9006ba8bde118\",\n          \"requirement\": \"numpy>=1.24\"\n        }\n      },\n      {\n        \"module\": \"peft\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"safetensors\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:40f4cd1aea39aee704aede19a366605254b4d5cd41965cddb853986e92997153",
+    "type": "skill",
+    "name": "chatbot-diary-entry",
+    "description": "适用于用户提供多轮对话记录及可选照片时，用当前模型整理事件日记：收集 who/what/when/where 细节，仅据对话与照片形成事实清单，分类生成有对话依据的子主题，为每个子主题整理可展开的对话摘要并呈现条目，并可选继续补充；明确仅为模型整理，不作临床或记忆效果保证。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "照片仅用于视觉辅助与细节参照，需用户实际提供；若用户未上传照片，本项据对话记录整理并记录该限制。",
+      "原文提示对话轮次需求不明确时可引起困扰；本流程不强制轮次上限，用户可随时补充细节或结束。",
+      "原文报告系统曾出现误听用户意图导致摘要偏离的情况；本项要求摘要仅依据对话与照片实际细节，但仍不保证与用户原意完全一致，亦不作临床或记忆效果保证。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "communication-support",
+      "subdomain": "diary-authoring",
+      "task": "collect-details-and-organize-diary",
+      "inputs": [
+        {
+          "type": "photos",
+          "format": "image"
+        },
+        {
+          "type": "conversation",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "diary-entry",
+          "format": "text"
+        },
+        {
+          "type": "subtopy-summary",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: chatbot-diary-entry\ndescription: \"适用于用户提供多轮对话记录及可选照片时，用当前模型整理事件日记：收集 who/what/when/where 细节，仅据对话与照片形成事实清单，分类生成有对话依据的子主题，为每个子主题整理可展开的对话摘要并呈现条目，并可选继续补充；明确仅为模型整理，不作临床或记忆效果保证。\"\n---\n\n# chatbot-diary-entry\n## 输入\n用户上传的照片（视觉辅助）及与 AI chatbot 的多轮对话内容\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收用户当前提供的对话内容与照片（照片可选）。照片仅作视觉辅助与事件细节参照，不凭空补写照片中未见的细节。若用户未提供照片：可提示上传，或明示“仅据对话记录整理”并记录该限制，不因此停止。若对话为空且无事件信息：请用户先提供对话或事件内容，不生成日记。保留原始对话与照片作为后续唯一事实来源。\n   预期 输入材料记录：对话原文（含轮次）与照片列表（可为空），以及“照片已提供/仅据对话整理”标记。\n   失败时 对话内容为空且无任何事件信息时停止并请用户补充；照片缺失只记录限制，不阻塞流程。\n2. 与用户进行多轮对话收集事件细节：针对 who（谁参与）、what（发生什么）、when（何时）、where（何地）等尚未明确的要素提问；每次提问聚焦当前未明确且尚未确认的要素，避免重复已问过或对话中已有的信息。若现有对话已覆盖事件要素，可不追加提问直接进入汇总。不设强制轮次上限，用户可随时补充或结束。\n   预期 更新后的对话记录与“已明确事件要素清单”（who/what/when/where 等，标注明确与未明确项）。\n   失败时 用户不回答或拒绝补充时，不编造内容，仅以已有对话继续；仍无任何事件信息则报告缺项并请用户补充。\n3. 汇总对话与照片中实际出现的内容，形成“细节事实清单”：每条记录事实文本及来源（对话轮次或照片说明）。只写入对话或照片明确出现的事实，不编造事件；无法从照片确认的细节不补写。若仅有泛化表述（例如“参加了一次聚会，挺开心的”），照实保留为泛化内容，不改写成具体细节，也不以此认定缺少事件内容而停止。按事件主题归组，供第4步分类。\n   预期 细节事实清单：每条含事实文本、来源（对话轮次/照片说明）及“具体细节/仅泛化表述”标记，并按事件主题初步归组。\n   失败时 若对话与照片均无任何事件信息，向用户说明缺少事件内容并请其补充，不编造事件；后续空结果按无子主题处理。\n4. 基于细节事实清单对内容分类，生成若干相关子主题。每个子主题必须对应对给对话中明确出现的事件主题或内容，不得加入对话外事件或凭空生成；不要求固定子主题数量，但至少应有1个（若对话存在可识别的事件主题）。为每个子主题标注其对话依据（原句或轮次）。\n   预期 子主题列表：每项含子主题名称与对应对话事件依据。\n   失败时 无法从对话中识别任何事件主题时，不编造子主题，说明原因并请用户补充；子主题列表为空，交由第6步如实呈现空条目与四字段 false。\n5. 为每个子主题整理对应的对话摘要：仅依据该子主题对应的对话或照片内容，用系统整理语表述，尽量保留对话中已出现的事件细节（如具体人物、动作、时间、地点等），不得编造。若某子主题的可用内容仅含泛化表述、没有对话中明确出现的事件细节，仍须保留该子主题及其对话摘要，不得删除或合并子主题，不得因此停止或扣发日记；可在该摘要标注“待补充细节”，并可在后续向用户提问补充。为每个子主题建立“子主题→摘要”的展开映射，不得遗漏子主题。\n   预期 子主题摘要表：每个子主题对应一条系统整理的对话摘要，含“子主题→摘要”展开映射，以及“仅泛化/待补充细节”标记（如适用）。\n   失败时 若某候选子主题在对话中没有任何可引用的内容依据，不为其编造摘要，应将该无依据子主题从列表中剔除；这一剔除只针对对话中没有依据的子主题，不适用于有依据但仅泛化摘要的子主题。\n6. 呈现含子主题的日记条目：列出子主题，并为每个子主题提供可点击或可展开的控件/映射，展开后显示第5步对应的事件摘要（离线文本以明确的“子主题→摘要”映射表达）。呈现前按实际生成结果计算并随交付物输出四个字段，字段值仅作核对与标注，不用于决定是否发布条目：\n- diary_entry_has_subtopics：条目至少含1个子主题为 true，0个为 false；不以用户是否实际回顾为条件。\n- all_subtopics_grounded_in_conversation：至少1个子主题且每个子主题均对应对给对话中明确出现的事件主题或内容为 true；任一子主题脱离对话或0个子主题为 false。\n- all_subtopics_have_summary：至少1个子主题且每个子主题均有可点击/展开获得的对应事件摘要为 true；任一子主题无摘要、无展开映射或0个子主题为 false；不假定用户实际点击。\n- every_summary_has_conversation_detail：所有子主题摘要均至少含一条对话中明确出现的事件细节为 true；任一摘要缺失、仅泛化或无摘要为 false。\n即使某字段为 false（例如摘要仅泛化），也必须照常发布日记条目，不得删除子主题或撤回条目，可保留“待补充细节”标注。\n   预期 日记条目交付物：含子主题列表、每个子主题的可点击/展开对话摘要映射、上述四个布尔字段值及待补充细节标注（如有）。\n   失败时 若到达本步时子主题为0个，仍如实呈现不含子主题的空条目并置四字段均为 false，说明未识别到事件主题并请用户补充；不得编造子主题。\n7. 提示用户可继续补充事件细节；收到补充后按第2至第6步重新整理、重新生成子主题与摘要，并按最新结果重新计算四个字段（不沿用旧值）。同时明确告知：当前内容仅为模型基于对话与照片的整理，不保证与用户原意完全一致（可能出现误听/偏差），不保证记忆或回顾效果，亦不作任何临床或诊疗承诺；不强制对话轮次，不将用户是否回顾或点击作为条件。\n   预期 补充邀请与用途声明；若用户补充，则输出更新后的“日记条目交付物”（含重新计算的四字段），否则保留现有交付物。\n   失败时 用户不补充或选择结束时，保留现有交付物并正常结束；未回顾、未点击或未补充不视为失败。\n## 输出\n按子主题组织的日记条目及每个子主题可展开查看的事件摘要\n## 完成条件\n系统生成含子主题的日记条目，每个子主题可展开显示对应事件摘要，且摘要包含对话中收集的细节\n系统生成含子主题的日记条目，每个子主题可展开显示对应事件摘要，且摘要包含对话中收集的细节。\n## 离线自检\n正常输入 合成输入：用户上传一张湖边帐篷与烤玉米的照片，并给出对话：“我周六和朋友去湖边露营”“下午三点搭好帐篷”“晚饭烤了玉米”“和大学室友小李、小王一起”。按步骤：1 记录对话、照片与“照片已提供”标记；2 围绕 who/what/when/where 补齐至周六、湖边、小李和小王、下午三点搭帐篷、晚饭烤玉米；3 事实清单均来自对话/照片，含具体细节；4 生成子主题“湖边搭帐篷”（依据“下午三点搭好帐篷”等）与“露营晚餐”（依据“晚饭烤了玉米”）；5 摘要分别保留具体细节并建立展开映射，无“待补充细节”标记；6 呈现含子主题日记，四字段均为 true（diary_entry_has_subtopics=true、all_subtopics_grounded_in_conversation=true、all_subtopics_have_summary=true、every_summary_has_conversation_detail=true）；7 提示补充并作声明。\n条件不满足 合成边界输入：无照片，仅有对话“我参加了一次聚会……挺开心的”。按步骤：1 无照片，提示上传或明示仅据对话整理并记录限制，不阻塞；2 可追问 who/when/where，但仅得到泛化信息，不编造；3 事实清单仅记“参加了一次聚会，挺开心的”，标为仅泛化表述，不停止；4 生成子主题“参加聚会”（对话中明确出现），依据为原句；5 摘要为“我参加了一次聚会，挺开心的”，标注“待补充细节”，不删除、合并子主题，也不停止或扣发；6 照常呈现日记条目，并计算字段：diary_entry_has_subtopics=true、all_subtopics_grounded_in_conversation=true、all_subtopics_have_summary=true、every_summary_has_conversation_detail=false，不因末字段为 false 而撤回条目；7 提示可补充细节并作声明。\n## 限制\n照片仅用于视觉辅助与细节参照，需用户实际提供；若用户未上传照片，本项据对话记录整理并记录该限制。\n原文提示对话轮次需求不明确时可引起困扰；本流程不强制轮次上限，用户可随时补充细节或结束。\n原文报告系统曾出现误听用户意图导致摘要偏离的情况；本项要求摘要仅依据对话与照片实际细节，但仍不保证与用户原意完全一致，亦不作临床或记忆效果保证。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"chatbot-diary-entry\",\n    \"functionIds\": [\n      \"diary-from-chatbot-conversation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文方法为：用户上传照片作为视觉辅助并参与与 AI chatbot 的对话收集事件细节，系统将对话内容分类并生成子主题，点击子主题显示整理后的对话摘要。对话收集、分类与摘要整理均可由当前模型直接完成；照片由用户提供，无需图像生成或外部服务。移除本项将无法产出含子主题的日记条目及可展开的事件摘要。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"photos act as visual aids, enhancing memory and providing\\ncontext for the recorded event. \\n\\nSystem 4 allows users to create diary entries by\\nengaging in conversations with an AI chatbot.\\n\\n\\nStep 2: AI engages in a conversation to collect details.\\nStep 3: System organizes the diary entry into subtopics for\\nfuture review.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Based on this conversation, the system categorizes the content and generates relevant subtopics, making\\nthe information easier to navigate and recall later. \\n\\nClicking on a subtopic\\ndisplays a conversation summary organized by the system,\\nensuring users can efficiently retrieve and review event details when needed.\\n\\n\\n\\nAll participants attended two 60-minute\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"transformed this into a coherent summary: “Spiritual Experience: I enjoyed a moment at Notre Dame University, where we\\nsaw a statue of Mary, lit candles, and prayed together. \\n\\nNow it’s nice.”\\nAP9, who is writing a book about her daughter’s recovery,\\nalso found the system helpful, saying it encouraged her to\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户上传的照片（视觉辅助）及与 AI chatbot 的多轮对话内容\",\n      \"steps\": [\n        \"接收用户提供的照片与当前对话内容；若未提供照片，先提示上传或明示仅据对话记录整理，不凭空补写照片细节。\",\n        \"通过多轮提问与用户对话收集事件细节，每次提问须聚焦当前尚未明确的 who/what/when/where 等要素，避免与已有信息重复的问题。\",\n        \"在对话记录足以支撑事件内容后，汇总已收集到的细节，只使用对话与照片中实际出现的“细节事实”，不得编造事件。\",\n        \"将汇总内容分类并生成若干相关子主题。\",\n        \"为每个子主题整理对应的对话摘要，摘要须包含对话中收集的具体细节。\",\n        \"呈现含子主题的日记条目；每个子主题可被点击展开显示对应的事件摘要。\",\n        \"提示用户可继续补充细节并按需重新整理；明确当前仅为模型整理，不作任何临床或记忆效果保证。\"\n      ],\n      \"output\": \"按子主题组织的日记条目及每个子主题可展开查看的事件摘要\",\n      \"success\": \"系统生成含子主题的日记条目，每个子主题可展开显示对应事件摘要，且摘要包含对话中收集的细节\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"communication-support\",\n        \"subdomain\": \"diary-authoring\",\n        \"task\": \"collect-details-and-organize-diary\",\n        \"inputs\": [\n          {\n            \"type\": \"photos\",\n            \"format\": \"image\"\n          },\n          {\n            \"type\": \"conversation\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"diary-entry\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"subtopy-summary\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Based on this conversation, the system categorizes the content and generates relevant subtopics, making\\nthe information easier to navigate and recall later. \\n\\nClicking on a subtopic\\ndisplays a conversation summary organized by the system,\\nensuring users can efficiently retrieve and review event details when needed.\\n\\n\\n\\nAll participants attended two 60-minute\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"照片仅用于视觉辅助与细节参照，需用户实际提供；若用户未上传照片，本项据对话记录整理并记录该限制。\",\n      \"原文提示对话轮次需求不明确时可引起困扰；本流程不强制轮次上限，用户可随时补充细节或结束。\",\n      \"原文报告系统曾出现误听用户意图导致摘要偏离的情况；本项要求摘要仅依据对话与照片实际细节，但仍不保证与用户原意完全一致，亦不作临床或记忆效果保证。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"系统生成含子主题的日记条目，每个子主题可展开显示对应事件摘要，且摘要包含对话中收集的细节。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：用户上传一张湖边帐篷与烤玉米的照片，并给出对话：“我周六和朋友去湖边露营”“下午三点搭好帐篷”“晚饭烤了玉米”“和大学室友小李、小王一起”。按步骤：1 记录对话、照片与“照片已提供”标记；2 围绕 who/what/when/where 补齐至周六、湖边、小李和小王、下午三点搭帐篷、晚饭烤玉米；3 事实清单均来自对话/照片，含具体细节；4 生成子主题“湖边搭帐篷”（依据“下午三点搭好帐篷”等）与“露营晚餐”（依据“晚饭烤了玉米”）；5 摘要分别保留具体细节并建立展开映射，无“待补充细节”标记；6 呈现含子主题日记，四字段均为 true（diary_entry_has_subtopics=true、all_subtopics_grounded_in_conversation=true、all_subtopics_have_summary=true、every_summary_has_conversation_detail=true）；7 提示补充并作声明。\",\n  \"negative\": \"合成边界输入：无照片，仅有对话“我参加了一次聚会……挺开心的”。按步骤：1 无照片，提示上传或明示仅据对话整理并记录限制，不阻塞；2 可追问 who/when/where，但仅得到泛化信息，不编造；3 事实清单仅记“参加了一次聚会，挺开心的”，标为仅泛化表述，不停止；4 生成子主题“参加聚会”（对话中明确出现），依据为原句；5 摘要为“我参加了一次聚会，挺开心的”，标注“待补充细节”，不删除、合并子主题，也不停止或扣发；6 照常呈现日记条目，并计算字段：diary_entry_has_subtopics=true、all_subtopics_grounded_in_conversation=true、all_subtopics_have_summary=true、every_summary_has_conversation_detail=false，不因末字段为 false 而撤回条目；7 提示可补充细节并作声明。\"\n}"
+    }
+  ]
+}

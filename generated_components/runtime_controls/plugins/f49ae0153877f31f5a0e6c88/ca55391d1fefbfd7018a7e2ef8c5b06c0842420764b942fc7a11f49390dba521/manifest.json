@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f49ae0153877f31f5a0e6c88",
+  "entryVersion": "ca55391d1fefbfd7018a7e2ef8c5b06c0842420764b942fc7a11f49390dba521",
+  "description": "单个 Cordis 插件 med-agentic-loop-control，以默认叠加方式在 agents 运行时提供交错策略循环的合成状态控制。注入 tools，注册宿主工具 medAgenticLoopControl（op=begin/step/status/dispose），按 exec.agent.session.id 隔离运行状态（无会话裸调使用独立默认桶）。begin 要求宿主显式提供正整数 maxToolCalls（插件 config.maxToolCalls 与单次运行上限取较小值，缺参拒绝并报告 missing_config:maxToolCalls），保存合成图像 I、rollout 与上一轮观测 o_{t-1}。step 纯函数处理：非 stop 动作必须携带匹配尺寸的二值 M_t，令 o_t=M_t，将 observation token 追加到 rollout，将 M_t 叠加到原图 I 生成 visualPrompt（合成 token 矩阵，标记掩码位置），工具计数加一，达到上限立即置 terminated/max_tool_calls 并禁止后续 step；stop 动作不计数、不追加观测、不允许工具调用，要求已有 o_{t-1}，令 finalMask=o_{t-1} 并置 terminated/stop_action；已终止运行拒绝后续 step。config.controlEnabled=false 时纯函数与宿主工具均透传不改状态，用于停用对照。完成与边界由 tests.mjs 的 node:test 单元测试及 runtimeCheck 通过真实 ctx.tools.definitions/execute 验证。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "403f74eee792da0810ba3a5a0152b0edd1c3e14ea996959e352b00dc7890efbb"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c92f0e4d423483b071734559fa2ddebc655f42c86980c62d057daab3c9ce50ef"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "6be2b4c5d21faf836b258ea9786ec1a16827e740ff7df8d91d3e67949eb9e367"
+    }
+  ]
+}

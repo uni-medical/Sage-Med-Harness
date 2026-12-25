@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8681dce7ece32acac5e86908",
+  "entryVersion": "b6e5f7e07f385eb4f356bec352724218e89d0b5cb18bd5f63f2bc13cd464f254",
+  "description": "本插件为 DSH 提供单文件上下文轨迹记忆（role=contextMemory，replaces=[]）。它监听宿主 session/event 的 user/message、tool/call、tool/result 等步骤事件：首次用户消息记为初始任务输入 x0；工具调用作为动作 a_t 挂起；对应观察（工具结果或编排写回观察位的反馈文本）到达后按 callId 配对并追加到插件自有轨迹 Tt。通过 ctx.systemPrompt.section 按会话隔离地动态注入从 x0 起的累计动作-观察对，每次 assemble 即时读取当前状态；无会话上下文的裸调用使用隔离的默认槽。会话结束删除对应状态，卸载清空状态。不设容量上限，不做终止判定或领域评分，不调用外部工具、不改写工具返回。另以带前缀服务 evidxTrajectoryMemory 暴露与事件回调共用的 ingest/snapshot/reset，供宿主适配与验证使用。关闭本机制时基线不包含累计轨迹注入。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "74bcb64a4c36b3eeb01bdba53efd73ce51c01e93afc46d8f45a683ace7958a96"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "406e0cb71cac4f0879ff86041f2cbe875bb2dd78f5128c90e1bcd46a1348c3e4"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "8e86a5349a0dde8c9b30afaa3f5ef38661ea8a6888f305f909789a69ac77b904"
+    }
+  ]
+}

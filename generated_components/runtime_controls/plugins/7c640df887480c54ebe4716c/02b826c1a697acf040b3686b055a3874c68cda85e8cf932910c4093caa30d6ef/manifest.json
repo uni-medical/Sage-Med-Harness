@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7c640df887480c54ebe4716c",
+  "entryVersion": "02b826c1a697acf040b3686b055a3874c68cda85e8cf932910c4093caa30d6ef",
+  "description": "本插件是 ProCARE 执行编排（orchestration）的 DSH/Cordis 叠加插件，不替换任何原生服务。它只负责“上一步的校验结果 → 改变后续阶段走向”这一件事：放行、进入定点修复回退、终止降级。它不生成违规集，也不注入反馈文本，这两件事由 evaluationFeedback 承担。挂载点为 step Hook 与 agents 服务：插件用 ctx.on('agent/created', {global:true}) 登记托管的 Agent；用 ctx.on('step/start', {global:true}) 在每个 step 开始时读取会话编排状态。如果当前阶段为 code 且尚未放行（Ustatic 非空），插件就抛错拦截这一步；如果该步结果含有 Ut 失败，或请求不受剖面支撑，就把下一步导向 repair，或终止并写入透明失败轨迹。对外导出纯函数 routeStep、validateStageInput、createRunState、markAdmitted、downgradeTask、Ustatic 相关的放行判定与记忆条目提取函数，供宿主入口调用和单元测试直接验证。运行状态按 sessionId 隔离，并从会话 user/message 文本读取目标、剖面与契约（不读 meta，也不遍历宿主内部对象猜测任务范围）。失败轨迹保留在会话消息中供检查或复现，受自动修复的连续回合上限约束；达到上限即停止。关闭放行守卫时，Ustatic 非空也会进入代码生成，不受支撑的请求也会继续走到报告阶段，基线行为保持不变。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f4e8286b9a6213c71ee150823da5831a6bee8f6d38f971a5b559e3a2422c4be8"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "3b53772e88aa892723e824c6be60d17d3c28d9a5bc165cc8b58477d6425d2350"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ca9d4c20132036daff143b2178e699e5dd3968d5a601aade5622e223beed5c3d"
+    }
+  ]
+}

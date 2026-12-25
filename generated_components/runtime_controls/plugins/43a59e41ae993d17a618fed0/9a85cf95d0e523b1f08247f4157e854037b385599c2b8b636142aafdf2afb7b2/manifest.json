@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/43a59e41ae993d17a618fed0",
+  "entryVersion": "9a85cf95d0e523b1f08247f4157e854037b385599c2b8b636142aafdf2afb7b2",
+  "description": "discrepancy-buffer-replay 是面向合成规划覆盖检查的跨 episode 记忆与独立重放控制插件（contextMemory 角色）。它实现原文 Tier 2 Discrepancy Buffer：对于合成规划覆盖检查事件，只有 coverage_gate=False 且 confidence≥0.8 时，才将抽象案例（caseId、planEvent、coverage_gate、confidence、buffer_flag=true）写入合成 discrepancy buffer；如果 coverage_gate=True、confidence<0.8、caseId 已缓冲或控制未开启，则不写入。原文未规定控制开关的默认值，因此初始为未设置，宿主可通过 apply 的 config.bufferReplayEnabled 或工具 discrepancy_buffer_control({enabled}) 显式设置。缓冲区是插件内的跨 episode 合成状态，不接入真实 FHIR 或业务数据。调用 discrepancy_buffer_replay 触发独立 buffer_replay 时，只读取当前缓冲中的案例，为每个案例追加一条新的 replay 结果记录（包含 replayId、caseId、status='re-injected'、planEvent、coverage_gate、confidence），并更新 lastReplayId；如果未触发、控制关闭或缓冲为空，则不产生重试记录，也不修改已有缓冲和结果。动态 Prompt 分段 discrepancy-buffer-replay-prompt 通过 ctx.systemPrompt.section 接入：缓冲区非空时展示缓冲列表；最近一次 buffer_replay 的案例 planEvent 被注入以 Targetted buffer_replay retry context 为标题的上下文；更新后 await ctx.systemPrompt.assemble({}) 立即可见。实时路径通过 ctx.on('session/event') 监听 type='discrepancy-buffer-replay/plan-coverage-check' 的合成事件（数据可位于 event.data 或事件对象自身），并与 discrepancy_buffer_record 工具共用同一纯规则 recordPlanCheck。输入校验要求 caseId 为非空字符串、planEvent 为对象、coverage_gate 为布尔值、confidence∈[0,1]；非法输入抛错，业务拒绝正常返回。导出纯函数 createInitialState/setControl/validatePlanCheck/recordPlanCheck/triggerBufferReplay/renderPromptContext 供独立测试。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d896d945ed47a9898540c67374edb14e2785144727f26df5c7c5e48119675a0a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "00f4b7596d0cf253a6b3c6105f2a04cac0a38f15f3d620e588e09b03612fe302"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "10287ba60168de31bf537815d4fd663f45ac150956a7bd284732b4aa0422e96b"
+    }
+  ]
+}

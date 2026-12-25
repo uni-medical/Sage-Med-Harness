@@ -1,0 +1,67 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:50ac21ab8aa031084b9ae88341d7b0aa0f9e13925b49c98f7052178c6447391a",
+    "type": "skill",
+    "name": "review-representativeness-test-workflow",
+    "description": "比较已完成药师评审在四个指南×自主性条件上的观察分布与由超容差池条件比例得到的期望分布，执行卡方拟合优度检验；任一期望计数<5时用Monte Carlo模拟P值。输入为四条件已完成评审计数与池条件比例，交付卡方统计量与P值。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "catalog:52 是否内置 Monte Carlo 模拟 P 值待核实；未内置时模拟步骤需在实现中补充。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "vancomycin",
+      "subdomain": "statistics",
+      "task": "gudness-of-fit-test",
+      "inputs": [
+        {
+          "type": "observed-review-distribution"
+        },
+        {
+          "type": "pool-proportions"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "chi-squared-result"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/statistics_test",
+      "condition": "缺少统计检验工具将无法计算卡方拟合优度统计量；期望计数 <5 时需由主项补充 Monte Carlo 模拟 p 值。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ewed out-of-tolerance recommendations (APE > 25%)\nin which a safety concern was identified. Of 1,612 total LLM system runs (403 dosing events × 4\nconfigurations), 608 were outside of our APE tolerance band of 25%. Of these, 196 were reviewed\nby pharmacists, who rated each as having or not having a safety concern; 129 were rated as having\na safety concern and constituted the classification cohort.\nTo assess whether the completed reviews were representative of the broader out-of-tolerance pool,\nwe compared the observed distribution of reviews across the four guideline-by-autonomy conditions\nwith the distribution expected from the pool’s condition proportions using a chi-squared goodnessof-fit test.\nEach of the 129 safety concerns was classified into exactly one primary category from a pharmacistdeveloped, mutually exclusive taxonomy of seven error types (of which six were observed in the data).\n\n\nFailure to retrieve or correctly\ninterpret prior vancomycin doses, serum vancomycin concentrations, or their timing relative\nto one another. For example, incorrectly interpreting a random vancomyci",
+        "quote": "To assess whether the completed reviews were representative of the broader out-of-tolerance pool,\nwe compared the observed distribution of reviews across the four guideline-by-autonomy conditions\nwith the distribution expected from the pool’s condition proportions using a chi-squared goodnessof-fit test."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: review-representativeness-test-workflow\ndescription: \"比较已完成药师评审在四个指南×自主性条件上的观察分布与由超容差池条件比例得到的期望分布，执行卡方拟合优度检验；任一期望计数<5时用Monte Carlo模拟P值。输入为四条件已完成评审计数与池条件比例，交付卡方统计量与P值。\"\n---\n\n# review-representativeness-test-workflow\n## 输入\n四个指南×自主性条件中已完成评审的分布，以及超容差池中各条件的比例。\n## 固定工具映射\ntool:statistics-test 必需 mcp:mims-harvard/tooluniverse/statistics_test 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__Statistics_test\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 输入：第1步之前由使用者提供两个对象——(1)已完成评审千比：四个按“指南条件×自主性条件”（指南有/无×高/低自主性）排列的条件计数（非负整数）；(2)超容差池条件比例：四个同样条件对应的池比例（非负数，合计应为1）。\n- 计算完成评审总数 N = 四个观察计数之和。若 N=0 或任一观察计数缺失/非整数/为负，停止整个流程，报告“观察计数缺失或不合法，无法计算期望分布”。\n- 若池比例缺失、任一为负、四项合计不等于1（容差1e-6）或为0/空，停止整个流程，报告“池条件比例缺失或不合法”，不得自行补比例或用观察比例代替。\n- 按“期望计数 = 池比例 × N”逐条件计算四个期望计数；任一项非有限或与 N 明显不符（总和偏离 N 超过1e-6）即停止并报告。\n- 期望合计归一到 N 仅允许做浮点舍入微调，并在输出中注明是否发生微调，不得改变比例所定义的分布。\n- 输出：观察计数列表、池比例列表、完成评审总数N、四个期望计数，以及标记 any_expected_lt_5 = 是否存在任一期望计数 < 5。\n   预期 分布统计表：含观察计数（四条件）、池比例（四条件）、完成评审总数N、四个期望计数与 any_expected_lt_5 布尔标记，来自第1步。\n   失败时 观察计数或池比例缺失、非法、池比例合计不为1或N=0时停止整个流程并报告缺项，不使用默汿比例或猜测计数。\n2. - 输入：第1步的分布统计表（观察计数、期望计数、N、任一期望计数<5标记）。\n- 检验目的：判断已完成评审在四个指南×自主性条件上的分布，是否与超容差池条件比例所预期的分布一致。\n- 在四个条件的卡方拟合优度检验中，自由度 k−1 = 3；卡方统计量 = Σ (O_i − E_i)² / E_i，对 i=1..4 求和（O_i=观察计数，E_i=期望计数）。要求所有 E_i > 0（第1步已保证池比例为0会导致E=0则停止）。\n- 调用卡方检验工具完成计算（参照 peer 卡方工具：纯 Python 卡方拟合优度与列联表检验，返回卡方统计量与 p 值）。\n- 保留工具返回的干方统计量、自由度与列联表/拟合检验的 P 值；若工具返回异常（空、非有限、报错）则视为该步失败，不得用自算替换冒称工具结果。\n- 记录当前检验的 P 值来源（卡方工具或待第4步的 Monc Carlo 模拟）；若工具已直接给出 Monte Carlo 模拟 P 值（期望计数<5条件下），记其来源并在下一步核对是否需要补充。\n- 输出：干方统计量 chi2、自由度=3、P值 p_value 及其来源标记。\n   调用条件 始终（第1步分布统计表合法后） 调用 mcp__tooluniverse-7d627abe__Statistics_test 按工具自身说明传入：各条件的观察计数列表（第1步观察计数，四条件致序：指南有/无×高/低自主性）与对应的期望计数列表（第1步“期望计数=池比例×N”结果），并说明检验类型为拟合优度卡方检验，自由度 k−1=3；参数名以工具自身说明为准。\n   预期 卡方检验中间结果：chi2、自由度dof（四条件值3）、卡方 P 值 p_value 及其来源标记，来自第2步。\n   失败时 卡方工具不可用、返回空或异常，或输入长度为4/存在 E_i≤0 时，停止整个流程并报告工具不可用或缺项，不伪造统计量。\n3. - 输入：第1步的 any_expected_lt_5 与期望计数、第2步的 chi2 及 P 值来源。\n- 条件判断：\n  - 若任一期望计数 < 5：必须得到 Monc Carlo 模拟 P 值。若第2步工具已回到有效的模拟 P 值（注明来源为模拟），直接采用；若尚未回到，则在本步调用卡方工具请求模拟 P 值（spec 模拟次数如工具支持则以工具默认/说明为准）。不得使用小样本信近卡方 P 值代替。\n  - 若所有期望计数 ≥ 5：使用第2步干方分布的常规 P 值即可，无需模拟；仍可将条件说明写入结果。\n- 若工具不能提供模拟 P 值（参数不支持或返回异常）：此项标记为缺项，不得用真伪模拟、自算或近似值填充；是否影响最终 P 值见第4步规则。\n- 输出：最终采纳的 P 值 p_value_final、其来源（“卡方工具模拟”或“干方分布”）及模拟运行次数/随机种子（若工具返回）。\n   调用条件 第1步 any_expected_lt_5=true 且第2步返回的 P 值不是工具给出的 Monc Carlo 模拟结果时 调用 mcp__tooluniverse-7d627abe__Statistics_test 传入第2步同一组观察计数与期望计数（四条件致序），并注明“Monc Carlo 模拟 P 值、检验类型为卡方拟合优度检验、自由度k−1=3”；模拟次数参数以工具自身说明为准，未返回种子则不必编造。\n   预期 最终 P 值及其来源：p_value_final、P值来源标记（卡方工具模拟或干方分布）、以及模拟调用参数（如有），来自第3步。\n   失败时 任一期望计数<5但工具不支持模拟 P 值或返回空/异常时，标记模拟 P 值为缺项，不猜测；步骤继续以缺项形式向上交付，并在最终结果中显式报告。\n4. - 汇总最终交付，固定包含两项核心输出：\n  1. 卡方统计量 chi2（四条件拟合优度，自由度为3）——来自第2步；若该统计量缺失则该项无法给出，报告缺项。\n  2. P 值 p_value_final 及其来源（干方分布 或 Monc Carlo 模拟）——按第3步结果。本方法不约定显著性阈值或“代表性成立/不成立”的结论，仅报告统计量与P值供使用者判读；若使用者需自行声明 alpha，应显式写出所用阈值，且不改变本技能的计算。\n- 同时附上可复核的分布说明：四条件名称致序、观察计数、池比例、期望计数、完成评审总数N、自由度3、是否触发期望计数<5条件、以及模拟调用参数（若有）。\n- 条件完整性复核：若第1步或第2步曾因输入/工具缺失而停止，则最终结果报告停止原因与缺项，不得给出部分冒称完整的检验结果；若仅 Monc Carlo 模拟 P 值缺项，则交付 chi2 并将 P 值标为缺项、说明触发条件为任一期望计数<5。\n- 提醒：输入须为四条件已完成评审计数与超容差池条件比例，不推断临床结论或诊疗建议。\n   预期 最终交付：卡方统计量 chi2、P 值 p_value_final（含来源或“缺项”标记）、自由度3、观察/期望分布与池比例清单、模拟参数（若有）及缺项说明，来自第3步与第2步。\n   失败时 若两项核心输出任一缺失或任一步因异常停止，则明确报告缺项与停止点，不用猜测值补齐；不给出被冒称完整的检验结论。\n## 输出\n评审分布代表性检验的卡方统计量与 P 值。\n## 完成条件\n检验比较观察分布与池比例预期分布；期望计数 <5 时使用 Monte Carlo 模拟 P 值。\n检验比较观察分布与池比例预期分布；期望计数<5 时使用 Monte Carlo 模拟 P 值。\n## 离线自检\n正常输入 合成输入：四个条件（指南有×高、指南有×低、指南无×高、指南无×低）已完成评审计数分别 [12, 20, 8, 10]，N=50；超容差池比例 [0.25, 0.35, 0.15, 0.25]，合计1。第1步计算期望计数 [12.5, 17.5, 7.5, 12.5]，均≥5，any_expected_lt_5=false。第2步计算 chi2=Σ(O−E)²/E=(0.25/12.5)+(6.25/17.5)+(0.25/7.5)+(6.25/12.5)=0.02+0.357+0.033+0.5≈0.910，自由度3（若卡方工具返回替身返回值 chi2≈0.910，P≈0.822，仅用于离线自检，以真实工具返回为准）。第3步因期望均≥5无需模拟，P值采用干方分布值。第4步交付 chi2≈0.910、P≈0.822（来源干方分布）、N=50与分布清单。\n条件不满足 边界输入A（任一期望计数<5）：观察计数 [3, 22, 9, 16]，N=50；池比例 [0.10, 0.30, 0.40, 0.20]。期望计数 [5.0, 15.0, 20.0, 10.0]——注意本处以 E1=5.0 恰好不<5仍走干方；将池比例改为 [0.08, 0.32, 0.40, 0.20]，则 E1=4.0<5，any_expected_lt_5=true，第3步必须调用卡方工具求 Monc Carlo 模拟 P 值；若工具不支持，则 P 值标为缺项而 chi2 仍可交付。边界输入B（非法输入）：池比例 [0.25, 0.35, 0.15, 0.30] 合计1.05≠1，第1步停止整个流程并报告“池条件比例缺失或不合法”，不计算期望分布与卡方统计量。\n## 限制\ncatalog:52 是否内置 Monte Carlo 模拟 P 值待核实；未内置时模拟步骤需在实现中补充。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"review-representativeness-test-workflow\",\n    \"functionIds\": [\n      \"review-representativeness-test\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"需将四条件已完成评审分布与超容差池条件比例传入统计检验工具，并在期望计数 <5 时以 Monte Carlo 模拟 p 值；规则明确，由当前模型组合目录统计工具完成。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To assess whether the completed reviews were representative of the broader out-of-tolerance pool,\\nwe compared the observed distribution of reviews across the four guideline-by-autonomy conditions\\nwith the distribution expected from the pool’s condition proportions using a chi-squared goodnessof-fit test.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"level), and P values were adjusted using the Bonferroni method within each family.\\n\\n\\nTo test whether completed pharmacist reviews were distributed\\nacross the four conditions in proportion to the out-of-tolerance pool, a chi-squared goodness-of-fit\\ntest was used, with Monte Carlo simulation of the P value when any expected count fell below 5\\n(Fig.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"四个指南×自主性条件中已完成评审的分布，以及超容差池中各条件的比例。\",\n      \"steps\": [\n        \"用超容差池各条件比例乘以已完成评审总数得到四条件期望分布。\",\n        \"调用统计检验工具执行卡方拟合优度检验，比较观察分布与预期分布。\",\n        \"若任一期望计数 <5，则使用 Monte Carlo 模拟获得 p 值。\",\n        \"输出卡方统计量与 p 值。\"\n      ],\n      \"output\": \"评审分布代表性检验的卡方统计量与 P 值。\",\n      \"success\": \"检验比较观察分布与池比例预期分布；期望计数 <5 时使用 Monte Carlo 模拟 P 值。\",\n      \"toolRefs\": [\n        \"tool:statistics-test\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"vancomycin\",\n        \"subdomain\": \"statistics\",\n        \"task\": \"gudness-of-fit-test\",\n        \"inputs\": [\n          {\n            \"type\": \"observed-review-distribution\"\n          },\n          {\n            \"type\": \"pool-proportions\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"chi-squared-result\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"To assess whether the completed reviews were representative of the broader out-of-tolerance pool,\\nwe compared the observed distribution of reviews across the four guideline-by-autonomy conditions\\nwith the distribution expected from the pool’s condition proportions using a chi-squared goodnessof-fit test.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:statistics-test\",\n        \"condition\": \"缺少统计检验工具将无法计算卡方拟合优度统计量；期望计数 <5 时需由主项补充 Monte Carlo 模拟 p 值。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"To assess whether the completed reviews were representative of the broader out-of-tolerance pool,\\nwe compared the observed distribution of reviews across the four guideline-by-autonomy conditions\\nwith the distribution expected from the pool’s condition proportions using a chi-squared goodnessof-fit test.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:statistics-test\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"To assess whether the completed reviews were representative of the broader out-of-tolerance pool,\\nwe compared the observed distribution of reviews across the four guideline-by-autonomy conditions\\nwith the distribution expected from the pool’s condition proportions using a chi-squared goodnessof-fit test.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"catalog:52 是否内置 Monte Carlo 模拟 P 值待核实；未内置时模拟步骤需在实现中补充。\"\n    ],\n    \"requires\": [\n      \"statistics-test\"\n    ],\n    \"expected\": [\n      \"检验比较观察分布与池比例预期分布；期望计数<5 时使用 Monte Carlo 模拟 P 值。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:statistics-test\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/statistics_test\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__Statistics_test\"\n    }\n  ],\n  \"positive\": \"合成输入：四个条件（指南有×高、指南有×低、指南无×高、指南无×低）已完成评审计数分别 [12, 20, 8, 10]，N=50；超容差池比例 [0.25, 0.35, 0.15, 0.25]，合计1。第1步计算期望计数 [12.5, 17.5, 7.5, 12.5]，均≥5，any_expected_lt_5=false。第2步计算 chi2=Σ(O−E)²/E=(0.25/12.5)+(6.25/17.5)+(0.25/7.5)+(6.25/12.5)=0.02+0.357+0.033+0.5≈0.910，自由度3（若卡方工具返回替身返回值 chi2≈0.910，P≈0.822，仅用于离线自检，以真实工具返回为准）。第3步因期望均≥5无需模拟，P值采用干方分布值。第4步交付 chi2≈0.910、P≈0.822（来源干方分布）、N=50与分布清单。\",\n  \"negative\": \"边界输入A（任一期望计数<5）：观察计数 [3, 22, 9, 16]，N=50；池比例 [0.10, 0.30, 0.40, 0.20]。期望计数 [5.0, 15.0, 20.0, 10.0]——注意本处以 E1=5.0 恰好不<5仍走干方；将池比例改为 [0.08, 0.32, 0.40, 0.20]，则 E1=4.0<5，any_expected_lt_5=true，第3步必须调用卡方工具求 Monc Carlo 模拟 P 值；若工具不支持，则 P 值标为缺项而 chi2 仍可交付。边界输入B（非法输入）：池比例 [0.25, 0.35, 0.15, 0.30] 合计1.05≠1，第1步停止整个流程并报告“池条件比例缺失或不合法”，不计算期望分布与卡方统计量。\"\n}"
+    }
+  ]
+}

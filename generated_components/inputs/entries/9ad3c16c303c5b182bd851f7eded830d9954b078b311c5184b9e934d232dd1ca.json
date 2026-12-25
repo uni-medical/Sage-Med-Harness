@@ -1,0 +1,60 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:92f1a3edcd1457a35c284e181150c1fe167de61790150f4ac98209458549c80e",
+    "name": "py-evaluate-f1d8a6bc715b",
+    "source": {
+      "repository": "https://github.com/PathMMU-Benchmark/PathMMU",
+      "revision": "b34f21eb7089c8c74ece770d883740a378d906f1"
+    },
+    "description": "py-evaluate-f1d8a6bc715b --json <JSON 对象> · def evaluate(samples): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "evaluate",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "samples"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "benchmark-evaluation",
+      "task": "accuracy-scoring",
+      "inputs": [
+        {
+          "type": "jsonl",
+          "format": "model-out-samples"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "json",
+          "format": "benchmark-metric"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/PathMMU-Benchmark/PathMMU\",\n  \"revision\": \"b34f21eb7089c8c74ece770d883740a378d906f1\",\n  \"directory\": \"\",\n  \"bin\": \"py-evaluate-f1d8a6bc715b\",\n  \"python\": {\n    \"path\": \"eval/utils/eval_utils.py\",\n    \"sha256\": \"c677b7c55a21f70da9f2f499c6576ddd1c1110708df5d7622819435232051da4\",\n    \"name\": \"evaluate\",\n    \"signature\": \"def evaluate(samples):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"samples\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"eval/utils/eval_utils.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"eval/__init__.py\",\n        \"sha256\": \"ff4b2252fd61f1d2aff697bd5e1eb5c586aeeecf8d249ea1fd6a78e56e7a9409\"\n      },\n      {\n        \"path\": \"eval/utils/eval_utils.py\",\n        \"sha256\": \"c677b7c55a21f70da9f2f499c6576ddd1c1110708df5d7622819435232051da4\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

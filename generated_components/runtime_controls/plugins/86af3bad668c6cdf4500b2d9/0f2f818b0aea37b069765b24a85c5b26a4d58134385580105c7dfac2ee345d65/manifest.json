@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/86af3bad668c6cdf4500b2d9",
+  "entryVersion": "0f2f818b0aea37b069765b24a85c5b26a4d58134385580105c7dfac2ee345d65",
+  "description": "本插件实现站点绝对最低性能未达成时的安全停止（非临床决策）。它向宿主注册无条件工具 medAbsFloorSafeStop，接收 deploymentContract（可含有限数字字段 absolutePerformanceFloor；字段未提供或为 null 表示未设置绝对底线）、testResults（完整已测试选项数组，每项含有限数字 score）、attemptedAdjustments 数组和 supportingEvidence（数组或对象）；各参数可为 JSON 值或序列化 JSON 字符串。工具以单一纯函数 evaluateAbsoluteFloorGate 计算输入选项的最高分：若绝对底线已设置且最高分严格低于底线，即使某候选相对预训练有提升，也返回 deploymentDecision.action='safe-stop'、safeStop=true、deploymentPackage=null，并返回 safeStopReport 列出绝对底线、最高分、已尝试调整和支持证据；若底线未设置或最高分不小于底线，则返回 action='continue-to-replacement-gate'、safeStop=false、safeStopReport=null，交由既有替换证据门与下游打包流程继续判断。插件不实现证据比较、打包或其它控制维度。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f7441ea26f79f849e79963a4fbf5dfb064856fdf806fb5e75c857a6df456a0f0"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ee548bc59a130aafd74c546e257adde08f9e147e2b6af8b02d928bab62c45d9c"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "7019feb5e5055f71768b51b61ca8f1e661dea60ca63aa9ee0af66a0f9a5a7bae"
+    }
+  ]
+}

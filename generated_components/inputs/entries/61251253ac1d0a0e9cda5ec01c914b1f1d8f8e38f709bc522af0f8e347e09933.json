@@ -1,0 +1,92 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:dbc9c674767addd04a5097fb43ff69f73b6dd525ff27a80edf55597f690fc1aa",
+    "name": "py-agentcontroller-run-733373faf4fe",
+    "source": {
+      "repository": "https://github.com/DeveloperNomis/MICCAI-Medical-Agent",
+      "revision": "52034291ae2cced4eaca1d9ce05d05e6db1813ca"
+    },
+    "description": "py-agentcontroller-run-733373faf4fe --json {\"init\":{...},\"args\":{...}} ·     def run(self, question: str, image=None): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "AgentController.run",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "init/yolo_model"
+          },
+          {
+            "type": "unknown",
+            "format": "init/use_llm"
+          },
+          {
+            "type": "unknown",
+            "format": "init/use_router"
+          },
+          {
+            "type": "unknown",
+            "format": "init/data_yaml_path"
+          },
+          {
+            "type": "unknown",
+            "format": "init/yolo_weights_path"
+          },
+          {
+            "type": "str",
+            "format": "args/question"
+          },
+          {
+            "type": "unknown",
+            "format": "args/image"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging",
+      "subdomain": "spatial-relation",
+      "task": "verify-spatial-relation",
+      "inputs": [
+        {
+          "type": "image",
+          "format": "png"
+        },
+        {
+          "type": "text",
+          "format": "prompt"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "binary-answer",
+          "format": "int"
+        },
+        {
+          "type": "audit-log",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/DeveloperNomis/MICCAI-Medical-Agent\",\n  \"revision\": \"52034291ae2cced4eaca1d9ce05d05e6db1813ca\",\n  \"directory\": \"\",\n  \"bin\": \"py-agentcontroller-run-733373faf4fe\",\n  \"python\": {\n    \"path\": \"code/hybrid_agent/agent/controller.py\",\n    \"sha256\": \"71443ab56a820e312404c66205941936a3a42cecf9a2a710c8d8b6ae89f1395e\",\n    \"name\": \"AgentController.run\",\n    \"signature\": \"    def run(self, question: str, image=None):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"question\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"image\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(\\n        self,\\n        yolo_model=None,\\n        use_llm=True,\\n        use_router=True,\\n        data_yaml_path=None,\\n        yolo_weights_path=None,\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"yolo_model\",\n          \"annotation\": \"\",\n          \"required\": false\n        },\n        {\n          \"name\": \"use_llm\",\n          \"annotation\": \"\",\n          \"required\": false\n        },\n        {\n          \"name\": \"use_router\",\n          \"annotation\": \"\",\n          \"required\": false\n        },\n        {\n          \"name\": \"data_yaml_path\",\n          \"annotation\": \"\",\n          \"required\": false\n        },\n        {\n          \"name\": \"yolo_weights_path\",\n          \"annotation\": \"\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"code/hybrid_agent/agent/controller.py\",\n    \"root\": \"code/hybrid_agent\",\n    \"files\": [\n      {\n        \"path\": \"code/hybrid_agent/agent/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/agent/contracts.py\",\n        \"sha256\": \"1baa8a9ea00e644634792d861c7a50205d7095e923f83f0b3258e51d0555d238\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/agent/controller.py\",\n        \"sha256\": \"71443ab56a820e312404c66205941936a3a42cecf9a2a710c8d8b6ae89f1395e\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/agent/langchain_adapter.py\",\n        \"sha256\": \"67ad04badae21b6edd80798ba105eb478ef0a979b2c89b0ce7c1e02804360aeb\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/agent/llm_model.py\",\n        \"sha256\": \"b00d6e97ee9cd546c46ae3205645379012917c93987db04c0d2fdc8badf1565b\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/agent/router.py\",\n        \"sha256\": \"2f3c0460b42a1f728dd0ccdbcc77b44ddc8dc8f2367f3fde9b78e966a54e17a6\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/language_parsing/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/language_parsing/language_parser.py\",\n        \"sha256\": \"e07e1845adce9de8446c18e5ed1af89d59ad4608edd98faa15e79e1872210f87\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/language_parsing/llm_advisor.py\",\n        \"sha256\": \"708f7cf4268828d3ea0773cbd667ccbbe9467f5c826146fe1d8e6f6585c9aec9\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/perception/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/perception/deterministic_relations.py\",\n        \"sha256\": \"9654916e8a2a015489971ac377ce042a8172f3898ffd22189cd97ad529f0f662\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/perception/yolo_model.py\",\n        \"sha256\": \"38d587d3b00d5d6dc24e011866c410bd7cd01e4e1ae8089dd8a9d7584077260c\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/tasks/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/tasks/base_task.py\",\n        \"sha256\": \"0b9521664dd343ab7f5e68af98e80d22df99418055209c29344bb6c106aea144\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/tasks/measurement/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/tasks/measurement/measurement_task.py\",\n        \"sha256\": \"89c6690da0ca7bf6d6c4b6fe4724906c58a0fbe7b2667917cbd7a231cdb8ae5b\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/tasks/presence/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/tasks/presence/presence_task.py\",\n        \"sha256\": \"5717915a23bca4277a640b9f50d4fcdfc0409f37fb0e5746efff566280df129e\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/tasks/spatial/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/tasks/spatial/deterministic_spatial.py\",\n        \"sha256\": \"6cadf70c8aeb8d805f3ef36b1ed39f1f87a0ab38991299ba3b7938dcb57eefe6\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/tasks/spatial/guards_spatial.py\",\n        \"sha256\": \"0683829a2d99c2db0402ddb0306171f6280daab0e8abfc7be7e90aae776a5265\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/tasks/spatial/spatial_task.py\",\n        \"sha256\": \"0cc5108052e761f493568f7c51daf3d2732e0557b4b1563790330934b3130796\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/utils/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/utils/class_loader.py\",\n        \"sha256\": \"2dc24e2385125711eb04cebb7c66ea4dfae319ecb6aa3dba1bd7cb866a533c51\"\n      },\n      {\n        \"path\": \"code/hybrid_agent/utils/timer.py\",\n        \"sha256\": \"965e5bb3440bd7fbef272774ccda1fc0b2fc79867c9906b006200a622ccbf79f\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"langchain\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4b90b41bbdd2f1565f10fcc79bccf0c25fd1ce434e1844e746fab15d2542631f\",\n          \"requirement\": \"langchain==0.2.16\"\n        }\n      },\n      {\n        \"module\": \"langchain_core\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4b90b41bbdd2f1565f10fcc79bccf0c25fd1ce434e1844e746fab15d2542631f\",\n          \"requirement\": \"langchain-core==0.2.43\"\n        }\n      },\n      {\n        \"module\": \"spacy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4b90b41bbdd2f1565f10fcc79bccf0c25fd1ce434e1844e746fab15d2542631f\",\n          \"requirement\": \"spacy==3.8.11\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4b90b41bbdd2f1565f10fcc79bccf0c25fd1ce434e1844e746fab15d2542631f\",\n          \"requirement\": \"torch==2.9.1\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4b90b41bbdd2f1565f10fcc79bccf0c25fd1ce434e1844e746fab15d2542631f\",\n          \"requirement\": \"transformers==5.3.0\"\n        }\n      },\n      {\n        \"module\": \"ultralytics\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4b90b41bbdd2f1565f10fcc79bccf0c25fd1ce434e1844e746fab15d2542631f\",\n          \"requirement\": \"ultralytics==8.3.230\"\n        }\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

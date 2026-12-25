@@ -1,0 +1,74 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:3b38499ab514c8173ba8ecac85aa0ef5699710fe6314249f3abed97e0ec4a21d",
+    "name": "py-get-umls-keys-3e39e16c5719",
+    "source": {
+      "repository": "https://github.com/YangRui525/KG-Rank",
+      "revision": "48180b052afb66c5f1b1239f2a8fbd3f130aa06c"
+    },
+    "description": "py-get-umls-keys-3e39e16c5719 --json <JSON 对象> · def get_umls_keys(query, prompt, llm): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "get_umls_keys",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "query"
+          },
+          {
+            "type": "unknown",
+            "format": "prompt"
+          },
+          {
+            "type": "unknown",
+            "format": "llm"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-qa",
+      "subdomain": "cross-encoder-rerank",
+      "task": "medcpt-rerank",
+      "inputs": [
+        {
+          "type": "medical-question",
+          "format": "text"
+        },
+        {
+          "type": "ner-prompt",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "reranked-triplets",
+          "format": "text"
+        }
+      ],
+      "database": [
+        "umls"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/YangRui525/KG-Rank\",\n  \"revision\": \"48180b052afb66c5f1b1239f2a8fbd3f130aa06c\",\n  \"directory\": \"\",\n  \"bin\": \"py-get-umls-keys-3e39e16c5719\",\n  \"python\": {\n    \"path\": \"KG-Rank-UMLS/umls_rerank_medcpt.py\",\n    \"sha256\": \"2e04263360133553cb92e38d21bddceff77cf1d96dbca3e7b9b1ceabb4746732\",\n    \"name\": \"get_umls_keys\",\n    \"signature\": \"def get_umls_keys(query, prompt, llm):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"query\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"prompt\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"llm\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"KG-Rank-UMLS/umls_rerank_medcpt.py\",\n    \"root\": \"KG-Rank-UMLS\",\n    \"files\": [\n      {\n        \"path\": \"KG-Rank-UMLS/umls_rerank_medcpt.py\",\n        \"sha256\": \"2e04263360133553cb92e38d21bddceff77cf1d96dbca3e7b9b1ceabb4746732\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7b26bf81b7af01fa6bd2938d8c39cd1cda7696b86f54c83a3fb9f458998f2b8c\",\n          \"requirement\": \"numpy==1.26.2\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7b26bf81b7af01fa6bd2938d8c39cd1cda7696b86f54c83a3fb9f458998f2b8c\",\n          \"requirement\": \"requests==2.31.0\"\n        }\n      },\n      {\n        \"module\": \"sentence_transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7b26bf81b7af01fa6bd2938d8c39cd1cda7696b86f54c83a3fb9f458998f2b8c\",\n          \"requirement\": \"sentence-transformers==2.2.2\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7b26bf81b7af01fa6bd2938d8c39cd1cda7696b86f54c83a3fb9f458998f2b8c\",\n          \"requirement\": \"torch==2.1.2\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7b26bf81b7af01fa6bd2938d8c39cd1cda7696b86f54c83a3fb9f458998f2b8c\",\n          \"requirement\": \"transformers==4.35.2\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

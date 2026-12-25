@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7240a28369c3465d88d333e4",
+  "entryVersion": "b059f25d865ac8e61db6ccea1d1927f9e31c54ec64bd728226e2cdf9e54be1bc",
+  "description": "本插件实现“工具调用失败后自动解析显式诊断并改写下一次 user_request，再重试同一工具”的运行控制（orchestration / session/event 叠加插件）。它监听 session/event，识别带可读诊断的目标工具失败事件；只从诊断原文提取显式格式约束（如某参数被说明为某种字符串化列表并给出示例）以及 valid agent inputs 要求；保留原请求和其他参数，生成修订后的 user_request，并通过 ctx.tools.execute 以同一工具名重试。状态按会话隔离，对同一失败按 callId 去重；未启用、无诊断、无显式约束或已处理时不重试，宿主保持原 user_request。插件暴露控制工具 tool_failure_request_refine_submit_failure，供宿主注入抽象失败事件。不调用模型、不访问外部服务、不执行原文 SimpleMind 或任何临床逻辑。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "938a6fd83f8fb16cd1831c226271a4da9e2e4d5b9c5db9f8f3eba43c03a0190a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ef98b148b0313faf7010f2ca94f2b77b27b9a254371d8e36ea0d969e99fcef16"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "915666f14465655fe9158ae45838ebab01dfaa42c6ac5c840b2116350c4a2189"
+    }
+  ]
+}

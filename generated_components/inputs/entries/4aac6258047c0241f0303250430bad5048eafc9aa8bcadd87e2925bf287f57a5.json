@@ -1,0 +1,126 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e064d3325e7671a571eb5dd3cb58a45ea357c3260491c6b17f9fc80a380abeff",
+    "type": "skill",
+    "name": "dossier-first-clinician-review",
+    "description": "对结构化病例档案按六步受控工作流规范实体、调用已绑定证据检索工具取片段级引用、标记并调和条款冲突、起草经引用核验的结构化推荐并自我批判定稿，输出供临床医生审阅的带引用推荐。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "与机构 EHR 和 LIMS 系统的集成以在分子肿瘤委员会讨论时点接收病例，原文称其为下一步优先事项，待确认集成接口；当前仅支持已提供的结构化档案。",
+      "需要机构对精选来源的审阅与本地监管框架下的验证，属部署前提。",
+      "需已按版本化方式入库的语料与向量索引，否则无法做确定性检索与片段级引用。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-guideline",
+      "subdomain": "precision-oncology",
+      "task": "dossier-structured-recommendation",
+      "inputs": [
+        {
+          "type": "case-dossier",
+          "format": "structured-record"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "structured-recommendation",
+          "format": "structured-json"
+        },
+        {
+          "type": "span-citations",
+          "format": "dated-locatable"
+        }
+      ],
+      "database": [
+        "vesioned-guideline-corpus"
+      ]
+    },
+    {
+      "domain": "clinician-review",
+      "subdomain": "review-handoff",
+      "task": "structured-output-review",
+      "inputs": [
+        {
+          "type": "structured-recommendation",
+          "format": "structured-json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "reviewable-dossier",
+          "format": "structured-record"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/civic_search_evidence_items",
+      "condition": "检索证据片段并生成片段级引用时必须调用该工具，否则推荐无引用可溯源。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": " sources rather than querying raw APIs. Staging enables\ndomain-specific tooling and deterministic workflows, and, critically, adds semantic\nsearch alongside lexical and graph queries. \n\nFrom this warehouse, we selectively embed\nspan-level passages (guideline/label sections, KB statements, cohort annotations) into\na Qdrant vector store to enable dense, filterable semantic retrieval; the agent then\nuses hybrid retrieval (lexical + semantic + graph) before drafting answers with span\ncitations.[6, 44]\nFigure 4 provides an overview of the evidence stack across all arms. \n\nTools are the access mechanisms\nlayered on top of those sources: (i) the gSage domain tools bound to our staged corpus,\n(ii) connectors exposed through a ToolUniverse MCP server, and (iii) web search via\nTavily. \n\nAt runtime, baseline agents could call select live endpoints through the ToolUniverse MCP server, while gSage routed requests to workflow-bound t ools that\noperate on the staged corpora. This design preserves recency when needed, but\ndefaults to versioned, citable spans with deterministic retrieval plans",
+        "quote": "uses hybrid retrieval (lexical + semantic + graph) before drafting answers with span\ncitations.[6, 44]\nFigure 4 provides an overview of the evidence stack across all arms. \n\nTools are the access mechanisms\nlayered on top of those sources: (i) the gSage domain tools bound to our staged corpus,"
+      }
+    },
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/nccn_search_guidelines",
+      "condition": "检索指南权威片段时必须调用该工具。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "l refreshes, and re-embedding of changed\nspans-is modest and can be automated with change-detection scripts. \n\nIn intended deployment, the system operates under a dossier-first, workflow-driven model rather than manual prompt\ninitiation. \n\nC linicians a ct as\nreviewers of structured outputs rather than authors of free-text prompts, supporting scalability and standardization across institutions. \n\nT he workflowfirst design addresses this by retrieving a ll governing clauses from each guideline body\nbefore drafting, explicitly flagging d iscordances i n t he r easoning t race, a nd requiring\nthe agent to reconcile or acknowledge them with span-level citations. \n\nVersioned staging further enables time-split analysis: running\nthe same case against guideline snapshots from different q uarters r eveals w hether a\nrecommendation would have changed, supporting both audit and continuing-education\nuse cases.\nA distinctive feature of the workflow-orchestrated a pproach i s i ts b ias toward\nguideline-concordant, on-label options before considering experimental or off-label\nalternatives. \n\nThe agent ingested these cases throu",
+        "quote": "T he workflowfirst design addresses this by retrieving a ll governing clauses from each guideline body\nbefore drafting, explicitly flagging d iscordances i n t he r easoning t race, a nd requiring\nthe agent to reconcile or acknowledge them with span-level citations. \n\nVersioned staging further enables time-split analysis: running"
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/oncokb_annotate_variant",
+      "condition": "档案含需注释的分子变体时调用，用于致癌性与获批治疗信息。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "he permitted use, you will need to obtain\npermission directly from the copyright holder. \n\nWe compare four architectures: (i) a\nstandalone LLM, (ii) an unconstrained function-calling agent with over 200\nbiomedical tools, (iii) a ReAct agent over the same broad tool surface, and\n(iv) gSage, a workflow-orchestrated agent restricted to 20 curated domain tools\nbacked by a versioned knowledge stack. \n\nA twopillar evaluation, combining LLM-based rubric scoring with expert adjudication\nand an independent embedding-based content concordance analysis, yields convergent results. \n\nRecent theoretical work frames this as a\nstructured coordination problem: reliable AI-assisted decision-making demands explicit\nrole boundaries, process-level observability, and verifiable outputs-properties that arise\nfrom system architecture, not model scale [9].\n\n\nLL Ms ca n pr oduce confident but unfounded statements, omit critical qualifiers, and fabricate citations [15, 16].\n\n\nA natural response is to augment LLMs with tools, thereby creating agents.\n\n\nHowever, tools alone are not enough. Without\nbounded scope and p",
+        "quote": "A twopillar evaluation, combining LLM-based rubric scoring with expert adjudication\nand an independent embedding-based content concordance analysis, yields convergent results. \n\nRecent theoretical work frames this as a\nstructured coordination problem: reliable AI-assisted decision-making demands explicit"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: dossier-first-clinician-review\ndescription: \"对结构化病例档案按六步受控工作流规范实体、调用已绑定证据检索工具取片段级引用、标记并调和条款冲突、起草经引用核验的结构化推荐并自我批判定稿，输出供临床医生审阅的带引用推荐。\"\n---\n\n# dossier-first-clinician-review\n## 输入\n结构化病例档案（dossier，含分子谱与临床问题）及已入库的版本化语料。\n## 固定工具映射\ntool:civic-evidence-search 必需 mcp:mims-harvard/tooluniverse/civic_search_evidence_items 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__civic_search_evidence_items\ntool:nccn-guideline-search 必需 mcp:mims-harvard/tooluniverse/nccn_search_guidelines 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__NCCN_search_guidelines\ntool:oncokb-variant-annotate 可选 mcp:mims-harvard/tooluniverse/oncokb_annotate_variant 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__OncoKB_annotate_variant\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 从结构化病例档案（dossier，含自测序报告与 EHR 摘录）与临床问题起步，不从自由文本提示发起。\n- 核对档案必含字段：疾病/适应证、既往治疗（名称、线次、用药时长、停用原因）、分子谱（基因与变异、检测报告日期与来源）；临床问题须可落到具体疾病与分子状态。\n- 三字段（疾病、既往治疗、分子谱）全齐：登记为可进入第2步的档案对象并记录缺失项为空。任何字段缺失：不得自补或推断，继续为可核字段执行检索，但在第6步输出的 coverage_gaps 中显式登记该缺口，并标注未弥合断言不得出现。\n- 显式限定：本组件不接入机构 EHR 或 LIMS 系统；未来在分子肿瘤委员会讨论时点自动接收病例需先完成机构 EHR/LIMS 集成（属待确认的下一步优先事项）。当前只处理使用者提供的结构化档案。\n- 全程不得输出真实患者可识别隐私信息，不得做临床诊疗承诺；不得把模拟调用结果当作已成功调用或写成已获取真实证据。\n   预期 dossier_validated 对象：case_fields（疾病、既往治疗、分子谱、临床问题）、field_status（每字段为 present 或 missing）、missing_fields 列表，以及一句限于当前输入能力的限定说明（无 EHR/LIMS 集成）。\n   失败时 若档案为空或临床问题无法落到任何疾病与分子状态，则停止流程，向使用者报告所缺必填字段；若仅部分字段缺失，则继续并在后续 coverage_gaps 显式登记该缺口，不得以猜测值补齐缺失字段。\n2. 对档案中疾病、治疗与分子变体做实体规范化，并把过程写入推理轨迹的 normalize 步骤。\n- 疾病：归一为可映射的适应证名与其标准缩写（如 NSCLC）；无法映射者保留原字符串并在 trace 中标记 unmapped。\n- 治疗：逐项写明名称、线次、用药时长、停用原因；未提供者记 missing，不推断。\n- 分子变体：把基因/变异抽为独立实体，保留报告给出的原始写法与被检日期、来源（测序报告或 EHR 摘录）。\n- 每条规范化映射的轨迹记录须写明原始写法、规范化结果与是否为推断；未给出原始写法或日期而需要推断的映射须进 uncertain_mappings。\n- 无外部调用：规范化仅处理使用者提供的档案信息。\n   预期 normalized_entities 对象：疾病实体及缩写、治疗列表（各字段含 missing 标记）、分子变体列表（含原始写法、基因、变异、检测日期、来源），以及 uncertain_mappings 列表与推理轨迹的 normalize 记录。\n   失败时 若某实体无法映射为规范名称，则保留原始字符串并记入 uncertain_mappings，在第6步的 coverage_gaps 中显式声明，不得以推断名称代替原值，流程继续。\n3. 从已入库的版本化指南、标签与知识库检索权威片段，取出全部治理性条款，作为起草前必须完成的前置动作。三工具按条件调用：\n- 疾病/适应证明确的指南问题：调用 CIViC 证据条目检索与 NCCN 指南检索，取回带日期与来源、可定位到具体片段（含指南/标签/知识库片段的条目号与版本快照）的片段级引用，作为权威依据；形如无法检索者，须在 trace 中显式记录并进入 coverage_gaps。\n- 分子变体：对每个规范化分子变体调用 OncoKB 变异注释，取致癌性与获批治疗注释；无法注释者同样显式记录为覆盖缺口。\n- 直接依循证与标签层级（指南一致、标签内选项优先于实验性或超标签替代）给出候选选项，且每项候选须可回到某条检索片段的引用候选。仅在已记录的覆盖缺口上，才允许升级到规定的开放来源（只对已文档化的覆盖缺口做升级）。\n- 工具返回须含片段标识、来源名、日期、版本；没有这些定位字段的结果不得入暂存语料；不得以历史记忆或常识补造引用。全程只用已授权的三个绑定工具，不得调用列表之外的工具。\n   调用条件 档案中疾病/适应证已明确时调用，用于取回与本病菌/疾病相关的 CIViC 证据条目片段的定位引用。 调用 mcp__tooluniverse-7d627abe__civic_search_evidence_items 参数名以工具自身说明为准；传入第2步产出的疾病实体与规范化分子变体，以及第1步的临床问题文本；期望返回带片段标识、来源、日期的证据候选。\n   调用条件 档案中疾病/适应证已明确时在 CIViC 之后调用，用于取回 NCCN 指南正文中的全部治理性条款片段；无可用指南覆盖时记录覆盖缺口。 调用 mcp__tooluniverse-7d627abe__NCCN_search_guidelines 参数名以工具自身说明为准；传入第2步产出的疾病实体及规范化治疗/临床问题；期望返回指南版本、章节/片段标识、条款正文与日期。\n   调用条件 第2步产出规范化分子变体列表（至少一个）时调用，用于取回各变体的致癌性与获批治疗注释。 调用 mcp__tooluniverse-7d627abe__OncoKB_annotate_variant 参数名以工具自身说明为准；传入第2步的规范化变体列表（基因与变异），期望返回变体注释条目、获批治疗字段、日期与来源。\n   预期 retrieved_spans 语料：片段级引用列表（每条含片段标识、来源名、日期、版本快照、片段正文摘要）、三条检索的记录来源与命中情况，以及 coverage_gaps 初始项。\n   失败时 若某绑定工具不可用、返回空或异常，则记录该工具及调用条件，不重试中伪造结果、不以模型记忆补齐；该来源对应的引用缺失记入 coverage_gaps。若全部三大来源均无返回，则停止起草并报告语料缺失与版本化语料/向量索引这一前置缺口；部分来源缺失则其余输出仍按第4至6步照常完成，并在 coverage_gaps 与推荐的不确定性中显式声明。\n4. 在 retrieved_spans 内逐处比较同一事实的表述，显式标记不一致，并把过程写入推理轨迹的 reconcile 步骤。\n- 对每个候选事实，列出它所依据的所有片段及其表述；当两个或多个片段对同一事实（适应证、分子状态、推荐或标签范围）给出不一致的条款或推荐时，标记为 discordance 并在 trace 记录所涉片段标识。\n- 每处不一致必须给出一条处理并落盘：能由片段文本本身充分判定则为 reconciled（写明依据片段及调和结论）；不能由暂存片段充分判定则为 acknowledged（显式声明不确定性及分歧来源）。不得留而不论。\n- 调和结论与声明都必须带片段级引用（片段标识＋来源＋日期）。\n- 未发现不一致时不产生 discordance 条目，但 trace 中须写明比较覆盖。\n   预期 conflict_report：discordances 列表（每条含事实、所涉片段标识、处理类型 reconciled 或 acknowledged、带引用的调和结论或声明）与 reconcile 轨迹记录；无冲突时为空列表并注明已比较覆盖。\n   失败时 若某处不一致不足判定需保留为 acknowledged 时不得强行调和；若暂存片段中任一引用缺少定位字段则该片段不参与调和，并在 coverage_gaps 与 trace 中声明；其余冲突照常处理。\n5. 按工作流起草带片段级引用的结构化推荐输出，并完成引用核验。\n- 在撰写正文前先完成以下引用核验：对收到的每个候选陈述，检查其引用的片段标识是否存在于 retrieved_spans 并带日期与来源。再对所有推荐与断言逐条核验。任何无法追溯到暂存语料片段、或所引片段不在 retrieved_spans 的断言一律删除或改写为 coverage_gaps 条目，未出现无引用的断言。\n- 推荐排序以指南一致的在标选项在前，之后才列实验性或超标签替代项。\n- 供临床医生审阅，不作临床诊疗承诺。\n- 结构化字段：recommendations 数组（每项含等级、建议内容、依据片段标识与日期来源列表、不确定性与冲突标识（引用第4步条目））；conflicts 汇总；alternatives；coverage_gaps；not_in_corpus_notes 对未纳入语料的覆盖事实显式记录缺口。\n- 输出与已检索内容一致，不在正文加入无依据的新断言。\n   预期 structured_draft：带引用的结构化推荐草稿（recommendations、conflicts、alternatives、coverage_gaps）与 citation_check 核验记录（逐条引用是否命中 retrieved_spans）。\n   失败时 若某推荐无法映射到任一暂存片段，则删除该推荐并记入 coverage_gaps，不保留无引用的断言；若 trace 未显示第3、4步完成，则不得产出草稿并报告缺失步骤；其余字段照常完成。\n6. 自我批判并定稿，最终输出供临床医生审阅的结构化推荐以及所引用的日期化可定位来源片段。\n- 自检清单（逐项记录通过或未通过并写入推理轨迹的 self_critique 步骤）：(a) 每条推荐均附片段标识、日期与来源；(b) 无未出于 coverage_gaps 声明的无引用断言；(c) 每处不一致均有 reconciled 或 acknowledged 处理；(d) 全流程只用已绑定的允许工具，未调用列表之外工具；(e) 所有断言均已核验且未以猜测值补齐缺口；(f) 推荐以指南一致的在标选项优先，且标明供临床医生审阅、不作临床诊疗承诺。\n- 任何一项未通过：退回第5步对应字段修订后再定稿，不得跳过；无法修订时该项写入 coverage_gaps 并在定稿中保留限定，禁止强行标为通过。\n- 定稿输出包含：结构化推荐输出（recommendations、conflicts、alternatives、coverage_gaps 结构化字段）；引用来源片段清单（每条含片段标识、来源名、日期、版本快照）；完整推理轨迹（规范化、检索、冲突调和、起草、自我批判各步骤及所用工具调用）；显式部署限制（无 EHR/LIMS 集成、所需版本化语料与本地验证前提）。\n- 输出限于供审阅的结构化格式，须可标准化供跨机构使用；不得替临床医生作最终诊疗决定。\n   预期 final_review_package：定稿结构化推荐输出（recommendations、conflicts、alternatives、coverage_gaps）、带日期与来源的引用片段清单、完整推理轨迹（normalization、retrieval、reconciliation、drafting、self_critique）与部署前提说明。\n   失败时 若自检任一项未通过且难以在本流程内修订，则将未通过项写入 coverage_gaps 并在最终输出显式呈现，不得谎称通过；若第3步暂存语料缺失或任一不可说明的来源缺失导致关键引无可依，则停止定稿并报告缺口。\n## 输出\n供临床医生审阅的结构化推荐输出，附片段级引用。\n## 完成条件\n输出为结构化格式且每条推荐附片段级引用；临床医生可审阅并标准化跨机构使用。\n输出为结构化格式且每条推荐附片段级引用；临床医生可审阅并标准化跨机构使用。\n## 离线自检\n正常输入 合成正常输入：匿名病例档案含疾病（如非小细胞肺腺癌）、一线治疗与停用原因、n 个分子变体（含原始写法与检测日期）与临床问题。按步骤：第1步三字段全齐，field_status 全 present；第2步规范化得到疾病缩写与变体规范名，uncertain_mappings 为空；第3步分别调用三个绑定工具（替身返回值，仅用于离线自检）取回带片段标识、来源、日期的指南片段、证据条目与变体注释，retrieved_spans 覆盖各候选；第4步无或仅一处可判定冲突并给出带引用的 reconciled 结论；第5步逐条推荐均命中 retrieved_spans，无无引用断言；第6步自检六项通过，输出 final_review_package 含结构化推荐、引用片段清单与完整轨迹。\n条件不满足 合成边界输入：档案缺分子检测日期且某来源工具返回空（替身空返回值，仅用于离线自检）。按步骤：第1步检出缺失并在后续 coverage_gaps 登记，不自补；第2步保留原始变体写法并记 uncertain_mappings；第3步记录该工具返回空及覆盖缺口，其余来源照常取回；第4步若某冲突证据不足，判为 acknowledged 而不强行调和；第5步无引用的推荐被删除并记入 coverage_gaps；第6步自检对应项标为未通过并写入 coverage_gaps，若关键引用缺失则停止定稿并报告覆盖缺口与版本化语料/向量索引前置缺口。若三个来源均无返回，则停止起草并报告语料缺失。\n## 限制\n与机构 EHR 和 LIMS 系统的集成以在分子肿瘤委员会讨论时点接收病例，原文称其为下一步优先事项，待确认集成接口；当前仅支持已提供的结构化档案。\n需要机构对精选来源的审阅与本地监管框架下的验证，属部署前提。\n需已按版本化方式入库的语料与向量索引，否则无法做确定性检索与片段级引用。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"dossier-first-clinician-review\",\n    \"functionIds\": [\n      \"dossier-first-clinician-review\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能要求在档案优先、工作流驱动的模式下输出带片段级引用的结构化推荐供临床医生审阅；目录 MCP 工具仅覆盖证据检索子步骤，目录 skill 中的肿瘤决策支持类条目不覆盖档案优先工作流与结构化引用输出。以当前 DSH 模型按工作流顺序执行并生成结构化输出，检索子步骤可调用已选定证据工具；移除本项则结构化推荐与临床审阅输出无交付方。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"In intended deployment, the system operates under a dossier-first, workflow-driven model rather than manual prompt\\ninitiation. \\n\\nC linicians a ct as\\nreviewers of structured outputs rather than authors of free-text prompts, supporting scalability and standardization across institutions.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"alternatives. \\n\\nThe agent ingested these cases through the same pipeline and\\nproduced span-cited recommendations that were adjudicated favorably by blinded\\nreviewers, suggesting that the architecture can operate in a near-real-time setting\\nwhere vignettes are populated directly from sequencing reports and EHR extracts.\\n\\n\\nExtending this to a fully\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"prospective workflow-where g Sage r eceives a c ase a t t he p oint o f m olecular tumor\\nboard discussion-requires integration with institutional EHR and LIMS systems and\\nis the immediate next priority. \\n\\nguideline-concordant decision rates and secondary endpoints covering decision time,\\nreasoning quality, and clinician usability.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"evaluations confirm t hat e ven c apable L LM a gents s truggle w ith l ong-horizon, multistep reasoning when actions are unconstrained [21]. \\n\\nConcretely, each workflow e nforces a d efined or der wi th so me do main sp ecific var iations, rou ghly following\\nthe steps: normalize entities → retrieve authoritative spans from guidelines, labels,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"结构化病例档案（dossier，含分子谱与临床问题）及已入库的版本化语料。\",\n      \"steps\": [\n        \"接收结构化病例档案与临床问题，不依赖自由文本提示发起；档案预先填充自测序报告与 EHR 摘录。\",\n        \"规范化档案中的疾病、治疗与分子变体实体，写入推理轨迹。\",\n        \"从版本化指南、标签与知识库检索权威片段（调用已绑定的证据检索工具），收集带日期与来源的片段级引用。\",\n        \"显式标记检索到的条款不一致并逐处调和或声明，附片段级引用。\",\n        \"按工作流起草带片段级引用的结构化推荐输出，检查每条推荐均可追溯到暂存语料片段。\",\n        \"自我批判并定稿，输出供临床医生审阅的结构化推荐输出及所引用的日期化可定位来源片段。\"\n      ],\n      \"output\": \"供临床医生审阅的结构化推荐输出，附片段级引用。\",\n      \"success\": \"输出为结构化格式且每条推荐附片段级引用；临床医生可审阅并标准化跨机构使用。\",\n      \"toolRefs\": [\n        \"tool:civic-evidence-search\",\n        \"tool:nccn-guideline-search\",\n        \"tool:oncokb-variant-annotate\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-guideline\",\n        \"subdomain\": \"precision-oncology\",\n        \"task\": \"dossier-structured-recommendation\",\n        \"inputs\": [\n          {\n            \"type\": \"case-dossier\",\n            \"format\": \"structured-record\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"structured-recommendation\",\n            \"format\": \"structured-json\"\n          },\n          {\n            \"type\": \"span-citations\",\n            \"format\": \"dated-locatable\"\n          }\n        ],\n        \"database\": [\n          \"vesioned-guideline-corpus\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"In intended deployment, the system operates under a dossier-first, workflow-driven model rather than manual prompt\\ninitiation. \\n\\nC linicians a ct as\\nreviewers of structured outputs rather than authors of free-text prompts, supporting scalability and standardization across institutions.\"\n        }\n      },\n      {\n        \"domain\": \"clinician-review\",\n        \"subdomain\": \"review-handoff\",\n        \"task\": \"structured-output-review\",\n        \"inputs\": [\n          {\n            \"type\": \"structured-recommendation\",\n            \"format\": \"structured-json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"reviewable-dossier\",\n            \"format\": \"structured-record\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"alternatives. \\n\\nThe agent ingested these cases through the same pipeline and\\nproduced span-cited recommendations that were adjudicated favorably by blinded\\nreviewers, suggesting that the architecture can operate in a near-real-time setting\\nwhere vignettes are populated directly from sequencing reports and EHR extracts.\\n\\n\\nExtending this to a fully\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:civic-evidence-search\",\n        \"condition\": \"检索证据片段并生成片段级引用时必须调用该工具，否则推荐无引用可溯源。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"uses hybrid retrieval (lexical + semantic + graph) before drafting answers with span\\ncitations.[6, 44]\\nFigure 4 provides an overview of the evidence stack across all arms. \\n\\nTools are the access mechanisms\\nlayered on top of those sources: (i) the gSage domain tools bound to our staged corpus,\"\n        }\n      },\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:nccn-guideline-search\",\n        \"condition\": \"检索指南权威片段时必须调用该工具。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"T he workflowfirst design addresses this by retrieving a ll governing clauses from each guideline body\\nbefore drafting, explicitly flagging d iscordances i n t he r easoning t race, a nd requiring\\nthe agent to reconcile or acknowledge them with span-level citations. \\n\\nVersioned staging further enables time-split analysis: running\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:oncokb-variant-annotate\",\n        \"condition\": \"档案含需注释的分子变体时调用，用于致癌性与获批治疗信息。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"A twopillar evaluation, combining LLM-based rubric scoring with expert adjudication\\nand an independent embedding-based content concordance analysis, yields convergent results. \\n\\nRecent theoretical work frames this as a\\nstructured coordination problem: reliable AI-assisted decision-making demands explicit\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:civic-evidence-search\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"uses hybrid retrieval (lexical + semantic + graph) before drafting answers with span\\ncitations.[6, 44]\\nFigure 4 provides an overview of the evidence stack across all arms. \\n\\nTools are the access mechanisms\\nlayered on top of those sources: (i) the gSage domain tools bound to our staged corpus,\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:nccn-guideline-search\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"T he workflowfirst design addresses this by retrieving a ll governing clauses from each guideline body\\nbefore drafting, explicitly flagging d iscordances i n t he r easoning t race, a nd requiring\\nthe agent to reconcile or acknowledge them with span-level citations. \\n\\nVersioned staging further enables time-split analysis: running\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:oncokb-variant-annotate\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"A twopillar evaluation, combining LLM-based rubric scoring with expert adjudication\\nand an independent embedding-based content concordance analysis, yields convergent results. \\n\\nRecent theoretical work frames this as a\\nstructured coordination problem: reliable AI-assisted decision-making demands explicit\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"与机构 EHR 和 LIMS 系统的集成以在分子肿瘤委员会讨论时点接收病例，原文称其为下一步优先事项，待确认集成接口；当前仅支持已提供的结构化档案。\",\n      \"需要机构对精选来源的审阅与本地监管框架下的验证，属部署前提。\",\n      \"需已按版本化方式入库的语料与向量索引，否则无法做确定性检索与片段级引用。\"\n    ],\n    \"requires\": [\n      \"civic-evidence-search\",\n      \"nccn-guideline-search\"\n    ],\n    \"expected\": [\n      \"输出为结构化格式且每条推荐附片段级引用；临床医生可审阅并标准化跨机构使用。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:civic-evidence-search\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/civic_search_evidence_items\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__civic_search_evidence_items\"\n    },\n    {\n      \"ref\": \"tool:nccn-guideline-search\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/nccn_search_guidelines\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__NCCN_search_guidelines\"\n    },\n    {\n      \"ref\": \"tool:oncokb-variant-annotate\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/oncokb_annotate_variant\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__OncoKB_annotate_variant\"\n    }\n  ],\n  \"positive\": \"合成正常输入：匿名病例档案含疾病（如非小细胞肺腺癌）、一线治疗与停用原因、n 个分子变体（含原始写法与检测日期）与临床问题。按步骤：第1步三字段全齐，field_status 全 present；第2步规范化得到疾病缩写与变体规范名，uncertain_mappings 为空；第3步分别调用三个绑定工具（替身返回值，仅用于离线自检）取回带片段标识、来源、日期的指南片段、证据条目与变体注释，retrieved_spans 覆盖各候选；第4步无或仅一处可判定冲突并给出带引用的 reconciled 结论；第5步逐条推荐均命中 retrieved_spans，无无引用断言；第6步自检六项通过，输出 final_review_package 含结构化推荐、引用片段清单与完整轨迹。\",\n  \"negative\": \"合成边界输入：档案缺分子检测日期且某来源工具返回空（替身空返回值，仅用于离线自检）。按步骤：第1步检出缺失并在后续 coverage_gaps 登记，不自补；第2步保留原始变体写法并记 uncertain_mappings；第3步记录该工具返回空及覆盖缺口，其余来源照常取回；第4步若某冲突证据不足，判为 acknowledged 而不强行调和；第5步无引用的推荐被删除并记入 coverage_gaps；第6步自检对应项标为未通过并写入 coverage_gaps，若关键引用缺失则停止定稿并报告覆盖缺口与版本化语料/向量索引前置缺口。若三个来源均无返回，则停止起草并报告语料缺失。\"\n}"
+    }
+  ]
+}

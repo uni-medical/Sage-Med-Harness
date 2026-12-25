@@ -1,0 +1,66 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:5935ba2264bf1e35e55aa231d08786f6eade8f0a5bdab5147dd0f79e5b31184a",
+    "type": "skill",
+    "name": "prea-waiting-time-measure-workflow",
+    "description": "基于候诊时间记录，按匹配对汇总参与医生与非参与医生患者的候诊时间均值与标准差，调用统计检验工具做组间比较并输出 p 值等结果；适用于评估 PreA 对患者候诊时间影响的探索性分析。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "匹配对构造需在输入侧完成，匹配变量（医学专科、医生班次时间、专业职称）来自原文，具体匹配实现待确认"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "healthcare",
+      "subdomain": "outpatient-workflow",
+      "task": "waiting-time-comparison",
+      "inputs": [
+        {
+          "type": "numeric-data",
+          "format": "waiting-time-records"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "statistics",
+          "format": "waiting-time-comparison"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/statistics_test",
+      "condition": "缺少统计检验工具时无法完成参与/非参与医生患者候诊时间的组间显著性比较",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": ".2); Fig. \n\nGiven that participating physicians were exposed to PreA-only or\nPreA-human patients at a maximum frequency of two-thirds, this\nincrease might represent a conservative estimate; on the other hand,\nphysician could strategically control their workflow, thereby the\nactual impact of PreA on physician workload could be either more pronounced or less pronounced with universal PreA adoption. Despite caring for more patients, patients of participating physicians experienced\nsimilar waiting times compared to those of matched nonparticipating\nphysicians (participating 33.54 ± 38.83 min versus nonparticipating\n34.65 ± 36.92 min; P = 0.37).\n\nPatient-centeredness and care coordination\n\nNature Medicine | Volume 32 | March 2026 | 934–942\n\nOutcomes here were self-reported by unmasked participants in\nthe RCT (except for physicians masked between PreA-only and\nPreA-human arms) and measured using the prespecific survey questionnaire based on five-point Likert scales (Supplementary Tables 1\nand 2). Patients and care partners in the PreA-only group reported\nsignificantly improved consultation experiences compared to the\nNo-PreA group a",
+        "quote": "Despite caring for more patients, patients of participating physicians experienced\nsimilar waiting times compared to those of matched nonparticipating\nphysicians (participating 33.54 ± 38.83 min versus nonparticipating\n34.65 ± 36.92 min; P = 0.37).\n\nPatient-centeredness and care coordination\n\nNature Medicine | Volume 32 | March 2026 | 934–942"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: prea-waiting-time-measure-workflow\ndescription: \"基于候诊时间记录，按匹配对汇总参与医生与非参与医生患者的候诊时间均值与标准差，调用统计检验工具做组间比较并输出 p 值等结果；适用于评估 PreA 对患者候诊时间影响的探索性分析。\"\n---\n\n# prea-waiting-time-measure-workflow\n## 输入\n患者候诊时间记录（含参与医生与非参与医生患者标识及匹配对信息）\n## 固定工具映射\ntool:prea-statistics-tool 必需 mcp:mims-harvard/tooluniverse/statistics_test 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__Statistics_test\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 读取患者候诊时间记录（每条含患者标识、匹配对标识、医生分组 participatory/nonparticipatory（即参与/非参与医生）、候诊时间 wait_min，匹配对可按 medical_specialty、work_shift_timing、professional_title 标注）。\n- 整理分组：仅保留匹配对编号成对出现（同一 match_id 下同时存在 participatory 与 nonparticipatory 患者）的记录，逐对归入组1（参与医生患者）与组2（非参与医生患者）；未配对、缺分组或缺候诊时间的记录剔除并计数，不猜测补齐。\n- 若输入只给出匹配变量而无 match_id，则说明匹配对构造规则缺少依据，应按已知配对字段成对整理并报告未成对数量，不自行编造匹配算法。\n- 输出为可用于第2步的分组记录表（字段：match_id、group、patient_id、wait_min）。\n   预期 分组记录表（匹配对完整保留的参与/非参与两组患者记录）及剔除计数。\n   失败时 若记录缺少分组标识或候诊时间字段，或按匹配对整理后无任何完整匹配对，则停止本流程并报告缺失字段或未成对数量，不输出比较结果。\n2. 对分组记录表中两组患者的候诊时间分别计算均值（mean = Σwait_min / n）与标准差（样本标准差，n−1 分母），n 为各组有效患者数。\n- 同时统计匹配对数量（成对个数）。\n- 若某组 n < 2 则标准差无法计算，报告缺项并进入第3步时仅输出均值不计算检验。\n- 输出两组统计汇总（participating_mean、participating_sd、participating_n；nonparticipating_mean、nonparticipating_sd、nonparticipating_n；匹配对数）。\n   预期 两组候诊时间汇总：participating_mean、participating_sd、participating_n，nonparticipating_mean、nonparticipating_sd、nonparticipating_n，match_pair_count。\n   失败时 若某组样本为空或 n < 2，报告该组样本不足，均值可输出但标准差与后续检验记为缺项，继续完成不涉及该组的输出。\n3. 调用统计检验工具对第2步两组候诊时间做组间差异检验。\n- 将 participating 与 nonparticipating 两组 wait_min 值（来自第2步分组的患者级候诊时间）传入检验，读取 p 值、检验统计量、置信区间（若返回）。\n- 检验方法按工具自身说明，原文未指明具体检验名称时以工具默认/说明为准并如实标注。\n- 工具返回结果仅用于第4步输出，不修改前面均值汇总。\n   调用条件 第2步两组均有可检验数据（各 n ≥ 2，且两组均非空）时始终调用。 调用 mcp__tooluniverse-7d627abe__Statistics_test 传入参与医生患者组 wait_min 值列表与匹配非参与医生患者组 wait_min 值列表（均来自第2步分组记录表），请求两组均值差异检验；参数名以工具自身说明为准。\n   预期 统计检验返回值：p 值（P）、检验统计量，及工具返回的置信区间等字段；若工具返回异常则记录错误信息。\n   失败时 若工具不可用、返回空或异常，则停止组间显著性推断，在最终报告中标注检验缺项，仅交付第2步描述性均值与标准差；若任一组 n < 2 则不调用该检验并说明原因。\n4. 汇总输出：\n- 候诊时间均值与标准差：参与医生患者 mean ± sd（n），匹配非参与医生患者 mean ± sd（n），匹配对数量。\n- 组间比较结果：p 值及其他统计检验字段（如检验统计量、置信区间），并说明所用检验方法来源（工具或原文未指明）。\n- 若第3步检验缺项，则仅输出描述性结果并明确标注组间比较未完成。\n   预期 最终候诊时间均值与组间比较结果：两组 mean±sd 与样本量、匹配对数、p 值及检验字段（或检验缺项说明）。\n   失败时 若第2/3步存在缺项（某组样本不足或检验工具失败），照常输出可得的描述性汇总并明确标注缺项，不以猜造数值补齐。\n## 输出\n候诊时间均值与组间比较结果\n## 完成条件\n对任意新一批记录，候诊时间被计算并输出组间比较\n对任意新一批记录，候诊时间被计算并输出组间比较\n## 离线自检\n正常输入 合成正常输入：10 对匹配记录（match_id 1–10），每组各 10 名患者，参与组候诊时间均值约 33.5 min、非参与组约 34.7 min，均无缺失。第1步得10对完整分组；第2步得两组均值、样本标准差与匹配对数；第3步调用统计检验工具（离线自检中给出替身返回值 p=0.37，仅用于自检）；第4步输出两组 mean±sd（n=10）及 p=0.37。\n条件不满足 合成边界输入：若干记录中部分 match_id 仅单侧有患者，且非参与组仅剩1名患者。第1步剔除未成对与缺字段记录并计数；第2步参与组 n≥2 可算 mean/sd，非参与组 n=1 仅输出均值、标准差记缺项；第3步因一组 n<2 不调用统计检验；第4步交付描述性汇总并标注组间比较缺项，不编造 p 值。\n## 限制\n匹配对构造需在输入侧完成，匹配变量（医学专科、医生班次时间、专业职称）来自原文，具体匹配实现待确认\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"prea-waiting-time-measure-workflow\",\n    \"functionIds\": [\n      \"prea-waiting-time-measure\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"统计参与/非参与医生患者的候诊时间并按匹配对做组间比较，目录无覆盖匹配对构造与均值汇总的单一组件；主项依赖统计工具完成检验，移除它会缺少候诊时间均值与组间比较这一独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The secondary outcome is the number of patients per clinical shift and the exploratory outcome is patients’ waiting time.\\nTo evaluate the impact of PreA on the physician workload, we employed\\na matched-pairs analysis, comparing patients of participating physicians with those of nonparticipating physicians, matched on medical\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Despite caring for more patients, patients of participating physicians experienced\\nsimilar waiting times compared to those of matched nonparticipating\\nphysicians (participating 33.54 ± 38.83 min versus nonparticipating\\n34.65 ± 36.92 min; P = 0.37).\\n\\nPatient-centeredness and care coordination\\n\\nNature Medicine | Volume 32 | March 2026 | 934–942\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者候诊时间记录（含参与医生与非参与医生患者标识及匹配对信息）\",\n      \"steps\": [\n        \"读取患者候诊时间记录并按匹配对整理参与医生与非参与医生患者分组\",\n        \"计算两组候诊时间均值与标准差\",\n        \"调用统计检验工具比较两组候诊时间差异并读取 p 值等结果\",\n        \"输出候诊时间均值与组间比较结果\"\n      ],\n      \"output\": \"候诊时间均值与组间比较结果\",\n      \"success\": \"对任意新一批记录，候诊时间被计算并输出组间比较\",\n      \"toolRefs\": [\n        \"tool:prea-statistics-tool\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"healthcare\",\n        \"subdomain\": \"outpatient-workflow\",\n        \"task\": \"waiting-time-comparison\",\n        \"inputs\": [\n          {\n            \"type\": \"numeric-data\",\n            \"format\": \"waiting-time-records\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"statistics\",\n            \"format\": \"waiting-time-comparison\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The secondary outcome is the number of patients per clinical shift and the exploratory outcome is patients’ waiting time.\\nTo evaluate the impact of PreA on the physician workload, we employed\\na matched-pairs analysis, comparing patients of participating physicians with those of nonparticipating physicians, matched on medical\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:prea-statistics-tool\",\n        \"condition\": \"缺少统计检验工具时无法完成参与/非参与医生患者候诊时间的组间显著性比较\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Despite caring for more patients, patients of participating physicians experienced\\nsimilar waiting times compared to those of matched nonparticipating\\nphysicians (participating 33.54 ± 38.83 min versus nonparticipating\\n34.65 ± 36.92 min; P = 0.37).\\n\\nPatient-centeredness and care coordination\\n\\nNature Medicine | Volume 32 | March 2026 | 934–942\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:prea-statistics-tool\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Despite caring for more patients, patients of participating physicians experienced\\nsimilar waiting times compared to those of matched nonparticipating\\nphysicians (participating 33.54 ± 38.83 min versus nonparticipating\\n34.65 ± 36.92 min; P = 0.37).\\n\\nPatient-centeredness and care coordination\\n\\nNature Medicine | Volume 32 | March 2026 | 934–942\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"匹配对构造需在输入侧完成，匹配变量（医学专科、医生班次时间、专业职称）来自原文，具体匹配实现待确认\"\n    ],\n    \"requires\": [\n      \"prea-statistics-tool\"\n    ],\n    \"expected\": [\n      \"对任意新一批记录，候诊时间被计算并输出组间比较\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:prea-statistics-tool\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/statistics_test\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__Statistics_test\"\n    }\n  ],\n  \"positive\": \"合成正常输入：10 对匹配记录（match_id 1–10），每组各 10 名患者，参与组候诊时间均值约 33.5 min、非参与组约 34.7 min，均无缺失。第1步得10对完整分组；第2步得两组均值、样本标准差与匹配对数；第3步调用统计检验工具（离线自检中给出替身返回值 p=0.37，仅用于自检）；第4步输出两组 mean±sd（n=10）及 p=0.37。\",\n  \"negative\": \"合成边界输入：若干记录中部分 match_id 仅单侧有患者，且非参与组仅剩1名患者。第1步剔除未成对与缺字段记录并计数；第2步参与组 n≥2 可算 mean/sd，非参与组 n=1 仅输出均值、标准差记缺项；第3步因一组 n<2 不调用统计检验；第4步交付描述性汇总并标注组间比较缺项，不编造 p 值。\"\n}"
+    }
+  ]
+}

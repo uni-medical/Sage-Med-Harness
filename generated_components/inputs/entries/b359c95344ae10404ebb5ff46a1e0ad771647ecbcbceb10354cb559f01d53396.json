@@ -1,0 +1,136 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:d097266fc73bdb16663df4eb4cf3a4e12f0822bd08e077e51274ec8efb99065e",
+    "name": "py-run-pipeline-4767e59905c8",
+    "source": {
+      "repository": "https://github.com/JackJ3636/LAMP-MedQA",
+      "revision": "20101052ee31a5be88be98dbbfa942be21cdeefd"
+    },
+    "description": "py-run-pipeline-4767e59905c8 --json <JSON 对象> · def run_pipeline(data_path: str, output_dir: str, split: str = \"both\",\n                 n_dev: int = 20, n_test: int = 200, verbose: bool = False,\n                 use_tools: bool = False, glossary_path: str = \"data/medlineplus_glossary.json\",\n                 use_llm_judge: bool = False, resume_from: str = None,\n                 gate_mode: str = \"sbert\",\n                 # ── Ablation flags ──────────────────────────────────────────\n                 no_extraction: bool = False,\n                 no_simplification: bool = False,\n                 no_extraction_validation: bool = False,\n                 no_readability_validation: bool = False,\n                 max_retries: int = MAX_RETRIES,\n                 dummy_feedback: bool = False): Run the full lightweight dual-model pipeline.\n\nArgs:\n    data_path: Path to MeDiSumQA.jsonl\n    output_dir: Where to save results\n    split: \"dev\", \"test\", or \"both\"\n    n_dev: Number of dev samples\n    n_t",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Run the full lightweight dual-model pipeline.\n\nArgs:\n    data_path: Path to MeDiSumQA.jsonl\n    output_dir: Where to save results\n    split: \"dev\", \"test\", or \"both\"\n    n_dev: Number of dev samples\n    n_test: Number of held-out test sampl",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "data_path"
+          },
+          {
+            "type": "str",
+            "format": "output_dir"
+          },
+          {
+            "type": "str",
+            "format": "split"
+          },
+          {
+            "type": "int",
+            "format": "n_dev"
+          },
+          {
+            "type": "int",
+            "format": "n_test"
+          },
+          {
+            "type": "bool",
+            "format": "verbose"
+          },
+          {
+            "type": "bool",
+            "format": "use_tools"
+          },
+          {
+            "type": "str",
+            "format": "glossary_path"
+          },
+          {
+            "type": "bool",
+            "format": "use_llm_judge"
+          },
+          {
+            "type": "str",
+            "format": "resume_from"
+          },
+          {
+            "type": "str",
+            "format": "gate_mode"
+          },
+          {
+            "type": "bool",
+            "format": "no_extraction"
+          },
+          {
+            "type": "bool",
+            "format": "no_simplification"
+          },
+          {
+            "type": "bool",
+            "format": "no_extraction_validation"
+          },
+          {
+            "type": "bool",
+            "format": "no_readability_validation"
+          },
+          {
+            "type": "int",
+            "format": "max_retries"
+          },
+          {
+            "type": "bool",
+            "format": "dummy_feedback"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "patient-qa",
+      "task": "extract-validate-simplify",
+      "inputs": [
+        {
+          "type": "discharge-summary",
+          "format": "text"
+        },
+        {
+          "type": "lay-question",
+          "format": "text"
+        },
+        {
+          "type": "medlineplus-glossary",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "patient-friendly-answer",
+          "format": "text"
+        },
+        {
+          "type": "validation-status",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/JackJ3636/LAMP-MedQA\",\n  \"revision\": \"20101052ee31a5be88be98dbbfa942be21cdeefd\",\n  \"directory\": \"\",\n  \"bin\": \"py-run-pipeline-4767e59905c8\",\n  \"python\": {\n    \"path\": \"evaluate_lightweight_pipeline.py\",\n    \"sha256\": \"493e62dace067d598b62081e047b41782bed17a9b4921c1de5842ef33447210d\",\n    \"name\": \"run_pipeline\",\n    \"signature\": \"def run_pipeline(data_path: str, output_dir: str, split: str = \\\"both\\\",\\n                 n_dev: int = 20, n_test: int = 200, verbose: bool = False,\\n                 use_tools: bool = False, glossary_path: str = \\\"data/medlineplus_glossary.json\\\",\\n                 use_llm_judge: bool = False, resume_from: str = None,\\n                 gate_mode: str = \\\"sbert\\\",\\n                 # ── Ablation flags ──────────────────────────────────────────\\n                 no_extraction: bool = False,\\n                 no_simplification: bool = False,\\n                 no_extraction_validation: bool = False,\\n                 no_readability_validation: bool = False,\\n                 max_retries: int = MAX_RETRIES,\\n                 dummy_feedback: bool = False):\",\n    \"description\": \"Run the full lightweight dual-model pipeline.\\n\\nArgs:\\n    data_path: Path to MeDiSumQA.jsonl\\n    output_dir: Where to save results\\n    split: \\\"dev\\\", \\\"test\\\", or \\\"both\\\"\\n    n_dev: Number of dev samples\\n    n_test: Number of held-out test sampl\",\n    \"parameters\": [\n      {\n        \"name\": \"data_path\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"output_dir\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"split\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"n_dev\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"n_test\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"verbose\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"use_tools\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"glossary_path\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"use_llm_judge\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"resume_from\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"gate_mode\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"no_extraction\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"no_simplification\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"no_extraction_validation\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"no_readability_validation\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"max_retries\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"dummy_feedback\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"evaluate_lightweight_pipeline.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"evaluate_lightweight_pipeline.py\",\n        \"sha256\": \"493e62dace067d598b62081e047b41782bed17a9b4921c1de5842ef33447210d\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"bert_score\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"bert-score\"\n        }\n      },\n      {\n        \"module\": \"langchain_core\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"langchain-core>=0.2.0\"\n        }\n      },\n      {\n        \"module\": \"nltk\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"nltk\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"openai\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"requests\"\n        }\n      },\n      {\n        \"module\": \"rouge_score\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"rouge-score\"\n        }\n      },\n      {\n        \"module\": \"sacrebleu\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"sacrebleu\"\n        }\n      },\n      {\n        \"module\": \"sentence_transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"sentence-transformers\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"textstat\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"textstat\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"torch\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"transformers>=4.45.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:89fb632680c53685314067d73638d0fe5068f2b742ae637c5b982c2501a94a50",
+    "type": "skill",
+    "name": "runtime-decomposition",
+    "description": "依据各配置运行的配对计时记录，核对 agent 时间与模型训练时间之和是否约等于同一运行的墙钟时间，并按配置求均值（含失败运行）；对 MLEvolve、MLMaster2 另行单独求搜索循环计时均值。适用于运行时间分量分解与汇总。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：计时记录的采集方式与配对规则"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "bioml",
+      "subdomain": "runtime",
+      "task": "runtime-decomposition",
+      "inputs": [
+        {
+          "type": "timing-record",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "runtime-components",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: runtime-decomposition\ndescription: \"依据各配置运行的配对计时记录，核对 agent 时间与模型训练时间之和是否约等于同一运行的墙钟时间，并按配置求均值（含失败运行）；对 MLEvolve、MLMaster2 另行单独求搜索循环计时均值。适用于运行时间分量分解与汇总。\"\n---\n\n# runtime-decomposition\n## 输入\n各配置运行的配对计时记录（agent 时间、模型训练时间含推理时间、总墙钟时间、搜索循环计时）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取输入中的各配置运行记录；每条记录至少含配置名、运行标识、状态（成功或失败）及计时字段 agent_time_min、model_training_time_min、wall_clock_min、search_loop_time_min，缺失字段视为未提供。\n- 仅当同一条运行记录中 agent_time_min、model_training_time_min、wall_clock_min 三项均为有限非负数值时，才把该记录认定为配对计时记录；不得跨运行拼接或推算缺失值。\n- 对每条配对记录提取 agent_time_min（含 LLM 交互以及模型执行之外的编排开销）与 model_training_time_min（含一并记录的推理时间），保留原始数值与精度；不纳入 search_loop_time_min，也不按成功或失败筛选。\n- 三项不同时有效的记录不进入配对集合；缺项不用 0 填补，不用搜索循环计时替代。仅含 search_loop_time_min 的记录保留给第 4 步。\n   预期 paired_records：逐条包含 config、run_id、status、agent_time_min、model_training_time_min、wall_clock_min，覆盖全部成功与失败的配对运行；unpaired_records：列出未配对记录及缺失或非法字段，并保留其中可用的 search_loop_time_min。\n   失败时 若输入为空或整体结构无法解析，停止并报告缺项。若部分记录缺字段、值为空、非数值或为负，跳过这些记录的配对提取并列入 unpaired_records，其余记录继续处理；不得用 0、猜测值或搜索循环计时补齐。若没有任何配对记录，仍保留搜索循环记录供第 4 步使用，并明确报告没有可计算运行分量的配对数据。\n2. - 使用第 1 步 paired_records 中每条记录，逐条计算 component_sum_min = agent_time_min + model_training_time_min，以及 difference_min = component_sum_min - wall_clock_min 和其绝对值，核对两个分量之和是否约等于同一运行的墙钟总时间。\n- 仅作核对并披露计算结果；不得因差值不为零而剔除、改值、按墙钟反推某一分量，或把记录移出配对集合。\n- 不设定数值容差，也不输出“通过/不通过”二元判定：是否约等由差值和绝对值直接呈现，供使用者核对。核验结论不改变后续均值计算所用的运行集合。\n   预期 pairing_checks：逐条包含 config、run_id、component_sum_min、wall_clock_min、difference_min、abs_difference_min、component_sum_min 与 wall_clock_min；每条 paired_record 均有对应核对记录，未删除任何配对运行。\n   失败时 若某条记录无法完成算术运算，记录该异常并跳过该条核对，但不得将其用于第 3 步均值；其他记录继续。若没有配对记录，pairing_checks 为空数组，流程继续到搜索循环计时处理并可正常交付第 4 步结果。\n3. - 按配置名分组第 1 步的 paired_records（配置名保持输入原样，不改写）。对每个存在至少一条配对记录的配置，分别计算 mean_agent_time_min、mean_model_training_time_min、mean_total_wall_clock_min = 各自字段之和除以同一配置的配对运行条数 n_paired_runs。\n- 这些均值包含成功和失败运行，不按状态筛选，不因第 2 步的差值剔除任何运行；三个分量必须使用同一批配对记录，计算中不得并入 search_loop_time_min。结果保留未预先舍入的数值。\n- 对 MLEvolve、MLMaster2 等搜索型配置，只要存在配对记录，同样按上述规则输出三项数值均值，不得因为配置属于搜索型而置空。\n- 对不存在配对记录的配置：若该配置属于搜索型且仅有搜索循环计时，三项分量在 not_applicable_components 中记为 null（仅单独报告搜索循环，不适用运行分量）；若为非搜索型，则列入 unavailable_configs，说明缺少配对计时，不得用搜索循环计时或 0 生成三项均值。\n   预期 config_runtime_means：每个有配对记录的配置一条，含 config、n_paired_runs、mean_agent_time_min、mean_model_training_time_min、mean_total_wall_clock_min；not_applicable_components：搜索型且无配对记录的配置，三项均为 null 并注明原因；unavailable_configs：缺少配对记录的非搜索配置及缺口说明。\n   失败时 若某配置没有配对记录，不得为它输出数值均值：搜索型且只有搜索循环计时的配置按不适用记为 null；非搜索配置列入 unavailable_configs。若分组或算术失败，停止该配置的均值输出并报告原因，其余配置照常完成，不得补 0 或用其他计时替代。\n4. - 识别搜索型配置：MLEvolve 与 MLMaster2 系列（包括输入中可能出现的 MLEvolvege、MLMaster2dv4 等同系列名称）；其余配置均为非搜索型。\n- 对每个搜索型配置，从其全部运行记录中收集 search_loop_time_min 为有限非负数值的记录；不要求这些记录同时具备 agent_time_min、model_training_time_min、wall_clock_min，也不要求它们属于第 1 步的配对集合，成功和失败记录都纳入。计算 search_loop_time_mean_min = 这些 search_loop_time_min 之和除以条数 n_search_loop_runs，保留未预先舍入的数值。\n- 该均值单独列示，不并入 mean_agent_time_min、mean_model_training_time_min 或 mean_total_wall_clock_min；若搜索型配置同时有配对记录，三项运行分量仍取自第 3 步，两项结果并列保留。\n- 非搜索型配置的 search_loop_time_mean_min 固定为 null（不适用）。搜索型配置若没有任何有效的 search_loop_time_min 记录，列入 missing_search_loop，说明无法计算缺项，不补 0，也不以 null 表示已有结果。\n   预期 交付最终结果对象：config_runtime_means（来自第 3 步）、search_loop_means（每项含 config、n_search_loop_runs、search_loop_time_mean_min；仅列有数值可算的搜索型配置）、not_applicable_components（仅有搜索循环而无配对记录的搜索型配置，三项为 null）、unavailable_configs 与 missing_search_loop（缺项说明）。非搜索型搜索循环项为 null；有配对记录的搜索型配置同时出现在 config_runtime_means 与 search_loop_means。\n   失败时 若某搜索型配置没有任何有效的 search_loop_time_min，不输出该配置的搜索循环均值，列入 missing_search_loop 并报告缺项；其他配置的均值与已有核对结果照常交付。若配置无法判定是否属于 MLEvolve/MLMaster2 系列，报告分类缺项，不擅自套用任一类规则。\n## 输出\n各配置的平均运行时间分量与总墙钟时间。\n## 完成条件\nagent 时间与模型训练时间之和约等于同一运行的墙钟总时间；搜索循环计时单独列出。\nagent 时间与模型训练时间之和约等于同一运行的墙钟总时间；搜索循环计时单独列出\n## 离线自检\n正常输入 合成正常输入：Minimalge 为两条配对记录，成功运行 agent=3、model=2、wall=5，失败运行 agent=5、model=3、wall=8，另有无关 search_loop=9；MLEvolvege 为两条配对记录，成功运行时 agent=10、model=20、wall=30、search_loop=25，失败运行时 agent=14、model=26、wall=40、search_loop=35；STELLAs5 有一条配对记录 agent=6、model=4、wall=10。按步骤：各运行分量之和均等于墙钟（差值 0）；Minimalge 得到均值 4、2.5、6.5 且搜索循环不适用；MLEvolvege 作为搜索型仍得到运行分量均值 12、23、35，并单独得到搜索循环均值 30；STELLAs5 得到 6、4、10，非搜索型搜索循环为 null。\n条件不满足 合成边界输入：MLEvolvege 仅有两条搜索循环记录 search_loop=100 和 140，均无 agent、model、wall，且一成功一失败；Minimalge 有一条记录 agent=3、model=2 但缺 wall；MLMaster2dv4 有一条配对记录 agent=8、model=12、wall=20，但无 search_loop。按步骤：MLEvolvege 无配对记录，三项运行分量均为 null，搜索循环均值单独为 120；Minimalge 因缺 wall 不构成配对记录，列入 unavailable_configs，不生成三项均值；MLMaster2dv4 得到运行分量均值 8、12、20，但搜索循环无有效记录，列入 missing_search_loop，不补 0；结果中不存在类型混用或由搜索循环填补运行分量的情况。\n## 限制\n待确认：计时记录的采集方式与配对规则\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"runtime-decomposition\",\n    \"functionIds\": [\n      \"runtime-decomposition\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"本项将各配置运行的配对计时记录分解为 agent 时间与模型训练时间并单独报告搜索循环计时，移除它则没有运行时间分量。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Radial lengths use a logarithmic scale with a\\n0.1-minute baseline; numbers report minutes. Agent time includes LLM interaction and orchestration\\noverhead outside model execution. Model-training time includes recorded inference time where\\nreported together. The two components approximately sum to total wall-clock runtime for the same\\nruns.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"49.9 for Minimalo46 ; these means include all 76 tasks, including failures. Failure catalogues and\\ntrace excerpts support follow-up debugging under the same evaluation protocol. Agent time covers\\nLLM interaction and orchestration; model time includes training and inference. Search-loop timings\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"among submissions with recorded model metadata (including unsuccessful submissions), using the\\nnaming convention of Figure 3. Each recorded submission receives one family label; the denominator\\nis metadata coverage, not the number of successful tasks. \\n\\nRight: Mean runtime components for 16 configurations,\\ncomputed from runs with paired timing records.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"各配置运行的配对计时记录（agent 时间、模型训练时间含推理时间、总墙钟时间、搜索循环计时）。\",\n      \"steps\": [\n        \"从配对计时记录取 agent 时间（含 LLM 交互与编排开销）与模型训练时间（含 recording 的推理时间）。\",\n        \"核对两分量之和约等于同一运行的墙钟总时间。\",\n        \"对各配置求均值，均含全部任务（包括失败）。\",\n        \"对搜索型 agent（MLEvolve、MLMaster2）单独列出其搜索循环计时。\"\n      ],\n      \"output\": \"各配置的平均运行时间分量与总墙钟时间。\",\n      \"success\": \"agent 时间与模型训练时间之和约等于同一运行的墙钟总时间；搜索循环计时单独列出。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"bioml\",\n        \"subdomain\": \"runtime\",\n        \"task\": \"runtime-decomposition\",\n        \"inputs\": [\n          {\n            \"type\": \"timing-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"runtime-components\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Radial lengths use a logarithmic scale with a\\n0.1-minute baseline; numbers report minutes. Agent time includes LLM interaction and orchestration\\noverhead outside model execution. Model-training time includes recorded inference time where\\nreported together. The two components approximately sum to total wall-clock runtime for the same\\nruns.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：计时记录的采集方式与配对规则\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"agent 时间与模型训练时间之和约等于同一运行的墙钟总时间；搜索循环计时单独列出\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：Minimalge 为两条配对记录，成功运行 agent=3、model=2、wall=5，失败运行 agent=5、model=3、wall=8，另有无关 search_loop=9；MLEvolvege 为两条配对记录，成功运行时 agent=10、model=20、wall=30、search_loop=25，失败运行时 agent=14、model=26、wall=40、search_loop=35；STELLAs5 有一条配对记录 agent=6、model=4、wall=10。按步骤：各运行分量之和均等于墙钟（差值 0）；Minimalge 得到均值 4、2.5、6.5 且搜索循环不适用；MLEvolvege 作为搜索型仍得到运行分量均值 12、23、35，并单独得到搜索循环均值 30；STELLAs5 得到 6、4、10，非搜索型搜索循环为 null。\",\n  \"negative\": \"合成边界输入：MLEvolvege 仅有两条搜索循环记录 search_loop=100 和 140，均无 agent、model、wall，且一成功一失败；Minimalge 有一条记录 agent=3、model=2 但缺 wall；MLMaster2dv4 有一条配对记录 agent=8、model=12、wall=20，但无 search_loop。按步骤：MLEvolvege 无配对记录，三项运行分量均为 null，搜索循环均值单独为 120；Minimalge 因缺 wall 不构成配对记录，列入 unavailable_configs，不生成三项均值；MLMaster2dv4 得到运行分量均值 8、12、20，但搜索循环无有效记录，列入 missing_search_loop，不补 0；结果中不存在类型混用或由搜索循环填补运行分量的情况。\"\n}"
+    }
+  ]
+}

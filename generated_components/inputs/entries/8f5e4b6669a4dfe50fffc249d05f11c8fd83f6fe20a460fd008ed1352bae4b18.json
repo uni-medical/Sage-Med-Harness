@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:8038537fa04c1a846b7b0d91e40bc232cca0d91b620f3219c839b2c4ddd771ce",
+    "type": "skill",
+    "name": "natural-language-analysis-session",
+    "description": "接收用户以自然语言提出的分析请求，在会话中经澄清确认分析意图并推进分析，随后对同一请求重复运行，记录各研究会话的澄清问题与分析路径差异，汇总变异性报告并核对结果可追溯，交付分析结果与变异性报告。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：会话重复运行次数与变异性报告的记录方式。",
+      "以当前模型替代原文助手模型时，澄清问题与分析路径的分布会不同。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "analysis",
+      "subdomain": "session",
+      "task": "natural-language-driven",
+      "inputs": [
+        {
+          "type": "natural-language-request",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "analysis-result",
+          "format": "text"
+        },
+        {
+          "type": "variability-report",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: natural-language-analysis-session\ndescription: \"接收用户以自然语言提出的分析请求，在会话中经澄清确认分析意图并推进分析，随后对同一请求重复运行，记录各研究会话的澄清问题与分析路径差异，汇总变异性报告并核对结果可追溯，交付分析结果与变异性报告。\"\n---\n\n# natural-language-analysis-session\n## 输入\n用户以自然语言提出的分析请求。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收用户以自然语言提出的分析请求。\n- 在会话中提出澄清问题确认分析意图；已明确的意图不再重复提问。\n- 原文指出助手模型会按用户不控制的计划更新，同一请求在不同会话可能提出不同澄清问题，因此不得假设澄清问题是固定或确定的。\n- 若请求过于含糊以致无法确认分析对象、范围或预期结果，报告信息缺口并请用户补充。\n- 待确认：会话重复运行次数与变异性报告的记录方式，原文未规定；在用户确认前不得自定次数。\n   预期 确认后的分析意图，含澄清问答记录（所提澄清问题及用户答复）和拟交付的分析结果目标。\n   失败时 请求为空或意图无法通过澄清确定时停止，向用户报告信息缺口并请其补充；不得臆造意图。\n2. 由助手在会话中逐步推进分析直至到达合适的分析结果。\n- 原文中自然语言用于到达合适的分析，配置与溯源文件记录实际所做内容；每一步应留下可追溯记录。\n- 会话本身不确定：同一请求可能经不同路径到达同一答案，或得到不同的澄清问题；不得声称单次会话即可复现。\n- 所用方法、参数、判定规则与结果须写明以便追溯；缺规则或参数时写明缺项，不得编造。\n   预期 该会话的分析结果，含推理/分析路径要点和逐步溯源记录。\n   失败时 分析无法推进（规则、参数或数据缺失，或工具不可用）时停止该会话并报告缺项及已完成的步骤；不得编造结果。\n3. 对同一请求重复运行：按用户确认的次数（次数待确认，原文未规定）以相同措辞独立启动新的会话，每次均从第1步的澄清确认开始，经第2步推进到分析结果。\n- 原文指出会话非确定性，同一请求可能提出不同澄清问题或经不同路径到达同一答案，故每臂需重复并报告变异性，而非只跑一次。\n- 原文中助手模型会按用户不控制的计划更新；当前以本助手模型替代原文助手模型时，澄清问题与分析路径的分布会不同，须如实记录模型差异，不得声称复现原分布。\n- 逐次记录：本次提出的澄清问题、分析路径要点、到达的结果。\n   预期 逐次会话记录表，每行含运行编号、澄清问题、分析路径要点、分析结果，标注所用的助手模型。\n   失败时 某次会话中途失败时保留其失败记录并标注缺项，继续其余已安排的运行；若用户尚未确认次数则回到第1步说明待确认项，不自定次数。\n4. 汇总会话变异性报告并核对分析结果可追溯。\n- 基于第3步逐次记录，对所有运行独立统计：提出的澄清问题是否在各次间不同、分析路径是否在各次间不同、最终结果是否一致；对每项分别写明相同、不同或无法判断，不得由一项相同推断另一项相同。\n- 核对每次分析结果都能追溯到第2步留下的溯源记录；遇到缺记录的结果列为不可追溯并指出缺失步骤。\n- 原文规定：变异性须被报告而非只给单次运行；是否产出可重跑的配置与溯源记录本身是一项可验收要求，缺失即如实报告。\n   预期 会话变异性报告，含各次澄清问题、路径、结果的对照，各字段变异性结论，不可追溯项清单，以及模型/次数差异说明。\n   失败时 变异性无法判断（如仅一次运行或次数未确认）时保留缺项并说明原因，其余可判断项与追溯核对照常完成；不得用猜测补齐缺失运行。\n5. 输出最终交付：第2步（及第3步各次）的分析结果，与第4步的会话变异性报告一并交付。\n- 报告须涵盖各运行的澄清问题与分析路径变异性结论、结果一致性结论、可追溯核对结论，以及待确认项和新旧模型分布差异的说明。\n- 同一请求重复运行时已报告会话间变异性且分析结果可追溯即达到成功条件；否则如实列出未满足的验收项。\n   预期 最终交付物：分析结果（含溯源记录）与会话变异性报告。\n   失败时 若变异性报告或溯源核对存在缺项，仍交付已有部分并明确列出未满足的验收项与原因；不得以单次运行结果冒充变异性结论。\n## 输出\n分析结果，以及该会话的变异性报告。\n## 完成条件\n同一请求重复运行时，报告了会话间的变异性（如不同澄清问题或不同路径），且分析结果可追溯。\n同一请求重复运行时，报告了会话间的变异性（如不同澄清问题或不同路径），且分析结果可追溯。\n## 离线自检\n正常输入 合成输入：用户请求“请分析 AnonymousSample.csv 中两组数值的差异，给出可直接交付的结果”。方案确认重复 3 次（用户设定，正式使用前次数待确认）。第1步：会话1问“是否以均值差异为比较指标？”用户答是；会话2问“是否需要对两组同时报告分布形态？”用户答是；会话3未额外提问即按“均值与分布对比”推进。第2步：三次均完整跑完分析，各留逐步溯源记录。第3步：三次记录分别为（澄清问题、路径、结果），结果均指向同一数值比较结论，路径分别经指标确认、分布补充、直接执行。第4步：报告澄清问题“不同”、分析路径“不同”、最终结果“一致”，全部可追溯。第5步：交付分析结果与变异性报告。\n条件不满足 合成输入：同一用户请求，但用户尚未确认重复次数；会话3答“用箱线图目测”而原文未规定该判定规则。按步骤：第1步记录次数待确认项，不代定次数；第2步会话3因缺判定规则停止并报告缺项，不得编造阈值；第3步保留会话3的失败记录并标注缺项，其余运行照常；第4步对澄清问题、路径、结果的变异性逐项给出“相同/不同/无法判断（仅1次或次数未确认）”，并列出会话3结果不可追溯及其缺失步骤；第5步交付已有分析结果与变异性报告，明确列出未满足的验收项（次数未确认、会话3缺规则），不猜测补齐。\n## 限制\n待确认：会话重复运行次数与变异性报告的记录方式。\n以当前模型替代原文助手模型时，澄清问题与分析路径的分布会不同。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"natural-language-analysis-session\",\n    \"functionIds\": [\n      \"natural-language-analysis-session\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文中分析端到端通过自然语言请求驱动，会话本身不确定，同一请求可能有不同澄清问题或不同路径，故需重复运行并报告变异性。目录无覆盖该会话驱动与变异性报告规程的 Skill，由 currentModel 直接承担，故新建。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"may ask a diﬀerent clarifying quesAon, or reach the same answer by a diﬀerent route since\\nsessions are not determinisAc; each arm has to be repeated and its variability reported rather than\\na single run.\\n\\n\\n\\nAnalysis was driven end to end through natural-language requests to a\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Claude assistant with the MErlin skill enabled; provenance sidecars for every step are deposited\\nwith the results.\\n\\n\\n\\nThe version described here is 2.1.0.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"diﬀerent intermediate reasoning, and the model behind the assistant is updated on a schedule the\\nuser does not control. \\n\\nIn this model, natural language is used to arrive at an appropriate analysis, whereas the\\nconﬁguraAon and provenance ﬁles record what was done. \\n\\nThe skill should therefore be\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户以自然语言提出的分析请求。\",\n      \"steps\": [\n        \"接收用户以自然语言提出的分析请求，并在会话中通过澄清问题确认分析意图。\",\n        \"由助手在会话中逐步推进分析直至到达合适的分析结果。\",\n        \"对同一请求重复运行多次，记录各次会话中不同的澄清问题或不同的分析路径。\",\n        \"汇总会话变异性报告，并核对分析结果可追溯。\",\n        \"输出分析结果与变异性报告。\"\n      ],\n      \"output\": \"分析结果，以及该会话的变异性报告。\",\n      \"success\": \"同一请求重复运行时，报告了会话间的变异性（如不同澄清问题或不同路径），且分析结果可追溯。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"analysis\",\n        \"subdomain\": \"session\",\n        \"task\": \"natural-language-driven\",\n        \"inputs\": [\n          {\n            \"type\": \"natural-language-request\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"analysis-result\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"variability-report\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"may ask a diﬀerent clarifying quesAon, or reach the same answer by a diﬀerent route since\\nsessions are not determinisAc; each arm has to be repeated and its variability reported rather than\\na single run.\\n\\n\\n\\nAnalysis was driven end to end through natural-language requests to a\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：会话重复运行次数与变异性报告的记录方式。\",\n      \"以当前模型替代原文助手模型时，澄清问题与分析路径的分布会不同。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"同一请求重复运行时，报告了会话间的变异性（如不同澄清问题或不同路径），且分析结果可追溯。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：用户请求“请分析 AnonymousSample.csv 中两组数值的差异，给出可直接交付的结果”。方案确认重复 3 次（用户设定，正式使用前次数待确认）。第1步：会话1问“是否以均值差异为比较指标？”用户答是；会话2问“是否需要对两组同时报告分布形态？”用户答是；会话3未额外提问即按“均值与分布对比”推进。第2步：三次均完整跑完分析，各留逐步溯源记录。第3步：三次记录分别为（澄清问题、路径、结果），结果均指向同一数值比较结论，路径分别经指标确认、分布补充、直接执行。第4步：报告澄清问题“不同”、分析路径“不同”、最终结果“一致”，全部可追溯。第5步：交付分析结果与变异性报告。\",\n  \"negative\": \"合成输入：同一用户请求，但用户尚未确认重复次数；会话3答“用箱线图目测”而原文未规定该判定规则。按步骤：第1步记录次数待确认项，不代定次数；第2步会话3因缺判定规则停止并报告缺项，不得编造阈值；第3步保留会话3的失败记录并标注缺项，其余运行照常；第4步对澄清问题、路径、结果的变异性逐项给出“相同/不同/无法判断（仅1次或次数未确认）”，并列出会话3结果不可追溯及其缺失步骤；第5步交付已有分析结果与变异性报告，明确列出未满足的验收项（次数未确认、会话3缺规则），不猜测补齐。\"\n}"
+    }
+  ]
+}

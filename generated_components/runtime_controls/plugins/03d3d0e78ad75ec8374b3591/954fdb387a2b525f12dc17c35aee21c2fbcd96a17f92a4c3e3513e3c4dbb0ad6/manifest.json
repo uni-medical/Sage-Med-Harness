@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/03d3d0e78ad75ec8374b3591",
+  "entryVersion": "954fdb387a2b525f12dc17c35aee21c2fbcd96a17f92a4c3e3513e3c4dbb0ad6",
+  "description": "插件 med-context-memory 实现 context-memory 角色：通过 ctx.provide 注册 medContextMemory 服务，并以 ctx.systemPrompt.section 挂载动态上下文段 medContextMemory.noteReuse。宿主在注记处理上下文组装前调用 service.update({requirement, retrievalConfig, candidates, results?})：requirement 为宿主提供的规范化注记要求语义字符串，retrievalConfig 为非空字符串或按排序键规范化 JSON 对象/数组，candidates 为当前候选患者 ID 数组，results 为本次处理完成的患者级判定映射。服务读取此前患者级判定，以规范化要求语义与检索配置构成内存键：键未变时，复用当前候选中已有判定的患者，保留已有条目（候选缩小只影响当前上下文呈现，不删除未出现的既有患者判定），并为没有既有判定的候选患者生成新增处理输入；要求语义或检索配置变化时撤销旧结果，陈旧判定不进入后续上下文。动态 section 将复用患者判定与仅需新处理的候选患者列表写入 systemPrompt，update 后 await ctx.systemPrompt.assemble({}) 立即变化。关闭插件（推导基线）无患者级判定复用，所有候选患者均需新处理。插件不执行检索或患者级裁决、不接管执行图/编排、不新增检索阈值或候选上限，也不持久化跨进程状态。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c1c0a3c224fb37c3c89125e5f27061d800d70c422b12592fcb8460919986f8aa"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5ab62d97855fe294e102833cce2d030e68ab63f578c8f6b8a0b4695a3fcfdf10"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "da701619b3e3900b8384d8f36de16dc50121572380bb71c580e0f6b5c5307241"
+    }
+  ]
+}

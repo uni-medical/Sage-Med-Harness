@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/db727563789846fac77e36c7",
+  "entryVersion": "7c4df35d560484cc5c22a9f29f257ef176e59debee783a559a6db8afd183746c",
+  "description": "STAM 式状态转移感知记忆插件（目标角色 contextMemory）。核心行为：每个会话新入条目被拆成原子临床断言（每条一个与患者相关的断言），写入时以语义相似 + 类型化关系图一跳发现可能受影响的既有记忆（检索覆盖 ACTIVE 与 HISTORY）；随后由“固定提示、无工具”的更新代理在一次决策中判断是否纳入、归属当前态或历史态，把不再描述当前状态的 ACTIVE 记忆移入 HISTORY 并记录转移原因与后继链接（DELETE 仅为提案标记，无删除门时保留在 HISTORY）。回答时按查询分别检索 ACTIVE 与 HISTORY，由存储门控依据查询-记忆相似信号决定只服务 ACTIVE 还是 ACTIVE+HISTORY，并把证据片段动态注入系统提示；每次状态更新后重新组装即可看到文本变化。插件默认叠加：只注册带前缀的分段/工具名，不覆盖宿主原生提示组装、压缩器或会话存储后端；状态按 session id 隔离；所有阈值（相似度、预算、门控权重、候选上限）为配置参数。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "973591519247d678af8d7f4838baf57335cb28217bd04ead9204514b8319c867"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e1353c153f1357db0534d763e17bd5ea4efbe912189dd6fc57a357ed224bf0b6"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "9e572abc5cc8748c8332f8210bd184c9ce5a3cd9a2ae71fca1e05069c6a6d2ca"
+    }
+  ]
+}

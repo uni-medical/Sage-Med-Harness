@@ -1,0 +1,73 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3a4f6deaaf7307066386969e6911c6e20fb79f465b2be357599eee07bcd26b02",
+    "type": "skill",
+    "name": "process-reward-scoring",
+    "description": "对单轮精神科推理轨迹 zt 依据证据状态 Et=(Ot,Mt,Dt,St,Rt) 由当前 DSH 模型按症状分析、鉴别考虑、决策逻辑三个 0–2 维度评分并归一化聚合为 Rproc，再与对 |Mt| 减少记功的信息增益项合并为轮级奖励；适用于已有 zt 与 Et、需要过程奖励及分量核对的场景。归一化、聚合权重和信息增益公式须由调用方显式给出，否则标待确认。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未给出三个分量的归一化方式、聚合公式与权重，以及信息增益项计入轮级奖励的公式与权重；本项保留原始 0–2 分并要求调用方显式给出这些配置，未给出时记录为待确认，不虚构默认数值。",
+      "原文由 LLM judge 打分，本项由当前 DSH 模型执行，分数可能与原文实验不同，不声称复现原分数。",
+      "信息增益按 |Mt| 减少定义，而单轮 Et 仅含当前 |Mt|；计算减少需调用方提供上一轮 |Mt| 或 ΔM，本机未声明上游状态构造器入口，缺失时记录缺口。",
+      "Et 由上游证据状态构造环节生成（原文 fϕ(Ht,PRB)）；本项只消费调用方提供的 Et，不自行构造 Et。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "psychiatric-screening",
+      "subdomain": "rl-reward",
+      "task": "score-process-reward",
+      "inputs": [
+        {
+          "type": "reasoning-trace",
+          "format": "text"
+        },
+        {
+          "type": "evidence-state",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "process-reward",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "psychiatric-screening",
+      "subdomain": "rl-reward",
+      "task": "compute-information-gain",
+      "inputs": [
+        {
+          "type": "evidence-state",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "information-gain",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: process-reward-scoring\ndescription: \"对单轮精神科推理轨迹 zt 依据证据状态 Et=(Ot,Mt,Dt,St,Rt) 由当前 DSH 模型按症状分析、鉴别考虑、决策逻辑三个 0–2 维度评分并归一化聚合为 Rproc，再与对 |Mt| 减少记功的信息增益项合并为轮级奖励；适用于已有 zt 与 Et、需要过程奖励及分量核对的场景。归一化、聚合权重和信息增益公式须由调用方显式给出，否则标待确认。\"\n---\n\n# process-reward-scoring\n## 输入\n一轮推理轨迹 zt 与证据状态 Et=(Ot,Mt,Dt,St,Rt)，以及调用方显式指定的分量归一化方式、聚合权重、信息增益项权重与轮级奖励组合方式；若需计算 |Mt| 减少，还需上一轮 |Mt| 或 ΔM\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取调用方提供的一轮输入：zt（本轮推理轨迹文本）与 Et=(Ot,Mt,Dt,St,Rt)，并读取可选的上一轮 |M_{t-1}| 或明确约定为“上一轮减本轮”的减少量 ΔM。校验 zt 非空、Et 为对象；逐字段记录 Ot 观察事实、Mt 未决标准或排除检查（可计数时记 |Mt|）、Dt 活跃鉴别、St 支持、Rt 可靠性与冲突；记录可选前置量。对缺失字段标“缺失”，不依据 zt 补造 Et；若 Mt 不可计数，标“|Mt| 不可得”。\n   预期 第1步产物“轮次输入包”：zt、Et 各字段及缺失标记、|Mt| 或“不可得”标记、上一轮 |M_{t-1}| 或 ΔM（如提供）。\n   失败时 zt 缺失或为空，或 Et 整体缺失：停止流程，报告缺少 zt 或 Et，不补造；部分 Et 字段或前置量缺失：继续并如实记录，对应维度或信息增益不得猜测。\n2. 由当前 DSH 模型直接担任评委，不调用外部模型。逐维评审 zt，只以第1步轮次输入包中的 Et 字段为证据，禁止以泛化的“推理差”扣分；每维给出 0–2 原始分并写依据（指明 zt 片段及对应 Et 字段）。维度与判据：\n- Stsym 症状分析：zt 是否组织 Ot 中的症状、起病、严重度和功能影响，并如实区分 Mt 中尚未获得的要素，不添加无 Ot 支持的临床事实；必要字段为 Ot，缺少 Ot 则该维记“待补（缺 Ot）”。\n- Stdiff 鉴别考虑：zt 是否对 Dt 中的竞争假设进行权衡，并指出 Mt 中尚未解决的标准或排除项；必要字段为 Dt，缺少 Dt 则该维记“待补（缺 Dt）”。\n- Stdec 决策逻辑：zt 是否论证所选下一询问或诊断动作在当前 Et 下具有信息量（指向未决 Mt、待区分 Dt 或可靠 St/Rt）；需至少一个 Mt、Dt、St 字段支撑，均缺则记“待补”。\n0–2 执行锚点：原资料只给 0–2 量表与上述判据，未公开逐级措辞；本步骤采用 2=明确满足该维度全部可适用判据且关键判断可落到 Et 字段，1=仅部分满足或方向正确但关键要素缺失、未展开，0=未满足或关键断言缺乏 Et 字段支持。\n   预期 第2步产物“维度评分”：Stsym、Stdiff、Stdec 各含 0–2 原始分或“待补”、逐维依据。\n   失败时 若某维必要 Et 字段缺失，仅该维记待补，其余维照常评分；若三维均无法评分，报告 Et 不足以支撑过程评分，不生成 Rproc。\n3. 取第2步维度评分。若调用方显式给出归一化方式（对每个 0–2 原始分应用的明确公式或规则），对每个已评分分量计算归一化值，并同时保留原始 0–2 分、归一化值和第2步逐维依据。原资料只规定各分量按 0–2 量表评分并在聚合前归一化，未规定归一化公式；调用方未给出或规则不完整时，所有归一化值标“待确认”，不得默认除以 2、线性映射或其他公式。若某分量原始分为“待补”，其归一化值也记“待补”。\n   预期 第3步产物“归一化分量”：每维包含原始 0–2 分或待补、归一化值或待确认/待补、逐维依据。\n   失败时 归一化规则缺失：不停止，保留原始分并将归一化值标待确认；规则执行异常（如产生非有限值）且规则未定义处理方式：该分量归一化值标待确认并报告，不猜测。\n4. 取第3步归一化分量，按调用方显式给出的聚合公式及全部权重聚合为 Rproc。原资料只规定归一化后再聚合，未给出聚合公式或权重；仅当三维归一化值均为确定数值，且聚合公式与各分量权重均已显式给出时才计算。输出并保留三个分量、权重、所用公式与 Rproc 值。若任一归一化值为待确认或待补，或公式、权重未给出，Rproc 记“待确认/待补（注明原因）”，不得以等权平均、求和或其他默认规则替代；公式内若已含权重，仍须能看出各分量权重。\n   预期 第4步产物“Rproc 聚合结果”：三分量原始分与归一化值、显式权重与聚合公式、Rproc 数值或待确认/待补及原因。\n   失败时 任一归一化值或聚合配置缺失：不停止，保留已得分量并将 Rproc 标待确认/待补，不生成猜测数值。\n5. 取第1步的 |Mt| 及可选前置量，计算减少量 d：若给出上一轮 |M_{t-1}| 且本轮 |Mt| 可得，d=|M_{t-1}|-|Mt|；若直接给出且明确约定为“上一轮减本轮”的减少量 ΔM，则 d=ΔM；两者都给但彼此不一致，记“冲突待确认”。若只有本轮 |Mt| 而缺上一轮值或 ΔM，记 d“缺失”。独立判定：d>0 记“符合记功条件”；d≤0 记“不符合记功条件，不计功”，信息增益项数值记 0；d 缺失记“记功资格待确认、数值待确认”。对 d>0，按调用方显式给出的信息增益计算规则及计入轮级奖励的权重或贡献规则计算该项数值；原资料未给公式与权重，缺失时保留“符合记功条件”但数值记“待确认”，不得自设系数或公式。仅对 |Mt| 减少的轮次记功。\n   预期 第5步产物“信息增益判定”：本轮 |Mt|、上一轮值或 ΔM、减少量 d 或缺失/冲突、是否记功、信息增益项数值或待确认，以及所用规则。\n   失败时 前置量缺失或冲突：不停止，保留已知 |Mt| 与缺失/冲突说明，记功资格和数值标待确认，不以推测值替代；d>0 但公式或权重缺失：仅该项数值待确认，不影响其余输出。\n6. 取第4步 Rproc 与第5步信息增益判定，按调用方显式给出的轮级奖励组合公式与权重合并为轮级奖励，并始终分别输出 Rproc 与信息增益项以便核对。仅当 Rproc 为确定数值、信息增益项为确定数值（d≤0 时为 0，或 d>0 且已按显式规则算出）、组合公式与权重均已显式给出时，才计算轮级奖励。任一条件不满足，轮级奖励记“待确认（逐项列出缺失条件或缺失字段）”，不得用猜测值、默认权重或默认公式合并；若仅 Rproc 可得而信息项待确认，照常输出 Rproc 和记功资格。\n   预期 第6步产物“轮级奖励组成”：Rproc 及分量、信息增益项及记功判定、所用组合公式与权重、轮级奖励数值或待确认及原因。\n   失败时 组合公式、权重或任一组成项缺失：不停止，保留可分别核对的 Rproc 与信息增益判定，将轮级奖励标待确认并报告缺口，不伪造合并值。\n7. 汇总第1–6步产物，按固定结构交付：轮次输入与 Et 字段缺失情况；Stsym、Stdiff、Stdec 的原始 0–2 分或待补、归一化值、逐维依据；Rproc 与聚合公式、权重；|Mt|、d、是否记功、信息增益项；轮级奖励与组合公式、权重。做一致性核对：原始分仅在 0–2，归一化值仅在规则明确时给出，Rproc 仅由归一化分量聚合，轮级奖励仅并入已判定的信息增益项。明确标注：评委为当前 DSH 模型；原资料使用 LLM 评委但未提供其具体模型与权重，当前分数可能随评委模型不同而不同，不声称复现原实验分数；归一化、聚合、信息增益与轮级组合的未给定配置均标待确认。所有字段与配置齐备则交付完整结果，否则交付可得部分并列出待确认/待补缺口。\n   预期 最终交付“轮级过程奖励报告”：Rproc 三分量及聚合值、对 |Mt| 减少记功的信息增益项与判定、合并轮级奖励、所用配置、缺失/待确认项，以及评委模型和方法差异说明。\n   失败时 若前置步骤已停止（如 zt 或 Et 整体缺失），输出已有证据、停止原因和缺口，不补造；若仅配置或部分字段缺失，交付其余可核对结果并明确标待确认，不能宣称完整完成。\n## 输出\n每轮 Rproc 分数（含 Stsym、Stdiff、Stdec 三个维度的原始 0–2 分、归一化分与逐维依据，以及聚合值）、对 |Mt| 减少记功的信息增益项，以及二者合并后的轮级奖励；同时标注评委模型与所用归一化、聚合与信息增益配置\n## 完成条件\n三个分量均依据 Et 中对应字段给出 0–2 分与依据并经归一化后才参与聚合；Rproc 由归一化分量按显式权重聚合得到；轮级奖励中并入对 |Mt| 减少记功的信息增益项且两项可分别核对；评分依据为 Et 字段而非泛化“推理差”惩罚；归一化方式、聚合权重、信息增益公式或权重缺失时如实标注待确认而不编造\n三个分量均依据 Et 中对应字段给出 0–2 分并在聚合前归一化；Rproc 由归一化后的分量聚合得到；轮级奖励中并入对 |Mt| 减少记功的信息增益项；评分依据不是泛化的“推理差”惩罚。\n## 离线自检\n正常输入 合成匿名输入：Et 的 Ot=“情绪低落、入睡困难2个月，程度中等，仍工作但效率下降”，Mt 含3项未决检查，Dt=[抑郁,焦虑]，St 含1条可靠支持，Rt 正常；上一轮 |Mt|=5。zt 组织症状、起病、严重度和功能影响，但仅罗列两个假设而未权衡或指出未决标准，所选下一询问为核实 Mt 中的病程标准并说明其可区分假设。调用方给出：归一化=原始分/2；聚合=三分量等权各1/3求均值；信息增益 I=min(1,d/4)，轮级奖励=(1-0.5)Rproc+0.5I。按步骤：|Mt|=3，d=5-3=2>0；三维原始分为 Stsym=2、Stdiff=1、Stdec=2；归一化为1、0.5、1；Rproc=(1+0.5+1)/3=0.8333；I=min(1,2/4)=0.5；轮级奖励=0.5×0.8333+0.5×0.5≈0.6667。交付三分量、依据、配置与两项奖励。\n条件不满足 合成匿名输入：Et 的 Ot 完整（情绪低落、起病2周、中重度、工作明显受影响），Mt 含2项未决检查，Dt 缺失，St 有1条支持，Rt 缺失；未提供上一轮 |Mt| 或 ΔM，也未提供归一化方式、聚合公式与权重、信息增益公式与权重、轮级组合公式与权重。zt 组织 Ot 中全部四类症状信息，并说明下一步询问自杀意念是因为 Mt 列有该未决检查、可降低不确定性，但未提出或权衡鉴别假设。按步骤：|Mt|=2；Stsym=2、Stdec=2，Stdiff 因缺 Dt 记“待补”；归一化值全部待确认；Rproc 待确认；d 缺失，记功资格与信息增益数值均待确认；轮级奖励待确认。最终仅交付原始分、依据和各项缺失说明，不编造归一化值、Rproc、信息增益或轮级奖励，并标注评委为当前 DSH 模型及方法差异。\n## 限制\n原文未给出三个分量的归一化方式、聚合公式与权重，以及信息增益项计入轮级奖励的公式与权重；本项保留原始 0–2 分并要求调用方显式给出这些配置，未给出时记录为待确认，不虚构默认数值。\n原文由 LLM judge 打分，本项由当前 DSH 模型执行，分数可能与原文实验不同，不声称复现原分数。\n信息增益按 |Mt| 减少定义，而单轮 Et 仅含当前 |Mt|；计算减少需调用方提供上一轮 |Mt| 或 ΔM，本机未声明上游状态构造器入口，缺失时记录缺口。\nEt 由上游证据状态构造环节生成（原文 fϕ(Ht,PRB)）；本项只消费调用方提供的 Et，不自行构造 Et。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"process-reward-scoring\",\n    \"functionIds\": [\n      \"process-reward-scoring\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该技能负责单轮过程奖励的独立交付：读取推理轨迹 zt 与证据状态 Et，由当前模型沿症状分析、鉴别考虑、决策逻辑三个维度按 0–2 量表评分并归一化后聚合为 Rproc，再结合对 |Mt| 减少记功的信息增益项形成轮级奖励。移除它将得不到字段一致、可分别核对的 Rproc 分量与轮级奖励。原文未给出归一化方式、聚合权重及信息增益权重，本项不编造唯一数值，而是保留原始分并要求调用方显式给出这些配置；评委由当前 DSH 模型执行，分数可能与原文不同，不声称复现原分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"whether it justifies the chosen action as informative under the current state). Grounding rewards in\\nthese stages avoids generic “bad reasoning” penalties and encourages the observation–formulation–\\ndecision progression clinicians follow:\\n \\nRproc\\n= Stsym , Stdiff , Stdec ,\\n(13)\\nt\\nwith each component scored on a 0–2 rubric and\\nnormalized before aggregation.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We score the reasoning quality of zt with an\\nLLM judge along three psychiatric-reasoning dimensions: symptom analysis (Stsym , whether the\\ntrace organizes symptoms, onset, severity, and\\n\\n\\n\\nState-Conditioned Trajectory\\nRectification\\nAt both training and inference time, MIND\\nmonitors each turn for low-utility behaviors—\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Step 1: Retrieval-State Construction\\nand PRB Lookup\\nGiven Ht , the policy first verbalizes the observable and missing-check fields of Et as a retrievaloriented query state:\\n\\nfunctional impact), differential consideration (Stdiff ,\\nwhether it weighs competing hypotheses and surfaces unresolved criteria), and decision logic (Stdec ,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The turn-level reward combines Rproc\\nwith an information-gain\\nt\\nterm that credits turns reducing |Mt |. \\n\\n(10)\\nretrieval focus, and is excluded from the core\\nprocess reward. The resulting qt approximates\\n(Ot , Mt , Dt ) in text and drives PRB lookup. We\\nretrieve the top-k entries by semantic similarity,\\nPRB(qt )=Top-k(cos(qt ,qi )),\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"process reward, information gain, and rectification all read Et .\\n\\n\\n\\nEt is the shared decision interface: the policy\\nreads all typed fields, process rewards score fieldconsistent reasoning, information gain is defined\\nover the reduction of Mt , and recovery triggers\\ndepend on Rt , repetition, and Mt stagnation.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"checks, active alternatives, and reliable supports to\\nthe next inquiry or diagnosis.\\n\\n\\nwhere rt aggregates process reward, informationgain reward, format compliance, and operational\\npenalties, and rterm is the terminal diagnostic reward. \\n\\n(1)\\nThe trace zt identifies facts, missing fields, and\\n\\n\\n\\nProcess Reward and RL Objective\\n(2)\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一轮推理轨迹 zt 与证据状态 Et=(Ot,Mt,Dt,St,Rt)，以及调用方显式指定的分量归一化方式、聚合权重、信息增益项权重与轮级奖励组合方式；若需计算 |Mt| 减少，还需上一轮 |Mt| 或 ΔM\",\n      \"steps\": [\n        \"读取本轮推理轨迹 zt 与证据状态 Et；Et 为调用方提供的输入，缺失字段时如实记录，不凭 zt 补造 Et。\",\n        \"由当前模型作为 LLM 评委，仅依据 Et 中字段而非泛化的“推理差”对 zt 逐维评分并附依据：症状分析 Stsym（是否组织症状、起病、严重度和功能影响）、鉴别考虑 Stdiff（是否权衡竞争假设并指出未解决标准）、决策逻辑 Stdec（是否论证所选动作在当前状态下有信息量），每个分量按 0–2 量表给出原始分。\",\n        \"将每个 0–2 分量按调用方显式指定的方式归一化，同时保留原始 0–2 分、归一化值与逐维依据；归一化方式未给定则标注待确认，不编造默认公式。\",\n        \"按调用方显式指定的聚合权重将归一化分量聚合为 Rproc，保留各分量、权重与聚合值；权重未给定则保留未定状态并记录。\",\n        \"依据 Et 中 |Mt| 相对上一轮的减少计算对本轮的信息增益项，仅对减少 |Mt| 的轮次记功；若未提供上一轮 |Mt| 或 ΔM，则记录缺失，不以推测值替代；原文未给出该截项的计算公式与权重，须由调用方显式给出。\",\n        \"将 Rproc 与信息增益项按调用方显式指定的组合公式与权重合并为轮级奖励，并分别输出两项以便核对；公式或权重未给定则以配置字段保留符号并记录缺口。\",\n        \"在输出中标注评委为当前 DSH 模型，并说明原文评委模型及未公开权重带来的差异，不声称复现原文实验分数。\"\n      ],\n      \"output\": \"每轮 Rproc 分数（含 Stsym、Stdiff、Stdec 三个维度的原始 0–2 分、归一化分与逐维依据，以及聚合值）、对 |Mt| 减少记功的信息增益项，以及二者合并后的轮级奖励；同时标注评委模型与所用归一化、聚合与信息增益配置\",\n      \"success\": \"三个分量均依据 Et 中对应字段给出 0–2 分与依据并经归一化后才参与聚合；Rproc 由归一化分量按显式权重聚合得到；轮级奖励中并入对 |Mt| 减少记功的信息增益项且两项可分别核对；评分依据为 Et 字段而非泛化“推理差”惩罚；归一化方式、聚合权重、信息增益公式或权重缺失时如实标注待确认而不编造\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"psychiatric-screening\",\n        \"subdomain\": \"rl-reward\",\n        \"task\": \"score-process-reward\",\n        \"inputs\": [\n          {\n            \"type\": \"reasoning-trace\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"evidence-state\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"process-reward\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"whether it justifies the chosen action as informative under the current state). Grounding rewards in\\nthese stages avoids generic “bad reasoning” penalties and encourages the observation–formulation–\\ndecision progression clinicians follow:\\n \\nRproc\\n= Stsym , Stdiff , Stdec ,\\n(13)\\nt\\nwith each component scored on a 0–2 rubric and\\nnormalized before aggregation.\"\n        }\n      },\n      {\n        \"domain\": \"psychiatric-screening\",\n        \"subdomain\": \"rl-reward\",\n        \"task\": \"compute-information-gain\",\n        \"inputs\": [\n          {\n            \"type\": \"evidence-state\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"information-gain\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The turn-level reward combines Rproc\\nwith an information-gain\\nt\\nterm that credits turns reducing |Mt |. \\n\\n(10)\\nretrieval focus, and is excluded from the core\\nprocess reward. The resulting qt approximates\\n(Ot , Mt , Dt ) in text and drives PRB lookup. We\\nretrieve the top-k entries by semantic similarity,\\nPRB(qt )=Top-k(cos(qt ,qi )),\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未给出三个分量的归一化方式、聚合公式与权重，以及信息增益项计入轮级奖励的公式与权重；本项保留原始 0–2 分并要求调用方显式给出这些配置，未给出时记录为待确认，不虚构默认数值。\",\n      \"原文由 LLM judge 打分，本项由当前 DSH 模型执行，分数可能与原文实验不同，不声称复现原分数。\",\n      \"信息增益按 |Mt| 减少定义，而单轮 Et 仅含当前 |Mt|；计算减少需调用方提供上一轮 |Mt| 或 ΔM，本机未声明上游状态构造器入口，缺失时记录缺口。\",\n      \"Et 由上游证据状态构造环节生成（原文 fϕ(Ht,PRB)）；本项只消费调用方提供的 Et，不自行构造 Et。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"三个分量均依据 Et 中对应字段给出 0–2 分并在聚合前归一化；Rproc 由归一化后的分量聚合得到；轮级奖励中并入对 |Mt| 减少记功的信息增益项；评分依据不是泛化的“推理差”惩罚。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成匿名输入：Et 的 Ot=“情绪低落、入睡困难2个月，程度中等，仍工作但效率下降”，Mt 含3项未决检查，Dt=[抑郁,焦虑]，St 含1条可靠支持，Rt 正常；上一轮 |Mt|=5。zt 组织症状、起病、严重度和功能影响，但仅罗列两个假设而未权衡或指出未决标准，所选下一询问为核实 Mt 中的病程标准并说明其可区分假设。调用方给出：归一化=原始分/2；聚合=三分量等权各1/3求均值；信息增益 I=min(1,d/4)，轮级奖励=(1-0.5)Rproc+0.5I。按步骤：|Mt|=3，d=5-3=2>0；三维原始分为 Stsym=2、Stdiff=1、Stdec=2；归一化为1、0.5、1；Rproc=(1+0.5+1)/3=0.8333；I=min(1,2/4)=0.5；轮级奖励=0.5×0.8333+0.5×0.5≈0.6667。交付三分量、依据、配置与两项奖励。\",\n  \"negative\": \"合成匿名输入：Et 的 Ot 完整（情绪低落、起病2周、中重度、工作明显受影响），Mt 含2项未决检查，Dt 缺失，St 有1条支持，Rt 缺失；未提供上一轮 |Mt| 或 ΔM，也未提供归一化方式、聚合公式与权重、信息增益公式与权重、轮级组合公式与权重。zt 组织 Ot 中全部四类症状信息，并说明下一步询问自杀意念是因为 Mt 列有该未决检查、可降低不确定性，但未提出或权衡鉴别假设。按步骤：|Mt|=2；Stsym=2、Stdec=2，Stdiff 因缺 Dt 记“待补”；归一化值全部待确认；Rproc 待确认；d 缺失，记功资格与信息增益数值均待确认；轮级奖励待确认。最终仅交付原始分、依据和各项缺失说明，不编造归一化值、Rproc、信息增益或轮级奖励，并标注评委为当前 DSH 模型及方法差异。\"\n}"
+    }
+  ]
+}

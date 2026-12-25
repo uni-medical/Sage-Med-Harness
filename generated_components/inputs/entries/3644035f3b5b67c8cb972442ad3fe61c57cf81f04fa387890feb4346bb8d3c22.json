@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9ce4260ddcb4525cbbb32d5871c9c25db86ee5f427518b65aa668375b4b3f9b2",
+    "type": "skill",
+    "name": "mri-skill-guidance-retrieval-workflow",
+    "description": "面向 MRI 研究请求（序列设计、重建、扩散、硬件、研究工作流等），由当前模型读取已安装的 MRFoundry 技能包，按任务选择并组合相关技能，读取其说明、参考索引与 helper scripts，在请求上下文中追溯建议动作的来源，输出技能清单（含来源链接）与动作/检查计划。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "宿主 agent 环境（原文示例为 Claude Code、Codex）待确认",
+      "需先安装 MRFoundry 包并保留技能、helper scripts 与项目级发现指令；科学应用与受限数据集需单独安装并遵守访问与许可",
+      "本项使用 currentModel 执行检索与规划，不复现论文中各模型带/不带技能包的完成率对照"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mri",
+      "subdomain": "research-workflow",
+      "task": "retrieve-skill-guidance",
+      "inputs": [
+        {
+          "type": "task-request",
+          "format": "text"
+        },
+        {
+          "type": "mrfoundry-skill-package",
+          "format": "markdown"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "skill-plan",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: mri-skill-guidance-retrieval-workflow\ndescription: \"面向 MRI 研究请求（序列设计、重建、扩散、硬件、研究工作流等），由当前模型读取已安装的 MRFoundry 技能包，按任务选择并组合相关技能，读取其说明、参考索引与 helper scripts，在请求上下文中追溯建议动作的来源，输出技能清单（含来源链接）与动作/检查计划。\"\n---\n\n# mri-skill-guidance-retrieval-workflow\n## 输入\n研究者给出的 MRI 任务请求、输入数据与约束，以及已安装的 MRFoundry 包（npx skills add KeWang0622/MRFoundry，含技能、helper scripts 与项目级发现指令）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 1. 读取项目级发现指令（如 AGENTS.md 等）与已安装 MRFoundry 技能包的目录结构，列出可见技能（例如 mri-navogator、mri-resarch-workflow、硬件、脉冲序列设计、常规重建、深度学习重建、扩散 MRI 等）以及技能包内的参考索引文件和 helper scripts 清单。\n2. 从用户请求中提取任务问题、输入数据、约束条件与目标输出；若请求未说明输入数据或关键约束，在计划的“待确认”中列出，但不停步。\n3. 该步骤仅由当前模型直接阅读与推理，不调用任何外部程序。\n4. 若 MRFoundry 技能包未安装或不可见（缺少技能目录与说明文件），在结果中报告“MRFoundry 未安装”并给出所需安装命令（npx skills add KeWang0622/MRFoundry，可用 --skill <技能名> 安装单个技能）作为缺项，后续步骤只能依据请求本身推理并明确标注缺少技能依据。\n   预期 可用技能清单（技能名与文件路径）、参考索引与 helper scripts 清单，以及从请求提取的任务/输入/约束摘要（任务摘要、输入数据、约束、预期产出、待确认项）。\n   失败时 若项目级发现指令或 MRFoundry 技能包缺失：报告缺失项与所需安装命令，不伪造技能内容；后续步骤继续但所有推荐标注为无技能依据。若请求本身为空或缺少输入数据与约束，不停止流程，在“待确认”中列出并仅给出基于技能说明的通用计划。\n2. 1. 按任务领域从可用技能中选择相关技能，可跨领域组合：序列设计可叠加硬件约束与重建约定；深度学习重建研究需叠加常规重建对比与可辩护的评估设计；重建任务可从专科技能起步，再查格式参考确定数组约定，并查研究工作流技能定义基线与终点；研究流程与扩散 MRI 等按需选择。\n2. 对每个选中的技能：读取其 SKILL.md（含何时使用、详细指令入口）及链接的参考索引条目与 helper scripts 说明；区分科学文献（说明方法依据）与软件文档（说明实现细节）。\n3. 记录每个技能的来源链接（论文、教材、课程、软件文档或脚本路径）与适用条件，确保同一技能后续可在不同数据与约束下复用。\n4. 仅记录技能提供的指令、检查项与参考链接，不在此步骤执行具体科学应用（如 PyPulseq、KomaMRI、SigPy、DIPY），也不对受限数据集做访问或安装假设。\n   预期 选定技能列表，每项含技能名、选用理由、来源链接（参考条目/文档/helper script 路径）、关键指令要点与适用条件；以及未被选中技能及原因。\n   失败时 若某技能说明文件不可读或链接的参考缺失：记录该技能为部分可用，说明缺失的参考项，不以记忆臆造其内容；仍继续其他技能。\n3. 1. 在当前请求上下文中解释所选材料：把指令中的决策映射到用户的数据、约束与预期产出，说明每项建议动作的依据（科学来源或软件文档链接）。\n2. 对每个任务领域明确应当做出的关键决策与佐证：序列设计需连接请求时序到导出序列与仿真读取，并做物理与数值检查；重建需关联实测 k 空间、采样掩模、编码模型与对比图像；数据格式需确立数组约定。\n3. 标注科学应用与受限数据集的独立安装、访问与许可要求，列为前置条件而非假定已满足。\n4. 不执行计算，不调用外部工具；若某项建议无来源支撑，明确标注为无依据并保留为缺项。\n   预期 逐项“建议动作 → 依据来源（链接）→ 对应用户输入/约束”的解释表，以及需单独满足的前置条件清单（软件安装、数据访问与许可）和无法追溯依据的缺项列表。\n   失败时 若请求与技能描述明显不匹配或某建议无法定位来源：在缺项列表中记录，不编造依据；涉及许可与访问的条目无法确认时标为待确认，不擅自假定可访问。\n4. 1. 汇总输出：①所选技能清单及其来源链接；②与当前请求对应的动作计划（按步骤列出计划动作、所需工具/脚本、输入与预期检查）；③检查计划（每项检查写明检查对象、判据来源与失败后的处理，例如未通过检查时修订实现或假设）；④待确认项与缺项（宿主环境、安装与许可、无依据条目）。\n2. 明确职责边界：本流程只做检索、解释与规划，执行、恢复与是否继续由宿主 agent 与研究者决定；失败检查可触发实现或假设的修订并重查。\n3. 输出须满足成功标准：列出所选技能及来源链接，并给出与当前请求对应的动作与检查计划；同一技能在不同数据与约束下可复用。不给出模拟执行结果或虚假计算结论。\n   预期 最终交付物：技能清单（含来源链接）、动作与检查计划、待确认与缺项清单。\n   失败时 若前步缺失技能包或无任何可追溯来源：仍需交付基于请求的动作与检查计划，但明确标注为无技能依据且列出全部缺项，不声称满足技能包成功标准。\n## 输出\n选定的技能与参考材料清单（含来源链接），以及与当前请求对应的动作与检查计划\n## 完成条件\n列出所选技能及其来源链接，并给出与当前请求对应的动作与检查计划\nagent 能列出所选技能及其来源链接，并给出与当前请求对应的动作与检查计划；同一技能可在不同数据与约束下被复用\n## 离线自检\n正常输入 合成请求：研究者要求为一组有两个梯度线圈的 MRI 数据设计脉冲序列并做重建基线与格式约定确认，输入为匿名 k 空间文件与目标分辨率，约束为最大梯度幅度。\n- 第1步：读取 MRFoundry 技能目录，列出 mri-navogator、mri-research-workflow、硬件、脉冲序列设计、常规重建、深度学习重建、扩散 MRI 等技能与参考索引、helper scripts；提取任务、输入、约束。\n- 第2步：选择脉冲序列设计 + 硬件 + 常规重建 + 研究工作流技能，读取各 SKILL.md 与链接参考，记录来源链接与适用条件。\n- 第3步：解释每项建议：序列需满足梯度幅度约束并导出为被仿真读取的序列文件；重建需按格式参考确立数组约定并关联 k 空间、掩模与编码模型；标注 PyPulseq 等软件需单独安装。\n- 第4步：输出含来源链接的技能清单、动作计划（读取硬件限值→设计/导出序列→仿真检查→重建基线与格式约定→评估设计）和检查计划（物理/数值检查、数组约定检查、与目标对比），并注明执行与修订由宿主与研究者决定。\n条件不满足 合成边界请求：研究者仅给出“MRI 扩散数据处理”一句，未给输入数据与约束，且假设 MRFoundry 技能包尚未安装（技能目录与项目级发现指令不可见）。\n- 第1步：未找到技能包，报告“MRFoundry 未安装”并给出 npx skills add KeWang0622/MRFoundry 命令作为缺项；请求缺少输入数据与约束，列入待确认项，不停步。\n- 第2步：无可选技能，列表为空。\n- 第3步：无法给出带来源依据的映射，缺项列表记录“无技能依据”。\n- 第4步：交付通用动作与检查计划（如先确认输入数据、约束与软件许可），但明确标注为无技能依据，不声称满足技能包成功标准，不编造来源链接或计算阈值。\n## 限制\n宿主 agent 环境（原文示例为 Claude Code、Codex）待确认\n需先安装 MRFoundry 包并保留技能、helper scripts 与项目级发现指令；科学应用与受限数据集需单独安装并遵守访问与许可\n本项使用 currentModel 执行检索与规划，不复现论文中各模型带/不带技能包的完成率对照\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"mri-skill-guidance-retrieval-workflow\",\n    \"functionIds\": [\n      \"mri-skill-guidance-retrieval\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文要求宿主 agent 读取项目级发现指令与 MRFoundry 技能包，按请求选择相关技能（如研究流程、序列设计、重建），阅读技能说明、参考索引与 helper scripts，输出动作与检查计划。该流程为静态规程读取与推理，由 currentModel 直接完成，不涉及外部程序调用；移除它会缺少技能选择、来源链接与计划输出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Failed checks can prompt revision of an implementation\\nor its assumptions. MRFoundry describes this process in\\n\\ninstructions; the host and researcher control execution\\nand decide when further work is needed.\\n\\n\\n\\nEach skill starts with a description of when to use it\\nand links to detailed instructions, references, and helper\\nscripts where needed.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Instructions guide decisions; linked\\nreferences supply implementation details. The host agent\\ninterprets this material in the context of the request, so\\nthe same skill can guide tasks with di erent data and\\nconstraints. This organization separates reusable MRI\\nguidance from the particular commands and numerical\\napplications used in a project.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"a method, while software documentation describes its\\nimplementation. For example, a reconstruction task can\\nbegin with the specialist skill, follow a format reference\\nto establish array conventions, and consult work ow\\nguidance to de ne a baseline and endpoint. The agent\\nand researcher can thus trace a recommended action\\nto its source.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"mri-reconstruction selects one skill 32,7 . Scienti c\\napplications and restricted datasets retain their installation, access, and license requirements. MRFoundry combines guidance with task-speci c helper scripts; broader\\nsoftware dependencies are installed separately.\\n\\n\\n\\n\\nskills\\nGuidance the agent reads\\n\\nSequence design\\n.md\\n\\n\\n\\nResearch workflow\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"研究者给出的 MRI 任务请求、输入数据与约束，以及已安装的 MRFoundry 包（npx skills add KeWang0622/MRFoundry，含技能、helper scripts 与项目级发现指令）\",\n      \"steps\": [\n        \"读取项目级发现指令与技能包，列出可用技能和参考索引\",\n        \"按任务领域选择相关技能（可跨领域组合，如研究流程、序列设计、重建、硬件、扩散等），并读取每项技能说明与链接的参考、helper scripts\",\n        \"在请求上下文中解释所选材料，将推荐动作追溯到科学来源或软件文档\",\n        \"输出所选技能及其来源链接、动作与检查计划；同一技能可在不同数据与约束下复用\"\n      ],\n      \"output\": \"选定的技能与参考材料清单（含来源链接），以及与当前请求对应的动作与检查计划\",\n      \"success\": \"列出所选技能及其来源链接，并给出与当前请求对应的动作与检查计划\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"mri\",\n        \"subdomain\": \"research-workflow\",\n        \"task\": \"retrieve-skill-guidance\",\n        \"inputs\": [\n          {\n            \"type\": \"task-request\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"mrfoundry-skill-package\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"skill-plan\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Failed checks can prompt revision of an implementation\\nor its assumptions. MRFoundry describes this process in\\n\\ninstructions; the host and researcher control execution\\nand decide when further work is needed.\\n\\n\\n\\nEach skill starts with a description of when to use it\\nand links to detailed instructions, references, and helper\\nscripts where needed.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"宿主 agent 环境（原文示例为 Claude Code、Codex）待确认\",\n      \"需先安装 MRFoundry 包并保留技能、helper scripts 与项目级发现指令；科学应用与受限数据集需单独安装并遵守访问与许可\",\n      \"本项使用 currentModel 执行检索与规划，不复现论文中各模型带/不带技能包的完成率对照\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"agent 能列出所选技能及其来源链接，并给出与当前请求对应的动作与检查计划；同一技能可在不同数据与约束下被复用\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成请求：研究者要求为一组有两个梯度线圈的 MRI 数据设计脉冲序列并做重建基线与格式约定确认，输入为匿名 k 空间文件与目标分辨率，约束为最大梯度幅度。\\n- 第1步：读取 MRFoundry 技能目录，列出 mri-navogator、mri-research-workflow、硬件、脉冲序列设计、常规重建、深度学习重建、扩散 MRI 等技能与参考索引、helper scripts；提取任务、输入、约束。\\n- 第2步：选择脉冲序列设计 + 硬件 + 常规重建 + 研究工作流技能，读取各 SKILL.md 与链接参考，记录来源链接与适用条件。\\n- 第3步：解释每项建议：序列需满足梯度幅度约束并导出为被仿真读取的序列文件；重建需按格式参考确立数组约定并关联 k 空间、掩模与编码模型；标注 PyPulseq 等软件需单独安装。\\n- 第4步：输出含来源链接的技能清单、动作计划（读取硬件限值→设计/导出序列→仿真检查→重建基线与格式约定→评估设计）和检查计划（物理/数值检查、数组约定检查、与目标对比），并注明执行与修订由宿主与研究者决定。\",\n  \"negative\": \"合成边界请求：研究者仅给出“MRI 扩散数据处理”一句，未给输入数据与约束，且假设 MRFoundry 技能包尚未安装（技能目录与项目级发现指令不可见）。\\n- 第1步：未找到技能包，报告“MRFoundry 未安装”并给出 npx skills add KeWang0622/MRFoundry 命令作为缺项；请求缺少输入数据与约束，列入待确认项，不停步。\\n- 第2步：无可选技能，列表为空。\\n- 第3步：无法给出带来源依据的映射，缺项列表记录“无技能依据”。\\n- 第4步：交付通用动作与检查计划（如先确认输入数据、约束与软件许可），但明确标注为无技能依据，不声称满足技能包成功标准，不编造来源链接或计算阈值。\"\n}"
+    }
+  ]
+}

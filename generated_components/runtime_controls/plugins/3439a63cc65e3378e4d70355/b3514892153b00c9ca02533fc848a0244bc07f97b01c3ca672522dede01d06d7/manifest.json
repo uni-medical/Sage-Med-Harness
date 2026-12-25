@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3439a63cc65e3378e4d70355",
+  "entryVersion": "b3514892153b00c9ca02533fc848a0244bc07f97b01c3ca672522dede01d06d7",
+  "description": "本插件在 DSH 的 systemPrompt 上下文注入点实现原文“Identification of Available Tools”阶段的可用工具过滤：接收各 MCP server 当次返回的托管工具清单与当前 agent 的 roles/scopes，合并清单，仅保留 agent 同时满足所需 roles 与 scopes 的工具，并以 context 片段把匹配工具的名称、描述与所属 server 注入编排器上下文，供后续计划生成和步骤执行读取；过滤后为空时输出空列表 []。未收到清单前不注入本段，每次 systemPrompt.assemble 动态重算。提供宿主投递入口工具 medToolsFilter_publish（publish/clear）用于传入或清理当前服务器清单与策略。默认 filterByScope=true，可配置为 false 仅作未过滤基线对照；contextOrder 默认 50。不承担令牌交换、单次调用前放行/拒绝、工具实现修改、容量淘汰/记忆压缩、输出质量校验或重规划。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "fde2695f8f7267b4d8b993146539402ba90f42322cb8d88f8e6e68e846f0b77d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d2c0a6107e2ac767fd1bd0cf79308898cc7347c55c61bc75c327a2b7560838d6"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d24c9e06c44a64a97a6e761462c8f41988612dc01c36fdf861e448441920c1f4"
+    }
+  ]
+}

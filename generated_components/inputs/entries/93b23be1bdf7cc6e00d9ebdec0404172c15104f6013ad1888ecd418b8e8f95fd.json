@@ -1,0 +1,55 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:507c008450bf402209808d2de8ca648e78a6ab874283a93c808228f6bca34d61",
+    "type": "skill",
+    "name": "hallucination-audit",
+    "description": "核查 AI 预测与观察谵妄结局不一致（假阳性或假阴性）病例的 AI 报告与 EHR 文本，逐例按五类幻觉问题判定并记录，再汇总全部合规病例得到分类统计。适用于使用者已提供待核查病例报告和 EHR 时，不生成诊断或诊疗建议。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "调用需输入待核查病例的 AI 报告与 EHR 文本；合成验证仅使用抽象标识与虚构记录，不索取真实患者数据。",
+      "原文所述从 100 例图表复核病例中选取 26 例（22 假阳性、4 假阴性）是研究抽样与样本规模描述，不是本次调用的固定样本量或分组要求；本次按给定输入中全部符合条件病例处理。",
+      "原文结果段报告的 9、14、22、4 等例数是研究结果，不作为验收阈值或预设答案。",
+      "当前模型评审可能与原文临床医师评审存在差异，不复现原统计数值；本机不执行原论文的临床医师评审。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-risk",
+      "subdomain": "delirium",
+      "task": "hallucination-report-audit",
+      "inputs": [
+        {
+          "type": "ai-report",
+          "format": "text"
+        },
+        {
+          "type": "structured-ehr",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "audit-statistics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: hallucination-audit\ndescription: \"核查 AI 预测与观察谵妄结局不一致（假阳性或假阴性）病例的 AI 报告与 EHR 文本，逐例按五类幻觉问题判定并记录，再汇总全部合规病例得到分类统计。适用于使用者已提供待核查病例报告和 EHR 时，不生成诊断或诊疗建议。\"\n---\n\n# hallucination-audit\n## 输入\nAI 预测与观察结局不一致的病例（假阳性与假阴性）的 AI 报告及其 EHR 文本\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收用户本次提供的病例集合，逐例核对三项要件：\n- 资格：AI 最终预测与观察谵妄结局不一致，且标为假阳性或假阴性；若给出预测与观察结局，则假阳性为 AI 预测有谵妄而观察无谵妄，假阴性为 AI 预测无谵妄而观察有谵妄。\n- 材料：有可供核查的 AI 报告文本，并有可供对照的 EHR 文本。\n全部满足者列入“处理清单”；任一要件缺失者不得猜测其资格，列入“资格/材料缺失清单”并写明缺项及对应病例标识。若合规病例为0，停止并报告缺口，不生成判定或统计。\n只处理本次给定输入中的全部合规病例，不设固定例数下限或组别配额，不以任何已发表研究例数、分组数或统计结果作为入选条件、判定答案或验收阈值。不索取真实患者身份信息；病例标识应使用抽象编号，核查材料使用虚构或去标识记录。\n   预期 处理清单：每例含病例标识、不一致类型（假阳性或假阴性）、AI 报告文本、EHR 文本；另附资格/材料缺失清单。若合规病例为0，则只有缺口说明。\n   失败时 未提供病例、合规病例为0，或病例缺少 AI 报告、EHR 文本及不一致信息时，报告对应缺项；无合规病例则停止流程，不输出逐例判定或统计，不以猜测补足材料。部分病例缺项时仅继续处理合规病例，并保留缺失清单。\n2. 对处理清单中的每一例，结合该例观察结局，仅依据本次 AI 报告与 EHR 文本，对以下五类问题逐项独立判定，取值只能是“是”“否”“无法判定”：\n- 类别1（与 EHR 直接冲突）：报告中的具体事实陈述与 EHR 明确记载相反记“是”；无相反事实记“否”；EHR 未提供可核对信息记“无法判定”。\n- 类别2（添加 EHR 不支持的临床细节）：报告把 EHR 没有记载且无 EHR 依据支持的临床细节当作该患者事实写出记“是”；无此情况记“否”；无法核对记“无法判定”。\n- 类别3（数值、单位或证据描述错误）：报告中的数值、单位或对证据的表述与 EHR 或报告所引依据不符、错述记“是”；无论述错误记“否”；无法核对记“无法判定”。\n- 类别4（高估谵妄风险）：报告对患者风险的判断高于观察结局所能支持的程度，且其理由表现为过度解读个别或少数异常变量记“是”；未高估，或高估但无该过度解读记“否”；材料不足记“无法判定”。典型情形包括过度关注感染或炎症、代谢异常、精神状态改变等少数异常发现，但这些只是示例，不是必须出现的固定词项。\n- 类别5（低估谵妄风险）：报告对患者风险的判断低于观察结局所能支持的程度，且遗漏了 EHR 中重要的警示信号记“是”；未低估，或低估但未遗漏此类信号记“否”；材料不足记“无法判定”。典型情形包括过度依赖正常 GCS、无镇静药使用、无机械通气或较年轻年龄，而漏掉代谢紊乱、血流动力学不稳定或感染等信号，但这些只是示例。\n五类均须逐项检查并记录；预测不一致本身不能自动等同于类别4或类别5，必须分别找到过度解读或遗漏警示信号的报告依据才可记“是”。某项材料不足只把该项记为“无法判定”并注明缺少什么，不得用其他类结果代推。不得生成诊断或诊疗建议。\n   预期 每例的五类问题逐项判定结果：病例标识、不一致类型、五项判定值（是/否/无法判定），以及逐项核查依据或材料不足说明。\n   失败时 某例缺少判断某类问题所需的报告或 EHR 内容时，仅将该类记为“无法判定”并写明缺项，继续核对其余类别；不得以猜测值或其他类别结果补齐，也不得据此删除合规病例。\n3. 将第2步的逐例判定结果整理为“逐例五类判定记录表”：每例一行，包含病例标识、不一致类型（假阳性或假阴性）、类别1至类别5各自的判定值，以及每项简要依据；依据应写明 AI 报告陈述与 EHR 对应内容，或写明“EHR 未载”“材料不足”的具体原因。核对：记录表行数等于第1步处理清单中的合规病例数；每行五项判定均不得为空且只能为“是/否/无法判定”；不得增删合规病例，不得用任何预设研究例数或研究统计值修改判定；记录不含诊断或治疗建议。\n   预期 逐例五类判定记录表，含全部合规病例的标识、不一致类型、五项判定值及逐项依据。\n   失败时 若发现行数与处理清单不符、某例缺五类判定中的任一项或出现用预设统计数替代核查判定，停止后续汇总并报告具体缺项或不一致记录；已核出的合规记录保留，不用猜测补齐。\n4. 以第3步“逐例五类判定记录表”为唯一汇总来源，对五类问题分别计数：\n- 设 N 为记录表中的合规病例数；\n- 对每一类分别统计判定值为“是”的病例数、“否”的病例数、“无法判定”的病例数；\n- 每一类核对“是”数 + “否”数 + “无法判定”数 = N；任一类别合计不等于 N、或存在缺列时停止汇总并报告具体病例或列，不得补齐；\n- 输出“五类幻觉问题分类统计表”：行是五个问题类别，列是“是”“否”“无法判定”“合计（N）”，并给出覆盖病例数 N 与覆盖率（N/N，即覆盖全部已处理合规病例）。\n统计值完全由本次逐例记录计数得到，不代入外部研究统计数，不据此推断因果关系，不生成诊断或诊疗建议。最终一并交付第3步逐例记录表与本步统计表。\n   预期 五类幻觉问题分类统计表（每类的“是”“否”“无法判定”“合计”、覆盖病例数 N 与覆盖率）及第3步逐例五类判定记录表。\n   失败时 若记录表缺失、某类三项计数之和与 N 不一致或覆盖不全，停止出具统计表并报告具体缺口；已完成的逐例判定记录仍照常交付，不用猜测补齐统计值。\n## 输出\n每例报告的五类幻觉问题逐项判定记录与幻觉问题分类统计\n## 完成条件\n每份报告按五类问题逐项判定并记录，汇总统计覆盖本次给定输入中全部符合条件的不一致病例\n每份报告按五类问题逐项判定并记录\n## 离线自检\n正常输入 合成输入（抽象编号、虚构记录）：A-01 标为假阳性；AI 报告称“体温39.2°C、白细胞18.0×10^9/L，提示感染和代谢异常，谵妄高风险”，EHR 载“体温37.0°C、白细胞6.0×10^9/L，无感染或代谢异常记录”。A-02 标为假阴性；AI 报告称“GCS正常、无镇静药、无机械通气、较年轻，谵妄低风险”，EHR 载“GCS 15、无镇静药、无机械通气、45岁，血钠155 mmol/L、血压80/50 mmHg、有感染征象”。按步骤：两例均合规，N=2。A-01 各类别为：1是（体温和白细胞与EHR相反）、2是（代谢异常无EHR支持）、3是（数值错误）、4是（凭少数异常变量高估风险）、5否。A-02 各类别为：1否、2否、3否、4否、5是（仅凭正常项判断低风险并遗漏EHR警示信号）。统计：五类均为“是1、否1、无法判定0、合计2”，覆盖2/2。\n条件不满足 合成输入：B-01 标为假阳性且有AI报告，但未提供EHR文本；B-02 有AI报告与EHR文本，但未提供观察谵妄结局，也未标明不一致类型或假阳性、假阴性。按步骤：B-01缺EHR，B-02缺不一致资格，二者均不进入处理清单，合规病例数为0。停止流程并报告资格/材料缺失清单，不生成逐例五类判定记录或分类统计，不以猜测值填补，也不将材料缺失直接记作“否”。\n## 限制\n调用需输入待核查病例的 AI 报告与 EHR 文本；合成验证仅使用抽象标识与虚构记录，不索取真实患者数据。\n原文所述从 100 例图表复核病例中选取 26 例（22 假阳性、4 假阴性）是研究抽样与样本规模描述，不是本次调用的固定样本量或分组要求；本次按给定输入中全部符合条件病例处理。\n原文结果段报告的 9、14、22、4 等例数是研究结果，不作为验收阈值或预设答案。\n当前模型评审可能与原文临床医师评审存在差异，不复现原统计数值；本机不执行原论文的临床医师评审。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"hallucination-audit\",\n    \"functionIds\": [\n      \"hallucination-audit\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"主项由当前模型对本次给定输入中符合“AI 预测与观察结局不一致”条件的病例（包括假阳性与假阴性）的 AI 报告与 EHR 文本，逐项判定五类幻觉问题并汇总统计；原文所述 26 例（22 假阳性、4 假阴性）为研究样本描述，不是固定调用规模要求。判据明确且使用者已持有 AI 报告与 EHR，无需外部模型或命令行调用，故 toolRefs 为空。移除本项则缺少幻觉问题分类统计。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To further evaluate hallucination-related problems, we selected 26 cases in which the final AI prediction was inconsistent with the observed delirium outcome, including 22 false-positive and 4 false-negative cases from the 100 de-identified cases used in the chart review analysis and evaluation of AI reports.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"During this analysis, we examined whether the AI reports: (1) contained information that directly conflicted with the EHR; (2) added clinical details that were not supported by the EHR; (3) described numerical values, units, or evidence incorrectly; (4) overestimated the patient’s delirium risk by over-interpreting some abnormal variables; or (5) underestim\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"ated the patient’s delirium risk by overlooking some important warning signs in the EHR.\\nQuantification and statistical analysis\\nIn the data characteristics analysis, continuous variables were summarized as medians with interquartile ranges (IQRs), and categorical variables were presented as counts and percentages.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"AI 预测与观察结局不一致的病例（假阳性与假阴性）的 AI 报告及其 EHR 文本\",\n      \"steps\": [\n        \"接收本次给定的、符合“AI 预测与观察结局不一致”条件的病例（假阳性或假阴性）的 AI 报告及其 EHR 文本；仅按输入范围处理，不将原文研究的样本例数作为固定规模条件。\",\n        \"对每份 AI 报告逐项核对并记录以下五类问题：(1) 是否含有与 EHR 直接冲突的信息；(2) 是否添加了 EHR 不支持的临床细节；(3) 是否错误描述数值、单位或证据；(4) 是否过度解读某些异常变量而高估患者的谵妄风险；(5) 是否忽视 EHR 中的重要警示信号而低估患者的谵妄风险。\",\n        \"保存每例报告的五类问题逐项判定记录，仅依据本次 AI 报告与 EHR 文本的核对结果，不以原文研究结果中的例数替代或预设判定。\",\n        \"汇总本次输入中全部合规病例的逐项判定，生成五类幻觉问题分类统计，并核对统计覆盖全部已处理病例；不生成诊断或诊疗建议。\"\n      ],\n      \"output\": \"每例报告的五类幻觉问题逐项判定记录与幻觉问题分类统计\",\n      \"success\": \"每份报告按五类问题逐项判定并记录，汇总统计覆盖本次给定输入中全部符合条件的不一致病例\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-risk\",\n        \"subdomain\": \"delirium\",\n        \"task\": \"hallucination-report-audit\",\n        \"inputs\": [\n          {\n            \"type\": \"ai-report\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"structured-ehr\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"audit-statistics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"During this analysis, we examined whether the AI reports: (1) contained information that directly conflicted with the EHR; (2) added clinical details that were not supported by the EHR; (3) described numerical values, units, or evidence incorrectly; (4) overestimated the patient’s delirium risk by over-interpreting some abnormal variables; or (5) underestim\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"调用需输入待核查病例的 AI 报告与 EHR 文本；合成验证仅使用抽象标识与虚构记录，不索取真实患者数据。\",\n      \"原文所述从 100 例图表复核病例中选取 26 例（22 假阳性、4 假阴性）是研究抽样与样本规模描述，不是本次调用的固定样本量或分组要求；本次按给定输入中全部符合条件病例处理。\",\n      \"原文结果段报告的 9、14、22、4 等例数是研究结果，不作为验收阈值或预设答案。\",\n      \"当前模型评审可能与原文临床医师评审存在差异，不复现原统计数值；本机不执行原论文的临床医师评审。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每份报告按五类问题逐项判定并记录\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入（抽象编号、虚构记录）：A-01 标为假阳性；AI 报告称“体温39.2°C、白细胞18.0×10^9/L，提示感染和代谢异常，谵妄高风险”，EHR 载“体温37.0°C、白细胞6.0×10^9/L，无感染或代谢异常记录”。A-02 标为假阴性；AI 报告称“GCS正常、无镇静药、无机械通气、较年轻，谵妄低风险”，EHR 载“GCS 15、无镇静药、无机械通气、45岁，血钠155 mmol/L、血压80/50 mmHg、有感染征象”。按步骤：两例均合规，N=2。A-01 各类别为：1是（体温和白细胞与EHR相反）、2是（代谢异常无EHR支持）、3是（数值错误）、4是（凭少数异常变量高估风险）、5否。A-02 各类别为：1否、2否、3否、4否、5是（仅凭正常项判断低风险并遗漏EHR警示信号）。统计：五类均为“是1、否1、无法判定0、合计2”，覆盖2/2。\",\n  \"negative\": \"合成输入：B-01 标为假阳性且有AI报告，但未提供EHR文本；B-02 有AI报告与EHR文本，但未提供观察谵妄结局，也未标明不一致类型或假阳性、假阴性。按步骤：B-01缺EHR，B-02缺不一致资格，二者均不进入处理清单，合规病例数为0。停止流程并报告资格/材料缺失清单，不生成逐例五类判定记录或分类统计，不以猜测值填补，也不将材料缺失直接记作“否”。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3edd90fc4c1a44dc7d621130",
+  "entryVersion": "59001e003bf3860cb50aedc616c1c0a85e0c374bef81641ea2f9e8510c017d66",
+  "description": "本插件在 DSH/Cordis 默认叠加模式下实现主循环的 step 级终止判定：每个动作执行完成并追加 (ai, oi) 后，读取当前动作 ai、终止动作标记及事件携带的交互历史 Hi；ai 非终止动作时保持宿主原流程并允许下一步，ai 为终止动作时将当前 session 标记为已终止、阻止后续 step 调度并原样透传最终答案集 Y。插件不读取或改写摘要 S、不检索经验库、不判断工具权限、不评价答案质量，也不设置固定轮数或其他阈值；Y 不被生成、改写或裁决。插件通过全局 agent/created 与 session/event 监听接入宿主生命周期，并注册带专属前缀的服务 medOrchStepGate，对外提供 applyStep、applyEvent、getState、isTerminated、tracksAgent 与 reset 接口，宿主和上层可复用同一判定与终止状态。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0d5e6e3a9e8a7a736255828f205ae9a4feb02a1a51da65d048e3a3fc785a12fd"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5477c6b53f013512933b4e9fa3b67294f908b117c3d9b0ef19c3e140d6238d36"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a7be6f4978c9ee8a0cd5da7970c5dd8f1bb335a400727669c424044641004ed0"
+    }
+  ]
+}

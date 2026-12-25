@@ -1,0 +1,66 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:28dcd2bbf7b0a0f7c6eae375fabdd57b7233e085dfb3ee835cd266dcb4829ccf",
+    "type": "skill",
+    "name": "traj-coa-multimodal-judge",
+    "description": "适用于已提供同一患者任务类型、原始 EHR 及 PS、RR、CXR 等可用模态时的临床风险预测。当前模型先以多个 EHR 工作代理生成 EHR 推理轨迹，再由可直接读取原始全部模态的多模态裁判代理综合给出 0–1 风险概率，并保留可读轨迹。该方法未规定工作代理数量、分工及裁判提示词，结果不声称复现原实验分数。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：EHR 工作代理的数量与分工。",
+      "待确认：裁判代理的提示词。",
+      "以 currentModel 替代原文实验骨干模型，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "risk-prediction",
+      "task": "multimodal-judge",
+      "inputs": [
+        {
+          "type": "clinical-data",
+          "format": "ehr"
+        },
+        {
+          "type": "clinical-text",
+          "format": "patient-summary"
+        },
+        {
+          "type": "clinical-text",
+          "format": "radiology-report"
+        },
+        {
+          "type": "image",
+          "format": "chest-x-ray"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "clinical-text",
+          "format": "ehr-reasoning-trajectory"
+        },
+        {
+          "type": "probability",
+          "format": "decimal"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: traj-coa-multimodal-judge\ndescription: \"适用于已提供同一患者任务类型、原始 EHR 及 PS、RR、CXR 等可用模态时的临床风险预测。当前模型先以多个 EHR 工作代理生成 EHR 推理轨迹，再由可直接读取原始全部模态的多模态裁判代理综合给出 0–1 风险概率，并保留可读轨迹。该方法未规定工作代理数量、分工及裁判提示词，结果不声称复现原实验分数。\"\n---\n\n# traj-coa-multimodal-judge\n## 输入\n同一患者的 EHR 数据与其他可用模态（PS、RR、CXR）及任务类型\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从输入读取 task_type（任务类型）及患者各模态原始数据，逐项核对原始 EHR、PS、RR、CXR 等实际提供且可读的模态。\n- 记录 modality_status.available：本次实际可读的模态名，必须包含原始 EHR；记录 modality_status.missing：任务涉及但未提供的模态，明确标注“缺失/不可用”，不得用空值、占位文本或推测内容冒充可用。\n- 其他模态即使缺失也不停止，只需标记；若原始 EHR 或 task_type 缺失/不可读，则停止并报告缺项。\n- 保留 raw_ehr（原始 EHR 完整内容）与 other_modalities（PS、RR、CXR 等各模态原始内容），供后续步骤直接读取。\n   预期 modality_status（available、missing）、task_type、raw_ehr、other_modalities，均来自同一患者输入，其中缺失模态有明确不可用标记。\n   失败时 原始 EHR 或 task_type 缺失/不可读时，停止整个流程并报告具体缺项，不进入后续步骤；仅其他模态缺失时不停止，记录 modality_status.missing 后继续，后续不得把缺失模态当作可用或正常。\n2. 由当前模型依次执行多个 EHR 工作代理（该方法称 multiple worker agents，未规定具体数量与分工；为可运行采用至少 2 个并各关注不同临床维度，记为执行设置，不声称复现原配置）。每个工作代理分别直接读取第 1 步 raw_ehr 与 task_type，独立输出一条 EHR 推理轨迹（EHR memory）：\n- 关注维度；\n- 从原始 EHR 提取的关键事实，保留重要数值、时间与异常方向；\n- 基于事实的推理依据、不确定性及记录内冲突；\n- 对任务风险的初步倾向，但不替代最终裁判概率。\n各轨迹不得互相覆盖或只保留一条；工作代理不得把缺失模态推测为正常。将全部轨迹按代理编号汇总为 ehr_trajectories。\n   预期 ehr_trajectories（至少 2 条，每条含代理编号、关注维度、EHR 关键事实及数值、推理依据、不确定性/冲突、初步倾向）及工作代理执行设置（数量、分工及其来源）。\n   失败时 若无法形成至少 2 条非空且可读的 EHR 轨迹，停止整个流程并报告原因；不得用单条轨迹、空轨迹或编造 EHR 数值补足。\n3. 将第 2 步 ehr_trajectories 与第 1 步原始数据组装为交给多模态裁判代理的 judge_package，必须同时包含：\n- task_type；\n- raw_ehr 本身，以裁判可直接读取的原始 EHR 内容放入，严禁只用 EHR 轨迹、摘要或工作代理结论代替；\n- other_modalities 中每个实际可用模态的原始内容（PS、RR、CXR 等），逐模态独立保留，不得只给二手摘要；\n- 全部 ehr_trajectories，作为参考轨迹而非原始 EHR 的替代；\n- modality_status.missing 的逐项缺失标记。\n不得删改原始 EHR 或其他模态的关键数值与文本，不得用轨迹覆盖原文。只有同时具备可读 raw_ehr、可用模态原文及缺失标记，才形成有效 judge_package。\n   预期 judge_package：含 task_type、裁判可直接读取的 raw_ehr、各可用模态原始内容 other_modalities、全部 ehr_trajectories、modality_status.missing 缺失标记；轨迹与原始数据并存。\n   失败时 若 judge_package 缺少 raw_ehr、任一可用模态原始内容或缺失标记，或原始 EHR 被轨迹/摘要替代，停止流程并报告组装缺陷；不得用不完整包进入裁判或仅凭轨迹给出概率。\n4. 由当前模型作为多模态裁判代理，直接读取 judge_package 中 raw_ehr 与每个 other_modalities 原始内容，同时把 ehr_trajectories 作为辅助证据，不得只依据轨迹或二手摘要判断。\n- 先逐模态核对原始记录与轨迹，如出现冲突以可直接读取的原始数据为准，并在结论中写明冲突点及采用原始数据的理由（例如原始 EHR 某检验值异常而轨迹称正常，应按原始检验值评估）；\n- 综合全部实际可用模态和 task_type 独立评估任务风险，不把缺失模态假设为正常或异常；\n- 该方法未定义裁判提示词；为可运行采用以下通用裁判指令并记为执行设置：直接依据原始多模态证据、参考 EHR 轨迹并核对冲突，给出该任务风险事件在 0 到 1 之间的连续概率及逐模态依据，不声称复现原提示词或原实验分数。\n输出 judge_result：judge_probability（0≤p≤1）、逐模态关键依据、轨迹与原始数据冲突处理说明、缺失模态说明。\n   预期 judge_result：judge_probability（0 到 1 的连续风险概率）、逐模态依据、冲突处理说明、缺失模态说明；概率基于全部可用模态及原始 EHR 直接核对后得出。\n   失败时 若裁判未给出 raw_ehr/可用模态核对依据、未输出 0 到 1 的有效数值概率，或仅复述轨迹而未直接读取原始数据，停止流程并报告裁判结果无效；不得将轨迹倾向当作最终概率。\n5. 汇总最终交付，不重新裁判、不修改 judge_probability。读取第 4 步 judge_result，校验 p_final 为 0≤p_final≤1 的数值；读取第 2 步 ehr_trajectories 作为可读中间结果，并附第 4 步依据与冲突/缺失说明、第 1 步模态状态。\n最终结果包含：\n- final_risk_probability：0 到 1 的任务风险概率；\n- task_type；\n- ehr_trajectories：来自第 2 步的全部 EHR 工作代理轨迹；\n- judge_basis：来自第 4 步的逐模态依据、原始数据与轨迹冲突处理、缺失模态说明；\n- modality_status：可用与缺失模态记录。\n交付时说明概率由多模态裁判在直接访问原始数据并参考 EHR 轨迹后给出。\n   预期 final_risk_probability（0–1）、task_type、ehr_trajectories、judge_basis、modality_status，满足同时输出 EHR 轨迹与基于全部可用模态的裁判最终概率。\n   失败时 若 p_final 缺失或不在 0 到 1 内，不输出概率，停止最终交付并报告裁判结果无效；保留已生成的 ehr_trajectories 和失败原因，不得用 0、0.5、均值或轨迹倾向补缺。\n## 输出\nEHR 推理轨迹与裁判代理给出的最终风险概率\n## 完成条件\n输出包含 EHR 工作代理的中间推理轨迹和裁判代理的最终概率，且最终概率由裁判代理基于全部可用模态给出\n输出包含 EHR 代理的中间推理轨迹和裁判代理的最终概率，且最终概率由裁判代理基于全部模态给出。\n## 离线自检\n正常输入 匿名合成患者 P1：任务为院内死亡风险预测；原始 EHR 可读且含乳酸 8.0 mmol/L，PS 记录一般情况稳定，RR 与 CXR 未见急性异常。\n- 第1步：四项模态均可读，modality_status.missing 为空，保存原始内容。\n- 第2步：两个 EHR 工作代理分别生成轨迹，代理A记载乳酸 8.0 升高，代理B误写“实验室无明显异常”，两条均保留。\n- 第3步：judge_package 同时含原始 EHR、PS/RR/CXR 原文、两条轨迹与空缺失标记，而非只含轨迹。\n- 第4步：裁判直接读取原始 EHR，发现乳酸 8.0 与代理B轨迹冲突，按原始 EHR 纠错并在依据中注明，再综合 PS/RR/CXR 给出 0≤p≤1 的概率。\n- 第5步：交付该概率、两条轨迹、冲突说明和模态状态。因未规定数值映射，不预设具体概率数值，但概率依据必须体现原始 EHR 的乳酸值，不得只依据误写轨迹。\n条件不满足 匿名合成患者 P2：任务为院内死亡风险预测，仅有 PS、RR、CXR 原始文本，未提供任何原始 EHR，也没有可读取的 EHR 数据。\n- 第1步核对时原始 EHR 缺失，modality_status.missing 记录“原始 EHR 缺失”，立即停止整个流程并报告缺项；不得生成 EHR 工作代理轨迹（第2步不执行），也不得进入第3–5步。\n- 由于没有原始 EHR，不能以 PS/RR/CXR 或任何假设的 EHR 摘要替代，因此无 final_risk_probability、无 ehr_trajectories，仅报告缺项与已核对的模态状态。\n补充边界：若原始 EHR 可读但 RR/CXR 缺失，则第1步标记二者缺失后可继续，第3步仍必须放入 raw_ehr，第4步不得把缺失 RR/CXR 当作正常，并须在 judge_result 中说明。\n## 限制\n待确认：EHR 工作代理的数量与分工。\n待确认：裁判代理的提示词。\n以 currentModel 替代原文实验骨干模型，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"traj-coa-multimodal-judge\",\n    \"functionIds\": [\n      \"traj-coa-multimodal-judge\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文 Traj-CoA+Multimodal Judge 基线由多个 EHR 工作代理构造 EHR 推理轨迹（EHR memory），再由多模态裁判代理综合 EHR 轨迹与 PS、RR、CXR 等模态给出最终预测。currentModel 可直接承担工作代理与裁判代理全部步骤；移除它会缺少 EHR 推理轨迹与最终多模态风险概率。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"uses multiple worker agents to construct an EHR\\n6\\n\\n\\nBenchmark Study of LLM Agents for Multimodal Clinical Prediction Tasks\\n\\n\\n\\nThe EHR memory and the other modalities are then passed to a multimodal judge agent\\nthat makes a final prediction. This baseline combines a unimodal and a multimodal agent setup\\n(Zeng et al., 2025).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"allow the model to first generate a reasoning\\nstep, then use that reasoning to produce a prediction (Wei et al., 2022).\\n\\n\\n\\nMeta-Prompting: A baseline where a meta-agent\\nevaluates the data and either makes a prediction\\nor instantiates other expert agents to help refine\\nits task (Hou et al., 2022).\\n\\n\\n\\nTraj-CoA + Multimodal Judge: A baseline that\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Among multiTable 4 presents the performance of agentic backagent frameworks, Traj-CoA consistently performs\\nbones when processing multimodal clinical data. \\n\\nUnlike fully deperformance gap persists between generalist agents\\ncentralized baselines, this architecture employs a final\\nand the supervised MedPatch for both tasks.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Meddecision-maker that retains direct access to raw mulPatch achieves an AUROC of 0.877 for in-hospital\\ntimodal data while incorporating the intermediate\\nmortality and 0.844 for length of stay, whereas\\nreasoning trajectories of the specialized EHR agents.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"that multi-agent systems suffer from a combination of\\ninformation loss, noise propagation, and weak modalBackbone Round 1 Round 2 Round 3 MAX AUROC\\nity fusion. This is further evidenced by the Traj-CoA\\nLlaVaMed\\n47.1%\\n0.2%\\n0.2%\\n52.6%\\n0.495\\nbaseline’s performance, where the presence of a multiHuatuo\\n96.8%\\n2.1%\\n0.3%\\n0.8%\\n0.628\\nQwen\\n100%\\n0%\\n0%\\n0%\\n0.631\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"同一患者的 EHR 数据与其他可用模态（PS、RR、CXR）及任务类型\",\n      \"steps\": [\n        \"核对患者可用的模态：PS、RR、CXR 与 EHR；记录本次实际提供的模态集合。\",\n        \"调用 EHR 工作代理，由多个工作代理分别从各自关注的临床维度分析 EHR，生成 EHR 推理轨迹（EHR memory）。\",\n        \"将 EHR 推理轨迹与 PS、RR、CXR 等其他模态一并交给多模态裁判代理。\",\n        \"裁判代理保留对原始多模态数据的直接访问，同时参考 EHR 工作代理的中间推理轨迹，独立作出最终判断。\",\n        \"依据裁判代理的综合判断输出最终 0–1 风险概率，并保留 EHR 推理轨迹作为可读中间结果。\"\n      ],\n      \"output\": \"EHR 推理轨迹与裁判代理给出的最终风险概率\",\n      \"success\": \"输出包含 EHR 工作代理的中间推理轨迹和裁判代理的最终概率，且最终概率由裁判代理基于全部可用模态给出\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"risk-prediction\",\n        \"task\": \"multimodal-judge\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-data\",\n            \"format\": \"ehr\"\n          },\n          {\n            \"type\": \"clinical-text\",\n            \"format\": \"patient-summary\"\n          },\n          {\n            \"type\": \"clinical-text\",\n            \"format\": \"radiology-report\"\n          },\n          {\n            \"type\": \"image\",\n            \"format\": \"chest-x-ray\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"clinical-text\",\n            \"format\": \"ehr-reasoning-trajectory\"\n          },\n          {\n            \"type\": \"probability\",\n            \"format\": \"decimal\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"uses multiple worker agents to construct an EHR\\n6\\n\\n\\nBenchmark Study of LLM Agents for Multimodal Clinical Prediction Tasks\\n\\n\\n\\nThe EHR memory and the other modalities are then passed to a multimodal judge agent\\nthat makes a final prediction. This baseline combines a unimodal and a multimodal agent setup\\n(Zeng et al., 2025).\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:ehr-serialization\",\n        \"condition\": \"当患者以多元时间序列 EHR 形式提供时，先由该规程序列化，工作代理再据序列化文本构造轨迹\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"weight, and pH). To format the EHR data for the\\nLLM agents, we serialized it into a structured text\\nformat [T0 +∆T ] Variable=Value where T0 is the\\ntime of admission, recording only observed measurements at each timestamp to minimize token usage\\nand handle irregular sampling rates efficiently.\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:unimodal-ps-risk-prediction\",\n        \"condition\": \"当需要 PS 单模态基准概率作对照或 PS 代理推理时使用\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"For patients with\\nmultiple scans within the window, we selected the\\nlatest valid scan to capture the most recent clinical\\nstate prior to the prediction horizon.\\n\\n• Setting 1: Single Agent Unimodal\\nIn this setting, the agent relies solely on the Patient Summary (xps ) to form a baseline prediction as demonstrated in Appendix A1.\"\n        }\n      }\n    ],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：EHR 工作代理的数量与分工。\",\n      \"待确认：裁判代理的提示词。\",\n      \"以 currentModel 替代原文实验骨干模型，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出包含 EHR 代理的中间推理轨迹和裁判代理的最终概率，且最终概率由裁判代理基于全部模态给出。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成患者 P1：任务为院内死亡风险预测；原始 EHR 可读且含乳酸 8.0 mmol/L，PS 记录一般情况稳定，RR 与 CXR 未见急性异常。\\n- 第1步：四项模态均可读，modality_status.missing 为空，保存原始内容。\\n- 第2步：两个 EHR 工作代理分别生成轨迹，代理A记载乳酸 8.0 升高，代理B误写“实验室无明显异常”，两条均保留。\\n- 第3步：judge_package 同时含原始 EHR、PS/RR/CXR 原文、两条轨迹与空缺失标记，而非只含轨迹。\\n- 第4步：裁判直接读取原始 EHR，发现乳酸 8.0 与代理B轨迹冲突，按原始 EHR 纠错并在依据中注明，再综合 PS/RR/CXR 给出 0≤p≤1 的概率。\\n- 第5步：交付该概率、两条轨迹、冲突说明和模态状态。因未规定数值映射，不预设具体概率数值，但概率依据必须体现原始 EHR 的乳酸值，不得只依据误写轨迹。\",\n  \"negative\": \"匿名合成患者 P2：任务为院内死亡风险预测，仅有 PS、RR、CXR 原始文本，未提供任何原始 EHR，也没有可读取的 EHR 数据。\\n- 第1步核对时原始 EHR 缺失，modality_status.missing 记录“原始 EHR 缺失”，立即停止整个流程并报告缺项；不得生成 EHR 工作代理轨迹（第2步不执行），也不得进入第3–5步。\\n- 由于没有原始 EHR，不能以 PS/RR/CXR 或任何假设的 EHR 摘要替代，因此无 final_risk_probability、无 ehr_trajectories，仅报告缺项与已核对的模态状态。\\n补充边界：若原始 EHR 可读但 RR/CXR 缺失，则第1步标记二者缺失后可继续，第3步仍必须放入 raw_ehr，第4步不得把缺失 RR/CXR 当作正常，并须在 judge_result 中说明。\"\n}"
+    }
+  ]
+}

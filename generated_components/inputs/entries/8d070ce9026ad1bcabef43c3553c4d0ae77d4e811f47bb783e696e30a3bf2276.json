@@ -1,0 +1,91 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:b14ade1fdb39208fb602645e34ab62d3c616304e755aa3f0a0464a7fe76eb540",
+    "type": "skill",
+    "name": "memory-augmented-planning",
+    "description": "心理咨询记忆增强规划技能：依据来访者动态档案与既往概要，进行会话前记忆合成与目标路线图规划，会话中生成思维链与治疗回应，会话后增量更新档案并生成结构化概要。适用于跨会话纵向连续的心理咨询文本流程，由当前模型直接执行。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文 Dmem/Dplan/Dresp 三类监督微调的数据格式与训练配置未公开，本项以 currentModel 承担文本抽取、计划推理与回应生成，不对应原论文实验的微调检查点，不复现原实验分数。",
+      "仓库持久化入口（visit_service 的会话快照构建/保存与档案读写）需另行确认接入方式；本项不绑定未在 choices 中给出的 CLI。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "psychology",
+      "subdomain": "counseling",
+      "task": "memory-planning-response",
+      "inputs": [
+        {
+          "type": "client-profile",
+          "format": "json"
+        },
+        {
+          "type": "session-summaries",
+          "format": "json"
+        },
+        {
+          "type": "client-utterance",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "session-goals",
+          "format": "json"
+        },
+        {
+          "type": "therapeutic-response",
+          "format": "text"
+        },
+        {
+          "type": "updated-profile",
+          "format": "json"
+        },
+        {
+          "type": "session-summary",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "psychology",
+      "subdomain": "counseling",
+      "task": "attribute-extraction",
+      "inputs": [
+        {
+          "type": "session-dialogue",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "profile-delta",
+          "format": "json"
+        },
+        {
+          "type": "session-summary",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: memory-augmented-planning\ndescription: \"心理咨询记忆增强规划技能：依据来访者动态档案与既往概要，进行会话前记忆合成与目标路线图规划，会话中生成思维链与治疗回应，会话后增量更新档案并生成结构化概要。适用于跨会话纵向连续的心理咨询文本流程，由当前模型直接执行。\"\n---\n\n# memory-augmented-planning\n## 输入\n来访者的初始档案（姓名、年龄、教育背景、家庭状况、病史等）、既往会话摘要历史，以及本次会话的来访者发言与本次会话目标。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取来访者基础档案 Pt-1（姓名、年龄、教育背景、家庭状况、病史等键值字段）与既往会话概要历史 Ht-1（结构化概要列表）。\n- 合成记忆状态 Mt=(Pt,Ht)：Pt 保留 Pt-1 中全部未变化字段的键与值，不改编、不删除；Ht 按原顺序保留 Ht-1 全部条目，不重写。\n- 对缺失字段记为“未记录”，不得默认或猜填；若 Pt-1 或 Ht-1 均缺失，则以空档案与空历史为 Mt 并标注。\n- 输出 Mt 及来源标注（哪些字段来自初始档案、哪些来自历史）。\n   预期 记忆状态 Mt=(Pt,Ht)：Pt 为保留全部未变化字段的档案字典，Ht 为按序保留的历史概要列表，附“未记录”字段清单。\n   失败时 若输入完全缺少来访者档案与历史，报出“缺少来访者基础档案 Pt-1 与历史 Ht-1”并停止；其余缺失仅标“未记录”，不阻断后续步骤。\n2. - 执行 Plan Reasoning：把 Mt 综合为连贯的会话路线图与本次会话目标 Gt。\n- 路线图按临床阶段组织（如建立关系、问题探索、认知工作、行动计划、收束），每阶段写明目的与预期当前进展；目标 Gt 为本次会谈可观察的聚焦目标，须与既往历史中尚未达成的关切衔接，避免跳跃或矛盾。\n- 不臆造 Mt 中没有的病史、诊断或家庭事实；信息不足以形成某阶段判断时，在该阶段注明“依据不足”。\n- 将 Mt 与 Gt 同时传递至第3步。\n   预期 会话路线图（阶段列表、各阶段目的与预期进展）与本次会话目标 Gt。\n   失败时 若 Mt 为空或无法推导目标 Gt，则输出“无法形成路线图/Gt：缺少基本档案或历史依据”并停止，不得虚构目标继续。\n3. - 输入本次会话来访者发言 ui、记忆 Mt（第1步）与目标 Gt（第2步）。\n- 联合生成思维链 zi 与最终治疗回应 ri：zi 须显式体现对来访者当前状态（情绪、认知、行为）的评估、与 Gt 及路线图阶段的对应关系、所采用的治疗策略及其理由；ri 为面向来访者的共情、支持性治疗回应，与 zi 所述策略一致。\n- ri 不得泄露 zi 的内部措辞，不作出超出非临床支持边界的诊疗承诺或既成诊断。\n- 回应仅基于 Mt、Gt 与 ui 可核对的信息；ui 信息不足时以澄清或共情回应为主，不臆断。\n   预期 带思维链的治疗回应：思维链 zi（状态评估、目标/阶段对应、策略及理由）与最终回应 ri。\n   失败时 若本次来访者发言 ui 为空或缺少 Gt，报“缺少来访者发言 ui 或会话目标 Gt”并停止本轮回应生成；不跳过 zi 直接输出 ri。\n4. - 从本次会话 St 中抽取新属性（例如家庭状况变化、新医疗诊断、教育/生活变动），增量更新档案 Pt=Update(Pt-1,Extractattr(St))。\n- 仅追加或更新会话中实际出现的新属性或变化字段；未涉及的字段保持原值，不改写、不删除。\n- 抽取内容与原档案冲突时，以本次会话明确陈述为新值并在来源中记录变化。\n- 会话中无新属性时不新增条目，Pt 与 Pt-1 对未涉及字段保持一致。\n   预期 更新档案 Pt：保留旧字段、追加或覆盖本次会话抽取的新属性，附每项属性来源与变化标记。\n   失败时 若无法从会话 St 抽取内容，则报告“本次会话无新增可抽取属性”，Pt 维持 Pt-1 原值，不阻断第5步。\n5. - 生成结构化会话概要 ht：捕捉关键情绪变化与干预结果（以及本次会谈主题、达成的阶段目标）。\n- 追加到历史 Ht=Ht-1∪{ht}，不重写 Ht-1 条目。\n- 将更新后的档案 Pt（第4步）与历史 Ht（第5步）作为下一会话可直接读取的记忆。\n- 交付本次会话目标与路线图、带思维链的回应、更新后的档案 Pt 与新增概要 ht。\n   预期 新增结构化概要 ht、追加后的历史 Ht，以及更新后档案 Pt；交付本次会话目标与路线图、zi+ri、Pt、ht。\n   失败时 若会话 St 为空导致无法生成 ht，则报告“缺少会话记录，无法生成概要 ht”，Ht 保持 Ht-1，交付 Pt 与本次目标/回应并标明概要缺失。\n## 输出\n本次会话的目标与路线图、带思维链的治疗回应，以及更新后的来访者档案和新增的结构化会话摘要。\n## 完成条件\n给定新的来访者档案与历史，输出包含本次会话目标、路线图与回应；会话结束后档案中出现从本次对话抽取的新属性，历史中新增一条结构化摘要，且下一会话可直接读取更新后的记忆。\n给定新的来访者档案与历史，输出包含本次会话目标、路线图与回应；会话结束后档案中出现从本次对话抽取的新属性，历史中新增一条结构化摘要，且下一会话可直接读取更新后的记忆。\n## 离线自检\n正常输入 匿名合成输入：Pt-1 含姓名“来访者A”、年龄35、教育“本科”、家庭“已婚”、病史“未诊断”；Ht-1 含一次概要“首次会谈：情绪低落，干预为共情倾听”；本次会话发言 ui=“最近换了工作，压力很大，常失眠，母亲开始与我同住”。执行：第1步得 Mt=(Pt,Ht)，未变字段保留；第2步路线图为“关系→探索→认知工作”并设 Gt=“探索压力与失眠的关联”；第3步基于 Mt、Gt、ui 输出 zi（评估压力源:新工作、同住母亲；对应探索阶段；策略为共情+开放式澄清）与 ri（共情并邀请描述一天安排）；第4步抽取新属性“工作变动：换新工作”“失眠”追加 Pt，其余字段不变；第5步生成 ht（情绪变化：压力上升；干预结果：探索有效），Ht=Ht-1∪{ht}。下一会话可直接读取更新后 Pt 与 Ht。\n条件不满足 边界/缺条件合成输入：Pt-1 仅“姓名：来访者B”，Ht-1 为空，ui=“嗯，还好”。执行：第1步 Mt 标注年龄、家庭、病史等为“未记录”；第2步因缺足够档案，Gt 标注“依据不足，无法形成明确目标”；第3步仍基于 Mt、Gt 与 ui，zi 体现信息不足、采用澄清/共情策略而非臆断，ri 以开放性共情提问回应；第4步会话无新事实，Pt 维持“姓名：来访者B”不新增；第5步 ht 记录“情绪：平稳/简短；干预：待后续明确”，Ht 仅一条。若 ui 为空，第3步报“缺少来访者发言 ui”并停止回应生成；若 St 为空，第5步不生成 ht，Ht 保持空并标明概要缺失。\n## 限制\n原文 Dmem/Dplan/Dresp 三类监督微调的数据格式与训练配置未公开，本项以 currentModel 承担文本抽取、计划推理与回应生成，不对应原论文实验的微调检查点，不复现原实验分数。\n仓库持久化入口（visit_service 的会话快照构建/保存与档案读写）需另行确认接入方式；本项不绑定未在 choices 中给出的 CLI。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"memory-augmented-planning\",\n    \"functionIds\": [\n      \"memory-augmented-planning\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该主项负责会话前的记忆合成与路线图（Mt=(Pt,Ht)→会话目标Gt与路线图）、会话中的带思维链治疗回应，以及会话后的档案增量更新与结构化摘要ht；移除它会缺少长期连续性规划与回应生成，其他功能依赖的Mt也会缺失。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To mitigate this, the Memory-Augmented Planning Engine (Figure 1a) serves as the agent’s\\ncognitive substrate, ensuring longitudinal continuity. This engine is designed to support longitudinal continuity through\\nthree functions: Dynamic Memory Construction, Strategic Planning, and Context-Aware Generation.\\nDynamic Memory Construction.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Before initiating session St , the engine performs\\nPlan Reasoning to synthesize the updated memory Mt = (Pt , Ht ) into a coherent roadmap. \\n\\nThis planning step provides a more structured\\nframework for subsequent dialogue generation, rather than leaving the interaction purely reactive.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Specifically, the training corpus is constructed to cover the core stages of the counselor’s cognitive workflow, mapping\\ndistinct inputs x to targeted outputs y across three tasks: for Memory Extraction ((Dmem )), the model learns to distill raw\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"plan, and user input ((ui , Mt , Gt )) to jointly generate chain-of-thought reasoning zi and the final therapeutic response\\nri . Explicit supervision of these steps is intended to improve the model’s structured counseling decision-making.\\n\\n\\nSkill Evolution Engine\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"来访者的初始档案（姓名、年龄、教育背景、家庭状况、病史等）、既往会话摘要历史，以及本次会话的来访者发言与本次会话目标。\",\n      \"steps\": [\n        \"步骤1（会话前）：读取来访者基础档案（Pt-1）与既往会话摘要历史（Ht-1），保留未变化的字段，合成记忆状态 Mt=(Pt,Ht)。\",\n        \"步骤2（会话前）：执行 Plan Reasoning，将 Mt 综合成连贯的会话路线图与本次会话目标 Gt，明确阶段与本次会谈目标。\",\n        \"步骤3（会话中）：以来访者本轮发言 ui、记忆 Mt、目标 Gt 为条件，联合生成思维链 zi 与最终治疗回应 ri，思维链中体现对来访者状态的评估与所采用的策略。\",\n        \"步骤4（会话后）：从本次会话 St 中抽取新属性，增量更新档案 Pt=Update(Pt-1, Extractattr(St))，仅追加新抽取或变化的属性，不改写未涉及字段。\",\n        \"步骤5（会话后）：生成捕捉关键情绪变化与干预结果的结构化摘要 ht，追加到历史 Ht=Ht-1∪{ht}。\"\n      ],\n      \"output\": \"本次会话的目标与路线图、带思维链的治疗回应，以及更新后的来访者档案和新增的结构化会话摘要。\",\n      \"success\": \"给定新的来访者档案与历史，输出包含本次会话目标、路线图与回应；会话结束后档案中出现从本次对话抽取的新属性，历史中新增一条结构化摘要，且下一会话可直接读取更新后的记忆。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"psychology\",\n        \"subdomain\": \"counseling\",\n        \"task\": \"memory-planning-response\",\n        \"inputs\": [\n          {\n            \"type\": \"client-profile\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"session-summaries\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"client-utterance\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"session-goals\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"therapeutic-response\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"updated-profile\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"session-summary\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Before initiating session St , the engine performs\\nPlan Reasoning to synthesize the updated memory Mt = (Pt , Ht ) into a coherent roadmap. \\n\\nThis planning step provides a more structured\\nframework for subsequent dialogue generation, rather than leaving the interaction purely reactive.\"\n        }\n      },\n      {\n        \"domain\": \"psychology\",\n        \"subdomain\": \"counseling\",\n        \"task\": \"attribute-extraction\",\n        \"inputs\": [\n          {\n            \"type\": \"session-dialogue\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"profile-delta\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"session-summary\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"At the conclusion of each session St−1 , the agent explicitly extracts new attributes (e.g., changes in family\\nstatus, new medical diagnoses) to incrementally refine the profile:\\nPt ← Update(Pt−1 , Extractattr (St−1 ))\\n\\n\\n\\nThis helps the agent maintain an updated understanding of the client’s life circumstances.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文 Dmem/Dplan/Dresp 三类监督微调的数据格式与训练配置未公开，本项以 currentModel 承担文本抽取、计划推理与回应生成，不对应原论文实验的微调检查点，不复现原实验分数。\",\n      \"仓库持久化入口（visit_service 的会话快照构建/保存与档案读写）需另行确认接入方式；本项不绑定未在 choices 中给出的 CLI。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"给定新的来访者档案与历史，输出包含本次会话目标、路线图与回应；会话结束后档案中出现从本次对话抽取的新属性，历史中新增一条结构化摘要，且下一会话可直接读取更新后的记忆。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：Pt-1 含姓名“来访者A”、年龄35、教育“本科”、家庭“已婚”、病史“未诊断”；Ht-1 含一次概要“首次会谈：情绪低落，干预为共情倾听”；本次会话发言 ui=“最近换了工作，压力很大，常失眠，母亲开始与我同住”。执行：第1步得 Mt=(Pt,Ht)，未变字段保留；第2步路线图为“关系→探索→认知工作”并设 Gt=“探索压力与失眠的关联”；第3步基于 Mt、Gt、ui 输出 zi（评估压力源:新工作、同住母亲；对应探索阶段；策略为共情+开放式澄清）与 ri（共情并邀请描述一天安排）；第4步抽取新属性“工作变动：换新工作”“失眠”追加 Pt，其余字段不变；第5步生成 ht（情绪变化：压力上升；干预结果：探索有效），Ht=Ht-1∪{ht}。下一会话可直接读取更新后 Pt 与 Ht。\",\n  \"negative\": \"边界/缺条件合成输入：Pt-1 仅“姓名：来访者B”，Ht-1 为空，ui=“嗯，还好”。执行：第1步 Mt 标注年龄、家庭、病史等为“未记录”；第2步因缺足够档案，Gt 标注“依据不足，无法形成明确目标”；第3步仍基于 Mt、Gt 与 ui，zi 体现信息不足、采用澄清/共情策略而非臆断，ri 以开放性共情提问回应；第4步会话无新事实，Pt 维持“姓名：来访者B”不新增；第5步 ht 记录“情绪：平稳/简短；干预：待后续明确”，Ht 仅一条。若 ui 为空，第3步报“缺少来访者发言 ui”并停止回应生成；若 St 为空，第5步不生成 ht，Ht 保持空并标明概要缺失。\"\n}"
+    }
+  ]
+}

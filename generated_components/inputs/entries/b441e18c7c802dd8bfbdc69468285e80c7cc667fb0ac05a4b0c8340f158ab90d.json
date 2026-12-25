@@ -1,0 +1,79 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:a85a7d67674926c5ddbf85ac0b6b84332ca3cd169c542a630232c3dbb727c2b4",
+    "type": "skill",
+    "name": "sap-drafting-skill",
+    "description": "依据高层临床结局定义起草完整 SAP，并实现为可执行分析脚本；核对 SAP 与参考清单四类条目覆盖，执行脚本取得日志与定量结果，将 Cox 回归子步骤交给已绑定的生存 Cox 回归工具，并把队列规模、Cox 公式协变量及定量输出与参考值逐项比对。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "脚本执行环境需支持 R 或 Python；本机是否已配置可执行入口待核实，未配置时不能产出执行日志与定量结果。",
+      "参考清单的具体条目来源与格式待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-research",
+      "subdomain": "analysis-plan",
+      "task": "draft-and-execute-sap",
+      "inputs": [
+        {
+          "type": "clinical-dataset",
+          "format": "text"
+        },
+        {
+          "type": "data-dictionary",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "sap",
+          "format": "text"
+        },
+        {
+          "type": "analysis-script",
+          "format": "text"
+        },
+        {
+          "type": "execution-log",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/survival_cox_regression",
+      "condition": "SAP 指定 Cox 比例风险模型时，将 time-to-event 数据与协变量交给该工具运行回归，取得风险比、置信区间与 p 值。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": " lines of code in each script to verify whether the data preprocessing, cohort-filtering boundaries, and regression formulas correctly reflected the SAP. The manual validation was conducted by a researcher with 6 years of clinical data analysis experience, and confirmed by the author of the reference study, who performed the ground truth data analysis.\nAnalysis Execution Quality (Prompts B and C)\nScripts were assessed for Cox formula composition, cohort boundary logic, and counting-process implementation; quantitative outputs were compared with reference values.\nScript Output-to-Result Text Fidelity (Prompts B and C):\nThe text summary was asked to directly report the key statistical analysis results, including, but not limited to, the sample size, baseline descriptions, methods, variables, and results for each analysis conducted (Method S1 in Multimedia Appendix 1). Each run’s result summary was compared line-by-line against its execution log for numerical accuracy and potential hallucinations.\nManuscript Writ",
+        "quote": "Scripts were assessed for Cox formula composition, cohort boundary logic, and counting-process implementation; quantitative outputs were compared with reference values.\nScript Output-to-Result Text Fidelity (Prompts B and C):"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: sap-drafting-skill\ndescription: \"依据高层临床结局定义起草完整 SAP，并实现为可执行分析脚本；核对 SAP 与参考清单四类条目覆盖，执行脚本取得日志与定量结果，将 Cox 回归子步骤交给已绑定的生存 Cox 回归工具，并把队列规模、Cox 公式协变量及定量输出与参考值逐项比对。\"\n---\n\n# sap-drafting-skill\n## 输入\n高层临床目标或研究者起草的 SAP、数据集与数据字典，以及参考清单（统计模型规格、协变量完整性、队列定义、报告要求）。\n## 固定工具映射\ntool:cox-regression-reuse 可选 mcp:mims-harvard/tooluniverse/survival_cox_regression 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__Survival_cox_regression\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 根据研究者提供的 3 个结局定义（高层临床目标）、数据集与数据字典，提取并记录每项分析要素：\n- 结局：每个结局的事件定义、随访时间起点与时间尺度、截尾或删失规则；\n- 模型族：比例风险 Cox 模型（若该结局定义明确指定），以及必要的基线描述、计数过程或描述性分析；\n- 协变量：各模型的自变量清单，包括连续变量与分类变量如何编码、参照水平、是否允许效应修饰；\n- 队列定义：纳入条件、排除条件与严格/非严格不等号边界（例如年龄≥60 与 >60 必须区分），以及每个边界条件对应的变量与取值；\n- 报告要求：需报告的样本量、基线描述、风险比与置信区间、p 值、模型诊断或结果摘要字段。\n逐项标明依据来自结局定义、数据字典还是研究者说明；未明示的参数（如置信水平、p 值检验类型或特定截尾规则）记为待确认项，不得自行编造。若某项依赖在数据字典中确认变量名与类型，须在记录中写明该映射。\n   预期 输入要素梳理表：3 个结局各自的事件/随访时间定义、模型族、协变量清单及编码、队列纳入/排除边界条件、报告字段清单与待确认项；供第 2、3、4 步沿用。\n   失败时 若缺少 3 个结局定义、数据集或数据字典任一项，或数据字典无法定位结局/时间/协变量字段，则停止后续起草，列出缺失材料与无法确定的要素清单，不补造定义。\n2. 依据第 1 步要素梳理表，独立起草一份完整体现的统计分析计划（SAP），结构必须涵盖四类条目：\n- 统计模型规格：每个结局明确模型族（如 Cox 比例风险模型）、效应量（风险比 HR）、置信区间与 p 值定义、比例风险及多重共线性诊断与违反时的处理策略；\n- 协变量完整性：逐项列出各模型全部协变量、编码方式（连续变量如按每 5 岁或每 5 字母建模，不得擅自改为分类）、参照水平与交互项；\n- 队列定义：给出从原始数据到各分析队列的每一步过滤规则、严格/非严格不等号、排除理由与预期队列规模计数依据；\n- 报告要求：逐项列出需报告的样本量、基线特征、模型定量输出表与摘要文本字段，并注明所有结果必须与执行日志一致、不得编造未计算数值。\n随后建立参考清单，按四类条目逐项检查 SAP 覆盖：对每一项给出“已覆盖/部分覆盖/未覆盖”及对应 SAP 章节；部分覆盖或未覆盖的条目须补全或明确列为未解决的缺项。\n   预期 完整 SAP 文档（含模型规格、协变量、队列定义、报告要求四节）与对照参考清单的四类逐项覆盖核查表（覆盖状态与对应章节）。\n   失败时 若参考清单的具体条目来源与格式未提供或无法确认，则保留 SAP 对可确认条目的覆盖，并把该核查列为待确认缺项，不得声称为已通过完整清单核查；SAP 核心要素缺失时不得进入实现步骤。\n3. 将第 2 步 SAP 实现为可执行分析脚本（R 或 Python；执行环境未核实前不得假定已配置）。实现中逐一落实：\n- 队列过滤边界：按 SAP 的纳入/排除规则逐条编码，严格区分 > 与 >=、< 与 <=；先应用基础纳入条件再施加排除条件，记录每一步过滤前后行数并核对队列规模与 SAP 预期计数是否一致；\n- 数据预处理与变量选择：按数据字典把结局事件、随访时间、协变量映射为脚本变量，连续变量保持数值编码并采用 SAP 规定的单位缩放，分类变量按 SAP 参照水平编码；不得把 SAP 排除的变量（如注射次数若被明确排除）加入 Cox 公式；\n- Cox 公式组成：按 SAP 逐项拼装模型公式，记录最终公式文本及其中协变量清单与被排除变量清单；\n- 计数过程实现：按 SAP 实现随访时间、事件计数及（若有）区间切分或人数-时间统计，记录输出行数并与 SAP 预期一致；\n- 脚本须输出执行日志、队列规模报告、各模型定量结果表与可复用的结果文件。\n   预期 可执行分析脚本文件及配套清单：最终 Cox 公式文本、公式协变量与排除变量清单、队列过滤逐步计数规则、计数过程实现说明与输出字段说明。\n   失败时 若本机缺少可执行的 R 或 Python 运行入口，脚本仍须完整写出并把运行环境列为缺口，不得运行或编造执行结果；若 SAP 规则不足导致公式或过滤无法确定，停止该处实现并报告缺失规则。\n4. 对 SAP 指定 Cox 比例风险模型的结局，调用已绑定的生存 Cox 回归工具执行该子步骤：\n- 从第 3 步脚本产物中取出各结局的 time-to-event 数据（随访时间与事件指示）与协变量矩阵，协变量组成须与第 3 步最终 Cox 公式清单一致；\n- 按绑定的调用格式，将数据文件路径、时间变量名、事件变量名与协变量名列表作为该工具所需参数传入（具体参数名以该工具自身说明为准）；\n- 读取返回结果：每个协变量的风险比（HR）、置信区间与 p 值，以及模型级摘要（如样本量、事件数、concordance 等工具实际返回字段）；\n- 将工具返回的协变量集合与第 3 步公式清单逐项核对，确认未多入或漏入变量；若工具参数无法表达 SAP 规定的编码或缩放，在调用前先按 SAP 完成编码转换。\n若 SAP 未指定 Cox 模型，或某结局不需要 Cox 回归，则不调用本工具，该部分仅保留 SAP 指定的其他分析。\n   调用条件 SAP 指定比例风险 Cox 模型，且第 3 步已产出该结局对应的 time-to-event 数据与协变量文件 调用 mcp__tooluniverse-7d627abe__Survival_cox_regression 传入 time-to-event 数据文件路径（第 3 步产物，含随访时间列、事件指示列与全部协变量列）、时间变量名、事件指示变量名、协变量名列表（与第 3 步最终 Cox 公式清单一致）、结局标识；参数名以工具自身说明为准。\n   预期 Cox 回归子步骤结果：各协变量 HR、置信区间、p 值及模型摘要，并附工具返回元素与第 3 步公式清单的逐一核对记录（多入/漏入变量标记）；供第 5 步写入执行日志与结果表。\n   失败时 若工具不可用、返回空结果或参数无法表达 SAP 要求，则停止该 Cox 子步骤并在最终报告中列为缺口，不得改用模拟或手算数值替代；其余非 Cox 分析不受影响。若某协变量未在返回中出现或返回变量集合与公式清单不符，记录差异并在第 6 步审查。\n5. 运行第 3 步脚本至完成，并整合第 4 步 Cox 工具结果：\n- 执行脚本，记录完整执行日志（运行命令、开始与结束、警告与错误信息）；若脚本需先经手写修改或内部重试，须在日志中如实注明，不得隐去；\n- 从日志与结果文件提取定量结果：各队列过滤前后的样本量、最终分析队列规模、基线特征、各模型风险比、置信区间与 p 值、计数过程输出行数、诊断统计量；\n- 摘要文本中的每个数值都必须直接取自执行日志或结果文件，逐项可溯；\n- 若执行环境不支持 R 或 Python、或运行中途失败，则记录失败位置与错误信息，停止后续比对并报告缺口，不得产出编造的定量结果。\n   预期 执行日志（含运行命令、状态、警告/错误与重试记录）与定量结果集：队列规模、基线描述、各模型 HR/置信区间/p 值、计数过程行数与诊断字段。\n   失败时 若没有可用执行入口或运行崩溃，则记录缺失项并停止第 6 步的数值比对；仅报告已确认的执行状态与失败原因，不输出任何推测数值。\n6. 将第 5 步定量结果与参考值逐项比对，并对偏差做逐行审查：\n- 数值比对：逐项对齐队列规模、各模型 HR、置信区间、p 值与其他 SAP 报告字段；偏差按 SAP 指示或待确认的容差判定；若参考值来源或格式未提供，则把比对列为待确认缺项，不声称通过；\n- 对出现数值偏差的运行，逐行审查脚本与数据结构：(1) 队列过滤边界是否使用了错误的严格性，是否多排除人群或采纳了被排除变量；(2) Cox 公式协变量是否与 SAP 一致，包括是否误入 SAP 排除的变量、是否把连续变量改为分类；(3) 计数过程是否过度切分或切分不足、事件计数是否对齐；(4) 数据预处理与变量类型映射是否与数据字典一致；\n- 记录每项偏差的原因判定与修改建议；无法定位原因的列未解释缺项；\n- 最后按要求交付：完整 SAP 与覆盖核查表（第 2 步）、分析脚本（第 3 步）、执行日志与定量结果（第 5 步）及比对审查报告。\n   预期 逐项比对与审查报告：参考值对齐表、偏差清单及逐行原因判定、未解释缺项，以及本次任务最终交付物（SAP、覆盖核查表、脚本、执行日志、定量结果、审查报告）。\n   失败时 若参考值未提供，则保留定量结果与执行日志，把数值比对标为待确认缺项并说明缺失；若脚本无法执行导致无结果可比，则只交付已产出的 SAP、核查表与脚本，并列出缺项。\n## 输出\n完整 SAP、对照参考清单的逐项核查结论、可执行脚本、执行日志与定量结果。\n## 完成条件\nSAP 覆盖参考清单四类条目；脚本可执行至完成并产出定量结果；队列规模与 Cox 公式协变量与 SAP 一致，偏差有逐行审查记录。\nSAP 覆盖参考清单中的统计模型规格、协变量、队列定义和报告要求四类条目；脚本可执行至完成并产出定量结果。\n脚本执行至完成；队列规模、Cox 公式中的协变量与 SAP 规定一致；定量输出可与参考值逐项比对。\n## 离线自检\n正常输入 合成正常输入：匿名数据集（100 例，含随访时间、事件指示、年龄、性别、基线视力等变量）、数据字典与 3 个结局定义（例如“视力结局按年龄≥60 纳入、Cox 模型协变量为年龄、性别，并按 SAP 排除某注射变量；报告 HR、95%CI、p 值”）。第 1 步得到要素表；第 2 步产出含四类条目的 SAP，参考清单覆盖核查全部标为已覆盖；第 3 步写出脚本，过滤条件为 age>=60 且按 SAP 排除变量不进入公式，Cox 公式含 age、sex；第 4 步调用已绑定 Cox 工具（离线自检中以替身返回值表示：age HR=1.02, 95%CI 1.00–1.04, p=0.04；sex HR=1.30, 95%CI 0.95–1.78, p=0.09；队列规模 62），返回变量集合与公式清单一致；第 5 步运行完成并记录队列 62、HR 等结果；第 6 步与合成参考值逐项一致，无偏差，交付全部产物。\n条件不满足 合成边界输入：同一数据集但数据字典中某结局无随访时间字段，或高层定义写“年龄≥60 纳入”而 SAP 未确认置信水平与参考值来源。第 1 步因缺少时间字段或必要定义停止并报告缺失要素；若仅缺参考值来源，第 2、3 步仍可产出 SAP 与脚本，第 4 步工具若不可用或返回变量集合与公式清单不一致（例如工具返回包含被 SAP 排除的注射变量），则在第 4 步标记差异、第 5 步记录运行状态、第 6 步将数值比对列为待确认缺项或标为公式组成偏差，并交付 SAP、覆盖核查表、脚本与缺口报告，不以猜测值补齐。\n## 限制\n脚本执行环境需支持 R 或 Python；本机是否已配置可执行入口待核实，未配置时不能产出执行日志与定量结果。\n参考清单的具体条目来源与格式待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"sap-drafting-skill\",\n    \"functionIds\": [\n      \"sap-drafting-and-execution\",\n      \"guided-sap-execution\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它会缺少 SAP 起草及 SAP 到可执行脚本的实现：sap-drafting-and-execution 需起草完整 SAP、按参考清单逐项比对并实现执行，guided-sap-execution 需接收 SAP 实现并执行并检查 Cox 公式与队列边界。SAP 文本书写由当前模型完成；Cox 回归子步骤调用已选 MCP。脚本执行缺少本机可核实的可执行入口，相关缺口见 gags，不借用未转正的 CLI。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Prompt B is designed for SAP development and execution, where the agent received 3 outcome definitions as high-level clinical objectives, independently drafted a complete SAP, and then implemented and executed it. Prompt C is designed for guided execution, where the agent received an SAP and implemented it (Figure 1; Method S2 in Multimedia Appendix 1).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Each SAP was assessed against a reference checklist from the Methods section of the original publication, covering statistical model specification, covariate completeness, cohort definitions, and reporting requirements.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Lastly, for implementation (code logic and variable selection), for any run that exhibited a numerical deviation from the reference standard, we manually reviewed the lines of code in each script to verify whether the data preprocessing, cohort-filtering boundaries, and regression formulas correctly reflected the SAP.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"高层临床目标或研究者起草的 SAP、数据集与数据字典，以及参考清单（统计模型规格、协变量完整性、队列定义、报告要求）。\",\n      \"steps\": [\n        \"读取 3 个结局定义或研究者提供的 SAP，确认模型族、协变量、队列定义与报告要求。\",\n        \"起草完整 SAP，并逐项对照参考清单四类条目做覆盖核查。\",\n        \"实现 SAP 为分析脚本：写清队列过滤边界条件、Cox 公式协变量组成与计数过程实现。\",\n        \"对 Cox 回归模型，将 time-to-event 数据与协变量交给已选 Cox 回归工具运行（触发条件：SAP 指定 Cox 比例风险模型），取得风险比、置信区间与 p 值。\",\n        \"运行脚本至完成并记录执行日志；若执行环境缺失则按 gags 记录缺口，不得编造结果。\",\n        \"将定量输出与参考值逐项比对，对偏差运行逐行审查公式、队列边界与数据结构。\"\n      ],\n      \"output\": \"完整 SAP、对照参考清单的逐项核查结论、可执行脚本、执行日志与定量结果。\",\n      \"success\": \"SAP 覆盖参考清单四类条目；脚本可执行至完成并产出定量结果；队列规模与 Cox 公式协变量与 SAP 一致，偏差有逐行审查记录。\",\n      \"toolRefs\": [\n        \"tool:cox-regression-reuse\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-research\",\n        \"subdomain\": \"analysis-plan\",\n        \"task\": \"draft-and-execute-sap\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-dataset\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"data-dictionary\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"sap\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"analysis-script\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"execution-log\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Prompt B is designed for SAP development and execution, where the agent received 3 outcome definitions as high-level clinical objectives, independently drafted a complete SAP, and then implemented and executed it. Prompt C is designed for guided execution, where the agent received an SAP and implemented it (Figure 1; Method S2 in Multimedia Appendix 1).\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:cox-regression-reuse\",\n        \"condition\": \"SAP 指定 Cox 比例风险模型时，将 time-to-event 数据与协变量交给该工具运行回归，取得风险比、置信区间与 p 值。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Scripts were assessed for Cox formula composition, cohort boundary logic, and counting-process implementation; quantitative outputs were compared with reference values.\\nScript Output-to-Result Text Fidelity (Prompts B and C):\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:cox-regression-reuse\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Scripts were assessed for Cox formula composition, cohort boundary logic, and counting-process implementation; quantitative outputs were compared with reference values.\\nScript Output-to-Result Text Fidelity (Prompts B and C):\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"脚本执行环境需支持 R 或 Python；本机是否已配置可执行入口待核实，未配置时不能产出执行日志与定量结果。\",\n      \"参考清单的具体条目来源与格式待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"SAP 覆盖参考清单中的统计模型规格、协变量、队列定义和报告要求四类条目；脚本可执行至完成并产出定量结果。\",\n      \"脚本执行至完成；队列规模、Cox 公式中的协变量与 SAP 规定一致；定量输出可与参考值逐项比对。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:cox-regression-reuse\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/survival_cox_regression\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__Survival_cox_regression\"\n    }\n  ],\n  \"positive\": \"合成正常输入：匿名数据集（100 例，含随访时间、事件指示、年龄、性别、基线视力等变量）、数据字典与 3 个结局定义（例如“视力结局按年龄≥60 纳入、Cox 模型协变量为年龄、性别，并按 SAP 排除某注射变量；报告 HR、95%CI、p 值”）。第 1 步得到要素表；第 2 步产出含四类条目的 SAP，参考清单覆盖核查全部标为已覆盖；第 3 步写出脚本，过滤条件为 age>=60 且按 SAP 排除变量不进入公式，Cox 公式含 age、sex；第 4 步调用已绑定 Cox 工具（离线自检中以替身返回值表示：age HR=1.02, 95%CI 1.00–1.04, p=0.04；sex HR=1.30, 95%CI 0.95–1.78, p=0.09；队列规模 62），返回变量集合与公式清单一致；第 5 步运行完成并记录队列 62、HR 等结果；第 6 步与合成参考值逐项一致，无偏差，交付全部产物。\",\n  \"negative\": \"合成边界输入：同一数据集但数据字典中某结局无随访时间字段，或高层定义写“年龄≥60 纳入”而 SAP 未确认置信水平与参考值来源。第 1 步因缺少时间字段或必要定义停止并报告缺失要素；若仅缺参考值来源，第 2、3 步仍可产出 SAP 与脚本，第 4 步工具若不可用或返回变量集合与公式清单不一致（例如工具返回包含被 SAP 排除的注射变量），则在第 4 步标记差异、第 5 步记录运行状态、第 6 步将数值比对列为待确认缺项或标为公式组成偏差，并交付 SAP、覆盖核查表、脚本与缺口报告，不以猜测值补齐。\"\n}"
+    }
+  ]
+}

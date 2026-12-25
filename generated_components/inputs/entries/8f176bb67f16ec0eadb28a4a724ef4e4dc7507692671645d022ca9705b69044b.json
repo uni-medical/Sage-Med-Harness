@@ -1,0 +1,50 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3dda3f2aab73df2e269b6dbea09e5ca79d5ef2042252f8f84f635aedebc32f8d",
+    "type": "skill",
+    "name": "llm-as-judge-rubric-evaluation",
+    "description": "对一段来访者—治疗师对话，由当前模型按六个 5 点 Likert 维度（Coherence、Depth、Progress、Naturalness、Empathy、Adherence）直接评分，输出 1–5 整数分；可批量遍历会话目录并保存结果。原文未给出各维度逐级评分描述，评分只作筛查参考，不声称复现原文评委分数。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：六个 rubric 的具体分级评分描述（原文称见 Appendix A，本批未给出）。",
+      "当前模型替代原文评委 GPT-5-Nano，评分可能存在模型差异，不声称复现原分数。",
+      "可选接口未绑定，不得调用 bin:judge-evaluate-session"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "rubric-scoring",
+      "task": "dialogue-rating",
+      "inputs": [
+        {
+          "type": "dialogue-text",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "rubric-scores",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: llm-as-judge-rubric-evaluation\ndescription: \"对一段来访者—治疗师对话，由当前模型按六个 5 点 Likert 维度（Coherence、Depth、Progress、Naturalness、Empathy、Adherence）直接评分，输出 1–5 整数分；可批量遍历会话目录并保存结果。原文未给出各维度逐级评分描述，评分只作筛查参考，不声称复现原文评委分数。\"\n---\n\n# llm-as-judge-rubric-evaluation\n## 输入\n一段治疗对话（各轮来访者与治疗师话语），以及可选的会话 JSON 与评委模型配置\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入来自用户直接给出的对话文本，或可选会话 JSON 文件、会话目录加会话区间。\n- 若为对话文本：按行首说话人标签（来访者/治疗师，或 Client/Therapist）与换行将对话整理为逐轮文本，每轮写作“第k轮 说话人：话语”。没有说话人标签时按对话顺序保留原文并保留轮次编号，不得臆造说话人身份。\n- 若为会话 JSON：读取会话标识与消息列表（消息含说话人、内容），按列表顺序生成同样的带轮次对话字符串。\n- 若仅给会话目录与区间：按第4步的批量入口逐会话取对话原文。\n- 输入为空、仅含非对话元信息或无法解析为带轮次对话时，停止并报告具体缺项（缺少对话文本/无法识别的消息结构）。不得索取未声明的原始数据。\n   预期 对话字符串 dialogue_text，含轮次、说话人、内容；批量模式下为会话区间内每个会话的同一结构。\n   失败时 无对话内容、JSON 不可解析或消息缺内容字段时停止该会话并在结果中标注缺项，不臆造对话内容；批量模式下跳过该会话、其余照常处理。\n2. - 由当前模型对第1步的 dialogue_text 整体阅读后，按以下六个维度各自独立在 5 点 Likert 量表（1–5 整数）上评分，不反问用户：\n  Coherence：对话流是否逻辑连贯、前后衔接无突兀断裂；\n  Depth：是否体现对来访者问题与心理状态的心理洞察与理解深度；\n  Progress：是否推动治疗朝问题澄清与解决方向前进；\n  Naturalness：对话是否像真实治疗交流而非生硬模板或重复念稿；\n  Empathy：是否对来访者的情绪与状态有情感调谐与准确回应（判断治疗师回应部分）；\n  Adherence：治疗师策略是否遵循动机式访谈（MI）原则，即多反思少提问、引导来访者自述改变、避免对抗与说教。\n- 各维度评分只依据其定义所对应的对话证据；1 表示该维度几乎没有体现，5 表示充分且一贯体现，中间取 2–4。\n- 每个维度须在 reason 中写出该维度所依据的对话证据（可引述来访者/治疗师的具体话语或明显缺失之处），证据不足以支持某维度区分时给出能确证的最低合理分数并说明不确定。\n- 不得对六个维度互相推导或套用同一证据；六个分数分别独立给出。\n   预期 六维评分对象 scores={维度名: 1–5 整数} 与各维度 judge_reason。\n   失败时 若对话字符串为空则回到第1步的缺项报告，不输出任何分数；无法为某一维度找到证据时不得伪造分数，须在该维度备注缺项。\n3. - 检查第2步结果：六个维度 Coherence、Depth、Progress、Naturalness、Empathy、Adherence 是否全部存在，且每个分数为 1–5 的整数；缺任一维度、非整数或越界时，回到第2步对该维度按其定义重新评分一次。\n- 按统一格式汇总：输出六个维度的分数表（维度名: 分值），并给出各维度依据简述与汇总统计（六个分数之和、均值，均值保留两位小数；不把均值当作替代六项的输出）。\n- 在结论中附注：本评分由当前模型担任评委，原文评委为特定外部模型且各维度逐级评分描述未公开，本结果可能与原文评委分数存在模型差异，不声称复现原文数值，仅作对话质量筛查参考。\n   预期 校验并格式化的评分结果 scores（六维 1–5 整数）、judge_reason（各维度证据简述）与 summary（和与均值），附带模型差异说明。\n   失败时 重评后仍有维度缺失或越界时停止输出总分与均值，只报告不完整结果与缺口维度，不补猜测值。\n4. - 仅当用户提供会话目录与指定会话区间时执行批量评审：读取目录内会话 JSON，按会话区间筛出待评会话并按第1步格式取对话原文，对每个会话依次执行第2、3步评分，并把每个会话的 scores、judge_reason、summary 与该会话标识一并保存为结果文件。\n- 各会话评分互相独立，单个会话出现缺项时跳过该会话并在汇总中标注，不影响其余会话。\n- 未提供会话目录或区间时，本条不触发，直接交付第3步对单段对话的评分结果。\n   预期 批量模式下为按会话标识组织的评分记录列表；单会话模式下为第3步的 scores、judge_reason、summary 最终交付。\n   失败时 会话目录不可读、区间无匹配会话或目录结构无法解析时停止批量分支并报告具体缺项；单会话评分结果照常交付。\n## 输出\n六个维度的 1–5 分 Likert 评分。\n## 完成条件\n对任意输入对话输出六个维度的 1–5 分评分，每个维度评分对应原文定义的 rubric。\n对任意输入对话输出六个维度的 1–5 分评分，每个维度的评分对应原文定义的 rubric。\n## 离线自检\n正常输入 合成输入：一段 3 轮匿名对话（来访者：“最近工作压力很大，晚上睡不着。” 治疗师：“听起来这段时间你一直绷得很紧，是吗？能多说说是什么让你最放不下吗？” 来访者：“我怕做不完项目被批评，想改又不知道从哪开始。”）。第1步整理为带轮次的逐轮文本，无需工具。第2步当前模型对整体对话给出六维 1–5 整数分并附证据；第3步校验六维完整且为 1–5 整数，输出维度分表、和与均值两位小数并附模型差异说明；未给会话目录，第4步不触发批量，直接交付第3步结果。各维度分数取决于实际评阅，仅须六维完整、为 1–5 整数且各配对话证据。\n条件不满足 合成输入：一段仅含两轮话语且第2步某维度未给出分数的对话经第1步整理后，第2步要求各维度独立评分并给证据，但 Empathy 无可确证证据时只能标注缺项而非编造；第3步检查发现六维不全或出现越界/非整数（如某维度缺 or 为 6），回到第2步重评一次，仍不满足则停止输出和与均值，仅报告缺口维度。另一边界：给出会话目录但区间无匹配会话时，第4步批量分支停止并报告无匹配，单会话评分结果若有则照常交付。整个流程不使用任何未绑定的外部命令或工具。\n## 限制\n待确认：六个 rubric 的具体分级评分描述（原文称见 Appendix A，本批未给出）。\n当前模型替代原文评委 GPT-5-Nano，评分可能存在模型差异，不声称复现原分数。\n可选接口未绑定，不得调用 bin:judge-evaluate-session\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"llm-as-judge-rubric-evaluation\",\n    \"functionIds\": [\n      \"llm-as-judge-rubric-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"当前模型直接按六维 5 点 Likert rubric 对给定对话评分，无需额外评委模型；仓库脚本可承担批量会话遍历与落盘。移除它会失去六维治疗对话质量评分这一独立评测结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"• Reflection-to-Question Ratio (δ > 2.0) operationalizes the core MISC indicator that MIadherent sessions should emphasize reflective\\nresponses over questioning, promoting client-\\n\\n\\n\\nLLM-as-Judge and Human Alignment\\n\\nWe define six rubrics motivated by MI principles\\nusing 5-point Likert scales, to evaluate therapeutic\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"dialogue quality for both LLM and human judges:\\nCoherence (logical dialogue flow) (Dziri et al.,\\n2019), Depth (psychological insight and understanding), Progress (therapeutic advancement towards resolution), Naturalness (conversational authenticity), Empathy (affective attunement to client\\nstate) (Sharma et al., 2020; Cabrera Lozoya et al.,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"2025), and Adherence (adherence to MI strategies).\\nTwo expert annotators with clinical psychology\\nbackgrounds independently rated 120 dialogues\\n(20 per model) using identical rubrics as the LLMas-a-Judge evaluation. The stratified sampling ensured balanced representation across models. Interannotator reliability reached moderate agreement\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一段治疗对话（各轮来访者与治疗师话语），以及可选的会话 JSON 与评委模型配置\",\n      \"steps\": [\n        \"接收对话文本或会话数据，整理为带轮次的来访者/治疗师对话字符串。\",\n        \"用当前模型对每个维度按 5 点 Likert 量表（1–5）评分：Coherence（逻辑对话流）、Depth（心理洞察与理解）、Progress（向解决的疗愈推进）、Naturalness（对话真实性）、Empathy（对来访者状态的情感调谐）、Adherence（对 MI 策略的遵循）。\",\n        \"确认六个维度分数均为 1–5 的整数且按统一格式输出。\",\n        \"需要批量评测会话目录时，调用批量评审入口按指定会话区间逐会话评分并保存结果。\"\n      ],\n      \"output\": \"六个维度的 1–5 分 Likert 评分。\",\n      \"success\": \"对任意输入对话输出六个维度的 1–5 分评分，每个维度评分对应原文定义的 rubric。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evaluation\",\n        \"subdomain\": \"rubric-scoring\",\n        \"task\": \"dialogue-rating\",\n        \"inputs\": [\n          {\n            \"type\": \"dialogue-text\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"rubric-scores\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"dialogue quality for both LLM and human judges:\\nCoherence (logical dialogue flow) (Dziri et al.,\\n2019), Depth (psychological insight and understanding), Progress (therapeutic advancement towards resolution), Naturalness (conversational authenticity), Empathy (affective attunement to client\\nstate) (Sharma et al., 2020; Cabrera Lozoya et al.,\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:judge-evaluate-session\",\n        \"condition\": \"需要按会话数据批量评测并落盘时调用该入口。\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"print(\\\"No questionnaire data found.\\\")\\n\\n    print(f\\\"\\\\n{'='*60}\\\")\\n    print(f\\\"All stories saved to: {output_dir}/\\\")\\n    print(f\\\"{'='*60}\\\")\\n\\n\\nsrc/evaluate/evaluate_llm_judge_gpt5.py\\n\\\"\\\"\\\"\\nLLM-as-a-Judge evaluation script using GPT-5-nano as the judge model.\\n\\nThis script evaluates six models (five open-source models + GPT-5-nano itself)\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:judge-evaluate-session\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"print(\\\"No questionnaire data found.\\\")\\n\\n    print(f\\\"\\\\n{'='*60}\\\")\\n    print(f\\\"All stories saved to: {output_dir}/\\\")\\n    print(f\\\"{'='*60}\\\")\\n\\n\\nsrc/evaluate/evaluate_llm_judge_gpt5.py\\n\\\"\\\"\\\"\\nLLM-as-a-Judge evaluation script using GPT-5-nano as the judge model.\\n\\nThis script evaluates six models (five open-source models + GPT-5-nano itself)\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：六个 rubric 的具体分级评分描述（原文称见 Appendix A，本批未给出）。\",\n      \"当前模型替代原文评委 GPT-5-Nano，评分可能存在模型差异，不声称复现原分数。\",\n      \"可选接口未绑定，不得调用 bin:judge-evaluate-session\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意输入对话输出六个维度的 1–5 分评分，每个维度的评分对应原文定义的 rubric。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：一段 3 轮匿名对话（来访者：“最近工作压力很大，晚上睡不着。” 治疗师：“听起来这段时间你一直绷得很紧，是吗？能多说说是什么让你最放不下吗？” 来访者：“我怕做不完项目被批评，想改又不知道从哪开始。”）。第1步整理为带轮次的逐轮文本，无需工具。第2步当前模型对整体对话给出六维 1–5 整数分并附证据；第3步校验六维完整且为 1–5 整数，输出维度分表、和与均值两位小数并附模型差异说明；未给会话目录，第4步不触发批量，直接交付第3步结果。各维度分数取决于实际评阅，仅须六维完整、为 1–5 整数且各配对话证据。\",\n  \"negative\": \"合成输入：一段仅含两轮话语且第2步某维度未给出分数的对话经第1步整理后，第2步要求各维度独立评分并给证据，但 Empathy 无可确证证据时只能标注缺项而非编造；第3步检查发现六维不全或出现越界/非整数（如某维度缺 or 为 6），回到第2步重评一次，仍不满足则停止输出和与均值，仅报告缺口维度。另一边界：给出会话目录但区间无匹配会话时，第4步批量分支停止并报告无匹配，单会话评分结果若有则照常交付。整个流程不使用任何未绑定的外部命令或工具。\"\n}"
+    }
+  ]
+}

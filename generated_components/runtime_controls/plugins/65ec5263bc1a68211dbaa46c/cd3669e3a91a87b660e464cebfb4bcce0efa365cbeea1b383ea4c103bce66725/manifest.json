@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/65ec5263bc1a68211dbaa46c",
+  "entryVersion": "cd3669e3a91a87b660e464cebfb4bcce0efa365cbeea1b383ea4c103bce66725",
+  "description": "本插件按材料中的 MSM-Mem 记忆条件推理机制，实现通用上下文记忆：在每回合提示组装时，通过 systemPrompt 动态分段 msmMem-ctx 读取主体/会话的观察嵌入，按余弦相似度从插件自有的 episodic/visual 记忆检索 topK 条目，并将 semantic 摘要与当前查询融合后注入模型上下文；无记忆时返回空串，不改变基线提示。生成后，通过 msmMemCtx 服务或监听宿主 session/event 的生成消息处理：仅当观察嵌入相对全部已存 episodic/visual 嵌入的最大余弦相似度严格低于 tau、响应词数不少于 minWords、且响应命中所配置关键词（关键词配置为空时按未配置放行，非原文规定）三项同时满足，才把该交互写入 episodic 与 visual 记忆；否则跳过写回，不抛错、不阻断当前生成。semantic 摘要每次交互后无条件确定性更新。服务提供 setObservation、recordInteraction、retrieve、getPolicy、clearSubject、clearSession，便于实时回调和测试共用同一逻辑。replaces=[]，仅叠加动态提示段与自有服务，不替换宿主原生上下文组装或会话持久化后端。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b6a1c2f07f5cec0785b04e824b47525055665802402d2d85b7084c0999361f63"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c8458d8e31bf635ccf651443ccf2e136de6237f2a278cba3cfeff374f936ad66"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "cf3b0811d4b3512c253488867a6b356a393e34fa274f7633c05900ce2d3043f0"
+    }
+  ]
+}

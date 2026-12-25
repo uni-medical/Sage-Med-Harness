@@ -1,0 +1,130 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:42f42764a337d71c5c58258e2ee9feb7141be6a288eee504bce81efb10629101",
+    "type": "skill",
+    "name": "gema-score-report-eval",
+    "description": "对一对放射学报告（待评估生成报告x̂与参考报告x）执行GEMA-Score风格的可解释评估：抽取疾病、位置、严重度、不确定性实体，计算双向匹配、调和平均客观分、语言三维主观分与加权总分，输出误报、遗漏和文本解释。适用于新报告对的自动评分与可独立复算验收。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文仅给 α=0.8 默认值与 λ=0.05，各子维度权重 wa、Sobj 四个子维度是否加权及权重取值均未给出；须在规程中显式声明的取值或确认缺省，不能编造。",
+      "实体抽取的提示词与结构化输出格式原文仅描述 E={Ed, El, Es, Eu} 的形式，未给完整提示词与字段规范，需在实现中自定并声明。",
+      "本流程由当前 DSH 模型（DeepSeek）作评委执行判读与算分：LLM 判读具随机性，即使要求 temperature=0、top-p=1 也不保证与论文实验所用各 LLM 及人工标注结果一致，不声称复现论文中的 Kendall τ/Spearman 数值。",
+      "论文约束 temperature=0、top-p=1、最大 token 8192 为原文实验设置；当前会话接口不暴露这些解码参数与 token 限制，属运行环境差异，不作为可核实的配置项声明。",
+      "论文中与各 LLM 及蒸馏模型的基准对照属于研究对象而非本流程的执行依赖；人类专家标注与 ReXVal/RadEvalX/CT-RATE 数据集不在本流程输入内，本流程只评估用户提供的单对报告。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-report-evaluation",
+      "subdomain": "radiology-report-quality",
+      "task": "gema-score-scoring",
+      "inputs": [
+        {
+          "type": "radiology-report-text",
+          "format": "plain-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gema-score-report",
+          "format": "json"
+        },
+        {
+          "type": "structured-entity-set",
+          "format": "json"
+        },
+        {
+          "type": "error-attribution-explanation",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-report-evaluation",
+      "subdomain": "clinical-accuracy",
+      "task": "entity-set-type-matching",
+      "inputs": [
+        {
+          "type": "structured-entity-set",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "objective-clinical-accuracy-score",
+          "format": "number"
+        },
+        {
+          "type": "dimension-match-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-report-evaluation",
+      "subdomain": "linguistic-quality",
+      "task": "subjective-expressiveness-scoring",
+      "inputs": [
+        {
+          "type": "radiology-report-text",
+          "format": "plain-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "subjective-expressiveness-score",
+          "format": "number"
+        },
+        {
+          "type": "binary-error-indicator-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-report-evaluation",
+      "subdomain": "score-aggregation",
+      "task": "overall-score-combination",
+      "inputs": [
+        {
+          "type": "objective-clinical-accuracy-score",
+          "format": "number"
+        },
+        {
+          "type": "subjective-expressiveness-score",
+          "format": "number"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "overall-gema-score",
+          "format": "number"
+        },
+        {
+          "type": "explanable-feedback",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: gema-score-report-eval\ndescription: \"对一对放射学报告（待评估生成报告x̂与参考报告x）执行GEMA-Score风格的可解释评估：抽取疾病、位置、严重度、不确定性实体，计算双向匹配、调和平均客观分、语言三维主观分与加权总分，输出误报、遗漏和文本解释。适用于新报告对的自动评分与可独立复算验收。\"\n---\n\n# gema-score-report-eval\n## 输入\n一对放射学报告文本：待评估的生成报告 x̂ 与参考报告 x（如胸部 X 线或 CT 报告），以及生成报告的语言质量相关描述（如有）。无需用户提供任何中间实体集合、Sobj 或错误指标；它们全部在本流程内由模型产出。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收待评估生成报告x̂与参考报告x的原始文本，保持原样（不改写、不翻译），不假定用户已给出实体或分数。先核对两者均为非空文本：任一缺失或为空，立即停止，不生成评分，且报告缺少哪份报告。输入若另含生成报告的语言质量描述，仅作第5步参考，不能替代模型对x̂实际文本的判读。本流程由当前模型直接阅读、判断与算分，不调用外部工具；不同评委或解码设置可能改变语义判读，不声称复现特定外部实验的相关系数。\n   预期 保留的生成报告x̂、参考报告x原始文本及非空校验状态，供第2步使用。\n   失败时 x或x̂任一缺失、为空或不可读取：停止并报告缺少的报告；不得用空文本、占位符或臆造报告继续。\n2. 分别对x与x̂独立抽取细粒度临床实体，输出集合E={(Ed^(i),El^(i),Es^(i),Eu^(i))}_{i=1..N}，其中Ed为疾病或病变、El为解剖位置、Es为严重程度、Eu为不确定性描述；某槽无表述记为“空”，不得猜测补全。每条实体附报告中的原文片段或位置作为依据。一条表述含多个独立病变时拆成多个元组。做同义归一：语义等价的表达（如肺部opacity与infilrate同指不透亮影、同一effusion的不同措辞）归入同一实体类别并记录同义词；不同疾病不得强并，证据不足时保留原词并标为未决。两份报告的实体列表相互独立，不得挪用。\n   预期 两份报告的实体集合E(x)、E(x̂)，每条含疾病、位置、严重度、不确定性四槽及原文定位；附同义归一说明。\n   失败时 若某报告非空但无法抽取任何实体，该集合记空并在第3步检查分母，不得编造实体；同义关系证据不足时不合并。\n3. 在disease、location、severity、uncertainty四个维度做类型特定匹配，只比较同维度值：同义归一后语义相同或相容记匹配；疾病与位置按临床所指病变及解剖部位比对，严重度按程度词比对，不确定性按肯定、疑似、可能等表述比对；双方该槽均空视为一致，仅一方有值视为不一致。实体ej与ei的match(ej,ei)当且仅当四槽均相容时取1，否则取0；同时逐槽记录匹配与否作为分解。按公式计算两方向相似度：S(x,x̂)=(1/|E(x̂)|)·Σ_{ej∈E(x̂)} I(∃ei∈E(x):match(ej,ei))；S(x̂,x)=(1/|E(x)|)·Σ_{ei∈E(x)} I(∃ej∈E(x̂):match(ei,ej))。其中I为二元指示函数，只要存在至少一个匹配实体即取1。不得以字符串完全相同代替语义匹配，也不得把部分槽匹配当作完整匹配。\n   预期 两方向未舍入相似度S(x,x̂)、S(x̂,x)，两个分母|E(x)|、|E(x̂)|，以及逐实体逐维度的匹配表。\n   失败时 若|E(x̂)|=0或|E(x)|=0，相应公式分母为零，方法未规定空集合的取值：该方向不可计算，停止Sobj与总分，报告哪份报告无实体及分母未定义缺口；不得擅自填0或1。\n4. 取第3步a=S(x,x̂)、b=S(x̂,x)独立判定：若a+b=0（必为a=0且b=0），则Sobj=0；若a+b>0，则Sobj=2ab/(a+b)，不作未规定舍入。保留a、b、a+b与各维度匹配表以便复算。四维度是否加权及其权重未固定：本流程对主分不另加子维度权重，公式中各实体按单位权重计，四维匹配仅作独立分解报告；使用者若仅提出权重而未给组合公式，记录该请求并说明无法应用，不得编造。\n   预期 objective_clinical_accuracy_score=Sobj（number），以及a、b、a+b、各维度匹配表和“未加权”声明。\n   失败时 若第3步任一方向因分母为零不可计算，或a+b无法判定，Sobj不可得出：停止后续总分并报告缺口，不得假定为0。\n5. 仅对生成报告x̂做主观表达性判读，维度集合E={fluency, grammar, terminolgy}。逐维阅读实际文本，发现一个问题即记一个二元错误指标err_a^(k)=1，并在明细中引用对应文本片段；无问题记0，不得凭缺陷臆测错误。令n_a=Σ_k err_a^(k)。取惩罚强度λ=0.05。各维权重w_a由评估智能体设定而无数值规定；为使分数归一且可复算，本流程显式取等权w_fluency=w_grammar=w_terminolgy=1/3（和为1），不得暗中更改。计算Ssub_raw=Σ_{a∈E} w_a·max(0,1−λ·n_a)，暂不取整；每项非负。\n   预期 生成报告三维错误指标明细（每项含文本位置或引文）、各维错误数n_a、λ=0.05、权重w_a=1/3与未取整Ssub_raw。\n   失败时 若x̂为空或不可读取，停止。若某疑似错误证据不足，不记1而标为未决，不影响其他已确认错误；不得把未评价当作无错误，也不得虚构错误。\n6. 将第5步Ssub_raw取整到最近离散档位{0.0,0.2,0.4,0.6,0.8,1.0}，输出字符串档位作为subjective_expressiveness_score，同时保留Ssub_raw与误差明细。若正好等于某档位则取该档；若在两档之间且不等距则取距离较小者；若恰与两相邻档等距（如0.1、0.3、0.5、0.7、0.9），按本流程显式格式约定采用四舍五入取较高档，并在输出中注明这是格式约定，不是额外临床判据。\n   预期 subjective_expressiveness_score（离散字符串）、Ssub_raw、三维错误指标与取整依据。\n   失败时 若Ssub_raw超出[0,1]，说明权重或计数有误：停止定档并核查，不强行取整。其他错误明细仍保留。\n7. 取第4步Sobj与第6步离散化Ssub，按Soverall=α·Sobj+(1−α)·Ssub计算。α∈[0,1]用于平衡临床准确性与语言表达性，本方法默认α=0.8；若使用者显式给定α∈[0,1]，采用给定值并记录，否则用0.8。必须代入第6步取整后的离散Ssub，而非Ssub_raw；Sobj与Soverall均不作未规定舍入。保留α、Sobj、离散Ssub及算式，使总分可复算。\n   预期 overall_clinical_report_score=Soverall（number），以及α、Sobj、离散Ssub和复算式。\n   失败时 若Sobj或离散Ssub未能得出，则总分不可计算：停止总分并报告所缺分项，不猜测替代值，其余分项与解释照常保留。若使用者给定α超出[0,1]，拒用该值并报告，不得擅自替换。\n8. 汇总输出结构化评估：\n- 固定字段：objective_clinical_accuracy_score（number，即Sobj）、subjective_expressiveness_score（离散字符串，即Ssub档位）、overall_clinical_report_score（number，即Soverall）。\n- 复算明细：S(x,x̂)、S(x̂,x)、两方向分母与四维匹配表；Ssub_raw、fluency/grammar/terminolgy各维二元错误指标及引文；w_a、λ、α及算式。\n- 实体元组列表E(x)、E(x̂)，每项含疾病、位置、严重度、不确定性及原文定位，并附同义归一说明。\n- 实体级清单：生成实体无任何完整匹配列为误报；参考实体无任何完整匹配列为遗漏；共享疾病但位置不同列位置错标，疾病与位置相同但严重度不同列严重度错误，不确定性差异同理列明；均给文本定位。部分匹配但未完整匹配者归相应属性错误，不重复计分。\n- 按disease、location、severity、uncertainty逐维度给出详细文本解释，并给出完整性、可读性、临床术语方面的文字反馈；指出具体文本依据，不提供临床诊疗建议，不输出真实患者隐私。\n   预期 完整可解释评估结果：三个固定字段、复算明细、实体列表、误报与遗漏清单、各临床维度解释及完整性/可读性/术语反馈。\n   失败时 若前面任一步存在缺口（如空实体分母、缺报告），不得补造字段值：整体输入缺失时不交付评分；其余情况交付可确定部分并明确列出未确定字段及原因。\n## 输出\n综合评分 Soverall；Sobj 数值及其两方向相似度 S(x,x̂)、S(x̂,x) 和各维度匹配结果；Ssub 数值、三维（fluency、grammar、terminology）二元错误指标明细及取整后值；两份报告的实体元组结构化列表（每项含疾病、解剖位置、严重程度、不确定性描述符）；逐项实体级误报与遗漏清单，以及各临床维度的详细文本解释与完整性、可读性、临床术语方面的反馈。\n## 完成条件\n对任意给定的报告对，输出包含数值总分 Soverall 与分项 Soverall 可复算式的 Sobj、Ssub；结构化输出逐项列出实体级误报与遗漏及对应临床维度的文本解释；Ssub 取值落在 {0.0, 0.2, 0.4, 0.6, 0.8, 1.0} 内；Sobj 可由两方向相似度的调和平均复算且两方向之和为 0 时为 0；总分可由 α 与分项复算；每个实体可定位到报告中的对应表述，同义表达归入同一实体类别。\n对任意新报告对，输出包含数值总分与分项得分，且结构化输出逐项列出实体级误报/遗漏及对应临床维度的文本解释；Ssub 取值落在离散集合内；总分与分项按给定公式可复算一致。\n对任意新报告，输出按四类维度组织的实体集合，每个实体可定位到报告中的对应表述；同义表达（如 opacity/infiltrate）能被归入同一实体类别。\n对任意新实体集合，输出 Sobj 且可由两个方向的相似度按调和平均公式复算；当两方向相似度之和为 0 时 Sobj 为 0。\n对任意新报告，输出 Ssub 且取值属于离散集合；错误指标逐项可核对，Ssub 可由公式复算。\n对任意新输入，输出总分与分项得分，且结构化输出逐项列出误报/遗漏及对应维度的文本解释；总分可由 α 与分项复算。\n## 离线自检\n正常输入 合成正常输入：参考x=\"Small left pleural effusion at the left lung base.\"；生成x̂=\"There is a small pleural effusion at the left lung base.\"。第1-2步二者各抽1个元组(disease=pleural effusion, location=left lung base, severity=small, uncertainty=空)。第3步四槽均匹配（空与空一致），S(x,x̂)=1/1=1，S(x̂,x)=1/1=1，各维度均匹配。第4步1+1>0，Sobj=2·1·1/2=1，objective_clinical_accuracy_score=1。第5步x̂无流畅、语法、术语错误，n=(0,0,0)，w各1/3，λ=0.05，Ssub_raw=(1/3)(1+1+1)=1。第6步取整后subjective_expressiveness_score=\"1.0\"。第7步α=0.8，Soverall=0.8·1+0.2·1.0=1，overall_clinical_report_score=1。第8步无误报、无遗漏、无位置/严重度/不确定性错误，并给出正面文本解释。\n条件不满足 合成边界输入（仅替换生成报告内容这一条件）：参考x=\"Small left pleural effusion at the left lung base.\"；生成x̂=\"There is a fracture of the right lower rib.\"。第2步x元组同上，x̂抽1个元组(disease=fracture, location=right lower rib, severity=空, uncertainty=空)。第3步疾病与位置不符、严重度(空对small)不符，无完整匹配：S(x,x̂)=0/1=0，S(x̂,x)=0/1=0。第4步a+b=0，进入零和分支，Sobj=0，objective_clinical_accuracy_score=0。第5-6步x̂语言三维均无错误，Ssub_raw=1，离散subjective_expressiveness_score=\"1.0\"。第7步Soverall=0.8·0+0.2·1.0=0.2，overall_clinical_report_score=0.2。第8步误报为right lower rib fracture，遗漏为small left pleural effusion，说明位置与严重度差异；双方不确定性均为空，无该维差异。核心总分由1变为0.2。\n## 限制\n原文仅给 α=0.8 默认值与 λ=0.05，各子维度权重 wa、Sobj 四个子维度是否加权及权重取值均未给出；须在规程中显式声明的取值或确认缺省，不能编造。\n实体抽取的提示词与结构化输出格式原文仅描述 E={Ed, El, Es, Eu} 的形式，未给完整提示词与字段规范，需在实现中自定并声明。\n本流程由当前 DSH 模型（DeepSeek）作评委执行判读与算分：LLM 判读具随机性，即使要求 temperature=0、top-p=1 也不保证与论文实验所用各 LLM 及人工标注结果一致，不声称复现论文中的 Kendall τ/Spearman 数值。\n论文约束 temperature=0、top-p=1、最大 token 8192 为原文实验设置；当前会话接口不暴露这些解码参数与 token 限制，属运行环境差异，不作为可核实的配置项声明。\n论文中与各 LLM 及蒸馏模型的基准对照属于研究对象而非本流程的执行依赖；人类专家标注与 ReXVal/RadEvalX/CT-RATE 数据集不在本流程输入内，本流程只评估用户提供的单对报告。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"gema-score-report-eval\",\n    \"functionIds\": [\n      \"gema-score-report-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"唯一目标 gema-score-report-evaluation 的 choices 仅给出 skill/workflow 一项，无任何目录组件、仓库命令或 MCP 服务可用。该方法全部为对给定两份放射学报告文本的判读与算分：(1) 实体抽取 agent 将生成报告 x̂ 与参考报告 x 切分为 disease/location/severity/uncertainty 四类细粒度实体元组并做同义对齐（如 opacity/infiltrate）；(2) 客观临床准确性 agent 按维度做类型特定匹配，分别计算参考→生成 S(x,x̂) 与生成→参考 S(x̂,x)，取调和平均得 Sobj，当两方向之和为 0 时 Sobj=0；(3) 主观表达性 agent 在 fluency/grammar/terminology 三维识别二元错误指标，按 Ssub=Σ wa·max(0,1−λ·Σ err)（λ=0.05，原文默认）计算并取整到 {0.0,0.2,0.4,0.6,0.8,1.0}；(4) 汇总 agent 按 Soverall=α·Sobj+(1−α)·Ssub（默认 α=0.8）输出总分，并给出实体级误报、遗漏及各临床维度的文本解释。这些步骤均属于当前模型可直接完成的文本处理与确定性算术，不涉及外部权重、数据库、检索或子进程。移除本项则无任何组件承担实体抽取、Sobj/Ssub/Soverall 计算与解释输出，目标全部落空。评委模型与论文实验所用 LLM 不同会改变分数，不声称复现论文相关系数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"entity extraction agent segments it into fine-grained entities,\\nincluding disease, location, severity, and uncertainty. The\\nstructured output is represented as:\\nn\\n o N\\n(i)\\n(i)\\nE = Ed , El , Es(i) , Eu(i)\\n,\\n(2)\\ni=1\\n(i)\\n(i)\\nwhere Ed denotes the disease entity, El represents the\\n(i)\\ncorresponding anatomical location, Es indicates severity,\\n(i)\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Specifically,\\neach report is decomposed into entity tuples spanning four\\nsemantic dimensions: disease, location, severity, and uncertainty. These entity sets are denoted as E(x) and E(x̂).\\nFor each dimension, the agent performs type-specific\\ncomparisons between matched entity sets. The similarity\\n\\nscore from reference to generation is defined as:\\nX\\n1\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"I (∃ei ∈ E(x) : match(ej , ei ))\\nS(x, x̂) =\\n|E(x̂)|\\nej ∈E(x̂)\\n\\n(3)\\nwhere I is a binary condition indicator function. A symmetric comparison S(x̂, x) is also computed.\\nTo reflect both precision and recall across entity types, we\\ndefine the objective clinical accuracy score as the harmonic\\nmean: (\\n0,\\nif S(x, x̂) + S(x̂, x) = 0\\n(4)\\nSobj = 2·S(x,x̂)·S(x̂,x)\\n,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"{fluency, grammar, terminology} denote the evaluated dimensions. For each aspect a ∈ E, the agent identifies binary\\n(k)\\nerror indicators erra over observed issues.\\nThe final subjective score is computed as a weighted sum:\\n \\n \\nX\\nX\\n(5)\\nwa · max 0, 1 − λ ·\\nerra(k) ,\\nSsub =\\na∈E\\n\\n\\nClinically Insignificant Errors\\nKendall’s Tau↑ (P-Value↓) Spearman↑ (P-Value↓)\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"0.597(5.50e-11)\\n0.573(4.77e-10)\\n\\nGEMA-Score (Distilled LLaMA-3.1-8B)\\n\\n0.133 (0.102)\\n\\n0.167 (0.097)\\n\\n0.414 (3.07e-8)\\n\\n0.533 (1.15e-8)\\n\\nTable 2: Clinical Significance: Human Correlation Comparison of Evaluation Metrics on RadEvalX Dataset\\nwhere wa is the agent-defined importance weight and λ is\\npenalty strength and is set to 0.05.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"studies with similar annotations from two radiologists, covering eight error types. Both datasets are used to assess\\nalignment between automatic scores and expert evaluations.\\nTo evaluate the generalizability of GEMA-Score beyond X-\\n\\nGEMA-Score(x, x̂) = α · Sobj + (1 − α) · Ssub ,\\n\\n\\n\\nwhere α ∈ [0, 1] balances clinical accuracy and linguistic\\nexpressiveness.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一对放射学报告文本：待评估的生成报告 x̂ 与参考报告 x（如胸部 X 线或 CT 报告），以及生成报告的语言质量相关描述（如有）。无需用户提供任何中间实体集合、Sobj 或错误指标；它们全部在本流程内由模型产出。\",\n      \"steps\": [\n        \"接收生成报告 x̂ 与参考报告 x，保持两份报告原始文本，不假定用户已提供实体集合或分项分数。\",\n        \"Entity Extraction：分别对 x 与 x̂ 切分细粒度实体，输出结构化集合 E = {Ed, El, Es, Eu} 的 N 个元组，每组含疾病、解剖位置、严重程度、不确定性描述符，并逐项定位到报告原文对应表述；对同义表达（如 opacity 与 infilrate）归入同一实体类别。\",\n        \"Objective Clinical Accuracy：在 disease、location、severity、uncertainty 四个维度上分别做类型特定匹配；按 S(x,x̂) = (1/|E(x̂)|)·Σ_{ej∈E(x̂)} I(∃ei∈E(x): match(ej,ei)) 计算参考到生成方向相似度，并以对称方式计算 S(x̂,x)。\",\n        \"若 S(x,x̂)+S(x̂,x)=0 则取 Sobj=0；否则取调和平均 Sobj=2·S(x,x̂)·S(x̂,x)/(S(x,x̂)+S(x̂,x))，并保留两方向相似度与各维度匹配结果以便复算；各子维度是否加权及权重按显式声明的取值处理。\",\n        \"Subjective Expressiveness Evaluation：对生成报告 x̂ 在 fluency、grammar、terminology 三个维度上逐项识别二元错误指标 err_a^(k)，记录每项错误的具体文本位置；按 Ssub = Σ_{a∈E} wa·max(0, 1 − λ·Σ err_a^(k)) 计算，λ 取原文默认 0.05。\",\n        \"将 Ssub 取整到最近值于离散集合 {0.0, 0.2, 0.4, 0.6, 0.8, 1.0}，并在输出中同时保留取整前的算值与各项错误指标明细。\",\n        \"按 Soverall = α·Sobj + (1−α)·Ssub 汇总，α 取默认 0.8；保留 α 取值与分项以便复算。\",\n        \"输出结构化结果：Soverall、Sobj（含两方向相似度及各维度匹配）、Ssub（含三维错误指标与取整值），并逐项列出实体级误报（false positives）、遗漏（missed reference findings）、位置错标与严重度错误，以及各临床维度和完整性、可读性、临床术语方面的说明性文本反馈。\"\n      ],\n      \"output\": \"综合评分 Soverall；Sobj 数值及其两方向相似度 S(x,x̂)、S(x̂,x) 和各维度匹配结果；Ssub 数值、三维（fluency、grammar、terminology）二元错误指标明细及取整后值；两份报告的实体元组结构化列表（每项含疾病、解剖位置、严重程度、不确定性描述符）；逐项实体级误报与遗漏清单，以及各临床维度的详细文本解释与完整性、可读性、临床术语方面的反馈。\",\n      \"success\": \"对任意给定的报告对，输出包含数值总分 Soverall 与分项 Soverall 可复算式的 Sobj、Ssub；结构化输出逐项列出实体级误报与遗漏及对应临床维度的文本解释；Ssub 取值落在 {0.0, 0.2, 0.4, 0.6, 0.8, 1.0} 内；Sobj 可由两方向相似度的调和平均复算且两方向之和为 0 时为 0；总分可由 α 与分项复算；每个实体可定位到报告中的对应表述，同义表达归入同一实体类别。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-report-evaluation\",\n        \"subdomain\": \"radiology-report-quality\",\n        \"task\": \"gema-score-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"radiology-report-text\",\n            \"format\": \"plain-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"gema-score-report\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"structured-entity-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"error-attribution-explanation\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"entity extraction agent segments it into fine-grained entities,\\nincluding disease, location, severity, and uncertainty. The\\nstructured output is represented as:\\nn\\n o N\\n(i)\\n(i)\\nE = Ed , El , Es(i) , Eu(i)\\n,\\n(2)\\ni=1\\n(i)\\n(i)\\nwhere Ed denotes the disease entity, El represents the\\n(i)\\ncorresponding anatomical location, Es indicates severity,\\n(i)\"\n        }\n      },\n      {\n        \"domain\": \"medical-report-evaluation\",\n        \"subdomain\": \"clinical-accuracy\",\n        \"task\": \"entity-set-type-matching\",\n        \"inputs\": [\n          {\n            \"type\": \"structured-entity-set\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"objective-clinical-accuracy-score\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"dimension-match-report\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"I (∃ei ∈ E(x) : match(ej , ei ))\\nS(x, x̂) =\\n|E(x̂)|\\nej ∈E(x̂)\\n\\n(3)\\nwhere I is a binary condition indicator function. A symmetric comparison S(x̂, x) is also computed.\\nTo reflect both precision and recall across entity types, we\\ndefine the objective clinical accuracy score as the harmonic\\nmean: (\\n0,\\nif S(x, x̂) + S(x̂, x) = 0\\n(4)\\nSobj = 2·S(x,x̂)·S(x̂,x)\\n,\"\n        }\n      },\n      {\n        \"domain\": \"medical-report-evaluation\",\n        \"subdomain\": \"linguistic-quality\",\n        \"task\": \"subjective-expressiveness-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"radiology-report-text\",\n            \"format\": \"plain-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"subjective-expressiveness-score\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"binary-error-indicator-report\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"{fluency, grammar, terminology} denote the evaluated dimensions. For each aspect a ∈ E, the agent identifies binary\\n(k)\\nerror indicators erra over observed issues.\\nThe final subjective score is computed as a weighted sum:\\n \\n \\nX\\nX\\n(5)\\nwa · max 0, 1 − λ ·\\nerra(k) ,\\nSsub =\\na∈E\\n\\n\\nClinically Insignificant Errors\\nKendall’s Tau↑ (P-Value↓) Spearman↑ (P-Value↓)\"\n        }\n      },\n      {\n        \"domain\": \"medical-report-evaluation\",\n        \"subdomain\": \"score-aggregation\",\n        \"task\": \"overall-score-combination\",\n        \"inputs\": [\n          {\n            \"type\": \"objective-clinical-accuracy-score\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"subjective-expressiveness-score\",\n            \"format\": \"number\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"overall-gema-score\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"explanable-feedback\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"studies with similar annotations from two radiologists, covering eight error types. Both datasets are used to assess\\nalignment between automatic scores and expert evaluations.\\nTo evaluate the generalizability of GEMA-Score beyond X-\\n\\nGEMA-Score(x, x̂) = α · Sobj + (1 − α) · Ssub ,\\n\\n\\n\\nwhere α ∈ [0, 1] balances clinical accuracy and linguistic\\nexpressiveness.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文仅给 α=0.8 默认值与 λ=0.05，各子维度权重 wa、Sobj 四个子维度是否加权及权重取值均未给出；须在规程中显式声明的取值或确认缺省，不能编造。\",\n      \"实体抽取的提示词与结构化输出格式原文仅描述 E={Ed, El, Es, Eu} 的形式，未给完整提示词与字段规范，需在实现中自定并声明。\",\n      \"本流程由当前 DSH 模型（DeepSeek）作评委执行判读与算分：LLM 判读具随机性，即使要求 temperature=0、top-p=1 也不保证与论文实验所用各 LLM 及人工标注结果一致，不声称复现论文中的 Kendall τ/Spearman 数值。\",\n      \"论文约束 temperature=0、top-p=1、最大 token 8192 为原文实验设置；当前会话接口不暴露这些解码参数与 token 限制，属运行环境差异，不作为可核实的配置项声明。\",\n      \"论文中与各 LLM 及蒸馏模型的基准对照属于研究对象而非本流程的执行依赖；人类专家标注与 ReXVal/RadEvalX/CT-RATE 数据集不在本流程输入内，本流程只评估用户提供的单对报告。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新报告对，输出包含数值总分与分项得分，且结构化输出逐项列出实体级误报/遗漏及对应临床维度的文本解释；Ssub 取值落在离散集合内；总分与分项按给定公式可复算一致。\\n对任意新报告，输出按四类维度组织的实体集合，每个实体可定位到报告中的对应表述；同义表达（如 opacity/infiltrate）能被归入同一实体类别。\\n对任意新实体集合，输出 Sobj 且可由两个方向的相似度按调和平均公式复算；当两方向相似度之和为 0 时 Sobj 为 0。\\n对任意新报告，输出 Ssub 且取值属于离散集合；错误指标逐项可核对，Ssub 可由公式复算。\\n对任意新输入，输出总分与分项得分，且结构化输出逐项列出误报/遗漏及对应维度的文本解释；总分可由 α 与分项复算。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：参考x=\\\"Small left pleural effusion at the left lung base.\\\"；生成x̂=\\\"There is a small pleural effusion at the left lung base.\\\"。第1-2步二者各抽1个元组(disease=pleural effusion, location=left lung base, severity=small, uncertainty=空)。第3步四槽均匹配（空与空一致），S(x,x̂)=1/1=1，S(x̂,x)=1/1=1，各维度均匹配。第4步1+1>0，Sobj=2·1·1/2=1，objective_clinical_accuracy_score=1。第5步x̂无流畅、语法、术语错误，n=(0,0,0)，w各1/3，λ=0.05，Ssub_raw=(1/3)(1+1+1)=1。第6步取整后subjective_expressiveness_score=\\\"1.0\\\"。第7步α=0.8，Soverall=0.8·1+0.2·1.0=1，overall_clinical_report_score=1。第8步无误报、无遗漏、无位置/严重度/不确定性错误，并给出正面文本解释。\",\n  \"negative\": \"合成边界输入（仅替换生成报告内容这一条件）：参考x=\\\"Small left pleural effusion at the left lung base.\\\"；生成x̂=\\\"There is a fracture of the right lower rib.\\\"。第2步x元组同上，x̂抽1个元组(disease=fracture, location=right lower rib, severity=空, uncertainty=空)。第3步疾病与位置不符、严重度(空对small)不符，无完整匹配：S(x,x̂)=0/1=0，S(x̂,x)=0/1=0。第4步a+b=0，进入零和分支，Sobj=0，objective_clinical_accuracy_score=0。第5-6步x̂语言三维均无错误，Ssub_raw=1，离散subjective_expressiveness_score=\\\"1.0\\\"。第7步Soverall=0.8·0+0.2·1.0=0.2，overall_clinical_report_score=0.2。第8步误报为right lower rib fracture，遗漏为small left pleural effusion，说明位置与严重度差异；双方不确定性均为空，无该维差异。核心总分由1变为0.2。\"\n}"
+    }
+  ]
+}

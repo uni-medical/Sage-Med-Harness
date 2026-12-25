@@ -1,0 +1,85 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:8297925e987f65c6ca60d8650726bf2fd468b525977499e4f242800282201bab",
+    "type": "skill",
+    "name": "evidence-reasoning-analysis",
+    "description": "对用户提供的已标注模态与时间跨度的证据集合及待回答的问题或待得出结论，按给定判据提取证据特征、识别关键信号并做证据到结论的关联推理，标注“未识别关键信号”或“关联推理错误”两类错误，输出每条结论所依据的证据与计数。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：关键信号的判定标准与推理关联的具体形式，需由使用者给定，规程不编造判据。",
+      "待确认：各模态 agent 的具体输入格式、独立工作流的调度方式与时间跨度的划分定义。",
+      "原始数据的访问需经相应机构批准并签署适当数据使用协议（passage 1），使用者需自备经许可的数据。",
+      "以当前模型替代原文实验模型，更换模型可能改变分析结果，不复现原文实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evidence-reasoning",
+      "subdomain": "evidence-extraction",
+      "task": "collect-modality-evidence",
+      "inputs": [
+        {
+          "type": "raw-data",
+          "format": "text"
+        },
+        {
+          "type": "time-horizon-spec",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evidence-set",
+          "format": "json"
+        },
+        {
+          "type": "evidence-characteristics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "evidence-reasoning",
+      "subdomain": "reasoning-analysis",
+      "task": "classify-reasoning-errors",
+      "inputs": [
+        {
+          "type": "evidence-set",
+          "format": "json"
+        },
+        {
+          "type": "question-or-conclusion",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "reasoning-analysis-result",
+          "format": "json"
+        },
+        {
+          "type": "error-label",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: evidence-reasoning-analysis\ndescription: \"对用户提供的已标注模态与时间跨度的证据集合及待回答的问题或待得出结论，按给定判据提取证据特征、识别关键信号并做证据到结论的关联推理，标注“未识别关键信号”或“关联推理错误”两类错误，输出每条结论所依据的证据与计数。\"\n---\n\n# evidence-reasoning-analysis\n## 输入\n待分析的原始数据（如多模态输入或任务记录）及需覆盖的时间范围；已提取的证据集合及待回答的问题或待得出结论；按模态与时间跨度组织的证据特征描述；关键信号判定标准与推理关联形式（由使用者给定）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 接收用户提供的材料：原始数据或任务记录、抽取出且带来源模态（modality）与时间跨度（time horizon）标注的证据集合、待回答的问题或待得出结论、关键信号判定标准、证据到结论的关联推理形式、时间跨度划分定义。\n- 逐条核对证据是否同时带来源模态与时间跨度标注，两项齐全的记为可追溯；缺任一项的记录在 missing_list 并注明缺项，不补造。\n- 外部原始数据的访问需经相应机构批准并签署数据使用协议，使用者自备经许可数据；本规程不代取。\n- 若未提供已标注证据集合或待回答的问题/结论，或关键信号判定标准为空，停止并报告缺项；使用者不能给出判定标准/推理形式时，按“规则缺失”停止，不得编造判据。\n   预期 材料清单 evidence_set（每条含 id、模态、时间跨度、内容、可追溯标志）、问题/结论列表、判据 source（关键信号标准、关联推理形式、时间跨度定义）或缺失清单 missing_list。\n   失败时 缺少 input_issues 字段对应材料、证据缺模态或时间跨度标注、判定标准未给出时，不编造，报告缺项并停止后续推理步骤；仅缺标注条目时其余条目照常分析。\n2. - 按模态分组，对每条可追溯证据结合其时间跨度做特征整理，不引入证据外的推测。\n- 按使用者给定的时间跨度定义（如即时、短期、长期等）分组呈现特征描述；同一证据属于多个跨度分组时在各组列出，并计入分组数；无证据记 0。\n- 证据来源模态与时间跨度两项齐全者计入可追溯条目数，与证据总数同口径；缺失者不再入分组。\n- 按该模态对应 agent/model 汇总其特征结果，标明是以当前模型替代原实验模型，不复现原实验分数。\n- 若使用者未给时间跨度定义，只按证据现有标注分组，并报告定义缺口。\n   预期 按模态与时间跨度组织的证据特征集合 evidence_by_modality_horizon（含分组数 evidence_time_horizon_grouped_count、可追溯数 evidence_source_traceable_count、总条目数 evidence_count）。\n   失败时 模态或时间跨度无标注的条目排除出分组并列入 missing_list；无有效分组时输出空分组结构并说明，不补造特征。\n3. - 将每条证据与每个问题/结论对齐，按使用者给定的关键信号判定标准，逐项判断关键信号是否被证据体现。\n- 标记为已识别关键信号的证据；对命中候选线索但未达标准、或标准缺失无从判定的条目，记录为未识别候选信号 candidate_signals，并写明未定原因。\n- 对每个问题/结论列出支撑它的证据 id 及其对应关键信号；无证据支撑的结论标记为“无依据证据”，不得虚构证据。\n   预期 逐结论的证据对齐表 alignment（结论 id → 支撑证据 id、关联关键信号、状态）、candidate_signals 列表。\n   失败时 关键信号判定标准缺失时，不判定关键信号，仅完成证据-结论对齐并报告标准缺口；某结论找不到支撑证据时标记“无依据证据”继续处理其余结论。\n4. - 对每条结论，依据其列出证据按使用者给定的关联推理形式检查“证据→结论”的关联是否成立。\n- 错误归类为互斥两类之一：一是“未识别关键信号”——证据中已存在并被标准认定为关键信号但被忽略或未纳入结论；(note)：二是“关联推理错误”——证据已识别，但由证据推断结论的关联不正确。已明确落入其中一类的计入“已归类错误”；无法归入两类的保留为未决并写明原因，计入未归入错误数，不算入分类数。无错误条目时已归类与未归类均为 0。\n- 每条结论给出其所依据的证据集合（含来源模态与时间跨度）；每条结论须有依据证据才计入“有依据证据结论数”，总条数为结论总条数。\n   预期 推理分析结果 reasoning_result（每结论：结论、依据证据 id 集合、关联判断、错误类型若有），计数 error_classified_count、key_signal_missed_error_count、reasoning_link_error_count、error_unclassified_count、conclusion_count、conclusions_with_evidence_count。\n   失败时 关联推理形式缺失时，不判关联对错，仅记录对齐结果并报告推理形式缺口；错误无法归类时写入未归类并说明原因，不用缺失值补零。\n5. - 汇总并交付最终结果：按模态与时间跨度组织的证据特征集合；每条结论及其所依据证据、关联推理判断和错误类型标注（未识别关键信号/关联推理错误/未决）；未识别候选信号。\n- 逐项给出并发计数：conclusion_count、conclusions_with_evidence_count、error_classified_count、error_unclassified_count、key_signal_missed_error_count、reasoning_link_error_count、evidence_source_traceable_count、evidence_time_horizon_grouped_count；无相应条目时记 0。\n- 说明每条证据可追溯其模态与时间跨度、证据特征已按跨度分组；注明采用当前模型替代原文实验模型，结论可能不同；原始数据访问须经批准与数据使用协议。\n   预期 完整推理分析报告：证据特征集合（按模态/跨度）、逐结论证据与错误标注、候选信号、上述全部计数，满足每条结论给出所依据证据且错误归入两类之一。\n   失败时 仍有未决错误条目时如实输出并写明原因；材料不足导致分析不完整时停止并报告缺项清单，不输出猜测结论。\n## 输出\n按模态与时间跨度组织的证据集合及其特征描述；证据到结论的推理分析结果，并标注错误类型（漏识别关键信号 / 关联推理错误）。\n## 完成条件\n每条结论都给出所依据的证据，且错误被归入“未识别关键信号”或“关联推理错误”两类之一；每条证据可追溯到其来源模态与时间跨度，且证据特征按时间跨度分组呈现。\n每条结论都给出所依据的证据，且错误被归入“未识别关键信号”或“关联推理错误”两类之一\n每条证据可追溯到其来源模态与时间跨度，且证据特征按时间跨度分组呈现\n## 离线自检\n正常输入 合成匿名输入：证据 E1(模态=文本, 跨度=短期, 内容“用户请求重置账户”)标关键信号“账户状态变化”，E2(图像, 长期, “登录记录截图”缺关键信号)L填充；结论 C1“账户存在被异常访问风险”依据 E1、E2；标准：出现状态改变的明确证据为关键信号；推理形式：由关键信号线性推出；时间跨度定义=短期/长期。步骤推得：可追溯证据 2，分组数 2；C1 依据 E1、E2；E1 关键信号被识别并正确关联，C1 无错误；计数 conclusion_count=1、conclusions_with_evidence_count=1、已归类=0、未归类=0、漏识别=0、关联推理错误=0。\n条件不满足 合成匿名边界输入：证据 E1(文本, 跨度=短期, “账户已被冻结”)符合关键信号标准；E2(图像, 无时间跨度标注)未标注；结论 C1“应长期冻结账户”依据 E1，且标准要求由“已被冻结”推出“应长期冻结”。步骤推得：E2 因缺时间跨度不可追溯、不入分组；C1 依据 E1 可追溯，但关键信号已识别而由“已被冻结”推“应长期冻结”的关联不成立，归为“关联推理错误”1 条；漏识别=0；计数 conclusion_count=1、归纳类=1、未归类=0、可追溯证据=1。最终报告缺标注条目并如实保留待核。\n## 限制\n待确认：关键信号的判定标准与推理关联的具体形式，需由使用者给定，规程不编造判据。\n待确认：各模态 agent 的具体输入格式、独立工作流的调度方式与时间跨度的划分定义。\n原始数据的访问需经相应机构批准并签署适当数据使用协议（passage 1），使用者需自备经许可的数据。\n以当前模型替代原文实验模型，更换模型可能改变分析结果，不复现原文实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"evidence-reasoning-analysis\",\n    \"functionIds\": [\n      \"analyze-evidence-reasoning\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"两项功能的输入均为原始任务记录或已提取证据，操作本质是对给定文本做证据识别、特征整理、关键信号识别与关联推理，并归类两类错误，currentModel 可直接完成，无需外部权重或专用软件；目录 MCP（信号融合、检索历史、循环状态）接口不匹配，无 CLI 入口，故新建 workflow 规程。移除它将缺少“证据到结论的推理分析并标注漏识别关键信号/关联推理错误”的独立结果。需注明模型差异：以当前模型替代原实验模型，不复现原实验分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Modality agents operating under an independent workflow, training models, and producing\\nmodality-specific evidence and results. \\n\\nAnalysis on extracted evidence and reasoning capability\\n\\n\\n\\nErrors can arise both from failing to identify critical signals and from incorrect reasoning that\\nlinks evidence to conclusions.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待分析的原始数据（如多模态输入或任务记录）及需覆盖的时间范围；已提取的证据集合及待回答的问题或待得出结论；按模态与时间跨度组织的证据特征描述；关键信号判定标准与推理关联形式（由使用者给定）。\",\n      \"steps\": [\n        \"接收用户提供的原始数据、证据集合或时间范围，并核对每条证据的来源模态与时间跨度标注。\",\n        \"由各模态 agent 在独立工作流下从输入中提取证据，按各时间跨度分组整理证据特征描述；对缺少模态或时间跨度标注的证据单独记录，不补造。\",\n        \"将证据集合与待回答的问题或待得出的结论逐条对齐，按使用者给定的关键信号判定标准识别关键信号，并记录未被识别的候选信号供后续判定。\",\n        \"对每条结论判断其与证据的关联推理是否正确，并把错误归入“未识别关键信号”或“关联推理错误”两类之一；无法归类时保留为未决并写明原因。\",\n        \"输出按模态与时间跨度组织的证据特征集合，以及每条结论所依据的证据与错误类型标注，确认每条结论均给出依据证据。\"\n      ],\n      \"output\": \"按模态与时间跨度组织的证据集合及其特征描述；证据到结论的推理分析结果，并标注错误类型（漏识别关键信号 / 关联推理错误）。\",\n      \"success\": \"每条结论都给出所依据的证据，且错误被归入“未识别关键信号”或“关联推理错误”两类之一；每条证据可追溯到其来源模态与时间跨度，且证据特征按时间跨度分组呈现。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evidence-reasoning\",\n        \"subdomain\": \"evidence-extraction\",\n        \"task\": \"collect-modality-evidence\",\n        \"inputs\": [\n          {\n            \"type\": \"raw-data\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"time-horizon-spec\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evidence-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"evidence-characteristics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Modality agents operating under an independent workflow, training models, and producing\\nmodality-specific evidence and results. \\n\\nAnalysis on extracted evidence and reasoning capability\\n\\n\\n\\nErrors can arise both from failing to identify critical signals and from incorrect reasoning that\\nlinks evidence to conclusions.\"\n        }\n      },\n      {\n        \"domain\": \"evidence-reasoning\",\n        \"subdomain\": \"reasoning-analysis\",\n        \"task\": \"classify-reasoning-errors\",\n        \"inputs\": [\n          {\n            \"type\": \"evidence-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"question-or-conclusion\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"reasoning-analysis-result\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"error-label\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Modality agents operating under an independent workflow, training models, and producing\\nmodality-specific evidence and results. \\n\\nAnalysis on extracted evidence and reasoning capability\\n\\n\\n\\nErrors can arise both from failing to identify critical signals and from incorrect reasoning that\\nlinks evidence to conclusions.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：关键信号的判定标准与推理关联的具体形式，需由使用者给定，规程不编造判据。\",\n      \"待确认：各模态 agent 的具体输入格式、独立工作流的调度方式与时间跨度的划分定义。\",\n      \"原始数据的访问需经相应机构批准并签署适当数据使用协议（passage 1），使用者需自备经许可的数据。\",\n      \"以当前模型替代原文实验模型，更换模型可能改变分析结果，不复现原文实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条结论都给出所依据的证据，且错误被归入“未识别关键信号”或“关联推理错误”两类之一\\n每条证据可追溯到其来源模态与时间跨度，且证据特征按时间跨度分组呈现\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成匿名输入：证据 E1(模态=文本, 跨度=短期, 内容“用户请求重置账户”)标关键信号“账户状态变化”，E2(图像, 长期, “登录记录截图”缺关键信号)L填充；结论 C1“账户存在被异常访问风险”依据 E1、E2；标准：出现状态改变的明确证据为关键信号；推理形式：由关键信号线性推出；时间跨度定义=短期/长期。步骤推得：可追溯证据 2，分组数 2；C1 依据 E1、E2；E1 关键信号被识别并正确关联，C1 无错误；计数 conclusion_count=1、conclusions_with_evidence_count=1、已归类=0、未归类=0、漏识别=0、关联推理错误=0。\",\n  \"negative\": \"合成匿名边界输入：证据 E1(文本, 跨度=短期, “账户已被冻结”)符合关键信号标准；E2(图像, 无时间跨度标注)未标注；结论 C1“应长期冻结账户”依据 E1，且标准要求由“已被冻结”推出“应长期冻结”。步骤推得：E2 因缺时间跨度不可追溯、不入分组；C1 依据 E1 可追溯，但关键信号已识别而由“已被冻结”推“应长期冻结”的关联不成立，归为“关联推理错误”1 条；漏识别=0；计数 conclusion_count=1、归纳类=1、未归类=0、可追溯证据=1。最终报告缺标注条目并如实保留待核。\"\n}"
+    }
+  ]
+}

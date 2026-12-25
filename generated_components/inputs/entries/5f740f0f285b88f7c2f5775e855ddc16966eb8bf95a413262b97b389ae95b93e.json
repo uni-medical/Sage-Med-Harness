@@ -1,0 +1,70 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:b7ccfa936281525ae82403884d3b259d83fa09adb8353cc382da7bff49e9cd35",
+    "name": "py-databasesearcher-search-koreamed-9ab27f6c3744",
+    "source": {
+      "repository": "https://github.com/loopback-kr/DDx-Finder",
+      "revision": "0c7cfb1b394a0ced7dd42ee2be19a12103bcefd4"
+    },
+    "description": "py-databasesearcher-search-koreamed-9ab27f6c3744 --json {\"init\":{...},\"args\":{...}} ·     def search_koreamed(\n        self, \n        query: str, \n        max_results: int = 20\n    ) -> List[Dict]: KoreaMed 검색\n- 사용자 Query를 그대로 사용 (간소화 없음)\n- HTML에서 QueryTranslation 추출 시도",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "KoreaMed 검색\n- 사용자 Query를 그대로 사용 (간소화 없음)\n- HTML에서 QueryTranslation 추출 시도",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "args/query"
+          },
+          {
+            "type": "int",
+            "format": "args/max_results"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "List[Dict]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "iterative-query-refinement-loop",
+      "task": "koreamed-search",
+      "inputs": [
+        {
+          "type": "search-query-string",
+          "format": "plain-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "koreamed-article-list",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "koreamed"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/loopback-kr/DDx-Finder\",\n  \"revision\": \"0c7cfb1b394a0ced7dd42ee2be19a12103bcefd4\",\n  \"directory\": \"\",\n  \"bin\": \"py-databasesearcher-search-koreamed-9ab27f6c3744\",\n  \"python\": {\n    \"path\": \"mcp/multi_db_mcp_server_v11.py\",\n    \"sha256\": \"a12d3da896ed6065c799f51165e8e48a5cc8b9eb686b5a0bb92dba7695f76e54\",\n    \"name\": \"DatabaseSearcher.search_koreamed\",\n    \"signature\": \"    def search_koreamed(\\n        self, \\n        query: str, \\n        max_results: int = 20\\n    ) -> List[Dict]:\",\n    \"description\": \"KoreaMed 검색\\n- 사용자 Query를 그대로 사용 (간소화 없음)\\n- HTML에서 QueryTranslation 추출 시도\",\n    \"parameters\": [\n      {\n        \"name\": \"query\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"max_results\",\n        \"annotation\": \"int\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"List[Dict]\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self):\",\n      \"constructorParameters\": []\n    }\n  },\n  \"project\": {\n    \"entry\": \"mcp/multi_db_mcp_server_v11.py\",\n    \"root\": \"mcp\",\n    \"files\": [\n      {\n        \"path\": \"mcp/multi_db_mcp_server_v11.py\",\n        \"sha256\": \"a12d3da896ed6065c799f51165e8e48a5cc8b9eb686b5a0bb92dba7695f76e54\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"bs4\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"fastmcp\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

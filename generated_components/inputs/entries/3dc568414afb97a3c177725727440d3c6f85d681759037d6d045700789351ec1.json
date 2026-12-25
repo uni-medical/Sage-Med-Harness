@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9ed30ddcf434e956d4a7c87d428a29f31847d4353939e3ad94641ef61b31896b",
+    "type": "skill",
+    "name": "dr-agent-llm-enhancement",
+    "description": "将已有 LLM 与 DrAgent 式 Thought-Action-Observation 流程结合，在医疗任务上生成带工具调用记录的增强答案，并与该 LLM 原始输出逐项对比。仅在用户提供 LLM 标识、任务输入及可选原始输出时使用。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "被增强 LLM（Phi-3.5-mini、BioMistral、MedAlpaca、Meditron、GPT-3.5-turbo、GPT-4o 等）的推理接口未在目录中提供，接入方式与对比评测指标待确认。",
+      "DrAgent 工具库接口缺失，增强后 Observation 无法真实执行，仅能生成推理步骤与缺口说明。",
+      "本 Skill 以 currentModel 替代原文各 LLM 实验对象，不复现原论文固定分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "model-enhancement",
+      "task": "tool-augmented-llm-comparison",
+      "inputs": [
+        {
+          "type": "medical-question",
+          "format": "text"
+        },
+        {
+          "type": "llm-output",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "enhanced-answer",
+          "format": "text"
+        },
+        {
+          "type": "comparison-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: dr-agent-llm-enhancement\ndescription: \"将已有 LLM 与 DrAgent 式 Thought-Action-Observation 流程结合，在医疗任务上生成带工具调用记录的增强答案，并与该 LLM 原始输出逐项对比。仅在用户提供 LLM 标识、任务输入及可选原始输出时使用。\"\n---\n\n# dr-agent-llm-enhancement\n## 输入\n一个已有的 LLM 名称/标识及医疗任务输入，以及可选的自然语言或工具返回的该 LLM 输出；工具库说明。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收并校验输入：目标 LLM 的名称或标识，以及医疗任务输入。可选输入为该 LLM 对同一任务的原始输出（自然语言或工具返回）。规则：\n- 若未提供原始输出，记录缺口“缺少 LLM 推理接口或其他原始输出来源”，原始输出字段置为缺失，不得由当前模型编造或代答该 LLM 的原始回答。\n- 若提供了原始输出，原样保留为原始输出字段，后续仅作对比用，不得改写。\n- 任务输入与 LLM 标识任一缺失，则停止流程并报告缺项。\n   预期 校验后的输入记录，字段为：目标 LLM 标识、医疗任务输入、原始输出（原文或缺失）、原始输出来源说明。\n   失败时 任务输入或目标 LLM 标识缺失时停止整个流程，向用户报告缺少哪一项；原始输出缺失不视为失败，但须记录缺口并继续后续步骤。\n2. 以当前模型作为执行者运行 Thought-Action-Observation 流程，面向给定 LLM 标识的目标模型产出增强答案。逐轮执行：\n1. Thought：当前模型写出本轮推理，并依据已有历史推理与观察事实，判断是否还需更多证据或可结束。\n2. Action：若需要外部证据，选择可用工具并执行调用；工具必须真实可用并返回结果。原框架使用的医疗工具库接口在本工作区不可用，用户未提供可调用工具或其返回时，不得模拟工具、不得编造 Observation，而是记录“无可用工具”的缺口并在无外部证据条件下给出结论；用户随输入提供的工具返回可作为真实 Observation 记入。\n3. Observation：原样记录工具或用户返回结果，不得改写或补全。\n循环上限未在输入中约定时，最多 3 轮；达到轮数上限、无可用工具或当前模型判断证据已足够时停止。最终答案必须基于已记录的 Observation 与任务输入，不编造医疗事实或数值；医疗内容仅为方法演示，不构成诊疗承诺。\n   预期 增强结果记录，字段为：逐轮记录（Thought、选用的工具、Action 参数、真实 Observation 或“无可用工具”缺失记录）、最终增强答案、停止原因。\n   失败时 若需要外部证据而工具接口不可用：记录缺口、停止工具循环，仍输出已能得到的增强答案或明示证据不足，并在结果中标注未使用工具证据。\n3. 对同一医疗任务输入，对比原始输出与第 2 步增强答案：\n- 若第 1 步取得原始输出：逐项列出二者在结论、推理依据上的差异，并列出增强答案所用工具证据（第 2 步 Observation）及其对应轮次；标明差异是否由工具证据支持，无法对应的差异单独标为“无证据支持”。\n- 若第 1 步未取得原始输出：不进行对比，仅报告增强答案与工具调用记录，并标注“原始输出缺失，未对比”。\n   预期 对比记录，字段为：对比状态（已对比或未对比）、差异项列表、每项所依据的工具证据及轮次、无证据支持项列表。\n   失败时 原始输出缺失时仅跳过对比，其余输出照常完成；增强答案缺失时停止并报告第2步失败原因。\n4. 汇总方法效果说明，口径与原研究评测一致，即分别报告原始 LLM 与经本流程增强后同一 LLM 的整体准确率，但须在具备逐题标准答案与判定结果的条件下才计算：\n- 若用户提供可比较的含标准答案的任务集及原始、增强答案的逐题判断结果，按“答对题数 ÷ 总题数 × 100%”分别计算两者准确率，并报告差值；\n- 否则不计算准确率、不编造数值，仅报告本任务的工具调用证据（若干轮、调用了哪些工具、是否得到真实 Observation）与任务是否得到可支持的结论。\n同时说明：本流程以当前模型替代原研究中的各 LLM 实验对象，原论文中的固定分数与模型参数差异不复现；不同 LLM 的接入方式与对比评测指标待用户确认。\n   预期 效果说明记录，字段为：准确率对比（有则给出原始与增强数值及差值，否则标注不可计算）、工具调用证据摘要、任务结论支持状态、模型与口径限制说明。\n   失败时 缺少标准答案或逐题判断结果时只输出工具调用证据与支持状态，不报数值；数据不足以判断任务结论支持状态时标注“未知”。\n5. 整合并输出全部交付物：增强后答案、逐轮工具证据（含无可用工具的缺口记录）、原始输出（若有，原样）、原始与增强输出的逐项对比结果（若有原始输出）、效果说明及限制。输出前核对：增强答案含工具调用记录；若已有原始输出，二者可逐项对应比较。确认无编造的原始输出、Observation 或准确率数值。\n   预期 最终交付报告，包含：目标 LLM 标识与任务输入、增强答案、逐轮 Thought-Action-Observation 记录、原始输出（若有）、逐项对比结果、效果说明与限制（模型替换说明、工具接口缺口、待确认接入方式与指标）。\n   失败时 任一必需字段（增强答案、逐轮记录）缺失时停止交付，向用户报告缺失项与原因；可选字段（原始输出、准确率）缺失时在报告中明确标注未提供或不可计算，其余照常交付。\n## 输出\n增强后的 LLM 在医疗任务上的答案与工具证据，以及相对原始 LLM 的输出对比与性能变化说明。\n## 完成条件\n对同一医疗任务输入，增强后的模型输出包含工具调用记录与答案，且可与原始 LLM 的输出逐项对比。\n对同一医疗任务输入，增强后的模型输出包含工具调用记录与答案，且可与原始 LLM 的输出逐项对比。\n## 离线自检\n正常输入 匿名合成输入：目标 LLM 为“模型A”，任务为“患者反复核对门锁五次并计数纸巾五片，其症状最可能对应 obsessive-compulsive 行为，选项 A 多巴胺/B 谷氨酸/C 去甲肾上腺素/D 血清素，请作答”，用户未提供原始输出，但随输入提供了工具返回“词典条目：serotonin 与 obsessive-compulsive 行为相关”。第1步：无原始输出，记录缺口，原始输出为缺失。第2步：Thought 判断需查词典，Observation 原文记入用户提供的工具返回，增强答案给出 D 血清素并附证据。第3步：未取得原始输出，标注未对比，仅报告增强答案与证据。第4步：无标准答案集，不计算准确率，报告1轮工具调用且得到真实 Observation，结论有证据支持，并说明以当前模型替代原 LLM、原分数不复现。第5步交付上述全部内容。\n条件不满足 匿名合成输入：目标 LLM 为“模型B”，任务为“多步药物相互作用推理题”，未提供原始输出，也未提供任何工具返回。第1步：记录缺少原始输出缺口。第2步：需要外部证据但医疗工具库接口不可用，记录“无可用工具”，停止工具循环，输出基于输入本身的答案或明示证据不足。第3步：原始输出缺失，标注未对比，仅报告增强答案与工具缺失记录。第4步：无准确率计算条件，不报数值，工具调用证据为0次真实调用。第5步交付并标注工具接口缺口与待确认接入方式。若另有一例仅给出 LLM 标识而缺失任务输入，则第1步立即停止并报告缺少任务输入。\n## 限制\n被增强 LLM（Phi-3.5-mini、BioMistral、MedAlpaca、Meditron、GPT-3.5-turbo、GPT-4o 等）的推理接口未在目录中提供，接入方式与对比评测指标待确认。\nDrAgent 工具库接口缺失，增强后 Observation 无法真实执行，仅能生成推理步骤与缺口说明。\n本 Skill 以 currentModel 替代原文各 LLM 实验对象，不复现原论文固定分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"dr-agent-llm-enhancement\",\n    \"functionIds\": [\n      \"tool-augmented-llm-enhancement\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"将 DrAgent 框架与已有 LLM 结合并在同一医疗任务上对比原始与增强输出的流程由 currentModel 完成对比汇总；被增强 LLM 的推理接口与工具调用需真实入口，目录中无相应 LLM 接入或增强执行组件，catalog:34/35 仅覆盖评测设计，故新建 skill 并注明模型接入缺口与不复现原实验分数的限制。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and model parameters), which is desirable for realworld applications.\\n4.4 Generalization analysis\\nIn this study, we introduce a method that allows\\nLLMs to collaborate with existing medical tools\\nto produce trustworthy, evidence-based medical\\noutputs. Our framework is independent of specific\\nLLM architectures / backbones, which means it can\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"2023b), as well as advanced commercial models\\nlike GPT-3.5-turbo and GPT-4o.\\nTo compare performance, we report the overall\\naccuracy of (i) the original LLMs and (ii) the same\\nLLMs enhanced with our DrAgent. \\n\\nNotably, models with fewer parameters gain larger\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"improvements, indicating that our method is particularly beneficial for healthcare settings with limited\\ncomputational resources.\\n\\n\\nTo assess the robustness of our method to the\\nnumber of training data, we evaluate the performances of DrAgent with respect to the increasing\\n\\n\\n\\nTask Performance\\n\\nTool Selection Accuracy\\n\\n\\n\\nw/ Tools\\nw/ Thought\\nw/ Action\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Thought, Action, Curriculum Learning, and Recursive Curriculum Learning (RCL), contribute to improvements in both task performance and tool selection accuracy over the base model (Phi-3.5-mini).\\nFor example, incorporating Tools improves the 1hop task performance from 40.3 to 68.6 and the\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一个已有的 LLM 名称/标识及医疗任务输入，以及可选的自然语言或工具返回的该 LLM 输出；工具库说明。\",\n      \"steps\": [\n        \"接收医疗任务输入与目标 LLM；若用户未提供该 LLM 对任务的原始输出，则记录缺少 LLM 推理接口，不编造原始输出。\",\n        \"用 DrAgent Thought-Action-Observation 流程（当前模型执行 Thought，依据历史推理选择并执行工具，记录真实 Observation）生成增强后的答案与逐轮工具调用记录。\",\n        \"对同一任务输入，取得原始 LLM 输出与增强后输出，逐项对比答案差异与所用工具证据；原始输出缺失时只报告增强结果并标注未对比。\",\n        \"汇总相对性能变化（按原文评测的整体准确率口径，若无可比对的原始输出则仅报告工具调用证据与任务成功与否，不编造数值）；说明模型参数差异与接入方式待确认。\",\n        \"输出增强后答案、工具证据、原始输出（若有）及逐项对比结果。\"\n      ],\n      \"output\": \"增强后的 LLM 在医疗任务上的答案与工具证据，以及相对原始 LLM 的输出对比与性能变化说明。\",\n      \"success\": \"对同一医疗任务输入，增强后的模型输出包含工具调用记录与答案，且可与原始 LLM 的输出逐项对比。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"model-enhancement\",\n        \"task\": \"tool-augmented-llm-comparison\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"llm-output\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"enhanced-answer\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"comparison-report\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"2023b), as well as advanced commercial models\\nlike GPT-3.5-turbo and GPT-4o.\\nTo compare performance, we report the overall\\naccuracy of (i) the original LLMs and (ii) the same\\nLLMs enhanced with our DrAgent. \\n\\nNotably, models with fewer parameters gain larger\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"被增强 LLM（Phi-3.5-mini、BioMistral、MedAlpaca、Meditron、GPT-3.5-turbo、GPT-4o 等）的推理接口未在目录中提供，接入方式与对比评测指标待确认。\",\n      \"DrAgent 工具库接口缺失，增强后 Observation 无法真实执行，仅能生成推理步骤与缺口说明。\",\n      \"本 Skill 以 currentModel 替代原文各 LLM 实验对象，不复现原论文固定分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对同一医疗任务输入，增强后的模型输出包含工具调用记录与答案，且可与原始 LLM 的输出逐项对比。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：目标 LLM 为“模型A”，任务为“患者反复核对门锁五次并计数纸巾五片，其症状最可能对应 obsessive-compulsive 行为，选项 A 多巴胺/B 谷氨酸/C 去甲肾上腺素/D 血清素，请作答”，用户未提供原始输出，但随输入提供了工具返回“词典条目：serotonin 与 obsessive-compulsive 行为相关”。第1步：无原始输出，记录缺口，原始输出为缺失。第2步：Thought 判断需查词典，Observation 原文记入用户提供的工具返回，增强答案给出 D 血清素并附证据。第3步：未取得原始输出，标注未对比，仅报告增强答案与证据。第4步：无标准答案集，不计算准确率，报告1轮工具调用且得到真实 Observation，结论有证据支持，并说明以当前模型替代原 LLM、原分数不复现。第5步交付上述全部内容。\",\n  \"negative\": \"匿名合成输入：目标 LLM 为“模型B”，任务为“多步药物相互作用推理题”，未提供原始输出，也未提供任何工具返回。第1步：记录缺少原始输出缺口。第2步：需要外部证据但医疗工具库接口不可用，记录“无可用工具”，停止工具循环，输出基于输入本身的答案或明示证据不足。第3步：原始输出缺失，标注未对比，仅报告增强答案与工具缺失记录。第4步：无准确率计算条件，不报数值，工具调用证据为0次真实调用。第5步交付并标注工具接口缺口与待确认接入方式。若另有一例仅给出 LLM 标识而缺失任务输入，则第1步立即停止并报告缺少任务输入。\"\n}"
+    }
+  ]
+}

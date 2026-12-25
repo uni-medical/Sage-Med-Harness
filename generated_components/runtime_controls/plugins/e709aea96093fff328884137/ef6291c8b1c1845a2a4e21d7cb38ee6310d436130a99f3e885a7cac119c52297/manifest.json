@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e709aea96093fff328884137",
+  "entryVersion": "ef6291c8b1c1845a2a4e21d7cb38ee6310d436130a99f3e885a7cac119c52297",
+  "description": "本插件在 DSH 工具执行前提供按会话隔离的发现门控。宿主通过配置或服务绑定 `submissionTools`（提交工具）、`discoveryTools`（检索/浏览工具）与 `active`（启停开关，默认 true）；本插件只把 `discoveryTools` 返回结果中的候选标识符加入该会话的发现集合。进入提交路径前，插件同步读取该会话的发现集合，判断候选标识符是否已经存在：已存在就放行，未发现则拒绝，因此候选不会进入提交工具执行；不校验候选内容、编码规则或临床正确性。无会话调用使用独立的默认桶。提供同前缀服务 `sessionDiscoverySubmissionGate`，支持 `configure`、`reportToolReturn`、`getDiscovered`、`clearSession`、`status`，并订阅宿主 `session/event` 的工具结果事件。`active=false` 时跳过成员检查。仅处理合成标识符与合成事件。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "415432688779eb4f1dcf7b5f91689aa90694a78cb14ccbc30a61e7a652d2b311"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "23825ef6d448694007b3e4190d8f0fdcc0fc4157f1b899fee95a0c1357d45818"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "bb1c8fa18138e07beb3bada9aff3cfac8b608a4c7bcc1669333fcb5f8cdc89c2"
+    }
+  ]
+}

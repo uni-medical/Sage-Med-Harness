@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3061c9c05778affe3096df7e",
+  "entryVersion": "538bd58ecda39c87984c371578f773cfe0ef19b576ca30575bd210a2b238cb8f",
+  "description": "本插件为 DSH/Cordis 运行时的执行前 RBAC 权限门控（permissions 角色，replaces 为 []，默认叠加，不接管原生服务）。挂载 `tools.guard` 工具守卫：每次工具调用在真正执行前，同步把 `exec.name` 作为 operation、把工具参数的 `operator` 字段作为操作者，读取由宿主显式提供并已载入的权限策略 `{ operatorRoles, roles }`（可由 apply 配置 `policy` 或 `config` 直接提供，或经本插件服务 `medPermissionsGate.configurePolicy` 载入）。若操作者在 `operatorRoles` 中登记且其角色权限列表包含该 operation 或通配 `*`，守卫返回 undefined 放行；否则返回拒绝原因字符串并阻止执行。未登记操作者按 guest 处理，guest 权限始终为空；缺少策略、策略畸形、缺少 operator、参数不可解析、角色未定义或权限不匹配均拒绝（fail-closed）。插件提供带前缀的 `medPermissionsGate` 服务，提供 `authorize`、`configurePolicy`、`getPolicy` 供宿主配置和查询，但不注册业务工具、不执行 PACS/DICOM 操作、不做 PHI 去标识/上下文改写/审核反馈/审计，也不改写调用参数。测试用临时探针工具经真实 `ctx.tools.execute` 核验放行（工具实际执行）与拦截（工具未执行且有拒绝原因）两条路径。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "e6fad92deb8f56e698244b0de45cd8e758eccd9df97075ea30f57c9b7c330d5e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b1b381a32b06a8fa5adbf4f7d77db329122e201ad873c204865c299f9550e41a"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "7ae18957bbfc3a04ee95833e160e73f1144724931cc84e5d49d012d1853660d4"
+    }
+  ]
+}

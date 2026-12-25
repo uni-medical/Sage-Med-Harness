@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/08891fc7f4b97db48fae5cc6",
+  "entryVersion": "2000c24d206f4c19ac590595c4b75c75b504692ad24597d500f4d0216fb56839",
+  "description": "本插件为 DSH 提供医生-提供者问询循环的运行控制（orchestration，默认叠加，不替换原生服务）。apply 读取并校验 config（roundCap 默认 50，roundCapEnabled、loopGateEnabled 默认 true），提供 medDoctorProviderLoop 服务，注册 med-dpl-request-query 与 med-dpl-provider-response 两个工具，并挂载全局 session/event 监听。会话状态只保留 roundCount、status（active/terminated/stage-report）、nextStep，并按 sessionId 隔离。医生拟发起问询时调用 requestDoctorQuery：若会话已终止则阻断；若启用轮次上限且 roundCount>=50，不产生第 51 轮，状态转为 terminated，返回 decision=terminate、allowed=false，并通过 Cordis 自定义事件 medDoctorProviderLoop/loop-terminated 发出终止信号；否则轮次加一并返回 allow。收到提供者回应后调用 onProviderResponse（continueQuery 布尔）：启用分支控制且为 true 时返回 nextStep=next-query；为 false 时返回 nextStep=stage-report，并将状态置为 stage-report；停用分支控制时统一返回 nextStep=null、gated=false，不触发两条分支切换。支持通过 configureSession 按会话显式覆盖规则开关与上限；非法输入抛 TypeError。session/event 桥接插件命名空间事件（event.type=medDoctorProviderLoop/... 或 event.data.medDoctorProviderLoop 标记），只消费抽象事件与状态，不含临床推理、患者记录或模型调用。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "afa59990e585a5d796afce26af69e254aa7dc3bc2b97b593f6ab30af11069c3d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "2fb51f51eac912fb31f332fde5517cb245b7eab63e27bca573839aa10b41dc2f"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "2e7dd48222daafcff3b2b337978bc09ea8ff39c94bbfae5a0fe92a8e51134c68"
+    }
+  ]
+}

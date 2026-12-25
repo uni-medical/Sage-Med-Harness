@@ -1,0 +1,158 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:bff92b9815542f2301da92152772602781c6e40d7ae8cf93678a3f122ae3132d",
+    "type": "skill",
+    "name": "medagents-medical-qa-flow",
+    "description": "面向医学选择题的多专家协作推理流程（MedAgents 五阶段）：输入临床问题 q、选项集 op 及专家数 m、n、最大尝试次数 t，由当前模型依次完成问题/选项领域专家召集、问题与选项分析、两段式报告汇总、投票与修订协商、唯一选项决策，输出答案 ans、最终报告 Repof 及 QD、OD、QA、OA、Repo。适用于在任意新医学选择题上运行该方法并逐项验收结构的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文 Section D 的系统角色与指引提示文本（rqd、promptqd、rod、promptod、rqa、promptqa、roa、promptoa、rrs、promptrs、rvote、promptvote、pmod、promptmod、promptdm）未在材料中给出，执行时按五阶段语义补全。",
+      "m、n、t 的取值待用户输入（原文实验取 m=5、n=2、PubMedQA 为 m=4、n=2、t=5）。",
+      "原文实验使用 Azure OpenAI Service 的 GPT-3.5-Turbo 与 GPT-4（temperature=1.0、top_p=1.0）；本流程由 currentModel 执行角色扮演，模型差异可能导致答案与原实验不同，不复现原报告分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-qa",
+      "subdomain": "multi-agent-collaboration",
+      "task": "expert-gathering",
+      "inputs": [
+        {
+          "type": "clinical-question",
+          "format": "text"
+        },
+        {
+          "type": "option-set",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "question-domains",
+          "format": "text"
+        },
+        {
+          "type": "option-domains",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-qa",
+      "subdomain": "multi-agent-collaboration",
+      "task": "analysis-proposition",
+      "inputs": [
+        {
+          "type": "clinical-question",
+          "format": "text"
+        },
+        {
+          "type": "option-set",
+          "format": "text"
+        },
+        {
+          "type": "domain-experts",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "question-analyses",
+          "format": "text"
+        },
+        {
+          "type": "option-analyses",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-qa",
+      "subdomain": "multi-agent-collaboration",
+      "task": "report-summarization",
+      "inputs": [
+        {
+          "type": "question-analyses",
+          "format": "text"
+        },
+        {
+          "type": "option-analyses",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "summary-report",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-qa",
+      "subdomain": "multi-agent-collaboration",
+      "task": "collaborative-consultation",
+      "inputs": [
+        {
+          "type": "summary-report",
+          "format": "text"
+        },
+        {
+          "type": "domain-experts",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "consensus-report",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-qa",
+      "subdomain": "multi-agent-collaboration",
+      "task": "decision-making",
+      "inputs": [
+        {
+          "type": "clinical-question",
+          "format": "text"
+        },
+        {
+          "type": "option-set",
+          "format": "text"
+        },
+        {
+          "type": "consensus-report",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "selected-answer",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: medagents-medical-qa-flow\ndescription: \"面向医学选择题的多专家协作推理流程（MedAgents 五阶段）：输入临床问题 q、选项集 op 及专家数 m、n、最大尝试次数 t，由当前模型依次完成问题/选项领域专家召集、问题与选项分析、两段式报告汇总、投票与修订协商、唯一选项决策，输出答案 ans、最终报告 Repof 及 QD、OD、QA、OA、Repo。适用于在任意新医学选择题上运行该方法并逐项验收结构的场景。\"\n---\n\n# medagents-medical-qa-flow\n## 输入\n一道医学选择题：临床问题 q 与选项集合 op={o1,...,ok}；以及 m（问题领域专家数）、n（选项领域专家数）、最大尝试次数 t 的取值（原文实验取 m=5、n=2，PubMedQA 取 m=4、n=2，t=5，需在使用输入中给出）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 以问题领域召集者角色，仅根据本次输入的临床问题 q 与输入配置的问题领域专家数 m，由当前模型直接生成恰好 m 个问题领域专家集合 QD={qd1,...,qdm}。每个条目为与 q 相关的医学学科领域名称，尽量覆盖问题涉及的多个相关学科。数量必须严格等于本次配置的 m，不得自行设定默认值；提示与角色文本按专家召集阶段语义组织，不声称复现特定未提供提示原文。\n   预期 QD：含恰好 m 个条目的领域专家集合，每个条目标注唯一专家标识（qd1..qdm）与领域名称，供第3、6、10步使用。\n   失败时 若 q 或 m 缺失或 m 不是正整数，停止并报告缺少必需参数，不得用实验默认值补足；若无法生成恰好 m 个有效领域，报告该步失败，不编造凑数。\n2. 以选项领域召集者角色，依据输入 q 与全部选项集合 op={o1,...,ok}，由当前模型直接生成恰好 n 个选项领域专家集合 OD={od1,...,odn}。每个条目为与评估、分析该组选项相关的医学学科领域名称。数量严格等于本次输入的 n，不自行设定默认值；提示按选项专家召集语义组织。\n   预期 OD：含恰好 n 个条目的选项领域专家集合，每个条目标注唯一专家标识（od1..odn）与领域名称，供第4、6、10步使用。\n   失败时 若 op 或 n 缺失、op 为空或 n 不是正整数，停止并报告缺少必需参数，不得默认实验值；若无法生成恰好 n 个有效领域，报告失败，不编造凑数。\n3. 对 QD（第1步）中每个问题领域专家 qdi 依次以该领域专家角色，仅依据临床问题 q 与自身领域 qdi（此阶段不使用选项集合），由当前模型生成一条问题分析 qai。汇总为 QA={qa1,...,qam}，共 m 条；每条显式标注其对应的领域专家标识与领域名称。必须恰好为每个 QD 专家生成一条，不缺失、不重复、不多出。\n   预期 QA：含 m 条问题分析，每条包含对应 QD 专家标识、领域名称与分析正文，供第4、5、10步使用。\n   失败时 若 QD 未成功生成或某领域分析无法生成，报告受影响领域及缺失分析，不得输出不完整 QA 并宣称通过；后续依赖步骤不得用猜测补齐。\n4. 对 OD（第2步）中每个选项领域专家 odi 依次以该领域专家角色，将临床问题 q、完整选项集合 op、该选项领域 odi 与全部问题分析 QA（第3步）一并作为输入，由当前模型生成一条选项分析 oai。分析必须同时考虑选项之间的关系及选项与问题之间的关系，并参考、吸收 QA 的要点。汇总为 OA={oa1,...,oan}，共 n 条；每条显式标注对应的 OD 专家标识与领域名称，恰好每个 OD 专家一条。\n   预期 OA：含 n 条选项分析，每条包含对应 OD 专家标识、领域名称与分析正文，并体现对选项关系、选项与问题关系及 QA 的参考，供第5、10步使用。\n   失败时 若 OD 或 QA 未成功生成、某领域分析无法生成，报告受影响领域及缺失分析，不得输出不完整 OA 并宣称通过；后续步骤不得编造补齐。\n5. 以医学报告助手角色，依据 QA（第3步）与 OA（第4步）的合集 QA∪OA，由当前模型抽取并综合生成初始综合报告 Repo。Repo 必须同时包含两个显式栏目：Key Knowledge（关键知识）与 Total Analysis（总体分析），两者均为非空内容；内容依据只能来自 QA∪OA，不引入未提供的外部信息。此时尚未进行协商修订。\n   预期 Repo：同时含非空 Key Knowledge 与 Total Analysis 两部分的初始综合报告，供第6、10步使用。\n   失败时 若 QA 或 OA 不完整，停止并报告缺项；若生成的 Repo 缺少任一栏目或内容为空，报告该缺项，不得以编造内容补齐为有效报告。\n6. 初始化协作协商状态，不生成新文本：令 nocon_flag=True、ntry=0、R0=Repo（第5步）、Rcur=R0、Mods=空集合、专家集 D=QD∪OD（QD 来自第1步，OD 来自第2步，共 m+n 位专家，标识与领域沿用原集合）。记录 t 为本次输入的最大尝试次数；若 t 缺失或不是正整数，报告缺项。\n   预期 初始化状态：R0、Rcur、nocon_flag=True、ntry=0、Mods=空集合、D=QD∪OD、t，供第7步进入循环。\n   失败时 若 Repo、QD 或 OD 缺失，或 t 缺失或不是正整数，停止协商并报告缺项，不自行设定默认尝试次数。\n7. 执行协商循环体。进入条件：仅当 nocon_flag=True 且 ntry<t 时进入本轮，否则不执行并交第8步。本轮步骤：1) 令 ntry←ntry+1，nocon_flag←False。2) 对 D=QD∪OD（第1、2步，共 m+n 位专家）中每位专家 di 逐一评审当前报告 Rcur：根据 Rcur 与 di 给出明确 votei∈{yes,no}；votei 为 no 时，再基于 Rcur 与 di 生成修改意见 Modi，加入 Mods，并置 nocon_flag=True；votei 为 yes 时不生成修改意见。Mods 跨轮累积。3) 所有专家评完后，若本轮存在任意 no 票（nocon_flag=True），依据 Rcur 与 Mods 修订得到新的当前报告 Rcur，保留 Key Knowledge 与 Total Analysis 结构；若本轮全部 yes（nocon_flag=False），Rcur 保持不变，不修订。4) 回到进入条件重复本步，直到 nocon_flag=False 或 ntry 达到 t。每轮每位专家都必须投票，不得因已出现 no 而跳过；每位投 no 的专家均须产生意见并参与该轮修订。投票、修改与修订提示的具体文本未提供，按角色语义组织，不声称复现特定原文。\n   预期 退出循环时的当前报告 Rcur、ntry、nocon_flag、累计 Mods 与每轮投票及修订记录，标明已满足哪种退出条件，供第8步确定最终报告。\n   失败时 若 t 或专家集 D 未定义，停止并报告缺项；若某次投票无法得到明确 yes/no、投 no 时无法生成修改意见或报告修订失败，记录失败轮次与专家并停止协商，不得猜测票值或静默视为通过。\n8. 接收第7步退出后的 Rcur、ntry 与 nocon_flag，判定终止原因：若 nocon_flag=False（最近一轮所有专家均投 yes），终止原因为“全部专家投 yes”；否则若 nocon_flag=True 且 ntry=t，终止原因为“达到最大尝试次数 t”，此时不要求一致，不得声称全部投 yes。令 Repof=Rcur，核验 Repof 同时含非空 Key Knowledge 与 Total Analysis 两部分；保留过程结果 QD、OD、QA、OA、Repo。Repof 内容应可追溯到 QA∪OA 及基于其产生的修改意见。\n   预期 Repof（含非空 Key Knowledge 与 Total Analysis）、终止原因（全部 yes 或达到 t）、ntry，以及保留的 QD、OD、QA、OA、Repo，供第9、10步使用。\n   失败时 若 Rcur 缺少任一报告栏目或为空，报告该缺项且不得编造内容补齐为有效 Repof；向用户说明最终报告不满足两节要求，保留已有过程结果。\n9. 以医学决策者角色，将输入 q、完整选项集合 op 与最终报告 Repof（第8步）一并作为依据，由当前模型推理选出唯一答案 ans。ans 必须明确对应 op 中恰好一个选项（唯一选项标识或内容），不得输出多个选项、空答案或集合外选项；选择依据须与 Repof 的 Key Knowledge 与 Total Analysis 内容一致。决策提示的具体文本未提供，按医学决策语义组织。若无法唯一确定，报告无法确定唯一选项，不猜测。\n   预期 ans：op 中恰好一个选项及与 Repof 一致的选择依据，供第10步交付。\n   失败时 若 q、op 或 Repof 缺失，或无法在 op 内确定唯一选项，报告无法完成决策及缺项，不编造答案；其余过程结果可保留并说明。\n10. 交付并独立核对全部结果：给出 ans（第9步）、最终报告 Repof（第8步，含 Key Knowledge 与 Total Analysis）以及过程结果 QD（第1步）、OD（第2步）、QA（第3步）、OA（第4步）、Repo（第5步）。逐项核对：1) QD 条数等于 m，均为与 q 相关的领域名称；2) OD 条数等于 n；3) QA 恰好为 QD 中每个专家各有一条分析，按标注的领域专家标识核对，无缺失、无多余；4) OA 恰好为 OD 中每个专家各有一条分析，按标识核对，无缺失、无多余，且生成时参考了 QA；5) Repo 同时含非空 Key Knowledge 与 Total Analysis，内容来自 QA∪OA；6) Repof 同时含非空 Key Knowledge 与 Total Analysis；7) 循环终止原因为全部投 yes 或 ntry 达到 t，且每轮投 no 的专家都产生修改意见并参与修订；8) ans 明确对应 op 中恰好一个选项，且依据与 Repof 一致。逐项给出通过或失败标记，任一失败须明示失败项与缺项，不用猜测补齐。当前模型承担全部角色扮演，模型更换可能改变答案，不声称复现原实验分数。\n   预期 最终交付包：ans、Repof（两节）、QD、OD、QA、OA、Repo，以及上述8项独立核对结果与终止原因。\n   失败时 任一核对项失败时，报告具体失败项与缺失信息，仅交付已成立部分，不宣称全部成功，不以猜测或编造内容补齐。\n## 输出\n最终答案 ans（选项之一）；经投票修订后的一致报告 Repof（含 Key Knowledge 与 Total Analysis 两部分）；同时保留 QD、OD、QA、OA 与初始报告 Repo 作为过程结果。\n## 完成条件\n对给定 q 与 op，最终输出一个明确的选项答案 ans；报告始终包含 Key Knowledge 与 Total Analysis 两部分且内容来自 QA∪OA；QD 数量与 m 一致、OD 数量与 n 一致；QA 中每条分析对应一个 QD 领域，OA 中每条分析对应一个 OD 领域且在生成时参考 QA；循环在全部专家投 yes 时终止，或在 ntry 达到 t 时终止并返回当前报告（此时不要求一致）；每轮投 no 的专家都产生修改意见并参与该轮报告修订；ans 为选项之一且与最终报告内容一致。\n对任意新输入的问题与选项，输出一个明确的选项答案；一致报告 Repof 存在且包含 Key Knowledge 与 Total Analysis 两部分；若未在 t 轮内达成一致，仍返回当前报告与据此得出的答案。\n对任意新问题与选项，输出两组领域名称，分别对应问题与选项，且每组数量与设定 m、n 一致。\nQA 中每条分析对应一个 QD 领域，OA 中每条分析对应一个 OD 领域，且选项分析在生成时已参考问题分析 QA。\n对任意新 QA 与 OA，输出报告同时包含 Key Knowledge 与 Total Analysis 两个字段，且内容来自输入分析。\n循环在全部专家投 yes 时终止并返回该报告，或在 ntry 达到 t 时终止并返回当前报告；每轮中投 no 的专家都产生了修改意见并参与了报告修订。\n对任意新问题与一致报告，输出一个明确的选项答案，且该答案与报告内容一致。\n## 离线自检\n正常输入 合成输入（匿名）：q=“某虚构代谢病患者的临床选择题”，op={A,B,C,D}，配置 m=3、n=2、t=2。\n第1步得 QD={qd1,qd2,qd3}（3个相关领域）；第2步得 OD={od1,od2}（2个相关领域）。第3步对3位问题专家各生成1条分析，得 QA 共3条并逐一标为 qd1、qd2、qd3；第4步对2位选项专家各生成1条并参考 QA，得 OA 共2条并标为 od1、od2。第5步 Repo 同时含非空 Key Knowledge 与 Total Analysis。第6步置 nocon_flag=True、ntry=0、Rcur=Repo、Mods=空、D 共5位专家。第7步第1轮 ntry=1，5位专家全部投 yes，nocon_flag=False，不生成修改意见也不修订 Rcur；回到进入条件后因 nocon_flag=False 退出。第8步判为全部 yes 终止，Repof=Rcur=Repo 且两节齐全。第9步依据 q、op、Repof 选出唯一选项，设为 B。第10步核对：QD=3=m、OD=2=n、QA 与 QD 一一对应、OA 与 OD 一一对应、Repo 与 Repof 两节非空、终止于全部 yes、ans=B 属于 op 且唯一，交付 ans、Repof、QD、OD、QA、OA、Repo。\n条件不满足 合成边界输入（匿名）：q=“另一虚构医学选择题”，op={A,B,C}，配置 m=2、n=2、t=2。\n第1步 QD 恰2条，第2步 OD 恰2条，第3、4步得 QA 2条、OA 2条并分别标注领域；第5步 Repo 含两节。第6步 D 共4位专家，nocon_flag=True、ntry=0。第7步第1轮 ntry=1：一位专家投 no 并生成修改意见加入 Mods，其余投 yes，nocon_flag=True，于是按 Mods 修订 Rcur；返回进入条件（ntry=1<2 且 nocon_flag=True）进入第2轮。第2轮 ntry=2：又一位专家投 no 并生成意见加入累计 Mods，其余 yes，nocon_flag=True，再按 Mods 修订 Rcur；返回进入条件时 ntry=2=t，即使 nocon_flag=True 也退出。第8步判定终止原因为“达到最大尝试次数”，不宣称一致；Repof=Rcur 且须仍含非空两节，并保留 Repo、QD、OD、QA、OA。第9步仍依据 q、op、Repof 选出唯一选项（如 A），理由与 Repof 一致。第10步核对全部结构字段通过，并明确记录 ntry=2、非全票一致，保守交付当前报告与答案。另若该输入缺少 m，则第1步即报告缺项并停止，不采用实验默认值5。\n## 限制\n原文 Section D 的系统角色与指引提示文本（rqd、promptqd、rod、promptod、rqa、promptqa、roa、promptoa、rrs、promptrs、rvote、promptvote、pmod、promptmod、promptdm）未在材料中给出，执行时按五阶段语义补全。\nm、n、t 的取值待用户输入（原文实验取 m=5、n=2、PubMedQA 为 m=4、n=2、t=5）。\n原文实验使用 Azure OpenAI Service 的 GPT-3.5-Turbo 与 GPT-4（temperature=1.0、top_p=1.0）；本流程由 currentModel 执行角色扮演，模型差异可能导致答案与原实验不同，不复现原报告分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"medagents-medical-qa-flow\",\n    \"functionIds\": [\n      \"medagents-medical-qa\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"材料中 MedAgents 为五阶段纯文本推理流程：专家召集（依 q 生成 QD、依 q 与 op 生成 OD）、分析提出（QA、OA）、报告汇总（Key Knowledge 与 Total Analysis）、迭代协商（Algorithm 1 投票与修订直至一致或达 t 次）、决策（ans）。全部由 currentModel 按角色扮演直接完成，无需外部检索、专用权重或持久状态；choices 中 skill 为获准的 generate 选项。移除本项将缺少 QD/OD、QA/OA、综合报告与一致报告及最终选项决策等全部独立结果。原实验模型为 Azure OpenAI Service 的 GPT-3.5-Turbo 与 GPT-4（temperature=1.0、top_p=1.0），由 currentModel 替代时答案可能与原实验不同，不复现原报告表分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"in five stages: (i) expert gathering: assemble\\nexperts from various disciplines based on the\\nclinical question; (ii) analysis proposition: domain\\nexperts present their own analyses with their\\nexpertise; (iii) report summarization: develop a\\nreport summary on the basis of previous analyses;\\n(iv) collaborative consultation: hold a consultation\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"op = {o1 , o2 , . \\n\\n, ok } where k is the number of\\noptions, the goal of the Expert Gathering stage\\nis to recruit a group of question domain experts\\nQD = {qd1 , qd2 , . \\n\\n, qdm } and option domain\\nexperts OD = {od1 , od2 , . \\n\\n, odn } where m\\nand n represent the number of question domain\\nexperts and option domain experts, respectively. 4\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Specifically, we assign a role to the model and\\nprovide instructions to guide the model output\\nto the corresponding domains based on the input\\nquestion and options, respectively:\\n \\nQD = LLM q, rqd , promptqd ,\\n\\nOD = LLM (q, op, rod , promptod ) ,\\n\\n\\n\\n \\nwhere rqd , promptqd and (rod , promptod ) stand\\nfor the system role and guideline prompt to gather\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"nocon_f lag ← T rue, ntry ← 0\\nRcur ← R0 , M ods ← ∅\\n\\nQuestion Analyses Given a question q and a\\nquestion domain qdi ∈ QD, we ask LLM to\\nserve as an expert specialized in domain qdi and\\nderive the analyses for the question q following the\\nguideline prompt promptqa :\\n \\nqai = LLM q, qdi , rqa , promptqa .\\n\\n\\n// Iterative review\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"op, a specific option domain odi ∈ OD, and the\\nquestion analyses QA to the LLM:\\noai = LLM (q, op, odi , QA, roa , promptoa ) . (3)\\n2.3 Report Summarization\\nIn the Report Summarization stage, we attempt to\\nsummarize and synthesize previous analyses from\\nvarious domain experts QA ∪ OA. Given question\\nanalyses QA and option analyses OA, we ask\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"LLMs to play the role of a medical report assistant,\\nallowing it to generate a synthesized report by\\nextracting key knowledge and total analysis based\\non previous analyses:\\nRepo = LLM (QA, OA, rrs , promptrs ) .\\n\\n\\n\\n2.4 Collaborative Consultation\\nSince we have a preliminary summary report Repo,\\nthe objective of the Collaborative Consultation\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一道医学选择题：临床问题 q 与选项集合 op={o1,...,ok}；以及 m（问题领域专家数）、n（选项领域专家数）、最大尝试次数 t 的取值（原文实验取 m=5、n=2，PubMedQA 取 m=4、n=2，t=5，需在使用输入中给出）。\",\n      \"steps\": [\n        \"专家召集（Question Experts）：以问题领域召集者角色，依据临床问题 q 生成恰好 m 个问题领域专家集合 QD={qd1,...,qdm}，每个专家为与 q 相关的医学学科领域名称。\",\n        \"专家召集（Option Experts）：以选项领域召集者角色，依据临床问题 q 与选项集合 op 生成恰好 n 个选项领域专家集合 OD={od1,...,odn}，每个专家为与选项评估相关的医学学科领域名称。\",\n        \"问题分析：对 QD 中每个问题领域专家 qdi 依次扮演该领域专家，仅依据 q 与自身领域生成一条问题分析 qai，得到 QA={qa1,...,qam}，每条分析标注其对应领域。\",\n        \"选项分析：对 OD 中每个选项领域专家 odi 依次扮演该领域专家，将 q、全部选项 op、该专家领域 odi 与已生成的问题分析 QA 一并交给模型，生成一条选项分析 oai（须考虑选项之间关系及选项与问题关系，并参考 QA），得到 OA={oa1,...,oan}。\",\n        \"报告汇总：扮演医学报告助手，依据 QA∪OA 抽取 Key Knowledge 与 Total Analysis 两部分，生成初始综合报告 Repo。\",\n        \"协商初始化：令 nocon_flag=True、ntry=0、Rcur=Repo、Mods 为空集合（R0 取初始报告 Repo，专家集 D 取 QD∪OD）。\",\n        \"迭代评审：在 nocon_flag 为 True 且 ntry<t 时进入本轮，令 ntry=ntry+1、nocon_flag=False；对每位专家 di 调用投票判断，依据当前报告 Rcur 给出 yes 或 no；若 votei 为 no，则再基于 Rcur 与该专家 di 生成修改意见 Modi，加入 Mods，并置 nocon_flag=True；本轮若存在任何 no 票则按 Mods 修订 Rcur 为新的当前报告，否则不修订；循环回到进入条件。\",\n        \"一致报告输出：循环因全部专家投 yes 而终止时返回当前报告；因 ntry 达到 t 而终止时同样返回当前 Rcur，作为最终一致报告 Repof（含 Key Knowledge 与 Total Analysis）。保留 QD、OD、QA、OA、Repo 作为过程结果。\",\n        \"决策：扮演医学决策者，依据 q、op 与最终报告 Repof 从选项集合中选出唯一答案 ans，并使其依据与报告内容一致。\",\n        \"最终输出：给出 ans，并附最终报告 Repof（Key Knowledge、Total Analysis）及过程结果 QD、OD、QA、OA、Repo。每项输出独立核对：QD 有 m 条、OD 有 n 条；QA 每条对应一个 QD 领域、OA 每条对应一个 OD 领域；报告两部分均存在且内容来源于 QA∪OA；循环终止条件为全部投 yes 或 ntry 达到 t；ans 为选项中之一且与报告结论一致。\"\n      ],\n      \"output\": \"最终答案 ans（选项之一）；经投票修订后的一致报告 Repof（含 Key Knowledge 与 Total Analysis 两部分）；同时保留 QD、OD、QA、OA 与初始报告 Repo 作为过程结果。\",\n      \"success\": \"对给定 q 与 op，最终输出一个明确的选项答案 ans；报告始终包含 Key Knowledge 与 Total Analysis 两部分且内容来自 QA∪OA；QD 数量与 m 一致、OD 数量与 n 一致；QA 中每条分析对应一个 QD 领域，OA 中每条分析对应一个 OD 领域且在生成时参考 QA；循环在全部专家投 yes 时终止，或在 ntry 达到 t 时终止并返回当前报告（此时不要求一致）；每轮投 no 的专家都产生修改意见并参与该轮报告修订；ans 为选项之一且与最终报告内容一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-qa\",\n        \"subdomain\": \"multi-agent-collaboration\",\n        \"task\": \"expert-gathering\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"option-set\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"question-domains\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"option-domains\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"op = {o1 , o2 , . \\n\\n, ok } where k is the number of\\noptions, the goal of the Expert Gathering stage\\nis to recruit a group of question domain experts\\nQD = {qd1 , qd2 , . \\n\\n, qdm } and option domain\\nexperts OD = {od1 , od2 , . \\n\\n, odn } where m\\nand n represent the number of question domain\\nexperts and option domain experts, respectively. 4\"\n        }\n      },\n      {\n        \"domain\": \"medical-qa\",\n        \"subdomain\": \"multi-agent-collaboration\",\n        \"task\": \"analysis-proposition\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"option-set\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"domain-experts\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"question-analyses\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"option-analyses\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"op, a specific option domain odi ∈ OD, and the\\nquestion analyses QA to the LLM:\\noai = LLM (q, op, odi , QA, roa , promptoa ) . (3)\\n2.3 Report Summarization\\nIn the Report Summarization stage, we attempt to\\nsummarize and synthesize previous analyses from\\nvarious domain experts QA ∪ OA. Given question\\nanalyses QA and option analyses OA, we ask\"\n        }\n      },\n      {\n        \"domain\": \"medical-qa\",\n        \"subdomain\": \"multi-agent-collaboration\",\n        \"task\": \"report-summarization\",\n        \"inputs\": [\n          {\n            \"type\": \"question-analyses\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"option-analyses\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"summary-report\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"LLMs to play the role of a medical report assistant,\\nallowing it to generate a synthesized report by\\nextracting key knowledge and total analysis based\\non previous analyses:\\nRepo = LLM (QA, OA, rrs , promptrs ) .\\n\\n\\n\\n2.4 Collaborative Consultation\\nSince we have a preliminary summary report Repo,\\nthe objective of the Collaborative Consultation\"\n        }\n      },\n      {\n        \"domain\": \"medical-qa\",\n        \"subdomain\": \"multi-agent-collaboration\",\n        \"task\": \"collaborative-consultation\",\n        \"inputs\": [\n          {\n            \"type\": \"summary-report\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"domain-experts\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"consensus-report\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"while nocon_f lag is T rue and ntry < t do\\nntry ← ntry + 1\\nnocon_f lag ← F alse\\n// vote for the report\\nfor i in 1, ..., n do\\nvotei ← M(Rcur , di , pvote )\\n// propose modifications\\nif votei is no then\\nM odi ← M(Rcur , di , pmod )\\nUpdate M ods with M odi\\nnocon_f lag ← T rue\\nend\\nend\\n// modify the report\\nif nocon_f lag is T rue then\"\n        }\n      },\n      {\n        \"domain\": \"medical-qa\",\n        \"subdomain\": \"multi-agent-collaboration\",\n        \"task\": \"decision-making\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"option-set\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"consensus-report\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"selected-answer\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"ans = LLM (q, op, Repof , promptdm ) .\\n\\n\\n\\n3.1 Setup\\nTasks and Datasets. We evaluate our M EDAGENTS framework on three benchmark datasets\\nMedQA (Jin et al., 2021), MedMCQA (Pal et al.,\\n2022), and PubMedQA (Jin et al., 2019), as well as\\nsix subtasks most relevant to the medical domain\\nfrom MMLU datasets (Hendrycks et al., 2020)\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文 Section D 的系统角色与指引提示文本（rqd、promptqd、rod、promptod、rqa、promptqa、roa、promptoa、rrs、promptrs、rvote、promptvote、pmod、promptmod、promptdm）未在材料中给出，执行时按五阶段语义补全。\",\n      \"m、n、t 的取值待用户输入（原文实验取 m=5、n=2、PubMedQA 为 m=4、n=2、t=5）。\",\n      \"原文实验使用 Azure OpenAI Service 的 GPT-3.5-Turbo 与 GPT-4（temperature=1.0、top_p=1.0）；本流程由 currentModel 执行角色扮演，模型差异可能导致答案与原实验不同，不复现原报告分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新输入的问题与选项，输出一个明确的选项答案；一致报告 Repof 存在且包含 Key Knowledge 与 Total Analysis 两部分；若未在 t 轮内达成一致，仍返回当前报告与据此得出的答案。\\n对任意新问题与选项，输出两组领域名称，分别对应问题与选项，且每组数量与设定 m、n 一致。\\nQA 中每条分析对应一个 QD 领域，OA 中每条分析对应一个 OD 领域，且选项分析在生成时已参考问题分析 QA。\\n对任意新 QA 与 OA，输出报告同时包含 Key Knowledge 与 Total Analysis 两个字段，且内容来自输入分析。\\n循环在全部专家投 yes 时终止并返回该报告，或在 ntry 达到 t 时终止并返回当前报告；每轮中投 no 的专家都产生了修改意见并参与了报告修订。\\n对任意新问题与一致报告，输出一个明确的选项答案，且该答案与报告内容一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入（匿名）：q=“某虚构代谢病患者的临床选择题”，op={A,B,C,D}，配置 m=3、n=2、t=2。\\n第1步得 QD={qd1,qd2,qd3}（3个相关领域）；第2步得 OD={od1,od2}（2个相关领域）。第3步对3位问题专家各生成1条分析，得 QA 共3条并逐一标为 qd1、qd2、qd3；第4步对2位选项专家各生成1条并参考 QA，得 OA 共2条并标为 od1、od2。第5步 Repo 同时含非空 Key Knowledge 与 Total Analysis。第6步置 nocon_flag=True、ntry=0、Rcur=Repo、Mods=空、D 共5位专家。第7步第1轮 ntry=1，5位专家全部投 yes，nocon_flag=False，不生成修改意见也不修订 Rcur；回到进入条件后因 nocon_flag=False 退出。第8步判为全部 yes 终止，Repof=Rcur=Repo 且两节齐全。第9步依据 q、op、Repof 选出唯一选项，设为 B。第10步核对：QD=3=m、OD=2=n、QA 与 QD 一一对应、OA 与 OD 一一对应、Repo 与 Repof 两节非空、终止于全部 yes、ans=B 属于 op 且唯一，交付 ans、Repof、QD、OD、QA、OA、Repo。\",\n  \"negative\": \"合成边界输入（匿名）：q=“另一虚构医学选择题”，op={A,B,C}，配置 m=2、n=2、t=2。\\n第1步 QD 恰2条，第2步 OD 恰2条，第3、4步得 QA 2条、OA 2条并分别标注领域；第5步 Repo 含两节。第6步 D 共4位专家，nocon_flag=True、ntry=0。第7步第1轮 ntry=1：一位专家投 no 并生成修改意见加入 Mods，其余投 yes，nocon_flag=True，于是按 Mods 修订 Rcur；返回进入条件（ntry=1<2 且 nocon_flag=True）进入第2轮。第2轮 ntry=2：又一位专家投 no 并生成意见加入累计 Mods，其余 yes，nocon_flag=True，再按 Mods 修订 Rcur；返回进入条件时 ntry=2=t，即使 nocon_flag=True 也退出。第8步判定终止原因为“达到最大尝试次数”，不宣称一致；Repof=Rcur 且须仍含非空两节，并保留 Repo、QD、OD、QA、OA。第9步仍依据 q、op、Repof 选出唯一选项（如 A），理由与 Repof 一致。第10步核对全部结构字段通过，并明确记录 ntry=2、非全票一致，保守交付当前报告与答案。另若该输入缺少 m，则第1步即报告缺项并停止，不采用实验默认值5。\"\n}"
+    }
+  ]
+}

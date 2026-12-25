@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f2b5f21df10e36e04646f394",
+  "entryVersion": "9984cbec62090e6fc5219c776d0385633d75e3014a334675dc50f8c456e4f327",
+  "description": "本插件在 DSH/Cordis 上叠加实现 BCER 控制器的“有界局部恢复”：当必需节点在 `tool/result` 中被报告为失败时，先在确定性修复优先级下生成最小重试补丁（修复令牌引用、移除非法覆盖、填补空参数），不适用时才进入受限推理修复分支；然后在同一运行时约束下只重试该失败节点或其小范围下游子工作流，保留上游成功工件、不整体重启，并对候选修复去做失败路径白名单校验。无失败事件时不改变调度路径。另导出纯逻辑函数供单元测试独立核验触发与不触发两条路径。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "00e03341e69e2efe1dedd480385d303cff469dbc4aaf7599c6e12ad47813b4b6"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c06b827bc84f9d101f5701124510c5b5f4fd2ae72af42e3c57ecc18c59d3a51a"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "c4efb2bcd21d87e7f56579dc442b43d983b2b01f01cbfb03c11c5e98703646a2"
+    }
+  ]
+}

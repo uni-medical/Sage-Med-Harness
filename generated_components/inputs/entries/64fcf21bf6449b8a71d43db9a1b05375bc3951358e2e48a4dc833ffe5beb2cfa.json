@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:709d044a0789499af8f7f55d3dc5df2d955ac36387a0ba39ad322ea46d93cde5",
+    "type": "skill",
+    "name": "population-topic-modeling",
+    "description": "对给定文档集合 D（TrajOnco 输出的事件或患者级摘要）及调用方指定的随机采样数 ns、主题数 kh，先随机抽取 ns 个文档，由当前模型发现 top kh 个互异主题 H，再将 H 中主题或字面 Other 逐一分配给 D 中每个文档，输出主题集合、逐文档类别、主题数与覆盖文档数。适用于需从新文档集提取主导主题并完成全量归类时；主题措辞可能与原研究不同。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "采样数 ns 与主题数 kh 原文未给出，需在运行时指定。",
+      "原文使用 GPT-5 进行主题发现与分配，当前模型替代可能产生不同主题集合。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "triajonco",
+      "task": "document-topic-assignment",
+      "inputs": [
+        {
+          "type": "document-set",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "theme-assignment",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: population-topic-modeling\ndescription: \"对给定文档集合 D（TrajOnco 输出的事件或患者级摘要）及调用方指定的随机采样数 ns、主题数 kh，先随机抽取 ns 个文档，由当前模型发现 top kh 个互异主题 H，再将 H 中主题或字面 Other 逐一分配给 D 中每个文档，输出主题集合、逐文档类别、主题数与覆盖文档数。适用于需从新文档集提取主导主题并完成全量归类时；主题措辞可能与原研究不同。\"\n---\n\n# population-topic-modeling\n## 输入\n文档集合 D（TrajOnco 输出的事件或患者级摘要）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：D（文档列表，每项含稳定标识 doc_id 和文本内容）、随机采样数 ns、主题数 kh；ns 与 kh 须由调用方明确给出。\n- 校验：D 非空；ns、kh 均为正整数；ns 不能超过 |D|。原文未规定放回抽样，若 ns > |D| 不得擅自重复抽取，应报告参数不适用并停止。\n- 对 D 进行等概率随机抽样，取出 ns 个互不相同的文档组成样本 S，保留其 doc_id 与完整文本。若调用方提供随机种子，则按该种子做可复现抽样；否则随机抽取并记录实际抽中的 doc_id。\n- 输出文档集合 D、样本 S（doc_id 与文本）、ns 和 kh，供后续步骤使用。\n   预期 抽样产物 S_result：包含 D、S 的文档清单（doc_id 与文本）、ns、kh。\n   失败时 若 D 为空或非列表、ns 或 kh 缺失或不是正整数、ns > |D|，或无法形成非空样本，则停止整个流程，向用户报告缺失或无效的输入项；不得继续主题发现或补造样本。\n2. - 输入：第1步样本 S 与 kh。由当前模型直接通读 S 中全部文档，归纳样本主导内容，生成 top kh 的互异主题集合 H = {h1,...,hkh}。\n- 约束：主题名应简洁、可核对、彼此不同，不得使用字面“Other”（Other 仅留给第3步未被任何主题良好表示的文档），不得引入 S 之外的文档信息或外部知识。\n- 计算 theme_count 为 H 去重后的主题数量。若模型无法从 S 中得出 kh 个有文本证据支撑的互异主题，不得补造凑数；应报告证据不足或主题数不足，停止后续分配。\n- 模型差异说明：本步骤由当前模型执行主题发现，主题措辞和划分可能与 GPT-5 不同，不声称复现其具体主题名。\n- 输出主题集合 H 与 theme_count。\n   预期 主题产物 H_result：包含主题集合 H（互异主题名列表）和 theme_count。\n   失败时 若样本 S 为空或不可读、主题发现未得到恰好 kh 个互异且由 S 支撑的主题，或模型只能靠编造凑数，则停止流程并报告主题缺项、主题数不足或证据不足；不得输出伪造的 H 或错误声称 theme_count = kh。\n3. - 输入：第1步完整 D 与第2步 H。由当前模型逐文档判断：若 H 中至少一个主题能良好代表该文档，则选择最能代表它的一个主题作为类别；若没有任何 H 主题能良好代表该文档，则归入字面类别 Other。\n- 每个文档必须恰好获得一个类别，不得遗漏、不得赋予多个类别，也不得赋予 H 之外的主题名（Other 除外）。文档文本缺失或无法核读时不得猜测类别。\n- 汇总：covered_document_count = D 中被且仅被赋予一个可核对类别的文档数，该类别须属于 H 或为字面 Other；未获类别、获多个类别或获 H 之外主题名的文档不计入并列入 uncovered_document_ids。theme_count 沿用第2步 H 的去重主题数，不统计文档分配次数。\n- 若 uncovered_document_ids 非空、covered_document_count != |D| 或 theme_count != kh，则报告未完全覆盖或主题数不符，并列出缺项；不得伪造补齐。\n- 输出 H、逐文档分配列表（doc_id, category）、covered_document_count、theme_count 和 uncovered_document_ids；当覆盖数等于 |D| 且 theme_count = kh 时方法完成。\n   预期 最终结果：包含 H、assignments（每项 doc_id 与 category）、covered_document_count、theme_count、uncovered_document_ids。\n   失败时 若有文档未获类别、获多个类别、获 H 外主题名，或 covered_document_count != |D|，或 theme_count != kh，则最终结果不视为成功；保留并报告已完成的 H 与有效分配，列出未覆盖文档和计数缺项，不猜测补齐类别。\n## 输出\n主题集合 H 及每个文档的主题分配（含 Other）\n## 完成条件\n每个文档均被分配到一个主题或 Other；主题由采样文档发现且覆盖全部文档\n每个文档均被分配到一个主题或 Other；主题由采样文档发现且覆盖全部文档\n## 离线自检\n正常输入 匿名合成输入：D 含 4 个文档——d1 为反复实验室检查显示血红蛋白与贫血指标趋势，d2 为因持续腹痛多次腹部影像检查，d3 为高血压药物续方记录，d4 为随访血液检查显示贫血相关指标变化；ns=4，kh=3。第1步抽中全部 4 个文档。第2步从 S 中归纳出 3 个互异主题（实验室/贫血趋势、腹部影像、药物治疗；具体措辞可变），theme_count=3。第3步 d1、d4 归入实验室主题，d2 归入影像主题，d3 归入药物主题，每个文档恰好一个类别且无 Other；covered_document_count=4，uncovered_document_ids 为空。核心输出为 H 有 3 个主题、覆盖数 4。\n条件不满足 匿名合成边界输入：D 含 3 个文档——d1 为实验室贫血趋势，d2 为反复腹部影像，d3 为完全无关的停车许可行政记录；ns=2，kh=2。离线自检设定随机抽样本次抽中 d1、d2，样本不含 d3。第2步由 d1、d2 发现 2 个互异主题（实验室趋势、腹部影像），theme_count=2。第3步 d1、d2 分别归入对应主题；d3 不被任何已发现主题良好代表，保守归入字面 Other，而非强行塞入既有主题。三个文档均恰好一个合法类别，covered_document_count=3，uncovered_document_ids 为空。与正向例相比，主题数由 3 变为 2、覆盖文档数由 4 变为 3，核心结果发生变化。\n## 限制\n采样数 ns 与主题数 kh 原文未给出，需在运行时指定。\n原文使用 GPT-5 进行主题发现与分配，当前模型替代可能产生不同主题集合。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"population-topic-modeling\",\n    \"functionIds\": [\n      \"population-topic-modeling\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"从文档集合 D 中随机采样 ns 文档、提示模型发现 top kh 主题、再将主题分配给全部文档并归入 Other，均为文本推理与分类，可由 currentModel 直接完成，无需外部工具或专用权重；ns 与 kh 取值需在运行时指定。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We designed an LLM-based topic modeling approach, inspired by TopicGPT [22], to\\nd\\nidentify dominant themes from a document set D = {di }ni=1\\n. \\n\\nFirst, we randomly sampled ns\\nh\\ndocuments from D and prompted GPT-5 to discover the top kh themes H = {hi }ki=1\\n.\\nHere, random sampling was used to limit prompt length while retaining representative\\ncontent.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Next, we prompted GPT-5 to assign the kh themes to each document in D;\\ndocuments not well represented by any discovered theme were assigned to an “Other”\\ncategory.\\n\\n4.6.2 Embedding and dimension reduction\\nTo support visualization and quantify the cross-document similarity, we embedded\\neach document using OpenAI’s text-embedding-3-large model.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"文档集合 D（TrajOnco 输出的事件或患者级摘要）\",\n      \"steps\": [\n        \"从 D 中随机采样 ns 个文档（passage 112）。\",\n        \"提示模型从采样文档中发现 top kh 主题 H={h1..hkh}（passage 112）。\",\n        \"提示模型将 kh 主题分配给 D 中每个文档；无法被任何主题良好表示的归入 Other 类别（passage 113）。\"\n      ],\n      \"output\": \"主题集合 H 及每个文档的主题分配（含 Other）\",\n      \"success\": \"每个文档均被分配到一个主题或 Other；主题由采样文档发现且覆盖全部文档\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"triajonco\",\n        \"task\": \"document-topic-assignment\",\n        \"inputs\": [\n          {\n            \"type\": \"document-set\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"theme-assignment\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We designed an LLM-based topic modeling approach, inspired by TopicGPT [22], to\\nd\\nidentify dominant themes from a document set D = {di }ni=1\\n. \\n\\nFirst, we randomly sampled ns\\nh\\ndocuments from D and prompted GPT-5 to discover the top kh themes H = {hi }ki=1\\n.\\nHere, random sampling was used to limit prompt length while retaining representative\\ncontent.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"采样数 ns 与主题数 kh 原文未给出，需在运行时指定。\",\n      \"原文使用 GPT-5 进行主题发现与分配，当前模型替代可能产生不同主题集合。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个文档均被分配到一个主题或 Other；主题由采样文档发现且覆盖全部文档\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：D 含 4 个文档——d1 为反复实验室检查显示血红蛋白与贫血指标趋势，d2 为因持续腹痛多次腹部影像检查，d3 为高血压药物续方记录，d4 为随访血液检查显示贫血相关指标变化；ns=4，kh=3。第1步抽中全部 4 个文档。第2步从 S 中归纳出 3 个互异主题（实验室/贫血趋势、腹部影像、药物治疗；具体措辞可变），theme_count=3。第3步 d1、d4 归入实验室主题，d2 归入影像主题，d3 归入药物主题，每个文档恰好一个类别且无 Other；covered_document_count=4，uncovered_document_ids 为空。核心输出为 H 有 3 个主题、覆盖数 4。\",\n  \"negative\": \"匿名合成边界输入：D 含 3 个文档——d1 为实验室贫血趋势，d2 为反复腹部影像，d3 为完全无关的停车许可行政记录；ns=2，kh=2。离线自检设定随机抽样本次抽中 d1、d2，样本不含 d3。第2步由 d1、d2 发现 2 个互异主题（实验室趋势、腹部影像），theme_count=2。第3步 d1、d2 分别归入对应主题；d3 不被任何已发现主题良好代表，保守归入字面 Other，而非强行塞入既有主题。三个文档均恰好一个合法类别，covered_document_count=3，uncovered_document_ids 为空。与正向例相比，主题数由 3 变为 2、覆盖文档数由 4 变为 3，核心结果发生变化。\"\n}"
+    }
+  ]
+}

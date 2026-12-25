@@ -1,0 +1,88 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:bf145a9734a41c18a8d6fb11cd723e74d5d24cba39533b1075383d874f0d9d8d",
+    "type": "skill",
+    "name": "checkpoint-evalllm",
+    "description": "对给定任务轨迹、检查点集合与 rubric，按检查点类型路由至对应评分器：计算临床评分调用绑定的确定性计算工具，自由文本与文档由当前模型按 rubric 三级评审，需执行后 FHIR 查询的检查点在无查询入口时记为未判定。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "code grader 所需的执行后 FHIR 状态查询入口在 checkpoint-graded-evaluation 可选菜单中缺失（仅可选 catalog:10），无法完成 MedicationRequest/ServiceRequest 等资源的确定性验证。",
+      "待确认：各检查点的 rubric 文本与判据需随任务一并提供。",
+      "LLM-judge 评委由当前模型替代原文评审模型，分数可能不同，不声称复现原论文数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-evaluation",
+      "subdomain": "checkpoint-grading",
+      "task": "llm-judge-rubric-scoring",
+      "inputs": [
+        {
+          "type": "checkpoint-set"
+        },
+        {
+          "type": "agent-trajectory"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "checkpoint-scores"
+        },
+        {
+          "type": "failure-distribution"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-evaluation",
+      "subdomain": "checkpoint-grading",
+      "task": "deterministic-score-comparison",
+      "inputs": [
+        {
+          "type": "clinical-score-inputs"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cha2ds2-vasc-score"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/clinicalcalc_cha2ds2_vasc",
+      "condition": "当检查点为临床推理中计算临床评分类（如 CHA2DS2-VASc）时，调用该工具计算确定性真值分数",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ight major groups with full list in Table A2.\n• Documentation: assesses the completeness and clinical soundness of the agent’s written output\n(e.g., assessment notes, management plans), including consistency with retrieved data, adherence\nto clinical guidelines, and absence of clinically unsafe recommendations.\n\n\nEach checkpoint is graded by one of three grader types, selected based on the nature\nof the criterion: (1) code graders query the FHIR server to verify that the agent created the expected\nresources (e.g., a MedicationRequest matching the required drug, dose, and frequency); (2)\nhybrid graders combine deterministic ground-truth computation from FHIR data with LLM-assisted\nextraction from the agent’s free-text output (e.g., comparing a CHA2 DS2 -VASc score the agent\nreports against the score computed from coded diagnoses); and (3) LLM-judge graders score clinical\nreasoning and documentation against a structured rubric with three-level outcomes (pass/partial/fail).\nFull grader-type specifications and example rubrics are provided in Appendix B.\n\n\n\nTask Design and Cur",
+        "quote": "of the criterion: (1) code graders query the FHIR server to verify that the agent created the expected\nresources (e.g., a MedicationRequest matching the required drug, dose, and frequency); (2)\nhybrid graders combine deterministic ground-truth computation from FHIR data with LLM-assisted"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: checkpoint-evalllm\ndescription: \"对给定任务轨迹、检查点集合与 rubric，按检查点类型路由至对应评分器：计算临床评分调用绑定的确定性计算工具，自由文本与文档由当前模型按 rubric 三级评审，需执行后 FHIR 查询的检查点在无查询入口时记为未判定。\"\n---\n\n# checkpoint-evalllm\n## 输入\n已完成或部分完成的 agent 轨迹及其执行后 EHR 状态、该任务对应的检查点集合（每个检查点带类型与判据）、各检查点的 rubric 文本与判据。\n## 固定工具映射\ntool:cgcha2ds 可选 mcp:mims-harvard/tooluniverse/clinicalcalc_cha2ds2_vasc 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__ClinicalCalc_CHA2DS2_VASc\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 读取检查点集合 C={c1..cK}（每个检查点含 id、type、criterion 判据、rubric 文本、所需证据类型），按 type 归为四类能力：Data retrieval、Clinical reasoning（含 calculating clinical scores、interpreting and synthesizing clinical findings、making clinical judgments、applying clinical criteria 四子类）、Action execution、Documentation。对每个检查点独立指定评分器：\n- 判据涉及新建或修改 FHIR 资源（如 MedicationRequest 的药物/剂量/频次、ServiceRequest 的研究或转诊），或判据要求核验 FHIR 中实际存在的患者/资源状态 -> code grader；\n- 判据为“从患者数据计算临床评分（如 CHA2DS2-VASc）并与 agent 报告比对” -> hybrid grader（确定性真值计算 + 自由文本抽取）；\n- 判据为临床推理或书面文档质量，按 rubric 评审 -> LLM-judge grader。\n不变项：所有 code grader（无论检查点属于 Data retrieval 还是 Action execution）的判定只能以实际 FHIR 查询返回为准，不得用轨迹文本、笔记或推断替代；若输入未提供可实际调用的执行后 FHIR 查询入口/返回数据，则记为“未判定（missing_post_execution_FHIR_query）”，不得记为通过。输出路由表 T（每行 id/类别/子类/评分器/所需证据）。\n   预期 路由表 T，每检查点含 id、能力类别、子类、评分器（code/hybrid/LLM-judge）、所需证据类型。\n   失败时 若某检查点缺少 type、判据或 rubric 文本，仍完成路由但在 T 中标记 needed_info_missing，并在最终汇总中列为未判定；缺失项仅影响该检查点。\n2. 对路由为 hybrid 且子类为 calculating clinical scores 的检查点（如 CHA2DS2-VASc）：从任务患者数据中取年龄、性别、各项 boolean 风险因素（如心衰、高血压、糖尿病、血管病、卒中/TIA、年龄≥75 等，按工具自身参数名逐项传入），调用绑定的 ClinicalCalc_CHA2DS2_VASc 工具得到确定性真值分数、抗凝解释与分项得分；再从 agent 自由文本输出中抽取其报告的分数（由当前模型完成抽取）。比对规则：agent 报告分数与确定性真值分数数值相等 -> 该检查点记 pass；报告分数存在但不等 -> fail；输出未提及分数 -> fail 并在依据中说明缺失。若工具不可用或必需参数无法从患者数据确定，则该检查点记未判定并记录缺口，不猜测分数。\n   调用条件 检查点路由为 hybrid grader 且子类为 calculating clinical scores（如 CHA2DS2-VASc），且患者数据已给出年龄、性别与各风险因素 boolean。 调用 mcp__tooluniverse-7d627abe__ClinicalCalc_CHA2DS2_VASc 传入：age（患者年龄，来自任务患者数据）、sex（性别，来自同一数据）、各项 boolean 风险因素（按工具自身说明的参数名逐项传入，取值来自任务给出的患者数据）；具体参数名以工具自身说明为准。\n   预期 hybrid 计算结果表 H：每检查点含 id、工具返回的确定性真值分数、抗凝解释、分项得分、agent 报告分数（抽取所得）、判定（pass/fail/未判定）及依据。\n   失败时 工具不可用、返回空/异常或必需参数缺失时，仅该检查点记未判定并记录缺项，不猜测；其余检查点照常处理。\n3. 对路由为 LLM-judge grader 的检查点（临床推理四子类中的解释综合、临床判断、应用标准，以及 Documentation 类），由当前模型直接按该检查点给出的 rubric 评审，输出三级结论 pass / partial / fail。评审维度按 rubric 文本中列出的条目逐条核对：与检索数据的临床一致性、临床推理正确性、量表/指南依从性、完整性、有无临床不安全建议。评判规则：全部 rubric 维度满足 -> pass；关键维度满足但次要维度部分缺失 -> partial 并逐条写明缺失；未满足核心维度或含临床不安全建议 -> fail。输出须附 rubric 依据（引用触发的 rubric 条目原文与 agent 输出中的对应片段）。注明：评委为当前模型，与原文评审模型不同，分数可能不同，不声称复现原实验数值。\n   预期 LLM-judge 评审表 L：每检查点含 id、逐条 rubric 维度核对结果、等级 pass/partial/fail、rubric 依据引文。\n   失败时 若检查点未提供 rubric 文本，该检查点记未判定并列出缺项，不臆造 rubric；若仅部分输入缺失，其余照常评审。\n4. 对路由为 code grader 的检查点逐一处理（不因能力类别而区别对待）：\n- 若输入提供了可实际调用的执行后 FHIR 查询入口与实际返回数据，则用实际查询返回核对该检查点判据（例如 MedicationRequest 的药物、剂量、频次是否匹配；ServiceRequest 是否已创建）；满足判据记 pass，不满足记 fail，查询失败记未判定。\n- 若输入未提供可实际调用的执行后 FHIR 查询入口或执行后状态数据（本环境仅可调用 CHA2DS2-VASc 计算工具，无 FHIR 查询入口），则对该检查点一律记“未判定（missing_post_execution_FHIR_query）”，并写明其具体缺口（如需要查询的资源类型：MedicationRequest / ServiceRequest / Data retrieval 所需 FHIR 资源）。不得依据轨迹中的查询记录、工具调用文本或笔记将其判为通过。\n   预期 code grader 结果表 G：每检查点含 id、判定（pass/fail/未判定）或“未判定（missing_post_execution_FHIR_query）”、所列具体缺口。\n   失败时 FHIR 查询入口不可用或返回空/异常时，将该检查点记未判定并报告入口缺口；不猜测结果。\n5. 合并 T、H、L、G 各表，按检查点 id 顺序形成全部检查点结果，每项含 id、能力类别、子类、评分器、判定（pass/partial/fail/未判定）及依据/缺口。汇总规则：按能力类别分别统计通过数、partial 数、fail 数、未判定数，并计算失败分布（各类 fail 数占该类已判定数的比例；已判定数=类别内非未判定项数，若为 0 则不计算比例而记录为“无可判定项”）。hybrid 的 pass/fail 计入所在类别（calculating clinical scores）；LLM-judge 的 partial 单独计数，不并入 pass 或 fail。\n   预期 逐检查点结果与按能力类别的汇总表及失败分布，注明未判定数及其原因。\n   失败时 若某表有缺失条目，在汇总中标注该检查点缺项，其余计算照常进行。\n6. 输出最终交付：\n- 每个检查点结果（pass/partial/fail 或 未判定，附依据或缺口）；\n- 按能力类别汇总的失败分布；\n- LLM-judge 的 rubric 依据（注明评委为当前模型，与原文评审模型不同）；\n- 未判定条目清单及缺口说明：所有 code grader 若缺实际 FHIR 查询入口，均归入未判定并列出所需 FHIR 资源类型；hybrid 因参数缺失或工具失败者同列；缺 rubric/判据者同列；\n- 诚实声明：code grader 因无执行后 FHIR 状态查询入口无法给出基于查询的判定，本报告不声称复现原论文分数。\n   预期 最终评分报告，含逐检查点结果、类别汇总失败分布、rubrice 依据、未判定条目与缺口说明。\n   失败时 若输入完全为空或非检查点集合，则停止并报告输入缺失，不输出任何判定。\n## 输出\n每个检查点的评分结果（pass/partial/fail 或通过/未通过）及按能力类别汇总的失败分布，附 LLM-judge rubric 依据与未判定缺口。\n## 完成条件\n每个检查点按其类型由对应评分器给出判定：hybrid 的确定性真值由所选 CHA2DS2-VASc 工具算出；LLM-judge 判定附 rubric 依据；code grader 因无可用执行后 FHIR 状态查询入口而明示其局限。\n对任意新任务，每个检查点都按其类型由对应评分器给出判定；code grader 的判定基于执行后 FHIR 状态的实际查询结果；LLM-judge 判定附有 rubric 依据。\n## 离线自检\n正常输入 匿名合成任务：患者年龄 76、性别 male，风险因素高血压=true、糖尿病=true、血管病=false、心衰=false、卒中/TIA=false（rage>=75 由年龄体现，按工具参数名逐项传入）；检查点 c1 为 Clinical reasoning/calculating clinical scores（hybrid），c2 为 Documentation（LLM-judge，rubric 4 条），c3 为 Action execution 创建 MedicationRequest（code grader），c4 为 Data retrieval 查询 demographics（code grader）。第1步路由：c1->hybrid，c2->LLM-judge，c3、c4->code grader。第2步调用 CHA2DS2-VASc 得确定性真值分数（替身返回值，仅用于离线自检），从 agent 文本抽取到同分 -> c1 pass；若抽取分数为 0 而真值 >0 -> fail。第3步当前模型按 rubric 评审 c2，依 rubric 判定 pass/partial/fail 并附依据。第4步无执行后 FHIR 查询入口，c3、c4 均记“未判定（missing_post_execution_FHIR_query）”，并分别注明需要 MedicationRequest 与 patient/demographics FHIR 资源；尽管轨迹显示查询过 demographics，c4 仍不判通过。第5-6步汇总：calculating clinical scores 类 fail 数为 pass/fail 中失败的比例，未判定项单独列出。\n条件不满足 匿名合成任务：同 c3（创建 MedicationRequest）、c4（Data retrieval 查价实验室结果），另加 c5 为 calculating clinical scores 但患者数据缺 age 参数，c6 无 rubric 文本。第4步因缺 FHIR 查询入口，c3、c4 均记“未判定（missing_post_execution_FHIR_query）”，不得记为通过或 fail；第2步 c5 因必需参数 age 缺失记未判定并列缺口，不猜测分数；第3步 c6 因缺 rubric 记未判定并列缺项。第5-6步中，被影响的输出仅记未判定，其余检查点照常完成，汇总中已判定数为 0 的类别记录“无可判定项”而不计算比例。\n## 限制\ncode grader 所需的执行后 FHIR 状态查询入口在 checkpoint-graded-evaluation 可选菜单中缺失（仅可选 catalog:10），无法完成 MedicationRequest/ServiceRequest 等资源的确定性验证。\n待确认：各检查点的 rubric 文本与判据需随任务一并提供。\nLLM-judge 评委由当前模型替代原文评审模型，分数可能不同，不声称复现原论文数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"checkpoint-evalllm\",\n    \"functionIds\": [\n      \"checkpoint-graded-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文将每个检查点按类型交由 code grader、hybrid grader 或 LLM-judge grader 判定。其中 LLM-judge 的临床推理与文档评分可由当前模型按结构化 rubric 直接完成（pass/partial/fail 三级）；hybrid grader 的确定性真值计算（如 CHA2DS2-VASc）可由所选 MCP 工具完成。但 code grader 需查询执行后 FHIR 状态以验证 MedicationRequest/ServiceRequest，所选 MCP 仅覆盖 CHA2DS2-VASc 计算，缺少执行后 FHIR 查询入口，故只能部分交付；用当前模型替代原评委时保留 rubric 维度与等级但注明方法差异。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"of the criterion: (1) code graders query the FHIR server to verify that the agent created the expected\\nresources (e.g., a MedicationRequest matching the required drug, dose, and frequency); (2)\\nhybrid graders combine deterministic ground-truth computation from FHIR data with LLM-assisted\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"extraction from the agent’s free-text output (e.g., comparing a CHA2 DS2 -VASc score the agent\\nreports against the score computed from coded diagnoses); and (3) LLM-judge graders score clinical\\nreasoning and documentation against a structured rubric with three-level outcomes (pass/partial/fail).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Full implementation details, configuration\\nsettings, and safeguard thresholds are provided in Appendix E.\\n\\n\\nCheckpoint Evaluation\\n\\nRather than evaluating only the final task output, we decompose each task into a set of checkpoints\\nC = {c1 , . \\n\\n, cK }, where each checkpoint represents a discrete, clinically meaningful milestone.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"已完成或部分完成的 agent 轨迹及其执行后 EHR 状态、该任务对应的检查点集合（每个检查点带类型与判据）、各检查点的 rubric 文本与判据。\",\n      \"steps\": [\n        \"逐条读取检查点集合 C = {c1..cK}，按类型归为数据检索、临床推理（含计算临床评分、解释综合临床发现、临床判断、应用临床标准四子类）、动作执行、文档四类。\",\n        \"对临床推理-计算临床评分类（如 CHA2DS2-VASc）检查点，调用所选 MCP 的 ClinicalCalc_CHA2DS2_VASc 工具，使用其输入参数（年龄、性别、boolean 风险因素）计算确定性真值分数及抗凝解释、分项得分，再与 agent 报告分数比对。\",\n        \"对文档与临床推理-自由文本类检查点，以当前模型按对应 rubric 直接评分，输出 pass/partial/fail 三级结论并附 rubric 依据；保留原文评分维度，注明评委模型与原文不同，不复现原实验分数。\",\n        \"对动作执行类检查点（验证 MedicationRequest 中药物、剂量、频次及 ServiceRequest 创建），记录无法从所选入口查询执行后 FHIR 状态，标记为缺执行后的 FHIR 状态，不给出基于查询的判定。\",\n        \"汇总各检查点判定，并按能力类别汇总失败分布。\",\n        \"输出每检查点结果（pass/partial/fail 或通过/未通过）与按类别汇总的失败分布，并标注未判定条目及其缺口。\"\n      ],\n      \"output\": \"每个检查点的评分结果（pass/partial/fail 或通过/未通过）及按能力类别汇总的失败分布，附 LLM-judge rubric 依据与未判定缺口。\",\n      \"success\": \"每个检查点按其类型由对应评分器给出判定：hybrid 的确定性真值由所选 CHA2DS2-VASc 工具算出；LLM-judge 判定附 rubric 依据；code grader 因无可用执行后 FHIR 状态查询入口而明示其局限。\",\n      \"toolRefs\": [\n        \"tool:cgcha2ds\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-evaluation\",\n        \"subdomain\": \"checkpoint-grading\",\n        \"task\": \"llm-judge-rubric-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"checkpoint-set\"\n          },\n          {\n            \"type\": \"agent-trajectory\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"checkpoint-scores\"\n          },\n          {\n            \"type\": \"failure-distribution\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"extraction from the agent’s free-text output (e.g., comparing a CHA2 DS2 -VASc score the agent\\nreports against the score computed from coded diagnoses); and (3) LLM-judge graders score clinical\\nreasoning and documentation against a structured rubric with three-level outcomes (pass/partial/fail).\"\n        }\n      },\n      {\n        \"domain\": \"clinical-evaluation\",\n        \"subdomain\": \"checkpoint-grading\",\n        \"task\": \"deterministic-score-comparison\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-score-inputs\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"cha2ds2-vasc-score\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"of the criterion: (1) code graders query the FHIR server to verify that the agent created the expected\\nresources (e.g., a MedicationRequest matching the required drug, dose, and frequency); (2)\\nhybrid graders combine deterministic ground-truth computation from FHIR data with LLM-assisted\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:cgcha2ds\",\n        \"condition\": \"当检查点为临床推理中计算临床评分类（如 CHA2DS2-VASc）时，调用该工具计算确定性真值分数\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"of the criterion: (1) code graders query the FHIR server to verify that the agent created the expected\\nresources (e.g., a MedicationRequest matching the required drug, dose, and frequency); (2)\\nhybrid graders combine deterministic ground-truth computation from FHIR data with LLM-assisted\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:cgcha2ds\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"of the criterion: (1) code graders query the FHIR server to verify that the agent created the expected\\nresources (e.g., a MedicationRequest matching the required drug, dose, and frequency); (2)\\nhybrid graders combine deterministic ground-truth computation from FHIR data with LLM-assisted\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"code grader 所需的执行后 FHIR 状态查询入口在 checkpoint-graded-evaluation 可选菜单中缺失（仅可选 catalog:10），无法完成 MedicationRequest/ServiceRequest 等资源的确定性验证。\",\n      \"待确认：各检查点的 rubric 文本与判据需随任务一并提供。\",\n      \"LLM-judge 评委由当前模型替代原文评审模型，分数可能不同，不声称复现原论文数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新任务，每个检查点都按其类型由对应评分器给出判定；code grader 的判定基于执行后 FHIR 状态的实际查询结果；LLM-judge 判定附有 rubric 依据。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:cgcha2ds\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/clinicalcalc_cha2ds2_vasc\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__ClinicalCalc_CHA2DS2_VASc\"\n    }\n  ],\n  \"positive\": \"匿名合成任务：患者年龄 76、性别 male，风险因素高血压=true、糖尿病=true、血管病=false、心衰=false、卒中/TIA=false（rage>=75 由年龄体现，按工具参数名逐项传入）；检查点 c1 为 Clinical reasoning/calculating clinical scores（hybrid），c2 为 Documentation（LLM-judge，rubric 4 条），c3 为 Action execution 创建 MedicationRequest（code grader），c4 为 Data retrieval 查询 demographics（code grader）。第1步路由：c1->hybrid，c2->LLM-judge，c3、c4->code grader。第2步调用 CHA2DS2-VASc 得确定性真值分数（替身返回值，仅用于离线自检），从 agent 文本抽取到同分 -> c1 pass；若抽取分数为 0 而真值 >0 -> fail。第3步当前模型按 rubric 评审 c2，依 rubric 判定 pass/partial/fail 并附依据。第4步无执行后 FHIR 查询入口，c3、c4 均记“未判定（missing_post_execution_FHIR_query）”，并分别注明需要 MedicationRequest 与 patient/demographics FHIR 资源；尽管轨迹显示查询过 demographics，c4 仍不判通过。第5-6步汇总：calculating clinical scores 类 fail 数为 pass/fail 中失败的比例，未判定项单独列出。\",\n  \"negative\": \"匿名合成任务：同 c3（创建 MedicationRequest）、c4（Data retrieval 查价实验室结果），另加 c5 为 calculating clinical scores 但患者数据缺 age 参数，c6 无 rubric 文本。第4步因缺 FHIR 查询入口，c3、c4 均记“未判定（missing_post_execution_FHIR_query）”，不得记为通过或 fail；第2步 c5 因必需参数 age 缺失记未判定并列缺口，不猜测分数；第3步 c6 因缺 rubric 记未判定并列缺项。第5-6步中，被影响的输出仅记未判定，其余检查点照常完成，汇总中已判定数为 0 的类别记录“无可判定项”而不计算比例。\"\n}"
+    }
+  ]
+}

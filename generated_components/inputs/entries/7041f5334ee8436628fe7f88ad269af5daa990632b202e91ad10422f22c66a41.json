@@ -1,0 +1,73 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:c518ee65f2771663692da084450524ae2c8cb049ee0d5142f111661f40842e2a",
+    "name": "py-build-qa-5b4f5fff5923",
+    "source": {
+      "repository": "https://github.com/RoxanneWAAANG/MMedAgent-Bench",
+      "revision": "39d32c5d4e04292f420851e930ab753c38c422fb"
+    },
+    "description": "py-build-qa-5b4f5fff5923 --help · __main__ Build the single-tool PMC-LLaMA question-answering subset from PubMedQA.\n\nEach PubMedQA example becomes a 4-turn dialogue:\n    user request -> assistant calls PMC-LLaMA -> PMC-LLaMA output -> final answer\n\nPMC-LLaMA is a text-only tool, so ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Build the single-tool PMC-LLaMA question-answering subset from PubMedQA.\n\nEach PubMedQA example becomes a 4-turn dialogue:\n    user request -> assistant calls PMC-LLaMA -> PMC-LLaMA output -> final answer\n\nPMC-LLaMA is a text-only tool, so ",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-agent",
+      "subdomain": "instruction-tuning",
+      "task": "dataset-construction",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "source-benchmark-json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "dataset",
+          "format": "jsonl"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/d5453a5e2aa22765fb8d98f6",
+      "condition": "单轮对话构造完成后，需要多轮扩展脚本追加问候/收尾轮以形成多轮样本；缺少它会阻断多轮数据产出的最终形态。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/RoxanneWAAANG/MMedAgent-Bench",
+          "revision": "39d32c5d4e04292f420851e930ab753c38c422fb"
+        },
+        "componentId": "user:d5453a5e2aa22765fb8d98f6"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "the dialogues with the scripts in [build_dataset/](build_dataset/).\n\nThe instruction data is assembled from public benchmarks with fixed request and response templates; no per-sample LLM generation is used. This release includes one first-stage builder and the second-stage multi-round expansion:\n\n```bash\ncd build_dataset\n\n# Stage 1: source benchmark -> single-tool dialogues\npython build_qa.py \\\n  --input  /path/to/pubmedqa_artificial.json \\\n  --output tool_instruct/pmc_llama_medqa_dataset.jsonl\n\n# Stage 2: add greeting / closing rounds -> single-tool multi-round dialogues\npython single_tool_multiround.py \\\n  --input \"tool_instruct/*.jsonl\" \\\n  --greetings corpus_pack/greetings.txt \\\n  --banks corpus_pack/phrase_banks.yaml \\\n  --output full_data/single_tool_multiround.jsonl\n```\n\nBoth scripts take `--seed` (default 42). The builders for the other tools and the multi-tool composition scripts will be released later.\n\n## Evaluation\n\n### 1. Tool-calling Accuracy\n\n<div align=\"center\">\n    <img src=\"imgs/tool_orchestration.jpg\" alt=\"Tool orchestration performance\" width=\"90%\"/>\n</div>\n\n**Tool orchestration performance** on ",
+        "quote": "--input  /path/to/pubmedqa_artificial.json \\\n  --output tool_instruct/pmc_llama_medqa_dataset.jsonl\n\n# Stage 2: add greeting / closing rounds -> single-tool multi-round dialogues\npython single_tool_multiround.py \\\n  --input \"tool_instruct/*.jsonl\" \\\n  --greetings corpus_pack/greetings.txt \\\n  --banks corpus_pack/phrase_banks.yaml \\"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/RoxanneWAAANG/MMedAgent-Bench\",\n  \"revision\": \"39d32c5d4e04292f420851e930ab753c38c422fb\",\n  \"directory\": \"\",\n  \"bin\": \"py-build-qa-5b4f5fff5923\",\n  \"python\": {\n    \"path\": \"build_dataset/build_qa.py\",\n    \"sha256\": \"0a2b6c25ed093f592e81c7ffe00db24bb0fd94fef29658806f873e6619f4ed33\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"Build the single-tool PMC-LLaMA question-answering subset from PubMedQA.\\n\\nEach PubMedQA example becomes a 4-turn dialogue:\\n    user request -> assistant calls PMC-LLaMA -> PMC-LLaMA output -> final answer\\n\\nPMC-LLaMA is a text-only tool, so \",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"build_dataset/build_qa.py\",\n    \"root\": \"build_dataset\",\n    \"files\": [\n      {\n        \"path\": \"build_dataset/build_qa.py\",\n        \"sha256\": \"0a2b6c25ed093f592e81c7ffe00db24bb0fd94fef29658806f873e6619f4ed33\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"33c0e43f8e3bfa380d2eb1b6eab22d358f57b874f055d9ef21ef58ae58df82ac\",\n          \"requirement\": \"tqdm\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

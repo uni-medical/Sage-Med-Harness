@@ -1,0 +1,56 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2f93f89e53ad3741410b6a0918b5ae4c9ee240890867867d06f2dd6d89a925cc",
+    "type": "skill",
+    "name": "grounding-provenance-recording",
+    "description": "依据 GROUNDING.md 的约束，为 bespoke 软件随附可查的版本与可追溯来源记录：精确软件与包版本、代码自文档、所用 GROUNDING.md 版本（含可得时的 GitHub commit SHA）及其他偏离记录。适用于软件交付或审查时核对可复现性与方法合规性。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：自文档化输出格式（book、pkgdown、readthedocs 等）与自打包运行时（uv、renv、docker）的具体选择。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "epistemic-grounding",
+      "subdomain": "provenance",
+      "task": "version-recording",
+      "inputs": [
+        {
+          "type": "bespoke-code",
+          "format": "text"
+        },
+        {
+          "type": "package-versions",
+          "format": "text"
+        },
+        {
+          "type": "grounding-version",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "provenance-record",
+          "format": "markdown"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: grounding-provenance-recording\ndescription: \"依据 GROUNDING.md 的约束，为 bespoke 软件随附可查的版本与可追溯来源记录：精确软件与包版本、代码自文档、所用 GROUNDING.md 版本（含可得时的 GitHub commit SHA）及其他偏离记录。适用于软件交付或审查时核对可复现性与方法合规性。\"\n---\n\n# grounding-provenance-recording\n## 输入\n由 agent 生成或修改的 bespoke 代码、所用软件与包版本、所用 GROUNDING.md 版本信息（含 GitHub commit SHA 如可得）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 核对第1类输入并收集第1子项“软件与包精确版本”的原始证据：\n- 列出待随软件交付的全部软件工具（解释器、运行时、外部可执行程序）与依赖包，逐项记录精确版本号（如 x.y.z），并记下来源（第1类输入明示、当前可运行环境查询结果或构建文件的锁定记录）。\n- 触发条件：仅当某项同时具备（a）第2、3、4类输入均未缺失且与前次版本一致，（b）版本留有精确号而非仅名称或模糊范围，（c）已记录来所用 GROUNDING.md 版本标识（版本号或提交标识），（d）已记录所用 GROUNDING.md 至少一项硬约束（HCs）名称或编号。四项全满足才自动纳入第1部《版本与来源记录》；不满足时列入缺项并写明缺哪项，不生成该部分，也不猜测或推荐替代值。\n- 无报告、报告不完整或未给版本时：不自动纳入，在《缺项报告》中标为缺失，停止第3至5步。\n- 格式：软件用“名称 精确版本（来源）”；包用“包名 精确版本（来源）”。名称与版本均不得省略或只填范围。\n- 有沙箱时本步缺失时写入已确认的缺项，不需任何外部检索，也不自行编造版本号。\n   预期 第1部草稿（如纳入）：逐项软件工具精确版本、逐项依赖包精确版本及来源；否则为《缺项报告》中关于软件/包版本的精缺项与停止记录。\n   失败时 若第1类输入整体缺失或格式无法解析，停止流程并报告；若仅部分项不对应或无法确认全否满足加纳条件，将其列入《缺项报告》，不纳入对应部分，其余部分照常处理。\n2. 核对第2类输入并作第2子项“bespoke 代码自文档化”处理：\n- 收集第2类输入所给 bespoke 代码与自文档材料，区分哪部分是随附的自文档输出产物、哪部分只是源码与说明文字。\n- 触发条件：第2、3、4类均未缺失且与前次版本一致，第2类提供了自文档输出（如 book、pkgdown、readthedocs 等形式）时，在《版本与来源记录》第2部写明其形式、文件定位或章节、覆盖对象及生成/更新时点。\n- 第2类只给源码与说明而非自文档输出时，不把源码等同自文档；记录为“未提供自文档输出”，格式待确认，可由使用者选择 book、pkgdown、readthedocs 等其一；不自行编造内容或冒充已生成产物。\n- 第2类与第3类明确注明自文档对第4类偏离的覆盖关系时，该关系写入第2部；无法确认与第4部偏离记录的对应关系时不作推断。\n   预期 第2部草稿：若找到自文档输出则列形式、路径或章节、覆盖对象、生成时点及与偏离的关系；若无则注明“未提供自文档输出，格式待确认”，并在缺项中记录。\n   失败时 若第2类输入缺失或格式无法解析，停止流程并报告；若仅缺自文档输出这一项，保留其余可计算部分并在《缺项报告》中记录，不生成虚假的文档产物，也不视为对外部工具调用的失败或假称可成功调用。\n3. 核对第3类输入并作第3子项“GROUNDING.md 版本标识（含可得时的 GitHub commit SHA）”处理：\n- 从第3类输入取出 GROUNDING.md 的版本号或提交标识（任一），以及在有来源时取 GitHub commit SHA。\n- 触发条件：第1、2、4类均未缺失且与前次版本一致；若第3类给出至少一项版本标识，且第1类软件/包精确版本与第2类自文档输出均可查，则第1至3部分可完整写入《版本与来源记录》。\n- 若第3类给了 GitHub commit SHA，须明确记下该 SHA 及来源；若给出可用信息不足，或在不具备 GitHub 可取得 SEN 的情况下无法取得 SHA，按“不可得”记录，不改填或凭空猜测。原文只要求“如可能”（if possible）时取得，不可得时说明原因，不作为交付自动停止的缺项。\n- 原文还要求自文档化所用 GROUNDING.md 本身（除版本号与 SHA 外的使用情况），在第3部一并附注其自文档状态。\n- 对满足加纳条件者，不再另求外部数据；若版本标识缺失则自动纳入失败，只在《缺项报告》中标出。原文未给出记录时的具体格式，故仅列明内容，不指定未经确认的字段名。\n   预期 第3部草稿：GROUNDING.md 版本标识、可得时的 GitHub commit SHA 及来源与不可得原因、所用 GROUNDING.md 自文档状态；未满足时在《缺项报告》中记录版本标识缺项。\n   失败时 若第3类输入缺失、格式无法解析或版本标识不可得，则记录“所用 GROUNDING.md 版本标识缺失”及影响范围；其余部分照常完成，不猜测版本号或 SHA。若仅 GitHub commit SHA 不可得时按缺项记录原因，明确其在原文中属于可得时要求。\n4. 核对第4类输入并作第4子项“其他需记录的变化或偏离”：\n- 逐项整理对默认方法、搜索空间或其他偏离的说明：每项写明偏离对象（原文对应的方法/默认做法或搜索空间，如有）、原定做法、实际做法、理由，以及是否与第1至3部分涉及的软件、包、自文档或 GROUNDING.md 版本相关。\n- 按原文，偏离默认方法或扩大搜索空间时应提醒、推荐较窄默认并记录有正当理由的偏离；因此只记录第4类中实际存在的偏离项及说明，不自行补写夸张理由或把未披露的偏离推断为“无偏离”。\n- 第4类未列出任何其他变化时，在第4部如实写“所给输入未列出其他变化”，不得宣称已证实没有偏离。\n- 第4类有偏离而未附理由或未说明偏离对象时，列入《缺项报告》，仍保留已有偏离文本，以便提醒并待补。\n   预期 第4部草稿：逐项其他变化或偏离的对象、原定做法、实际做法、理由与关联字段；若输入未列出则记明“未列出”；无理由的偏离列入缺项。\n   失败时 若第4类输入缺失或无法解析，则停止流程并报告；若仅有某项偏离缺理由或未说明对象，保留该项已有内容并在《缺项报告》中指出缺失，不阻断其余部分的照常处理。\n5. 对照核对并封装《版本与来源记录》：\n- 将第1至4部的各项按“软件与包精确版本（第1部）”“bespoke 代码自文档（第2部）”“GROUNDING.md 版本标识与可得时的 GitHub commit SHA（第3部）”“其他需记录的变化或偏离（第4部）”顺序归并，各字段沿用原文标明的类别与来源。\n- 对每个固定字段按其在第1至4步所触发的加纳条件独立判断：第1至4类均未缺失且与前次版本一致，各类具体内容有提交时纳入并标注位置；缺失时仅在《缺项报告》记录，其他部分照常完成，不得以“无”或“不适用”改写为满足。\n- 依第3步处理所用 GROUNDING.md 自身的自文档状态与原文未强制但鼓励的自打包运行时诉求（如 uv、renv、docker）：后者标注为可选项，不写成此次已交付。\n- 原文未给出自文档格式、包版本记录的具体字段或表样，按缺项记录待确认事项，不编造额外交付物。\n- 输出《版本与来源记录》草稿与《缺项报告》，供第6步核对发布。\n   预期 《版本与来源记录》草稿（含可算出的软件/包、自文档、GROUNDING.md 版本及可得 SHA、其他变化各部字段与未确认项）；《缺项报告》逐条列出缺失条件与待确认格式。\n   失败时 若某一类基础输入整体缺失或在触发条件检查中发现规则冲突，停止封装并报告；若仅个别字段不满足、不可得或原文未给具体格式，纳入《缺项报告》，其余符合条件字段照常入稿。\n6. 按目标验收标准检查可知物理与规则并发布：\n- 检查《版本与来源记录》中是否对英文合规的每项“软件与包精确版本”“bespoke 代码自文档（或注明未提供与待确认格式）”“GROUNDING.md 版本标识及可得时 commit SHA”等部分均可查阅；缺任一部分时不得宣称完整通过。\n- 同时复核《缺项报告》：可否如实说明不可得 commit SHA 的原因、未确认的自文档输出/包版本格式、可选的运行时打包（uv、renv、docker）。\n- 依条件给出整体结论：全满足并均有记录为“可查且完整”；有缺项但其余已正确记录为“可查但不完整，见缺项”；基础输入缺失或格式无法解析为“停止，不能交付记录”。\n- 最终随附交付《版本与来源记录》（第5步草稿经核对后的版本）及《缺项报告》；步骤6不在本地假装运行任何未绑定的外部打包或检查命令。\n   预期 最终交付《版本与来源记录》与《缺项报告》，并标明整体结论（可查且完整 / 可查但不完整，见缺项 / 停止，不能交付记录）及每项可查性说明。\n   失败时 若有基础输入缺失、无法解析或不能确定触发条件所依赖的“与前次版本一致”，则判定为“停止，不能交付记录”，报告具体缺项；若仅个别字段缺失或原文待确认项，发布为“可查但不完整，见缺项”，不把未知写成满足，也不虚构自打包运行时或未绑定工具的运行结果。\n## 输出\n随生成软件附带的版本与来源记录，含软件/包版本、代码自文档与 GROUNDING.md 版本标识\n## 完成条件\n产物中可查到所用软件与包版本、GROUNDING.md 版本标识（含 commit SHA 如可得）以及 bespoke 代码的自文档\n产物中可查到所用软件与包版本、GROUNDING.md 版本标识（含 commit SHA 如可得）以及 bespoke 代码的自文档\n## 离线自检\n正常输入 合成正常输入：提供匿名软件工具“r v1.4.2”与依赖包“pkgA v0.3.1”（各注明来源）；提供一份 book 形式自文档输出及第4类偏离项（说明偏离一组默认可选方法、对象、原定做法、实际做法与理由）；第3类给出 GROUNDING.md 版本“草案v2”与可用 GitHub commit SHA“bsha1234567890ffedcba9876543210ffedcba987”；四类均未缺失且标注与前次版本一致。逐步推得：第1部列上述两项精确版本与来源；第2部记自文档形式与偏离覆盖关系；第3部记版本与 SHA 及来源、GROUNDING.md 自文档状态；第4部记该偏离与理由；第5步按各部分存在情况并存，未确认项另列；第6步整体结论为“可查且完整”，交付《版本与来源记录》与空的或仅含待确认提示的《缺项报告》。\n条件不满足 合成异常输入：软件与包仅给出模糊范围“某工具”（无精确版本），自文档部分只提供源代码与说明而无自文档输出产物，第3类只给出 GROUNDING.md 版本标识但未提供可用 commit SHA，且第4类列出一项偏离但未附理由。按步骤推得：第1部因缺少可确认的精确版本且触发条件审查不满足而列入《缺项报告》，不自动纳入；第2部记“未提供自文档输出，格式待确认”；第3部保留可查版本标识，把 commit SHA 记为不可得且说明原因（原文仅在可得时要求），同时记录所用 GROUNDING.md 的自文档状态；第4部保留偏离内容并将无理由列入缺项；第5至6步整体结论为“可查但不完整，见缺项”，随附仅发布可查部分与缺项，不把缺失、未知或可选运行时打包写成满足，也不假称有外部工具成功返回或补齐。\n## 限制\n待确认：自文档化输出格式（book、pkgdown、readthedocs 等）与自打包运行时（uv、renv、docker）的具体选择。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"grounding-provenance-recording\",\n    \"functionIds\": [\n      \"grounding-provenance-recording\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文要求 GROUNDING.md 的 HC/CP 促使 agent 随生成软件记录精确软件与包版本、自文档化 bespoke 代码、所用 GROUNDING.md 版本（含 GitHub commit SHA 如可能）及其他变化，这是随产物附带的静态记录，输入与输出均独立于前三项；移除它将缺少可查的版本与来源记录。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and QC in GROUNDING.md will require (HCs) or encourage (CPs) agents\\nto document exact software and package versions, self-document bespoke\\ncode (possible output to book, pkgdown, readthedocs, etc.), self-document the version of GROUNDING.md used (including GitHub\\ncommit SHA if possible), and any other variation to record.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"In the future, it may even result in requiring\\nself-packaging into a reusable runtime (such as uv, renv, or docker)\\nto aid in publishability to (e.g., Hugging Face). \\n\\nNemotron was chosen because it is available\\nin our environment and, while not a frontier model, it can be deployed\\nwithin a full agentic coding scaffold analogous to typical Claude\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To ensure portability, GROUNDING.md may reference\\nwell-vetted community\\npackages, but within this proposal, HCs (e.g., FDR calculation requirements)\\nare intended to represent validity invariants fixed by domain community\\nconsensus rather than user discretion. The built-in testing, provenance,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"由 agent 生成或修改的 bespoke 代码、所用软件与包版本、所用 GROUNDING.md 版本信息（含 GitHub commit SHA 如可得）\",\n      \"steps\": [\n        \"按 GROUNDING.md 中 HCs（必须）与 CPs（鼓励）的要求，收集所用软件与包的精确版本，逐项记录。\",\n        \"为 bespoke 代码生成自文档（可选用 book、pkgdown、readthedocs 等格式，待确认具体选择），注明生成或修改处。\",\n        \"记录所用 GROUNDING.md 的版本标识，含 GitHub commit SHA（如可得）；不可得时说明原因。\",\n        \"记录其他需记录的变化或偏离所选方法。\",\n        \"核对产物中可查到软件与包版本、GROUNDING.md 版本标识与自文档三者，输出随软件附带的记录。\",\n        \"如需发布可复用运行时（uv、renv、docker 等，如 Hugging Face 发布），此步为未来可选，本文不强制。\"\n      ],\n      \"output\": \"随生成软件附带的版本与来源记录，含软件/包版本、代码自文档与 GROUNDING.md 版本标识\",\n      \"success\": \"产物中可查到所用软件与包版本、GROUNDING.md 版本标识（含 commit SHA 如可得）以及 bespoke 代码的自文档\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"epistemic-grounding\",\n        \"subdomain\": \"provenance\",\n        \"task\": \"version-recording\",\n        \"inputs\": [\n          {\n            \"type\": \"bespoke-code\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"package-versions\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"grounding-version\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"provenance-record\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and QC in GROUNDING.md will require (HCs) or encourage (CPs) agents\\nto document exact software and package versions, self-document bespoke\\ncode (possible output to book, pkgdown, readthedocs, etc.), self-document the version of GROUNDING.md used (including GitHub\\ncommit SHA if possible), and any other variation to record.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：自文档化输出格式（book、pkgdown、readthedocs 等）与自打包运行时（uv、renv、docker）的具体选择。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"产物中可查到所用软件与包版本、GROUNDING.md 版本标识（含 commit SHA 如可得）以及 bespoke 代码的自文档\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：提供匿名软件工具“r v1.4.2”与依赖包“pkgA v0.3.1”（各注明来源）；提供一份 book 形式自文档输出及第4类偏离项（说明偏离一组默认可选方法、对象、原定做法、实际做法与理由）；第3类给出 GROUNDING.md 版本“草案v2”与可用 GitHub commit SHA“bsha1234567890ffedcba9876543210ffedcba987”；四类均未缺失且标注与前次版本一致。逐步推得：第1部列上述两项精确版本与来源；第2部记自文档形式与偏离覆盖关系；第3部记版本与 SHA 及来源、GROUNDING.md 自文档状态；第4部记该偏离与理由；第5步按各部分存在情况并存，未确认项另列；第6步整体结论为“可查且完整”，交付《版本与来源记录》与空的或仅含待确认提示的《缺项报告》。\",\n  \"negative\": \"合成异常输入：软件与包仅给出模糊范围“某工具”（无精确版本），自文档部分只提供源代码与说明而无自文档输出产物，第3类只给出 GROUNDING.md 版本标识但未提供可用 commit SHA，且第4类列出一项偏离但未附理由。按步骤推得：第1部因缺少可确认的精确版本且触发条件审查不满足而列入《缺项报告》，不自动纳入；第2部记“未提供自文档输出，格式待确认”；第3部保留可查版本标识，把 commit SHA 记为不可得且说明原因（原文仅在可得时要求），同时记录所用 GROUNDING.md 的自文档状态；第4部保留偏离内容并将无理由列入缺项；第5至6步整体结论为“可查但不完整，见缺项”，随附仅发布可查部分与缺项，不把缺失、未知或可选运行时打包写成满足，也不假称有外部工具成功返回或补齐。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8335e29f45edbcbab99c7d6f",
+  "entryVersion": "792e2e5327d640e07c71889185d7a817f593f0fcb3e8259e26db04658adcb897",
+  "description": "本插件在 Cordis 默认叠加模式下注册纯合成的会话级记忆访问控制：以插件内合成存储维护 working、episodic、persona 与 global graph 四类行，并为每个会话要求显式提供 accessControlList、personaAuthorizations 与 validatedRelationTags。唯一工具 ssm_memory_access 提供 allocate/read/write/end/status 动作，读写统一经应用侧检查（会话存在与活跃、目标会话必须等于当前会话、ACL 层与操作权限、情景凭证必填与匹配、Persona 会话授权、图关系标签校验）和存储侧行级策略（行必须归属当前会话、Persona 行级授权、图行仅验证通过的标签可读且写入需当前会话已批准标签）两层判断；拒绝请求不修改存储。会话结束时清空该会话工作记忆并标记结束，之后请求被拒；Persona 持久行与全局图按授权/标签共享。插件通过 ctx.systemPrompt.section 注册带前缀的动态片段（store-revision 随状态变化；组装上下文能指出会话时仅展示该会话工作记忆，否则不泄露任何会话数据），并监听 session/event 中可识别的结束事件调用同一清理路径。不替换原生服务，不注册条件工具，不调用外部网络或业务系统。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "adc2489a357a5e3dd276ba19ced9f31bf58dd3f265fb233daf6635b4ff7ae004"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "203fac69483f58b722a662470dec24e5fc67d8fa8bf4085165b227b3f2ce8028"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "57964393cff1e13d26d6e4b6f9c2e74769274747913a5a47232807cad11bf088"
+    }
+  ]
+}

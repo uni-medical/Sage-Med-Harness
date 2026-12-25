@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/bdf7891f4d9377be3fbcebd1",
+  "entryVersion": "fb9c4d4039d7a5c2c568e2eb00834fbecf1b4fabd6b81e2217668d0bcd9d53d1",
+  "description": "med-gatekeeper-permissions 是默认叠加式 permissions 插件。它在受控工具执行前通过 ctx.tools.guard 同步读取 exec.name 与 exec.arguments，并依据初始化时载入、随后冻结的固定披露策略作出判定。对默认受控工具 protected-info（可配置）调用：空请求、笼统或非特异请求，以及索要诊断印象、检验解读或临床不可得提示的请求会被拒绝；resource 为 imaging 且未带显式开单标记时拒绝；resource 为 pathognomonic-finding 时必须请求精确匹配的确认性检验标识才放行；其余明确、合规的请求原样放行。放行时守卫返回 undefined，由宿主继续调用；拒绝时只返回通用原因，不携带调用参数、查询文本或任何病例内容。参数无法解析或策略判断异常时按拒绝处理。策略只由 config 在挂载时一次性归一化，运行中不更新；插件不替换原生服务、不调用模型、不执行诊断、不生成临床建议，仅实现通用宿主工具调用前的权限判断，并导出纯函数 deciderRequest 与 normalizePolicy 及 runtimeCheck 供验证。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7eb7f54f147f13201bf3b569334cad086ab16dbb4a04e2c7cfd292f320aa9591"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c0360f36c60a5eae73ecaec2a6f6c4d53c18e0421caa317d3511ee176c3d7c42"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "70151a87d09ea2c412694a908f65af11bc84d4d4326c41b596aef7b04476a163"
+    }
+  ]
+}

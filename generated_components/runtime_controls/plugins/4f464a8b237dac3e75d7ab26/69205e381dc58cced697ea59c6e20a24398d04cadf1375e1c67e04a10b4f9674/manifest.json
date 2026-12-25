@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/4f464a8b237dac3e75d7ab26",
+  "entryVersion": "69205e381dc58cced697ea59c6e20a24398d04cadf1375e1c67e04a10b4f9674",
+  "description": "本插件是 DSH 的执行编排（orchestration）单角色机制，直接叠加在默认宿主上，replaces=[]。它按会话与 Agent 维护轮次计数和累计费用，并据此执行原文的 Tmax 终止规则：从已登记的 Actor Agent 观察到一次 turn/tool-call（对应原文的 at，成本为 c(at)）时，轮次加 1，并按 costTable 累加费用；如果本轮动作是提交动作（原文 SubmitDiagnosis）或者轮次达到 Tmax，就把该 episode 标记为已停止，并记录完整转写（动作、观测、时间戳）。如果 Actor 在达到 Tmax 的当轮没有提交，就在该轮结束（turn/end）后，通过 agent.followup 注入一条系统指令，强制 Actor 用当前最佳猜测立即提交终结诊断。插件为使系统指令显式可见，在 systemPrompt 中注册带前缀的 section，仅当存在有待执行的强制提交时才追加文本。剩余 turn 预算与运行费用通过 orc_get_state 读取，不注册与提交同名的工具。另提供 orc_reset_episode 以开始新 episode。达到上限后，Actor 必须用携带 submit=true 的提交动作终结；未终止的强制提交不会重复触发，自动后续回合有上限，插件卸载时经 ctx.effect 清理全部状态。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c3f82e4df366aca45d3ea45e7dbbbc0ce851d2fe043b88538c02ff2f56e4b82a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e31c998e7ed415fb2c170546cb6f6b232f64b636b4bac02af2ae4b76ddfbde80"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "c1692df516709be4b875a35ae386bdfe4c0b355d24d7037761ebbaaad8e21a71"
+    }
+  ]
+}

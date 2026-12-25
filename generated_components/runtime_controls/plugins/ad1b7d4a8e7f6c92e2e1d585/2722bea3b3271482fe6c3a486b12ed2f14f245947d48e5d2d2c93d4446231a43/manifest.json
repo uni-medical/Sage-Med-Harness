@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ad1b7d4a8e7f6c92e2e1d585",
+  "entryVersion": "2722bea3b3271482fe6c3a486b12ed2f14f245947d48e5d2d2c93d4446231a43",
+  "description": "本插件在 DSH 工具执行路径上叠加按会话隔离的抽象状态版本门控。每个会话（无会话裸调用使用独立默认状态）保存一个抽象状态快照和当前版本号（空状态为版本 0）。插件注册 medVersionGuardReadState 读取版本与状态，注册 medVersionGuardWriteState 接收 { baseVersion, state } 写入请求；写入工具执行前由宿主工具守卫 ctx.tools.guard 同步比较请求基准版本与当前版本：二者相等才放行，写入后版本按 baseVersion+1 递增并替换为请求状态。为便于调用方拿到业务级结果而非调用错误，另注册只读核对工具 medVersionGuardCheckWrite，对 { baseVersion, state } 返回 { decision: 'accept' | 'reject', code, reason } 及可能的新版本（不修改状态，与守卫共用 checkBaseVersion 同一规则）。基准版本低于当前版本、高于当前版本、参数非法、JSON 解析失败或会话标识异常时均拒绝，不执行写入工具，不修改当前较新状态及版本。若守卫被移除而写工具仍被调用，旧基准写入会被接受并覆盖较新状态，且版本不递增，构成负对照。仅实现版本并发控制，不重复授权政策、幂等重放或事后验收；不处理真实临床数据或业务系统。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "bc869cc13a3ae3f028bd66ad182ae0d318059b6b8dcd619e804586ac515ba810"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e7239bd982497063c4f5005472c7d72ce81d5ddeba9b70cd44aacab1e0a934c7"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "139b85a9baab885aac218bc4ffa5e7f775270db0fc0140cb5c82decfe3f6f263"
+    }
+  ]
+}

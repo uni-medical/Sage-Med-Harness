@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/02a634ae623d560d5d36858c",
+  "entryVersion": "6deedde22e140caab9353ea7e3fa45a6c813c7fb113fe54e7bb8d4214911622d",
+  "description": "dynamic-concept-cache-control 插件在宿主中注册编排工具 medpaoDynamicConceptCacheControlRoute，用于让抽象概念条目先经动态概念缓存，再决定是否调用既有的本体映射与分类工具。调用者需显式提供 conceptKey、ontologyTarget、mappingTool、categorizerTool，可选 cacheEnabled；插件不实现任何映射或分类逻辑，只通过 ctx.tools.execute 调用宿主中已注册的同名工具。缓存启用且命中时，直接返回已存 mapping 与 categorization，不发起这两个工具调用；未命中时先调用 mappingTool（参数 conceptKey、ontologyTarget），再调用 categorizerTool（另带 mapping 结果）；若两者均成功，则写回缓存并返回，任一步失败则不写缓存并返回 dependency-error。缓存停用（插件配置 cacheEnabled:false，或单次调用 cacheEnabled:false）时，不查询也不写入缓存，每次均调用两个工具。缓存按会话对象使用 WeakMap 隔离，并为无会话裸调保留独立的默认状态；插件卸载时清理默认缓存。核心判定 routeWithCache、decideCacheRoute、makeCacheKey、resolveCacheEnabled、validateRouteInput 均导出供独立单测。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "dc282d901944c13f5b18ccfb9f61bca62f3fd58a3221bfd4934799451f0ca23f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "30efb0929da2863777a65ba4fcfe45682c409215c18d8788bdc72386c9f17637"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "38f69c54b8455b3657921a901746cb8088be0052b5c7e2edc98f9bcc448033cd"
+    }
+  ]
+}

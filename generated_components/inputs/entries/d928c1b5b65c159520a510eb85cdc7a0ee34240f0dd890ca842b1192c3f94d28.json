@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:77f6a826d4e0bce71b4ecd5ae35cde987c3a570f504e08e65452ce381bc65c57",
+    "type": "skill",
+    "name": "collaboration-rule-controlled-search",
+    "description": "在固定科学角色、提示词与科学评价标准下，仅切换种群更新/搜索规则配置，运行同一假设开发流程，交付各配置的最终假设、质量评分、配置差异记录、受控性与 fixed_fields 核对结果及缺项报告。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：可切换的搜索规则集合及其配置方式——原文仅说明种群更新规则决定哪些提案交给比较/演化 agent 与哪些输出进入下一轮，未给出完整规则集与取值。",
+      "待确认：假设质量的评价标准与汇总方式；原文测试了两个外部指标但本条未获得其具体定义与汇总公式。",
+      "文献检索无已选/可用的工具入口：原方法使用 Tavily 检索；本条依赖使用者提供同一篇已检索文献文本，未提供时记录缺口。",
+      "模型差异：原方法各 agent 使用闭源模型 gpt-5.4-mini；本条由当前模型按同一协议执行，评分不具可比性，不声称复现原分数。",
+      "原文强调受控对比需将科学角色与搜索决策分离指定，而跨配置复用时角色、提示词与评价标准须逐字一致，缺失任一则会破坏受控性。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "scientific-hypothesis",
+      "subdomain": "controlled-comparison",
+      "task": "search-rule-variation",
+      "inputs": [
+        {
+          "type": "fixed-roles-and-criteria",
+          "format": "structured"
+        },
+        {
+          "type": "research-goal",
+          "format": "text"
+        },
+        {
+          "type": "retrieved-literature",
+          "format": "text"
+        },
+        {
+          "type": "search-rule-configs",
+          "format": "structured"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "final-hypothesis-per-config",
+          "format": "structured-doc"
+        },
+        {
+          "type": "config-differance-record",
+          "format": "structured-doc"
+        },
+        {
+          "type": "quality-comparison",
+          "format": "structured-doc"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: collaboration-rule-controlled-search\ndescription: \"在固定科学角色、提示词与科学评价标准下，仅切换种群更新/搜索规则配置，运行同一假设开发流程，交付各配置的最终假设、质量评分、配置差异记录、受控性与 fixed_fields 核对结果及缺项报告。\"\n---\n\n# collaboration-rule-controlled-search\n## 输入\n固定的科学角色定义、提示词与科学评价标准（证据、可检验性）；同一研究目标与同一篇使用者提供的已检索文献文本；一组可切换的种群更新/搜索规则配置（决定哪些提案交给比较与演化 agent、哪些输出进入下一轮）；假设质量的评价标准与汇总方式。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 锁定并登记受控协议：逐字保存科学角色定义（generation、pairwise scorer、evolution、supervisor）、提示词、科学评价标准（证据与可检验性这对两两比较判据）、研究目标、同一篇已检索文献文本，以及使用者提供的假设质量评价标准与汇总方式（若到手为结构化对象，使用其现有字段，不要求用户补做中间产物）。生成锁定协议记录 protocol_lock：包含上述每项的完整内容文本与标识。若使用者未提供可切换搜索规则配置集合，则将配置集记为缺项（规则集未定义），不得编造配置；若多个配置的角色/提示词/评价标准文本不一致，则该对比不构成受控对比，报告不一致并停止对比。未提供文献文本时记录检索缺项，后续运行不得用自造文献替代。\n   预期 protocol_lock：锁定角色/提示词/科学评价标准原文、研究目标、文献文本、质量评价标准、配置集合状态与缺项列表。\n   失败时 角色、提示词、科学评价标准或研究目标任一缺失或不一致时停止并报告受控性缺项；文献文本或可切换配置集缺失时记录缺项，阻止对应步骤使用猜测内容。\n2. 枚举待比较的搜索规则配置并记录差异项：对每个配置记录 (a) 比较池规则——本轮哪些提案被交给比较/演化 agent（全部或前若干等，具体规则按使用者给定或原文允许的变体写明）；(b) 父代选择规则——哪些候选作为演化输入；(c) 演化算子规则（crossover_combination、out_of_box_reconsideration、copy_fallback、mixed、none）；(d) 替换规则——哪些输出进入下一轮种群及种群大小；(e) 代数上限或终止条件；(f) 配置标识（search_rule_config_id）。若配置规则项未给出，则记为缺项并停止对应配置的运行。不存在的配置不得以默认值补齐。\n   预期 config_diff_record：每个配置的分项规则表、配置标识、可比较的差异项与缺项。\n   失败时 配置规则项不全时仅报告缺项并停止涉及该配置的运行，不自行补默认规则；配置集合为空时记录缺项。\n3. 对每份配置在同一研究目标与同一篇文献上执行同一假设开发流程：generation agent 以结构化文档（title、summary、hypothesis statement、supporting rationale）初始化 P0 并固定本次运行的 fitness 参照；每代按该配置决定比较池与父代；pairwise scorer 按固定评价标准两两比较并判胜或平局，汇总当代 fitness 排序；由选中的两个父代经配置指定的 crossover 或 out-of-box 生成子代，记录谱系与算子来源（含 fallback copies）；supervisor 按该配置执行种群替换。运行至代数上限或终止条件。记录本轮 proposals_supplied_count（交由比较/演化的提案数）、pairwise_count（比较任务对数，规则不要求比较则为 0，未执行比较为 null）、evolution_operator_used（实际算子类别或 null）、search_rule_config_recorded（是否登记配置标识）。各字段逐一按其触发条件判定：未执行更新则 population_size_after_update 与 offspring_entered_next 为 null；无后代或未纳入则为 0。\n   预期 每配置一份运行记录：每代种群、比较结果、谱系与算子来源、最终代选中的最终假设（统一结构化文档）、上述固定字段值。\n   失败时 某一配置运行中断时该配置的最终假设记 null 并停用该配置，其余配置照常完成；不生成替代假设。\n4. 对每份配置的最终假设按使用者提供的假设质量评价标准与汇总方式给分，输出各配置的质量评分与汇总值。若评价标准或汇总方式缺失，记缺口，不自行编造量表或公式，也不以比较器分数替代。该步骤由当前模型直接执行评审，不使用原作者闭源模型；须说明评委差异会使分数不可与原论文直接比较，不声称复现原分数。\n   预期 quality_scores：各配置最终假设的评分、汇总值或缺口说明。\n   失败时 评价标准或汇总方式缺失时报缺项；仍交付最终假设与配置差异记录，评分字段标为未评定。\n5. 统一交付：比对 config_diff_record（配置标识、各规则分项差异）、各配置最终假设与 quality_scores，在同一研究目标下形成假设质量比较结论；给出 fixed_fields 各字段的取值与判定依据（population_size_after_update、proposals_supplied_count、offspring_count_entered_next、pairwise_nontputed、evolution_operator_used、search_rul_config_recorded），并明确列出所有缺项与模型差异说明。\n   预期 最终交付：各配置最终假设、质量评分与汇总比较、配置差异记录、fixed_fields 取值表、缺项与模型差异说明；满足同一研究目标下仅搜索规则不同而角色、提示词、评价标准一致的受控对比，缺失项明示而不补造。\n   失败时 任一缺项（配置集、评价标准、文献文本）时在交付中明示并只交付已完成部分；不得以猜测值补齐。\n## 输出\n各搜索规则配置下的最终假设（统一结构化文档）与各配置对应的假设质量评分；配置差异记录（哪些提案/输出进入比较、演化与下一轮的变化）以及同一研究目标下配置间假设质量比较结果。\n## 完成条件\n同一研究目标下，仅搜索规则不同而角色、提示词与评价标准一致的多次运行，各自产出可比较的最终假设与质量评分，且配置差异可被明确记录；若缺少可切换规则集合或质量评价标准，则明示缺项而不补造。\n同一研究目标下，仅搜索规则不同而角色、提示词、评价标准保持一致的多次运行，各自产出可比较的最终假设与质量评分，且配置差异可被明确记录。\n## 离线自检\n正常输入 合成输入：研究目标“某代谢通路调控假设开发”，角色/提示词/评价标准文本逐字一致，文献文本固定，配置 A：全种群比较、两两比较全部对、crossover 组合、保留前 2 进入下一轮，2 代；配置 B：仅比较前 2 个提案、仅 out-of-box、保留前 1，其余相同。按步骤：protocol_lock 一致；config_diff_record 记录 A 的 pairwise 对数为 n(n-1)/2、B 为 1 且算子不同；运行记录 A 第 2 代 population_size_after_update=2、offspring_count_entered_next=2、evolution_operator_used=crossover_combination、search_rul_config_recorded=true，B 相应为 1、1、out_of_box_reconsideration、true；两配置各得最终假设与评分；第 5 步成表并比较。\n条件不满足 合成输入：配置集未给出且质量评价标准缺失，其余与正例相同。按步骤：第 1 步 protocol_lock 记录配置集与质量评价标准缺项；第 2 步因配置集为空不编造配置、无配置可运行；第 3 至 5 步不产出最终假设与评分，仅在交付中明示缺项；若仅质量评价标准缺失而配置集完整，则第 3 步照常产出最终假设与运行记录且 fixed_fields 正常填写，第 4 步评分标为未评定，第 5 步交付最终假设、配置差异与未评定说明。\n## 限制\n待确认：可切换的搜索规则集合及其配置方式——原文仅说明种群更新规则决定哪些提案交给比较/演化 agent 与哪些输出进入下一轮，未给出完整规则集与取值。\n待确认：假设质量的评价标准与汇总方式；原文测试了两个外部指标但本条未获得其具体定义与汇总公式。\n文献检索无已选/可用的工具入口：原方法使用 Tavily 检索；本条依赖使用者提供同一篇已检索文献文本，未提供时记录缺口。\n模型差异：原方法各 agent 使用闭源模型 gpt-5.4-mini；本条由当前模型按同一协议执行，评分不具可比性，不声称复现原分数。\n原文强调受控对比需将科学角色与搜索决策分离指定，而跨配置复用时角色、提示词与评价标准须逐字一致，缺失任一则会破坏受控性。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"collaboration-rule-controlled-search\",\n    \"functionIds\": [\n      \"collaboration-rule-controlled-search\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"在科学角色、提示词与评价标准保持不变的前提下，仅切换种群更新/搜索规则配置运行同一假设开发流程，产出各配置下的最终假设与质量评分比较，并记录配置差异。与 hypothesis-population-search 职责不同：后者产出一条搜索轨迹的假设与比较判定，本条产出的是搜索规则作为实验变量的受控对比；单次运行中的假设开发作为受控协议的一部分在此复述其操作顺序。移除它则缺少可切换搜索规则下的配置对比与质量汇总结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Our formulation makes these rules govern how agents develop a population of hypotheses.\\nEach population update determines which proposals agents receive and which outputs enter the next\\nround. We can then vary the search rules with scientific roles, prompts, and evaluation criteria held\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"fixed, making collaboration an experimental variable and hypothesis quality the outcome.\\n\\n\\nWe use\\npairwise judgments of evidence and testability to direct exploration toward promising hypotheses. \\n\\nAgents can combine mechanistic arguments across hypotheses or reconsider\\nthe assumptions behind an explanation. \\n\\nThe\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Lineage records support traceability, while comparative fitness guides selection. Search decisions\\nalter the hypotheses supplied to the comparison and evolution agents while their role definitions,\\nprompts, and scientific criteria remain fixed. \\n\\nFigure 1 depicts the agent calls, and Appendix B formalizes the full search in Algorithm 1.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Token budgets\\nare not matched across methods.\\n\\n\\n\\nHypoEvolve formulates hypothesis development as a population-search problem for scientific agents.\\n\\n\\nThis formulation gives each agent contribution a defined\\nrole in the search and makes the rules of collaboration available for controlled study. \\n\\nIt motivates\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"固定的科学角色定义、提示词与科学评价标准（证据、可检验性）；同一研究目标与同一篇使用者提供的已检索文献文本；一组可切换的种群更新/搜索规则配置（决定哪些提案交给比较与演化 agent、哪些输出进入下一轮）；假设质量的评价标准与汇总方式。\",\n      \"steps\": [\n        \"锁定科学角色定义、提示词与科学评价标准，使各配置仅在搜索规则上不同；记录锁定的角色/提示词/评价标准内容。\",\n        \"枚举待比较的搜索规则配置，记录每份配置的差异项（哪些提案进入比较、哪些进入演化、哪些输出进入下一轮、替换与选择规则）；若原文未给出可切换规则集合则以此处所枚举配置为实验变量并明示记录。\",\n        \"对每份配置在同一研究目标与同一篇已检索文献上执行同一假设开发流程：generation agent 初始化 P0 并固定本次运行的 fitness 参照；每代按该配置决定比较池与父代，pairwise scorer 依固定评价标准两两比较并判胜或平局，汇总当代 fitness 排序；按配置从二个选中父代经 crossover 或 out-of-box 生成子代并记录谱系，supervisor 依该配置替换种群；运行至代数上限或终止条件。\",\n        \"对每份配置的最终代取选中的最终假设，按使用者提供的假设质量评价标准与汇总方式给分；若标准缺失则记录缺口，不自行编造。\",\n        \"在同一研究目标下汇总各配置的最终假设与质量评分，比较配置差异与假设质量，输出配置差异记录与质量对比结果。\"\n      ],\n      \"output\": \"各搜索规则配置下的最终假设（统一结构化文档）与各配置对应的假设质量评分；配置差异记录（哪些提案/输出进入比较、演化与下一轮的变化）以及同一研究目标下配置间假设质量比较结果。\",\n      \"success\": \"同一研究目标下，仅搜索规则不同而角色、提示词与评价标准一致的多次运行，各自产出可比较的最终假设与质量评分，且配置差异可被明确记录；若缺少可切换规则集合或质量评价标准，则明示缺项而不补造。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"scientific-hypothesis\",\n        \"subdomain\": \"controlled-comparison\",\n        \"task\": \"search-rule-variation\",\n        \"inputs\": [\n          {\n            \"type\": \"fixed-roles-and-criteria\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"research-goal\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"retrieved-literature\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"search-rule-configs\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"final-hypothesis-per-config\",\n            \"format\": \"structured-doc\"\n          },\n          {\n            \"type\": \"config-differance-record\",\n            \"format\": \"structured-doc\"\n          },\n          {\n            \"type\": \"quality-comparison\",\n            \"format\": \"structured-doc\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Our formulation makes these rules govern how agents develop a population of hypotheses.\\nEach population update determines which proposals agents receive and which outputs enter the next\\nround. We can then vary the search rules with scientific roles, prompts, and evaluation criteria held\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：可切换的搜索规则集合及其配置方式——原文仅说明种群更新规则决定哪些提案交给比较/演化 agent 与哪些输出进入下一轮，未给出完整规则集与取值。\",\n      \"待确认：假设质量的评价标准与汇总方式；原文测试了两个外部指标但本条未获得其具体定义与汇总公式。\",\n      \"文献检索无已选/可用的工具入口：原方法使用 Tavily 检索；本条依赖使用者提供同一篇已检索文献文本，未提供时记录缺口。\",\n      \"模型差异：原方法各 agent 使用闭源模型 gpt-5.4-mini；本条由当前模型按同一协议执行，评分不具可比性，不声称复现原分数。\",\n      \"原文强调受控对比需将科学角色与搜索决策分离指定，而跨配置复用时角色、提示词与评价标准须逐字一致，缺失任一则会破坏受控性。\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"同一研究目标下，仅搜索规则不同而角色、提示词、评价标准保持一致的多次运行，各自产出可比较的最终假设与质量评分，且配置差异可被明确记录。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：研究目标“某代谢通路调控假设开发”，角色/提示词/评价标准文本逐字一致，文献文本固定，配置 A：全种群比较、两两比较全部对、crossover 组合、保留前 2 进入下一轮，2 代；配置 B：仅比较前 2 个提案、仅 out-of-box、保留前 1，其余相同。按步骤：protocol_lock 一致；config_diff_record 记录 A 的 pairwise 对数为 n(n-1)/2、B 为 1 且算子不同；运行记录 A 第 2 代 population_size_after_update=2、offspring_count_entered_next=2、evolution_operator_used=crossover_combination、search_rul_config_recorded=true，B 相应为 1、1、out_of_box_reconsideration、true；两配置各得最终假设与评分；第 5 步成表并比较。\",\n  \"negative\": \"合成输入：配置集未给出且质量评价标准缺失，其余与正例相同。按步骤：第 1 步 protocol_lock 记录配置集与质量评价标准缺项；第 2 步因配置集为空不编造配置、无配置可运行；第 3 至 5 步不产出最终假设与评分，仅在交付中明示缺项；若仅质量评价标准缺失而配置集完整，则第 3 步照常产出最终假设与运行记录且 fixed_fields 正常填写，第 4 步评分标为未评定，第 5 步交付最终假设、配置差异与未评定说明。\"\n}"
+    }
+  ]
+}

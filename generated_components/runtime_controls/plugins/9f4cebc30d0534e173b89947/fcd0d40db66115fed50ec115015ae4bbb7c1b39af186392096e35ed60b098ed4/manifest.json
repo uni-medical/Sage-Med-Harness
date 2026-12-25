@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9f4cebc30d0534e173b89947",
+  "entryVersion": "fcd0d40db66115fed50ec115015ae4bbb7c1b39af186392096e35ed60b098ed4",
+  "description": "本插件实现论文中本地模型步骤输出未通过步骤 schema 时的一次有界重试规则。插件在当前宿主中以 ctx.provide 注册自有服务 medRetrySchemaFailureOnce，提供 processModelOutput 与 clearSession；编排层把已解析的模型输出、步骤 schema 和可接受 temperature 的重试回调传入。对本地且可显式设置采样温度的调用：若输出已通过 schema，则不发起重试；若未通过且该步骤尚无重试记录，则仅调用一次重试回调并传入 temperature=0.2。重试输出通过 schema 时作为该步骤结果返回并记录；重试未通过或回调抛错时，该步骤状态记为 missing，不返回替代内容且不再重试。规则停用（config.ruleEnabled=false）时，失败输出不重试并保留缺失。状态按 sessionId 与 stepId 隔离，仅供本插件服务使用；服务名带独立前缀。插件不访问外部模型、不联网、不进行临床判断。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "496a719da55e7625231624b924da4230e5b2f908daec75036e220d72c8a37126"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "848dfc0046c3ec13b69523a4a6337c7957cd0426eb0a2dda4e2f6d75c5d6099e"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "3ee5eec8abcd97eb0c119aa6edfa8ec0e3f0852c854bf741a166ca59ba96b856"
+    }
+  ]
+}

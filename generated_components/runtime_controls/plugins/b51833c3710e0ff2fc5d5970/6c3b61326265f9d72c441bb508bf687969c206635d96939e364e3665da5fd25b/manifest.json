@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b51833c3710e0ff2fc5d5970",
+  "entryVersion": "6c3b61326265f9d72c441bb508bf687969c206635d96939e364e3665da5fd25b",
+  "description": "本插件为 DSH Cordis 的 contextMemory 单文件插件 turn-budget-cap，只实现原文指出的采样循环上下文约束：每轮输入只保留最近 3 张截屏，同时将该轮最大输出 token 设为 4096，使运行上下文不再随全部历史截屏累积。宿主接入：inject 为 ['systemPrompt']，apply 注册带专属前缀的动态 section（name='turn-budget-cap:turn-window'），并通过 ctx.provide('turnBudgetCap') 暴露 setTurnInput/resolveTurn/clearTurn 服务。调用方每轮用 setTurnInput({ sessionId?, screenshots, outputConfig? }) 提交已累积的抽象截屏序列和当前输出配置，状态按 sessionId 隔离（未给 sessionId 时使用默认槽）。提示组装时，section 调用导出的纯函数 selectTurnInput，只取最近三张截屏（不足三张时保留现有全部，不补齐），并将 maxOutputTokens 记为 4096，再由 renderTurnBudget 动态写入提示段；resolveTurn 返回同一选择结果供采样循环读取。未加载插件或 config.enabled=false 时不执行该窗口裁剪和 4096 上限。默认 screenshotLimit=3、maxOutputTokens=4096 均直接取自原文，可通过 config 覆盖；不实现原文未规定的其他历史文本裁剪、截断或 token 计数。当前宿主契约未提供单轮生成的 max output token 参数接口，因此插件不伪造该调用；若要硬性落实 4096 输出上限，采样循环应读取 resolveTurn().maxOutputTokens 后再应用到模型调用。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c8b24e0b5600c947c2a8689abc372c39bccaa219ac32bb36482b8c9171fe9920"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b442a989599c1bbf68834a0228cd657c1438cf77dfe1cc1b9aeec5474bc5f9cc"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "50874bc92cec9c205b2c34a1238c21b576a55845c9399daf59e8e2009e310362"
+    }
+  ]
+}

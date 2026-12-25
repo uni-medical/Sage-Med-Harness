@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/161f42c4cdb8a2b7a840aea7",
+  "entryVersion": "a8d480c2d66d94462b56bb712f86c8a1d6db6ef84a5113f21ded27a9bc2056b8",
+  "description": "本插件实现 MedRAX ReAct 循环中「通过记忆缓存工具输出以避免重复计算」的 contextMemory 角色。每个会话独立维护合成记忆 M；调用方经工具 tool-output-cache-dispatch 提交 thoughts 与已选择的工具调用批次。插件对每个调用按调用方显式提供的 cacheKey 及完全一致的 toolName、JSON arguments 查询 M：命中时直接返回先前缓存的文本输出，不调用宿主工具，并仍按 M = M ∪ {(thoughts, tools, results)} 追加本次记录；未命中时通过 ctx.tools.execute 执行未命中的工具，取得结果后写入可复用输出并追加记录；工具错误不写入可复用缓存。tool-output-cache-inspect 只读返回当前会话的记录数与已缓存输出。插件经 ctx.systemPrompt.section 注册动态 section，把本会话已缓存的工具输出注入提示组装，状态变化后再次 assemble 立即可见；缓存为空时不注入任何内容。状态按会话 id 隔离，无 id 的裸调用使用独立默认区；插件卸载时清理内存。原文未定义缓存键和匹配规则，本插件不自动推断语义等价，仅使用显式键与精确调用的组合。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "dd285bc753bb7a7630fc2bd7abf52e273794a5ff71ce4e3ead869aff601669f3"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "01bc67e224f5bef8deef6f60c2ecedd45fc160999d5ef77e6db19f8dd3ef378b"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "8994954b6d023bba01e611570aa97e6ca751912a48e5f8d35ad026042f769524"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ff52dda3745a3afaab8a2a4c",
+  "entryVersion": "25ce6f4286415e67977757fb05f5d3cbb8c9c9bea07997ebbd1e2b1462d8cf23",
+  "description": "ctxmem-workspace 是一个会话级上下文记忆插件。它按会话维护工作区：当前对象及其累积提示、已提交对象实例索引、每个体素单元唯一的归属对象，以及重叠泄漏标记和重开、删除状态。它通过注册宿主工具 ctxmem-workspace 接收 open、edit、commit、reopen、delete、view、stats 动作，并通过 systemPrompt 分段 ctxmem-workspace-summary 在每次上下文组装时注入压缩摘要。核心规则是：提交的新对象与已提交对象重叠时，只有显式 takeOver=true 才把冲突单元从原归属对象转给新对象；否则保留原归属，拒绝整体提交，记录并注入泄漏标记。已提交对象必须先 reopen 才能编辑或再次提交修正；临时对象可以删除并释放其单元归属，非临时已提交对象不可删除。工作区按 session id 隔离，没有会话的调用只使用默认工作区；插件不预设容量淘汰阈值，不判断分割质量，不调度子代理，也不批准工具调用。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c8dc1df1b3741600beac4b0968c14731156c53ed8a36526fbdeb83f9dc0f635a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "02e50ca880342a02277be220077665b753eb29dd27d0db7ba9a1390deda0b63a"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "c1417b7ea05518fb3c9ab69a7b5075d9dff52e10bcc6c2db7c7108552d931a9d"
+    }
+  ]
+}

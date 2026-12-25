@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9670f7110ef891eacd0c1595",
+  "entryVersion": "54b773093fae1398b3df615d8e3ce4a4a6fc6f27e77494d4c070972aac460cde",
+  "description": "evaluationFeedback 角色插件（名称 evaluation-feedback，默认叠加，replaces 为空）。它监听 Cordis 的 session/event：当网关工具结果的文本带有 [layer:<编号>] 标记及 JSON 层输出时，按研究类型（源研究/验证研究/外部队列）对该层做门控判定。门控分清单型（布尔项全真）与定量型（按层阈值比较数值）。判定结果按会话隔离写入该层记录、不合规层清单与合规报告，并以插件前缀分段注入系统提示，同时通过重回链路影响后续宿主执行：注册了补救策略（且重试未达 maxRetries，默认 2）时回传重试提示，否则标注不合规；提供 evaluationFeedback 自有服务 evaluate/status/report。关闭插件时无任何判定、报告、重试或标注。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "09bf3d94dcdc962689cbd16d3b0174aead1590cd8084ff1d60042d145c507772"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e25881d5e4271d4bd19e4666b6a0c2914531f6812aec286cd4e7f9589b3a7d06"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "82039d6ee8f19039eae099c1844c1599a929f7bf9d1afa15257d72009bed7c57"
+    }
+  ]
+}

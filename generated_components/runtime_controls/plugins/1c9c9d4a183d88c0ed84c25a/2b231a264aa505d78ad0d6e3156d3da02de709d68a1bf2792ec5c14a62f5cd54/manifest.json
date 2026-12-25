@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/1c9c9d4a183d88c0ed84c25a",
+  "entryVersion": "2b231a264aa505d78ad0d6e3156d3da02de709d68a1bf2792ec5c14a62f5cd54",
+  "description": "med-gate-permissions 是 Cordis/DSH 的 permissions 叠加插件，不替换原生权限与沙箱。插件在 tools.guard 上同步拦截工具调用：稳定作用域只允许调用已注册在 TrS 中的工具；宿主通过 medGatePermissions 服务的 markEvaluatorAgent(agent) 明确标记评估器对照副本后，该副本可以调用功能检查已通过、仍在 TrE 且未被拒的候选。服务在进程内跨轮维护内存注册表：openCandidate 冻结候选并记录当前参考注册表哈希；recordFunctionalCheck、recordDiscovery、recordTrial 接收评估事件；按原文默认 K=3、δ=0.005 及准入条件（功能检查通过、ΔPdisc>0、K 个队列平均 ΔP>δ 且平均 ΔC≤0）判定。队列不足时保持 pending，不进入 TrS；达标且参考哈希未变才把调用规格、依赖、开发记录和完整试用历史迁入 TrS；被拒候选归档且不可暴露。试用期间注册表变化时，准入前比较参考哈希，不一致则要求先调用 beginReevaluation 再重评，不自动准入。filterDefinitions 可返回过滤后的工具集；守卫出现异常或信息不足时则按拒绝处理。配置可显式提供 stableRegistry 初始 TrS、K 和 delta，缺省用默认。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7369402ad9db9f223ba50c2ef7cff65176171bfdf19f520f22ffd4004a0d5334"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "070aa25bf172134fc5b99b9719d85ebbe9ef1838e2fa5379d76ca3a196d702ea"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ad53e9e584b1cde53459503d55aacf207dabe3ca59a5d862c42821dfd9f51387"
+    }
+  ]
+}

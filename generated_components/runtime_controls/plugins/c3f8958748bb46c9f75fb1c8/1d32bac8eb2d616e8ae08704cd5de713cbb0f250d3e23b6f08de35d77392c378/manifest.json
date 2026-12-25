@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c3f8958748bb46c9f75fb1c8",
+  "entryVersion": "1d32bac8eb2d616e8ae08704cd5de713cbb0f250d3e23b6f08de35d77392c378",
+  "description": "面向 Cordis 运行时的执行编排插件 single-modality-tool-route，采用默认叠加挂载，向宿主 tools Service 注册工具 singleModalityToolRoute，并监听 session/event 在 turn/end 清理状态。插件只处理抽象合成状态：按会话保存 MRI/PET 可用性与不透明输入。宿主用 set-availability 记录状态及输入，用 route 发起后续诊断工具调用请求，用 clear 清理；配置 isEnabled 未提供时默认 true，为 false 时不路由。route 仅在启用且 MRI、PET 恰好一个可用时，经 ctx.tools.execute 调用单模态宿主工具 TMRI 并只传 {X_MRI:...}，或 TPET 并只传 {X_PET:...}；返回被选工具的真实结果或真实错误，不调用多模态诊断工具，不补造缺失模态，不生成临床诊断。两模态均可用或均不可用时保持不干预。插件不提供 TMRI/TPET 模型，它们须由宿主注册。导出纯函数 validateAvailability 与 selectSingleModalityRoute，供单元测试独立核验选择规则。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d44735f9f6ed31f447c6f45d76fa4f96d6c23aca3789c72a75dc4af547c7b176"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "01c564536d5f0fe50e339c48af538b2c6d4e201621e9ab84b7a004623ce9e931"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "9a97ade482ffed0759e2146161b2d9f64038a486bbda7716bee9132a16ef1a62"
+    }
+  ]
+}

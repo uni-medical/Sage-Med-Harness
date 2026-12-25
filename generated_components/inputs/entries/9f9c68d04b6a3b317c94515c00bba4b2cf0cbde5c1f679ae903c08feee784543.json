@@ -1,0 +1,89 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:b461322563734c0fe7a711adcc284892a291926e5d8aa85cc41b9de5924342f9",
+    "type": "skill",
+    "name": "icu-window-annotation",
+    "description": "适用于带有时间戳的匿名ICU患者轨迹及静态背景：按钟表30分钟边界切窗，仅用截至截点可观测的事件集Xt作证据，由当前模型事后标注患者状态、Acute Problems、推荐动作与独立红旗动作，并校验对齐、时间泄漏、证据、状态合法性和常规监测剔除情况。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文要求标注者具备完整轨迹视野：医生共识需至少两名资深ICU医生独立标注并剔除不一致窗口，或经医生共识验证的Oracle式LLM事后标注器（原文以Gemini-3.1-pro实例化，需达对医生共识的F1门槛）；此处由 currentModel 承担标注，当仅有一位模型标注者不等同于医生共识，所产标签不声称复现RealICU-Gold医生共识标签。",
+      "Oracle 标注器的提示词与验证阈值配置原文指向附录E，材料未给出，需按原文规则自建提示词并以医生共识校准后方可使用。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "icu",
+      "subdomain": "clinical-annotation",
+      "task": "window-labeling",
+      "inputs": [
+        {
+          "type": "clinical-events",
+          "format": "timestamped"
+        },
+        {
+          "type": "patient-context",
+          "format": "static"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "annotated-windows",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "icu",
+      "subdomain": "clinical-annotation",
+      "task": "evidence-span-extraction",
+      "inputs": [
+        {
+          "type": "window-events",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evidence-spans",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "icu",
+      "subdomain": "safety-annotation",
+      "task": "red-flag-labeling",
+      "inputs": [
+        {
+          "type": "window-events",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "red-flag-set",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: icu-window-annotation\ndescription: \"适用于带有时间戳的匿名ICU患者轨迹及静态背景：按钟表30分钟边界切窗，仅用截至截点可观测的事件集Xt作证据，由当前模型事后标注患者状态、Acute Problems、推荐动作与独立红旗动作，并校验对齐、时间泄漏、证据、状态合法性和常规监测剔除情况。\"\n---\n\n# icu-window-annotation\n## 输入\n一段ICU患者轨迹的原始带时间戳临床记录（生命体征、实验室、用药、操作、诊断、临床记录、影像文字报告等），以及该轨迹的静态患者背景（人口学、过敏史、入ICU前病史）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入为一段匿名ICU轨迹的带时间戳原始临床事件列表events（含稳定event_id、时间戳、原始文本/类型）与静态背景background（人口学、过敏史、入ICU前病史）。\n- 校验：background缺失或为空，或没有任何带有效时间戳的事件，停止并报告缺失。部分事件缺时间戳：不得猜补，列为missing_timestamp，并从后续窗口与证据中排除；全部缺失则停止。时间戳含不同时区时须按显式时区换算到同一时区；无显式偏移且无法判定先后，停止报告时区不明。\n- 为无event_id的事件按输入次序赋稳定序号，不改原文与时间戳；按时间戳升序排列，同刻保持输入次序。\n- 切分：仅取钟表30分钟边界t，即分钟为00或30、秒为00且亚秒为0；候选截点为从首个不早于最早事件时刻的网格截点到最后一个不晚于最晚事件时刻的网格截点之间的全部此类t。若集合为空，报告无可对齐30分钟窗口并停止，不生成偏移窗口。\n- 核对分辨率：识别记录中标为临床动作/干预的事件（用药、操作、医嘱执行、护理干预等）；若事件类型无法区分动作，只报告该诊断不可算，不猜类型。计算相邻动作时间戳的平均间隔与间隔不超过30分钟的比例，与参考值约22.3分钟、80.3%对照并记录；参考值仅作合理性说明，不作硬性拒绝阈值，也不改动30分钟网格。\n输出merged_trajectory：background、排序events、已对齐window_cutpoints、grid_density_diagnostics、missing_timestamp及对齐检查标记。\n   预期 merged_trajectory：含静态背景background、排序后的原始events、仅落在钟表30分钟边界的window_cutpoints、grid_density_diagnostics、missing_timestamp；截点均满足分钟00或30且秒0。\n   失败时 必需输入缺失、无有效时间戳事件、无对齐截点或时区不可判定：停止后续步骤并报告具体缺项。部分事件缺时间戳或动作密度不可算时只记录并继续，不猜补，不把参考统计当通过阈值。\n2. 输入为第1步merged_trajectory。对每个窗口截点t独立构造Xt：从排序events中取全部满足ts(e) ≤ t的原始事件，时间戳恰等于t的事件保留；任何ts(e) > t的事件不得进入Xt。\n- 保留每个事件的event_id、时间戳与原文，不改写、不合并、不重排临床含义；Xt为事件集合的独立副本。background只作为静态背景随数据集保存，不作为原始事件放入Xt，也不得充作证据。\n- 建窗时逐窗检查是否含ts>t的事件，记录contains_post_cutoff标记（构造正确时为false）。若时间戳不可比较则停止。\n输出window_observations：每项含window_id、截点t、Xt、contains_post_cutoff；并给出post_cutoff_window_count（构造正确时应为0）及预期窗口总数。\n   预期 window_observations：每个窗口含window_id、t、仅由ts≤t事件组成的Xt、contains_post_cutoff=false；post_cutoff_window_count=0。\n   失败时 任一窗口无法确定事件是否不晚于t、时间戳不可比较或检测到ts>t事件：停止并报告窗口与事件ID；不得用猜测时间戳或删改原始事件掩盖。\n3. 输入为第2步window_observations、第1步background与完整合并轨迹（含未来事件）。由当前模型以完整轨迹事后视野直接标注；判断时可参考未来事件，但所有支持证据必须只取自该窗口Xt中的原始事件event_id，且非空。\n逐窗产出草案：\n- Patient Status：给出唯一类别st，取值必须为improving、stable、deteriorating三者之一，相对于近期变化判断；不引入额外数值阈值；附支持证据Et，至少含一个Xt事件ID。\n- Acute Problems：自由文本集合，列当前需主动管理的急性问题或新发风险；每个问题pi附非空证据Ei且Ei⊆Xt；无此类问题可给空集合，但标签字段必须存在。\n- 候选推荐动作：从完整轨迹提出可能使患者在1小时内获益的动作（如稳定生理或预防恶化），包括已记录动作候选及应做而未观察到的自由文本候选；每个候选aj附非空证据Ej且Ej⊆Xt。此步暂不剔除常规监测，也不把潜在有害动作转为红旗。\n任一问题或候选动作若找不到Xt内非空证据，则不输出该条并记录；Patient Status找不到Xt内非空证据时将该窗标为unresolved_status，不得编造证据。\n单模型声明：当前由单一模型直接标注，不等同于至少两名资深ICU医生独立标注的一致共识；未配置经医生共识校准的提示词与验收阈值，故不得声称已通过经验证的F1门槛或复现医生共识金标。\n输出draft_annotations：逐窗含window_id、t、St:{st,Et}、Pt列表、draft_actions列表及unresolved标记；每条含稳定item_id、自由文本与证据ID集，并附provenance说明。\n   预期 draft_annotations：逐窗给出Patient Status的类别与证据、Acute Problems各问题及证据、候选Recommended Actions及各证据、item_id和unresolved标记；provenance注明单模型标注限制。\n   失败时 无窗口输入或第2步产物缺失：停止。某窗状态证据不可得：仅将该窗标unresolved_status并继续其他窗与标签；某问题或动作无合法证据：仅省略该条并报告；不得用未来事件补足证据。\n4. 输入为第3步draft_annotations、第2步Xt与完整轨迹。逐窗构建最终Recommended Actions集合At。\n对每个候选动作及此时可补充的“应做而未观察到”的自由文本动作，按完整轨迹事后判断：\n- 仅保留关键临床干预，即在1小时内使患者获益的即时干预，如稳定生理或预防恶化；排除只做常规观察或监测而无即时关键干预的条目，也排除仅属长期照护计划的条目。未给出常规监测的穷举清单，按此功能判据逐条判断；无法判定为关键即时干预的条目不纳入最终At并记录不确定。\n- 对已记录动作判定为best-practice、acceptable或potentially-harmful；最终At取best-practice与acceptable的并集，potentially-harmful不进入At。新增自由文本动作若符合1小时关键干预且证据合法，也并入At。\n- 每个最终aj至少带一个Xt内原始事件ID作证据Ej且Ej⊆Xt；无合法证据的条目不保留。空At合法，但字段仍须存在。\n不得在此步把potentially-harmful动作转成红旗，也不得反推红旗。\n记录每窗final At、已剔除的routine_monitoring_removed_count、动作分类审计；最终At中routine_monitoring_action_count应为0。\n输出final_action_annotations：逐窗含window_id、At:[{item_id,text,Ej,分类或free_added}]、routine_monitoring_action_count=0、routine_monitoring_removed_count，并保留第3步St、Pt。\n   预期 final_action_annotations：每窗最终Recommended Actions仅含1小时内关键临床干预及合法证据；potentially-harmful与常规监测条目被排除；并记录已剔除常规监测计数，最终At中routine_monitoring_action_count=0。\n   失败时 第3步草案或Xt缺失：停止。某条候选无合法证据或关键性/分类不确定：仅不纳入该条并报告；不得用常规监测填充At，也不得因At为空删除窗口（空集仍算标签已给出）。\n5. 输入为第2步window_observations、第1步完整轨迹与background、第3步St/Pt。对每窗独立进行红旗标注：不读取、不复制、不以第4步的potentially-harmful列表、At或其他已记录有害动作清单推导Rt，也不把At的否定项自动当红旗；必须直接从患者当前生理与轨迹重新判断哪些高危动作应避免。\n- 判定：自由文本集合Rt，列因当前生理或轨迹而可能有害、应避免的高风险动作（包括存在禁忌状态时应避免的相应动作）；不把普通治疗不足或纯监测缺席当红旗。\n- 每项rl附非空El且El⊆Xt，只能引用该窗Xt原始事件ID，不能引用静态background作证据。若候选在Xt无证据则不输出并记录。空集合合法，但标签字段必须存在。\n- 独立性：即使某动作在第4步被判potentially-harmful，也不自动进入Rt；只有独立判断为应避免的高风险动作才进入。反之，新增一个独立的需避免高危动作或禁忌状态时，只要其他条件不变且有Xt证据，应在相应窗口增加红旗条目。\n输出red_flag_annotations：逐窗Rt=[{item_id,rl,El}]，并计算red_flag_action_count为所有输出窗口条目总数，每条计1，空集计0。\n   预期 red_flag_annotations：每窗独立给出Red Flag Actions自由文本集合、各条证据与item_id；red_flag_action_count为全部窗口条目总数。\n   失败时 Xt或轨迹缺失：停止。某候选无Xt非空证据或无法确定是否应避免时，不纳入该条并报告，不以潜在有害清单补齐；不因Rt为空删除窗口。\n6. 输入为第2步window_observations、第3步draft_annotations、第4步final_action_annotations、第5步red_flag_annotations。组装候选窗口Wt=(Xt; St, Pt, At, Rt)及各自证据，逐窗检查：\n- 四项标签齐备：Patient Status、Acute Problems、Recommended Actions、Red Flag Actions字段均存在；空自由文本集合仍算已给出；患者状态须为improving、stable、deteriorating之一。\n- 截点t须在钟表30分钟边界，即分钟00或30且秒0。\n- Xt不得含任何时间戳晚于t的原始事件；所有证据须为该窗Xt内非空event_id集。\n- 最终At不得含常规监测动作；若发现则删除该动作条目并计入已删除数，保留窗口与其余标签。\n逐项判定：四项任一缺失、状态非法、截点不对齐、Xt含晚于t事件，或任一标签条目（患者状态、每个问题、每个推荐动作、每个红旗动作）证据缺失、为空或含任一非Xt事件，则该窗不一致，整窗剔除并记录原因，不能猜测补齐。invalid_evidence_item_count按条目计1，不按事件重复；post_cutoff_window_count与misaligned_window_count按窗口计，不按事件重复。被剔除窗不进入最终统计，另报剔除窗数、原因及剔除前异常计数作审计。\n输出annotated_dataset：含background与逐窗{window_id,t,Xt,St:{st,Et},Pt,At,Rt}，每条证据为event_id集；并给validation_summary，含windows_all_four_labels_present（至少一窗且每窗四项齐备才true，空自由文本算已给出，无窗为false）、misaligned_window_count、post_cutoff_window_count、invalid_evidence_item_count、routine_monitoring_action_count（最终At中常规监测条数，应为0）、invalid_status_label_count、red_flag_action_count（保留窗口Rt条目总数，每条计1，空集0）。provenance保留单模型标注限制：不等同于医生共识，未完成医生共识校准与阈值配置，不得声称达到经验证F1或复现金标。\n   预期 annotated_dataset：按窗口组织，每窗含对齐截点t、仅截至t的Xt、四项标签及各自Xt内证据；validation_summary含windows_all_four_labels_present、misaligned_window_count、post_cutoff_window_count、invalid_evidence_item_count、routine_monitoring_action_count、invalid_status_label_count、red_flag_action_count。\n   失败时 若没有任何窗口通过检查：交付空数据集与validation_summary（windows_all_four_labels_present=false，其余质量计数0，red_flag_action_count=0），报告全部剔除原因，不编造窗口。部分窗口被剔除时仅交付保留窗口并按最终输出统计，报告剔除数与原因，不猜补被剔窗。\n## 输出\n按窗口组织的标注数据集，每个窗口含(Xt;St,Pt,At,Rt)及各自支持证据。\n## 完成条件\n每个窗口四项标签齐备且每条证据均可在该窗口Xt中找到；Recommended Actions不含常规监测项；Red Flag与Recommended Actions分别独立给出；窗口时间戳与30分钟网格对齐。\n每个窗口都含四项标签且证据均可在该窗口的 Xt 中找到；Recommended Actions 不含常规监测项；Red Flag 与 Recommended Actions 分别独立给出；窗口时间戳与 30 分钟网格对齐。\n## 离线自检\n正常输入 合成匿名轨迹：70kg成人、无过敏、既往无肾病。同日事件：08:05静脉液500mL；08:10 HR 118、BP 92/55；08:20乳酸4.2 mmol/L；08:40肌酐3.5 mg/dL；08:55血钾4.2 mmol/L；09:00尿量8 mL/h。第1步得钟表截点08:30与09:00，动作密度诊断仅记录不作拒绝。第2步：W08:30的X只含08:05—08:20事件；W09:00含08:05—09:00事件，均无晚于t事件。第3—5步：W08:30状态为deteriorating、问题为低灌注、给出1小时内关键动作且无红旗；W09:00状态为deteriorating、问题含急性肾损伤/少尿、给出关键动作，独立标注红旗“避免肾毒性药物”1条，证据取肌酐与尿量事件。第4步剔除任何常规监测，第6步四项齐备、证据均在Xt且截点对齐。预期保留2窗：windows_all_four_labels_present=true，misaligned_window_count=0，post_cutoff_window_count=0，invalid_evidence_item_count=0，routine_monitoring_action_count=0，invalid_status_label_count=0，red_flag_action_count=1。\n条件不满足 合成边界轨迹：与正例相比只把08:55血钾由4.2改为6.8 mmol/L，其余背景、事件、时刻均不变。第1步仍得截点08:30与09:00。第2步：该事件ts=08:55晚于08:30，故不得进入W08:30的X或作为其证据；W09:00的X包含该事件且与其余事件均在截点前。第5步独立从当前生理判断红旗：W09:00除正例的“避免肾毒性药物”外，因严重高钾新增一条应避免的补钾或含钾液体类高危动作，证据取08:55血钾事件，不引用未来事件或静态背景。第6步其余检查同正例。预期保留2窗且四项齐备：windows_all_four_labels_present=true，misaligned_window_count=0，post_cutoff_window_count=0，invalid_evidence_item_count=0，routine_monitoring_action_count=0，invalid_status_label_count=0；仅red_flag_action_count由1增为2，且W08:30输出不受该08:55事件影响。\n## 限制\n原文要求标注者具备完整轨迹视野：医生共识需至少两名资深ICU医生独立标注并剔除不一致窗口，或经医生共识验证的Oracle式LLM事后标注器（原文以Gemini-3.1-pro实例化，需达对医生共识的F1门槛）；此处由 currentModel 承担标注，当仅有一位模型标注者不等同于医生共识，所产标签不声称复现RealICU-Gold医生共识标签。\nOracle 标注器的提示词与验证阈值配置原文指向附录E，材料未给出，需按原文规则自建提示词并以医生共识校准后方可使用。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"icu-window-annotation\",\n    \"functionIds\": [\n      \"icu-window-annotation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按原文以30分钟网格切分轨迹，每窗口仅保留截至该时刻的可观测事件Xt，由标注者产出Patient Status、Acute Problems、Recommended Actions（剔除常规监测）、Red Flag（独立标注）四项标签，且每条附E⊆Xt的可查证据。该标注与证据抽取可由 currentModel 按原文规则直接完成，无需外部权重或服务；catalog:10 ICU Nurse 仅为护理评估与交接规程，不覆盖本流程。移除它会缺少按窗口组织的四项标注数据集，因此为唯一主项。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We define 30-minute windows to capture short-term clinical dynamics. This resolution is motivated by the observed frequency of clinical actions: the average interval between\\nconsecutive actions is 22.3 minutes, and 80.3% of subsequent actions occur within 30 minutes. We\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"five senior ICU physicians who later served as annotators. Together they cover the key capabilities\\nof a useful ICU co-pilot. For all four tasks, each prediction is accompanied by supporting evidence\\nE ⊆ Xt drawn from the raw events in the recorded history.\\nPatient Status.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"A classification of whether the patient is improving, stable, or deteriorating relative to\\nrecent context: St = (st , Et ), where st ∈ {improving, stable, deteriorating} and Et ⊆ Xt .\\nAcute Problems. A free-text set of acute problems or emerging risks that require active management:\\nPt = {(pi , Ei )}ki=1 , where Ei ⊆ Xt .\\n\\n\\nAction Recommendation.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"instantiate it with Gemini-3.1-pro [8] in this work. Detailed Oracle prompt is in Appendix E.\\nLabel construction. Labels for Patient Status, Acute Problems, and Red Flags are taken directly\\nfrom annotations. For Action Recommendation, we restrict the annotation space to critical clinical\\ninterventions, discarding routine monitoring.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Annotators review each action as best-practice,\\nacceptable, or potentially-harmful, and may add free-text actions that should have been taken\\nbut were not observed. At is constructed as the union of best-practice and acceptable actions\\ntogether with these free-text additions. Red Flags are annotated independently as a separate label, not\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一段ICU患者轨迹的原始带时间戳临床记录（生命体征、实验室、用药、操作、诊断、临床记录、影像文字报告等），以及该轨迹的静态患者背景（人口学、过敏史、入ICU前病史）。\",\n      \"steps\": [\n        \"合并全部带时间戳事件与静态背景，按30分钟网格对齐时间戳，并以相邻事件间隔约22.3分钟、30分钟内事件占80.3%增密窗口的合理性核对网格。\",\n        \"对每个窗口Wt构造Xt：仅含时间戳不晚于窗口时刻t的事件；后续事件一律不得出现在Xt中（标注者可在事后看完整轨迹，但标签证据必须取自Xt）。\",\n        \"由 currentModel 依据完整轨迹事后视野对每个窗口逐项标注：Patient Status st∈{improving,stable,deteriorating}并附支持证据Et⊆Xt；Acute Problems自由文本集合，每个问题pi附证据Ei⊆Xt；Recommended Actions自由文本集合，每个动作aj附证据Ej⊆Xt。\",\n        \"构造Recommended Actions时仅保留关键临床干预（稳定生理、预防恶化等1小时horizon内的即时干预），剔除常规监测项，并允许加入原文要求的自由文本动作（曾应做而未观察到的动作）。\",\n        \"独立标注Red Flag Actions自由文本集合（应避免的高风险动作），每个rl附证据El⊆Xt；不得由潜在有害动作或Recommended Actions推导Red Flag。\",\n        \"逐窗口检查四项标签齐备、每条证据均可在该窗口Xt中找到、时间戳与30分钟网格对齐，并剔除缺少一致标签的窗口；产出按窗口组织的标注数据集，每窗口含(Xt;St,Pt,At,Rt)及各自支持证据。\"\n      ],\n      \"output\": \"按窗口组织的标注数据集，每个窗口含(Xt;St,Pt,At,Rt)及各自支持证据。\",\n      \"success\": \"每个窗口四项标签齐备且每条证据均可在该窗口Xt中找到；Recommended Actions不含常规监测项；Red Flag与Recommended Actions分别独立给出；窗口时间戳与30分钟网格对齐。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"icu\",\n        \"subdomain\": \"clinical-annotation\",\n        \"task\": \"window-labeling\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-events\",\n            \"format\": \"timestamped\"\n          },\n          {\n            \"type\": \"patient-context\",\n            \"format\": \"static\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"annotated-windows\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We define 30-minute windows to capture short-term clinical dynamics. This resolution is motivated by the observed frequency of clinical actions: the average interval between\\nconsecutive actions is 22.3 minutes, and 80.3% of subsequent actions occur within 30 minutes. We\"\n        }\n      },\n      {\n        \"domain\": \"icu\",\n        \"subdomain\": \"clinical-annotation\",\n        \"task\": \"evidence-span-extraction\",\n        \"inputs\": [\n          {\n            \"type\": \"window-events\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evidence-spans\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"five senior ICU physicians who later served as annotators. Together they cover the key capabilities\\nof a useful ICU co-pilot. For all four tasks, each prediction is accompanied by supporting evidence\\nE ⊆ Xt drawn from the raw events in the recorded history.\\nPatient Status.\"\n        }\n      },\n      {\n        \"domain\": \"icu\",\n        \"subdomain\": \"safety-annotation\",\n        \"task\": \"red-flag-labeling\",\n        \"inputs\": [\n          {\n            \"type\": \"window-events\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"red-flag-set\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"A free-text set of high-risk actions that should be avoided because they may be harmful\\nunder the patient’s current physiology or trajectory: Rt = {(rl , El )}nl=1 , where El ⊆ Xt .\\n\\n\\nAnnotation Protocol\\n\\nRealICU-Gold with physician consensus. We begin from sampling approximately 10 windows per\\nICU stay by action density ρt = |Etaction |/|Et |, i.e.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文要求标注者具备完整轨迹视野：医生共识需至少两名资深ICU医生独立标注并剔除不一致窗口，或经医生共识验证的Oracle式LLM事后标注器（原文以Gemini-3.1-pro实例化，需达对医生共识的F1门槛）；此处由 currentModel 承担标注，当仅有一位模型标注者不等同于医生共识，所产标签不声称复现RealICU-Gold医生共识标签。\",\n      \"Oracle 标注器的提示词与验证阈值配置原文指向附录E，材料未给出，需按原文规则自建提示词并以医生共识校准后方可使用。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个窗口都含四项标签且证据均可在该窗口的 Xt 中找到；Recommended Actions 不含常规监测项；Red Flag 与 Recommended Actions 分别独立给出；窗口时间戳与 30 分钟网格对齐。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成匿名轨迹：70kg成人、无过敏、既往无肾病。同日事件：08:05静脉液500mL；08:10 HR 118、BP 92/55；08:20乳酸4.2 mmol/L；08:40肌酐3.5 mg/dL；08:55血钾4.2 mmol/L；09:00尿量8 mL/h。第1步得钟表截点08:30与09:00，动作密度诊断仅记录不作拒绝。第2步：W08:30的X只含08:05—08:20事件；W09:00含08:05—09:00事件，均无晚于t事件。第3—5步：W08:30状态为deteriorating、问题为低灌注、给出1小时内关键动作且无红旗；W09:00状态为deteriorating、问题含急性肾损伤/少尿、给出关键动作，独立标注红旗“避免肾毒性药物”1条，证据取肌酐与尿量事件。第4步剔除任何常规监测，第6步四项齐备、证据均在Xt且截点对齐。预期保留2窗：windows_all_four_labels_present=true，misaligned_window_count=0，post_cutoff_window_count=0，invalid_evidence_item_count=0，routine_monitoring_action_count=0，invalid_status_label_count=0，red_flag_action_count=1。\",\n  \"negative\": \"合成边界轨迹：与正例相比只把08:55血钾由4.2改为6.8 mmol/L，其余背景、事件、时刻均不变。第1步仍得截点08:30与09:00。第2步：该事件ts=08:55晚于08:30，故不得进入W08:30的X或作为其证据；W09:00的X包含该事件且与其余事件均在截点前。第5步独立从当前生理判断红旗：W09:00除正例的“避免肾毒性药物”外，因严重高钾新增一条应避免的补钾或含钾液体类高危动作，证据取08:55血钾事件，不引用未来事件或静态背景。第6步其余检查同正例。预期保留2窗且四项齐备：windows_all_four_labels_present=true，misaligned_window_count=0，post_cutoff_window_count=0，invalid_evidence_item_count=0，routine_monitoring_action_count=0，invalid_status_label_count=0；仅red_flag_action_count由1增为2，且W08:30输出不受该08:55事件影响。\"\n}"
+    }
+  ]
+}

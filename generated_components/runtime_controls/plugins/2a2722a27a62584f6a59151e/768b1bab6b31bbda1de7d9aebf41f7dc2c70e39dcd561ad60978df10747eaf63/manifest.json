@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/2a2722a27a62584f6a59151e",
+  "entryVersion": "768b1bab6b31bbda1de7d9aebf41f7dc2c70e39dcd561ad60978df10747eaf63",
+  "description": "worker-lifecycle-management 编排插件（Cordis/DSH 叠加模式，不接管原生服务）。为每个受管编码代理 worker 维护显式生命周期状态（initialization/code-editing/evaluation-waiting/feedback-reflection/reassignment/retirement/artifact-preparation）及健康指标（进程健康、最近尝试、空闲时间、上下文压力、进展递减）。通过 ctx.on('session/event') 监听真实会话事件，在失败、停滞、方向耗尽、上下文压力、平台心跳与进展平台期触发定向提示注入（session.append('user/message', ..., {surfaceOp:'append'})，随后由外部 agent.followup + whenIdle 恢复既有会话，不重置），写入公开焦点说明（当前焦点、证据、剩余预算、放弃条件）并通过插件记录持久化，同时输出群体重配置决策。未触发条件时不注入、不中断、不新增焦点说明。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0353b9bfd2a763d2374f5dc25f73a49a4fdfbfb0984ddb3de27b35ee19ac4389"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c87fcb5f895a929aaa0b7597815034a289eb36c8f275149130077af66af6e33a"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a16ccfcfa4383b4b5ec4a1ca0131c04713e3c670701f491ae539162787c33984"
+    }
+  ]
+}

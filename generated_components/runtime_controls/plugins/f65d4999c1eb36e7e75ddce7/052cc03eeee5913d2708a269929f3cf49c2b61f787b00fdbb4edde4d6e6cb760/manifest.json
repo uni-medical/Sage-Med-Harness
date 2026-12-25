@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f65d4999c1eb36e7e75ddce7",
+  "entryVersion": "052cc03eeee5913d2708a269929f3cf49c2b61f787b00fdbb4edde4d6e6cb760",
+  "description": "本插件实现 BioMaster 工作流中的 Check Agent 评价反馈机制（角色 evaluationFeedback，默认叠加模式，不替换原生服务）。它监听宿主 session/event 中的步骤完成/输出事件，按计划预期（输出文件存在性、非空、命名约定、格式）逐项校验当步输出；任一项不符即把该步标记失败并写入反馈状态，通过宿主可读的带前缀评价服务与提示分段（ctx.systemPrompt.context）改变后续步骤的提示与放行判断；同时维护跨步骤的偏差+修正记录，供下游/编排读取后续计划调整建议。核心规则抽为纯函数并导出（evaluateOutputs、derivePlanAdjustment、recordCheckResult、summarizeCheckState 等），供 tests.mjs 独立做 node:test 正反例验证。插件提供只读服务与独立工具，不实现 Debug Agent 重写脚本、不重试 Agent 回合、不写伪造的原生事件。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "bf2e2799cab5c4397469cefaf6e6585121a6faa1388a612e2510b511df4976b2"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "9ea9ce49cd55d467c4963e5e1c5ee49b332aab254bd82ec0c4fc87ac0e87d9c9"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b147b69259902b8c1e3d4ca7db9b94680a0dc60530db2ce39def50c57bc89f07"
+    }
+  ]
+}

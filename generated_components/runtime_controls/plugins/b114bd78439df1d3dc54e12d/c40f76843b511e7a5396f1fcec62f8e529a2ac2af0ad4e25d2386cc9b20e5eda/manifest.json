@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b114bd78439df1d3dc54e12d",
+  "entryVersion": "c40f76843b511e7a5396f1fcec62f8e529a2ac2af0ad4e25d2386cc9b20e5eda",
+  "description": "本插件为 DSH/Cordis 的编排控制单文件插件 care-evidence-view-control，仅注入 tools 服务，注册 orchestration 工具 care_evidence_route，并按会话 ID 隔离维护路由开关、最近问题与图像、可用证据视图、规划步骤和实际工具调用序列。启用路由时，由宿主或协调器显式提供选定的 evidence view（global、mask、zoom_in），插件不硬编码选择规则：选 global 时跳过实体定位与分割，只把 clue_type=global 交给已注册 EG-VQA 工具；选 mask 或 zoom_in 时先调用定位、分割工具，再只以该单一 clue_type 调用 VQA。停用路由时按静态流程调用定位、分割，并依次对 global、mask、zoom_in 调用 VQA，再按显式配置的多数投票规则聚合。缺路由开关、缺选定视图、缺可用视图、缺绑定工具、选定视图不可用、聚合平票等均返回 stopped 结构化结果，不补默认策略。工具调用真实经过 ctx.tools.execute，返回 toolSequence、vqaResults、answer 等可验收结果；会话事件 hook 在 turn/end 清理当轮暂态。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "976c58b1a1913ed8227818ddde59e750ca20ec49927267653378a90f0b7cd9d3"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "67a4c8c5d4c20b9a67635e2afcf274bffc3389a1f32ae40e49b617591e8bf849"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "c90f1faac0f576373d083f5d2fe11e639223c4444097dcd239be3d51f86f953f"
+    }
+  ]
+}

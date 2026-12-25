@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5f9ac8fb07dd74faca500006",
+  "entryVersion": "fe3ae665fc18a5a4001af2f47fb27247d30fe8e93582e01ae34da702d1adc720",
+  "description": "finish-output-gate 是以 permissions 角色挂载的宿主工具门控插件。它注册唯一最终答复提交工具 finish_output_gate_answer，并用宿主工具守卫在真实执行前拦截：调用方必须显式给出任务声明的 outputSchema（JSON Schema 子集：type、properties、required、items、enum、const、additionalProperties）与 answer；守卫同步解析参数并按 schema 核对，拒绝字符串包裹的数值、必填字段缺失、空字符串、空数组、空对象、null、结构或类型不符及 additionalProperties=false 时的额外字段，放行合规载荷。合规调用经工具执行返回 {accepted:true,finalAnswer}，其中 finalAnswer 为 JSON 规范化副本且数值保持数值类型；缺 schema、参数解析失败或校验异常均拒绝并返回 finish-output-gate: 原因。守卫不可用时插件拒绝挂载。未启用本插件时不存在该提交门控，未校验载荷可直接由无守卫的完成函数交付（负对照）。不实现 memory、calculator 或业务步骤。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "e3d60140b532bd118acc47a4ebde93e449751c9642561630190a60a82741f1d5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "385d881340aa44a9b9893e9109d1d17c1461d077ce491b161f53e9fdb7319eab"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "4aef9a4c0ac383b60fd4d4c13717415da6d89f5f2c936cac16edf1d41faa8485"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e0042ed52fa0cafcee3e4187",
+  "entryVersion": "f2e86539450ceac1d03741b7fd5aee735d6661afa92cb05582af74fe2db4e2d7",
+  "description": "本插件实现原文安全门：在抽象速度命令进入执行端前读取宿主提供的最小间隙判定或测量与阈值，低于阈值的命令被抑制且不会写入执行记录，等于或高于阈值的命令原样放行；停用后同一违规命令可重新进入执行。插件注册受控的合成命令派发工具 safety-gate-command-dispatch，并用 ctx.tools.guard 在工具执行前同步拦截；safety-gate-command-control 服务接收宿主显式配置（enabled、minClearance）并提供合成派发记录。未提供阈值不补默认；缺少启用配置或所需间隙信息时按拒绝处理。仅处理抽象速度命令与合成状态。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a3eaa287add47a0c99490a79f53c7b6b859d6be4073824a6151124de1e2288d2"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "be4e6bda2aee6790389a920cb155ad33f51a067d7b614aa5edbd553edf363371"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "097063a0bde92af80a76396a20499736f764dc9d892e1e53ae8ce03cecca738a"
+    }
+  ]
+}

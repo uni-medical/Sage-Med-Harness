@@ -1,0 +1,92 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:005db4686bcccaa08fdc328f15bd5b4d8522c9da75d20f862894da1d9d4c366a",
+    "name": "py-baseevidencecontroller-evaluate-with-llm-c-1283efcc9800",
+    "source": {
+      "repository": "https://github.com/bryanwong17/BEACON",
+      "revision": "a5e8774c183c25224634280d89be5dd5eb9f8a4e"
+    },
+    "description": "py-baseevidencecontroller-evaluate-with-llm-c-1283efcc9800 --json {\"init\":{...},\"args\":{...}} ·     def evaluate_with_llm_chain(\n        self,\n        description: str,\n        question: str,\n        choices: Optional[List[str]] = None,\n        max_new_tokens_a: int = 512,\n        max_new_tokens_b: int = 256,\n        max_new_tokens_c: int = 256,\n        retries: int = 1,\n    ) -> dict: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "BaseEvidenceController.evaluate_with_llm_chain",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "args/description"
+          },
+          {
+            "type": "str",
+            "format": "args/question"
+          },
+          {
+            "type": "Optional[List[str]]",
+            "format": "args/choices"
+          },
+          {
+            "type": "int",
+            "format": "args/max_new_tokens_a"
+          },
+          {
+            "type": "int",
+            "format": "args/max_new_tokens_b"
+          },
+          {
+            "type": "int",
+            "format": "args/max_new_tokens_c"
+          },
+          {
+            "type": "int",
+            "format": "args/retries"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "dict"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "control",
+      "task": "evaluate-with-llm-chain",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "str"
+        },
+        {
+          "type": "choices",
+          "format": "list-str"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "control-result",
+          "format": "dict"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/bryanwong17/BEACON\",\n  \"revision\": \"a5e8774c183c25224634280d89be5dd5eb9f8a4e\",\n  \"directory\": \"\",\n  \"bin\": \"py-baseevidencecontroller-evaluate-with-llm-c-1283efcc9800\",\n  \"python\": {\n    \"path\": \"pipeline/evidence_controller.py\",\n    \"sha256\": \"4f257b46ad894222202f392b1ca9d1009360157eae9e5734f14316c62ec41a3c\",\n    \"name\": \"BaseEvidenceController.evaluate_with_llm_chain\",\n    \"signature\": \"    def evaluate_with_llm_chain(\\n        self,\\n        description: str,\\n        question: str,\\n        choices: Optional[List[str]] = None,\\n        max_new_tokens_a: int = 512,\\n        max_new_tokens_b: int = 256,\\n        max_new_tokens_c: int = 256,\\n        retries: int = 1,\\n    ) -> dict:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"description\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"question\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"choices\",\n        \"annotation\": \"Optional[List[str]]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"max_new_tokens_a\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"max_new_tokens_b\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"max_new_tokens_c\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"retries\",\n        \"annotation\": \"int\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"dict\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"\",\n      \"constructorParameters\": []\n    }\n  },\n  \"project\": {\n    \"entry\": \"pipeline/evidence_controller.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"data_utils/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"data_utils/utils.py\",\n        \"sha256\": \"7f3a63d88688b5d78405b28a51ee6aaf18d74440ca28932b9d085b1dbeef5b95\"\n      },\n      {\n        \"path\": \"pipeline/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"pipeline/evidence_controller.py\",\n        \"sha256\": \"4f257b46ad894222202f392b1ca9d1009360157eae9e5734f14316c62ec41a3c\"\n      },\n      {\n        \"path\": \"utils/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"utils/json_utils.py\",\n        \"sha256\": \"f549c8c4dd103a8d6d1255161d92feb2f2e484405b9bfc6e083a387c87ca971e\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

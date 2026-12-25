@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/73843123977e5d63540f7a90",
+  "entryVersion": "8696a4ba3772f754e28f61203228e47710263ec6c05bd1b399cb77cce587b1ad",
+  "description": "本插件实现 provider 上下文超窗后的反应式历史回退。插件注册带前缀的 ctxoverflow-report 宿主工具，接收宿主报告的 provider-overflow 事件和当前 history。仅当事件确为 provider-overflow 且 fallbackEnabled 开启时，插件从最旧的非 system/developer 历史消息中裁剪一条（保留最新 user 消息及其后的内容），返回 decision:'continue' 与缩短后的 history，并把该缩短历史写入按会话隔离的状态；下次 systemPrompt.assemble 时，动态 section 输出回退上下文。关闭本项或没有可回退历史时，返回 decision:'terminate' 并清空 section。非溢出错误、正常请求、80% 预算摘要及 24K 工具输出截断均不处理，也不替换 provider 或主循环。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9e7fdc17faf441177a4b6ea230d8022e5c23ee3e3ae2cd7b9e3adb005206ed1f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "bf7e47de10bf8b151535acb5b3e31f70cb4a5cfb83e60d65c364137f23ee9811"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "2272903be05eba0a018cb1ae5b5b29e1667c8fb3f7d69084a62c7b5d50641919"
+    }
+  ]
+}

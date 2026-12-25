@@ -1,0 +1,78 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:3ca2c2f57214232faf4a2fcfe80dc459bc91dd1d83773ac845e0eb33c7b129f9",
+    "name": "py-load-config-190a7d7c2952",
+    "source": {
+      "repository": "https://github.com/MAGIC-AI4Med/MedSP1000",
+      "revision": "2806984cb331d6fedc2c0555e3c1c4a54171c77a"
+    },
+    "description": "py-load-config-190a7d7c2952 --json <JSON 对象> · def load_config(config_path: str | None = None) -> dict[str, Any]: ",
+    "requiredResources": [
+      {
+        "type": "service",
+        "name": "OPENAI_BASE_URL",
+        "required": true,
+        "configRef": "OPENAI_BASE_URL"
+      },
+      {
+        "type": "service",
+        "name": "OPENAI_API_KEY",
+        "required": true,
+        "configRef": "OPENAI_API_KEY"
+      }
+    ],
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "load_config",
+        "inputs": [
+          {
+            "type": "str | None",
+            "format": "config_path"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "dict[str, Any]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-simulation",
+      "subdomain": "configuration",
+      "task": "load-config-from-env",
+      "inputs": [
+        {
+          "type": "config-file",
+          "format": "yaml"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "simulation-config",
+          "format": "object"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MAGIC-AI4Med/MedSP1000\",\n  \"revision\": \"2806984cb331d6fedc2c0555e3c1c4a54171c77a\",\n  \"directory\": \"\",\n  \"bin\": \"py-load-config-190a7d7c2952\",\n  \"python\": {\n    \"path\": \"src/simulate/api.py\",\n    \"sha256\": \"0806d6596b9ccf9cf2a65be156c1bf0a36a5e40130c2424ebd069f84461de4aa\",\n    \"name\": \"load_config\",\n    \"signature\": \"def load_config(config_path: str | None = None) -> dict[str, Any]:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"config_path\",\n        \"annotation\": \"str | None\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"dict[str, Any]\"\n  },\n  \"project\": {\n    \"entry\": \"src/simulate/api.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/simulate/__init__.py\",\n        \"sha256\": \"2d0dfb65249b0396508510927b08956b51727fb434e1d7098ebb217aec2f18f1\"\n      },\n      {\n        \"path\": \"src/simulate/agents.py\",\n        \"sha256\": \"4946a23eebaeaf830b1ed02e5727d8e2d59e64a2f422da2b222edc4b5849b416\"\n      },\n      {\n        \"path\": \"src/simulate/api.py\",\n        \"sha256\": \"0806d6596b9ccf9cf2a65be156c1bf0a36a5e40130c2424ebd069f84461de4aa\"\n      },\n      {\n        \"path\": \"src/simulate/case_loader.py\",\n        \"sha256\": \"3d746aa9ee525bedbc9d92ced9e068cfe37195457f3c9ff16b97137b83c8e58c\"\n      },\n      {\n        \"path\": \"src/simulate/console.py\",\n        \"sha256\": \"ccba904e68096fd61a16e137579f77832f81526efba4d3eebda9cee27e7f4c85\"\n      },\n      {\n        \"path\": \"src/simulate/controller.py\",\n        \"sha256\": \"f378be5c0f9e756b98afe654ebcfb6f45b43ceee891fb06b9b0ff3c62e2cc3c0\"\n      },\n      {\n        \"path\": \"src/simulate/prompts.py\",\n        \"sha256\": \"6c4169cab163333c7ef75769dfe9aa9ea654bafed4ea142ec0bf79fce63c6ae9\"\n      },\n      {\n        \"path\": \"src/simulate/sim_types.py\",\n        \"sha256\": \"67a1eaf7e5cea3592965f6649795d88e70d99cd6a3f2e0554f719a04ed79b8c6\"\n      },\n      {\n        \"path\": \"src/simulate/test_time.py\",\n        \"sha256\": \"a795b7aa8e7674593c63c6169c2bcbd2e16f5084172c81b8c286413df779c317\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"openai\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"55dcd0bb67dea14bf8f38d95e5a18da62f65efa8e0d7a90affaa1194bba377c8\",\n          \"requirement\": \"openai==1.109.1\"\n        }\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  },\n  \"requiredResources\": [\n    {\n      \"type\": \"service\",\n      \"name\": \"OPENAI_BASE_URL\",\n      \"required\": true,\n      \"configRef\": \"OPENAI_BASE_URL\"\n    },\n    {\n      \"type\": \"service\",\n      \"name\": \"OPENAI_API_KEY\",\n      \"required\": true,\n      \"configRef\": \"OPENAI_API_KEY\"\n    }\n  ]\n}"
+    }
+  ]
+}

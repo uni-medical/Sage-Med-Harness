@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:68572cc5915b92815c98ea657a5b0cd761f993eb5815e65bdb4c6701e764c9ce",
+    "type": "skill",
+    "name": "fine-grained-perception-evaluation",
+    "description": "对细粒度视觉感知的三类子任务逐题评准确率：分类按类别标签完全一致，量化按病灶数量完全相等，定位按模型所选候选与边界框标注导出的唯一正确选项完全一致；汇总为三个准确率字段，无计入题给 null。适用于已有模型输出与标准答案的离线评测。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未给出边界框比对的匹配判据（如 IoU 阈值），需使用者确认后在定位子任务中使用；缺判据时定位准确率无法计算。",
+      "标准答案标注（类别标签、边界框、病灶数量）需由使用者提供。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-evaluation",
+      "subdomain": "endoscopic-perception",
+      "task": "answer-matching",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "plain"
+        },
+        {
+          "type": "json",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "number",
+          "format": "plain"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: fine-grained-perception-evaluation\ndescription: \"对细粒度视觉感知的三类子任务逐题评准确率：分类按类别标签完全一致，量化按病灶数量完全相等，定位按模型所选候选与边界框标注导出的唯一正确选项完全一致；汇总为三个准确率字段，无计入题给 null。适用于已有模型输出与标准答案的离线评测。\"\n---\n\n# fine-grained-perception-evaluation\n## 输入\n待评模型对病灶分类、病灶量化、视觉定位三类任务的输出，以及对应的标准答案（类别标签、边界框标注、病灶数量）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取待评记录，每条含子任务类型（分类/量化/定位）、模型输出与标准答案：分类为标准类别标签，量为标准病灶数量，定位为边界框标注及候选选项；若已给出由该标注导出的唯一正确选项则直接采用。逐条建立评分表，记录 item_id、子任务类型、模型输出、标准答案、可评状态与排除原因。\n- 分类：标准类别标签缺失或为空，标为不可判并剔除，不计入分类分母。\n- 量化：标准病灶数量缺失或不是非负整数，标为不可判并剔除，不计入量化分母。\n- 定位：缺少边界框标注且未提供由该标注导出的唯一正确选项，标为不可判并剔除；仅给出边界框标注与候选选项时，留待第4步按标注与候选的唯一对应确定正确选项。\n- 模型输出缺失或为空不剔除该题：只要标准答案已提供，仍计入对应分母，并在第2–4步判为不匹配。\n- 不得因模型输出异常而补造标准答案，也不得把缺失标准答案记成模型答错。\n   预期 评分表，含每条记录的 item_id、子任务类型、模型输出、标准答案、可评状态（可评或因无标准答案不可判）及排除原因。\n   失败时 某子任务没有任何带有效标准答案的记录时，记录缺口并将该子任务全部样本标为不可判，最终该子任务字段为 null，其余子任务照常进行；输入整体为空时三个字段均为 null 并报告缺口，不得补造标准答案。\n2. 仅取第1步评分表中可评的分类记录。将模型预测的类别标签与标准类别标签做完全一致比较：模型给出单一标签且与标准标签完全相同记1；标签不同、模型输出缺失或为空、或给出多个或无法唯一确定的标签记0。不做同义词合并、大小写或空白归一、模糊匹配，不按类别分别平均，不预设类别词表；无标准标签的记录不进入分母。\n   预期 分类逐题判定表，含每条可评分类记录的模型标签、标准标签、是否完全一致与得分（1或0）；不可判记录另列且不记分。\n   失败时 若分类可评记录为0条，则无逐题判定，标记分类子任务无计入题，最终 classification_accuracy 为 null，继续量化和定位，不猜测分数。\n3. 仅取第1步评分表中可评的量化记录。把模型输出中单一、无歧义的病灶数量与标准病灶数量做完全相等比较，标准数量可包含0：两者数值完全相等记1，不相等记0。模型输出缺失、为空、不是单一整数或无法确定为明确计数时，只要标准数量已提供即记0，不剔除该题。不做四舍五入、不截断范围、不把上下限当成确定值，不把标准为0个病灶的题排除在分母外。\n   预期 量化逐题判定表，含每条可评量化记录的模型数量、标准数量、是否完全相等与得分（1或0）；不可判记录另列且不记分。\n   失败时 若量化可评记录为0条，则无逐题判定，标记量化子任务无计入题，最终 quantification_accuracy 为 null，继续分类和定位，不猜测分数。\n4. 仅取第1步评分表中可评的定位记录。对每题先确定边界框标注导出的唯一正确选项：输入已直接给出时直接使用；若只给边界框标注与候选选项，仅当有明确映射规则或标注与候选的对应关系能唯一确定同一正确候选时采用，否则将该题记为标准答案不可判并剔除，不计入定位分母。再将模型选择的定位候选与唯一正确选项按选项身份比较：候选编号相同或候选内容逐项完全相同记1；模型选错、选多个、未选或选了候选集外选项记0，前提是该题有唯一正确选项。此处判据是候选选项完全一致，不是边界框重叠率；不得引入或臆造 IoU 阈值、距离阈值或其他匹配判据。\n   预期 定位逐题判定表，含每条可评定位记录的唯一正确选项、模型所选候选、是否完全一致与得分（1或0），以及因边界框标注不能导出唯一正确选项而剔除的记录与原因。\n   失败时 若某题边界框标注不能唯一导出正确选项，仅剔除该题并记录缺口，不记0分；若所有定位记录均无可评记录或无唯一正确选项，则最终 grounding_accuracy 为 null，继续分类和量化。不得以边界框重叠代替选项比对。\n5. 分别从第2、3、4步取各子任务最终可评记录的得分，独立汇总：classification_accuracy = 分类正确条数 ÷ 分类计入评分的题数 × 100；quantification_accuracy = 量化正确条数 ÷ 量化计入评分的题数 × 100；grounding_accuracy = 定位正确条数 ÷ 定位计入评分的题数 × 100。某子任务计入评分的题数为0时，该字段为 null，其他字段照常计算，不得以0代替 null。各准确率不预先舍入、不做四舍五入、不按类别平均。最终输出含这三个字段的对象。\n   预期 最终对象含 classification_accuracy、quantification_accuracy、grounding_accuracy 三个字段，值为对应子任务正确条数除以计入评分的题数再乘100，或为 null；并保留三组正确条数与分母供核对。\n   失败时 若某子任务无计入评分的题，仅将该字段置为 null 并说明原因，其余字段正常交付；不得用零分、缺失或估计值替代 null。若汇总所需逐题结果缺失，报告该子任务无法汇总且对应字段为 null，不伪造数值。\n## 输出\n各细粒度感知子任务（分类、量化、定位）的准确率。\n## 完成条件\n分类、量化、定位三类输出均与标准答案逐项比对并给出准确率；比对规则与任务类型对应（标签/边界框/数量）。\n分类、量化、定位三类任务的输出均与标准答案逐项比对并给出准确率；比对规则与任务类型对应（标签/边界框/数量）。\n## 离线自检\n正常输入 合成正常输入：第1步所有标准答案齐备，按第2–4步逐题判定，再按第5步独立汇总。分类4题（标准标签,模型标签）：(A,A)对、(A,B)错、(B,B)对、(C,C)对，得3/4×100=75。量化5题（标准数量,模型数量）：(0,0)对、(1,1)对、(2,3)错、(3,3)对、(4,4)对，得4/5×100=80。定位2题（边界框导出的唯一正确选项,模型所选）：(候选2,候选2)对、(候选1,候选3)错，得1/2×100=50。预期输出 {\"classification_accuracy\":75,\"quantification_accuracy\":80,\"grounding_accuracy\":50}。\n条件不满足 合成边界输入：分类3条中1条无标准标签被剔除，另2条为(A,A)对与(B,模型输出为空)错，后者标准已提供仍计入，分类得1/2×100=50。量化2条均无标准数量，全被剔除、计入评分为0，得 null。定位2条中1条由边界框导出唯一正确选项“候选2”而模型选“候选1”记错，另1条边界框不能唯一导出正确选项被剔除，定位得0/1×100=0。预期输出 {\"classification_accuracy\":50,\"quantification_accuracy\":null,\"grounding_accuracy\":0}；不引入 IoU 阈值，不把无标准答案的题算错，也不把0道计入题算成0分。\n## 限制\n原文未给出边界框比对的匹配判据（如 IoU 阈值），需使用者确认后在定位子任务中使用；缺判据时定位准确率无法计算。\n标准答案标注（类别标签、边界框、病灶数量）需由使用者提供。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"fine-grained-perception-evaluation\",\n    \"functionIds\": [\n      \"fine-grained-perception-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"对细粒度视觉感知任务（病灶分类、病灶量化、视觉定位），将待评模型输出与标准答案逐项比对：分类按类别标签比对，定位按边界框标注比对，量化按病灶数量比对，并汇总各子任务准确率。输入为文本/数值比对，currentModel 可直接完成，无需外部工具。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Evaluation Metrics\\nFor fine-grained visual perception tasks, such as lesion\\nclassification, quantification, and grounding, we adopt accuracy as the evaluation metric, as these tasks require precise\\nperception of subtle visual cues where exact correctness is\\ncritical. \\n\\nFollowing recent medical agent\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Five core subtasks are defined within these\\ndimensions: (1) Lesion classification (22.6%): identify the\\ntype of tissue or lesion in the image; (2) Lesion quantification (21.1%): count the number of lesions present; (3)\\nVisual grounding (21.5%): localize abnormal areas via precise bounding box selection; (4) Image captioning (17.4%):\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"describe diagnostic features in open-ended text; (5) Report generation (17.4%): generate comprehensive clinical\\nendoscopy reports.\\n\\n\\n\\nSpecifically, for lesion classification, standard answers are\\ngenerated according to category labels; for visual grounding,\\ncorrect options are derived from bounding box annotations,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评模型对病灶分类、病灶量化、视觉定位三类任务的输出，以及对应的标准答案（类别标签、边界框标注、病灶数量）。\",\n      \"steps\": [\n        \"读取每类子任务的标准答案与模型输出；缺失标准答案的样本标记为不可判并记录。\",\n        \"分类：将模型输出的类别标签与标准类别标签逐项比对（normal/polyp/adenoma/cancer 等），一致记正确否则记错误。\",\n        \"量化：将模型输出的病灶数量与标准病灶数量逐项比对，相等记正确否则记错误。\",\n        \"定位：将模型输出的边界框与标准边界框标注比对；原文未给出匹配判据（如 IoU 阈值），须在比对前由使用者确认，缺该判据时不得自造，记录为缺口并暂停定位子任务算分。\",\n        \"分别汇总分类、量化、定位三类子任务的准确率（正确条数/总条数）。\"\n      ],\n      \"output\": \"各细粒度感知子任务（分类、量化、定位）的准确率。\",\n      \"success\": \"分类、量化、定位三类输出均与标准答案逐项比对并给出准确率；比对规则与任务类型对应（标签/边界框/数量）。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-evaluation\",\n        \"subdomain\": \"endoscopic-perception\",\n        \"task\": \"answer-matching\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"plain\"\n          },\n          {\n            \"type\": \"json\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"number\",\n            \"format\": \"plain\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Evaluation Metrics\\nFor fine-grained visual perception tasks, such as lesion\\nclassification, quantification, and grounding, we adopt accuracy as the evaluation metric, as these tasks require precise\\nperception of subtle visual cues where exact correctness is\\ncritical. \\n\\nFollowing recent medical agent\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未给出边界框比对的匹配判据（如 IoU 阈值），需使用者确认后在定位子任务中使用；缺判据时定位准确率无法计算。\",\n      \"标准答案标注（类别标签、边界框、病灶数量）需由使用者提供。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"分类、量化、定位三类任务的输出均与标准答案逐项比对并给出准确率；比对规则与任务类型对应（标签/边界框/数量）。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：第1步所有标准答案齐备，按第2–4步逐题判定，再按第5步独立汇总。分类4题（标准标签,模型标签）：(A,A)对、(A,B)错、(B,B)对、(C,C)对，得3/4×100=75。量化5题（标准数量,模型数量）：(0,0)对、(1,1)对、(2,3)错、(3,3)对、(4,4)对，得4/5×100=80。定位2题（边界框导出的唯一正确选项,模型所选）：(候选2,候选2)对、(候选1,候选3)错，得1/2×100=50。预期输出 {\\\"classification_accuracy\\\":75,\\\"quantification_accuracy\\\":80,\\\"grounding_accuracy\\\":50}。\",\n  \"negative\": \"合成边界输入：分类3条中1条无标准标签被剔除，另2条为(A,A)对与(B,模型输出为空)错，后者标准已提供仍计入，分类得1/2×100=50。量化2条均无标准数量，全被剔除、计入评分为0，得 null。定位2条中1条由边界框导出唯一正确选项“候选2”而模型选“候选1”记错，另1条边界框不能唯一导出正确选项被剔除，定位得0/1×100=0。预期输出 {\\\"classification_accuracy\\\":50,\\\"quantification_accuracy\\\":null,\\\"grounding_accuracy\\\":0}；不引入 IoU 阈值，不把无标准答案的题算错，也不把0道计入题算成0分。\"\n}"
+    }
+  ]
+}

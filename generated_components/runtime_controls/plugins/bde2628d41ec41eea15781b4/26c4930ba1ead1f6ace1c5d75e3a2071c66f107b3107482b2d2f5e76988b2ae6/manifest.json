@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/bde2628d41ec41eea15781b4",
+  "entryVersion": "26c4930ba1ead1f6ace1c5d75e3a2071c66f107b3107482b2d2f5e76988b2ae6",
+  "description": "本插件按 contextMemory 角色实现原文的“记忆模块（检索增强 Memory module）+ 上下文拼接”机制，并以叠加方式接入 DSH 的 systemPrompt 分段，不替换宿主服务。插件在内存中为每个会话维护四类结构化工作记忆：患者临床信息 V(C)（载入后快照固定）、交互历史 H(C)（按 (t, 代理, 消息) 追加，仅保留最近 m 条）、模态注册表 L(C)（含激活任务的模态 ID 即被动态激活）与任务列表 D(C)；此外还维护本 case 的子代理发现与权重集合 {⟨Fiw, wi⟩}（另可由宿主回传）。任务识别阶段与推理阶段发出的提示，都会先按 Context(C)=V⊕H⊕L⊕D 的确定性顺序拼接为前缀；其中推理阶段还会把本轮子代理发现以结构化标注 ⟨关键证据条目: 权重⟩ 追加到推理输入。更新记忆后立即调用 systemPrompt.assemble() 即可看到文本变化；关闭插件或清除记忆后，提示恢复为宿主原生内容。插件还注册前缀为 medCtxMem- 的三个工具（taskIdentify、reason、updateMemory，以及读取/状态查询），供编排器与子代理写入记忆并触发提示组装，不实现语义压缩摘要、向量化冲突检测，也不计算专科权重（wi 由领域侧按原文公式算好传入）。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a5da382b298697827a1c2d460e07c9ea072911b90c1326d8327deb78cb28a82e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "afe4a472adf2d3becc3dbfa6b8b66ea7cc7312d3133cd809e919e3dcca2bdd89"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a2bb9f2d06602db174ffeffbfccfe453dfaecb7377bbbdad59a0aa8eb0b9c0a2"
+    }
+  ]
+}

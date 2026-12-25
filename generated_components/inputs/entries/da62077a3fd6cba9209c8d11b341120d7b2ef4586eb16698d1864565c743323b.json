@@ -1,0 +1,67 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c41b41e56136de8a290c788b1b5a554c4558d1eebfd747dcb6749f2ea209e031",
+    "type": "skill",
+    "name": "mas-cot-generation",
+    "description": "对输入的医学选择题按六步规程由当前模型直接生成候选CoT路径：改写问题、逐项评估并讨论支持证据与陷阱、系统排除不一致选项、给出最终答案与理由、标注来源与温度、核对结构完整性；路径标识为题号_模型_温度。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文使用 Qwen2.5-72B、HuatuoGPT-o1-70B、DeepSeek-R1-Distill-Llama-70B 三个模型在温度 0.7/0.9/1.0 各采样三条轨迹；本项无这些模型调用入口，改由 currentModel 直接生成，模型差异会改变路径内容与多样性，不复现原 1.755M 路径规模。",
+      "待确认：各模型的具体调用方式与采样超参数配置（如 top-p）原文未给出，需由使用者确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-qa",
+      "subdomain": "reasoning-data-generation",
+      "task": "multi-agent-cot-generation",
+      "inputs": [
+        {
+          "type": "medical-mcq",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cot-path",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-qa",
+      "subdomain": "reasoning-data-generation",
+      "task": "option-elimination",
+      "inputs": [
+        {
+          "type": "medical-mcq",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cot-path",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: mas-cot-generation\ndescription: \"对输入的医学选择题按六步规程由当前模型直接生成候选CoT路径：改写问题、逐项评估并讨论支持证据与陷阱、系统排除不一致选项、给出最终答案与理由、标注来源与温度、核对结构完整性；路径标识为题号_模型_温度。\"\n---\n\n# mas-cot-generation\n## 输入\n一批医学选择题（来自 MedQA、MMLU、PubMedQA、MedMCQA 等基准，含题干、选项、已知答案）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 逐题读取输入中的题干与全部选项（含来源基准、题号、已知答案等字段，已知答案仅作外部对照，不参与推理）。\n- 判断题干是否表述不清或有歧义（缺临床情境、指代不明、多个可并列问题等）：若清晰，改写题目=原题干并记录“无需改写”；若不清，改写为明确、无歧义的临床问题表述，记录改写后题目及改写说明。\n- 题号缺失时按所在批次顺序编号；任一道题缺题干或选项不足2项时标记该题不合格并跳过，其余题照常处理。\n- 改写必须保持原题所问与选项集合不变，不得增删选项或暗中给出答案倾向。\n   预期 逐题改写记录列表：每项含题号、来源基准、原题干、改写后题目、是否改写及说明、选项列表（字母与文本）、已知答案（若有）。\n   失败时 某题缺题干或有效选项不足2项：记录缺项并跳过该题，报告题号与缺失字段，继续处理其余题；整批无任何可用题目则停止并报告输入不合格。\n2. - 在改写题目下，对每个选项逐一独立评估，每个选项都必须给出：支持该选项的证据或临床依据；该选项对应的陷阱或易混知识点（如与易混疾病、相似体征、过量/不足剂量混淆）；倾向判断（支持、不支持或证据不足）。\n- 各选项独立判定，不得因A选项有支持就推断B选项也不支持；不得预先选定答案再倒推各选项。\n- 证据不足的选项如实写“证据不足”，禁止编造指南条目、数值阈值或参考文献。\n   预期 逐项评估列表：每题每个选项一条记录，含选项字母与文本、支持证据、陷阱或易混点、倾向判断。\n   失败时 某选项无法给出任何可写明的评估内容（如选项文本为空或不可解读）：该选项标注“无法评估”，在下一步记为待排除，并在最终路径中如实标注该缺陷。\n3. - 针对逐项评估结果，系统性排除与临床情境不一致或证据不支持的选项：对每个被排除的选项写明其排除依据（引用第二步中的不一致点或无支持证据的事实）。\n- 倾向判断为“不支持”或“证据不足”的选项进入排除集合；倾向判断为“支持”的选项不得因偏好或题面暗示被排除。\n- 排除依据必须落到改写题目的临床情境（如年龄、病程、部位、禁忌等题面条件）与选项内容的比对，不得只写“不重要”“少见”。\n- 若排除后剩余0个或多个候选，不得强行排除至唯一，进入下一步按证据强度如实处理。\n   预期 排除过程记录：每题被排除选项及各自排除依据、保留为候选的选项列表。\n   失败时 某题所有选项均被判为不支持且无明确差异依据：不强行排除，保留全部选项并标注“无法系统排除”，最终答案标注为证据不足。\n4. - 从保留候选中选出最终答案：优先选倾向为“支持”且与改写题临床情境最一致的选项；若有多个支持项，比较支持证据与题面条件的直接对应程度，并说明取舍。\n- 给出简短理由：概括为何所选项切合临床情境、为何其余候选被排除；不得以已知答案反推理由。\n- 若排除后无候选、或多个候选证据强度相当无法区分、或全部标注无法评估：最终答案记为“证据不足（无法确定）”，仅在无候选时补充说明限制因素是证据不足而非题面信息。\n   预期 最终结论：每题最终选项字母与文本、最终答案及简短理由（或证据不足标注及原因）。\n   失败时 访谈情形（多支持项强度相当、无候选、全部无法评估）记为“证据不足（无法确定）”，不猜选；在路径中保留该标注与原因，不中止其他题的流程。\n5. - 为每条路径记录来源标签：生成模型标识=currentModel，设定温度=本次轨迹所用温度，取值支持0.7、0.9、1.0三种设定，须如实登记。\n- 当前模型为非原论文三模型（Qwen2.5-72B、HuatuoGPT-o1-70B、DeepSeek-R1-Distill-Llama-70B），须在标签与路径备注中写明“currentModel直接生成，非原三模型调用，亦非原规模复现”，不得冒充原模型来源。\n- 温度设定值须由使用者确认或调用配置给出；若本次未设定或未知，标注“温度未设定/未知”，不得默认填0.7。\n   预期 来源标签：每条路径的生成模型（currentModel标识）、设定温度（0.7/0.9/1.0或未知）、模型差异备注。\n   失败时 若温度未设定或无法从调用配置得知：标注“温度未设定/未知”并继续；若使用者误用原三模型名作为标签，修正为currentModel并记录该更正。\n6. - 按题号_模型_温度格式拼接路径标识（如题号_currentModel_0.7）；同一题同模型同温度多条时追加序号避免冲突。\n- 保存每条Candidate CoT，内容按六步结构组织：改写题目、逐项评估、排除过程、最终答案与理由、来源标签（模型与温度）。\n- 标题须体现“改写、逐项评估、排除、最终答案与理由”六步结构，使结构一目了然；不写涉隐私以外的强制内容，仅保留上述必需字段。\n   预期 候选路径集合：每条含路径标识、题号、改写题目、逐项评估、排除过程、最终答案与理由、来源标签。\n   失败时 标识冲突且无法追加序号时改名并记录新标识；某题无任何可写入结构的路径时报告该题无法产出路径及原因。\n7. - 逐条核对已生成路径是否包含以下四项：①逐项评估（每个选项有支持证据与陷阱/易混点）；②排除过程（被排除项及依据）；③最终答案；④理由。\n- 四项齐全：标注“完整”；缺任意项：优先按前六步产物与缺项来源补全（可从已有记录补齐缺失部分）；无法补全的部分标注“不完整路径”并写明缺失项名称。\n- 仅改写题目或来源标签缺失不算上述四项缺失，但应在完整性备注中另记，仍可视为“核心结构完整”。\n- 最后汇总每题路径条数与完整/不完整路径计数。\n   预期 最终交付：每题多条带标识与来源标签的候选CoT路径，每条附完整性状态（完整/不完整路径及缺失项），并给出每题路径计数汇总。\n   失败时 某题全部路径不完整时，标注为不完整路径并报告其缺失项；整批无任何完整路径时如实报告，不以缺项报告冒充完整结构。\n## 输出\n每题多条结构完整的候选 CoT 路径（含改写题目、逐项评估、排除过程、最终答案与理由，并标注生成来源与温度）。\n## 完成条件\n每道输入题至少产出多条结构完整的 CoT 路径，每条包含改写、选项评估、排除过程、最终答案与理由，并可追溯到来源模型与温度标签。\n每道输入题都产出多条结构完整的 CoT 路径，每条路径包含选项评估、排除过程、最终答案和理由，且路径可追溯到生成它的模型与温度\n## 离线自检\n正常输入 合成正常输入：题号 Q001，题干“……45岁男性持续胸痛向左肩放射伴大汗2小时，最可能诊断?”，选项A急性冠脉综合征、B胃食管反流、C急性阑尾炎、D肺尖外伤，已知答案未参与推理。第1步：题干清晰，改写=原题干，题号Q001。第2步：A支持（胸痛放射肩部、大汗为典型表现；陷阱为易与骨胸壁痛混淆），B不支持（无酸反流或食管烧灼），C证据不足（无下腹痛或点压痕），D不支持（无外伤史）。第3步：排除B、C、D，保留A。第4步：选A，理由为证据与临床情境一致且余项已排除。第5步：来源标签 currentModel、温度0.7登记，并备注非原三模型。第6步：路径标识Q001_currentModel_0.7。第7步：四项齐全，标“完整”。预期每题产出含改写、逐项评估、排除、答案与理由、来源标签的完整路径。\n条件不满足 合成边界输入：题号 N001，题干“该药最适宜剂量?”，选项A低剂量、B高剂量；另题 N002题干辨析不清但选项齐备。N001：第1步题干缺临床情境，改写为“在未限定年龄、肾功能与适应证的通用成人情境下该药最适宜剂量表述？”，且不改选项；N002因选项齐备仅作改写。第2至4步：两选项证据均不足，排除后余A、B两候选，均证据不足且强度相当，最终答案记为“证据不足（无法确定）”并写原因；N002因改写后仍无法判别，同理。第5步：使用者未给温度，标注“温度未设定/未知”，标签为currentModel非原三模型，不默认0.7。第6步：标识为N001_currentModel_温度未知。第7步：无排除依据时排除过程标注“无排除，全部保留”，最终答案与理由标注缺项，该路径标“不完整路径（缺排除依据、最终答案无法确定）”；汇总时报告题号、缺失项与原因，不猜选、不用已知答案补齐。\n## 限制\n原文使用 Qwen2.5-72B、HuatuoGPT-o1-70B、DeepSeek-R1-Distill-Llama-70B 三个模型在温度 0.7/0.9/1.0 各采样三条轨迹；本项无这些模型调用入口，改由 currentModel 直接生成，模型差异会改变路径内容与多样性，不复现原 1.755M 路径规模。\n待确认：各模型的具体调用方式与采样超参数配置（如 top-p）原文未给出，需由使用者确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"mas-cot-generation\",\n    \"functionIds\": [\n      \"multi-agent-cot-generation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按原文六步规程生成医学选择题的 CoT 路径：改写问题、逐项评估并讨论支持证据与陷阱、系统排除与临床情境不一致的选项、给出最终答案与理由。原文用三个模型各在 0.7/0.9/1.0 三个温度下采样；本次无这些模型调用入口，改用 currentModel 直接生成，每条路径保留模型/温度来源标签并写入 gaps，不复现原 1.755M 规模。移除它，后续校验将没有任何推理路径输入。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We employ a multi-agent framework—comprising Qwen2.5-72B, HuatuoGPT-o1-70B, and DeepSeek-R1-DistillLlama-70B—to generate 1.755 million reasoning paths.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(iii) Evaluate each answer choice and discuss supporting evidence and potential traps.\\n(iv) Systematically eliminate choices inconsistent with the clinical context.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(vi) Conclude with a final answer, supported by a concise explanation of the reasoning.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We employ a multi-agent framework—comprising Qwen2.5-72B, HuatuoGPT-o1-70B, and DeepSeek-R1-DistillLlama-70B—to generate 1.755 million reasoning paths. Each model produces three CoT trajectories at different\\ntemperatures (0.7, 0.9, and 1.0). We then assemble the complex CoTs by following these steps:\\n(i) Rewrite the question.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一批医学选择题（来自 MedQA、MMLU、PubMedQA、MedMCQA 等基准，含题干、选项、已知答案）。\",\n      \"steps\": [\n        \"逐题读取题干与选项；题干表述不清时，先改写为明确、无歧义的临床问题表述，记录改写后的题目。\",\n        \"在改写题目下，对每个选项逐一评估：写出支持证据、可能的陷阱或易混知识点。\",\n        \"系统性地排除与临床情境不一致或证据不支持的选项，说明排除依据。\",\n        \"选出最终答案，给出最终答案及简短理由。\",\n        \"为每条路径记录来源标签：生成模型标识与设定温度（0.7、0.9、1.0）；在当前模型直接生成的情况下，如实标注为 currentModel 对应温度设定，不冒充原三模型。\",\n        \"以路径标识（题号_模型_温度）保存每条候选 CoT，标题含六步结构：改写、逐项评估、排除、最终答案与理由。\",\n        \"对每条已生成的路径核对是否包含逐项评估、排除过程、最终答案与理由；缺少任一项则补全或标注为不完整路径。\"\n      ],\n      \"output\": \"每题多条结构完整的候选 CoT 路径（含改写题目、逐项评估、排除过程、最终答案与理由，并标注生成来源与温度）。\",\n      \"success\": \"每道输入题至少产出多条结构完整的 CoT 路径，每条包含改写、选项评估、排除过程、最终答案与理由，并可追溯到来源模型与温度标签。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-qa\",\n        \"subdomain\": \"reasoning-data-generation\",\n        \"task\": \"multi-agent-cot-generation\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-mcq\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"cot-path\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We employ a multi-agent framework—comprising Qwen2.5-72B, HuatuoGPT-o1-70B, and DeepSeek-R1-DistillLlama-70B—to generate 1.755 million reasoning paths. Each model produces three CoT trajectories at different\\ntemperatures (0.7, 0.9, and 1.0). We then assemble the complex CoTs by following these steps:\\n(i) Rewrite the question.\"\n        }\n      },\n      {\n        \"domain\": \"medical-qa\",\n        \"subdomain\": \"reasoning-data-generation\",\n        \"task\": \"option-elimination\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-mcq\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"cot-path\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"(iii) Evaluate each answer choice and discuss supporting evidence and potential traps.\\n(iv) Systematically eliminate choices inconsistent with the clinical context.\\n\\n\\n(vi) Conclude with a final answer, supported by a concise explanation of the reasoning.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文使用 Qwen2.5-72B、HuatuoGPT-o1-70B、DeepSeek-R1-Distill-Llama-70B 三个模型在温度 0.7/0.9/1.0 各采样三条轨迹；本项无这些模型调用入口，改由 currentModel 直接生成，模型差异会改变路径内容与多样性，不复现原 1.755M 路径规模。\",\n      \"待确认：各模型的具体调用方式与采样超参数配置（如 top-p）原文未给出，需由使用者确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每道输入题都产出多条结构完整的 CoT 路径，每条路径包含选项评估、排除过程、最终答案和理由，且路径可追溯到生成它的模型与温度\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：题号 Q001，题干“……45岁男性持续胸痛向左肩放射伴大汗2小时，最可能诊断?”，选项A急性冠脉综合征、B胃食管反流、C急性阑尾炎、D肺尖外伤，已知答案未参与推理。第1步：题干清晰，改写=原题干，题号Q001。第2步：A支持（胸痛放射肩部、大汗为典型表现；陷阱为易与骨胸壁痛混淆），B不支持（无酸反流或食管烧灼），C证据不足（无下腹痛或点压痕），D不支持（无外伤史）。第3步：排除B、C、D，保留A。第4步：选A，理由为证据与临床情境一致且余项已排除。第5步：来源标签 currentModel、温度0.7登记，并备注非原三模型。第6步：路径标识Q001_currentModel_0.7。第7步：四项齐全，标“完整”。预期每题产出含改写、逐项评估、排除、答案与理由、来源标签的完整路径。\",\n  \"negative\": \"合成边界输入：题号 N001，题干“该药最适宜剂量?”，选项A低剂量、B高剂量；另题 N002题干辨析不清但选项齐备。N001：第1步题干缺临床情境，改写为“在未限定年龄、肾功能与适应证的通用成人情境下该药最适宜剂量表述？”，且不改选项；N002因选项齐备仅作改写。第2至4步：两选项证据均不足，排除后余A、B两候选，均证据不足且强度相当，最终答案记为“证据不足（无法确定）”并写原因；N002因改写后仍无法判别，同理。第5步：使用者未给温度，标注“温度未设定/未知”，标签为currentModel非原三模型，不默认0.7。第6步：标识为N001_currentModel_温度未知。第7步：无排除依据时排除过程标注“无排除，全部保留”，最终答案与理由标注缺项，该路径标“不完整路径（缺排除依据、最终答案无法确定）”；汇总时报告题号、缺失项与原因，不猜选、不用已知答案补齐。\"\n}"
+    }
+  ]
+}

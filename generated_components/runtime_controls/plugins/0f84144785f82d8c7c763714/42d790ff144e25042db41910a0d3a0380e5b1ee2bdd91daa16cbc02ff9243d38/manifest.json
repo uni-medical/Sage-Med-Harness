@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0f84144785f82d8c7c763714",
+  "entryVersion": "42d790ff144e25042db41910a0d3a0380e5b1ee2bdd91daa16cbc02ff9243d38",
+  "description": "本插件在 DSH 中实现两候选审计后的最终诊断条件覆盖：读取上游已有的 y1、裁决 d∈{agree,disagree}、第二候选 y2、简明理由 r 与可选病灶框 b。启用且 d=disagree 时，只有 y2 与非文本以外的合法文本 r 齐全才以 y2 作为 finalDiagnosis，并附带 reviewableEvidence.reason（原样 r）及存在 b 时原样 boundingBox；启用且 d=agree 时保持 y1，且不附加分歧理由或病灶框。未知或缺失 d、缺失必需字段或 r 非法时，不执行切换，保持存在的 y1 并返回 gap，不补造默认值。停用（不加载插件或 config.disabled=true）时两种裁决均保持 y1、不附证据。插件注册工具 med-disagree-finalize，既支持直接传入上游字段，也监听 session/event 的 tool/result 审计载荷，按会话暂存最终选择供无参消费；不重算 y1/y2，不判断候选对错。导出纯函数 resolveDisagreeOverride 与 extractAuditFields 供独立核验。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "64e7bfd2fc14f2beff05a2f84bf7f0e976dd03dab12c4fee09e7b4faaf987203"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "a23d94c8aee6de98f486349b2e263f5ea7644bace38b7cb51ce7f0d2cdcb4032"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a1f62133ca2aa4364da733e04846dc6495c6af861890fb34025bc60b324ccea9"
+    }
+  ]
+}

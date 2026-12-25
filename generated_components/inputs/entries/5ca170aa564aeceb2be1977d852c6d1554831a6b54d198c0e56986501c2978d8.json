@@ -1,0 +1,48 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:735d4959c714acc7160f3655d1c575a7dace27ad9eeb1691fc5cae048ea8accd",
+    "type": "skill",
+    "name": "workflow-state-validation-primary",
+    "description": "对工作流运行状态中的 steps_to_run 等状态量做一致性校验，并按运行事件记录识别导致状态不一致的级联失败来源（如限流）；适用于给定运行状态与事件日志后需要报告异常标记和失败归因的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "状态量合法取值与级联失败判定规则待确认，原文仅给出 steps_to_run = N one 的示例。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "workflow",
+      "subdomain": "validation",
+      "task": "state-consistency-check",
+      "inputs": [
+        {
+          "type": "workflow-state",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "state-verdict",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: workflow-state-validation-primary\ndescription: \"对工作流运行状态中的 steps_to_run 等状态量做一致性校验，并按运行事件记录识别导致状态不一致的级联失败来源（如限流）；适用于给定运行状态与事件日志后需要报告异常标记和失败归因的场景。\"\n---\n\n# workflow-state-validation-primary\n## 输入\n工作流运行状态，含 steps_to_run 等待校验的状态量，以及相关运行事件记录。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取工作流运行状态对象与运行事件记录。\n- 运行状态对象应包含待运行步骤数 steps_to_run（数值型状态量）；若有其他数值型状态量（如已完成步骤数、失败步骤数、剩余重试次数等），一并列出名称与取值，但只按本步骤明示的规则校验。\n- 运行事件记录为按时间先后排列的事件列表，每条记录含事件类型（如限流 rate limiting/限速触发）、受影响的步骤或组件、以及前因后界的关联信息（如父事件、上游步骤标识）。\n- 只登记实际存在的字段；缺失的字段标记为缺失，不要补造默认值，也不要把其他字段的属性推断成 steps_to_run 的取值。\n- 输出：状态量清单（名称、取值、是否缺失）与事件记录清单（序号、事件类型、受影响对象、关联字段）。\n   预期 状态量清单 state_fields（每项含 name、value、missing）与事件记录清单 event_log（每项含 seq、event_type、affected、link），供第2步与第3步使用。\n   失败时 输入中没有运行状态对象或 steps_to_run 字段时，标记该字段缺失并继续后续步骤按“无法判定”处理，报告缺失字段名。输入中没有事件记录时，标记 event_log 为空，第3步按“无事件记录可归因”处理。不臆造取值。\n2. 仅就 steps_to_run 本身判断取值是否合法，并报告状态不一致标记。\n- 合法取值：非负整数（0、1、2……）。取值为合法非负整数时，inconsistent 置为 false。\n- 异常不一致值：凡不是非负整数的取值（例如负数、小数、非数值字符串，或计数形式明显不应出现的异常计数如 1 被用于表示空/无效的标记值）均视为异常，inconsistent 置为 true。注意：本检查报告的是该计数的合法性，不是工作流步骤实际数量是否正确。\n- 判定按字段实际取值给出，保留原始取值与判定依据（例如“取值为非负整数”或“取值为异常计数/非数值”）；不得因其他字段（如计划步骤数）与 steps_to_run 不等而反向改写该字段的合法性结论。\n- 若状态对象中还有其他数值型状态量，逐项独立按同一合法性规则判定，各输出字段互不推断；未给出规则的字段只登记其取值并标注“规则未确认”，不得猜测异常与否。\n- 原文明示的示例：工作流状态校验错误表现为 steps_to_run 异常计数（如等于 1 这类不该出现的计数），且该错误被归因为限流引发的级联失败；这只是示例，不构成新增阈值。\n- 输出：steps_to_run 的原始取值、inconsistent 标记、判定依据；其他状态量各自判定或标注“规则未确认”。\n   预期 状态校验结果 steps_to_run_check（含 raw_value、inconsistent、basis），以及其他状态量的独立判定列表 other_field_checks（各含 name、inconsistent 或 unconfirmed 标记、basis）；整体状态不一致标记 inconsistent 由 steps_to_run 判定给出，其他字段的规则未确认项单独列出。\n   失败时 steps_to_run 缺失或非数值时，inconsistent 标为无法判定并列为缺项报告，不得默认判为合法。合法性规则本身无法套用于某字段时，该字段标“规则未确认”，其余字段照常判定。\n3. 结合运行事件记录，识别导致状态不一致的级联失败来源，并交付校验报告。\n- 当第2步判定 inconsistent 为 true 时：在事件记录中查找限流类事件（rate limiting、限速、配额触发等导致上游步骤失败或延迟的记录），以及由该事件向下游传播的失败记录（被其直接或间接影响的下游步骤、组件）。若存在这样的“上游限流 → 下游失败”链条，将级联失败来源因果链并入报告，标记 cause_found 为 true，并写明源事件序号与受影响对象。\n- 当不一致成立但事件记录中找不到任何限流或失败事件、或事件记录为空时，标记 cause_found 为 false 并注明“事件记录不足以确认级联来源”，不得把猜测的来源写成已确认来源。\n- 当第2步判定 inconsistent 为 false 时，不需要报告级联失败；若事件记录中存在限流事件，可作为观察信息附列，但不把它说成已确认导致状态不一致的原因。\n- 输出最终校验报告：包含状态量取值与不一致判定、级联失败来源（若确认）、以及未确认项/信息不足说明。\n   预期 最终校验报告 validation_report（含 state_values、steps_to_run_inconsistent、cause_found、cascading_sources（源事件序号与受影响对象链）或未确认说明、uncertain_items）；当状态不一致且事件记录显示限流上游传播失败时，报告标出状态不一致及级联失败来源。\n   失败时 无法确认级联来源时，报告中 cause_found 置 false 并写明信息不足；状态量缺失导致不一致无法判定时，报告中保留缺项并在说明中列出缺失字段。不得用猜测值补齐，其余已得结论照常交付。\n## 输出\n工作流状态校验结果，标记出状态不一致及级联失败。\n## 完成条件\n对给定运行状态能报告 steps_to_run 等状态量是否异常，并指出级联失败来源。\n对给定运行状态能报告 steps_to_run 等状态量是否异常，并指出级联失败来源。\n## 离线自检\n正常输入 合成正常输入：运行状态为 {steps_to_run: 3}，另有状态量 completed_steps=0；事件记录 [seq1 rate limiting 影响步骤A, seq2 步骤B失败关联seq1]。第1步登记 state_fields 与 event_log。第2步：steps_to_run=3 为非负整数 → inconsistent=false；completed_steps=0 标记“规则未确认”。第3步：因 inconsistent=false，不报告级联失败，cause_found 不作确认；限流事件仅作观察信息附列。最终报告：steps_to_run 合法、无状态不一致、无需级联失败来源。\n条件不满足 合成边界输入：运行状态为 {steps_to_run: 1}；事件记录 [seq1 rate limiting 影响步骤A, seq2 步骤B失败关联seq1]。第1步登记两项。第2步：steps_to_run=1 属异常不一致计数 → inconsistent=true，basis 注明异常计数。第3步：inconsistent 为 true，事件记录存在“限流 → 下游失败”链条，cause_found=true，级联失败来源为 seq1 限流事件，受影响对象 A 及其下游 B。最终报告标出状态不一致并给出限流引发的级联失败来源。若事件记录为空，则同输入下 inconsistent 仍为 true，但 cause_found=false，报告“事件记录不足以确认级联来源”。\n## 限制\n状态量合法取值与级联失败判定规则待确认，原文仅给出 steps_to_run = N one 的示例。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"workflow-state-validation-primary\",\n    \"functionIds\": [\n      \"workflow-state-validation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"对工作流运行状态（steps_to_run 等状态量）做一致性校验，报告异常并指出由限流等引发的级联失败来源；属给定状态量后的规则推理与分类，由当前模型直接完成。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Plan includes core steps but misses some important quality\\ncontrol or validation steps. \\n\\n• Completeness: Inclusion of quality control, validation, and other required preprocessing or\\npostprocessing steps.\\n\\n\\nDownstream, this\\nsurfaced as a workflow-state validation error (steps_to_run = N one), i.e., a cascading failure from\\nrate limiting.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"工作流运行状态，含 steps_to_run 等待校验的状态量，以及相关运行事件记录。\",\n      \"steps\": [\n        \"读取工作流运行状态与状态量取值。\",\n        \"对照状态量合法取值规则，判断 steps_to_run 等状态量是否异常。\",\n        \"结合运行事件记录，识别导致状态不一致的级联失败来源（如限流引发的级联失败）。\"\n      ],\n      \"output\": \"工作流状态校验结果，标记出状态不一致及级联失败。\",\n      \"success\": \"对给定运行状态能报告 steps_to_run 等状态量是否异常，并指出级联失败来源。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"workflow\",\n        \"subdomain\": \"validation\",\n        \"task\": \"state-consistency-check\",\n        \"inputs\": [\n          {\n            \"type\": \"workflow-state\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"state-verdict\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Plan includes core steps but misses some important quality\\ncontrol or validation steps. \\n\\n• Completeness: Inclusion of quality control, validation, and other required preprocessing or\\npostprocessing steps.\\n\\n\\nDownstream, this\\nsurfaced as a workflow-state validation error (steps_to_run = N one), i.e., a cascading failure from\\nrate limiting.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"状态量合法取值与级联失败判定规则待确认，原文仅给出 steps_to_run = N one 的示例。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对给定运行状态能报告 steps_to_run 等状态量是否异常，并指出级联失败来源。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：运行状态为 {steps_to_run: 3}，另有状态量 completed_steps=0；事件记录 [seq1 rate limiting 影响步骤A, seq2 步骤B失败关联seq1]。第1步登记 state_fields 与 event_log。第2步：steps_to_run=3 为非负整数 → inconsistent=false；completed_steps=0 标记“规则未确认”。第3步：因 inconsistent=false，不报告级联失败，cause_found 不作确认；限流事件仅作观察信息附列。最终报告：steps_to_run 合法、无状态不一致、无需级联失败来源。\",\n  \"negative\": \"合成边界输入：运行状态为 {steps_to_run: 1}；事件记录 [seq1 rate limiting 影响步骤A, seq2 步骤B失败关联seq1]。第1步登记两项。第2步：steps_to_run=1 属异常不一致计数 → inconsistent=true，basis 注明异常计数。第3步：inconsistent 为 true，事件记录存在“限流 → 下游失败”链条，cause_found=true，级联失败来源为 seq1 限流事件，受影响对象 A 及其下游 B。最终报告标出状态不一致并给出限流引发的级联失败来源。若事件记录为空，则同输入下 inconsistent 仍为 true，但 cause_found=false，报告“事件记录不足以确认级联来源”。\"\n}"
+    }
+  ]
+}

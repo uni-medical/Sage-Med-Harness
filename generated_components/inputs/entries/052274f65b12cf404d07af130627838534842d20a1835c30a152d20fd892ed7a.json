@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:317d709d728bc2a6fba6efd806fd0ec8871f904778098e22645301b681d4d388",
+    "type": "skill",
+    "name": "ehr-answer-evaluator",
+    "description": "对EHR-Complex任务的多轮轨迹抽取最终答案，与验证答案逐字精确比较得0/1判定，并汇总成功率及各k次rollout的Pass^k与Pass@k指标。适用于已提供轨迹、最终答案和验证答案的离线评测。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "任务配对的执行验证 SQL 程序与验证答案作为 ground truth 须由使用者提供。",
+      "Pass^k 与 Pass@k 的采样温度（0.0 与 0.6）与重复次数 k=1..4 为原文评测配置，具体采样参数配置待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "benchmark-eval",
+      "subdomain": "answer-matching",
+      "task": "exact-match-scoring",
+      "inputs": [
+        {
+          "type": "trajectory",
+          "format": "json"
+        },
+        {
+          "type": "ground-truth-answer",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "correctness-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ehr-answer-evaluator\ndescription: \"对EHR-Complex任务的多轮轨迹抽取最终答案，与验证答案逐字精确比较得0/1判定，并汇总成功率及各k次rollout的Pass^k与Pass@k指标。适用于已提供轨迹、最终答案和验证答案的离线评测。\"\n---\n\n# ehr-answer-evaluator\n## 输入\n一条任务的自然语言问题、agent 产出的多轮轨迹及其最终答案，以及该任务对应的验证答案 y*；可选同一任务的多次独立 rollout。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入核对：由使用者提供任务清单，每条任务含 task_id、自然语言问题 x、已给出的验证答案 y*（ground truth）及 rollout 列表；每条 rollout 含 rollout_id、与评测配置对应的温度 temperature、最终答案 y（可为缺省或空）及可选的轨迹 τ。若某任务缺少 y*，或 rollout 缺少 temperature 或 y 字段，记入 input_errors 并在汇总中单列，不补猜；该任务或 rollcout 不参与指标计算。只接收用户实际提供的文件或记录，不索取未声明的原始数据。\n   预期 经核对的任务清单 tasks（task_id 及问题 x 等）、每条 rollout 的 {rollout_id, temperature, y, 可选 τ}，以及 input_errors 列表（列出缺项任务或 rollout_id 及缺失字段）。\n   失败时 任务文件为空或无法解析时停止并报告缺项。个别任务或 rollout 缺项时仅记入 input_errors 并跳过其计算，其余照常处理，并在最终汇总中列出被跳过的条目。\n2. 对每条有效 rollout 得出判定依据：1) 若已直接给出最终答案 y，直接使用，不得改写、去空白、换大小写或重新计算；2) 若未给 y 但轨道 τ 已提供，从 τ 中抽取模型明确声明的最终答案 y；3) 若 y 与 τ 均缺，或无明确最终答案，标记 y_status=unavailable，判定 basis 记“无最终答案”，不进行猜测。保留 y 原文与抽取位置（若有）供复核。\n   预期 每条有效 rollout 的判定记录 record = {task_id, rollout_id, temperature, y, y_status(available/unavailable), basis(来源说明)}，供下一步判定。\n   失败时 若抽取时发现轨迹存在多个互相冲突的最终答案且无法确定哪个为最终答案，该 rollout 记入 unresolved 并标记 y_status=unavailable，不参与判定，报告对应 task_id 与 rollout_id；其余 rollout 照常继续。\n3. 对每条 y_status=available 的轨迹执行精确匹配，计算公式 E(τ, y*) = I(y = y*)。判据与不变项：a) 可按相同键集合的比较 y 与 y* 必须逐字完全一致，仅当更等价为 1；b) 文本比较区分大小写与标点，不做归一化或模糊匹配；c) y 与 y* 都是结构化行/表时，逐行逐列逐值按原值与顺序比较，全部一致为 1；d) 任一侧缺省或不可得（unavailable）则无法匹配，0/1 均不给出，记为 out_of_scope 并附原因。每条判定输出 {task_id, rollout_id, temperature, y, y*, score∈{0,1,or unjudged}, basis（y 与 y* 的逐字比较来源）}。若使用者给出以固定精度浮点数结尾的值，不得自行取整或舍入。\n   预期 逐条 correctness 记录：每条有效 rollout 一条，含 score（1 表示逐字完全相等，0 表示不相等）或 unjudged 与具体原因，及判定依据。\n   失败时 当 y 不可得（前几步 unavailability）时，本条不给出 0/1 判定，在汇总中单列 out_of_scope 及原因；其余记录照常判定，不遗漏。\n4. 按任务、温度配置、意图与查询范围汇总。每个任务按 temperature=0.0 的 k=1..4 次独立 rollout 计算 Pass^k：当且仅当所选 k 条 rollout 全部 score=1 时为 1，否则为 0（条件为全部正确）；按 temperature=0.6 的 k=1..4 次 rollout 计算 Pass@k：当且仅当其中至少一条 score=1 时为 1，否则为 0。任务-配置-意图-范围的分组平均为组内对应任务的该项指标的平均值；意图、范围可由任务元数据获取则按其分组，缺失则在整体汇总。成功率为组内有效轨迹中 1 的条数除以参与判定的总条数，有序/无顺序均明确；out_of_scope 与 unjudged 不参与分母并另在 out_of_scope_count 单列，input_errors 与跳过项在 quality_note 中单列。须输出可逐条传达/复算的列明细，并记明所有参与算的分母与分子。若某组无有效数据或 k 选样不足，该指标记无值，不按 0 补齐。\n   预期 汇总记录：逐条 score 明细与任务级汇总表（按 task_id、intent、scope、温度配置），Pass^k 与 Pass@k 各 k=1..4 的指标及分子/分母，成功率，out_of_scope_count、input_errors 与 quality_note。全部指标可由逐条 score 复算核得。\n   失败时 若可选请求的 k 超过可用独立 rollout 数，该 k 标记“采样数不足”并在 quality_note 中说明，不得用重复记录补齐；若分组元数据缺失，仅降级汇总到整体，并在报告中说明缺少的维度。正常完成其余汇总，不终止整个流程。\n## 输出\n每条轨迹的 0/1 正确性判定，以及按任务/意图/范围汇总的成功率、Pass^k 与 Pass@k 指标。\n## 完成条件\n每条轨迹均得到明确的 0/1 判定且依据为 y 与 y* 的精确比较；汇总指标可由逐条判定复算得到。\n每条轨迹都得到明确的 0/1 判定且判定依据为最终答案与验证答案的精确比较；汇总指标可由逐条判定复算得到。\n## 离线自检\n正常输入 合成输入：任务 T1（温度0.0 三条 rollout，y 与相同 y* 逐字相等，得分 1,1,0；温度0.6 三条，得 1,0,0），任务 T2（温度0.0 两条，得 1,1；温度0.6 两条，得 0,0）。按步骤：T1 Pass^2 在 0.0 为 0（三条中并非全对），T2 Pass^2 为 1；T1 Pass@3 在 0.6 为 1，T2 为 0；整体成功率 = 1 的 5 条 ÷ 有效 10 条 = 0.5。所有指标可由逐条 score 复算。\n条件不满足 合成输入：任务 T3 的 y* 缺失，任务 T4 有一条 y 为空且最终答案不可得，任务 T1 的 y 与 y* 仅大小写不同（“ABC”对“abc”）。按步骤：T3 记 input_errors 并不参与计算；T4 该条标 unjudged/out_of_scope，不参与分母、不判 0 也不判 1；T1 逐字不同判 0，不做大小写归一化。若某 k 要求 4 条而只有 2 条，该项记“采样数不足”，不补齐；其余有效记录照常计算并在 quality_note 列出。\n## 限制\n任务配对的执行验证 SQL 程序与验证答案作为 ground truth 须由使用者提供。\nPass^k 与 Pass@k 的采样温度（0.0 与 0.6）与重复次数 k=1..4 为原文评测配置，具体采样参数配置待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ehr-answer-evaluator\",\n    \"functionIds\": [\n      \"ehr-task-answer-evaluator\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能要求从轨迹抽取最终答案 y、与验证答案 y* 做精确匹配并按 E(τ,y*)=I(y=y*) 判 0/1，并对多次独立 rollout 汇总 Pass^k 与 Pass@k。这属规则明确的文本判读、比较与计数，可由当前模型在给定输入内直接完成，无需外部工具；移除它则逐条判定与汇总结果无人交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The objective is to derive the target output y ∈ Y that matches the verified answer y ∗ .\\nFor each trajectory, the correctness function is\\nformulated as E : T × Y → {0, 1}:\\nE(τ, y ∗ ) = I(y = y ∗ ),\\n\\n\\n\\nwhere y denotes the final answer extracted from\\ntrajectory τ , y ∗ denotes the ground-truth output,\\nand I(·) is the indicator function.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Pass^k consistency and Pass@k on a stratified 20%\\nsubsample of the EHR-Complex test set, comprising 783 tasks across nine representative models.\\nPass^k is evaluated at temperature 0.0 and requires\\nall k rollouts to be correct, whereas Pass@k is evaluated at temperature 0.6 and requires at least one\\ncorrect rollout, for k = 1, 2, 3, 4.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一条任务的自然语言问题、agent 产出的多轮轨迹及其最终答案，以及该任务对应的验证答案 y*；可选同一任务的多次独立 rollout。\",\n      \"steps\": [\n        \"从每条轨迹 τ 中抽取最终答案 y；若轨迹无最终答案则记为无法匹配。\",\n        \"将 y 与 ground-truth 答案 y* 逐字精确比较，按 E(τ,y*)=I(y=y*) 判定 1 或 0，并保留判定依据。\",\n        \"若同一任务有 k 条独立 rollout，分别判定；Pass^k 要求 k 条全部为 1（按温度 0.0 配置），Pass@k 要求至少一条为 1（按温度 0.6 配置），k 取 1..4。\",\n        \"按任务、意图与查询范围汇总 0/1 判定与成功计数，可逐条复算，输出汇总指标。\"\n      ],\n      \"output\": \"每条轨迹的 0/1 正确性判定，以及按任务/意图/范围汇总的成功率、Pass^k 与 Pass@k 指标。\",\n      \"success\": \"每条轨迹均得到明确的 0/1 判定且依据为 y 与 y* 的精确比较；汇总指标可由逐条判定复算得到。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"benchmark-eval\",\n        \"subdomain\": \"answer-matching\",\n        \"task\": \"exact-match-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"trajectory\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"ground-truth-answer\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"correctness-score\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The objective is to derive the target output y ∈ Y that matches the verified answer y ∗ .\\nFor each trajectory, the correctness function is\\nformulated as E : T × Y → {0, 1}:\\nE(τ, y ∗ ) = I(y = y ∗ ),\\n\\n\\n\\nwhere y denotes the final answer extracted from\\ntrajectory τ , y ∗ denotes the ground-truth output,\\nand I(·) is the indicator function.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"任务配对的执行验证 SQL 程序与验证答案作为 ground truth 须由使用者提供。\",\n      \"Pass^k 与 Pass@k 的采样温度（0.0 与 0.6）与重复次数 k=1..4 为原文评测配置，具体采样参数配置待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条轨迹都得到明确的 0/1 判定且判定依据为最终答案与验证答案的精确比较；汇总指标可由逐条判定复算得到。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：任务 T1（温度0.0 三条 rollout，y 与相同 y* 逐字相等，得分 1,1,0；温度0.6 三条，得 1,0,0），任务 T2（温度0.0 两条，得 1,1；温度0.6 两条，得 0,0）。按步骤：T1 Pass^2 在 0.0 为 0（三条中并非全对），T2 Pass^2 为 1；T1 Pass@3 在 0.6 为 1，T2 为 0；整体成功率 = 1 的 5 条 ÷ 有效 10 条 = 0.5。所有指标可由逐条 score 复算。\",\n  \"negative\": \"合成输入：任务 T3 的 y* 缺失，任务 T4 有一条 y 为空且最终答案不可得，任务 T1 的 y 与 y* 仅大小写不同（“ABC”对“abc”）。按步骤：T3 记 input_errors 并不参与计算；T4 该条标 unjudged/out_of_scope，不参与分母、不判 0 也不判 1；T1 逐字不同判 0，不做大小写归一化。若某 k 要求 4 条而只有 2 条，该项记“采样数不足”，不补齐；其余有效记录照常计算并在 quality_note 列出。\"\n}"
+    }
+  ]
+}

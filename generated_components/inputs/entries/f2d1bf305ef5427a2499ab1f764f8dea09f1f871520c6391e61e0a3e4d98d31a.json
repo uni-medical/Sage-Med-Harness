@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:ae9a3b9a364e523a0870d8d5facb0926527808f7a98446288a7799435a5404ad",
+    "name": "py-mimetricsevaluator-compute-mi-code-balance-4e105b911a3d",
+    "source": {
+      "repository": "https://github.com/Beren-sds/StoryMI",
+      "revision": "330c9a300e7b31cf4a3cb74e6d4385474ab04ba7"
+    },
+    "description": "py-mimetricsevaluator-compute-mi-code-balance-4e105b911a3d --json {\"init\":{...},\"args\":{...}} ·     def compute_mi_code_balance_score(self, therapist_mi_codes: List[Any]) -> float: Compute MI code balance score using KL divergence to ideal distribution.\n\nA score close to 1 indicates actual MI skill usage matches the ideal distribution.\nLower scores indicate deviation from best practices (e.g., too few reflections).\n\nU",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Compute MI code balance score using KL divergence to ideal distribution.\n\nA score close to 1 indicates actual MI skill usage matches the ideal distribution.\nLower scores indicate deviation from best practices (e.g., too few reflections).\n\nU",
+        "inputs": [
+          {
+            "type": "List[Any]",
+            "format": "args/therapist_mi_codes"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "float"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "mi-strategy-metrics",
+      "task": "kl-balance-computation",
+      "inputs": [
+        {
+          "type": "mi-code",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "balanse-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Beren-sds/StoryMI\",\n  \"revision\": \"330c9a300e7b31cf4a3cb74e6d4385474ab04ba7\",\n  \"directory\": \"\",\n  \"bin\": \"py-mimetricsevaluator-compute-mi-code-balance-4e105b911a3d\",\n  \"python\": {\n    \"path\": \"src/evaluate/evaluate_mi_metrics.py\",\n    \"sha256\": \"848fd4e79a03ffd9b7c0a3efe3db1ae147c840fe665c55c159dc9180df755feb\",\n    \"name\": \"MIMetricsEvaluator.compute_mi_code_balance_score\",\n    \"signature\": \"    def compute_mi_code_balance_score(self, therapist_mi_codes: List[Any]) -> float:\",\n    \"description\": \"Compute MI code balance score using KL divergence to ideal distribution.\\n\\nA score close to 1 indicates actual MI skill usage matches the ideal distribution.\\nLower scores indicate deviation from best practices (e.g., too few reflections).\\n\\nU\",\n    \"parameters\": [\n      {\n        \"name\": \"therapist_mi_codes\",\n        \"annotation\": \"List[Any]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"float\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self):\",\n      \"constructorParameters\": []\n    }\n  },\n  \"project\": {\n    \"entry\": \"src/evaluate/evaluate_mi_metrics.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"src/__init__.py\",\n        \"sha256\": \"8fbc5838c5be30fbe6a5abd61ac53b2b92d78ac8ca62f10892cd0c9f406bd9a0\"\n      },\n      {\n        \"path\": \"src/evaluate/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"src/evaluate/evaluate_mi_metrics.py\",\n        \"sha256\": \"848fd4e79a03ffd9b7c0a3efe3db1ae147c840fe665c55c159dc9180df755feb\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"sentence_transformers\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"sentence_transformers==3.3.1\"\n        }\n      },\n      {\n        \"module\": \"spacy\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

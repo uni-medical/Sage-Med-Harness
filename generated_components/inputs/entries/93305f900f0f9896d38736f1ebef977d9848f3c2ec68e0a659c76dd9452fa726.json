@@ -1,0 +1,104 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:ff0c8512e18aa7cbebd2f92710de04553d3a3bb9e9af16c8e3feefdea6772e3d",
+    "name": "py-adjudicator-answer-105c310bcd2e",
+    "source": {
+      "repository": "https://github.com/Pureeeee/PathNavigate_",
+      "revision": "4fbb75d8fedb57ad474e359d0292b5530e511d2b"
+    },
+    "description": "py-adjudicator-answer-105c310bcd2e --json <JSON 对象> · def adjudicator_answer(\n    question: str,\n    choices: str,\n    evidence_texts: list,\n    tokenizer,\n    model,\n    is_mcq: bool = True,\n    q_type: str = \"other\",\n    max_new_tokens: int = 3072,\n    reflection_mode: bool = False,\n    memory_context: str = \"\",\n) -> dict: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "adjudicator_answer",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "question"
+          },
+          {
+            "type": "str",
+            "format": "choices"
+          },
+          {
+            "type": "list",
+            "format": "evidence_texts"
+          },
+          {
+            "type": "unknown",
+            "format": "tokenizer"
+          },
+          {
+            "type": "unknown",
+            "format": "model"
+          },
+          {
+            "type": "bool",
+            "format": "is_mcq"
+          },
+          {
+            "type": "str",
+            "format": "q_type"
+          },
+          {
+            "type": "int",
+            "format": "max_new_tokens"
+          },
+          {
+            "type": "bool",
+            "format": "reflection_mode"
+          },
+          {
+            "type": "str",
+            "format": "memory_context"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "dict"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "whole-slide-image",
+      "task": "adjudicator-answer-synthesis",
+      "inputs": [
+        {
+          "type": "question",
+          "format": "text"
+        },
+        {
+          "type": "evidence-texts",
+          "format": "list"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "answer",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Pureeeee/PathNavigate_\",\n  \"revision\": \"4fbb75d8fedb57ad474e359d0292b5530e511d2b\",\n  \"directory\": \"\",\n  \"bin\": \"py-adjudicator-answer-105c310bcd2e\",\n  \"python\": {\n    \"path\": \"surprisenav/adjudication.py\",\n    \"sha256\": \"8534da845c5010d13cd22b539e5d731a9b3b648ffb42a9fd1d13220945fe724f\",\n    \"name\": \"adjudicator_answer\",\n    \"signature\": \"def adjudicator_answer(\\n    question: str,\\n    choices: str,\\n    evidence_texts: list,\\n    tokenizer,\\n    model,\\n    is_mcq: bool = True,\\n    q_type: str = \\\"other\\\",\\n    max_new_tokens: int = 3072,\\n    reflection_mode: bool = False,\\n    memory_context: str = \\\"\\\",\\n) -> dict:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"question\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"choices\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"evidence_texts\",\n        \"annotation\": \"list\",\n        \"required\": true\n      },\n      {\n        \"name\": \"tokenizer\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"is_mcq\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"q_type\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"max_new_tokens\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"reflection_mode\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"memory_context\",\n        \"annotation\": \"str\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"dict\"\n  },\n  \"project\": {\n    \"entry\": \"surprisenav/adjudication.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"data_processing/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"data_processing/utils.py\",\n        \"sha256\": \"68c4b3a09af13d225aa165f9aadd9b1b1b97d49acfe7de192c1ea54c3e5e0a20\"\n      },\n      {\n        \"path\": \"surprisenav/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"surprisenav/adjudication.py\",\n        \"sha256\": \"8534da845c5010d13cd22b539e5d731a9b3b648ffb42a9fd1d13220945fe724f\"\n      },\n      {\n        \"path\": \"surprisenav/evidence.py\",\n        \"sha256\": \"89e16e6dbfe54ac6bc9f1321ab5d4e5fe6fccaab4cb4a502615eb712c7eb715a\"\n      },\n      {\n        \"path\": \"surprisenav/json_utils.py\",\n        \"sha256\": \"0eb5498dfaf602c920caee0b7ddaf2d3ef842ce48d338f8bc0110baa47cc9cff\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1017f38d268c66c68817cd207b3a47d525bf6c2014ce4cf5804495a10bb26f27\",\n          \"requirement\": \"requests\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1017f38d268c66c68817cd207b3a47d525bf6c2014ce4cf5804495a10bb26f27\",\n          \"requirement\": \"torch\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

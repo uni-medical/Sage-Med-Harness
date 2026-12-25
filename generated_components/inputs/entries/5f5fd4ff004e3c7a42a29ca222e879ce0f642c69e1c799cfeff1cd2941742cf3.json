@@ -1,0 +1,48 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:44f17218d36a333bf669bda0809e8132d065f5884ca063134ea4008bd626239e",
+    "type": "skill",
+    "name": "evaluate-final-diagnosis",
+    "description": "读取模型完成多轮交互后的最终诊断与病例真实最终诊断，逐例判定正确/错误并汇总诊断准确率，适用于需要评测诊断agent最终诊断准确性的场合。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "多诊断表述时的比对规则需与使用者确认，当前以主诊断一致为正确。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "diagnosis",
+      "task": "evaluate-final-diagnosis",
+      "inputs": [
+        {
+          "type": "diagnosis-text",
+          "format": "plain"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metrics",
+          "format": "structured"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: evaluate-final-diagnosis\ndescription: \"读取模型完成多轮交互后的最终诊断与病例真实最终诊断，逐例判定正确/错误并汇总诊断准确率，适用于需要评测诊断agent最终诊断准确性的场合。\"\n---\n\n# evaluate-final-diagnosis\n## 输入\n模型完成多轮交互后输出的最终诊断列表，以及每个病例的真实最终诊断。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 始终执行：逐病例读取输入「最终诊断列表」与「真实最终诊断」。按原文，最终诊断须是模型完成多轮交互（与外部诊断世界模型交互至作出最终诊断决定）后输出的最终诊断。每个病例需同时具备：稳定病例标识、模型最终诊断、真实最终诊断；真实最终诊断应从提供的输入（如参考多轮诊断轨迹的最终诊断字段）读取，不得自行推断或猜测。\n- 逐例检查模型最终诊断是否为空或缺失：为空/缺失则该例判为诊断错误（false），不得补写。缺少真实最终诊断的病例无法判定，须报告，不得补写。\n- 输出逐例记录：每例含病例标识、模型最终诊断、真实最终诊断、后续待判定的状态字段。\n   预期 逐例记录列表 listing：每例包含病例标识、模型最终诊断、真实最终诊断、状态字段（待判定/缺少真实最终诊断）。\n   失败时 输入缺失（缺最终诊断列表或真实最终诊断）时停止并报告缺项；个别病例缺真实最终诊断时仅该例不判，报告该例，其余病例继续。\n2. - 对每个有真实最终诊断的病例，按原文规则直接比对模型最终诊断与真实最终诊断。\n- 判定规则（互斥二分支）：\n  (a) 全满足：模型最终诊断非空且其主诊断与真实最终诊断一致 → 该例 final_diagnosis_correct = true。\n  (b) 其他情况：模型最终诊断为空/缺失，或主诊断与真实最终诊断不一致 → final_diagnosis_correct = false。\n- 若模型最终诊断含多个表述，以其主诊断表述与真实最终诊断一致为正确；多个并列诊断的取舍规则原文未给出判据，需与使用者确认（可采用gaps中「以主诊断一致为正确」的暂用规则，但须在报告中标注该假设）。\n- 比对采用直接比较真实诊断文本本身（不借助改写相似性度量）；判据是原文「by directly comparing it to the ground-truth diagnosis」。\n   预期 逐例正确/错误判定列表（由逐例记录补充 final_diagnosis_correct 布尔值）。\n   失败时 若遇到无法确定主诊断的表述，标记该例未决并报告，不得猜测；其他病例继续；需向使用者报告需确认的比对规则。\n3. - 统计全部已判定病例：correct_count = 判为 true 的病例数，total = 已判定病例数，accuracy = correct_count / total。\n- 分母为零（无已判定病例）时 accuracy 为 null。\n- 不预先截断小数位（如保留足够浮点精度，不四舍五入截断到整百分比）。\n- 产出逐例判定与汇总。\n   预期 汇总结果：correct_count、total、final_diagnosis_accuracy（0至1范围，分母为零为null）。\n   失败时 若全部病例缺少真实最终诊断，total=0，accuracy=null，报告无法计算准确率。\n4. - 输出最终结果：逐例正确/错误判定及汇总准确率。\n- 逐例记录保留病例标识、final_diagnosis_correct（true/false）。\n- 汇总准确率 final_diagnosis_accuracy = correct_count / total（0至1，分母为零为null）。\n- 若存在多表述暂用规则、缺失病例或未决例，在输出中标注说明。\n   预期 最终诊断准确率及逐例正确/错误判定（包含 total、correct_count、accuracy 与逐例列表）。\n   失败时 若前置步骤存在无法判定的病例，报告缺项及原因，不补齐猜测值；其余结果照常交付。\n## 输出\n最终诊断准确率及逐例正确/错误判定。\n## 完成条件\n每个病例给出正确/错误判定并汇总准确率。\n每个病例给出正确/错误判定并汇总准确率\n## 离线自检\n正常输入 合成输入：病例A 模型最终诊断「社区获得性肺炎」，真实诊断「社区获得性肺炎」；病例B 模型最终诊断「急性支气管炎」，真实诊断「社区获得性肺炎」。步骤1读取两例；步骤2：A主诊断一致判 true，B不一致判 false；步骤3：correct_count=1，total=2，accuracy=0.5；步骤4输出逐例判定及 accuracy=0.5。\n条件不满足 合成输入：病例C 模型最终诊断为空，真实诊断「社区获得性肺炎」；病例D 模型最终诊断「社区获得性肺炎」，真实诊断为缺失。步骤1记录两例并标记D缺真实诊断；步骤2：C判 false（模型为空的互斥分支），D无法判定不补写；步骤3：total=1（仅C已判定），correct_count=0，accuracy=0；步骤4输出逐例判定（C=false，D未决）与accuracy=0，并报告D缺真实诊断的缺项。\n## 限制\n多诊断表述时的比对规则需与使用者确认，当前以主诊断一致为正确。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"evaluate-final-diagnosis\",\n    \"functionIds\": [\n      \"evaluate-final-diagnosis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"将模型完成多轮交互后输出的最终诊断与病例真实最终诊断直接比对并统计准确率；该流程为纯文本比对与计数，当前模型可直接完成。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"compares the examination items proposed by the model with those in the reference multi-turn diagnostic\\ntrajectory, and computing precision, recall, and F1-score to measure recommendation quality; (ii) Final\\ndiagnosis assesses the accuracy of the model’s ultimate diagnosis after completing the multi-turn interaction,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"by directly comparing it to the ground-truth diagnosis.\\nSecond, as illustrated in Figure 5a, for cases annotated with physician-authored rubrics, we derived a weighted\\nrubric score to more accurately reflect expert satisfaction with the generated diagnostic interactions. Following\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"模型完成多轮交互后输出的最终诊断列表，以及每个病例的真实最终诊断。\",\n      \"steps\": [\n        \"逐病例读取模型最终诊断与真实最终诊断。\",\n        \"按直接比对规则判定每例诊断正确或错误；若最终诊断含多个表述，以主诊断与真实诊断一致为正确。\",\n        \"统计正确例数与总例数，计算准确率 = 正确例数/总例数。\",\n        \"输出逐例正确/错误判定与汇总准确率。\"\n      ],\n      \"output\": \"最终诊断准确率及逐例正确/错误判定。\",\n      \"success\": \"每个病例给出正确/错误判定并汇总准确率。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"diagnosis\",\n        \"task\": \"evaluate-final-diagnosis\",\n        \"inputs\": [\n          {\n            \"type\": \"diagnosis-text\",\n            \"format\": \"plain\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"metrics\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"by directly comparing it to the ground-truth diagnosis.\\nSecond, as illustrated in Figure 5a, for cases annotated with physician-authored rubrics, we derived a weighted\\nrubric score to more accurately reflect expert satisfaction with the generated diagnostic interactions. Following\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"多诊断表述时的比对规则需与使用者确认，当前以主诊断一致为正确。\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"每个病例给出正确/错误判定并汇总准确率\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：病例A 模型最终诊断「社区获得性肺炎」，真实诊断「社区获得性肺炎」；病例B 模型最终诊断「急性支气管炎」，真实诊断「社区获得性肺炎」。步骤1读取两例；步骤2：A主诊断一致判 true，B不一致判 false；步骤3：correct_count=1，total=2，accuracy=0.5；步骤4输出逐例判定及 accuracy=0.5。\",\n  \"negative\": \"合成输入：病例C 模型最终诊断为空，真实诊断「社区获得性肺炎」；病例D 模型最终诊断「社区获得性肺炎」，真实诊断为缺失。步骤1记录两例并标记D缺真实诊断；步骤2：C判 false（模型为空的互斥分支），D无法判定不补写；步骤3：total=1（仅C已判定），correct_count=0，accuracy=0；步骤4输出逐例判定（C=false，D未决）与accuracy=0，并报告D缺真实诊断的缺项。\"\n}"
+    }
+  ]
+}

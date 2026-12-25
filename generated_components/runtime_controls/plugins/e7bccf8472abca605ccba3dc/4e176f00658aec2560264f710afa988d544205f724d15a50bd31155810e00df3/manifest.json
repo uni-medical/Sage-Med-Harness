@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e7bccf8472abca605ccba3dc",
+  "entryVersion": "4e176f00658aec2560264f710afa988d544205f724d15a50bd31155810e00df3",
+  "description": "本插件在 Cordis 宿主中复现原文的跨轮多代理编排常规路径：每轮执行至多十个文献检索或数据分析任务，任务批次完成后把任务输出摘要写入跨轮世界模型状态 worldModelSummaries；随后以固定研究目标和更新后的 worldModelSummaries 查询世界模型（宿主映射为托管提案 Agent）生成下一轮任务列表，并通过 ctx.agents 创建任务 Agent、以 followup 派发，进入下一轮。插件通过 ctx.on agent/created 登记托管的 Agent，通过 ctx.on session/event 的 turn/end 按 session.id 精确匹配并只消费一次完成事件；所有状态按 runId 隔离，卸载时通过 ctx.effect 清理并 dispose 托管的 Agent。对外提供前缀服务 orchestrationKosmos：begin 输入 researchGoal、initialTasks、worldModelSummaries 并启动首轮；recordSummaries 接收本轮摘要后更新世界模型并返回查询对象，供宿主直接调用或核验；inspect 读取状态；release 清理。config 可给 maxTasksPerCycle（默认 10 且上限 10，来自原文 up to ten）和 maxCycles（默认 2，仅防无限循环，非原文规定）。行为限定在常规成功路径与通用软件状态与事件，不实现文献检索或数据分析本身、专家评分、医疗决策、权限审批，也不补造失败、超时、重试或提前终止规则。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d57daaea782c1841530fce56c60d469bce347ac257b2b5034beb4b344addfbb1"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4c9197e2d2ff689e74cfe54b5a4eb035e6fde4a0b34267966d1ec89601f9f570"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "098b7c6b5c920618dd72d2f45f6674c7574ae577417c8194141a9374fd9d63a3"
+    }
+  ]
+}

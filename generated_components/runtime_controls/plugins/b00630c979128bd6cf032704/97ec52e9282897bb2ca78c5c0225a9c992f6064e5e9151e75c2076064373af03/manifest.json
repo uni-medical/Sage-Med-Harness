@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b00630c979128bd6cf032704",
+  "entryVersion": "97ec52e9282897bb2ca78c5c0225a9c992f6064e5e9151e75c2076064373af03",
+  "description": "上下文与记忆（contextMemory）叠加插件 dbMemSurface。原文规定：轮次间重置 in-round 会话，累积经验记忆在下一轮开始时重新注入；经验记忆由三代理管线（integrator 合并保真、analyst 分析、精炼者裁剪冗余）更新；过程记忆为代码库内的 active 短 markdown 概览与 passive grep 长文档；内层压缩把子代理工作压成自然语言描述，并在上下文溢出时作为回退自动触发。本插件只实现该角色：注册系统提示段 dbMemSurface:empirical、dbMemSurface:procedural，动态注入经验记忆与 active 概览；注册工具 dbMemSurface_recordEmpirical、dbMemSurface_empiricalPipeline、dbMemSurface_updateProcedural 维护记忆；提供 dbMemSurface.compact 检测溢出信号并产出压缩状态。不决定工具调用或流程终止，不生成领域内容，不替换任何原生服务。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f5f60062deec68bd11de7ef7c851c00b893fc7122b67a2ff6d666dddd96f3b2e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "63226bf8f4bb820b711e0d0a913cf238e07d35d1d3de63e990284f464f2d1d9f"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "adc244c536f6406ac88ea842a644795c4d491b3eee9e93b1e344db53dbca7109"
+    }
+  ]
+}

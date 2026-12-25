@@ -1,0 +1,71 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:0ad1a3e6730e1e7c9770dbc39c82aeecf9660bbd88940f3a87fdbb45ad7df6d6",
+    "type": "skill",
+    "name": "schema-draft-align",
+    "description": "从目标表的列标题与一行示例数据起草逐列定义并对歧义附澄清问题，按表所有者接受/编辑/回答修订受影响定义，锁定为带版本的列定义 schema；由当前模型直接生成文本与推理，交互入口由宿主对话承担。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：表所有者接受、编辑、回答澄清问题的交互入口由宿主界面还是其他组件承担。",
+      "原文的起草为自动起草；本次由当前模型直接完成，不声称复现原系统。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evidence-extraction",
+      "subdomain": "schema-alignment",
+      "task": "draft-and-lock-column-definitions",
+      "inputs": [
+        {
+          "type": "column-headers",
+          "format": "structured-text"
+        },
+        {
+          "type": "example-row",
+          "format": "structured-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "locked-schema-version",
+          "format": "structured-text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "evidence-extraction",
+      "subdomain": "schema-alignment",
+      "task": "attach-clarifying-questions",
+      "inputs": [
+        {
+          "type": "drafted-definition",
+          "format": "structured-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "clarifying-question",
+          "format": "structured-text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: schema-draft-align\ndescription: \"从目标表的列标题与一行示例数据起草逐列定义并对歧义附澄清问题，按表所有者接受/编辑/回答修订受影响定义，锁定为带版本的列定义 schema；由当前模型直接生成文本与推理，交互入口由宿主对话承担。\"\n---\n\n# schema-draft-align\n## 输入\n目标证据表的列标题与一行示例数据；随后为表所有者对每列定义的接受/编辑/回答。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 这是 schema 起草步骤，输入仅来自宿主请求：plan.input 指定的目标证据表列标题清单与一行示例数据。承接与受理：交互入口由宿主对话承担；若宿主未提供列标题或示例行，直接向用户索取这两项，不索取其他材料，也不把尚未得到的中间结果交给用户；两者齐备后继续，不因交互入口未另行确认而停止。\n- 1. 对清单中的每一列（不遗漏、不额外增列）产出定义条目，字段为：列名（沿用原标题原文）、draft_definition（自然语言定义：该列度量什么或指什么、取值的含义与单位或格式、可接受来源与需排除的歧义读法）、ambiguity（clear 或 ambiguous）、clarifying_question（仅 ambiguous 时填写，否则留空）。\n- 2. 原理：列标题加一行示例数据往往不足以唯一确定该列意图；存在两种或以上都能与标题、示例行相容的实质读法（例如数值的来源或统计口径不同会把同一数值判对或判错）时，定 ambigity=ambiguous，并把互相竞争的读法写成一条可用“读法 A 还是读法 B，或其他”形式回答的澄清问题；读法唯一时定 clear、不加问题。歧义判断只依据标题与示例行本身，不借助未提供的参考注释或评分。\n- 3. 示例行只用于理解该列预期取值形态，不作为定义正确性的验证分数。\n- 4. 全部列完成后即产出草稿。\n   预期 草稿草案 draft_schema（按列标题原文顺序，每列含：列名、draft_definition、ambigity=clear|ambiguous、clarifying_question），是第 2 步呈现的输入。\n   失败时 若缺少列标题清单或示例行，停止起草并报告缺项（分别是列标题或示例行），不臆造列定义；若某列标题在清单中重复，按原标题分别保留各自条目并在 result 中标注，不合并。其余已能起草的列照常完成。\n2. 这是把草稿呈现给表所有者的步骤，依赖第 1 步的 draft_schema。\n- 1. 在宿主对话中逐列呈现：列名、draft_definition；若 ambigity=ambiguous 则同时呈现 clarifing_question 并请所有者回答；若 clear 则仅请所有者接受或编辑。\n- 2. 对每一列，表所有者可执行三种动作之一：接受、编辑（给出修改后的定义）、回答（对澄清问题给出答复，可附带修改）。若所有者一次回复覆盖多列，按列名分别记录。\n- 3. 把每列的裁决记录为 owner_response：未回复的列标记 pending；已回复的列记录动作（accept / edit / answer）及其文本。\n- 4. 该步骤只记录，不修改定义。交互入口本身由宿主对话承担；若宿主没有向表所有者展示或回收答复的通道，则 owner_response 全部保持 pending，后续修订与锁定步骤不得自行代填。\n   预期 逐列所有者裁决表 owner_response（每列：列名、状态 pending|accept|edit|answer、回复文本、对应澄清问题编号若有），是第 3 步修订的输入。\n   失败时 若表所有者对部分列未回复，这些列保持状态 pending，不作猜测；不因此阻止对其余各列的记录。若宿主无交互通道，报告全部 pending 并停止至所有者裁决可得。\n3. 这是按答复与编辑修订受影响定义的步骤，输入为第 1 步的 draft_schema 与第 2 步的 owner_response。\n- 1. 只修订受影响列：owner_response 为 accept 的列保持 draft_definition 原文，不变；\n- 2. 为 edit 或 answer 的列，依据所有者文本重写该列定义，使其直接体现所有者的选择或补充约定；原澄清问题若已被回答，则并入该列澄清后约定字段 resolved_conventions（没有可并入内容时留空），并把 ambigity 更新为 clear；若所有者的答复本身仍留下新的二义（例如回答“视情况而定”而未指明判据），则保留 ambigity=ambiguous 并附新的澄清问题；\n- 3. 仅因某列相关规则变化而确需同步的相邻列（如被显式说明的列族约定），可做最小修订并在变更记录中写明依据；无显式依据不扩大修订范围；\n- 4. 为 pending 的列保持原草稿定义与 ambigity 不变，不静默改动。\n- 5. 输出 revised_schema（每列：列名、definition、ambigity、clarifying_question、resolved_conventions、revision_note），记录每列是否被修订及原因。\n   预期 修订后的列定义 revised_schema（每列含 definition、ambigity、clarifying_question、resolved_conventions、revision_note），是第 4 步呈现与确认的输入。\n   失败时 若所有者编辑或答复的文本不足以确定该列新定义（含义仍二义或相互矛盾），该列保留原 ambigity=ambiguous 并写入一条新澄清问题，列入 result 的待澄清清单；不停整个流程，其余列照常修订并在后续确认。\n4. 这是修订呈现与最终确认的步骤，依赖第 3 步的 revised_schema。\n- 1. 把每一列修订后的 definition、resolved_conventions 以及仍未消除的 clarifing_question（若有），连同 reversion_note 差异，逐列呈现给表所有者确认。\n- 2. 表所有者可对任一行要求进一步编辑，或确认无意见。每列的确认记录为 final_confirm：确认 或 仍要求编辑（并附编辑文本）。\n- 3. 若某列仍要求编辑，该列回写进最终列定义；若所有列均已确认或表所有者明确表示接受当前稿，则本步产出 final_schema。\n- 4. 仍有 ambigity=ambiguous 的列不阻止锁定，但必须保留其 clarifing_question 进入最终 schema，并在锁定前的未解决项清单中列出。\n   预期 最终待锁定列定义 final_schema（每列：列名、definition、ambigity、clarifying_question、resolved_conventions、reversion_note、final_confirm）以及未解决澄清项清单 open_questions。\n   失败时 若表所有者未对最终稿作出确认，报告等待确认的列清单并保持 final_confirm 未确认，不自行视为确认；不臆造最终定义。\n5. 这是锁定 schema 版本的步骤，输入为第 4 步的 final_schema 与 open_questions。\n- 1. 当且仅当 final_schema 覆盖输入清单的全部列且每列均有 definition（允许剩余 open_questions 原样记录）时，锁定为一个版本：锁定 schema = 版本号 version、锁定时间、列定义数组（每列含列名、definition、ambigity、clarifying_question、resolved_conventions）、未解决项清单。\n- 2. 版本规则：首次锁定 version=1；若宿主此前已存在该表的锁定 schema 版本，则继承其后成为新版本号（例如上一版 v1 则新为 v2），不覆盖旧版本；版本号由宿主记录提供；若宿主无历史版本记录，则标为 v1 并在 result 中说明未检测到旧版本。\n- 3. 锁定后修改只能经历新的起草-裁决-修订-确认-锁定流程并产出更高版本号，不在已锁版本上原地改动。\n- 4. 不声称复现原系统的自动打分或准确率数值；本交付仅为锁定的列定义 schema。\n- 5. 交付：向用户输出锁定版本的 column_definition_schema（含版本号、逐列定义、已并入的约定与未解决项）。\n   预期 锁定版本的 column_definition_schema（每列含自然语言定义及澄清后的约定；附版本号、锁定时间、未解决澄清项清单），作为最终交付。\n   失败时 若 final_schema 缺少任一列的 definition 或未覆盖全部输入列，拒绝锁定并报告缺列或缺定义清单，要求回到第 3/4 步补齐；若宿主无法持久化版本号，则交付带说明的未版本化草稿并报告版本条目缺失，不声称已锁定。\n## 输出\n锁定版本的列定义 schema（每列含自然语言定义及澄清后的约定）。\n## 完成条件\n覆盖全部列的定义均已产生，每列可被接受/编辑/回答澄清问题，并形成带版本的锁定 schema。\n给定任意列标题与示例行，系统产出覆盖全部列的定义，每列定义可被用户接受/编辑/回答澄清问题，并形成带版本的锁定 schema。\n## 离线自检\n正常输入 合成表：列标题为 ['试验组','样本量n','随访月数中位数']，一行示例 ['试验组A 40mg', 48, 12]。第1步起草：三列均产出定义；'试验组' 与 '随访月数中位数' 读法唯一为 clear，'样本量n' 附歧义判据后仍为 ambiguous，附问“是指随机化患者数还是安全性分析集人数”。第2步呈现，所有者裁决：试验组=accept、随访月数中位数=edit（改“中位数为该组全体随机化受试者，含失访者截止值”）、样本量n=answer（答“意向治疗集，即随机化人数”）。第3步修订：试验组定义不变；随访月数中位数替换定义；样本量n按答复写入 resolved_conventions 并转 clear。第4步确认全部无意见后产出 final_schema，第5步锁定为 v1 的 column_definition_schema。\n条件不满足 合成表：列标题为 ['剂量','备注']，示例行 ['20mg','—']。第1步起草两列并各附澄清问题。第2步呈现后所有者只对 '剂量' 作 accept，对 '备注' 未回复，owner_response 中 '备注' 保持 pending；第3步 '备注' 的定义与 ambigity 保持不变，未擅自补写结论；第4步仍确认不到 '备注' 时，'备注' 的 final_confirm 为未确认并留在 open_questions；第5步若 '备注' 已有定义则以其原 ambigity=ambiguous 与澄清问题原样进入锁定版本，并列入未解决项清单；若严格模式要求所有列均确认，则拒绝锁定并报告缺列或未确认清单（'备注'），不声称 schema 已锁定。\n## 限制\n待确认：表所有者接受、编辑、回答澄清问题的交互入口由宿主界面还是其他组件承担。\n原文的起草为自动起草；本次由当前模型直接完成，不声称复现原系统。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"schema-draft-align\",\n    \"functionIds\": [\n      \"schema-draft-align\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"起草列定义、对意图歧义的定义附加澄清问题、按表所有者的接受/编辑/回答修订受影响定义并锁定版本，均为文本生成与推理，可由 currentModel 直接完成；用户交互入口由宿主对话承担。移除它将缺少锁定版本的列定义 schema。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"accuracy, and the effect of alignment through use.\\n\\nSchema alignment. The schema is drafted automatically from the column headers of the target\\ntable and a single example row. The drafting agent\\nattaches clarifying questions to definitions whose\\nintent is ambiguous; the table owner accepts, edits,\\nor answers them; and the agent revises the affected\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Every value that EviSearch admits carries a page,\\na supporting quotation, and a modality (100.0%),\\nand for 98.9% of admitted values the attribution\\nverifier’s independent reading reproduces the value.\\nThe remaining values are admitted with the quo5\\n\\n\\n\\n\\nThe drafting agent proposes a definition for every\\ncolumn and attaches clarifying questions to those\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"whose intent is ambiguous. The user accepts, edits,\\nor answers each definition and locks the schema as\\na version.\\n\\nKnowledge Agent A Agent B EviSearch\\n\\nAuto-drafted guidelines\\nReviewed ×2 guidelines\\nReviewed ×3 guidelines\\nReviewed ×3 + knowledge\\n\\n88.35\\n89.31\\n89.44\\n89.71\\n\\n90.86\\n91.80\\n91.23\\n92.27\\n\\n89.91\\n90.49\\n91.04\\n91.70\\n\\nExtracting and inspecting.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"目标证据表的列标题与一行示例数据；随后为表所有者对每列定义的接受/编辑/回答。\",\n      \"steps\": [\n        \"从列标题与一行示例数据为每一列起草自然语言定义。\",\n        \"对意图不明确的定义附加澄清问题。\",\n        \"向表所有者呈现每列定义与澄清问题，接受其接受、编辑或回答。\",\n        \"按回答与编辑修订受影响列的定义。\",\n        \"全部列定义确认后锁定 schema 为一个版本。\"\n      ],\n      \"output\": \"锁定版本的列定义 schema（每列含自然语言定义及澄清后的约定）。\",\n      \"success\": \"覆盖全部列的定义均已产生，每列可被接受/编辑/回答澄清问题，并形成带版本的锁定 schema。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evidence-extraction\",\n        \"subdomain\": \"schema-alignment\",\n        \"task\": \"draft-and-lock-column-definitions\",\n        \"inputs\": [\n          {\n            \"type\": \"column-headers\",\n            \"format\": \"structured-text\"\n          },\n          {\n            \"type\": \"example-row\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"locked-schema-version\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"accuracy, and the effect of alignment through use.\\n\\nSchema alignment. The schema is drafted automatically from the column headers of the target\\ntable and a single example row. The drafting agent\\nattaches clarifying questions to definitions whose\\nintent is ambiguous; the table owner accepts, edits,\\nor answers them; and the agent revises the affected\"\n        }\n      },\n      {\n        \"domain\": \"evidence-extraction\",\n        \"subdomain\": \"schema-alignment\",\n        \"task\": \"attach-clarifying-questions\",\n        \"inputs\": [\n          {\n            \"type\": \"drafted-definition\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"clarifying-question\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Every value that EviSearch admits carries a page,\\na supporting quotation, and a modality (100.0%),\\nand for 98.9% of admitted values the attribution\\nverifier’s independent reading reproduces the value.\\nThe remaining values are admitted with the quo5\\n\\n\\n\\n\\nThe drafting agent proposes a definition for every\\ncolumn and attaches clarifying questions to those\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：表所有者接受、编辑、回答澄清问题的交互入口由宿主界面还是其他组件承担。\",\n      \"原文的起草为自动起草；本次由当前模型直接完成，不声称复现原系统。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"给定任意列标题与示例行，系统产出覆盖全部列的定义，每列定义可被用户接受/编辑/回答澄清问题，并形成带版本的锁定 schema。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成表：列标题为 ['试验组','样本量n','随访月数中位数']，一行示例 ['试验组A 40mg', 48, 12]。第1步起草：三列均产出定义；'试验组' 与 '随访月数中位数' 读法唯一为 clear，'样本量n' 附歧义判据后仍为 ambiguous，附问“是指随机化患者数还是安全性分析集人数”。第2步呈现，所有者裁决：试验组=accept、随访月数中位数=edit（改“中位数为该组全体随机化受试者，含失访者截止值”）、样本量n=answer（答“意向治疗集，即随机化人数”）。第3步修订：试验组定义不变；随访月数中位数替换定义；样本量n按答复写入 resolved_conventions 并转 clear。第4步确认全部无意见后产出 final_schema，第5步锁定为 v1 的 column_definition_schema。\",\n  \"negative\": \"合成表：列标题为 ['剂量','备注']，示例行 ['20mg','—']。第1步起草两列并各附澄清问题。第2步呈现后所有者只对 '剂量' 作 accept，对 '备注' 未回复，owner_response 中 '备注' 保持 pending；第3步 '备注' 的定义与 ambigity 保持不变，未擅自补写结论；第4步仍确认不到 '备注' 时，'备注' 的 final_confirm 为未确认并留在 open_questions；第5步若 '备注' 已有定义则以其原 ambigity=ambiguous 与澄清问题原样进入锁定版本，并列入未解决项清单；若严格模式要求所有列均确认，则拒绝锁定并报告缺列或未确认清单（'备注'），不声称 schema 已锁定。\"\n}"
+    }
+  ]
+}

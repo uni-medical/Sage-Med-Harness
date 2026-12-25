@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/fa37a088d6f4c14f7bac10d8",
+  "entryVersion": "e1db05f18f013461f91115d544afa5b5d628bfc718b500bc8ab15df7993dfb82",
+  "description": "本插件是 DSH contextMemory 叠加插件。每次为某代理组装上下文时，它按四种可见性拓扑过滤该代理可读的同伴输出。工具 topoVisConfigure 配置当前会话的案例、活跃轮次、拓扑、有序代理列表、焦点代理，以及按 r0/r1/r2 保存的前轮同伴输出。systemPrompt.section('topoVis-peer-context') 仅在活跃轮次为 r1 或 r2 时读取紧邻前轮（r1 读 r0，r2 读 r1），按拓扑生成允许的同伴文本：SharedPool 读其余全部代理，Decentralized 读环上两邻居，Layers 只读前驱，Centralized 的中心（列表首位）读其余辐条、辐条只读中心。插件只注入可见同伴输出，不触碰代理自己的独立回答、当前任务指令、轮次推进、终止/重试、工具权限与评分。未配置拓扑、未挂载或关闭过滤时，该 section 不输出同伴文本，宿主保留默认可见性基线。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5d938650e1a4c324e33e637abff0e9f4b9cabfc1393d4c90b7dc7d678bedaa52"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5db205ad4f927c49eac4fbe9731a34063696ca40d6d85e7fba3c7b7e02b03bc5"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ac99c4cf8101dad1c6b50cc2d9d0b6c943794c1c8776c183cb7f939db0e11cdd"
+    }
+  ]
+}

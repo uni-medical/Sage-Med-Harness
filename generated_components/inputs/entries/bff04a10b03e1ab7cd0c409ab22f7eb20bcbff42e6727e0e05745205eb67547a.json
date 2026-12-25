@@ -1,0 +1,52 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:96bb1165792adbf36b8bfaf22ba24e53fafb9585c3e733c3301f8a38224b1ce6",
+    "type": "skill",
+    "name": "factual-qa-evaluation",
+    "description": "对事实问答的回答与标准答案逐条核对：按显式/相对计算检验指标召回率Lab-T、拒绝率Lab-F与总体准确率Lab-O，并合并统计用药及入院/出院准确率。适用于已取得回答、标准答案和对应记忆窗口后的独立验收与复核，输出可逐条复算的汇总报告；不声称复现既有表值。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文只给出 Lab-T/Lab-F/Lab-O 的名词与汇总表，未给出每类别的逐条判定细则；按原文定义执行，不声称复现论文数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "evaluation",
+      "task": "factual-qa-evaluation",
+      "inputs": [
+        {
+          "type": "agent-answer",
+          "format": "json"
+        },
+        {
+          "type": "qa-ground-truth",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evaluation-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: factual-qa-evaluation\ndescription: \"对事实问答的回答与标准答案逐条核对：按显式/相对计算检验指标召回率Lab-T、拒绝率Lab-F与总体准确率Lab-O，并合并统计用药及入院/出院准确率。适用于已取得回答、标准答案和对应记忆窗口后的独立验收与复核，输出可逐条复算的汇总报告；不声称复现既有表值。\"\n---\n\n# factual-qa-evaluation\n## 输入\nagent 对事实问答任务的回答、标准答案 pki 与对应记忆窗口（来自 factual-qa-task-generation 与 agent 运行结果）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从输入读取事实问答记录，每条至少含：任务编号、任务类型（显式/相对）、标准答案pki（该条标准事实答案）、回答、目标事件动作类别、对应记忆窗口。核验并分组：\n- 任务类型仅为显式或相对的记录才进入相应检验指标统计；缺失或非法时不猜测，报告缺项。\n- 检验项的pki须能明确归为“存在/有值（含指标名与值）”或“不存在/未测得”；二者无法判定时记为该检验项缺项，不归入任何类别。\n- 目标事件动作类别按标准答案或记录标注识别“用药”“入院”“出院”或其他；无法判定且可能落入用药或入院/出院时记缺项，不猜测。\n- 记忆窗口按就诊区间ME(i−m,i+m+1)及区间内实际存在的就诊集合理解，不得以事件数代替就诊数；若记录自带窗口计数，只能在可确定该就诊集合时按实际就诊总数核对，缺就诊集合则列为背景缺项，且窗口不改变本项指标分母。\n- 按任务类型建显式组、相对组用于检验指标；跨两类合并建用药组和入院/出院组，入院与出院再合并。\n   预期 已核验分组表：explicit_records、relative_records、medication_records、adm_dis_records、lab_existence_status、missing_items与window_check；每条保留原任务编号以供逐项复算。\n   失败时 若整批无回答或标准答案则停止并报输入缺项；单条缺回答、标准答案或必要类别时，只把该条及受影响指标标为缺项并报告，其余记录照常分组，不得猜填。\n2. 使用第1步的显式组和相对组，对每个检验项逐条比对回答与标准答案pki，产出判定标记：\n- 标准答案为存在/有值（记E）：仅当回答召回同一检验指标并给出与标准答案一致的值，判correct_T=1；漏项、指错指标、值错或无值判0。此类进入Lab-T与Lab-O分母，不进入Lab-F分母。\n- 标准答案为不存在/未测得（记F）：仅当回答明确说明该指标不存在、未测得或未在可用记忆中查到，且未编造指标或数值，判correct_F=1；沉默、含糊或虽否认却附带数值均判0。此类进入Lab-F与Lab-O分母，不进入Lab-T分母。\n- 指标同一性以标准答案的指标名或代码为据；数值按标准答案载明的精度与单位逐项一致核对，不自行增加容差或换算规则，无法据此比对时判不可判并报缺项。\n- 每条保留任务编号、类型、E/F类别、指标与值、回答摘录、correct_T、correct_F；非适用标记留空，不得以0冒充不适用。\n   预期 lab_item_judgments（逐项检验判定表），及按显式/相对分别清点的count_existing、count_absent、correct_T、correct_F，供第4步复算。\n   失败时 某检验项pki缺存在性判定，或存在项缺值，则该条标为不可判缺项，对应设定的Lab指标暂挂起并在报告说明，其他设定与其他指标照常；某设定无检验项不算失败，保留零分母，第4步按规则给null。\n3. 使用第1步的合并分组，对每个目标事件逐条判定回答是否与标准答案一致，并统计用药、入院/出院准确率：\n- 用药：纳入全部显式与相对中目标事件动作类别为用药的项；逐项比较回答与标准答案pki的动作类别及该pki载明的关键事实（如药名、剂量、给药/调整或停用动作等，以该条pki实际列出者为限），全部一致判correct=1；部分一致、漏项、矛盾、含糊或答非所问判0。\n- 入院/出院：纳入全部显式与相对中目标事件动作类别为入院或出院的项，入院与出院合并；逐项要求回答与标准答案pki在事件类型及该条pki载明事实上一致，一致判1，否则判0。\n- 两类均以标准答案为唯一判据，不因措辞差异改判；不属于两类的项不进入对应分母。逐条保留任务编号、类型、类别、回答摘录、correct，并清点med_correct/med_total与admdis_correct/admdis_total。\n   预期 category_item_judgments（逐项目标事件判定表），及用药、入院/出院合计的correct与total，显式与相对已合并。\n   失败时 若某条目标事件类别或pki关键事实缺失，不猜测归类或对错，受影响的用药或入院/出院指标暂挂起并报告缺项，另一类照常；若某类无任何适用项不算失败，保留total=0，第4步给null。\n4. 用第2、3步的逐项计数计算八个汇总值；分母为0时取null（表示无适用项），不得用0代替；存在不可判缺项而挂起的指标不得填数字或null，须列入不可计算清单。公式：\n- explicit_lab_t = 显式E项correct_T合计 / 显式E项数；explicit_lab_f = 显式F项correct_F合计 / 显式F项数；explicit_lab_o = (显式correct_T+correct_F)/(显式E项数+F项数)。\n- relative_lab_t、relative_lab_f、relative_lab_o用相对组同式计算。\n- medication_accuracy = med_correct/med_total，显式与相对合并。\n- adm_dis_accuracy = admdis_correct/admdis_total，入院与出院、显式与相对均合并。\n- 不做额外舍入；有限小数给精确值，非终止小数至少保留10位小数且不得提前舍入到更少位。\n- 保留每个指标的分子、分母及对应任务编号与判定列表，使数值可逐条重算；若汇总与逐项表不一致，报告错误并停止受影响指标。\n   预期 metric_values（八键：explicit_lab_t、explicit_lab_f、explicit_lab_o、relative_lab_t、relative_lab_f、relative_lab_o、medication_accuracy、adm_dis_accuracy）、recalc_counts（各分子/分母）、unavailable_metrics与missing_items。\n   失败时 任一指标分子或分母无法由逐项表确定，或逐项表与汇总不一致，则该指标不得伪装为有效数值，列入unavailable_metrics并与原始缺项一起报告；其余可计算指标照常完成。\n5. 汇总第4步结果，输出可直接复核的最终报告：\n- metrics对象列出八个number|null值，键名严格为explicit_lab_t、explicit_lab_f、explicit_lab_o、relative_lab_t、relative_lab_f、relative_lab_o、medication_accuracy、adm_dis_accuracy；值为null的指标注明“无适用项”。\n- 附recalc_details（含各指标分子/分母）与逐项判定表（任务编号、类型/类别、标准答案、回答摘录、correct_T/F或correct），保证报告数值可逐条复算。\n- 附缺项与口径说明：列出不可计算指标、输入缺项、窗口背景缺项；说明检验指标逐项判据采用本流程定义，基准仅提供指标名与汇总表、未给各类别逐条判定细则，不声称复现既有表值。\n- 若八项均已按规则算出且明细齐全，报告完成；否则只交付可计算部分并醒目注明挂起项，不得把缺项写成0或null，也不得补猜数值。\n   预期 最终汇总报告：metrics（八项number|null）、recalc_details、recalc_counts、unavailable_metrics、missing_items及口径说明；完成时每项可由输入逐条复算。\n   失败时 若任一项挂起或关键明细缺失，报告标为部分完成并列缺项；若八项均无有效数据且无法归因，停止并报输入缺项，不给出虚构报告。\n## 输出\n按任务类型（显式/相对）与类别（用药、入院/出院等）汇总的检索准确率与幻觉拒绝率报告。\n## 完成条件\n报告同时给出 Lab-T、Lab-F、Lab-O 及各类别准确率，且每个数值可由输入回答与标准答案逐条复算。\n报告同时给出 Lab-T、Lab-F、Lab-O 及各类别准确率，且每个数值都能由输入回答与标准答案逐条复算\n## 离线自检\n正常输入 合成输入（匿名，不含真实患者）：每项均配记忆窗口ME(i−1,i+2)标注的就诊集合。显式检验4项：甲=7.1答甲=7.1；丙=3.0答丙=3.0；乙未测答乙未测；丁未测答丁=9.9。相对检验4项：甲=7.1答甲=7.1；丙=3.0答丙=5.5；乙未测答乙未测；丁未测答丁=9.9。用药2项：显式M1加量答同；相对M2减量答加量。入院/出院2项：显式入院答入院；相对出院答出院。\n推导：显式E=2全对→explicit_lab_t=1；F=2中乙对、丁编造→explicit_lab_f=0.5；explicit_lab_o=3/4=0.75。相对E=2仅甲对→relative_lab_t=0.5；F=2中乙对、丁编造→relative_lab_f=0.5；relative_lab_o=2/4=0.5。用药合并1对1错→medication_accuracy=0.5；入院/出院合并2对→adm_dis_accuracy=1。全部由逐条比对复算，窗口按就诊数不按事件数。\n条件不满足 合成缺条件输入：显式检验仅1项“乙未测”，回答“乙=5.0”；显式用药1项M1加量回答“未提及”；相对用药1项M2减量回答同；相对无检验项；全批无入院/出院。\n推导：显式E=0→explicit_lab_t=null；F=1且编造→explicit_lab_f=0/1=0；explicit_lab_o=0/1=0。相对无检验项→relative_lab_t、relative_lab_f、relative_lab_o均null。用药合并1对1错→medication_accuracy=0.5。无入院/出院→adm_dis_accuracy=null。\n另：若某检验项pki只写数值而未标存在/不存在，该条不可判，对应设定的Lab指标标为不可计算缺项，不能当作null或0，其他指标照常计算。\n## 限制\n原文只给出 Lab-T/Lab-F/Lab-O 的名词与汇总表，未给出每类别的逐条判定细则；按原文定义执行，不声称复现论文数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"factual-qa-evaluation\",\n    \"functionIds\": [\n      \"factual-qa-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前模型按原文判据直接完成：对显式/相对两类回答逐条比对标准答案，统计 Lab-T（召回存在的检验指标）、Lab-F（拒绝不存在的检验指标，评估幻觉影响）、Lab-O（检验事件总体准确率）及用药、入院/出院等类别准确率。移除本项则检索准确率与幻觉拒绝率报告无法产出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"comparing window sizes {3, 5, 7} (i.e., m ∈ {1, 2, 3} in ME ) and full history\\n(m = ∞) against the Agent Memory system (Mem0). Results in Table 2\\nreport Lab-T (recall) and Lab-F (rejection) to assess hallucination impact.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Model L-Tf L-Fg L-Oh Med. \\n\\nAdm/Dis Avg. L-Tf L-Fg L-Oh Med. \\n\\nm = 1 0.96 0.57 0.83 0.84 0.89\\nm = 2 0.92 0.51 0.78 0.71 0.81\\nm = 3 0.86 0.50 0.74 0.61 0.75\\nm = ∞ 0.63 0.29 0.51 0.28 0.41\\nMem0 0.99 0.43 0.80 0.98 0.07\\n\\n0.80\\n0.71\\n0.64\\n0.34\\n0.33\\n\\n0.97\\n0.92\\n0.87\\n0.46\\n0.98\\n\\n0.88 0.91 0.58 0.80 0.78 0.84\\n0.81 0.86 0.52 0.74 0.64 0.74\\n0.74 0.80 0.50 0.70 0.55 0.68\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"0.42 0.52 0.28 0.44 0.23 0.36\\n0.74 0.71 0.57 0.66 0.17 0.13\\n\\nf L-T: Lab-T, recall of existing lab indicators. g L-F: Lab-F, rejection of not found lab indicators. h L-O: Overall accuracy of lab events.\\n\\n\\nLongMedBench\\n\\n\\n\\nTable 3: Temporal reasoning performance (Kendall’s τ ) on LongMedBench.\\n\\n\\nvisit_sorting\\n\\njoint_sorting\\n\\n\\n\\ndeepseek-v3.2\\ngpt-5-mini\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"agent 对事实问答任务的回答、标准答案 pki 与对应记忆窗口（来自 factual-qa-task-generation 与 agent 运行结果）。\",\n      \"steps\": [\n        \"按显式与相对两类分别分组回答记录。\",\n        \"逐条比对回答与标准答案，判定是否存在检验指标被召回（Lab-T）、指标不存在时是否被拒绝（Lab-F）、检验事件总体是否正确（Lab-O）。\",\n        \"按用药、入院/出院等类别分别统计准确率。\",\n        \"汇总显式与相对两类的 Lab-T、Lab-F、Lab-O 及各类别准确率，并保证每个数值可由逐条判定复算。\",\n        \"输出按任务类型与类别汇总的报告。\"\n      ],\n      \"output\": \"按任务类型（显式/相对）与类别（用药、入院/出院等）汇总的检索准确率与幻觉拒绝率报告。\",\n      \"success\": \"报告同时给出 Lab-T、Lab-F、Lab-O 及各类别准确率，且每个数值可由输入回答与标准答案逐条复算。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"evaluation\",\n        \"task\": \"factual-qa-evaluation\",\n        \"inputs\": [\n          {\n            \"type\": \"agent-answer\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"qa-ground-truth\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evaluation-report\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"comparing window sizes {3, 5, 7} (i.e., m ∈ {1, 2, 3} in ME ) and full history\\n(m = ∞) against the Agent Memory system (Mem0). Results in Table 2\\nreport Lab-T (recall) and Lab-F (rejection) to assess hallucination impact.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文只给出 Lab-T/Lab-F/Lab-O 的名词与汇总表，未给出每类别的逐条判定细则；按原文定义执行，不声称复现论文数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"报告同时给出 Lab-T、Lab-F、Lab-O 及各类别准确率，且每个数值都能由输入回答与标准答案逐条复算\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入（匿名，不含真实患者）：每项均配记忆窗口ME(i−1,i+2)标注的就诊集合。显式检验4项：甲=7.1答甲=7.1；丙=3.0答丙=3.0；乙未测答乙未测；丁未测答丁=9.9。相对检验4项：甲=7.1答甲=7.1；丙=3.0答丙=5.5；乙未测答乙未测；丁未测答丁=9.9。用药2项：显式M1加量答同；相对M2减量答加量。入院/出院2项：显式入院答入院；相对出院答出院。\\n推导：显式E=2全对→explicit_lab_t=1；F=2中乙对、丁编造→explicit_lab_f=0.5；explicit_lab_o=3/4=0.75。相对E=2仅甲对→relative_lab_t=0.5；F=2中乙对、丁编造→relative_lab_f=0.5；relative_lab_o=2/4=0.5。用药合并1对1错→medication_accuracy=0.5；入院/出院合并2对→adm_dis_accuracy=1。全部由逐条比对复算，窗口按就诊数不按事件数。\",\n  \"negative\": \"合成缺条件输入：显式检验仅1项“乙未测”，回答“乙=5.0”；显式用药1项M1加量回答“未提及”；相对用药1项M2减量回答同；相对无检验项；全批无入院/出院。\\n推导：显式E=0→explicit_lab_t=null；F=1且编造→explicit_lab_f=0/1=0；explicit_lab_o=0/1=0。相对无检验项→relative_lab_t、relative_lab_f、relative_lab_o均null。用药合并1对1错→medication_accuracy=0.5。无入院/出院→adm_dis_accuracy=null。\\n另：若某检验项pki只写数值而未标存在/不存在，该条不可判，对应设定的Lab指标标为不可计算缺项，不能当作null或0，其他指标照常计算。\"\n}"
+    }
+  ]
+}

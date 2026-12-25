@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/93b4eb157ecfefe17fdd14e3",
+  "entryVersion": "3afb95236e42947edeacf275b6a3226367aab002abf706d7a7d3c70b00a1da91",
+  "description": "本插件实现原文的注视驱动回应者选择机制。它监听宿主 session/event 的 turn/end 事件，在事件携带本轮两名候选 agent 的合成注视时长时，比较两者：若被注视更久者领先至少 1 秒，就把该 agent 选为本轮回应者；若差值小于 1 秒（包含相等），则由宿主提供的随机源在两名候选间选择，绝不默认偏向某一方。插件不采集真实眼动，也不作临床判断；只处理抽象会话事件和合成状态。选择出的 agent 通过真实 Agent.followup 接收本轮用户话语，从而由宿主 Agent 实际回应；若候选已由 agent/created 注册则直接使用，否则尝试用 ctx.agents.resume 恢复。插件提供自控服务 gazeBasedResponderSelection，用于独立启停（enabled / isEnabled）、校验入口 applyGazeState，以及查看每会话最近选择结果，便于宿主验证与集成。事件数据约定为 event.data.gazeDurations（两项，元素为 { agentId, seconds }，或键为 agentId 的对象映射）、可选 event.data.random 或 config.randomSource（返回 [0,1) 的函数）、以及 event.data.utterance 等用户话语文本。缺少随机源、候选非法、缺少话语或候选 agent 不可用时，插件停止该次干预并返回明确的 code，不改变回应者；停用时完全不读取注视状态。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "1e57ef8f1bbbd93d47c5709dce8a7b84d088d119027582d34e6da678ac914d7e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "64c1e6894430d3af19b241c748f8268bf47b389ef3a0075a164827753343a916"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "95536162b61d4a728ce936f656080e53c23abbf1fb607d9efb88ea049176db51"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/299b46c97edadc1c6501eba9",
+  "entryVersion": "1d96da732bc37f6f8d29a24ae1515ab243a2fa4a39a45054e6dccbd3480367f2",
+  "description": "按 FastOMOP 原文实现运行期编排叠加插件 orchester-plan-guard：在一次多步运行中维护任务计划、已完成子步骤与结构化上下文对象（已解析概念ID映射、规范化时间范围）；每步入口由确定性规划逻辑决定下一子代理与顺序。结构性护栏作为硬边界条件：语义概念解析须先于SQL生成、SQL执行须先于回答合成、前置产出缺失则阻止后续步骤；结构化上下文对象原样传递给下游而非重新解释；明确不可回答/越界输入在早期返回终止与错误消息（不派发后续子代理）；子步骤失败后携带错误信息回退重试同一子步骤。提供纯函数（initOrchestration、decideNextStep、recordStepResult、findRecordedConcept、isOutOfScope、budget）供单元测试，经 ctx.provide('orchesterPlanGuard', ...) 暴露服务，并注册宿主工具 orchester-plan-guard，通过 sessionId 隔离每会话状态，最多 200 个会话，提供释放方法。不替换原生 ReAct 主循环（replaces=[]），不负责权限放行（MCP 治理层）或输出质量打分（observability 层）。未配置模型键时确定性分派；配置 modelCall 回调（或 LLM 规划代理）时由规划代理选择顺序，护栏校验其决定并据此阻止或重试。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "cc3618590cb71968b1d9b091048cdc7f611642d4fa87b5ee213383045bc74dad"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "aee62e84a5db291596bc30a3ee7c559f7828ddde4c50b4ae32d676d3b4f1c678"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ba57ac033789f4b638427071cd2576bd4d7a7ec3846442c70f5245b7ba09a504"
+    }
+  ]
+}

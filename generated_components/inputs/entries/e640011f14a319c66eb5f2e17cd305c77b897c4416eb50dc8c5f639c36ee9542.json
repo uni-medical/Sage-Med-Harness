@@ -1,0 +1,82 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c5bb78c9db7c04d774642c4d844ec28b596f3d7c024082e56cab47666719820b",
+    "type": "skill",
+    "name": "paper-dataset-screening",
+    "description": "基于用户研究目标、条件与要求，仅用标题/摘要及数据集描述完成论文与数据集筛选评分，并将入选论文转为标准化实验报告且逐项对照分析。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：论文与数据集筛选的评分尺度与通过阈值。",
+      "待确认：filter agent 的具体实现方式（原文未给出）。",
+      "待确认：标准化实验报告的具体字段结构。",
+      "待确认：评审者反馈的来源与形式（人工评审或自动评审）及批准判定规则。",
+      "文献转标准化报告与逐项分析由 currentModel 完成，非论文原实验模型，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "literature-processing",
+      "subdomain": "paper-dataset-filtering",
+      "task": "score-and-select-papers-datasets",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "markdown"
+        },
+        {
+          "type": "research-criteria",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "screening-results",
+          "format": "markdown"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "literature-processing",
+      "subdomain": "experimental-report",
+      "task": "standardize-and-analyze-papers",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "markdown"
+        },
+        {
+          "type": "research-criteria",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "experimental-report",
+          "format": "markdown"
+        },
+        {
+          "type": "analysis-result",
+          "format": "markdown"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: paper-dataset-screening\ndescription: \"基于用户研究目标、条件与要求，仅用标题/摘要及数据集描述完成论文与数据集筛选评分，并将入选论文转为标准化实验报告且逐项对照分析。\"\n---\n\n# paper-dataset-screening\n## 输入\n用户的研究目标、条件与要求；候选论文集合（每篇仅含标题与摘要）与候选数据集集合（每个仅含描述）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 确认输入：用户的研究目标、条件、要求；候选论文集合（每篇仅标题与摘要）；候选数据集集合（仅描述）。检查三项要求是否齐全；若用户未提供评分尺度与通过阈值，记录为待确认项，不得自造分数刻度或阈值。\n   预期 确认的研究目标、条件和要求；待确认项清单（是否提供评分尺度与通过阈值）。\n   失败时 若研究目标、条件或要求缺失，停止并报告缺失项；若未提供评分尺度或阈值，继续记录为待确认项，不自行编造。\n2. 逐篇读取候选论文标题与摘要，仅依据标题与摘要对照用户目标、条件、要求逐项比对，给出每篇论文的匹配判断。\n   预期 每篇候选论文的基于标题与摘要的匹配判断。\n   失败时 某篇论文缺标题或摘要时，标记该篇为资料不足并记录缺项，不猜补内容；其余论文照常处理。\n3. 逐个读取候选数据集描述，仅依据描述对照用户目标、条件、要求逐项比对，给出每个数据集的匹配判断。\n   预期 每个候选数据集的基于描述的匹配判断。\n   失败时 某数据集缺描述时，标记该数据集为资料不足并记录缺项，不猜补内容；其余数据集照常处理。\n4. 汇总论文与数据集的匹配判断。若已提供评分尺度与通过阈值，据此形成入选清单；若未提供，输出全部匹配判断并单列待确认项，不自行判定入选。汇总注明每项判断基于标题/摘要或描述、未使用全文。\n   预期 被筛选论文与数据集汇总及逐项匹配判断；未提供阈值时附待确认项。\n   失败时 若汇总中某对象判断缺失，标记并报告缺项，不用默认值补齐。\n5. 对筛选通过的每篇论文，抽取研究目标、实验条件、方法、结果等字段，转换为统一字段的标准化实验报告；抽取内容仅来自该论文可用材料。\n   预期 每篇入选论文的标准化实验报告（研究目标、实验条件、方法、结果等字段）。\n   失败时 某篇论文缺少必要字段时，在报告中标注缺失项，不编造；其余论文照常产出。\n6. 将每篇标准化实验报告逐项对照用户指定的目标、条件、要求，输出对应分析结果并标明一致、部分一致或不一致。\n   预期 每篇报告的逐项对照分析结果。\n   失败时 若某项要求无对应字段，标注无法对照并报告缺项；其余项照常分析。\n7. 若存在评审反馈，按反馈逐条修订对应报告与对照分析，保留修订记录（修订前后内容及反馈编号）；无反馈时直接输出。\n   预期 经反馈修订的报告与分析及其修订记录；无反馈时输出当前版本。\n   失败时 若反馈无法落实（缺依据或与材料矛盾），保留原内容并标注未落实原因，不猜测修改。\n8. 交付全部成果：被筛选论文与数据集清单及逐项匹配判断；每篇入选论文的标准化实验报告；对照用户目标、条件、要求的逐项分析结果；以及待确认项清单。\n   预期 最终交付包，包含筛选清单与判断、标准化实验报告、逐项对照分析、待确认项。\n   失败时 任一交付项缺失时，标注缺项名称并说明范围；已知内容照常交付。\n## 输出\n被筛选出的论文与数据集清单及逐项评分/筛选判断；每篇入选文献的标准化实验报告，以及对照用户目标、条件、要求分析后的结果（含按评审反馈修订的版本）。\n## 完成条件\n每个输入的论文与数据集都有基于标题/摘要或描述的筛选判断；每篇论文产出一份标准化实验报告；报告与用户给定的目标、条件、要求逐项对应；有评审反馈时报告按反馈修订并达到批准状态（批准判定规则待确认）。\n每篇输入文献都产出一份标准化实验报告；报告内容与用户给定的目标、条件、要求逐项对应；存在评审反馈时，报告按反馈修订并达到最终批准状态。\n对每个输入的论文和数据集都给出基于标题/摘要或描述的筛选判断；判断依据仅限标题与摘要或数据集描述，不依赖全文。\n## 离线自检\n正常输入 合成输入：目标为“提升文本分类准确率”，条件“允许轻量微调”，要求“需报告准确率”；给定2篇论文（标题与摘要完整，其中一篇直接相关、一篇主题无关）与1个数据集（描述含分类、规模信息），已提供0-1评分尺度与0.5通过阈值。步骤2-3仅据标题/摘要与描述逐项判断：相关论文与数据集高于阈值入选，无关论文不入选；步骤4汇总并注明未用全文；步骤5将入选论文转为研究目标/实验条件/方法/结果标准化报告；步骤6逐项对照输出一致项与不一致项；步骤7无反馈直接输出；步骤8交付清单、报告、对照分析。\n条件不满足 合成输入：同目标与要求，但未提供评分尺度与通过阈值，且其中1篇论文仅有标题无摘要。步骤1记录阈值与尺度为待确认项，不编造；步骤2对该缺摘要论文标记资料不足并记录缺项，另一篇照常判断；步骤3-4照常处理数据集与汇总，但不自行判定入选，输出逐项匹配判断并单列待确认项；步骤5对入选论文生成报告，缺摘要论文不进入标准化报告并说明依据不足；步骤6-8对其余成果照常交付并保留缺项清单。\n## 限制\n待确认：论文与数据集筛选的评分尺度与通过阈值。\n待确认：filter agent 的具体实现方式（原文未给出）。\n待确认：标准化实验报告的具体字段结构。\n待确认：评审者反馈的来源与形式（人工评审或自动评审）及批准判定规则。\n文献转标准化报告与逐项分析由 currentModel 完成，非论文原实验模型，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"paper-dataset-screening\",\n    \"functionIds\": [\n      \"literature-to-experimental-report\",\n      \"paper-dataset-filter\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"本项是筛选与文献标准化流程的主项：读取用户目标、条件、要求与候选论文（标题与摘要）及数据集（描述），完成筛选评分后，将筛选通过的每篇论文转为标准化实验报告并逐项对照分析。移除它将缺少论文/数据集的筛选评分结果与每篇文献的标准化实验报告两项独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Missing or incorrect file paths, missing necessary libraries or packages,\\nnetwork timeouts\\n\\n\\n\\nBoth the filter agent\\nand human reviewers evaluate the same set of papers and datasets, with their ratings based solely on each\\npaper’s title and abstract or the dataset’s description.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Keywords\\nCitation\\n\\n\\n\\nFor example, PubMed now\\nhosts over 37 million citations 1) , overwhelming researchers and making it challenging to stay updated\\nwith the latest findings. \\n\\nThe Literature Processing module then converts\\nthe obtained literature into standardized experimental reports, analyzing them against the research objective, conditions, and\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户的研究目标、条件与要求；候选论文集合（每篇仅含标题与摘要）与候选数据集集合（每个仅含描述）。\",\n      \"steps\": [\n        \"确认用户给出的研究目标、条件与要求，并记录筛选评分尺度与通过阈值是否已提供；未提供时按待确认项说明，不自行编造阈值。\",\n        \"逐篇读取论文的标题与摘要，仅依据标题与摘要对照研究目标、条件、要求逐项评分，输出每篇论文的筛选判断。\",\n        \"逐个读取数据集的描述，仅依据描述对照研究目标、条件、要求逐项评分，输出每个数据集的筛选判断。\",\n        \"汇总被选中的论文与数据集，并注明每项判断均基于标题/摘要或描述、未使用全文。\",\n        \"对筛选通过的每篇论文学对应文献，转换为标准化实验报告（抽取研究目标、实验条件、方法、结果等字段），形成统一字段的报告。\",\n        \"将该报告逐项对照用户指定的目标、条件、要求进行分析，输出逐项对应结果。\",\n        \"如评审者反馈了修订意见，按反馈修订对应报告并保留修订记录；无反馈时直接输出。\",\n        \"输出每篇文献的标准化实验报告及其中基于描述/摘要的筛选判断结果。\"\n      ],\n      \"output\": \"被筛选出的论文与数据集清单及逐项评分/筛选判断；每篇入选文献的标准化实验报告，以及对照用户目标、条件、要求分析后的结果（含按评审反馈修订的版本）。\",\n      \"success\": \"每个输入的论文与数据集都有基于标题/摘要或描述的筛选判断；每篇论文产出一份标准化实验报告；报告与用户给定的目标、条件、要求逐项对应；有评审反馈时报告按反馈修订并达到批准状态（批准判定规则待确认）。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"literature-processing\",\n        \"subdomain\": \"paper-dataset-filtering\",\n        \"task\": \"score-and-select-papers-datasets\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"markdown\"\n          },\n          {\n            \"type\": \"research-criteria\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"screening-results\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Missing or incorrect file paths, missing necessary libraries or packages,\\nnetwork timeouts\\n\\n\\n\\nBoth the filter agent\\nand human reviewers evaluate the same set of papers and datasets, with their ratings based solely on each\\npaper’s title and abstract or the dataset’s description.\"\n        }\n      },\n      {\n        \"domain\": \"literature-processing\",\n        \"subdomain\": \"experimental-report\",\n        \"task\": \"standardize-and-analyze-papers\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"markdown\"\n          },\n          {\n            \"type\": \"research-criteria\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"experimental-report\",\n            \"format\": \"markdown\"\n          },\n          {\n            \"type\": \"analysis-result\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Keywords\\nCitation\\n\\n\\n\\nFor example, PubMed now\\nhosts over 37 million citations 1) , overwhelming researchers and making it challenging to stay updated\\nwith the latest findings. \\n\\nThe Literature Processing module then converts\\nthe obtained literature into standardized experimental reports, analyzing them against the research objective, conditions, and\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：论文与数据集筛选的评分尺度与通过阈值。\",\n      \"待确认：filter agent 的具体实现方式（原文未给出）。\",\n      \"待确认：标准化实验报告的具体字段结构。\",\n      \"待确认：评审者反馈的来源与形式（人工评审或自动评审）及批准判定规则。\",\n      \"文献转标准化报告与逐项分析由 currentModel 完成，非论文原实验模型，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每篇输入文献都产出一份标准化实验报告；报告内容与用户给定的目标、条件、要求逐项对应；存在评审反馈时，报告按反馈修订并达到最终批准状态。\",\n      \"对每个输入的论文和数据集都给出基于标题/摘要或描述的筛选判断；判断依据仅限标题与摘要或数据集描述，不依赖全文。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：目标为“提升文本分类准确率”，条件“允许轻量微调”，要求“需报告准确率”；给定2篇论文（标题与摘要完整，其中一篇直接相关、一篇主题无关）与1个数据集（描述含分类、规模信息），已提供0-1评分尺度与0.5通过阈值。步骤2-3仅据标题/摘要与描述逐项判断：相关论文与数据集高于阈值入选，无关论文不入选；步骤4汇总并注明未用全文；步骤5将入选论文转为研究目标/实验条件/方法/结果标准化报告；步骤6逐项对照输出一致项与不一致项；步骤7无反馈直接输出；步骤8交付清单、报告、对照分析。\",\n  \"negative\": \"合成输入：同目标与要求，但未提供评分尺度与通过阈值，且其中1篇论文仅有标题无摘要。步骤1记录阈值与尺度为待确认项，不编造；步骤2对该缺摘要论文标记资料不足并记录缺项，另一篇照常判断；步骤3-4照常处理数据集与汇总，但不自行判定入选，输出逐项匹配判断并单列待确认项；步骤5对入选论文生成报告，缺摘要论文不进入标准化报告并说明依据不足；步骤6-8对其余成果照常交付并保留缺项清单。\"\n}"
+    }
+  ]
+}

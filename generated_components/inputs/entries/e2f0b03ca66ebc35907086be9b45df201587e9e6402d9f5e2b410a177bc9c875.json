@@ -1,0 +1,60 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:9ad33822ca3832766cfdf92f1ccd2d07c36580299203c31c54cc7961b07778b4",
+    "name": "py-get-the-concept-ac6eb634daf0",
+    "source": {
+      "repository": "https://github.com/MiRL-IITM/medpao-agent",
+      "revision": "306088c73cf5ea29d27c3ace71a63a439357df2d"
+    },
+    "description": "py-get-the-concept-ac6eb634daf0 --json <JSON 对象> · def get_the_concept(medical_report): Extract medical concepts from a medical report and save them to a file.\n\nArgs:\n    medical_report (str): The medical report text to extract concepts from\n    \nReturns:\n    dict: The extracted concepts mapped to their source sentences",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Extract medical concepts from a medical report and save them to a file.\n\nArgs:\n    medical_report (str): The medical report text to extract concepts from\n    \nReturns:\n    dict: The extracted concepts mapped to their source sentences",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "medical_report"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "radiology-report",
+      "task": "concept-extraction",
+      "inputs": [
+        {
+          "type": "free-text-report",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "concept-list",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MiRL-IITM/medpao-agent\",\n  \"revision\": \"306088c73cf5ea29d27c3ace71a63a439357df2d\",\n  \"directory\": \"\",\n  \"bin\": \"py-get-the-concept-ac6eb634daf0\",\n  \"python\": {\n    \"path\": \"tools/get_concept.py\",\n    \"sha256\": \"c5a420a18136735d6b8f97908e38eb4646b0c64c33b00e8d03bd0de5990bea9f\",\n    \"name\": \"get_the_concept\",\n    \"signature\": \"def get_the_concept(medical_report):\",\n    \"description\": \"Extract medical concepts from a medical report and save them to a file.\\n\\nArgs:\\n    medical_report (str): The medical report text to extract concepts from\\n    \\nReturns:\\n    dict: The extracted concepts mapped to their source sentences\",\n    \"parameters\": [\n      {\n        \"name\": \"medical_report\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"tools/get_concept.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"tools/get_concept.py\",\n        \"sha256\": \"c5a420a18136735d6b8f97908e38eb4646b0c64c33b00e8d03bd0de5990bea9f\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"huggingface_hub\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

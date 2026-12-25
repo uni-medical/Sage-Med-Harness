@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/2b4f3dc429df25dbd0693199",
+  "entryVersion": "cc310c4a72ec3b85eb8387bfce521eb85b2d2a24f15852ee60557a103d05b31a",
+  "description": "本插件 name=healthjev-context-memory，仅注入 systemPrompt，在 DSH/Cordis 默认叠加模式下实现 contextMemory 角色：监听 session/event 的消息事件与 turn/end，在回合结束后归纳当前 episode；同时通过 ctxmemService 暴露 recordEpisode、activateSession、retrieve、snapshot、resetSession。状态分层：L0/L1 共享规则与工具索引由 config.sharedL0/sharedL1 固定载入；L2 以 key upsert 稳定档案事实，同名新值覆盖旧值并升 version、累计 support，支持 replaces 与 validUntil；L3 只接收 gateCandidate 准入的可复用流程，按 support、trust 与显式失败/sensitive 状态筛选，支持同 id 修订；L4 保存有界情境轨迹摘要；敏感条目、excludeFromWriteback 回合与 retract 条目被排除。提示组装时 systemPrompt.section（ctxmem-layered-memory）按当前请求做词重叠相关性检索，仅拼入 top-K 的 L2-L4 片段和 L0/L1，并受字符上限约束，不注入完整对话史。插件不执行临床决策，不覆盖原生服务；新会话或未归纳时只显示空记忆基线，归纳后后续组装出现该事实、流程或轨迹，会话按 session id 隔离。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5590b84528686d7a2792822c3887483dbf9ab07e054d23c225e06291271d0cf3"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0c34b7cca1832574e1dff6e57b6a1da13bfbe6b2b88acb6968aa9f90ca8f1f67"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "7850c575c9be324b56ff5698d4b5a420caf6521124497f6117aab5343df6f738"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e378553099fc32367e19c193",
+  "entryVersion": "c0e8ad3548e18cac6e90e1ead2d19762455bf476d1f7941e29cb767aa914fe8b",
+  "description": "本插件（session-supervision-control）只提供通用合成会话的监督运行控制，采用默认叠加，不替换任何原生 Service。apply 注册自有服务 sessionSupervisionControl，并监听宿主 session/event：当事件携带 event.sessionSupervisionControl、event.data.sessionSupervisionControl 或 type 为 session-supervision-control/event 时，按与 service.handle 相同的判定路径处理；不手动发出 session/event。handle 接收合成状态：sessionId、controlEnabled（缺省时取配置 controlEnabled，再缺省为 true）、durationMinutes、外部标记 eventCategory、nearSessionEnding、supervisorDecision、supervisorInterventionForm、endingPromptText。eventCategory 仅为外部标记；仅当控制启用且精确等于预定义抽象类别 invalidating-content-production、blinding-compromising-answer、acute-crisis-reaction 之一时，将会话置为 supervisor-intervention 路径并在后续事件中保持（同会话隔离），向宿主总线发出 session-supervision-control/flow，携带监督侧提供的介入形式；缺失形式则标为待补，不自行生成动作，不作内容合规、盲法或临床判断。当控制启用、外部 nearSessionEnding 标记为真、监督教练 supervisorDecision 为真且已有 durationMinutes 时，输出 endingPrompt（kind 为 session-ending-prompt，文本可由监督侧 endingPromptText 提供，否则为固定的中性控制提示）并发出 session-supervision-control/ending-prompt。未命中、未知类别、条件不成立或 controlEnabled=false 时返回 regular 且不发通知；停用清除该会话的插件激活标记，不提示结束。readSession/clearSession 读取或清理按 sessionId 隔离的内存状态；插件卸载时清空。纯函数 normalizeSessionControlInput、evaluateSessionControl 与常量均导出，便于单元测试。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "4bf7f0ce2de5fbb36856e78135b83263bbd6e1f2c7458d64d1c4d7995f69c20c"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "598a742cd79ffa09f40c17c07aea4783fcf861e431bdad81f71348420f6e77dd"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "03476ed3c3533cf5a05a4e4db804bcf6ecca3b36e027571864400e1d79934938"
+    }
+  ]
+}

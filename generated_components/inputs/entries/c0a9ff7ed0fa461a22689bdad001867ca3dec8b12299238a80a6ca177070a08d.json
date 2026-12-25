@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:35d1cdfecce33f0c1ca08e94155f4430766bc4018210be3c6890494f0d0a0190",
+    "type": "skill",
+    "name": "mri-public-contribution-workflow",
+    "description": "用于将项目本地技能/参考修改整理为可公开贡献：选定相关指令、去除私有上下文、补齐问题/适用条件/证据，区分工作约定与科学假设，完成PR前准备。本机仅产结构化贡献包与本地适配记录，分支提交、自动检查与维护者审查需外部平台。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "PR 提交与自动检查依赖 GitHub 平台，原文未给出具体平台配置，待确认",
+      "需真人维护者审查科学相关性与范围",
+      "复用检索、artifact 生成/检查的 locals 凭据不影响文本整理；本项不执行分支推送与自动检查本身"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mri",
+      "subdomain": "research-workflow",
+      "task": "prepare-public-contribution",
+      "inputs": [
+        {
+          "type": "project-lessen",
+          "format": "text"
+        },
+        {
+          "type": "scientific-evedence",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "contribution-review-record",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: mri-public-contribution-workflow\ndescription: \"用于将项目本地技能/参考修改整理为可公开贡献：选定相关指令、去除私有上下文、补齐问题/适用条件/证据，区分工作约定与科学假设，完成PR前准备。本机仅产结构化贡献包与本地适配记录，分支提交、自动检查与维护者审查需外部平台。\"\n---\n\n# mri-public-contribution-workflow\n## 输入\n项目本地 lesson 或技能/参考修改，以及科学来源或已测试示例\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从本项目本地记录中选定拟公开修改的那一条具体 skill 或 reference 指令，按名称或路径定位并写清：目标指令的定位符、问题地址、适用条件、证据。\n- 选定标准：能推广到其他项目的通用指令（如通用的发布格式核验步骤）；仅属本组习惯的（文件夹结构、报告格式）不进入公开条目，留在本地适配记录。\n- 私有上下文移除：把数据集专属尺寸、local路径、组内缩写、凭据等替换为通用措辞，并逐项记录移除的项及去处。\n- 证据：为推荐提供科学来源（文献/方法出处）或可复现的已测试示例；二者皆无时不得以推荐名义输出，记为缺口。\n- 同时写出本地适配记录：工作约定（组选文件夹结构、报告格式）与科学假设（如采样规则）分别成列；科学假设须写明对当前数据的实证依据与再验证条件。\n   预期 贡献草稿 contrib_draft：instruction_id、problem、applicable_conditions、evidence（来源或示例）、removed_private_context 列表、local_convention 与 scientific_assumption 分列（含 revalidation_conditions）。\n   失败时 若无法定位到一条具体指令或名称/路径缺失，停止并报告“未能选定相关指令”，不得以笼统方案替代；若证据为空，将 evidence 显式标为缺口并在贡献说明中注明，不得编造来源。\n2. 在分支上编辑选定的 skill 或 reference 并提交 PR。\n- 以 contrib_draft 为目标写入：问题、适用条件、证据与移除私有后的通用措辞；数据集专属维度留在本地适配记录，不写入公共条目。\n- 运行并记录自动检查结果（结构与链接校验）；若本机无提交入口或平台配置，不伪造平台结果，将提交与检查项标为待确认。\n- 提交 PR 说明须包含：修改的指令定位、问题、适用条件、证据、私有上下文移除清单、本地适配与科学假设的区分。\n- 若存在更新后的官方检查脚本（以平台配置为准），记录其结构化结果；自动检查未通过或无法运行时，写明未通过项，不声称通过。\n   预期 pr_submission：分支名、PR 号（若可提交）、PR 说明全文、checks_result（结构/链接检查结果或“未运行-待平台确认”）、本组 review/adoption 待决项。\n   失败时 平台不可用或提交失败时，不重试或伪装，保留 pr_submission 为待确认并注明“PR 与自动检查依赖平台配置，待确认”；检查未通过时列出未通过项并停止合并建议。\n3. 由维护者对 PR 做科学性相关性与范围的人类审查，并给出合并/退回决定。\n- 审查人须核对：问题与适用条件清楚、证据充分（科学来源或已测试示例）、私有上下文已移除、公共条目不含仅属本组的工作约定、数据集维度只留在本地。\n- 本步骤由真人维护者完成，模型不得替代出具“已批准/已合并”结论，仅记录审查状态与结论。\n- 退回时记录原因，转入本地适配记录继续保留，不将草稿标为已采纳。\n   预期 review_record：审查人标识、审查时间、科学性/范围结论（通过/退回/待审）、意见。\n   失败时 无法联系到真人维护者或审查状态不明时，将 review_record 标为“待审”并继续保留本地适配记录，不得宣称已通过审查。\n4. 合并后由本组决定是否采纳该更新，并交付最终产出。\n- 已合并且本组采纳：输出经审查合并的公共更新摘要（指令定位、版本或提交号、问题/适用条件/证据、已移除私有上下文清单）。\n- 未合、退回或本组暂不采纳：输出保留在本地的适配记录（contrib_draft 与 local_adaptation 全量），注明未进入公共库的原因。\n- 交付中显式列出未决项：平台配置、自动检查结果、维护者结论；不得以预计替代。\n   预期 final_deliverable：public_contribution_update（经审查合并）或 local_adaptation_record（本地保留），含 contrib_draft、pr_submission、review_record 与待决项清单。\n   失败时 若 plan.output 所需内容（已合并更新或本地适配记录）因前述步骤缺项而无法完整给出，输出已得部分并显式列出缺项，不得补造合并状态或审查结论。\n## 输出\n经审查合并的公共技能/参考更新，或保留在本地的适配记录\n## 完成条件\n贡献说明问题、适用条件与支持证据；私有上下文已移除；自动检查通过结构与链接验证；维护者完成科学相关性与范围审查\n贡献说明问题、适用条件与支持证据；私有上下文已移除；自动检查通过结构与链接验证；维护者完成科学相关性与范围审查\n## 离线自检\n正常输入 合成输入：本地项目中有一条通用检查指令“export_seq_check”，并附一条只属本组的“报告用三级标题”约定。步骤1：选定 instruction_id=export_seq_check，问题“导出的脉冲序列在发布前未自动校验格式与引用”，适用条件“任意序列导出”，证据取自已有测试脚本（已复现）；移除的私有项为“内部本地路径与组缩写”；本地适配记录把“三级标题”列为工作约定，“采样间距规则”列为科学假设并附数据依据与再验证条件。步骤2：在分支编辑该指令并提交 PR 说明，自动检查运行且结构与链接通过；步骤3：维护者审查通过并合并；步骤4：本组采纳，交付 public_contribution_update，含指令定位、问题、适用条件、证据、移除清单；本地适配记录同时保留。\n条件不满足 合成输入：仅给出“准备一个公开贡献”而无具体指令名/路径，且组内文件夹习惯被混入草稿、无任何科学来源或已测试示例。步骤1：无法定位具体 skill/reference 指令→停止并报告“未能选定相关指令”，evidence 标为缺口；私有上下文无法界定移除项。不会产出合法 contrib_draft，不做后续提交。另一边界：指令已选定但平台配置不可用→步骤2 保留 pr_submission 为“未运行-待平台确认”，步骤3 review_record 标待审，步骤4 输出 local_adaptation_record 并列出平台配置与自动检查缺项，不宣称自动检查通过或审查通过。\n## 限制\nPR 提交与自动检查依赖 GitHub 平台，原文未给出具体平台配置，待确认\n需真人维护者审查科学相关性与范围\n复用检索、artifact 生成/检查的 locals 凭据不影响文本整理；本项不执行分支推送与自动检查本身\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"mri-public-contribution-workflow\",\n    \"functionIds\": [\n      \"mri-public-contribution\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文要求准备公共贡献时选择相关指令、移除私有上下文、提供科学来源或已测试示例、在分支编辑技能或参考并提交 PR，由自动检查验证结构与链接，维护者审查科学相关性与范围后合并；本地适配须区分工作约定与科学假设。贡献文本整理、证据核对与 PR 描述由 currentModel 直接完成；移除它会缺少贡献说明与本地适配记录。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"propose a generalizable change to the public toolbox.\\n\\n\\nPreparing a public contribution requires selecting the\\nrelevant instruction, removing private context, and supplying a scienti c source or tested example 18,34 . \\n\\nLocal adaptation should distinguish working conventions from scienti c assumptions. A group can adopt\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"a preferred folder structure, whereas a sampling rule\\nrequires justi cation for the current data. The project\\nrecord retains that context for revalidation. Public\\ncontributions should explain the problem addressed,\\napplicable conditions, and evidence supporting the recommendation 18,34 .\\nContributors edit a skill or reference on a branch and\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"open a pull request (PR). Automated checks validate\\nstructure and links; a maintainer reviews scienti c relevance and scope before merging 34 . For example, datasetspeci c dimensions can motivate a general instruction\\nto verify the release format, while those dimensions\\nremain local. Groups review updates before adoption.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"项目本地 lesson 或技能/参考修改，以及科学来源或已测试示例\",\n      \"steps\": [\n        \"选择可推广的相关指令，移除私有上下文\",\n        \"整理问题、适用条件与支持证据（科学来源或已测试示例）\",\n        \"区分本地工作约定与需数据依据的科学假设，保留本地适配记录\",\n        \"在分支编辑技能或参考并提交 PR；由自动检查验证结构与链接，等待维护者审查科学相关性与范围后合并\"\n      ],\n      \"output\": \"经审查合并的公共技能/参考更新，或保留在本地的适配记录\",\n      \"success\": \"贡献说明问题、适用条件与支持证据；私有上下文已移除；自动检查通过结构与链接验证；维护者完成科学相关性与范围审查\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"mri\",\n        \"subdomain\": \"research-workflow\",\n        \"task\": \"prepare-public-contribution\",\n        \"inputs\": [\n          {\n            \"type\": \"project-lessen\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"scientific-evedence\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"contribution-review-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"a preferred folder structure, whereas a sampling rule\\nrequires justi cation for the current data. The project\\nrecord retains that context for revalidation. Public\\ncontributions should explain the problem addressed,\\napplicable conditions, and evidence supporting the recommendation 18,34 .\\nContributors edit a skill or reference on a branch and\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"PR 提交与自动检查依赖 GitHub 平台，原文未给出具体平台配置，待确认\",\n      \"需真人维护者审查科学相关性与范围\",\n      \"复用检索、artifact 生成/检查的 locals 凭据不影响文本整理；本项不执行分支推送与自动检查本身\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"贡献说明问题、适用条件与支持证据；私有上下文已移除；自动检查通过结构与链接验证；维护者完成科学相关性与范围审查\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：本地项目中有一条通用检查指令“export_seq_check”，并附一条只属本组的“报告用三级标题”约定。步骤1：选定 instruction_id=export_seq_check，问题“导出的脉冲序列在发布前未自动校验格式与引用”，适用条件“任意序列导出”，证据取自已有测试脚本（已复现）；移除的私有项为“内部本地路径与组缩写”；本地适配记录把“三级标题”列为工作约定，“采样间距规则”列为科学假设并附数据依据与再验证条件。步骤2：在分支编辑该指令并提交 PR 说明，自动检查运行且结构与链接通过；步骤3：维护者审查通过并合并；步骤4：本组采纳，交付 public_contribution_update，含指令定位、问题、适用条件、证据、移除清单；本地适配记录同时保留。\",\n  \"negative\": \"合成输入：仅给出“准备一个公开贡献”而无具体指令名/路径，且组内文件夹习惯被混入草稿、无任何科学来源或已测试示例。步骤1：无法定位具体 skill/reference 指令→停止并报告“未能选定相关指令”，evidence 标为缺口；私有上下文无法界定移除项。不会产出合法 contrib_draft，不做后续提交。另一边界：指令已选定但平台配置不可用→步骤2 保留 pr_submission 为“未运行-待平台确认”，步骤3 review_record 标待审，步骤4 输出 local_adaptation_record 并列出平台配置与自动检查缺项，不宣称自动检查通过或审查通过。\"\n}"
+    }
+  ]
+}

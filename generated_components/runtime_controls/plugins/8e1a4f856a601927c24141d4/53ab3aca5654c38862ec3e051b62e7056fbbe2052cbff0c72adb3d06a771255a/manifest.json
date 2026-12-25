@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8e1a4f856a601927c24141d4",
+  "entryVersion": "53ab3aca5654c38862ec3e051b62e7056fbbe2052cbff0c72adb3d06a771255a",
+  "description": "本插件实现 Co-Scientist 论文中的 evaluationFeedback 角色（默认叠加，不占用任何宿主原生服务）。核心行为：监听真实会话事件 `session/event`，用 `tool/call` 的 callId 关联 `tool/result`，把候选输出与外部检索证据交给 Reflection 判定（correctness/novelty/quality/safety），未通过者被淘汰、通过者进入全文评审与 Elo 锦标赛排名（Ranking），演化只作用于顶尖假设（Evolution agent），Meta-review 把共性问题汇总为 critique 并实际追加到下一轮会话提示中。三项真实宿主干预：(1) 提供带前缀的自有服务 `evaluationFeedbackService`（submitCandidate、applyToolResult、pickWinner、summarizeMetaReview、getState 等），供宿主 Agent 或工具写入候选与评审结果；(2) 通过 `ctx.on('session/event', ...)` 采集 `tool/call`/`tool/result` 并写回反馈状态；(3) 在 `ctx.systemPrompt.section(...)` 注入当前轮的评价反馈与纠偏指令，使关闭插件时基线不做过滤、不注入反馈，开启时被淘汰候选降级/移出顶尖集合、反馈出现在提示组装结果中。同时注册 4 个带前缀的观测/写入工具供宿主与验证使用。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "e0af44b17b2e4cd59a78b14df73c6f2afd88ce6fe33c632f6e81afe43e64895d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "2c84f3fa89908b2f4df26660096ed678e94b6b1f31198004196f195bba4efcd9"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "1c5c43f90b7c2842a050c20416e23b4def4b8d87266bb8584a1ac6178ddf39de"
+    }
+  ]
+}

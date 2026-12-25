@@ -1,0 +1,98 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:1a6906e4052a01b5249c34f707ea2122bf674c8e9570614b6a29485c5c7b638c",
+    "name": "py-stream-agent-fb6dc8492f49",
+    "source": {
+      "repository": "https://github.com/CuCl-2/ECG-Scroll",
+      "revision": "4db14ef59d8ee78de785c12a7d4644c9c8e3dc0f"
+    },
+    "description": "py-stream-agent-fb6dc8492f49 --json <JSON 对象> · def stream_agent(sample, chunk_s=30.0, af_thr=0.20, st_thr=0.10, pvc_thr=0.15, dx=False): Run the causal tool-agent over one recording; return (pred_answer, env).\n\nEach freshly-arrived chunk is measured (caliper reads only elapsed signal <= cursor) and\nflagged by the task-appropriate cue: RR irregularity (AF / change), ST level ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Run the causal tool-agent over one recording; return (pred_answer, env).\n\nEach freshly-arrived chunk is measured (caliper reads only elapsed signal <= cursor) and\nflagged by the task-appropriate cue: RR irregularity (AF / change), ST level ",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "sample"
+          },
+          {
+            "type": "unknown",
+            "format": "chunk_s"
+          },
+          {
+            "type": "unknown",
+            "format": "af_thr"
+          },
+          {
+            "type": "unknown",
+            "format": "st_thr"
+          },
+          {
+            "type": "unknown",
+            "format": "pvc_thr"
+          },
+          {
+            "type": "unknown",
+            "format": "dx"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "ecg-streaming",
+      "subdomain": "reference-policy",
+      "task": "threshold-chunk-flagging",
+      "inputs": [
+        {
+          "type": "episode",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "flagged-chunks",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "cli:user/added/8764793c478b38ae656b95b7",
+      "condition": "每分块需测量已流逝切片（信号线索或 +dx 诊断标签）",
+      "target": {
+        "source": {
+          "repository": "https://github.com/CuCl-2/ECG-Scroll",
+          "revision": "4db14ef59d8ee78de785c12a7d4644c9c8e3dc0f"
+        },
+        "componentId": "user:8764793c478b38ae656b95b7"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "nder_tiles=False)\n    env.reset()\n\n    flagged = []              # (t0, t1) chunks flagged as event\n    strengths = []            # per-flagged-chunk cue strength (for rare-event: pick the peak)\n    etype = \"ISCH\" if is_st else (\"PVC\" if is_pvc else \"AFIB\")\n    rec, pn = sample[\"record\"], sample[\"pn_dir\"]\n    while True:\n        c1 = env.cursor\n        c0 = max(sample[\"t0\"], c1 - chunk_s)\n        _, _, _, info = env.step({\"op\": \"caliper\", \"t0\": c0, \"t1\": c1,\n                                  \"lead\": lead})\n        meas = info.get(\"measurement\", {})\n        if dx:  # +dx arm: flag on the diagnostic tool's ready-made label\n            fn = tools.diagnostic_for(task, feature)\n            d = fn(rec, pn, c0, c1)\n            if is_st:\n                hit = bool(d.get(\"ischemic\")); strength = abs(d.get(\"st_mv\", 0.0) or 0.0)\n            elif is_pvc:\n                strength = len(d.get(\"pvc_times_s\", [])); hit = strength > 0\n            else:\n                strength = float(d.get(\"af_frac\", 0.0) or 0.0); hit = d.get(\"dominant_rhythm\") == \"AF\"\n        elif is_st:\n            strength = _abs_st(meas); hit = strength > st_thr\n    ",
+        "quote": "_, _, _, info = env.step({\"op\": \"caliper\", \"t0\": c0, \"t1\": c1,\n                                  \"lead\": lead})\n        meas = info.get(\"measurement\", {})\n        if dx:  # +dx arm: flag on the diagnostic tool's ready-made label\n            fn = tools.diagnostic_for(task, feature)\n            d = fn(rec, pn, c0, c1)\n            if is_st:"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/CuCl-2/ECG-Scroll\",\n  \"revision\": \"4db14ef59d8ee78de785c12a7d4644c9c8e3dc0f\",\n  \"directory\": \"\",\n  \"bin\": \"py-stream-agent-fb6dc8492f49\",\n  \"python\": {\n    \"path\": \"ecgscroll/run_stream.py\",\n    \"sha256\": \"bafe4adb8f5551760c22eed15b6293df83785b138c9af9f17342c3ad7346d8f4\",\n    \"name\": \"stream_agent\",\n    \"signature\": \"def stream_agent(sample, chunk_s=30.0, af_thr=0.20, st_thr=0.10, pvc_thr=0.15, dx=False):\",\n    \"description\": \"Run the causal tool-agent over one recording; return (pred_answer, env).\\n\\nEach freshly-arrived chunk is measured (caliper reads only elapsed signal <= cursor) and\\nflagged by the task-appropriate cue: RR irregularity (AF / change), ST level \",\n    \"parameters\": [\n      {\n        \"name\": \"sample\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"chunk_s\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"af_thr\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"st_thr\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"pvc_thr\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"dx\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"ecgscroll/run_stream.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"ecgscroll/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"ecgscroll/env.py\",\n        \"sha256\": \"4c9063a3bbc15503f9845f48309b6e4d5b8fcf08e90288aad466a20c130bfee4\"\n      },\n      {\n        \"path\": \"ecgscroll/parse_afdb.py\",\n        \"sha256\": \"5c5f1b0ee45977795376df15484dde297723890db7d63e7ede9930f14f661f7a\"\n      },\n      {\n        \"path\": \"ecgscroll/parse_edb.py\",\n        \"sha256\": \"5b205b9aa0a439e795e153856739adb132b3cb1d4a926b30139e19f4aab80585\"\n      },\n      {\n        \"path\": \"ecgscroll/parse_ltafdb.py\",\n        \"sha256\": \"8fece9a6e7bdf036b445e1593dcac6e16513d00b7393982618ca6576eb75d0a7\"\n      },\n      {\n        \"path\": \"ecgscroll/parse_ltdb.py\",\n        \"sha256\": \"e4a12b42b8d9f2b4f875e4ed43e8d0d55e349006f47f2ae5ecdfed78e4ef8033\"\n      },\n      {\n        \"path\": \"ecgscroll/parse_mitdb.py\",\n        \"sha256\": \"0cea3f7d5d5a0d9a9bb912df222cf790d6d487d20d45c2b0a035edc222c53640\"\n      },\n      {\n        \"path\": \"ecgscroll/paths.py\",\n        \"sha256\": \"6187def29d28adcbcee1f9cf28759bbfc7932e55836aac16b16d377a1fab1940\"\n      },\n      {\n        \"path\": \"ecgscroll/render.py\",\n        \"sha256\": \"4793a854ac8ee3b17b2061fe89a45a94d8a233082748979b6b51993ddca5e7df\"\n      },\n      {\n        \"path\": \"ecgscroll/run_stream.py\",\n        \"sha256\": \"bafe4adb8f5551760c22eed15b6293df83785b138c9af9f17342c3ad7346d8f4\"\n      },\n      {\n        \"path\": \"ecgscroll/tools.py\",\n        \"sha256\": \"624da8d6eda72b9a5f4511049c0ee76b2a07ce080649269ee5eaab6f88695414\"\n      },\n      {\n        \"path\": \"ecgscroll/verify.py\",\n        \"sha256\": \"d3baf31cee43645e397dd03f179ecf052841dde47344b17d59511159c2586948\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"matplotlib\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"a11861e1f1507e9959cd6246da0927135c82756355ecdaa8f5a3ea6107711fa4\",\n          \"requirement\": \"matplotlib>=3.7\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"a11861e1f1507e9959cd6246da0927135c82756355ecdaa8f5a3ea6107711fa4\",\n          \"requirement\": \"numpy>=1.24\"\n        }\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"a11861e1f1507e9959cd6246da0927135c82756355ecdaa8f5a3ea6107711fa4\",\n          \"requirement\": \"scipy>=1.10\"\n        }\n      },\n      {\n        \"module\": \"wfdb\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"a11861e1f1507e9959cd6246da0927135c82756355ecdaa8f5a3ea6107711fa4\",\n          \"requirement\": \"wfdb>=4.1\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

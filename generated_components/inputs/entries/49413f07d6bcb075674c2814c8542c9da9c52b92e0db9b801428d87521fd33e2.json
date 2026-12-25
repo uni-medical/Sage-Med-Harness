@@ -1,0 +1,59 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:75ea7d74dfa0d79b115fe03858d8f4c022f85ee5a313e9d909d3fcaac5c043c6",
+    "type": "skill",
+    "name": "job-param-coordination-skill",
+    "description": "将科学家的自然语言任务对照给定 JSON schema 整理为可提交的任务参数，并用可理解的语言说明任务理解、待澄清字段与 schema 缺口；适用于任务参数尚未按 schema 组织、或需确认参数合规性的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：分布式多智能体架构的具体部署方式与各智能体之间的协调协议；当前由单个 currentModel 流程承担，未复现多智能体分布协调。",
+      "待确认：任务参数 JSON schema 的来源与格式；流程假定由科学家或上游提供 schema 作为输入。",
+      "原文未给出自然语言到参数的映射规则或示例参数；流程不编造映射规则，核对结果取决于 schema 来源是否明确。",
+      "原文方法使用的模型与当前 DSH 模型不同，结果可能不同，不复现原文实验表现。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "job-coordination",
+      "subdomain": "parameter-mapping",
+      "task": "natural-language-to-json-schema",
+      "inputs": [
+        {
+          "type": "natural-language-task",
+          "format": "text"
+        },
+        {
+          "type": "json-schema",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "task-parameters",
+          "format": "json"
+        },
+        {
+          "type": "scientist-reply",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: job-param-coordination-skill\ndescription: \"将科学家的自然语言任务对照给定 JSON schema 整理为可提交的任务参数，并用可理解的语言说明任务理解、待澄清字段与 schema 缺口；适用于任务参数尚未按 schema 组织、或需确认参数合规性的场景。\"\n---\n\n# job-param-coordination-skill\n## 输入\n科学家以自然语言提出的任务，以及该任务所需的 JSON schema（字段名、类型、必填/选填、嵌套结构与约束）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从科学家的自然语言任务中抽取任务目标、对象、约束与关键参数，形成槽位清单。对能从语句直接确定的槽位记录取值与出处；对依赖上下文但无法唯一确定的槽位标注为待澄清并写明歧义所在，不自行选定；语句未涉及的槽位不预填默认值。\n   预期 槽位清单：目标、对象、约束、关键参数及各自的取值/出处/待澄清状态。\n   失败时 自然语言任务为空或无法辨识任务目标时停止，向科学家报告缺少任务描述，不进入后续步骤。\n2. 取得该任务对应的任务参数 JSON schema。若输入已附带 schema，直接使用其字段名、类型、必填/选填、嵌套结构与约束；若未提供，则在回复中请科学家提供或确认 schema 来源，不自行编造 schema。schema 来源未确认前，不输出声称合规的参数对象。\n   预期 任务参数 schema，或“schema 未提供/来源待确认”的缺口记录。\n   失败时 无可用 schema 时跳过参数校验与合规参数输出，仅交付任务理解说明及所需 schema 字段的请求；不与科学家理解的回复相矛盾。\n3. 将槽位清单逐项对照 schema 的字段、类型、必填/选填与约束进行校验，分别记录：缺失的必填字段、类型或结构不匹配的字段、存在歧义无法唯一取值的字段、schema 未涵盖但任务语句中出现的额外信息。对选填字段缺失不记为错误；额外信息不强行映射到无依据字段。每类问题独立判定，不因一类问题推断其他类。\n   预期 校验清单：缺失必填字段、类型/结构不匹配字段、歧义字段、schema 外额外信息。\n   失败时 schema 不可解析（格式错误或缺少字段定义）时停止校验，向科学家报告 schema 无法使用并请其提供有效版本，不猜测字段含义。\n4. 仅为通过校验且有明确取值的字段组织符合 schema 的任务参数对象，保持必填/选填与嵌套结构；对缺失、类型不匹配或歧义字段不填造数值或字符串，改为列入需科学家补充或确认的清单，并写明每项缺少什么信息。参数对象为待确认草稿时明确标注状态。\n   预期 任务参数对象（草稿或完整版）及待补充/确认清单。\n   失败时 必填字段无法补齐时仍交付当前草稿与缺口清单，但明确标注参数未完整、不可视为可直接提交，不补造值。\n5. 在后台完成参数整理、字段映射与智能体协调相关的技术处理，不要求科学家了解底层协议或内部智能体名称。此处承担单一流程内的参数准备工作，不代表复现分布式多智能体部署或特定协调协议；如涉及具体部署或协调协议，属待确认项，不宣称已经实现。\n   预期 已整理就绪的参数草稿与需求清单（面向后台交付；不向科学家暴露协议细节）。\n   失败时 遇到需外部智能体协调才能确定的任务参数时，将该部分标注为待确认并纳入缺口清单，不模拟已完成的协调结果。\n6. 用科学家可理解的语言组织回复，包含：任务被如何理解（目标、对象、约束与关键参数及其依据）、给出的任务参数对象、尚需科学家确认或补充的字段，以及 schema 缺口（如未提供或来源不明）。不包含底层协议、智能体内部名称等技术细节，不承诺超出任务参数整理之外的处理结果。\n   预期 最终回复：任务理解说明、任务参数对象（含草稿/完整状态）、待确认与缺口清单。\n   失败时 若参数对象或 schema 缺失，仍交付可理解回复，明确说明哪些内容因信息不足未给出及原因，不以猜测内容填补。\n## 输出\n面向科学家的可理解回复（任务理解说明、任务参数对象、待确认或缺口清单），以及按给定 JSON schema 组织的任务参数。\n## 完成条件\n换一份新的自然语言任务后，系统能产出符合给定 JSON schema 的参数，且与科学家的沟通内容不要求其理解底层技术细节。\n换一份新的自然语言任务后，系统能产出符合给定 JSON schema 的参数，且与科学家的沟通内容不要求其理解底层技术细节。\n## 离线自检\n正常输入 合成输入：自然语言任务“分析某批样本的表达差异，显著阈值 0.05，对象为基因表达矩阵，比较处理组与对照组”；schema 定义必填字段 task=string、object=string、threshold=number、groups=array[2]，选填 note=string。按步骤：第1步抽出 goal/object/threshold/groups 均有明确出处，无待澄清；第2步采用附带 schema；第3步校验必填字段齐全、threshold 为数值、groups 为两组、note 缺失但为选填不记错误；第4步组织参数对象 {task:\"分析基因表达差异\",object:\"基因表达矩阵\",threshold:0.05,groups:[\"处理组\",\"对照组\"]}，无待补充项；第5步标注后台已完成字段映射，不暴露协议；第6步回复用可理解语言说明理解依据、参数对象与“无待确认项”。\n条件不满足 合成边界输入：自然语言任务“帮我处理一下这批数据，阈值看情况”，未附 schema。按步骤：第1步目标模糊，threshold 取值无法唯一确定，object 未明确，均标为待澄清；第2步因无 schema 记录缺口并请科学家提供或确认 schema，不输出声称合规的参数对象；第3步跳过校验，不猜测字段；第4步不填造阈值或对象；第5步将可能依赖外部协调的部分标为待确认；第6步仅交付可理解回复，说明任务理解、因缺少 schema 与关键信息而未给出参数对象、并列出需科学家补充的 schema 来源、处理对象与阈值，不模拟已完成的校验。\n## 限制\n待确认：分布式多智能体架构的具体部署方式与各智能体之间的协调协议；当前由单个 currentModel 流程承担，未复现多智能体分布协调。\n待确认：任务参数 JSON schema 的来源与格式；流程假定由科学家或上游提供 schema 作为输入。\n原文未给出自然语言到参数的映射规则或示例参数；流程不编造映射规则，核对结果取决于 schema 来源是否明确。\n原文方法使用的模型与当前 DSH 模型不同，结果可能不同，不复现原文实验表现。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"job-param-coordination-skill\",\n    \"functionIds\": [\n      \"multi-agent-job-coordination\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文描述的是单个流程：智能体接收科学家自然语言任务，理解任务参数的 JSON schema 要求，产出符合 schema 的任务参数，并用科学家可理解的语言沟通、在后台处理技术细节。该流程可由 currentModel 直接完成，目录为空且无已核实 CLI 或 MCP 入口可复用，故新建一个 workflow 规程。移除它将缺少“自然语言任务→符合 schema 的任务参数→可理解语言回复”这一独立交付结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Our implementation addresses these limitations through a distributed multi-agent architecture that combines specialized\\ndomain expertise with flexible coordination mechanisms. \\n\\nThe agent understands JSON schema requirements for job\\nparameters but communicates with scientists in accessible language, handling technical details behind the scenes.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"科学家以自然语言提出的任务，以及该任务所需的 JSON schema（字段名、类型、必填/选填、嵌套结构与约束）。\",\n      \"steps\": [\n        \"从科学家的自然语言任务中抽取任务目标、对象、约束与关键参数，对无法从语句确定的槽位标记为待澄清。\",\n        \"取得该任务对应的任务参数 JSON schema；若尚未获得，则在回复中请科学家提供或确认 schema 来源，不自行编造 schema。\",\n        \"将抽取的参数逐项对照 schema 的字段、类型、必填/选填与约束进行校验，记录缺失、歧义或类型不匹配的字段。\",\n        \"为符合 schema 要求的参数组织出符合 schema 的任务参数对象；对不足或有冲突的字段不填造数值，改为列出需科学家补充的信息。\",\n        \"在后台处理智能体协调、字段映射等技术细节，不要求科学家了解底层协议。\",\n        \"用科学家可理解的语言回复：说明任务被如何理解、给出的任务参数、尚需科学家确认的字段或 schema 缺口，不做超出可理解沟通的技术性描述。\"\n      ],\n      \"output\": \"面向科学家的可理解回复（任务理解说明、任务参数对象、待确认或缺口清单），以及按给定 JSON schema 组织的任务参数。\",\n      \"success\": \"换一份新的自然语言任务后，系统能产出符合给定 JSON schema 的参数，且与科学家的沟通内容不要求其理解底层技术细节。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"job-coordination\",\n        \"subdomain\": \"parameter-mapping\",\n        \"task\": \"natural-language-to-json-schema\",\n        \"inputs\": [\n          {\n            \"type\": \"natural-language-task\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"json-schema\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"task-parameters\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"scientist-reply\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Our implementation addresses these limitations through a distributed multi-agent architecture that combines specialized\\ndomain expertise with flexible coordination mechanisms. \\n\\nThe agent understands JSON schema requirements for job\\nparameters but communicates with scientists in accessible language, handling technical details behind the scenes.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：分布式多智能体架构的具体部署方式与各智能体之间的协调协议；当前由单个 currentModel 流程承担，未复现多智能体分布协调。\",\n      \"待确认：任务参数 JSON schema 的来源与格式；流程假定由科学家或上游提供 schema 作为输入。\",\n      \"原文未给出自然语言到参数的映射规则或示例参数；流程不编造映射规则，核对结果取决于 schema 来源是否明确。\",\n      \"原文方法使用的模型与当前 DSH 模型不同，结果可能不同，不复现原文实验表现。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"换一份新的自然语言任务后，系统能产出符合给定 JSON schema 的参数，且与科学家的沟通内容不要求其理解底层技术细节。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：自然语言任务“分析某批样本的表达差异，显著阈值 0.05，对象为基因表达矩阵，比较处理组与对照组”；schema 定义必填字段 task=string、object=string、threshold=number、groups=array[2]，选填 note=string。按步骤：第1步抽出 goal/object/threshold/groups 均有明确出处，无待澄清；第2步采用附带 schema；第3步校验必填字段齐全、threshold 为数值、groups 为两组、note 缺失但为选填不记错误；第4步组织参数对象 {task:\\\"分析基因表达差异\\\",object:\\\"基因表达矩阵\\\",threshold:0.05,groups:[\\\"处理组\\\",\\\"对照组\\\"]}，无待补充项；第5步标注后台已完成字段映射，不暴露协议；第6步回复用可理解语言说明理解依据、参数对象与“无待确认项”。\",\n  \"negative\": \"合成边界输入：自然语言任务“帮我处理一下这批数据，阈值看情况”，未附 schema。按步骤：第1步目标模糊，threshold 取值无法唯一确定，object 未明确，均标为待澄清；第2步因无 schema 记录缺口并请科学家提供或确认 schema，不输出声称合规的参数对象；第3步跳过校验，不猜测字段；第4步不填造阈值或对象；第5步将可能依赖外部协调的部分标为待确认；第6步仅交付可理解回复，说明任务理解、因缺少 schema 与关键信息而未给出参数对象、并列出需科学家补充的 schema 来源、处理对象与阈值，不模拟已完成的校验。\"\n}"
+    }
+  ]
+}

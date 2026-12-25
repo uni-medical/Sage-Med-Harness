@@ -1,0 +1,68 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:a3fd25d877c20852adc8c4187bbd5f0dbf7c9c511a39037922ab7c0b25bf44fb",
+    "type": "skill",
+    "name": "clarify-ambiguous-query",
+    "description": "用于处理可能歧义的查询：按给定判据检测歧义；歧义时由当前模型直接扮演澄清对话代理生成澄清后的查询，并用用户补充数据丰富上下文；非歧义时原样保留查询。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "判定查询歧义的规则或阈值在原文中未给出（constraints 标注“待确认：判定查询歧义的规则或阈值”），Skill 步骤中仅给出占位判据，需确认后固化。",
+      "原文要求歧义时“调用 chat agent”，目录中无 chat agent 的可执行调用入口（catalog:5 的 chat 与 catalog:7 均无此接口），本项由当前模型以角色方式承担澄清，属模型差异，不等价于原论文实验中的 agent 调用与分数。",
+      "用 currentModel 替代论文中的 Llama-3.1-70b 等实验模型，澄清表述与消歧质量可能不同，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "query-clarification",
+      "subdomain": "ambiguity-detection",
+      "task": "detect-ambiguous-query",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "plain"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "boolean",
+          "format": "plain"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "query-clarification",
+      "subdomain": "context-enrichment",
+      "task": "enrich-context-with-user-data",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "plain"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "text",
+          "format": "plain"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: clarify-ambiguous-query\ndescription: \"用于处理可能歧义的查询：按给定判据检测歧义；歧义时由当前模型直接扮演澄清对话代理生成澄清后的查询，并用用户补充数据丰富上下文；非歧义时原样保留查询。\"\n---\n\n# clarify-ambiguous-query\n## 输入\n用户原始查询（一条）及用户可补充的额外数据（如说明、消歧信息）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 核对并标注用户输入。\n- 取用户原始查询 query（必须有；若为空则缺输入，报告并停止）。\n- 若用户提供了额外数据，先逐条与 query 对照，给出每条补充数据对应的待消歧点（它解释或限定了查询中的哪个词、哪项范围、哪个对象）；无可对应之处也如实标注。\n- 无额外数据则记为空集合。\n- 不在此步判断歧义，不删改原始查询。\n   预期 录入结果：原始查询原文、补充数据清单（每条含原文与对应消歧点）、以及是否存在补充数据的标记。\n   失败时 原始查询为空或不可读时，报告缺少查询并停止，不进行后续步骤；补充数据格式混乱无法逐条对照时，照原样收入并标注“未能定位对应消歧点”，不中断。\n2. 按以下判据逐项检查原始查询是否歧义：\n- 条件A：查询文本可同时支持至少两种不同的合理解释（不同对象、范围、数据来源、时间口径或作句）。\n- 条件B：查询缺少关键限定，而缺少该限定会使下游产出落在多个不同合法结果之一（对象、范围、口径、处理粒度等）。\n- 条件C：受影响的解释差异会影响下游任务的结果或可验收性。\n- 判定：仅当A为真且C为真，或B为真且C为真，才判为歧义；否则判为非歧义。单一自明的查询直接判非歧义。\n- 用户补充数据若已消除全部歧义点，可在判定中记录“歧义点已被用户数据消解”，但判定仍按原始查询的A/B/C结论记载，并标明消解依据。\n- 若歧义不能单凭查询文本判断而需额外规则（例如未给出的阈值），写明“缺少歧义判定规则”，不得臆造阈值。\n- 输出歧义判定（歧义/非歧义）、命中的条件及其语句证据（或命中位置）。\n   预期 歧义判定记录：判定结论（歧义或非歧义）、命中条件A/B/C、每条依据所对应的查询片段、以及“是否需进入澄清”的标记。\n   失败时 无法从查询文本给出A/B/C判定（信息不足或需补充阈值）时，标记为缺项并报告用户所缺的规则；此时不得自行判为歧义或非歧义，停止进入澄清，保留原查询。\n3. 仅当第2步判定为“歧义”且未标记“不进入澄清”时，由当前模型直接扮演澄清对话代理（无外部聊天代理调用入口，能力不等价于原论文实验中的代理调用）：\n- 首条消息原文：“The user query is ambiguous. Ask concise clarifying questions that resolve the specific ambiguity identified, then restate the query in one clear sentence.”\n- 以第2步命中的歧义点和用户补充数据为上下文发起对话，得到一条或数条澄清问题，以及最终澄清后的查询表述（一句话，指代对象、范围、口径与动作）。\n- 模型须自答这些澄清问题（合理默认须明示为推断），不得反问用户索取答复；用户补充数据与推断冲突时以用户数据为准。\n- 输出澄清后查询表述，并标注其中哪些限定来自用户补充数据、哪些为模型澄清生成。\n- 若第2步判为非歧义，或歧义已被用户数据完全消解，则不触发澄清，直接沿用原始查询原文。\n   预期 澄清结果：是否触发澄清的标记、澄清问题列表（触发时）、最终查询表述、以及每条限定的来源标注（用户补充／模型生成）。\n   失败时 若澄清代理未能给出单句澄清表述，则保留原始查询并标记“澄清未生成”，不得用猜测限定补写查询；其余后续按保守口径继续并在交付中报告该缺项。\n4. 用用户补充数据丰富上下文：\n- 以上一步的最终查询表述为锚，建立上下文条目清单，每条含内容、来源（用户补充或模型澄清或原始查询）、以及它对应消解的歧义点或限定的查询要素。\n- 用户提供的全部额外数据必须原样收入（不删改）；若某条补充数据与澄清表述冲突，标明冲突并优先采用用户数据。\n- 模型澄清生成的条目须显式标出“模型生成”，不得记为用户提供。\n- 非歧义且无补充数据时，上下文仅含原始查询条目。\n   预期 丰富后的上下文：条目清单（内容、来源、作用的歧义点或要素）与冲突标记。\n   失败时 补充数据缺失或某条无法入库时，报告缺失并继续以已有条目构成上下文，不编造补充数据。\n5. 组装并向用户交付全部产出：\n- 澄清后的查询表述（即第3步最终查询表述；非歧义时为原始查询原文）。\n- 丰富后的上下文（第4步条目清单）。\n- 来源标注表：哪些内容来自用户补充、哪些为模型澄清生成、哪些为原始查询。\n- 缺项与差异说明：歧义判据来源（本文所写判据占位，原文未给阈值）、澄清代理为当前模型直接扮演、可能的质量差异与原实验分数不可复现。\n- 自检：确认非歧义时未触发澄清且原始查询未被改写；核对用户补充数据已全部出现在上下文中。\n   预期 最终交付：澄清后的查询表述、丰富后的上下文（含来源与作用点）、来源标注表、以及缺项与模型差异说明。\n   失败时 任一产出为空时应以原始查询原文与已有数据最小交付并显式报告缺失项，不得以占位或虚构内容补齐。\n## 输出\n澄清后的查询表述，以及补充了用户额外数据的上下文\n## 完成条件\n对歧义查询，输出给出澄清后的查询表述；对非歧义查询，不触发澄清，直接保留原查询；上下文包含用户补充的数据。\n对歧义查询，输出中给出澄清后的查询表述，且上下文包含用户补充的数据；对非歧义查询，不触发澄清\n## 离线自检\n正常输入 合成正常输入：query=另一种写法下可能指“所有患者”或“本次门诊患者”的“汇总这些患者的检验结果”；补充数据=“仅限本次已挂号门诊患者，不含住院”。按第1步：两条补充数据对应“患者范围”与“就诊类型”两个消歧点。第2步：条件A为真（“这些患者”有两种合理解释），条件C为真（对象范围影响结果），且补充数据已消解该歧义点，判定记录为歧义且已消解，不进入澄清。第3步：不触发澄清，沿用原始查询原文。第4步：上下文含原始查询、两条用户补充（标注对“患者范围”“就诊类型”的作用点、来源=用户补充）。第5步交付：原查询表述、含用户补充的丰富上下文与来源标注表；并说明判据占位与澄清代理为当前模型扮演。\n条件不满足 合成边界输入：query=“统计这个月申报单总数”，无用户补充数据。按第1步：录入应答为原始查询、补充数据空。第2步：条件B为真（“这个月”缺少具体月份限定、可落在多个不同合法结果），但其命中是否影响下游无法确定（未给下游口径），条件C无法判定真值；判定记录为“缺少歧义判定规则/信息不足”，标记不进入澄清。第3步：因缺项标记存在，不触发澄清，保留原始查询原文，不生成澄清问题。第4步：上下文仅含原始查询条目，无补充数据。第5步：交付原查询与仅含原始条目的上下文，并报告缺项（需要下游用途或月份口径才能完成歧义判定），不以猜测值补齐。\n## 限制\n判定查询歧义的规则或阈值在原文中未给出（constraints 标注“待确认：判定查询歧义的规则或阈值”），Skill 步骤中仅给出占位判据，需确认后固化。\n原文要求歧义时“调用 chat agent”，目录中无 chat agent 的可执行调用入口（catalog:5 的 chat 与 catalog:7 均无此接口），本项由当前模型以角色方式承担澄清，属模型差异，不等价于原论文实验中的 agent 调用与分数。\n用 currentModel 替代论文中的 Llama-3.1-70b 等实验模型，澄清表述与消歧质量可能不同，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"clarify-ambiguous-query\",\n    \"functionIds\": [\n      \"clarify-ambiguous-query\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文（passage:0）指出：若查询存在歧义，则调用 chat agent 对其进行澄清，并用用户提供的补充数据丰富上下文。目录中两个 CLI（chat、clinicalbench-llm）与两个 MCP（Intent Analyzer Agent、QualityCheckerAgent）均无与此流程对应的歧义判定与澄清接口，无可用复用项文件；故以新建 Skill 由 currentModel 直接完成。移除该 Skill 将缺少唯一的查询澄清与上下文丰富入口，目标 success 无法交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"If the query is\\nambiguous, a chat agent is called to clarify it and\\nenrich the context with additional data provided by\\nthe user.\\n\\n\\nBased on this\\nempirical evidence, we selected Llama-3.1-70b as\\nthe default LLM behind agents in MADD.\\n\\n\\nMore detailed descriptions\\nare in Appendix C.2, and schematics are in Ap-\\n\\n\\n\\n\\nThis outcome is the most\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户原始查询（一条）及用户可补充的额外数据（如说明、消歧信息）\",\n      \"steps\": [\n        \"若有用户补充数据，先将其与原始查询对照，标注每条补充数据对应的消歧点。\",\n        \"判断查询是否存在歧义：仅当查询存在多种可合理解释或缺少关键限定、且会影响下游任务时判定为歧义；单一自明的查询直接输出，不触发澄清（此为待确认的判定规则占位，待原文/用户确认后固定）。\",\n        \"若判定为歧义，则依据原文调用 chat agent 对查询澄清：以模型直接扮演该 chat agent 角色，提出澄清问题或生成消歧后的查询表述，取得澄清结果与其所需补充数据。\",\n        \"用用户提供的额外数据丰富上下文，将澄清后的查询表述、补充数据及其对应关系整理为上下文。\",\n        \"输出澄清后的查询与丰富后的上下文，并标注哪些内容来自用户补充、哪些为模型澄清生成。\"\n      ],\n      \"output\": \"澄清后的查询表述，以及补充了用户额外数据的上下文\",\n      \"success\": \"对歧义查询，输出给出澄清后的查询表述；对非歧义查询，不触发澄清，直接保留原查询；上下文包含用户补充的数据。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"query-clarification\",\n        \"subdomain\": \"ambiguity-detection\",\n        \"task\": \"detect-ambiguous-query\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"plain\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"boolean\",\n            \"format\": \"plain\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"If the query is\\nambiguous, a chat agent is called to clarify it and\\nenrich the context with additional data provided by\\nthe user.\\n\\n\\nBased on this\\nempirical evidence, we selected Llama-3.1-70b as\\nthe default LLM behind agents in MADD.\\n\\n\\nMore detailed descriptions\\nare in Appendix C.2, and schematics are in Ap-\\n\\n\\n\\n\\nThis outcome is the most\"\n        }\n      },\n      {\n        \"domain\": \"query-clarification\",\n        \"subdomain\": \"context-enrichment\",\n        \"task\": \"enrich-context-with-user-data\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"plain\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"plain\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"If the query is\\nambiguous, a chat agent is called to clarify it and\\nenrich the context with additional data provided by\\nthe user.\\n\\n\\nBased on this\\nempirical evidence, we selected Llama-3.1-70b as\\nthe default LLM behind agents in MADD.\\n\\n\\nMore detailed descriptions\\nare in Appendix C.2, and schematics are in Ap-\\n\\n\\n\\n\\nThis outcome is the most\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"判定查询歧义的规则或阈值在原文中未给出（constraints 标注“待确认：判定查询歧义的规则或阈值”），Skill 步骤中仅给出占位判据，需确认后固化。\",\n      \"原文要求歧义时“调用 chat agent”，目录中无 chat agent 的可执行调用入口（catalog:5 的 chat 与 catalog:7 均无此接口），本项由当前模型以角色方式承担澄清，属模型差异，不等价于原论文实验中的 agent 调用与分数。\",\n      \"用 currentModel 替代论文中的 Llama-3.1-70b 等实验模型，澄清表述与消歧质量可能不同，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对歧义查询，输出中给出澄清后的查询表述，且上下文包含用户补充的数据；对非歧义查询，不触发澄清\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：query=另一种写法下可能指“所有患者”或“本次门诊患者”的“汇总这些患者的检验结果”；补充数据=“仅限本次已挂号门诊患者，不含住院”。按第1步：两条补充数据对应“患者范围”与“就诊类型”两个消歧点。第2步：条件A为真（“这些患者”有两种合理解释），条件C为真（对象范围影响结果），且补充数据已消解该歧义点，判定记录为歧义且已消解，不进入澄清。第3步：不触发澄清，沿用原始查询原文。第4步：上下文含原始查询、两条用户补充（标注对“患者范围”“就诊类型”的作用点、来源=用户补充）。第5步交付：原查询表述、含用户补充的丰富上下文与来源标注表；并说明判据占位与澄清代理为当前模型扮演。\",\n  \"negative\": \"合成边界输入：query=“统计这个月申报单总数”，无用户补充数据。按第1步：录入应答为原始查询、补充数据空。第2步：条件B为真（“这个月”缺少具体月份限定、可落在多个不同合法结果），但其命中是否影响下游无法确定（未给下游口径），条件C无法判定真值；判定记录为“缺少歧义判定规则/信息不足”，标记不进入澄清。第3步：因缺项标记存在，不触发澄清，保留原始查询原文，不生成澄清问题。第4步：上下文仅含原始查询条目，无补充数据。第5步：交付原查询与仅含原始条目的上下文，并报告缺项（需要下游用途或月份口径才能完成歧义判定），不以猜测值补齐。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/bf748ef746240969f73d9772",
+  "entryVersion": "5d04686ac87a7828c600ccc92eb75047998ed1edaf0832680376b957220fcbed",
+  "description": "插件 wrong-tool-reselect 只实现目标机制：当上层 Reviewer 已明确判定 Decider 选错工具并给出反思反馈时，触发对应会话中的 Decider 重新选择工具。它默认叠加运行，不替换原生服务。插件注册工具 wrongToolReselectReport（参数为 sessionId、wrongToolSelection、feedback 及可选的 decisionId），并注册全局 session/event 监听，接收抽象事件 review/tool-selection；字段可以放在 event.data 中，也可以放在事件顶层。两个入口共用同一判断与干预逻辑。插件不自行判断工具选择是否正确：只有 wrongToolSelection 为 true、feedback 非空且存在匹配会话 Agent 时，才按 session.id 定位 Agent，调用原生 agent.followup({ id, role:'user', source:{ kind:'user' }, content:[{ type:'text', ... }] })，把已有反思作为重新选择工具的输入，从而真实驱动新的 Agent 回合。配置 active=false 后，即使输入相同也不触发 followup。没有匹配的会话或 Agent、信号未明确为错、反馈缺失时，插件都不干预。插件只维护会话到 Agent 的映射，不写会话历史，也不伪造或手动发出会话事件。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ce2442da1135b06a6d636cf897d073be2daff9e6bee9d66455a5a0a4c59ff63f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "583ac531e88b2479503a6ac38b7a6f409979bde3f940261cf3c4dd74c7e4dee0"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "edf3c8342711ccbe3b11b93504b8634f9fdb20547f95eaa645076f783a001237"
+    }
+  ]
+}

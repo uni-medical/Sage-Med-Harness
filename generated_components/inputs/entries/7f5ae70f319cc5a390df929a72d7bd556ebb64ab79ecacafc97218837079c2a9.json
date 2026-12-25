@@ -1,0 +1,100 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:3aec8b9049f1c406d26aa750bc1c04def240537b2773898afcc53e3ca61f9870",
+    "name": "py-doctor-group-eb1d34abdf43",
+    "source": {
+      "repository": "https://github.com/ljwztc/MedChain",
+      "revision": "35ab53e3c601831a7bca181c72ecad6b12b55ff3"
+    },
+    "description": "py-doctor-group-eb1d34abdf43 --json <JSON 对象> · def doctor_group(doctor_num, task_id, user_input, sys_prompt, description, task_obj, first_room, max_tokens, img_path=None, img_report=None, doc_RAG=None): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "doctor_group",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "doctor_num"
+          },
+          {
+            "type": "unknown",
+            "format": "task_id"
+          },
+          {
+            "type": "unknown",
+            "format": "user_input"
+          },
+          {
+            "type": "unknown",
+            "format": "sys_prompt"
+          },
+          {
+            "type": "unknown",
+            "format": "description"
+          },
+          {
+            "type": "unknown",
+            "format": "task_obj"
+          },
+          {
+            "type": "unknown",
+            "format": "first_room"
+          },
+          {
+            "type": "unknown",
+            "format": "max_tokens"
+          },
+          {
+            "type": "unknown",
+            "format": "img_path"
+          },
+          {
+            "type": "unknown",
+            "format": "img_report"
+          },
+          {
+            "type": "unknown",
+            "format": "doc_RAG"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "multiagent-decision",
+      "task": "expert-discussion",
+      "inputs": [
+        {
+          "type": "clinical-case",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "expert-view",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ljwztc/MedChain\",\n  \"revision\": \"35ab53e3c601831a7bca181c72ecad6b12b55ff3\",\n  \"directory\": \"\",\n  \"bin\": \"py-doctor-group-eb1d34abdf43\",\n  \"python\": {\n    \"path\": \"utils/llm_api.py\",\n    \"sha256\": \"b7aa145f3bcee39c7fbd633ef1a16351537f4fc63f505faa7b36c73a44bb4458\",\n    \"name\": \"doctor_group\",\n    \"signature\": \"def doctor_group(doctor_num, task_id, user_input, sys_prompt, description, task_obj, first_room, max_tokens, img_path=None, img_report=None, doc_RAG=None):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"doctor_num\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"task_id\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"user_input\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"sys_prompt\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"description\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"task_obj\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"first_room\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"max_tokens\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"img_path\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"img_report\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"doc_RAG\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"utils/llm_api.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"utils/llm_api.py\",\n        \"sha256\": \"b7aa145f3bcee39c7fbd633ef1a16351537f4fc63f505faa7b36c73a44bb4458\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"anthropic\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

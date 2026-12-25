@@ -1,0 +1,52 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:fd61372c23f48cc264cf080e4314ad48a625c196f83c394a2bfdc21f8a05a2aa",
+    "type": "skill",
+    "name": "temporal-reasoning-evaluation",
+    "description": "对已给定的 Visit Cloze、Visit Sorting、Joint Sorting 三类任务排序输出与标准答案序列逐样本计算保留符号的 Kendall's τ（值域 [−1,1]），再分别按任务取等权算术平均，输出三项独立评分与可复算明细。适用于评估或复核 agent 排序结果，不生成答案，不调用外部工具。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文只列出 Kendall's τ 指标名，未给出并列/缺失项的处理细则，按标准 Kendall's τ 计算并说明所用约定。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "evaluation",
+      "task": "temporal-reasoning-evaluation",
+      "inputs": [
+        {
+          "type": "agent-sequence",
+          "format": "json"
+        },
+        {
+          "type": "ground-truth-sequence",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evaluation-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: temporal-reasoning-evaluation\ndescription: \"对已给定的 Visit Cloze、Visit Sorting、Joint Sorting 三类任务排序输出与标准答案序列逐样本计算保留符号的 Kendall's τ（值域 [−1,1]），再分别按任务取等权算术平均，输出三项独立评分与可复算明细。适用于评估或复核 agent 排序结果，不生成答案，不调用外部工具。\"\n---\n\n# temporal-reasoning-evaluation\n## 输入\nagent 对三类时序推理任务的排序输出与标准答案序列。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取并规范化输入。输入为按任务分组的对象：visit_cloze、visit_sorting、joint_sorting；每组是样本列表，每个样本包含 sample_id、agent_sequence（agent 排序输出，元素为对象标识）和 reference_sequence（标准时间顺序）。Joint Sorting 若以 clip 成对分组输出，按组内先后与组间先后展开为 10 个 clip 标识的线性序列。逐样本记录任务名、sample_id、m（标准答案中参与排序的不同对象数）、两条输出原顺序，并校验：\n- 两侧必须覆盖同一对象标识集合，每个对象只出现一次；任一有重复、遗漏或额外对象记为 invalid 并写明原因。\n- 若某侧显式给出并列排名或并列组，保留并列分组，不强行拆成严格序列。\n- 任务对象数：Visit Cloze 的 m 为该样本实际被排序事件数；Visit Sorting 必须 m=5；Joint Sorting 必须 m=10；评分还要求 m≥2。不满足时记为 invalid。\n不得改写顺序、补项、删项或猜测。\n输出 raw_sequences：三个任务组各自的样本记录列表，含 sample_id、m、agent_sequence、reference_sequence（或并列组）、status（valid/invalid）与 invalid_reason。并列与否不改变集合完整性判定。\n   预期 raw_sequences：按 visit_cloze、visit_sorting、joint_sorting 分组的样本记录，每项含 sample_id、m、agent_sequence、reference_sequence 或并列组、status 与 invalid_reason；供第2步逐样本计算。\n   失败时 输入整体缺失、为空或无法解析任一任务组序列时，停止并报告缺项；仅个别样本或任务组缺失、格式不符时，不中止其他样本，记为 invalid 或缺失并交第2步按不可评分处理；严禁补造序列或对象。\n2. 读取第1步 raw_sequences，按 visit_cloze、visit_sorting、joint_sorting 分别逐样本计算 Kendall's τ，任务间不共享或借用样本。\n- 对 status=valid 且两侧均为严格序列（无并列）的样本：按 reference_sequence 的先后给每个对象赋予秩（先出现秩小），将 agent_sequence 改写为对应秩序列 P。对 agent 顺序中每一对位置 i<j：若 P_i<P_j 计同序对 C；若 P_i>P_j 计逆序对 D。令 m=对象数，n=m(m−1)/2，τ=(C−D)/n=1−2D/n。值域为 [−1,1]，完全同序=1、完全逆序=−1；不得把负值截断为 0、取绝对值或限制为非负。\n- 若 status=valid 但某侧为显式并列排名，且覆盖同一完整对象集：原文未规定并列，采用标准 Kendall τ_b 约定并记录 convention=tau_b_tie。令 n0=m(m−1)/2；n1=Σ t_i(t_i−1)/2（agent 各并列组大小 t_i）；n2=Σ u_j(u_j−1)/2（标准侧各并列组大小 u_j）；C、D 只统计两侧均未并列的配对（同序/逆序），τ_b=(C−D)/sqrt((n0−n1)(n0−n2))；分母为 0 则判 invalid。τ_b 同样按公式保留正负，不截断、不取绝对值。\n- 对 invalid 样本（缺项、多项、重复、非完整排名、m 不符合任务要求或 m<2 等）：该样本 τ=null，记录 invalid 及原因；不得用 0、其他样本值或猜测补齐。\n每样本输出含 task、sample_id、m、C、D、n（并列时同时给出 n0）、tau、status、convention。三类任务均依此独立计算。\n   预期 sample_scores：三类任务各自的逐样本评分记录，含 task、sample_id、m、C、D、n、tau（无效为 null）、status、convention；供第3步汇总。\n   失败时 某任务缺组、缺样本或含无效样本时，仅该任务后续汇总记为缺项，其余任务继续；不得跳过无效样本后悄悄改为部分均值。所有样本均无法评分时报告全缺项；不输出猜测值。\n3. 读取第2步 sample_scores，按任务独立汇总并交付。对 T∈{visit_cloze, visit_sorting, joint_sorting} 分别执行：\n- 若该任务存在至少 1 个样本且全部样本 status=valid：令 N_T 为该任务样本总数，则 visit_cloze_tau、visit_sorting_tau、joint_sorting_tau 中对应字段 = (1/N_T) Σ τ_s。任务内样本等权，不按 m 或配对数加权；不对样本 τ 先截断、取绝对值、限制非负或做中间舍入/四舍五入，汇总结果保留负号。\n- 若该任务无样本、任务组缺失或含任一样本 τ=null：对应字段=null，将任务名加入 missing_tasks，并在 details 中列出 invalid_samples 及原因；不得用有效子集均值替代，也不得填 0、1 或猜测值。\n- 三个字段互不合并、互不推断；不另造未定义的总平均。details 逐任务给出 sample_count、valid_count、invalid_samples、每样本 {sample_id,m,C,D,n,tau,status,convention}；附口径说明：无并列时 τ=(C−D)/n，并列时按声明使用 τ_b，任务内等权算术平均且不截断负值。报告保留足够精度，使他人可由 agent 输出与标准序列独立复算。\n   预期 最终 Kendall's τ 评分报告：{visit_cloze_tau, visit_sorting_tau, joint_sorting_tau, missing_tasks, details}；三项字段各自为数值或 null，details 保留逐样本 C,D,n,τ 与口径。\n   失败时 某任务不满足汇总条件时仅该字段置 null 并报告缺项与原因，其余任务仍正常交付；三项均无法计算时停止并报告无法评分；严禁用部分值或猜测值补全。\n## 输出\n三类时序推理任务的 Kendall's τ 评分报告。\n## 完成条件\n每类任务都给出 Kendall's τ 值，且可由 agent 输出序列与标准答案序列独立复算。\n每类任务都给出 Kendall's τ 值，且可由 agent 输出序列与标准答案序列独立复算\n## 离线自检\n正常输入 合成正常输入：visit_cloze 含2个样本：c1 标准[e1,e2,e3]、agent[e1,e3,e2]，按第2步 C=2、D=1、n=3、τ=1/3；c2 标准[f1,f2]、agent[f2,f1]，C=0、D=1、n=1、τ=−1。visit_sorting 1个样本：标准[v1,v2,v3,v4,v5]、agent逆序[v5,v4,v3,v2,v1]，C=0、D=10、n=10、τ=−1。joint_sorting 1个样本：标准[a1,d1,a2,d2,a3,d3,a4,d4,a5,d5]、agent同序，C=45、D=0、n=45、τ=1。全部样本 valid、无并列。第3步按任务等权算术平均且不截断负值：visit_cloze_tau=(1/3+(−1))/2=−1/3；visit_sorting_tau=−1；joint_sorting_tau=1。报告保留负值，detail 可由上述序列复算。\n条件不满足 合成边界/异常输入：visit_cloze 1个样本含显式并列排名：标准[x1,x2,x3]，agent并列组[[x3,x2],[x1]]。m=3，n0=3；C=0、D=2；agent并列组大小2得n1=1，标准无并列n2=0；第2步按声明约定 τ_b=(0−2)/sqrt((3−1)(3−0))=−2/sqrt(6)，保留负值；visit_cloze_tau 即 −2/sqrt(6)。visit_sorting 1个样本：标准[u1,u2,u3,u4,u5]，agent[u1,u2,u3,u5]缺u4，判 invalid、τ=null，故 visit_sorting_tau=null 且 missing_tasks 含 visit_sorting。joint_sorting样本列表为空，无样本，joint_sorting_tau=null 且 missing_tasks 含 joint_sorting。report details 记录两任务缺项原因，不补均值、0或猜测值。\n## 限制\n原文只列出 Kendall's τ 指标名，未给出并列/缺失项的处理细则，按标准 Kendall's τ 计算并说明所用约定。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"temporal-reasoning-evaluation\",\n    \"functionIds\": [\n      \"temporal-reasoning-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前模型直接完成：对 Visit Cloze、Visit Sorting、Joint Sorting 三类任务的 agent 输出序列与标准答案序列计算 Kendall's τ 并汇总报告。移除本项则三类时序推理评分报告无法产出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"2: Example of the three evaluation tasks in LongMedBench.\\n\\nTemporal Reasoning This task evaluates the agent’s ability to reconstruct\\nchronological order at different memory granularities. The evaluation score is\\nmeasured by Kendall’s τ . Given a target event stream S or its visit Vi , we design\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"deepseek-v3.2-thinking\\nqwen-turbo\\n\\n6776\\n6776\\n6776\\n6776\\n\\n0.316\\n0.925\\n0.969\\n0.047\\n\\n0.352\\n0.220\\n0.124\\n0.257\\n\\n765\\n765\\n765\\n765\\n\\n0.258\\n0.376\\n0.424\\n0.114\\n\\n0.523\\n0.552\\n0.549\\n0.456\\n\\n2878\\n2878\\n2878\\n2878\\n\\n0.132\\n0.295\\n0.330\\n0.033\\n\\n0.346\\n0.439\\n0.425\\n0.256\\n\\nTemporal Reasoning Table 3 presents Kendall’s τ for temporal reasoning\\nacross three progressive tasks.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"agent 对三类时序推理任务的排序输出与标准答案序列。\",\n      \"steps\": [\n        \"读取每类任务的 agent 输出序列与标准答案序列。\",\n        \"对 Visit Cloze、Visit Sorting、Joint Sorting 分别计算输出序列与标准答案序列的 Kendall's τ。\",\n        \"按类汇总 Kendall's τ 并输出报告。\"\n      ],\n      \"output\": \"三类时序推理任务的 Kendall's τ 评分报告。\",\n      \"success\": \"每类任务都给出 Kendall's τ 值，且可由 agent 输出序列与标准答案序列独立复算。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"evaluation\",\n        \"task\": \"temporal-reasoning-evaluation\",\n        \"inputs\": [\n          {\n            \"type\": \"agent-sequence\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"ground-truth-sequence\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evaluation-report\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"2: Example of the three evaluation tasks in LongMedBench.\\n\\nTemporal Reasoning This task evaluates the agent’s ability to reconstruct\\nchronological order at different memory granularities. The evaluation score is\\nmeasured by Kendall’s τ . Given a target event stream S or its visit Vi , we design\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文只列出 Kendall's τ 指标名，未给出并列/缺失项的处理细则，按标准 Kendall's τ 计算并说明所用约定。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每类任务都给出 Kendall's τ 值，且可由 agent 输出序列与标准答案序列独立复算\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：visit_cloze 含2个样本：c1 标准[e1,e2,e3]、agent[e1,e3,e2]，按第2步 C=2、D=1、n=3、τ=1/3；c2 标准[f1,f2]、agent[f2,f1]，C=0、D=1、n=1、τ=−1。visit_sorting 1个样本：标准[v1,v2,v3,v4,v5]、agent逆序[v5,v4,v3,v2,v1]，C=0、D=10、n=10、τ=−1。joint_sorting 1个样本：标准[a1,d1,a2,d2,a3,d3,a4,d4,a5,d5]、agent同序，C=45、D=0、n=45、τ=1。全部样本 valid、无并列。第3步按任务等权算术平均且不截断负值：visit_cloze_tau=(1/3+(−1))/2=−1/3；visit_sorting_tau=−1；joint_sorting_tau=1。报告保留负值，detail 可由上述序列复算。\",\n  \"negative\": \"合成边界/异常输入：visit_cloze 1个样本含显式并列排名：标准[x1,x2,x3]，agent并列组[[x3,x2],[x1]]。m=3，n0=3；C=0、D=2；agent并列组大小2得n1=1，标准无并列n2=0；第2步按声明约定 τ_b=(0−2)/sqrt((3−1)(3−0))=−2/sqrt(6)，保留负值；visit_cloze_tau 即 −2/sqrt(6)。visit_sorting 1个样本：标准[u1,u2,u3,u4,u5]，agent[u1,u2,u3,u5]缺u4，判 invalid、τ=null，故 visit_sorting_tau=null 且 missing_tasks 含 visit_sorting。joint_sorting样本列表为空，无样本，joint_sorting_tau=null 且 missing_tasks 含 joint_sorting。report details 记录两任务缺项原因，不补均值、0或猜测值。\"\n}"
+    }
+  ]
+}

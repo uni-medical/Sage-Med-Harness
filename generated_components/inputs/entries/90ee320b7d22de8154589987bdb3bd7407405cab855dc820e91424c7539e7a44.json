@@ -1,0 +1,50 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:59fe910cf689e4fcc4049e690c6bd204a104bc9aaee962e811f8c63aa9d2386c",
+    "type": "skill",
+    "name": "build-medical-cases",
+    "description": "从用户提供的去标识化 MIMIC-IV-NOTE 出院记录逐条构建结构化 MedicalCase 病例集合：由当前模型抽取主诉、主观/客观条目（各带触发关键词、返回内容、必要性标记）及仅供评测的 ground-truth 标注，经完整性/合理性审查、问题样本重写与重评，并按用户给定比例抽样审计，输出病例集合与审计记录。计划绑定的外调为空，抽取与审查均由当前模型直接完成。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "生成模型与医疗审查模型的具体配置未确认，当前由 currentModel 直接完成字段抽取与审查。",
+      "人工审计的抽样比例与判定标准未给出，需由用户明确；本文不默认具体比例。",
+      "本项依赖用户已持有去标识化出院记录；若用户不提供该数据源，则无法产出病例集合。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-cases",
+      "subdomain": "dataset-construction",
+      "task": "extract-structured-case",
+      "inputs": [
+        {
+          "type": "clinical-note",
+          "format": "deidentified-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "medical-case",
+          "format": "structured-record"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: build-medical-cases\ndescription: \"从用户提供的去标识化 MIMIC-IV-NOTE 出院记录逐条构建结构化 MedicalCase 病例集合：由当前模型抽取主诉、主观/客观条目（各带触发关键词、返回内容、必要性标记）及仅供评测的 ground-truth 标注，经完整性/合理性审查、问题样本重写与重评，并按用户给定比例抽样审计，输出病例集合与审计记录。计划绑定的外调为空，抽取与审查均由当前模型直接完成。\"\n---\n\n# build-medical-cases\n## 输入\n用户提供的去标识化 MIMIC-IV-NOTE 出院记录文本（逐条），不假定已有任何中间结果\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入：用户提供的去标识化 MIMIC-IV-NOTE 出院记录文本（逐条，不假定已有任何中间结果）。若用户未提供记录，停止并报告缺项，不得自行编造病例。对每条记录由当前模型直接读取出院记录，形成结构化病例 MedicalCase：- 主诉（chief complaint）：始终对使用方可见。\n- 主观信息项（症状、病史），仅通过 ASK 动作逐项检索获取；客观信息项（检验结果、影像），仅通过 EXAM 动作逐项检索获取。\n- 每个主观/客观条目须含三项字段：触发关键词（trigger keyword）、返回内容（return content）、必要性标记（necessity flag，取自记录中该信息对本次诊断是否必要的依据）。\n- ground-truth 标注：诊断（diagnosis）、治疗（treatment）、禁忌（contraindications），单独存放，仅用于评测，不进入向答题方披露的字段。\n每条输出一个病例对象：case_id、chief_complaint（原文 chief complaint）、subjective_items[]、objective_items[]、ground_truth{diagnosis,treatment,contraindications}，以及来源记录标识。记录中无法抽取的字段留空并标注“缺失”，不得猜测补齐。\n   预期 原始结构化病例集合：每条含 case_id、来源记录标识、主诉、主观信息项列表与客观信息项列表（每项含触发关键词、返回内容、必要性标记）、单独的 ground-truth 标注（诊断、治疗、禁忌）；未抽出的字段标记为缺失。\n   失败时 用户未提供出院记录文本则停止并报告数据源缺失；某条记录无法读出主诉或无法区分主观/客观信息时，该条保留为问题样本并记录缺失字段，其余条目照常处理。\n2. 对第1步产出的每个条目，由当前模型按原文定义补全并核对三要素：- 触发关键词：供检索用的关键词，可为多个，来源于该条目的临床内容表述。\n- 返回内容：该条目的正文内容。\n- 必要性标记：依据该条信息对本次诊断的必要程度标记。\n同时核对披露顺序：主诉始终可见；主观条目仅经 ASK 检索、客观条目仅经 EXAM 检索；ground-truth 不进入任何可检索条目。逐条检查 each item 是否同时具备触发关键词、返回内容与必要性标记；任一项为空则该病例标为待审查问题样本。此步仅整理字段，不改变第1步已抽出的临床内容。\n   预期 带三要素的 MedicalCase 集合：每个主观/客观条目均带触发关键词、返回内容、必要性标记；ground-truth 与可检索字段分离。\n   失败时 个别条目三要素不全时，该病例进入第3步问题样本清单；若全部病例均缺关键要素，保留缺口报告，不停止其余步骤。\n3. 由当前模型对集合中每个病例做两项检查，逐条输出审查结论：- 完整性：主诉、主观信息、客观信息、ground-truth 标注（诊断、治疗、禁忌）四类是否齐备。\n- 临床合理性：抽取出的字段与记录内容是否一致、诊断/治疗/禁忌之间有无明显矛盾、披露规则是否被违反（如 ground-truth 出现在可检索条目中）。判定规则：四项齐全且无矛盾的病例标为 PASS；任一字段缺失或存在矛盾的病例标为 PROBLEM，并记录具体问题字段与原因。本步由当前模型直接执行（计划中生成模型与医疗审查模型的具体配置未确认），不调用外部工具。\n   预期 病例审查标记集合：每条病例含 review_status（PASS/PROBLEM）与问题字段及原因列表；PROBLEM 病例形成待重写清单。\n   失败时 若某条记录无法判断临床合理性，标为 PASS；审查无法开展时保留已生成的病例集合并报告审查部分未完成。\n4. 对第3步标为 PROBLEM 的病例逐一由当前模型改写并重新评估，直至通过审查或记录无法修复的差异：- 改写：针对问题字段（缺失字段、明显矛盾、披露违规、标签与记录不一致）依据来源出院记录重新抽取或修正，不引入记录中没有的信息；无法从记录中找到依据的字段保留空缺并写明原因。\n- 重评：改后用与第3步相同的两项检查（完整性、临床合理性）重新判定 PASS/PROBLEM。若仍为 PROBLEM 且再次改写无依据可修正，则记录为“无法修复”，并保留问题说明。PASS 病例不得被改写。最终记录每条病例的审查轨迹：初始状态→改写内容→最终状态。\n   预期 修正后的 MedicalCase 集合（带最终审查状态与改写记录）：通过审查的病例具备主诉、主观、客观与 ground-truth 标注；无法修复的病例附差异说明。\n   失败时 若来源记录本身缺少某必需信息，该字段无法修复，保留为“无法修复”并写入差异说明；不因单个病例无法修复而中断其他病例。\n5. 对第4步修正后的病例集合按用户给定的抽样比例与判定标准执行抽样审计。计划中未给出比例与判定标准，因此须先取得用户明确的抽样比例（如 n/N 或固定条数）与判定标准；用户未给出时，不得默认比例，仅报告“抽样比例与判定标准缺项”并交付已完成的病例集合。审计维度（原文给定）：字段完整性、标签正确性、禁忌一致性、交互可用性；逐条记录审计结论。按用户抽样比例由固定种子随机抽取样本后，当前模型逐条给出四个维度的判定与整体结论，输出审计记录，与修正后的病例集合一并交付。\n   预期 最终交付：修正后的结构化 MedicalCase 病例集合（含主诉、主观/客观条目及各自触发关键词、返回内容、必要性标记，单独的 ground-truth 标注）＋审查与改写记录＋抽样审计记录（含四维判定与整体结论）；若比例缺项则附缺项说明。\n   失败时 用户未给出抽样比例或判定标准时，不默认抽取，报告缺项并交付病例集合与审查记录；若抽样审计发现标签不一致或字段缺失，逐条记录问题，不修改未审计病例。\n## 输出\n结构化病例集合：每条含主诉、主观/客观条目（带触发关键词、返回内容、必要性标记）与单独的 ground-truth 标注（诊断、治疗、禁忌），附审查标记与抽样审计记录。\n## 完成条件\n每条病例均含主诉、主观信息、客观信息与 ground-truth 标注；每个可检索条目带触发关键词、返回内容与必要性标记；经审查与审计抽样的样本无字段缺失或标签不一致。\n每条病例均含主诉、主观信息、客观信息与 ground-truth 标注；每个可检索条目带触发关键词与返回内容；经审查与人工审计的样本无字段缺失或标签不一致。\n## 离线自检\n正常输入 合成匿名出院记录 R1：主诉“反复胸痛3天”，含症状“胸痛向背部放射”、病史“高血压5年”、检验“肌酐升高”、影像“胸片无异常”，出院诊断“急性冠综合征”、治疗“抗血小板+卧床”、禁忌“禁用同类抗凝药”。按步骤：第1步抽得 case_id=R1，主诉直接可见，subjective_items=2条（胸痛放射、高血压）、objective_items=2条（肌酐、胸片），ground_truth={诊断,治疗,禁忌}单独存放；第2步各条目补齐触发关键词、返回内容、必要性标记；第3步四项齐全、无矛盾标 PASS，无需重写；第5步用户给定抽样比例 100% 与判定标准，抽审计 R1 四维均通过，交付病例集合与审计记录。\n条件不满足 合成异常记录 R2：来源记录缺失“禁忌”项，且某一主观条目缺必要性标记。第1步抽得 case，禁忌字段标记缺失；第2步因该条目缺必要性标记，病例进入问题样本；第3步完整性检查发现 ground-truth 不齐、条目三要素不全，标 PROBLEM 并记录问题字段；第4步尝试从来源记录重写，但记录本身无禁忌信息且无必要性依据，重评仍为 PROBLEM，记录“无法修复”并保留差异说明，其他病例照常通过；第5步若用户未给抽样比例与判定标准，则不默认抽样，报告缺项并交付病例集合与审查记录。另若某条记录直接含 ground-truth 内容出现在可检索条目中，则第3步判 PROBLEM，第4步移出可检索字段后重评为 PASS（披露规则为硬性约束）。\n## 限制\n生成模型与医疗审查模型的具体配置未确认，当前由 currentModel 直接完成字段抽取与审查。\n人工审计的抽样比例与判定标准未给出，需由用户明确；本文不默认具体比例。\n本项依赖用户已持有去标识化出院记录；若用户不提供该数据源，则无法产出病例集合。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"build-medical-cases\",\n    \"functionIds\": [\n      \"build-structured-medical-cases\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前模型依原文多阶段流水线（抽取结构化临床字段→医疗模型审查完整性与合理性→问题样本重写并重评→可选手工抽样审计）从用户提供的去标识化 MIMIC-IV-NOTE 出院记录直接产出 MedicalCase 结构化病例集合（主诉、主观/客观条目、ground-truth 标注，每条目带触发关键词、返回内容与必要性标记），移除该项即缺少整个结构化病例构建流程的结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"items are retrieved via ASK and EXAM actions\\nrespectively, and ground-truth annotations are\\nreserved exclusively for evaluation. Each item\\ncarries a trigger keyword, return content, and a\\nnecessity flag.\\nCases are constructed from MIMIC-IVNOTE (Johnson et al., 2023) discharge records via\\na multi-stage pipeline: a generative model extracts\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"structured clinical fields, a medical model reviews\\ncompleteness and plausibility, and problematic\\nsamples are rewritten and re-evaluated. We further\\nmanually sampled and audited the resulting 48,803\\nstructured cases and the final 1,000-case benchmark for field completeness, label correctness,\\ncontraindication consistency, and interaction\\nusability.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"MedicalCase comprising a chief complaint,\\nsubjective information (symptoms, medical\\nhistory), objective information (lab results,\\nimaging), and ground-truth annotations (diagnosis,\\ntreatment, contraindications). Information is\\ndisclosed progressively: the chief complaint is\\nalways visible, while subjective and objective\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户提供的去标识化 MIMIC-IV-NOTE 出院记录文本（逐条），不假定已有任何中间结果\",\n      \"steps\": [\n        \"逐条读取出院记录，区分主诉（chief complaint）、主观信息项（症状、病史）、客观信息项（检验结果、影像）与 ground-truth 标注（诊断、治疗、禁忌）。\",\n        \"为主诉与每个主观/客观信息项撰写可检索的触发关键词、其返回内容及必要性标记；ground-truth 标注单独留存，仅用于评测，不进入对 agent 披露的字段。\",\n        \"对每条病例审查字段完整性（主诉、主观、客观、ground-truth 是否齐备）与临床合理性，标记问题样本。\",\n        \"对被标记的问题样本重写并重新评估，直至通过审查或记录无法修复的差异。\",\n        \"按用户给定的抽样比例与判定标准（未给则记录为缺口）抽取样本，审计字段完整性、标签正确性、禁忌一致性与交互可用性，输出审计记录。\"\n      ],\n      \"output\": \"结构化病例集合：每条含主诉、主观/客观条目（带触发关键词、返回内容、必要性标记）与单独的 ground-truth 标注（诊断、治疗、禁忌），附审查标记与抽样审计记录。\",\n      \"success\": \"每条病例均含主诉、主观信息、客观信息与 ground-truth 标注；每个可检索条目带触发关键词、返回内容与必要性标记；经审查与审计抽样的样本无字段缺失或标签不一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-cases\",\n        \"subdomain\": \"dataset-construction\",\n        \"task\": \"extract-structured-case\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-note\",\n            \"format\": \"deidentified-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"medical-case\",\n            \"format\": \"structured-record\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"items are retrieved via ASK and EXAM actions\\nrespectively, and ground-truth annotations are\\nreserved exclusively for evaluation. Each item\\ncarries a trigger keyword, return content, and a\\nnecessity flag.\\nCases are constructed from MIMIC-IVNOTE (Johnson et al., 2023) discharge records via\\na multi-stage pipeline: a generative model extracts\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"生成模型与医疗审查模型的具体配置未确认，当前由 currentModel 直接完成字段抽取与审查。\",\n      \"人工审计的抽样比例与判定标准未给出，需由用户明确；本文不默认具体比例。\",\n      \"本项依赖用户已持有去标识化出院记录；若用户不提供该数据源，则无法产出病例集合。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条病例均含主诉、主观信息、客观信息与 ground-truth 标注；每个可检索条目带触发关键词与返回内容；经审查与人工审计的样本无字段缺失或标签不一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成匿名出院记录 R1：主诉“反复胸痛3天”，含症状“胸痛向背部放射”、病史“高血压5年”、检验“肌酐升高”、影像“胸片无异常”，出院诊断“急性冠综合征”、治疗“抗血小板+卧床”、禁忌“禁用同类抗凝药”。按步骤：第1步抽得 case_id=R1，主诉直接可见，subjective_items=2条（胸痛放射、高血压）、objective_items=2条（肌酐、胸片），ground_truth={诊断,治疗,禁忌}单独存放；第2步各条目补齐触发关键词、返回内容、必要性标记；第3步四项齐全、无矛盾标 PASS，无需重写；第5步用户给定抽样比例 100% 与判定标准，抽审计 R1 四维均通过，交付病例集合与审计记录。\",\n  \"negative\": \"合成异常记录 R2：来源记录缺失“禁忌”项，且某一主观条目缺必要性标记。第1步抽得 case，禁忌字段标记缺失；第2步因该条目缺必要性标记，病例进入问题样本；第3步完整性检查发现 ground-truth 不齐、条目三要素不全，标 PROBLEM 并记录问题字段；第4步尝试从来源记录重写，但记录本身无禁忌信息且无必要性依据，重评仍为 PROBLEM，记录“无法修复”并保留差异说明，其他病例照常通过；第5步若用户未给抽样比例与判定标准，则不默认抽样，报告缺项并交付病例集合与审查记录。另若某条记录直接含 ground-truth 内容出现在可检索条目中，则第3步判 PROBLEM，第4步移出可检索字段后重评为 PASS（披露规则为硬性约束）。\"\n}"
+    }
+  ]
+}

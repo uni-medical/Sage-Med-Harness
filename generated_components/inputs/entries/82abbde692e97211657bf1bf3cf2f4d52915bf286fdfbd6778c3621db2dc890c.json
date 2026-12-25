@@ -1,0 +1,157 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:412ecf93bfc6ef43387915dd7c42ab8b09c5a4c018ecc24c7657a5515f9342dd",
+    "type": "skill",
+    "name": "marag-clinical-summary",
+    "description": "适用于对持久化临床 Knowledge Base 中的 Parkinson 病 UPDRS/PDQ-8 纵向就诊记录做查询驱动摘要。流程解析自然语言查询为 (P,a,A,v)，按元数据精确匹配组装并分领域事实表 F，按意图路由至领域、比较或队列代理，最后由 Final Agent 构建分数表 T、逐项核验上游叙述并显式核验潜在不一致，按合成模式输出每个数值可溯源的临床摘要。需要 KB、静态临床上下文与查询；LLM 由当前 DSH 模型直接执行，不复现原实验分数。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "Orchestrator 系统提示词（Appendix C）及各领域代理、比较代理、队列代理、最终代理各合成模式的提示词文本待确认；静态领域上下文 C_d（来自 UPDRS 与 PDQ-39 的量表定义、评分指南与临床解释）具体文本待确认；队列代理斜率/统计量 θ 的具体计算公式待确认。",
+      "持久化 Knowledge Base（ChromaDB 集合，含就诊文档、嵌入向量与元数据）及其嵌入模型 all-MiniLM-L6-v2 构建由 knowledge-base-construction 流程承担且已记录 skipOnly；若 KB 未就绪，本流程缺检索数据源。",
+      "论文实验使用 Llama-3.1-8B-Instruct，此处由当前 DSH 模型直接执行各节点推理；模型替换可能改变生成结果，不复现原实验分数。",
+      "比较叙述与队列叙述经文本拼接标记 ⊕ 传入最终代理，拼接格式细节待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-summarization",
+      "subdomain": "longitudinal-parkinsons-assessments",
+      "task": "query-plan-and-retrieve",
+      "inputs": [
+        {
+          "type": "natural-language-query",
+          "format": "text"
+        },
+        {
+          "type": "patient-session-records",
+          "format": "json"
+        },
+        {
+          "type": "static-clinical-context",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "plan-strucure",
+          "format": "json"
+        },
+        {
+          "type": "fact-table",
+          "format": "json"
+        },
+        {
+          "type": "domain-fact-subsets",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-summarization",
+      "subdomain": "longitudinal-parkinsons-assessments",
+      "task": "domain-progression-summarization",
+      "inputs": [
+        {
+          "type": "domain-fact-subset",
+          "format": "json"
+        },
+        {
+          "type": "natural-language-query",
+          "format": "text"
+        },
+        {
+          "type": "domain-static-context",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "progress-narrative",
+          "format": "text"
+        },
+        {
+          "type": "score-delta",
+          "format": "number"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-summarization",
+      "subdomain": "longitudinal-parkinsons-assessments",
+      "task": "comparison-cohort-narration",
+      "inputs": [
+        {
+          "type": "fact-table",
+          "format": "json"
+        },
+        {
+          "type": "natural-language-query",
+          "format": "text"
+        },
+        {
+          "type": "combined-static-context",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "comparison-narrative",
+          "format": "text"
+        },
+        {
+          "type": "cohort-narrative",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-summarization",
+      "subdomain": "longitudinal-parkinsons-assessments",
+      "task": "final-verification-synthesis",
+      "inputs": [
+        {
+          "type": "upstream-narrative",
+          "format": "text"
+        },
+        {
+          "type": "fact-table",
+          "format": "json"
+        },
+        {
+          "type": "natural-language-query",
+          "format": "text"
+        },
+        {
+          "type": "combined-static-context",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "clincal-summary",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: marag-clinical-summary\ndescription: \"适用于对持久化临床 Knowledge Base 中的 Parkinson 病 UPDRS/PDQ-8 纵向就诊记录做查询驱动摘要。流程解析自然语言查询为 (P,a,A,v)，按元数据精确匹配组装并分领域事实表 F，按意图路由至领域、比较或队列代理，最后由 Final Agent 构建分数表 T、逐项核验上游叙述并显式核验潜在不一致，按合成模式输出每个数值可溯源的临床摘要。需要 KB、静态临床上下文与查询；LLM 由当前 DSH 模型直接执行，不复现原实验分数。\"\n---\n\n# marag-clinical-summary\n## 输入\n自然语言临床查询 Q（单次就诊、轨迹、比较或队列类）、持久化 Knowledge Base 中的就诊记录与元数据（instrument、granularity）、静态领域上下文 C_d（含合并上下文 C=∪C_d），以及量表定义与评分指南。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入自然语言查询 Q 与持久化 KB 的患者标识全集。由当前 DSH 模型直接执行规划 LLM（替代原论文 Llama-3.1-8B-Instruct，不声称复现原实验分数），把 Q 解析为四字段计划 π=(P,a,A,v)：\n- P=Q 中提及的患者标识集合；若 Q 指全部患者、无法恢复任何标识，或整体解析失败，则 P=KB 中全部患者标识。\n- a=分析类型，按 Q 关键词规则：含 compare/比较→'comparison'；群体层面极值、均值或风险排序问题→'cohort'；含 baseline/baseline/latest→'single-session'；其余→'trajectory'。\n- A=量表集合，从 {updrs,pdq8} 按 Q 匹配；无匹配或解析失败→{updrs,pdq8}。\n- v=就诊过滤，取值 none/baseline/latest-visit/first-N-visits：含 baseline/baseline→'baseline'；含 latest→'latest-visit'；含 first N→'first-N-visits'（N 取查询中的数）；其余→'none'。\n- 若 LLM 输出不能解析为全部四个字段（缺字段或格式异常），替换为安全默认计划：P=KB 全部患者、a='trajectory'、A={updrs,pdq8}、v='none'，继续后续流程而不失败。\n输出结构化计划 π。\n   预期 结构化计划 π=(P,a,A,v)，包含各字段取值及解析状态（正常解析或安全默认回退）。\n   失败时 若 Q 为空或 KB 患者标识全集不可获得：停止流程并报告缺少查询或患者集合，不编造患者。若仅 LLM 输出不可解析：按安全默认回退继续，不算失败。\n2. 输入 Q、π 与持久化 KB（ChromaDB 集合：就诊文档、嵌入向量、元数据 instrument∈{UPDRS,PDQ-8}、granularity∈{session,longitudinal}；向量由 all-MiniLM-L6-v2 生成，KB 由构建流程提供）。本步只用元数据精确匹配，不依赖向量相似检索；KB 未就绪时报告缺项并停止，不编造记录。\n- 意图映射：θ=cap(a)，用固定查找表统一大小写及连字符变体（例如 single-session→'single_session'，comparison→'comparison'，cohort→'cohort'，trajectory→'trajectory'）。\n- 检索：对 P 中每个患者标识与就诊时间戳做元数据精确匹配，限定 granularity=session；只保留患者∈P、量表∈A 且满足 v 的就诊：v='none' 取全部就诊；v='baseline' 取基线就诊 v=1；v='latest-visit' 取最新一次就诊；v='first-N-visits' 取前 N 次就诊（N 取计划或查询中的值）。\n- 组装事实表 F：记录每位患者每次就诊的领域分数 S_d(p,v) 与条目级应答，d∈{motor,ADL,nonmotor,QoL}；UPDRS 记录提供 motor/ADL/nonmotor，PDQ-8 记录提供 QoL；同时保留就诊序号、时间戳与元数据。F 仅含 P 中患者且符合 v。\n- 拆分 F 为四个领域子集：F_motor、F_adl、F_nonmotor、F_QoL；无记录的领域对应空集。\n输出 π、θ、F 与四子集。\n   预期 意图标签 θ、完整事实表 F（患者、就诊序号/时间戳、领域分数与条目应答）及 F_motor、F_adl、F_nonmotor、F_QoL；检索记录只含 P 中患者且符合 v。\n   失败时 KB 缺失或不可读：停止并报告缺少持久化 Knowledge Base 及嵌入模型 all-MiniLM-L6-v2 的构建产物，不编造；P 中患者无匹配记录，或按 v 过滤后无记录：返回空 F 与四个空子集并报告无匹配数据，不报错、不虚构，后续空子集按跳过规则处理。\n3. 输入第2步的 θ 与事实表 F。按固定路由选择后续分支：\n- θ='comparison'→走 Comparison Agent（第5步）；\n- θ='cohort'→走 Cohort Agent（第6步）；\n- θ∈{'trajectory','single_session'}→依次走四个 Domain Agents（第4步）。\n路由只选择分支，不修改 P、F 或 θ；未选中分支的代理不执行，其输出为空。\n输出路由决定 r。\n   预期 路由决定 r∈{domain_agents, comparrison_agent, cohort_agent} 及传向该分支的数据（F 或 F_d、Q、C/C_d）。\n   失败时 θ 不在固定集合且查找表无法映射：停止路由并报告计划字段 a 非法；不使用猜测的分支。\n4. 仅当路由 r=domain_agents（θ∈{'trajectory','single_session'}）时执行；否则本步不执行、不产生领域叙述。\n- 按顺序调用四个领域代理：motor_agent→adl_agent→nonmotor_agent→qol_agent；每个代理只接收自己的 F_d、查询 Q 与对应静态参考文本 C_d（输入提供：该领域量表定义、条目评分指南、临床解释与可靠性统计；不从 KB 检索，代理初始化时注入）。量表维度、条目评分与等级判据一律以提供的 C_d 为准，不得编造；C_d 具体文本及各领域提示词在原文未给出，缺失时报告缺项。\n- 对每个非空 F_d：对每位患者 p、每次就诊 v>1 计算相对前次变化 ΔS_d(p,v)=S_d(p,v)−S_d(p,v−1)；计算相对基线的累积变化 Δbase=S_d(p,v)−S_d(p,1)（基线取首诊 v=1；v=1 时记为基线）。再由当前 DSH 模型执行领域 LLM：N_d=LLM_domain(Q,F_d,C_d)，把分数与上述差值写成进展叙述；只引用 F_d 中的分数及算得的差值，不编造分数或等级；当前模型执行，不声称复现原实验分数。\n- 若 F_d 为空：该代理直接跳过并返回空叙述，不报错，继续处理其他领域。\n输出 N_motor、N_adl、N_nonmotor、N_QoL（空子集对应叙述为空）。\n   预期 四个领域叙述 N_motor、N_adl、N_nonmotor、N_QoL；每个非空领域叙述中的数值变化与 F_d 中相邻就诊差值及基线累积变化一致；空子集对应叙述为空。\n   失败时 非空 F_d 存在但所需 C_d 缺失，或 LLM 无法产出可核对叙述：只跳过或不产出该领域叙述并向用户报告缺项，其余领域照常完成；F_d 为空不算失败。当前模型提示词与静态上下文具体文本若未在输入给出，显式报告为待确认缺项，不编造。\n5. 仅当 r=comparison_agent（θ='comparison'）时执行；否则跳过。\n- 输入完整事实表 F、查询 Q 与合并静态参考文本 C=∪C_d（描述四个领域量表，输入提供）。\n- 若 F 为空或 C 缺失：不生成 B，报告无比较数据或缺少合并静态上下文；不编造比较结论。\n- 若 F 非空：由当前 DSH 模型执行比较 LLM，把 F（待比较表格内容）、Q、C 送入，生成覆盖 Q 涉及全部患者与全部四个领域（motor、ADL、nonmotor、QoL）的比较叙述；引用的每个数值必须能在 F 找到对应记录，不得引入 F 外数值。\n- 输出 B=表格内容 ⊕ 比较叙述，其中 ⊕ 为原文文本拼接标记；某患者或领域在 F 中无记录时写明「无记录」，不补值。\n- Comparison 提示词具体文本原文未给出；按 Q、F、C 和上述约束由当前模型执行，不声称复现原实验分数。\n   预期 比较叙述 B（保留 ⊕ 拼接标记；覆盖 Q 涉及全部患者和四领域；引用数值可回查 F）；未走比较分支时 B 为空。\n   失败时 F 为空或 C 缺失：B 置空并报告缺项，不让最终摘要编造比较；LLM 输出含 F 外数值或漏患者/领域：删除未证实内容或显式标注缺项后再送核验；最终若按 comparison 模式核验而缺 B，则报告缺上游叙述，不补造。\n6. 仅当 r=cohort_agent（θ='cohort'）时执行；否则跳过。\n- 输入 F、Q、C=∪C_d。\n- 对每位患者 p∈P、每个领域 d 计算跨就诊进展斜率 slope_d(p)。提供的原文片段把斜率公式截断为「slope_d(p)=」，未给出具体算法或参数，不得臆造；必须使用输入提供的公式或配置。若未提供，停止该队列分支并报告缺少斜率计算公式的缺项，不用猜测值计算 θ 或 G。\n- 由 P 与 Q 确定群体统计量 θ（原文：极值、均值或风险排序）：对每位患者/领域的 slope_d 汇总，或按 Q 直接指定的分数统计量从 F 汇总——极值按查询方向取最大/最小，均值取算术平均，风险排序按斜率方向排序；结果必须覆盖 P 中全部患者。若无法从 Q 判定统计量或方向，或斜率/统计公式缺失，报告缺项，不自行定阈值或排序。\n- 把 θ、Q、C 送入当前 DSH 模型执行队列 LLM：G=LLM_cohort(Q,θ,C)，写群体层面临床解释叙述；G 中的极值、均值或风险排序须与 θ 一致且覆盖全部 P，不得引用 θ/C/F 外数值。Cohort 提示词具体文本原文未给出；用当前模型执行，不声称复现原实验分数。\n输出 θ 与 G。\n   预期 群体统计量 θ（极值/均值/风险排序）与队列叙述 G（覆盖 P 全部患者，极值、均值或风险排序与 θ 一致）；未走队列分支时 G 为空。\n   失败时 斜率公式或统计量规则缺失：不生成 θ 或 G，G 置空并向用户报告具体缺项，不用猜测值补齐；只影响队列分支，其余产物照常返回。C 缺失或 LLM 无法产出可核对 G：不编造，报告缺项并置 G 空。\n7. 输入第2步的 F 与计划 π。由 F 构建分数表 T=build(F)：列出每个领域 d∈{motor,ADL,nonmotor,QoL}、每位患者 p、每次就诊 v 的分数 S_d(p,v)，并保留条目级应答的回查关系。\n- 标注潜在不一致 (p,v)：对同一患者同一次就诊 v 的已记录领域分数集合 {S_d(p,v)}，若至少一个领域分数为 0 且至少另一个领域分数严格大于 0（>0），则把该 (p,v) 标为潜在不一致，要求更密切核验。若全为 0、全 >0，或缺少可比较的另一已记录领域，不标注。仅比较已记录领域，未记录领域不计入。\n- 计算 incongruence_annotation_count：T=build(F) 标记的潜在不一致 (患者,就诊) 对数；同一 (p,v) 无论涉及多少个 0 与 >0 的领域对都只计 1，不按领域对计数，也不表示摘要已解释的条数。\n输出 T、不一致标注集合与 incongruence_annotation_count。\n   预期 分数表 T=build(F)（每领域每就诊 S_d(p,v) 与条目回查关系）、潜在不一致 (p,v) 标注集合与 incongruence_annotation_count。\n   失败时 F 为空：T 为空并置 incongruence_annotation_count=0，向用户报告无可用事实数据；不编造分数或标注。\n8. 输入 a（第1步计划）、G（第6步，未走为空）、B（第5步，未走为空）、N_motor/N_adl/N_nonmotor/N_QoL（第4步，未走为空）、T 与 F、Q、C。\n- 调度器检查上游产物并按优先级选合成模式 m：若 G 非空→m='cohort'；否则若 B 非空→m='comparison'；否则若 a='single-session'→m='single-session'；其余（含 a='trajectory' 或空）→m='trajectory'。令 selected_synthesis_mode=m。\n- 取对应上游叙述 y_up：m='cohort'→G；m='comparison'→B（含 ⊕ 标记）；m='single-session' 或 'trajectory'→相关领域叙述 N_d（非空者）。\n- 调用当前 DSH 模型在模式 m 下执行核验/综合 LLM：输入 Q、y_up、T、F 与 C，逐项把 y_up 的每个陈述与数值对照 T 和 F：数值必须在 T 或 F 找到相同数值 token（不预先舍入、不改写），否则不保留；只保留已确认事实，无法确认的删除或显式标为未核验，不写入最终摘要。\n- 对第7步标注的每个不一致 (p,v)（同一患者同一次就诊至少一领域为 0 且另一领域 >0）必须显式核验：回查 F 的分数与条目，在最终摘要中显式说明，或显式标注无法说明；不得静默略过。\n- 按模式组织核验后的内容（cohort 群体、comparison 跨患者、single-session 单次、trajectory 纵向）。原论文各模式提示词具体文本未给出，按上述规则与 C 由当前模型执行。\n   预期 选定的 selected_synthesis_mode=m；逐项核验记录（确认、删除、显式说明的不一致项）与核验后的 y_up 内容。\n   失败时 T/F 不可得：停止核验并报告无事实表；所选模式对应的 y_up 为空（上游因空数据或缺上下文未产出）：停止最终摘要并报告缺少上游叙述，不用猜测补齐；所有事实均无法确认时同样停止并报告，不编造。\n9. 输入第8步核验后的内容、m（selected_synthesis_mode）、Q、F、T、π、θ、各上游产物与 C。\n- 按 m 组织并输出最终临床摘要 ŷ：'cohort'→群体层面，覆盖 P 全部患者，包含经核验的极值/均值/风险排序及临床解释；'comparison'→跨患者、四领域比较，覆盖 Q 涉及全部患者与四领域；'single-session'→按单次就诊的四领域组织；'trajectory'→按患者纵向多就诊轨迹组织。ŷ 只使用第8步确认的事实；每个数值 token 必须是 T 或 F 中已存在的相同 token（不改写、不预先舍入、不新造）；并显式包含第7步标注不一致 (p,v) 的核验说明。\n- 若 m='cohort'：从 F 独立计算统计量（极值/均值/风险排序），核对 ŷ 与 θ 一致且覆盖 P 全部患者；不一致时改为已确认事实或删除未确认项。\n- 计算 final_fact_precision：取 ŷ 的数值 token 集合（按原文口径、不预先舍入），统计其中能在 T 或 F 找到相同数值 token 的比例=匹配数/总 token 数；分母为 0 时取 null；1 表示全部数值有据。若比例<1，删除或改正未匹配数值并重新核验；仍不能匹配的数值不得作为事实输出，报告缺项。\n- 交付：ŷ；结构化计划 π=(P,a,A,v)；意图标签 θ；完整 F 与 F_motor/F_adl/F_nonmotor/F_QoL；领域叙述 N_d（非空领域）；比较叙述 B；队列叙述 G；分数表 T、不一致标注与 incongruence_annotation_count、selected_synthesis_mode=m、final_fact_precision、核验记录，供后续使用。\n- 说明：各 LLM 节点由当前 DSH 模型直接执行，不复现 Llama-3.1-8B-Instruct 原实验分数；原文提示词、静态上下文具体文本与队列斜率公式是待确认输入，缺失时按各步报告。\n   预期 最终临床摘要 ŷ（按 m 组织、每个数值 token 可在 T 或 F 找到、含不一致核验说明）及交付集合：π、θ、F 与四子集、N_d、B、G、T、incongruence_annotation_count、selected_synthesis_mode、final_fact_precision。\n   失败时 无核验确认事实或 T/F 缺失：停止并报告缺项，不输出编造摘要；某数值无法溯源：移除并复核，仍失败则报告该数值；静态上下文或提示词具体文本缺失：显式列为待确认缺项，仅在已有可核验事实时交付，否则停止。\n## 输出\n最终临床摘要 ŷ；结构化计划(P,a,A,v)、意图标签、完整事实表 F、四领域子集；领域叙述 N_d；比较叙述 B；队列叙述 G。\n## 完成条件\n摘要中每个数值均可在 T 或 F 中找到对应项；被标注不一致的项被显式核验或说明；摘要按所选合成模式组织。检索结果仅含 P 中患者且就诊过滤与查询一致；F 可拆分为四个领域子集；LLM 输出不可解析时回退默认计划继续。每个非空领域子集产生叙述且数值变化与 F_d 中相邻就诊及基线差值一致；空子集不产生叙述且不报错。比较叙述覆盖查询涉及全部患者与领域且引用的数值均可回查 F。队列叙述中的极值、均值或风险排序与从 F 计算的统计量 θ 一致且覆盖 P 中全部患者。\n摘要中每个数值都能在 T 或 F 中找到对应项；被标注为不一致的项在摘要中被显式核验或说明；摘要按所选合成模式组织。\n检索结果仅包含 P 中患者的记录，且就诊过滤条件与查询一致；F 可拆分为四个领域子集；当 LLM 输出不可解析时，流程仍以默认计划继续而不失败。\n每个非空领域子集都产生对应叙述；叙述中的数值变化与 F_d 中相邻就诊及基线的差值一致；空子集不产生叙述且不报错。\n比较叙述覆盖查询涉及的所有患者与领域，且其中引用的数值均可在 F 中找到对应记录。\n叙述中的极值、均值或风险排序与从 F 计算出的统计量 θ 一致，且覆盖 P 中全部患者。\n## 离线自检\n正常输入 合成阳性输入（匿名，非真实患者）：KB 有患者 1 与患者 4 的最新一次 session 记录。患者1：motor=0、ADL=6、nonmotor=2（UPDRS），QoL=4（PDQ-8）；患者4：motor=3、ADL=5、nonmotor=2，QoL=4。静态领域上下文 C_motor、C_adl、C_nonmotor、C_QoL 与合并 C 齐备。Q='compare the latest visit of patients 1 and 4'。按步骤推得：\n- 第1步 π=({1,4},'comparison',{updrs,pdq8},'latest-visit')。\n- 第2步 θ='comparison'；按患者标识与时间戳元数据精确匹配且 granularity=session，只取两患者最新就诊组成 F，四领域子集均非空。\n- 第3步路由至 Comparison；第4、6步不执行，N_d 与 G 为空。\n- 第5步生成 B（含 ⊕ 拼接标记，覆盖患者1、4和四领域；数值 0、6、2、4、3、5 均可回查 F）。\n- 第7步 T=build(F)：患者1该次已记录分数中 motor=0 且 ADL=6、nonmotor=2、QoL=4 均>0，标 (患者1,latest) 为不一致；患者4无 0 分；按患者-就诊对计数（不按领域对计数）得 incongruence_annotation_count=1。\n- 第8步 G 空、B 非空→selected_synthesis_mode='comparison'；逐项核验 B，并显式核验说明 (1,latest) 的 0 分与升高领域并存。\n- 第9步 ŷ 按 comparison 组织，所有数值 token 均在 T 或 F，final_fact_precision=1；交付 π、θ、F 与四子集、B、T、不一致标注与计数、模式与精度。\n条件不满足 合成阴性/边界输入（匿名，非真实患者）：KB 仅患者 2，有两次 session 记录：visit1 motor=5、ADL=3、nonmotor=2；visit2 motor=7、ADL=4、nonmotor=2；均无 PDQ-8/QoL 记录。静态上下文 C 齐备。Q='患者2的轨迹'；模拟当前 DSH 模型计划输出缺少 v 字段（无法解析为四字段）。按步骤推得：\n- 第1步触发安全默认回退：P=KB 全部患者={2}、a='trajectory'、A={updrs,pdq8}、v='none'，流程不失败。\n- 第2步 θ='trajectory'，v='none' 取两次就诊组成 F；F_motor、F_adl、F_nonmotor 非空，F_QoL 空。\n- 第3步路由至 Domain Agents；第4步 motor/ADL/nonmotor 生成叙述（visit2−visit1 差值分别为 2、1、0，基线累积变化同；与 F 计算一致），QoL 因空子集直接跳过且不报错，N_QoL 空；第5、6步不执行，B、G 空。\n- 第7步 T=build(F)：两就诊已记录分数均严格>0，不存在「至少一领域为 0 且至少另一领域>0」，故 incongruence_annotation_count=0。\n- 第8步 G 空、B 空、a='trajectory'→selected_synthesis_mode='trajectory'；核验只保留 T/F 可确认事实（如将「变化 0」改为不引入 0 token 的表述或不写入）。\n- 第9步 ŷ 按 trajectory 组织，数值 5、3、2、7、4、患者2、就诊号均在 T 或 F，final_fact_precision=1；交付全部字段。若 KB 无匹配记录，则第2步报告无数据并返回空 F 与空子集，不编造。\n## 限制\nOrchestrator 系统提示词（Appendix C）及各领域代理、比较代理、队列代理、最终代理各合成模式的提示词文本待确认；静态领域上下文 C_d（来自 UPDRS 与 PDQ-39 的量表定义、评分指南与临床解释）具体文本待确认；队列代理斜率/统计量 θ 的具体计算公式待确认。\n持久化 Knowledge Base（ChromaDB 集合，含就诊文档、嵌入向量与元数据）及其嵌入模型 all-MiniLM-L6-v2 构建由 knowledge-base-construction 流程承担且已记录 skipOnly；若 KB 未就绪，本流程缺检索数据源。\n论文实验使用 Llama-3.1-8B-Instruct，此处由当前 DSH 模型直接执行各节点推理；模型替换可能改变生成结果，不复现原实验分数。\n比较叙述与队列叙述经文本拼接标记 ⊕ 传入最终代理，拼接格式细节待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"marag-clinical-summary\",\n    \"functionIds\": [\n      \"final-verification-synthesis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前 DSH 模型按规程执行 MA-RAG 全流程：编排器将查询解析为(P,a,A,v)并在不可解析时回退到安全默认计划；检索节点按元数据精确匹配组装事实表 F 并拆为四领域子集；各领域代理计算相邻就诊差值 ΔS_d 与基线累积变化并生成叙述（F_d 为空则跳过）；比较/队列分支生成对应叙述；最终代理构建分数表 T 并逐项核验上游叙述后再输出摘要。论文使用的 Llama-3.1-8B-Instruct 在此由当前模型替代，不复现原实验分数。移除本项将缺少跨领域核验与最终临床摘要这一独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The Final Agent (final_agent) receives the output produced by whichever branch was invoked in the prior stage,\\neither the Domain Agents (𝑁𝑚𝑜𝑡𝑜𝑟 , 𝑁𝑎𝑑𝑙 , 𝑁𝑛𝑜𝑛𝑚𝑜𝑡𝑜𝑟 , 𝑁𝑞𝑜𝑙 ), the Comparison Agent (), or the Cohort Agent (𝐺), together\\nwith the fact table 𝐹 . The role of the agent is not simply to write a summary, but to check the prior narrative against\\nthe underlying facts before doing so, and only then produce the final clinical summary.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The agent first computes, from\\n𝐹 , a score table 𝑇 = 𝑏𝑢𝑖𝑙𝑑(𝐹 ), listing 𝑆𝑑 (𝑝, 𝑣) for every domain 𝑑 and visit 𝑣, annotating any visit where one domain’s\\nscore is zero while another is elevated for the same patient as a potential incongruence requiring closer verification.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"A dispatcher then checks which prior agent produced output and selects the matching synthesis mode 𝑚 ∈\\n{cohort, comparison, single-session, trajectory},\\n⎧cohort,\\n⎪\\n⎪comparison,\\n𝑚=⎨\\n⎪single-session,\\n⎪trajectory,\\n⎩\\n\\n\\n\\nIn each mode 𝑚, an LLM call 𝑚 is instructed to verify the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"relevant upstream narrative 𝑟 against 𝑇 and 𝐹 before writing the summary, so that only confirmed facts are included,\\n𝑦̂ = 𝑚 (𝑞, 𝑟, 𝑇 , 𝐹 ),\\n\\n\\n\\nThe output of this final stage is the final clinical summary 𝑦,\\n̂ returned to the user in response to\\n𝑞.\\n\\n\\n\\nDatasets\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"formatting), the Orchestrator substitutes a safe default plan: 𝑎 = 𝑡𝑟𝑎𝑗𝑒𝑐𝑡𝑜𝑟𝑦, 𝑀 = {𝑢𝑝𝑑𝑟𝑠, 𝑝𝑑𝑞8}, and 𝜙 = 𝑛𝑜𝑛𝑒,\\nensuring the pipeline can still proceed rather than failing outright. \\n\\nCritically, the participant set 𝑃 constrains all subsequent stages, ensuring that retrieval and downstream\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"table is split into four domain-specific subsets, 𝐹𝑚𝑜𝑡𝑜𝑟 , 𝐹𝑎𝑑𝑙 , 𝐹𝑛𝑜𝑛𝑚𝑜𝑡𝑜𝑟 , and 𝐹𝑞𝑜𝑙 , so that each downstream domain agent\\nreceives only the facts relevant to its own specialty.\\n\\n\\nMA-RAG for Query-Driven Summarization\\n\\n⎧Comparison Agent,\\n⎪\\n𝑟𝑜𝑢𝑡𝑒(𝜄) = ⎨Cohort Agent,\\n⎪Domain Agents,\\n⎩\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"自然语言临床查询 Q（单次就诊、轨迹、比较或队列类）、持久化 Knowledge Base 中的就诊记录与元数据（instrument、granularity）、静态领域上下文 C_d（含合并上下文 C=∪C_d），以及量表定义与评分指南。\",\n      \"steps\": [\n        \"调用 LLM 按系统提示词将 Q 解析为四字段计划 (P,a,A,v)：P 为患者标识集合（无标识则默认 KB 中全部患者）、a 为分析类型（按关键词规则，如 compare→comparison、baseline/latest→single-session）、A 为量表集合（updrs/pdq8）、v 为就诊过滤（none/baseline/latest-visit/first-N-visits）；若输出无法解析为全部四字段，则替换为安全默认计划 a=trajectory、A={updrs,pdq8}、v=none，继续流程而不失败。\",\n        \"检索节点将 a 通过固定查找表映射为内部意图标签 θ；对 P 中每个患者的标识与就诊时间戳做元数据精确匹配（granularity=session），按 v 过滤就诊，组装事实表 F（含每患者每就诊的领域分数 S_d(p,v) 与条目级应答），并将 F 拆分为 F_motor、F_adl、F_nonmotor、F_qol 四个领域子集。\",\n        \"按 θ 路由：θ=comparison 时调用比较代理；θ=cohort 时调用队列代理；θ∈{trajectory,single_session} 时依次调用领域代理。\",\n        \"领域代理路径：对 motor_agent、adl_agent、nonmotor_agent、qol_agent 依次执行，各代理仅接收自己的 F_d、Q 与静态参考文本 C_d；若 F_d 为空则跳过且不报错；否则对每次就诊 v>1 计算相对前次差值 ΔS_d(p,v)=S_d(p,v)−S_d(p,v−1) 与相对基线的累积变化，调用 LLM 写出进展叙述 N_d；输出四领域叙述 N_motor、N_adl、N_nonmotor、N_qol。\",\n        \"比较代理路径（仅 θ=comparison）：将完整事实表 F、Q 与合并参考文本 C 送入 LLM，生成覆盖查询涉及全部患者与四领域的比较叙述 B，文本以拼接标记 ⊕ 标记后传给最终代理。\",\n        \"队列代理路径（仅 θ=cohort）：对 P 中每位患者、每个领域计算跨就诊进展斜率 slope_d(p)，汇总得到统计量 θ（极值、均值或风险排序），再将 θ、Q 与 C 送入 LLM 生成群体层面临床解释叙述 G，传给最终代理。\",\n        \"最终代理从 F 构建分数表 T=build(F)，列出每个领域与就诊的 S_d(p,v)，并标注同一患者某领域为零而另一领域升高的潜在不一致项。\",\n        \"分派器检查上游产出代理类型，选择合成模式 m∈{cohort, comparison, single-session, trajectory}；调用 LLM 在每一模式下将上游叙述 y_up 对照 T 与 F 逐项核验，仅保留已确认事实；被标注不一致项须显式核验或说明。\",\n        \"按所选合成模式组织输出最终临床摘要 ŷ 返回用户，确保摘要中每个数值均能在 T 或 F 中找到对应项。从 F 计算统计量辅助核对队列叙述中的极值、均值或风险排序与 θ 一致。输出结构化计划、意图标签、完整事实表 F 与上游叙述供后续使用。\"\n      ],\n      \"output\": \"最终临床摘要 ŷ；结构化计划(P,a,A,v)、意图标签、完整事实表 F、四领域子集；领域叙述 N_d；比较叙述 B；队列叙述 G。\",\n      \"success\": \"摘要中每个数值均可在 T 或 F 中找到对应项；被标注不一致的项被显式核验或说明；摘要按所选合成模式组织。检索结果仅含 P 中患者且就诊过滤与查询一致；F 可拆分为四个领域子集；LLM 输出不可解析时回退默认计划继续。每个非空领域子集产生叙述且数值变化与 F_d 中相邻就诊及基线差值一致；空子集不产生叙述且不报错。比较叙述覆盖查询涉及全部患者与领域且引用的数值均可回查 F。队列叙述中的极值、均值或风险排序与从 F 计算的统计量 θ 一致且覆盖 P 中全部患者。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-summarization\",\n        \"subdomain\": \"longitudinal-parkinsons-assessments\",\n        \"task\": \"query-plan-and-retrieve\",\n        \"inputs\": [\n          {\n            \"type\": \"natural-language-query\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"patient-session-records\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"static-clinical-context\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"plan-strucure\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"fact-table\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"domain-fact-subsets\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"reasoning operate exclusively on data from patients in 𝑃 .\\n\\n\\n\\nRetrieve Node\\nThe input to this stage is the original query 𝑞 and the plan 𝜋 = (𝑃 , 𝑎, 𝑀, 𝜙) from the Orchestrator. The job of\\nRetrieve Node (retrieve_node) is to gather and organize the exact patient data needed to answer the query.\"\n        }\n      },\n      {\n        \"domain\": \"clinical-summarization\",\n        \"subdomain\": \"longitudinal-parkinsons-assessments\",\n        \"task\": \"domain-progression-summarization\",\n        \"inputs\": [\n          {\n            \"type\": \"domain-fact-subset\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"natural-language-query\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"domain-static-context\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"progress-narrative\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"score-delta\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"to compute, for every visit 𝑣 > 1, the change from the previous visit, Δ𝑆𝑑 (𝑝, 𝑣) = 𝑆𝑑 (𝑝, 𝑣) − 𝑆𝑑 (𝑝, 𝑣 − 1), and the\\ncumulative change from baseline,\\n(4)\\n\\n\\n\\nThe output of this\\nstage is a progression summary for each domain, 𝑁𝑚𝑜𝑡𝑜𝑟 , 𝑁𝑎𝑑𝑙 , 𝑁𝑛𝑜𝑛𝑚𝑜𝑡𝑜𝑟 , and 𝑁𝑞𝑜𝑙 , passed to the Final Agent.\\n\\n\\n\\nComparison Agent\"\n        }\n      },\n      {\n        \"domain\": \"clinical-summarization\",\n        \"subdomain\": \"longitudinal-parkinsons-assessments\",\n        \"task\": \"comparison-cohort-narration\",\n        \"inputs\": [\n          {\n            \"type\": \"fact-table\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"natural-language-query\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"combined-static-context\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"comparison-narrative\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"cohort-narrative\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"a summary comparing the patients across the four domains,  = 𝐵 ⊕ 𝑐𝑜𝑚𝑝𝑎𝑟𝑖𝑠𝑜𝑛 (𝑞, 𝐵, 𝐶), where ⊕ denotes text\\nconcatenation. The output  is then passed to the Final Agent.\\n\\n\\n\\nCohort Agent\\nWhen the Cohort Agent is invoked (cohort_agent), it receives the fact table 𝐹 and the query 𝑞 from the Retrieve\\nNode.\"\n        }\n      },\n      {\n        \"domain\": \"clinical-summarization\",\n        \"subdomain\": \"longitudinal-parkinsons-assessments\",\n        \"task\": \"final-verification-synthesis\",\n        \"inputs\": [\n          {\n            \"type\": \"upstream-narrative\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"fact-table\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"natural-language-query\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"combined-static-context\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"clincal-summary\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"relevant upstream narrative 𝑟 against 𝑇 and 𝐹 before writing the summary, so that only confirmed facts are included,\\n𝑦̂ = 𝑚 (𝑞, 𝑟, 𝑇 , 𝐹 ),\\n\\n\\n\\nThe output of this final stage is the final clinical summary 𝑦,\\n̂ returned to the user in response to\\n𝑞.\\n\\n\\n\\nDatasets\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"Orchestrator 系统提示词（Appendix C）及各领域代理、比较代理、队列代理、最终代理各合成模式的提示词文本待确认；静态领域上下文 C_d（来自 UPDRS 与 PDQ-39 的量表定义、评分指南与临床解释）具体文本待确认；队列代理斜率/统计量 θ 的具体计算公式待确认。\",\n      \"持久化 Knowledge Base（ChromaDB 集合，含就诊文档、嵌入向量与元数据）及其嵌入模型 all-MiniLM-L6-v2 构建由 knowledge-base-construction 流程承担且已记录 skipOnly；若 KB 未就绪，本流程缺检索数据源。\",\n      \"论文实验使用 Llama-3.1-8B-Instruct，此处由当前 DSH 模型直接执行各节点推理；模型替换可能改变生成结果，不复现原实验分数。\",\n      \"比较叙述与队列叙述经文本拼接标记 ⊕ 传入最终代理，拼接格式细节待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"摘要中每个数值都能在 T 或 F 中找到对应项；被标注为不一致的项在摘要中被显式核验或说明；摘要按所选合成模式组织。\\n检索结果仅包含 P 中患者的记录，且就诊过滤条件与查询一致；F 可拆分为四个领域子集；当 LLM 输出不可解析时，流程仍以默认计划继续而不失败。\\n每个非空领域子集都产生对应叙述；叙述中的数值变化与 F_d 中相邻就诊及基线的差值一致；空子集不产生叙述且不报错。\\n比较叙述覆盖查询涉及的所有患者与领域，且其中引用的数值均可在 F 中找到对应记录。\\n叙述中的极值、均值或风险排序与从 F 计算出的统计量 θ 一致，且覆盖 P 中全部患者。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成阳性输入（匿名，非真实患者）：KB 有患者 1 与患者 4 的最新一次 session 记录。患者1：motor=0、ADL=6、nonmotor=2（UPDRS），QoL=4（PDQ-8）；患者4：motor=3、ADL=5、nonmotor=2，QoL=4。静态领域上下文 C_motor、C_adl、C_nonmotor、C_QoL 与合并 C 齐备。Q='compare the latest visit of patients 1 and 4'。按步骤推得：\\n- 第1步 π=({1,4},'comparison',{updrs,pdq8},'latest-visit')。\\n- 第2步 θ='comparison'；按患者标识与时间戳元数据精确匹配且 granularity=session，只取两患者最新就诊组成 F，四领域子集均非空。\\n- 第3步路由至 Comparison；第4、6步不执行，N_d 与 G 为空。\\n- 第5步生成 B（含 ⊕ 拼接标记，覆盖患者1、4和四领域；数值 0、6、2、4、3、5 均可回查 F）。\\n- 第7步 T=build(F)：患者1该次已记录分数中 motor=0 且 ADL=6、nonmotor=2、QoL=4 均>0，标 (患者1,latest) 为不一致；患者4无 0 分；按患者-就诊对计数（不按领域对计数）得 incongruence_annotation_count=1。\\n- 第8步 G 空、B 非空→selected_synthesis_mode='comparison'；逐项核验 B，并显式核验说明 (1,latest) 的 0 分与升高领域并存。\\n- 第9步 ŷ 按 comparison 组织，所有数值 token 均在 T 或 F，final_fact_precision=1；交付 π、θ、F 与四子集、B、T、不一致标注与计数、模式与精度。\",\n  \"negative\": \"合成阴性/边界输入（匿名，非真实患者）：KB 仅患者 2，有两次 session 记录：visit1 motor=5、ADL=3、nonmotor=2；visit2 motor=7、ADL=4、nonmotor=2；均无 PDQ-8/QoL 记录。静态上下文 C 齐备。Q='患者2的轨迹'；模拟当前 DSH 模型计划输出缺少 v 字段（无法解析为四字段）。按步骤推得：\\n- 第1步触发安全默认回退：P=KB 全部患者={2}、a='trajectory'、A={updrs,pdq8}、v='none'，流程不失败。\\n- 第2步 θ='trajectory'，v='none' 取两次就诊组成 F；F_motor、F_adl、F_nonmotor 非空，F_QoL 空。\\n- 第3步路由至 Domain Agents；第4步 motor/ADL/nonmotor 生成叙述（visit2−visit1 差值分别为 2、1、0，基线累积变化同；与 F 计算一致），QoL 因空子集直接跳过且不报错，N_QoL 空；第5、6步不执行，B、G 空。\\n- 第7步 T=build(F)：两就诊已记录分数均严格>0，不存在「至少一领域为 0 且至少另一领域>0」，故 incongruence_annotation_count=0。\\n- 第8步 G 空、B 空、a='trajectory'→selected_synthesis_mode='trajectory'；核验只保留 T/F 可确认事实（如将「变化 0」改为不引入 0 token 的表述或不写入）。\\n- 第9步 ŷ 按 trajectory 组织，数值 5、3、2、7、4、患者2、就诊号均在 T 或 F，final_fact_precision=1；交付全部字段。若 KB 无匹配记录，则第2步报告无数据并返回空 F 与空子集，不编造。\"\n}"
+    }
+  ]
+}

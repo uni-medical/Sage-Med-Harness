@@ -1,0 +1,81 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:c1465047eba2f1878b16547129a7db2ca686ceaeeef31cdaa87cbf46d08e3d1b",
+    "name": "py-production-infer-b83b0ff0c0b8",
+    "source": {
+      "repository": "https://github.com/ImYangC7/LungNoduleAgent",
+      "revision": "2cded08685d5bec89a7dad615e2e5dfe166bf8d4"
+    },
+    "description": "py-production-infer-b83b0ff0c0b8 --help · __main__ Production inference for the lung-nodule DAM checkpoint.\n\nHardcoded constraints (do not loosen without re-reading TRAINING_NOTES.md):\n  * Always bf16 — fp16 washes out trained visual signal (v6c lesson #7).\n  * Always greedy decoding (tempe",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Production inference for the lung-nodule DAM checkpoint.\n\nHardcoded constraints (do not loosen without re-reading TRAINING_NOTES.md):\n  * Always bf16 — fp16 washes out trained visual signal (v6c lesson #7).\n  * Always greedy decoding (tempe",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging",
+      "subdomain": "ct-report-generation",
+      "task": "focal-prompting-dam-infer",
+      "inputs": [
+        {
+          "type": "ct-slice-image",
+          "format": "png"
+        },
+        {
+          "type": "nodule-mask",
+          "format": "png"
+        },
+        {
+          "type": "medprompt-text",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "localized-ct-report",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/3e1a45a9fc2c2541e1efcf65",
+      "condition": "缺少 nodule-detection 产出的最终掩码 M 时无法进行 focal crop/掩码对齐编码，无法生成局部化 CT 报告",
+      "target": {
+        "source": {
+          "repository": "https://github.com/ImYangC7/LungNoduleAgent",
+          "revision": "2cded08685d5bec89a7dad615e2e5dfe166bf8d4"
+        },
+        "componentId": "user:3e1a45a9fc2c2541e1efcf65"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "cal visual feature\n\nDoctor Agent System\n\nMedical Knowledge Graph\n\n\n\nVector Representation\n\nSingle Agent\nRelevant\nChunks\n\n\n\nFinal Diagnosis\n\nMAS\nPrior Knowledge\n\nA part-solid density nodule in\nthe left lower lung lobe is an\ninvasive adenocarcinoma........\n\nDiscussion\nStore\n\n\n\nFigure 2: Overview of LungNoduleAgent for multi-modal lung nodule analysis with a nodule spotter for lung nodule detection,\nsimulated radiologist for localized CT report generation, and Doctor Agent System for malignancy grading.\nIn the Simulated Radiologist module, the image slice I and\nthe final mask M are encoded using a Focal Prompting\nMechanism that highlights lung nodule regions while retaining surrounding context. A MedPrompt further refines the\ngeneration of CT reports, ensuring focus on annotated areas and the integration of visual and textual information to\nproduce localized CT Reports. Both the Nodule Image and\nthe CT Report are stored in the Memory module for future\naccess and interaction.\n\nfor a second round of discussion among the agents. This iterative process continues until consensus is reached, culminating in the final diagnos",
+        "quote": "simulated radiologist for localized CT report generation, and Doctor Agent System for malignancy grading.\nIn the Simulated Radiologist module, the image slice I and\nthe final mask M are encoded using a Focal Prompting\nMechanism that highlights lung nodule regions while retaining surrounding context. A MedPrompt further refines the"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ImYangC7/LungNoduleAgent\",\n  \"revision\": \"2cded08685d5bec89a7dad615e2e5dfe166bf8d4\",\n  \"directory\": \"\",\n  \"bin\": \"py-production-infer-b83b0ff0c0b8\",\n  \"python\": {\n    \"path\": \"simulated_radiologist/training/production_infer.py\",\n    \"sha256\": \"ff78e2bf210098698a8a35f4758a29d47fa453e5fb461bec9adb8e495fe8f715\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"Production inference for the lung-nodule DAM checkpoint.\\n\\nHardcoded constraints (do not loosen without re-reading TRAINING_NOTES.md):\\n  * Always bf16 — fp16 washes out trained visual signal (v6c lesson #7).\\n  * Always greedy decoding (tempe\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"simulated_radiologist/training/production_infer.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"simulated_radiologist/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"simulated_radiologist/training/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"simulated_radiologist/training/production_infer.py\",\n        \"sha256\": \"ff78e2bf210098698a8a35f4758a29d47fa453e5fb461bec9adb8e495fe8f715\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"dam\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"simulated_radiologist/pyproject.toml\",\n          \"sha256\": \"501ea5dc6196f556b5d9ba3b2b44bb2dd99fd16fe91aa3db27e1b8f858c89e9d\",\n          \"requirement\": \"torch>=2.0.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

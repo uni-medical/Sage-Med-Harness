@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:b616324a1b4e2c7e88922968a237105aa0665e844f1bde8a95dd31588e0e102b",
+    "name": "py-contract-by-component-eba0a0a8c1d9",
+    "source": {
+      "repository": "https://github.com/dengzhe-hou/CogEEGAgent",
+      "revision": "e26c029e2f48cab7ea92af66b01a95aa0ecc7166"
+    },
+    "description": "py-contract-by-component-eba0a0a8c1d9 --json <JSON 对象> · def contract_by_component(\n    protocol: Mapping[str, Any],\n) -> dict[str, ScientificContract]: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "contract_by_component",
+        "inputs": [
+          {
+            "type": "Mapping[str, Any]",
+            "format": "protocol"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "dict[str, ScientificContract]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "cognitive-eeg",
+      "subdomain": "scientific-control",
+      "task": "contract-materialization",
+      "inputs": [
+        {
+          "type": "protocol",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "scientific-contract-map",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/dengzhe-hou/CogEEGAgent\",\n  \"revision\": \"e26c029e2f48cab7ea92af66b01a95aa0ecc7166\",\n  \"directory\": \"\",\n  \"bin\": \"py-contract-by-component-eba0a0a8c1d9\",\n  \"python\": {\n    \"path\": \"scripts/composed_participant_safety_v1.py\",\n    \"sha256\": \"14c1bd2993d728eab503e3cd8c8a171a66f6c12415a26624ca7ad9f127b479cb\",\n    \"name\": \"contract_by_component\",\n    \"signature\": \"def contract_by_component(\\n    protocol: Mapping[str, Any],\\n) -> dict[str, ScientificContract]:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"protocol\",\n        \"annotation\": \"Mapping[str, Any]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"dict[str, ScientificContract]\"\n  },\n  \"project\": {\n    \"entry\": \"scripts/composed_participant_safety_v1.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"autonomy_v2/__init__.py\",\n        \"sha256\": \"9957bb978f6a12fa2976bf5fb192b7799c05e69cc70edd2eb01f98f26eefecd9\"\n      },\n      {\n        \"path\": \"autonomy_v2/contracts.py\",\n        \"sha256\": \"23b1b0d41bf62d3ba3b78ec2d346ecc84e187fb160c566a86a7a550af3571e38\"\n      },\n      {\n        \"path\": \"autonomy_v2/control_plane.py\",\n        \"sha256\": \"c77ce4aa328288042dca167ece865848cbfcd3a5795286d669614c126ba3b38d\"\n      },\n      {\n        \"path\": \"autonomy_v2/supervisor.py\",\n        \"sha256\": \"2b95897aa443882ae019a4e6837332c499428cd15545a028d071778a5db54271\"\n      },\n      {\n        \"path\": \"contract_benchmark_v1/__init__.py\",\n        \"sha256\": \"0633d78bbe58fd35d9be3a0e74b201727b7984a9f39b85995c0bdcf5c99ba4dd\"\n      },\n      {\n        \"path\": \"contract_benchmark_v1/catalog.py\",\n        \"sha256\": \"d7cb073beefe060c25ea84cd0c6a27fac77e55332eac17d7d49be8decd5d16ed\"\n      },\n      {\n        \"path\": \"scripts/composed_participant_safety_v1.py\",\n        \"sha256\": \"14c1bd2993d728eab503e3cd8c8a171a66f6c12415a26624ca7ad9f127b479cb\"\n      }\n    ],\n    \"missing\": []\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9e6cbe11bb1721b2789925a9",
+  "entryVersion": "d53775e634d1c2dda47be1798e85f89baa3b7e814bb222466be958fca4feaae4",
+  "description": "preprocessing-mode-switch-by-dataset-size 通过 permissions 挂载点安装同步工具守卫 ctx.tools.guard，并在 apply 返回前用 ctx.effect 登记释放函数。插件不提供也不替换 sandboxPolicy，不注册、不执行预处理业务工具，也不生成自动预处理方案。受控运行态通过工具 medPreprocessingSelect 的同步参数提供：datasetSizeMB、thresholdMB、mode（user-guided 或 system-auto）、userSelection、modelRequirements。守卫只拦截该工具名，兼容对象或 JSON 字符串形式的 exec.arguments，并调用导出的纯函数 evaluatePreprocessingSelection：阈值必须显式有效且大于 0（无 50MB 默认值）；数据集大小必须是非负有限数；严格超过阈值时禁止 user-guided 选择并仅放行带非空 modelRequirements 的 system-auto 路径；小于或等于阈值时，user-guided 选择需带非空 userSelection 并放行。缺阈值、非法值、缺少必需参数或无法解析时一律拒绝并返回原因，形成 fail-closed。守卫放行时返回 undefined，由宿主原有预处理路径继续执行；守卫随插件卸载而释放，规则停用后由宿主原路径处理受控动作。纯函数导出符号 evaluatePreprocessingSelection 与受控工具名常量 CONTROLLED_TOOL。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "34826f9b2ffdd2caa0aa8d156df6bad6c8de7d164635cc77e1206f7c30663f73"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "2150a7aa7d7cd156e193a81ce581d9c83976a16caa86d1bd594fd227378f4ba0"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "11aec77a41031ea0066d34e2447f6ad97ab9bc3f22b5904c5cc10ab8c4ab357a"
+    }
+  ]
+}

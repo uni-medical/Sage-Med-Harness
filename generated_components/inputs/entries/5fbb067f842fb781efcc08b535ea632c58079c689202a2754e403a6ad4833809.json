@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:42b8e24b01d2fc8133f2c3e9862cdbe9a2f7c25b48f15e1005f581d55a447b3e",
+    "type": "skill",
+    "name": "evaluate-examination-recommendation",
+    "description": "根据初始问诊、模型推荐的检查项以及参考多轮诊断轨迹的剩余部分（或完整轨迹与已展示前段），由当前模型逐条判定推荐检查是否同义或具有包含关系，并汇总命中数、精确率与召回率。支持直接提供剩余检查集，不调用GPT-4o，也不声称复现原论文分数。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "同义词与包含关系的判定提示词未在论文中给出，需按判据自行明确化。",
+      "论文使用 GPT-4o 作判定模型，当前模型替代后判定结果可能不同，不复现原实验数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "diagnosis",
+      "task": "evaluate-examination-recommendation",
+      "inputs": [
+        {
+          "type": "exam-item",
+          "format": "plain"
+        },
+        {
+          "type": "diagnosis-trajectory",
+          "format": "structured"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metrics",
+          "format": "structured"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: evaluate-examination-recommendation\ndescription: \"根据初始问诊、模型推荐的检查项以及参考多轮诊断轨迹的剩余部分（或完整轨迹与已展示前段），由当前模型逐条判定推荐检查是否同义或具有包含关系，并汇总命中数、精确率与召回率。支持直接提供剩余检查集，不调用GPT-4o，也不声称复现原论文分数。\"\n---\n\n# evaluate-examination-recommendation\n## 输入\n模型在给定初始问诊与部分参考轨迹下推荐的检查项列表，以及参考多轮诊断轨迹中的检查集。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取 model_recommended_examinations（模型推荐检查项列表），按条目原样保留重复项和顺序，允许空列表；读取 initial_inquiry（初始问诊）作为可选语义语境，缺失时记录 context_missing，不据此停止。\n- 若输入直接给出参考轨迹剩余部分的检查集 remaining_reference_examinations（或明确标注为“剩余部分检查集”的等义字段），即使为空列表也直接采用，不要求 reference_trajectory_full 与 reference_trajectory_prefix。对集合内各检查名称去除首尾空白、统一大小写，并做字符串去重，保留首次出现顺序，得到 remaining_reference_set，N_ref 为其项目数；同义但异名的条目仍分别计作不同项目，除非输入已去重。\n- 若未直接给出剩余检查集，则必须同时提供 reference_trajectory_full（完整参考多轮诊断轨迹）和 reference_trajectory_prefix（已展示的前段参考轨迹）。逐轮抽取“检查项目名称”字段；若轨迹本身即检查名称列表则直接取用，不得把检查结果文本当作检查项目。将前段抽取序列与完整轨迹抽取序列按同一规范化规则逐项比较，确认前段是完整轨迹的严格前段；若不一致，停止并报告无法定位剩余部分。通过后取完整序列中前段之后的检查项目为剩余序列，按上述规则去重得到 remaining_reference_set 与 N_ref。N_ref 可以为0（完整轨迹与前段相同），不视为错误。\n- N_rec = model_recommended_examinations 的条目数，重复推荐不合并。记录 prefix_examination_context（直接采用剩余集且未给前段时为 null）。\n   预期 evaluation_scope：{initial_inquiry, recommendat ion_items（保留原序的推荐条目列表）, recommendat ion_count=N_rec, remaining_reference_set（去重检查项列表）, reference_count=N_ref, prefix_examination_context, remaining_set_source（provided 或 derived_from_full_prefix）}。\n   失败时 若 model_recommended_examinations 缺失、不是列表或含空值/非字符串条目，停止并报告输入缺项或格式错误；若既未直接给出 remaining_reference_examinations，又缺 reference_trajectory_full 或 reference_trajectory_prefix，停止并报告缺项；若前段不能与完整轨迹对应，停止并报告轨迹不一致。不得猜测剩余集，也不得把无法计算的指标写成0。initial_inquiry 缺失仅标注语境不足，不在此停止。\n2. - 由当前 DSH 模型直接作为判定者逐条判定，不调用 GPT-4o；对 evaluation_scope.recommendat ion_items 中每个条目按原顺序独立处理，在 evaluation_scope.remaining_reference_set 中查找匹配项。\n- 命中判据：两者指同一检查；或互为同义词、常用缩写；或存在包含关系，即一方的检查部位、方法或项目范围整体覆盖另一方的检查内容（一方为整体、另一方为其细分，两个方向均可），可结合 initial_inquiry 与前段检查语境消解缩写，但不得把剩余集之外的检查算作命中。仅共享词语、同属一个检查大类或临床相关但无同一/同义/整体包含关系者不算命中。\n- 若任一参考项满足判据，则 hit=true，matched_reference_items 列出所有匹配的参考项；若没有任何参考项满足，则 hit=false、matched_reference_items=[]；无法确认存在同义或包含关系时按未命中记录，并在 note 标注不确定。\n- 每条推荐只产生一个二元结论，不因命中多个参考项而多计命中；remaining_reference_set 为空时所有推荐条目的 hit 均为 false。\n- 原方法使用 GPT-4o 且其判定提示未提供；本步骤以当前模型的临床检查语义判断执行同一判定动作，结果可能与 GPT-4o 不同，不声称复现原分数。\n   预期 recommendat ion_judgments：与推荐条目一一对应的数组，每项 {index, recommended_item, hit（布尔）, matched_reference_items, basis（同项/同义词/包含/未命中）, note}；数组长度等于 N_rec。\n   失败时 若 evaluation_scope 缺失或步骤1未成功，停止且不生成逐条结论；若仅有单条判定不确定，按未命中记录并保留 note，其余条目照常判定；不得把不确定条目标记为命中或编造参考项。\n3. - 读取步骤2的 recommendat ion_judgments 与步骤1的 recommendat ion_count=N_rec、reference_count=N_ref。\n- 计算 hit_examination_count=H：统计 hit=true 的推荐条目数，每条推荐至多计1，不能因参考轨迹中同一检查多次出现或多个匹配项而重复计命中。H 必为0至N_rec的整数。\n- 独立计算 precision（精确率）：当 N_rec>0 时，precision=H/N_rec；当 N_rec=0 时，precision=null。H=0 但 N_rec>0 时 precision 取0。\n- 独立计算 recall（召回率）：当 N_ref>0 时，recall=H/N_ref；当 N_ref=0 时，recall=null。分母是否为空必须逐字段判断，不得由一个字段为 null 推断另一个字段也为 null。\n- 边界分支：N_rec=0 且 N_ref>0 时，H=0、precision=null、recall=0；N_rec>0 且 N_ref=0 时，H=0、precision=0、recall=null；N_rec=0 且 N_ref=0 时，H=0、precision=null、recall=null。\n- 小数不预先四舍五入或截断，保留完整除法精度；可同时附未约分分数用于核对。\n   预期 evaluation_statistics：{hit_examination_count, precision, recall, recommendat ion_count, reference_count, calculation_note}；数字均为未预先截断的原始比值。\n   失败时 若步骤1或步骤2未成功、推荐列表或剩余参考集无法确定，停止并报告缺项，不以0或null冒充已计算指标；仅当 N_rec=0 或 N_ref=0 时，按上述规定分别输出 precision=null 或 recall=null。\n4. - 汇总步骤2的 recommendat ion_judgments 与步骤3的 evaluation_statistics，逐项复核：hit_examination_count 等于 hit=true 的条目数，precision 与 recall 的分母分别等于 N_rec、N_ref，且未做额外舍入。\n- 交付病例级结果：逐条判定列表 recommendat ion_judgments；固定字段 hit_examination_count（数字）、precision（数字或null）、recall（数字或null）。无推荐时 precision 按规则为 null，推荐非空而参考集为空时 recall 为 null，其余依公式输出。\n- 说明判定由当前 DSH 模型按公开判据完成，并非 GPT-4o，且原判定提示未提供；不同案例独立处理，不跨例复用命中或统计，不声称复现原论文数值。\n   预期 final_examination_recommendation_evaluation：{hit_examination_count, precision, recall, recommendat ion_judgments, method_note}，可直接独立验收。\n   失败时 步骤1至3任一失败时停止本例汇总并报告缺失字段、轨迹无法定位或格式错误，不补猜测值；单条判定不确定不影响其余条目汇总，仅在该条 note 中标注未命中与不确定。\n## 输出\n检查推荐精确率、召回率、F1 分数及逐条命中判定。\n## 完成条件\n对每条推荐检查给出是否命中参考轨迹的判定，并汇总出三项指标。\n对每条推荐检查给出是否命中参考轨迹的判定，并汇总出三项指标\n## 离线自检\n正常输入 合成正例：初始问诊为“咳嗽3天”；model_recommended_examinations=[“胸部X线”,“血常规”,“腹部CT”]；直接提供 remaining_reference_examinations=[“胸部X线摄影”,“血常规”,“腹部超声”,“心电图”]，不提供 reference_trajectory_full/prefix。步骤1因已直接给出剩余集，直接去重得到4项，N_rec=3、N_ref=4，不因缺完整轨迹或前段而停止。步骤2判定：“胸部X线”与“胸部X线摄影”同义/包含，hit=true；“血常规”与“血常规”同项，hit=true；“腹部CT”与“腹部超声”检查方法不同且无包含，hit=false。步骤3得 H=2，precision=2/3，recall=2/4=1/2，均不截断。步骤4输出逐条判定及 hit_examination_count=2、precision=2/3、recall=1/2。\n条件不满足 合成边界例：初始问诊为“发热”；model_recommended_examinations=[]；直接提供 remaining_reference_examinations=[“血常规”,“胸部CT”]。步骤1将空推荐列表视为有效，N_rec=0，去重得 N_ref=2，不要求完整轨迹或前段。步骤2无推荐条目，recommendation_judgments=[]。步骤3得 H=0；因 N_rec=0，precision=null；因 N_ref=2>0，recall=0/2=0。步骤4正常交付 hit_examination_count=0、precision=null、recall=0。另一缺条件情形：若既未直接提供剩余检查集，又缺 reference_trajectory_full 或 reference_trajectory_prefix，则步骤1停止并报告缺项，不生成指标。\n## 限制\n同义词与包含关系的判定提示词未在论文中给出，需按判据自行明确化。\n论文使用 GPT-4o 作判定模型，当前模型替代后判定结果可能不同，不复现原实验数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"evaluate-examination-recommendation\",\n    \"functionIds\": [\n      \"evaluate-examination-recommendation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"给定初始问诊与部分参考多轮轨迹，由当前模型判定推荐检查是否出现在参考轨迹剩余部分（处理同义词与包含关系），并汇总精确率、召回率与 F1；原文用 GPT-4o 作判定，换用当前模型会改变判定结果，不声称复现原分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"example, for the 750 cases sourced from MIMIC-IV, this expanding into 4,485 turns for evaluation, consisting\\n3,735 intermediate turns for examination recommendation and 750 final turns for diagnosis.\\n\\n\\n\\nTo avoid issues with synonyms and the inclusion relationships\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"between examinations, we utilize GPT-4o to judge whether an examination recommendation appears within\\nthe remaining part in the ‘referenced multi-turn diagnostic trajectory’ with prompt 6.\\n\\n\\nThe diagnostic trajectory is initialized with\\nthe ‘initial inquiry’, after which diagnostic agents continually interact with the environment and sequentially\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"compares the examination items proposed by the model with those in the reference multi-turn diagnostic\\ntrajectory, and computing precision, recall, and F1-score to measure recommendation quality; (ii) Final\\ndiagnosis assesses the accuracy of the model’s ultimate diagnosis after completing the multi-turn interaction,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"模型在给定初始问诊与部分参考轨迹下推荐的检查项列表，以及参考多轮诊断轨迹中的检查集。\",\n      \"steps\": [\n        \"对每条推荐检查，核对初始问诊与已展示的前半段参考轨迹，定位参考轨迹的剩余部分。\",\n        \"逐条判定该推荐检查是否为参考轨迹剩余部分中某检查项的同义词或具有包含关系，给出命中/未命中及对应参考检查项。\",\n        \"统计命中数、推荐总数与参考剩余检查项总数，计算精确率 = 命中数/推荐总数、召回率 = 命中数/参考剩余检查项总数、F1 = 2×精确率×召回率/(精确率+召回率)。\",\n        \"汇总每条推荐检查的判定与三项指标。\"\n      ],\n      \"output\": \"检查推荐精确率、召回率、F1 分数及逐条命中判定。\",\n      \"success\": \"对每条推荐检查给出是否命中参考轨迹的判定，并汇总出三项指标。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"diagnosis\",\n        \"task\": \"evaluate-examination-recommendation\",\n        \"inputs\": [\n          {\n            \"type\": \"exam-item\",\n            \"format\": \"plain\"\n          },\n          {\n            \"type\": \"diagnosis-trajectory\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"metrics\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"compares the examination items proposed by the model with those in the reference multi-turn diagnostic\\ntrajectory, and computing precision, recall, and F1-score to measure recommendation quality; (ii) Final\\ndiagnosis assesses the accuracy of the model’s ultimate diagnosis after completing the multi-turn interaction,\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"同义词与包含关系的判定提示词未在论文中给出，需按判据自行明确化。\",\n      \"论文使用 GPT-4o 作判定模型，当前模型替代后判定结果可能不同，不复现原实验数值。\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"对每条推荐检查给出是否命中参考轨迹的判定，并汇总出三项指标\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正例：初始问诊为“咳嗽3天”；model_recommended_examinations=[“胸部X线”,“血常规”,“腹部CT”]；直接提供 remaining_reference_examinations=[“胸部X线摄影”,“血常规”,“腹部超声”,“心电图”]，不提供 reference_trajectory_full/prefix。步骤1因已直接给出剩余集，直接去重得到4项，N_rec=3、N_ref=4，不因缺完整轨迹或前段而停止。步骤2判定：“胸部X线”与“胸部X线摄影”同义/包含，hit=true；“血常规”与“血常规”同项，hit=true；“腹部CT”与“腹部超声”检查方法不同且无包含，hit=false。步骤3得 H=2，precision=2/3，recall=2/4=1/2，均不截断。步骤4输出逐条判定及 hit_examination_count=2、precision=2/3、recall=1/2。\",\n  \"negative\": \"合成边界例：初始问诊为“发热”；model_recommended_examinations=[]；直接提供 remaining_reference_examinations=[“血常规”,“胸部CT”]。步骤1将空推荐列表视为有效，N_rec=0，去重得 N_ref=2，不要求完整轨迹或前段。步骤2无推荐条目，recommendation_judgments=[]。步骤3得 H=0；因 N_rec=0，precision=null；因 N_ref=2>0，recall=0/2=0。步骤4正常交付 hit_examination_count=0、precision=null、recall=0。另一缺条件情形：若既未直接提供剩余检查集，又缺 reference_trajectory_full 或 reference_trajectory_prefix，则步骤1停止并报告缺项，不生成指标。\"\n}"
+    }
+  ]
+}

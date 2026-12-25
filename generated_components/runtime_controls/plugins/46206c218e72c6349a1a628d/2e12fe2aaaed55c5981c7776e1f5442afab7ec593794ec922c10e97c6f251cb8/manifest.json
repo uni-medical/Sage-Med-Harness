@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/46206c218e72c6349a1a628d",
+  "entryVersion": "2e12fe2aaaed55c5981c7776e1f5442afab7ec593794ec922c10e97c6f251cb8",
+  "description": "Vital Trace 的双记忆跨步状态机制之通用件（仅复用「有界结构化状态提取与有界注入」，不包含具体临床维度与规则）：插件在宿主 cordis 运行时中以叠加方式挂载，inject 仅含 systemPrompt，不改写任何原生服务。机制由两个自有的、带本插件前缀的条带工具驱动：(1) <prefix>-memory-observe 接收单步结构化观测包（可附带一步的激活协议规则子集），依据有界离散状态转移表更新维护于插件自有的会话状态中的有界离散分数向量，返回更新后的状态；审计未通过（audit.passed=false）时对风险上升的转移取保守半步。(2) <prefix>-memory-update 按「仅状态、不序列化历史」的方式组装该会话的紧凑状态片段写入上下文，随后任何 await ctx.systemPrompt.assemble({}) 立即读到该片段（随机序动态 [,代码块,节点]）。状态按会话隔离，绝不在不同会话间互相污染，与会话销毁清理。支持 config.observeBudget 作为观测包上限节点深度（默认非原文规定）。无会话时的裸调用仅使用隔离的默认状态。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "18e3f2361306d798a90872f10e7ae2ad23586bb56e4ad5d0ba8be761b5b5f129"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "afdf4b2f514763d817370e7c25c94c80486a453a2c3280ba71e393036ac0fb56"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "9c5d295f432c9bf2851494cd6d3b78502663fbf56aae67ce9774e0b8bd2b61d6"
+    }
+  ]
+}

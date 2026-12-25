@@ -1,0 +1,52 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:d853a71f3c5f43945c514fb252be1a99c6c16637772fb9ad51352e21a5f2a3fe",
+    "type": "skill",
+    "name": "ruq-doclens-factual-review",
+    "description": "输入 AI 生成报告与人工撰写参考报告文本，由当前模型直接作评委，抽取独立医学断言、逐条核对是否被参考报告支持，并汇总事实准确度分数；适用于评估生成报告的事实可靠性。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文使用本地 Llama3 语言模型作为评委；此处改用当前模型直接判读，评分结果可能与原文实验不同，不声称复现原论文分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-report-evaluation",
+      "subdomain": "ultrasound-report",
+      "task": "factual-accuracy-judge",
+      "inputs": [
+        {
+          "type": "report-text",
+          "format": "plain-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "factual-score",
+          "format": "json"
+        },
+        {
+          "type": "claim-verdict",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ruq-doclens-factual-review\ndescription: \"输入 AI 生成报告与人工撰写参考报告文本，由当前模型直接作评委，抽取独立医学断言、逐条核对是否被参考报告支持，并汇总事实准确度分数；适用于评估生成报告的事实可靠性。\"\n---\n\n# ruq-doclens-factual-review\n## 输入\nAI 生成报告文本与人工撰写参考报告文本\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 1. 输入检查：接收 AI 生成报告文本与人工撰写参考报告文本。两者均缺失或任一为空时停止，按 failure 报告。\n2. 抽取断言：从 AI 报告中逐条抽取独立医学断言（每条只含一个可核对的医学事实或判断），逐字保留断言原文，按出现顺序编号 C1…Cn；纯问候、模板空话等不含医学事实者不抽。n=0 时不评分，见 failure。\n3. 评委与限制：评审由当前模型（如 DeepSeek）直接完成，以参考报告为唯一判据；不调用外部评判程序或本地模型；分数可能与原文实验不同，不声称复现原论文分数。\n4. 输出：claims 列表（claim_id、claim_text、order）。\n   预期 断言清单 claims（来自第 1 步，含 claim_id、claim_text、order、claim_count）；无医学断言时输出空清单并标注不可评分。\n   失败时 任一输入缺失或为空，或 AI 报告中抽不出独立医学断言（n=0）时，停止流程并报告缺项，不输出分数，不以猜测补齐。\n2. 1. 输入：第 1 步候选断言 claims，以及 AI 报告和人工参考报告。\n2. 核对：对第 1 步每条候选断言，仅依据参考报告判断是否被支持；不使用外部医学知识。verdict 仅取 supported（参考报告明确含同一事实或临床等价表述，含同义同指词的改写）或 unsupported（参考报告无对应内容，或陈述相反；含编造数值、部位、程度、诊断等幻觉）。参考报告无法确认时按 unsupported 处理。\n3. 去除重复：两条断言仅表述方式不同但对应参考报告同一事实时，保留出现最早（order 最小）一条，其余记 duplicate_of；被保留断言仍待核对。\n4. 输出：facts 清单（claim_id、claim_text、normalized_claim、verdict、reference_evidence），每条非重复断言给出一个判定。\n   预期 核对清单 facts（来自第 2 步，含 claim_id、normalized_claim、verdict、reference_evidence；重复项标记 duplicate_of），fact_count 及 supported_count 与 unsupported_count 统计。\n   失败时 依据参考报告无法判断某条断言时记为 unsupported 并注原因；若参考报告不足以作为判据（如为空），整个流程停止并报告缺项，不输出分数。\n3. 1. 判据：仅按第 2 步 facts 中 unique 断言的 verdict 计算，不引入新断言。\n2. 汇总：设 unique 断言数 n、supported 数 m、unsupported 数 k，n≠0 时 m+k=n；事实准确度分数 = m / n × 100（百分数，保留两位小数）；被支持断言不加分，仅逐条扣减 unsupported 及幻觉项；参考报告缺漏但可忽略时不影响。\n3. 交付：输出事实准确度分数、unique 数、supported/unsupported 计数、逐条核对表（每条非重复断言的 claim_text 与 verdict，重复项标注 duplicate_of）；据结果声明该分数衡量报告事实可靠性。\n   预期 最终交付 factual_accuracy_score（0–100）、unique_claim_count、supported_claim_count、unsupported_claim_count、duplicate_removed_count，以及按 claim_id 排列的逐条核对表（claim_text、verdict、duplicate_of）。\n   失败时 unique 断言数 n=0（无医学断言或全部无效）时，不计算分数，输出不可评分并报告原因；第 2 步未产出有效 verdict 的断言不进入分子分母，并列缺项。\n## 输出\n报告的事实准确度分数及逐条断言的核对结果（被支持/未被支持）\n## 完成条件\n对任意报告对输出一个事实准确度分数，且每条抽取断言都有支持与否的判定\n对任意报告对输出一个事实准确度分数，且每条抽取断言都有“被支持/未被支持”的判定\n## 离线自检\n正常输入 合成输入：AI 报告“可见多个胆囊结石，胆囊壁增厚，另有肾结石”；参考报告“胆囊多发结石伴胆囊壁增厚”。第 1 步抽 3 条断言；第 2 步前两条 supported，第 3 条肾结石 unsupported；第 3 步 n=3、m=2、k=1，分数 66.67。\n条件不满足 合成输入：AI 报告“可见胆囊结石，肾结石可能”；参考报告“未见异常”。第 1 步抽 2 条断言；第 2 步参考报告无相应事实，两条均 unsupported；第 3 步 n=2、m=0、k=2，分数 0.00，仍输出每条 unsupported 判定。another：若参考报告为空，第 2 步判定判据不足，停止并报告缺项，不输出分数。\n## 限制\n原文使用本地 Llama3 语言模型作为评委；此处改用当前模型直接判读，评分结果可能与原文实验不同，不声称复现原论文分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ruq-doclens-factual-review\",\n    \"functionIds\": [\n      \"ruq-report-doclens-factual\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"三步流程（从 AI 报告抽取医学断言、逐条与人工参考报告核对是否被支持、据核对结果给出惩罚无支持/幻觉陈述的事实准确度分数）为文本判读，可由当前模型直接完成；原文用本地 Llama3 作评委属作者实验选择，改用当前模型评审并注明模型差异与不复现原分数的限制。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"overall clinical information density and accuracy. (For the keyword details, please see Supplementary Table S6)\\nTo simulate an expert review and validate the factual accuracy of\\nour VLM’s outputs, we utilized an LLM-as-a-judge approach with the DocLens32 tool on Llama3 local LLM environment.\\nThis automated process unfolds in three steps:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"AI-driven Factual Accuracy Evaluation (LLM-as-a-judge)\\n\\n\\n\\nExtract Claims: DocLens parses the AI-generated report and extracts each distinct medical assertion.\\n\\n\\nVerify Presence: It then cross-references each claim against the ground-truth human report to determine if it is factually\\nsupported.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This score directly measures the factual reliability of the generated report, penalizing unsupported or hallucinatory\\nstatements.\\n\\n\\nThis filtering process\\nimproved class balance from less than 1% in the overall cohort to approximately 15% in the cholecystitis-specific subset.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"AI 生成报告文本与人工撰写参考报告文本\",\n      \"steps\": [\n        \"解析 AI 生成报告，抽取每条独立医学断言。\",\n        \"逐条将断言与人工参考报告交叉核对，判定被事实支持或未被支持。\",\n        \"根据逐条核对结果汇总事实准确度分数，对无支持或幻觉陈述扣分。\"\n      ],\n      \"output\": \"报告的事实准确度分数及逐条断言的核对结果（被支持/未被支持）\",\n      \"success\": \"对任意报告对输出一个事实准确度分数，且每条抽取断言都有支持与否的判定\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-report-evaluation\",\n        \"subdomain\": \"ultrasound-report\",\n        \"task\": \"factual-accuracy-judge\",\n        \"inputs\": [\n          {\n            \"type\": \"report-text\",\n            \"format\": \"plain-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"factual-score\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"claim-verdict\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"overall clinical information density and accuracy. (For the keyword details, please see Supplementary Table S6)\\nTo simulate an expert review and validate the factual accuracy of\\nour VLM’s outputs, we utilized an LLM-as-a-judge approach with the DocLens32 tool on Llama3 local LLM environment.\\nThis automated process unfolds in three steps:\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文使用本地 Llama3 语言模型作为评委；此处改用当前模型直接判读，评分结果可能与原文实验不同，不声称复现原论文分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意报告对输出一个事实准确度分数，且每条抽取断言都有“被支持/未被支持”的判定\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：AI 报告“可见多个胆囊结石，胆囊壁增厚，另有肾结石”；参考报告“胆囊多发结石伴胆囊壁增厚”。第 1 步抽 3 条断言；第 2 步前两条 supported，第 3 条肾结石 unsupported；第 3 步 n=3、m=2、k=1，分数 66.67。\",\n  \"negative\": \"合成输入：AI 报告“可见胆囊结石，肾结石可能”；参考报告“未见异常”。第 1 步抽 2 条断言；第 2 步参考报告无相应事实，两条均 unsupported；第 3 步 n=2、m=0、k=2，分数 0.00，仍输出每条 unsupported 判定。another：若参考报告为空，第 2 步判定判据不足，停止并报告缺项，不输出分数。\"\n}"
+    }
+  ]
+}

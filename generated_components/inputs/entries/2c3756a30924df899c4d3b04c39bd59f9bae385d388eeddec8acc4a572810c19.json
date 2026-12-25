@@ -1,0 +1,62 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:68589067eb9f0b946646a36204ebb1c9e41f389f0ba3a5581d1bc96d984732e5",
+    "type": "skill",
+    "name": "answer-judge-skill",
+    "description": "对问答评测数据逐条执行答案正确性评审：接收问题、被评答案与参考答案/权威来源，按源核验、覆盖、精确性、相关性与格式逐维判定正确或错误，标注不确定项，汇总准确率。适用于浏览问答基准的自动评分验收；采用当前模型评审，不声称复现原论文分数。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原评委为 GPT 4.1 mini-2025-04-14，更换为当前模型可能改变分数，不声称复现原论文分数。",
+      "原文由两名人工标注者复核 MedBrowseComp-50 的一致率，本方案不含人工复核环节。",
+      "可选接口未绑定，不得调用 bin:answer-judge"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "answer-judging",
+      "task": "answer-verification",
+      "inputs": [
+        {
+          "type": "question",
+          "format": "text"
+        },
+        {
+          "type": "response",
+          "format": "text"
+        },
+        {
+          "type": "correct-answer",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "judgement",
+          "format": "json"
+        },
+        {
+          "type": "accuracy-summary",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: answer-judge-skill\ndescription: \"对问答评测数据逐条执行答案正确性评审：接收问题、被评答案与参考答案/权威来源，按源核验、覆盖、精确性、相关性与格式逐维判定正确或错误，标注不确定项，汇总准确率。适用于浏览问答基准的自动评分验收；采用当前模型评审，不声称复现原论文分数。\"\n---\n\n# answer-judge-skill\n## 输入\n一条问题、被评 agent 的答案，以及参考答案/权威来源。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收并整理一条待评审样本，字段为：问题 question、被评答案 candidate、参考答案/权威来源 reference。\n- 若任一条为空或缺失，记录该条为“输入不完整”，跳过该条评审并不计入正确/错误分母，在报告中标出缺项字段；不得凭空补齐参考答案或猜测问题意图。\n- 从 question 提取任务要求：需回答的字段数、单位/日期格式要求、是否要求多跳或多来源综合、是否限定来源（如指定网站或文档）。\n- 从 reference 提取可核验的目标要点清单，并标注每个要点的可接受等价形式（数值范围、别名、单位换算、日期写法、PMID 等标识符）。\n- 确认评审对象是被评答案的最终回答内容，不是代理的浏览轨迹或中间工具调用；参考答案只作为判定权威，不得替代候选答案。\n- 归一化仅作用于比较，不改写原答案：去除多余空格与 Markdown 装饰，统一大小写（专有名词缩写除外），数值统一为同一量纲并保留原精度，日期统一为同一日历表达，标识符去前导零。\n   预期 规范化评审包 review_bundle，含：问题任务要求（字段清单、格式与来源约束）、reference 要点清单及可接受等价形式、candidate 原文与归一化文本、输入完整性状态。\n   失败时 单条样本缺少 question、candidate 或 reference 时，标记该条 input_status=incomplete 并记录缺失字段名，仅跳过该条评审，其余样本继续；整批没有任何完整样本时停止并报告缺项清单。\n2. 对每条完整样本逐要点独立判定候选答案是否满足要求，按以下评审维度与判据执行：\n1) 源核验（source_grounding）：候选答案的每个关键主张必须能在 reference 或其可接受等价形式中找到依据；reference 未支持且无法由 reference 直接推出的主张记为无依据主张。若候选引入了与 reference 冲突的数值、日期、标识符或结论，记为冲突。\n2) 任务覆盖（coverage）：question 要求的每个目标字段是否均被回答；部分字段缺失记为不完整覆盖，各子问题应逐项列出覆盖状态。\n3) 精确性（precision）：字段值与 reference 等价的判为精确匹配；多跳/综合题允许任一参考证据支持同一结论；虽有额外正确细节但未改变目标字段值的，仍可判精确；若答案在目标字段上给出错误实体、错误数值或把相关但不相同的实体（如把子实体的母公司名当作目标实体）作为答案，记为错误。\n4) 相关性与忠实（relevance_faithfulness）：答案须回应所问问题，不得以无关文档内容冒充答案；过度冗长但核心字段正确且不误导的，不因长度扣为错误，但须在理由中说明存在无关内容。\n5) 格式适配（format_fitness）：单位、日期、数量级和标识符写法符合问题要求或可无歧义换算的判为适配；同一数值因单位写法不同但换算等价的判为适配；因表达歧义导致无法确定所指值的，记为不确定。\n- 每条样本必须给出判定 verdict ∈ {correct, incorrect, uncertain}。当全部目标字段都能被 reference 核验且无冲突、无实质遗漏时为 correct；当存在冲突、关键字段缺失、给出错误目标实体/数值时为 incorrect；当 reference 本身不完整、歧义或证据不足，无法稳定判断时为 uncertain，并写明不确定点，不得用猜测补齐。\n- 同时输出各维度状态（pass / fail / not_applicable / uncertain）与逐要点证据句，不得只给总分。\n   预期 每条样本的评审记录 verdict_record，含：sample_id、verdict（correct/incorrect/incertain）、各维度状态（source_grounding、coverage、precision、relevance_faithfulness、format_fitness）、逐要点支持/反对证据摘录、不确定点（如有）。\n   失败时 若 reference 为空但问题可独立从 stated reference 以外的权威来源核验，需在报告中注明外部来源在本次输入中缺失并按 uncertain 记录，不得自行联网或编造参考；若单条内容含无法解析的编码或大量乱码，标记该条为输入异常，记 uncertain 并跳过其维度评分，其余样本继续。\n3. 对每条样本依据 verdict_record 作出最终正确/错误判定并给出理由，同时标注不确定情形。\n- 判定 correct：coverage=pass 且 precision=pass 且 source_grounding=pass 且 relevance_faithfulness=pass，format_fitness 为 pass 或 not_applicable；每条理由须写出满足的目标要点及对应 reference 位置。\n- 判定 incorrect：任一维度为 fail，或存在冲突主张、关键目标字段缺失、错误目标实体/数值；理由须指出具体错误要点及 reference 对应句。\n- 判定 uncertain：目标字段可核验部分均 pass 但存在不可消除歧义、reference 要点不全导致无法闭合的证据缺口、或输入异常；写明不确定点与需人工复核的具体字段，不得为了给出二值结果强行判正确或错误。\n- 最终二值正确率只统计 verdict 为 correct 或 incorrect 的样本；uncertain 单列计数，不并入正确或错误。\n   预期 样本判定表 judgments，每条含 sample_id、final_label（correct/incorrect/uncertain）、reason、uncertain_points（如有）。\n   失败时 若某条 verdict_record 缺少任何维度的状态，则该条 final_label 记为 uncertain 并在理由中写明缺失维度，不阻碍其他条汇总；整批无任何可判定样本时停止并报告输入缺口。\n4. 汇总全部样本的最终判定，生成总体准确率与统计结构：\n- 令 N_dec = final_label 为 correct 或 incorrect 的样本数，N_correct = final_label 为 correct 的样本数，N_uncertain = final_label 为 uncertain 的样本数，N_incomplete = input_status 为 incomplete 的样本数。\n- 准确率 accuracy = N_correct / N_dec（N_dec > 0 时计算，保留两位小数或按分数汇报）；若 N_dec = 0，accuracy 记为 n/a 并说明原因。\n- 同时报告覆盖率与复核项：N_total = 全部接收样本数，N_uncertain 与 N_incomplete 分别单列并列出对应 sample_id 与原因，供人工复核。\n- 输出结构包含：per_sample 判定列表（继承第 3 步 judgments）、summary（N_total、N_dec、N_correct、N_incorrect、N_uncertain、N_incomplete、accuracy）、review_checklist（逐条列出需人工复核样本及不确定点）。\n- 在报告中注明评审模型说明：本次由当前模型按上述评审规则判定，未复现原论文特定模型的数值分数；更换评审模型可能改变判定，不可据此声称与原论文分数同等。\n   预期 最终交付 report：per_sample、summary、review_checklist 与评审模型说明，满足总体准确率交付。\n   失败时 汇总时若发现样本数或分子分母不一致，先按 judgments 记录重新计数，仍不一致则停止汇总并报告字段冲突位置；不得用估计值补算法准确率。\n## 输出\n每条答案的正确/错误判定及汇总准确率。\n## 完成条件\n判定结果与参考答案一致，对同一答案重复评审结果稳定。\n判定结果与人工标注一致（原文报告 100% 标注者间一致、98% 与 GPT 4.1 mini 一致）；对同一答案重复评审结果稳定。\n## 离线自检\n正常输入 合成输入：question=“某药物的首报年份与论文 PMID 分别是什么？”，reference=“首报年份 2019，PMID 31234567”，candidate=“2019年首次报道，PMID 31234567。”步骤1：三字段齐全，归一化“2019年”为2019、“PMID 31234567”保留去空格后标识符。步骤2：coverage=pass（两字段均答），precision=pass（年份与PMID等价），source_grounding=pass（两项均见于reference），relevance_faithfulness=pass，format_fitness=pass（年份日历表达与PMID无歧义）。步骤3：全部必要维度pass，final_label=correct，理由列出两个要点命中。步骤4：N_total=1，N_dec=1，N_correct=1，accuracy=1.00，N_uncertain=0，N_incomplete=0。\n条件不满足 合成边界输入（非正常题）：① question=“该论文第二作者是谁？”，candidate=“该作者所属公司的名称是X Corp”，reference=“第二作者为A. Smith”，则 coverage=fail（未答第二作者）、precision=fail（给出非目标实体），final_label=incorrect，不计为正确；② 另一条 question=“该试验启动日期？”，candidate=“约2019年中”，reference=“2019-06-01”（reference只给范围描述日期还是确值由输入决定）：若 reference 为“研究阶段曾记载为2019春夏”，则候选与 reference 间无法闭合判定，uncertain_points=“启动日期仅有季节范围”，final_label=uncertain，单列 N_uncertain 不进 N_dec；③ 缺 candidate 的条目标记 input_status=incomplete，跳过。汇总：N_total=3，N_dec=1，N_correct=0，N_incorrect=1，N_uncertain=1，N_incomplete=1，accuracy=0.00，需复核列表含②与输入不完整条。\n## 限制\n原评委为 GPT 4.1 mini-2025-04-14，更换为当前模型可能改变分数，不声称复现原论文分数。\n原文由两名人工标注者复核 MedBrowseComp-50 的一致率，本方案不含人工复核环节。\n可选接口未绑定，不得调用 bin:answer-judge\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"answer-judge-skill\",\n    \"functionIds\": [\n      \"medbrowsecomp-answer-judging\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"评审可由当前模型直接完成：接收问题、被评答案与参考答案，按原文评审维度与判据打分并汇总准确率，输出每条答案的正确/错误判定。移除它则没有组件负责答案判定与汇总。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Detailed model/system\\ndescriptions are in the appendix A.1. For answer verification we employed an automated judge\\npowered by GPT 4.1 mini-2025-04-14. The judging prompt was adapted from existing refined\\nevaluation templates[6, 28]. Two annotators (SC and JG), manually answered MedBrowseComp-50\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and achieved 100% inter-annotator agreements and 98% agreement with GPT 4.1 mini.\\nModel Selection Rationale for Computer Use Agent We select Anthropic’s Computer Use (using\\nClaude 3.7 Sonnet) for evaluating browsing capabilities because, among the major commercially\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"However, it is not clear that their inclusion would shift the leaderboard substantially given their\\nperformance compared to Claude CUA on other benchmarks.\\nHuman supervision: All answers were machine-judged with a lightly-audited LLM rubric. However,\\na subset of answers were human-verified with good agreement compared to the LLM-as-judge.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For answer verification we employed an automated judge\\npowered by GPT 4.1 mini-2025-04-14. The judging prompt was adapted from existing refined\\nevaluation templates[6, 28].\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一条问题、被评 agent 的答案，以及参考答案/权威来源。\",\n      \"steps\": [\n        \"接收问题、被评答案与参考答案。\",\n        \"按原文评审维度、等级与判据逐项比对答案与参考答案，对格式与数值做必要归一后判定正确或错误。\",\n        \"对每条答案输出正确/错误判定与理由，并标注不确定情形。\",\n        \"汇总判定结果，给出总体准确率。\"\n      ],\n      \"output\": \"每条答案的正确/错误判定及汇总准确率。\",\n      \"success\": \"判定结果与参考答案一致，对同一答案重复评审结果稳定。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"answer-judging\",\n        \"task\": \"answer-verification\",\n        \"inputs\": [\n          {\n            \"type\": \"question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"response\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"correct-answer\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"judgement\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"accuracy-summary\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Detailed model/system\\ndescriptions are in the appendix A.1. For answer verification we employed an automated judge\\npowered by GPT 4.1 mini-2025-04-14. The judging prompt was adapted from existing refined\\nevaluation templates[6, 28]. Two annotators (SC and JG), manually answered MedBrowseComp-50\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:answer-judge\",\n        \"condition\": null,\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Detailed model/system\\ndescriptions are in the appendix A.1. For answer verification we employed an automated judge\\npowered by GPT 4.1 mini-2025-04-14. The judging prompt was adapted from existing refined\\nevaluation templates[6, 28]. Two annotators (SC and JG), manually answered MedBrowseComp-50\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:answer-judge\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"client = OpenAI() # Assumes OPENAI_API_KEY is set in environment\\n\\nJUDGE_PROMPT = \\\"\\\"\\\"Judge whether the following [response] to [question] is correct or not based on the\\nprecise and unambiguous [correct_answer] below.\\n[question]: {question}\\n[response]: {response}\\nYour judgement must be in the format and criteria specified below:\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"原评委为 GPT 4.1 mini-2025-04-14，更换为当前模型可能改变分数，不声称复现原论文分数。\",\n      \"原文由两名人工标注者复核 MedBrowseComp-50 的一致率，本方案不含人工复核环节。\",\n      \"可选接口未绑定，不得调用 bin:answer-judge\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"判定结果与人工标注一致（原文报告 100% 标注者间一致、98% 与 GPT 4.1 mini 一致）；对同一答案重复评审结果稳定。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：question=“某药物的首报年份与论文 PMID 分别是什么？”，reference=“首报年份 2019，PMID 31234567”，candidate=“2019年首次报道，PMID 31234567。”步骤1：三字段齐全，归一化“2019年”为2019、“PMID 31234567”保留去空格后标识符。步骤2：coverage=pass（两字段均答），precision=pass（年份与PMID等价），source_grounding=pass（两项均见于reference），relevance_faithfulness=pass，format_fitness=pass（年份日历表达与PMID无歧义）。步骤3：全部必要维度pass，final_label=correct，理由列出两个要点命中。步骤4：N_total=1，N_dec=1，N_correct=1，accuracy=1.00，N_uncertain=0，N_incomplete=0。\",\n  \"negative\": \"合成边界输入（非正常题）：① question=“该论文第二作者是谁？”，candidate=“该作者所属公司的名称是X Corp”，reference=“第二作者为A. Smith”，则 coverage=fail（未答第二作者）、precision=fail（给出非目标实体），final_label=incorrect，不计为正确；② 另一条 question=“该试验启动日期？”，candidate=“约2019年中”，reference=“2019-06-01”（reference只给范围描述日期还是确值由输入决定）：若 reference 为“研究阶段曾记载为2019春夏”，则候选与 reference 间无法闭合判定，uncertain_points=“启动日期仅有季节范围”，final_label=uncertain，单列 N_uncertain 不进 N_dec；③ 缺 candidate 的条目标记 input_status=incomplete，跳过。汇总：N_total=3，N_dec=1，N_correct=0，N_incorrect=1，N_uncertain=1，N_incomplete=1，accuracy=0.00，需复核列表含②与输入不完整条。\"\n}"
+    }
+  ]
+}

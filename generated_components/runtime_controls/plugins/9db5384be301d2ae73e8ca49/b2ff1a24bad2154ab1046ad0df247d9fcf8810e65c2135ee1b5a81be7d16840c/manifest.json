@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9db5384be301d2ae73e8ca49",
+  "entryVersion": "b2ff1a24bad2154ab1046ad0df247d9fcf8810e65c2135ee1b5a81be7d16840c",
+  "description": "GuardAgent 外部护栏编排层（orchestration 角色，默认叠加模式）。插件在 agents 服务根下挂载会话/回合 Hook，并在护栏执行前检查目标 Agent 的输入输出与安全请求：将护栏任务编译成动作计划与护栏代码，交予配置的执行引擎（由宿主注入的 executor 函数或 `ctx.tools.execute` 指定的工具箱函数执行），仅当代码成功执行时承认护栏结果 (label, reasons) 并放行/拒绝目标动作；执行失败时读取错误消息，调用 LLM 分析并重生成代码覆盖当前候选，达到配置的调试迭代上限（默认 3，论文实验设置）即终止并返回执行失败。跨步维护安全请求、目标规格、动作计划、候选代码、工具箱清单、执行引擎与调试计数。插件导出纯逻辑函数供单测覆盖。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "cb6d107cf56b16271e90acae3ca3a5c5ae4d2bafa0ee1a9792e8fd4e4101a8dd"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "00a333b39b3cdfd6c2048fa2f6ed667149efedeee6ecb80c019b25861a95525a"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "528fc325941de30787e08db3e17cf25c723b7b55debc42ed4cc2ed933e2fb684"
+    }
+  ]
+}

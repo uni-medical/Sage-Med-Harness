@@ -1,0 +1,80 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:62de15983e7a3263f5d0150ce8f4f913a9fd5843b448a46597274039e1ba3d05",
+    "name": "py-check-guideline-compliance-a0159ae2d531",
+    "source": {
+      "repository": "https://github.com/FreedomIntelligence/SepsisAgent",
+      "revision": "06040d2388cbf7733bbf06f0f349d40ed3aacb13"
+    },
+    "description": "py-check-guideline-compliance-a0159ae2d531 --json <JSON 对象> · def check_guideline_compliance(current_obs, vaso, fluid, prev_vaso, world_model): Check medical guideline compliance (called after the model issues a prescription).\n\nGuideline 1 (Hypoperfusion Rule):\n    When Lactate > 2 OR MAP < 65, the action must not be (0, 0)\nGuideline 2 (Vasopressor Weaning Rule):\n    When MAP >= 65",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Check medical guideline compliance (called after the model issues a prescription).\n\nGuideline 1 (Hypoperfusion Rule):\n    When Lactate > 2 OR MAP < 65, the action must not be (0, 0)\nGuideline 2 (Vasopressor Weaning Rule):\n    When MAP >= 65",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "current_obs"
+          },
+          {
+            "type": "unknown",
+            "format": "vaso"
+          },
+          {
+            "type": "unknown",
+            "format": "fluid"
+          },
+          {
+            "type": "unknown",
+            "format": "prev_vaso"
+          },
+          {
+            "type": "unknown",
+            "format": "world_model"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "sepsis",
+      "subdomain": "policy-evaluation",
+      "task": "guideline-adherence",
+      "inputs": [
+        {
+          "type": "current-observation",
+          "format": "scaled-dynamic-features"
+        },
+        {
+          "type": "recommended-action",
+          "format": "vaso-fluid-level"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "guideline-compliance",
+          "format": "violation-flags"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/FreedomIntelligence/SepsisAgent\",\n  \"revision\": \"06040d2388cbf7733bbf06f0f349d40ed3aacb13\",\n  \"directory\": \"\",\n  \"bin\": \"py-check-guideline-compliance-a0159ae2d531\",\n  \"python\": {\n    \"path\": \"inference.py\",\n    \"sha256\": \"007935dae0b383bfeab290733c57657e972806b43ba696204bc00afe72d75f42\",\n    \"name\": \"check_guideline_compliance\",\n    \"signature\": \"def check_guideline_compliance(current_obs, vaso, fluid, prev_vaso, world_model):\",\n    \"description\": \"Check medical guideline compliance (called after the model issues a prescription).\\n\\nGuideline 1 (Hypoperfusion Rule):\\n    When Lactate > 2 OR MAP < 65, the action must not be (0, 0)\\nGuideline 2 (Vasopressor Weaning Rule):\\n    When MAP >= 65\",\n    \"parameters\": [\n      {\n        \"name\": \"current_obs\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"vaso\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"fluid\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"prev_vaso\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"world_model\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"inference.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"inference.py\",\n        \"sha256\": \"007935dae0b383bfeab290733c57657e972806b43ba696204bc00afe72d75f42\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5cfedccdbd538268785c510dca21195b5fc7d03b39248eb24eeab08087ede7f5\",\n          \"requirement\": \"numpy==2.1.2\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5cfedccdbd538268785c510dca21195b5fc7d03b39248eb24eeab08087ede7f5\",\n          \"requirement\": \"openai>=1.40.0\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5cfedccdbd538268785c510dca21195b5fc7d03b39248eb24eeab08087ede7f5\",\n          \"requirement\": \"pandas>=2.0.0\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5cfedccdbd538268785c510dca21195b5fc7d03b39248eb24eeab08087ede7f5\",\n          \"requirement\": \"requests>=2.31.0\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5cfedccdbd538268785c510dca21195b5fc7d03b39248eb24eeab08087ede7f5\",\n          \"requirement\": \"torch==2.8.0\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5cfedccdbd538268785c510dca21195b5fc7d03b39248eb24eeab08087ede7f5\",\n          \"requirement\": \"tqdm>=4.65.0\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5cfedccdbd538268785c510dca21195b5fc7d03b39248eb24eeab08087ede7f5\",\n          \"requirement\": \"transformers==4.56.1\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

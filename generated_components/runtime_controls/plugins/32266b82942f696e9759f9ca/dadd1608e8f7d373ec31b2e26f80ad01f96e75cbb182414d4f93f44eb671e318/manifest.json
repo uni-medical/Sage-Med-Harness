@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/32266b82942f696e9759f9ca",
+  "entryVersion": "dadd1608e8f7d373ec31b2e26f80ad01f96e75cbb182414d4f93f44eb671e318",
+  "description": "实现 evaluationFeedback 角色：通过 Cordis 的 session/event 监听宿主会话事件，对候选诊断输出执行协议-状态一致性与安全约束审计，产出确定性 PASS/FAIL 裁定与结构化问题标签（unsupported-prediction、missing-active-rule-risk、protocol-contradiction、state-transition-inconsistent）。审计失败时把结构化纠正反馈写入会话上下文（触发 Router/Reasoner 的受限重路由与重采样）；连续两次审计失败后进入有界回退，仅保留高置信协议支持输出；失败时把向上风险状态转移的幅度限制为保守值（上限由 config 暴露，默认值非原文规定）。注册自前缀服务与两个审计观察工具供读取裁定，并新增自前缀提示分段，把最近审计裁定与失败反馈注入后续系统提示组装，从而真实改变后续执行。插件不替换任何原生服务，按默认叠加模式运行。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a7a0b79334b33eb3695fe8cce90113096598a6a70d48a00a297f9d660fb2e829"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b13a6253937cc7209ad8c601fd8b781d79390d4f2a29885d88c69c3f5e7fb90f"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "47ec76484553aa42992697f84dd66fc6b034bcb1ef32785eb1f93679913fe046"
+    }
+  ]
+}

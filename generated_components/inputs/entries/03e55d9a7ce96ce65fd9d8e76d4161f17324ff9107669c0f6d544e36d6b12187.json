@@ -1,0 +1,65 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:aa9e0e15ec16ad5718ae3a82499025ac26de4a97a10f2ae4ae1b1b2149f62092",
+    "type": "skill",
+    "name": "script-conform-dispatch-validation",
+    "description": "当对话发生 section 切换（状态转移）时，依据 script 的状态转换规则、被选中的下一 section、切换事件与第三方视角的完整对话历史，核对所选下一 section 是否属于 script 定义的有限集合且与该状态下的转换规则一致，输出是否 script-conform 的判定及可核对的理由。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文 Validator LLM 使用 gpt-4o；以 currentModel 评审属模型差异，判定可能不同，不复现原论文百分比。",
+      "待确认：Validator 的输入范围与判定标准。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "dialog-policy",
+      "subdomain": "dispatch-validation",
+      "task": "script-conform-judge",
+      "inputs": [
+        {
+          "type": "section-switch-event",
+          "format": "text"
+        },
+        {
+          "type": "next-section-selection",
+          "format": "text"
+        },
+        {
+          "type": "script-transition-rules",
+          "format": "text"
+        },
+        {
+          "type": "dialog-history",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "validation-verdict",
+          "format": "text"
+        },
+        {
+          "type": "validation-reason",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: script-conform-dispatch-validation\ndescription: \"当对话发生 section 切换（状态转移）时，依据 script 的状态转换规则、被选中的下一 section、切换事件与第三方视角的完整对话历史，核对所选下一 section 是否属于 script 定义的有限集合且与该状态下的转换规则一致，输出是否 script-conform 的判定及可核对的理由。\"\n---\n\n# script-conform-dispatch-validation\n## 输入\n一次 section 切换事件、被选中的下一 section、script 的状态转换规则、完整对话历史（第三方视角）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取本次 section 切换事件（section 被判定完成、发生状态转移时的触发信息）、被选中的下一 section、script 的状态转换规则与有限 section 集合、以及第三方视角的完整对话历史。\n- 核对输入完整性：若缺少被选中的下一 section、缺少 script 的转换规则或有限 section 集合、或缺少切换事件，先将缺失字段列为缺项；对话历史仅用于核验语境，缺失时在理由中如实注明而非臆造。\n- 若使用者已直接给出有限 section 集合与转换规则，直接使用，不额外索取原始 script 文本。\n   预期 一条待核验的 dispatch 记录，包含：切换事件、被选中的下一 section、当前所处 section（若事件中给出）、script 有限 section 集合与转换规则、第三方视角对话历史、以及缺失字段清单（如无缺失则为空）。\n   失败时 若被选中的下一 section 或 script 的转换规则/有限集合缺失，停止该条判定并报告缺失项，不猜测判定；对话历史缺失仅作降级处理并记录。\n2. 核对所选下一 section 是否符合 script。\n- 集合归属：先核对被选中的下一 section 是否属于 script 定义的有限 section 集合；不属于则判定为不合规（not script-conform），理由写明该 section 不在有限集合中。\n- 转换规则一致性：若属于集合，再核对从当前 section 到该下一 section 的转移是否为 script 状态转换规则允许的跳转；允许则候选为合规（script-conform），不允许则判定为不合规，理由写明当前 section 与所选下一 section 之间的转移未被 script 规则允许（若事件给出当前 section 缺失，则按规则中可确定的信息核验并在理由中注明依据不全）。\n- 逐条判定必须附上对切换事件与对话历史的对照说明，指出规则依据与语境依据；不得以对话内容是否“听起来合理”替代规则一致性核验。\n- 信息不足（如规则中无法定位当前状态、或下一 section 归属不可确定）时，不强行给出确定判定，列为“依据不足、无法判定”并说明缺项。\n   预期 每条 dispatch 的核验结论：合规性候选结果（script-conform / not script-conform / 依据不足无法判定）、命中的规则条款、集合归属结论、以及可核对的理由草稿。\n   失败时 若规则文本含义不清、当前状态缺失或无法确定下一 section 请归属，则该条不输出猜测判定，记录为“依据不足无法判定”并报告缺项；其余输入完整的 dispatch 照常完成核验。\n3. 由当前模型（DeepSeek）作为评审者直接完成 LLM-as-judge 判读并输出最终判定及理由。\n- 评审输入：切换事件、被选中的下一 section、script 状态转换规则与有限集合、第三方视角完整对话历史，以及第2步的核验结论；评审依据为第2步列明的集合归属与转换规则一致性标准。\n- 输出结构：每条 dispatch 输出 {dispatch_id 或事件标识、selected_next_section、script_conform: true|false|undetermined、confidence（可选）、reason（可核对的理由：引用命中的规则/集合条款并说明语境）、evidence_refs: [事件位置、对话轮次]}。\n- 判定规则：所选下一 section 在有限集合内且转移被规则允许 -> true；在集合外或转移未被规则允许 -> false；规则或当前状态缺失导致无法确定 -> undetermined 并写明缺项。\n- 模型差异说明：本步骤以当前模型评审，与原文使用较高级模型（gpt-4o、temperature=0）存在模型差异，判定可能不同，不复现原论文百分比。\n- 验收要求：每次发生 section 切换都产出一条 script-conform 判定，并附可核对的理由。\n   预期 最终交付：每条 section 切换对应一条 script-conform 判定及可核对的理由（含判定、理由、引用依据），格式字段为 dispatch_id、selected_next_section、script_conform、reason、evidence_refs。\n   失败时 若某条 dispatch 的集合归属或转换规则无法由 script 确定，输出 undetermined 并列出缺项供用户核对，不编造规则；若对话历史缺失，仍依据 script 规则给出判定并在理由中标注语境核验受限。当前模型评审与原文模型不同属预期差异，不作为失败。\n## 输出\n该次 dispatch 是否 script-conform 的判定及理由。\n## 完成条件\n每次 section 切换都产出一条 script-conform 判定，并附有可核对的理由。\n每次 section 切换都产出一条 script-conform 判定，并附有可核对的理由。\n## 离线自检\n正常输入 合成输入：script 定义有限集合 {开场, 情绪评估, 问题探索, 收尾}，规则允许 开场->情绪评估、情绪评估->问题探索、问题探索->收尾；切换事件：section 情绪评估 被判定完成，当前 section=情绪评估；被选中的下一 section=问题探索；第三方视角对话历史若干轮，患者刚回答完情绪问题并表达希望继续谈具体困扰。\n按步骤推得：第1步输入完整；第2步 问题探索 属于有限集合，且 情绪评估->问题探索 被规则允许，候选 script-conform；第3步当前模型评审确认为 script-conform=true，理由引用“情绪评估->问题探索”规则条款及患者说希望继续谈具体困扰的对话轮次，输出 dispatch_id、selected_next_section=问题探索、script_conform=true、reason、evidence_refs。\n条件不满足 合成输入：同一 script 有限集合与规则，切换事件：section 情绪评估 被判定完成，当前 section=情绪评估；被选中的下一 section=收尾（规则仅允许 问题探索->收尾，未允许 情绪评估 直接跳往 收尾）；对话历史完整。\n按步骤推得：第1步输入完整；第2步 收尾 属于有限集合，但从 情绪评估->收尾 的转移不在规则允许的跳转中，候选 not script-conform，理由写明该转移未被 script 规则允许；第3步输出 script_conform=false，reason 引用不允许的转移并指出应经 问题探索 后再进入 收尾。\n补充边界：若所选下一 section=“自由闲聊”不在有限集合中，直接判 false 并在理由写明不在集合内；若切换事件未给出当前 section 且规则无法定位起点，则输出 undetermined 并报告当前状态缺失，不猜测判定。\n## 限制\n原文 Validator LLM 使用 gpt-4o；以 currentModel 评审属模型差异，判定可能不同，不复现原论文百分比。\n待确认：Validator 的输入范围与判定标准。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"script-conform-dispatch-validation\",\n    \"functionIds\": [\n      \"script-conform-dispatch-validation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能为 LLM-as-judge 判读：currentModel 可直接依据 script 中写明的状态转换规则、被选中的下一 section、切换事件与第三方视角对话历史，输出是否 script-conform 的判定及理由。移除它将缺少每次 dispatch 是否符合 script 转换规则的核验结果与理由。原文 Validator LLM 的模型选择不构成必需依赖，更换评委可能改变结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"following a section switch (state transition) is coherent,\\ni.e. making sense in context of the overall conversation\\nand addressing the latest message of the patient — validated by a Validator LLM.\\n• Percentage of Script-Conform Dispatchings: % of sections selected as next section by the Dialog LLM (A)\\nresp. the Dispatcher LLM (B) in accordance with the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"state transitioning rules outlined in the script.\\nThe Validator LLM is an additional actor used to validate\\ncorrect section completions and coherent section switches\\nevery time a section is asserted as completed. To this end,\\nthe Validator LLM is given the entire dialog history from a\\nthird-party perspective and prompted to assess the involved\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"LLM actors’ performance. The Validator LLM is also asked\\nto provide reasons for its decisions. The Validator LLM’s\\nprompt is shown in the technical appendix.\\nWe hypothesize that variant A with a single LLM actor is\\nmore efficient, whereas variant B with multiple LLM actors\\nis more effective with respect to the above metrics.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次 section 切换事件、被选中的下一 section、script 的状态转换规则、完整对话历史（第三方视角）\",\n      \"steps\": [\n        \"读取切换事件、被选中的下一 section、script 状态转换规则与第三方视角的完整对话历史。\",\n        \"核对所选下一 section 是否属于 script 定义的有限集合，且与该状态下的转换规则一致。\",\n        \"输出是否 script-conform 的判定，并给出可核对的理由。\"\n      ],\n      \"output\": \"该次 dispatch 是否 script-conform 的判定及理由。\",\n      \"success\": \"每次 section 切换都产出一条 script-conform 判定，并附有可核对的理由。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"dialog-policy\",\n        \"subdomain\": \"dispatch-validation\",\n        \"task\": \"script-conform-judge\",\n        \"inputs\": [\n          {\n            \"type\": \"section-switch-event\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"next-section-selection\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"script-transition-rules\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"dialog-history\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"validation-verdict\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"validation-reason\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"following a section switch (state transition) is coherent,\\ni.e. making sense in context of the overall conversation\\nand addressing the latest message of the patient — validated by a Validator LLM.\\n• Percentage of Script-Conform Dispatchings: % of sections selected as next section by the Dialog LLM (A)\\nresp. the Dispatcher LLM (B) in accordance with the\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文 Validator LLM 使用 gpt-4o；以 currentModel 评审属模型差异，判定可能不同，不复现原论文百分比。\",\n      \"待确认：Validator 的输入范围与判定标准。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每次 section 切换都产出一条 script-conform 判定，并附有可核对的理由。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：script 定义有限集合 {开场, 情绪评估, 问题探索, 收尾}，规则允许 开场->情绪评估、情绪评估->问题探索、问题探索->收尾；切换事件：section 情绪评估 被判定完成，当前 section=情绪评估；被选中的下一 section=问题探索；第三方视角对话历史若干轮，患者刚回答完情绪问题并表达希望继续谈具体困扰。\\n按步骤推得：第1步输入完整；第2步 问题探索 属于有限集合，且 情绪评估->问题探索 被规则允许，候选 script-conform；第3步当前模型评审确认为 script-conform=true，理由引用“情绪评估->问题探索”规则条款及患者说希望继续谈具体困扰的对话轮次，输出 dispatch_id、selected_next_section=问题探索、script_conform=true、reason、evidence_refs。\",\n  \"negative\": \"合成输入：同一 script 有限集合与规则，切换事件：section 情绪评估 被判定完成，当前 section=情绪评估；被选中的下一 section=收尾（规则仅允许 问题探索->收尾，未允许 情绪评估 直接跳往 收尾）；对话历史完整。\\n按步骤推得：第1步输入完整；第2步 收尾 属于有限集合，但从 情绪评估->收尾 的转移不在规则允许的跳转中，候选 not script-conform，理由写明该转移未被 script 规则允许；第3步输出 script_conform=false，reason 引用不允许的转移并指出应经 问题探索 后再进入 收尾。\\n补充边界：若所选下一 section=“自由闲聊”不在有限集合中，直接判 false 并在理由写明不在集合内；若切换事件未给出当前 section 且规则无法定位起点，则输出 undetermined 并报告当前状态缺失，不猜测判定。\"\n}"
+    }
+  ]
+}

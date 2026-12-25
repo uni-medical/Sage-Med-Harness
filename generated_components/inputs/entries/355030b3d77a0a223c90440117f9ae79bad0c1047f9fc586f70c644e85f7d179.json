@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:fa757c2a7b8966026d7a635768ef79784da9703cf45f4e1510ee2894fc48f7be",
+    "name": "py-split-patch-for-zoom-1d53417a332d",
+    "source": {
+      "repository": "https://github.com/bryanwong17/BEACON",
+      "revision": "a5e8774c183c25224634280d89be5dd5eb9f8a4e"
+    },
+    "description": "py-split-patch-for-zoom-1d53417a332d --json <JSON 对象> · def split_patch_for_zoom(patch_path, zoom_level: int): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "split_patch_for_zoom",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "patch_path"
+          },
+          {
+            "type": "int",
+            "format": "zoom_level"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "zoom",
+      "task": "split-patch-for-zoom",
+      "inputs": [
+        {
+          "type": "patch-image",
+          "format": "image-path"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "sub-patches",
+          "format": "list-object"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/bryanwong17/BEACON\",\n  \"revision\": \"a5e8774c183c25224634280d89be5dd5eb9f8a4e\",\n  \"directory\": \"\",\n  \"bin\": \"py-split-patch-for-zoom-1d53417a332d\",\n  \"python\": {\n    \"path\": \"data_utils/utils.py\",\n    \"sha256\": \"7f3a63d88688b5d78405b28a51ee6aaf18d74440ca28932b9d085b1dbeef5b95\",\n    \"name\": \"split_patch_for_zoom\",\n    \"signature\": \"def split_patch_for_zoom(patch_path, zoom_level: int):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"patch_path\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"zoom_level\",\n        \"annotation\": \"int\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"data_utils/utils.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"data_utils/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"data_utils/utils.py\",\n        \"sha256\": \"7f3a63d88688b5d78405b28a51ee6aaf18d74440ca28932b9d085b1dbeef5b95\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

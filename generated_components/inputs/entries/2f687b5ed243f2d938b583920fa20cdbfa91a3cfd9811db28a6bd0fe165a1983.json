@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:1c3401665b0557ec5c41b69689c1d6d84bd14a92fe323773b89fa20492683743",
+    "name": "py-detect-emotion-shift-1965a01f5f7a",
+    "source": {
+      "repository": "https://github.com/skylynf/agent-medu",
+      "revision": "781f5e5ebc99ce7f65d68b72869bacae305b5102"
+    },
+    "description": "py-detect-emotion-shift-1965a01f5f7a --json <JSON 对象> · def detect_emotion_shift(message: str) -> str: Detect doctor's attitude from their message to adjust SP emotion.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Detect doctor's attitude from their message to adjust SP emotion.",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "message"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "str"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-education",
+      "subdomain": "simulated-patient",
+      "task": "detect-emotion-shift",
+      "inputs": [
+        {
+          "type": "student-message",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "emotion-category",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/skylynf/agent-medu\",\n  \"revision\": \"781f5e5ebc99ce7f65d68b72869bacae305b5102\",\n  \"directory\": \"\",\n  \"bin\": \"py-detect-emotion-shift-1965a01f5f7a\",\n  \"python\": {\n    \"path\": \"backend/app/agents/sp_agent.py\",\n    \"sha256\": \"024b1a4e8c522cacee3a161eb92d026f80730dd867bef73be2189e4e5370f84f\",\n    \"name\": \"detect_emotion_shift\",\n    \"signature\": \"def detect_emotion_shift(message: str) -> str:\",\n    \"description\": \"Detect doctor's attitude from their message to adjust SP emotion.\",\n    \"parameters\": [\n      {\n        \"name\": \"message\",\n        \"annotation\": \"str\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"str\"\n  },\n  \"project\": {\n    \"entry\": \"backend/app/agents/sp_agent.py\",\n    \"root\": \"backend\",\n    \"files\": [\n      {\n        \"path\": \"backend/app/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"backend/app/agents/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"backend/app/agents/base.py\",\n        \"sha256\": \"15671ecc73598f9251449ac204a0f6ed5f5a654171324d0e459d754234584edf\"\n      },\n      {\n        \"path\": \"backend/app/agents/sp_agent.py\",\n        \"sha256\": \"024b1a4e8c522cacee3a161eb92d026f80730dd867bef73be2189e4e5370f84f\"\n      },\n      {\n        \"path\": \"backend/app/config.py\",\n        \"sha256\": \"4f8ef076dec8bbb22c1b1934c516bfd9c0ecda3dacae57ae2703d67a89441f2f\"\n      },\n      {\n        \"path\": \"backend/app/database.py\",\n        \"sha256\": \"dcbc17ffb0dbd7aa9c510a77c3ad4613a2d2962887722f999194492b7496a5fa\"\n      },\n      {\n        \"path\": \"backend/app/models/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"backend/app/models/prompt.py\",\n        \"sha256\": \"add741c59194a036d0b0b52cfa65b14b1364a3255c706ce3002ceae518d14149\"\n      },\n      {\n        \"path\": \"backend/app/prompts/__init__.py\",\n        \"sha256\": \"63b142d2cc8ce093120590b804fb9ee2ac946f66289d6fb656ee4af0c86c9fb4\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"dashscope\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"backend/requirements.txt\",\n          \"sha256\": \"5825b0c591c2fbdcaa625c1dda5ed9fecbdafc1dc0c823f58d80fd7cf68d4771\",\n          \"requirement\": \"dashscope>=1.14.0\"\n        }\n      },\n      {\n        \"module\": \"pydantic\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"backend/requirements.txt\",\n          \"sha256\": \"5825b0c591c2fbdcaa625c1dda5ed9fecbdafc1dc0c823f58d80fd7cf68d4771\",\n          \"requirement\": \"pydantic==2.10.4\"\n        }\n      },\n      {\n        \"module\": \"pydantic_settings\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"backend/requirements.txt\",\n          \"sha256\": \"5825b0c591c2fbdcaa625c1dda5ed9fecbdafc1dc0c823f58d80fd7cf68d4771\",\n          \"requirement\": \"pydantic-settings==2.7.1\"\n        }\n      },\n      {\n        \"module\": \"sqlalchemy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"backend/requirements.txt\",\n          \"sha256\": \"5825b0c591c2fbdcaa625c1dda5ed9fecbdafc1dc0c823f58d80fd7cf68d4771\",\n          \"requirement\": \"sqlalchemy==2.0.36\"\n        }\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

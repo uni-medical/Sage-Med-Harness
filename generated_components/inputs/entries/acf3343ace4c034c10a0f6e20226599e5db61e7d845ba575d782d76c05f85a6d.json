@@ -1,0 +1,76 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:0a16aebfa616ccd6c35024979c17724e0733b9d898610d421a3209826f88111c",
+    "name": "py-one-chat-2441849d7a23",
+    "source": {
+      "repository": "https://github.com/FudanDISC/PIORS",
+      "revision": "2c84febe780162d437bd565dd0f3fdbabff483d5"
+    },
+    "description": "py-one-chat-2441849d7a23 --json <JSON 对象> · def one_chat(model_i, model_d, model_p, model_m, data_p): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "one_chat",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "model_i"
+          },
+          {
+            "type": "unknown",
+            "format": "model_d"
+          },
+          {
+            "type": "unknown",
+            "format": "model_p"
+          },
+          {
+            "type": "unknown",
+            "format": "model_m"
+          },
+          {
+            "type": "unknown",
+            "format": "data_p"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-dialogue",
+      "subdomain": "outpatient-reception",
+      "task": "dialogue-simulation",
+      "inputs": [
+        {
+          "type": "outpatient-record",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "simulated-dialogue",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/FudanDISC/PIORS\",\n  \"revision\": \"2c84febe780162d437bd565dd0f3fdbabff483d5\",\n  \"directory\": \"\",\n  \"bin\": \"py-one-chat-2441849d7a23\",\n  \"python\": {\n    \"path\": \"sfmss/workflow/agents.py\",\n    \"sha256\": \"9ddb4bd22b7ed58a87f4167fb05293662697a00ec4c15c2e9561ee18bb9c8b64\",\n    \"name\": \"one_chat\",\n    \"signature\": \"def one_chat(model_i, model_d, model_p, model_m, data_p):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"model_i\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model_d\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model_p\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model_m\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"data_p\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"sfmss/workflow/agents.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"sfmss/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"sfmss/workflow/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"sfmss/workflow/agents.py\",\n        \"sha256\": \"9ddb4bd22b7ed58a87f4167fb05293662697a00ec4c15c2e9561ee18bb9c8b64\"\n      },\n      {\n        \"path\": \"sfmss/workflow/json_class.py\",\n        \"sha256\": \"51676df78c892ff6401c7244de310afcd08edc4a496aa2c1c6edeac7419b185b\"\n      },\n      {\n        \"path\": \"sfmss/workflow/system_prompt.py\",\n        \"sha256\": \"db11ee6ab39fa24c2f2a7b570a498b78a1504b3116ff1acf0e5b7f32c6415db1\"\n      },\n      {\n        \"path\": \"utils/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"utils/data_process.py\",\n        \"sha256\": \"f3010f5ee3bba30c0b2bae649f5853be5954ed8f773b1080cef077b7113ad154\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pydantic\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tiktoken\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

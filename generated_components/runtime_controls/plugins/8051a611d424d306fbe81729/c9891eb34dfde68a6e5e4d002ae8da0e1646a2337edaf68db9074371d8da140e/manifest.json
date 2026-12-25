@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8051a611d424d306fbe81729",
+  "entryVersion": "c9891eb34dfde68a6e5e4d002ae8da0e1646a2337edaf68db9074371d8da140e",
+  "description": "本插件实现校准会话专属的机构知识写回与只读上下文记忆，不以静态提示代替状态控制。挂载后监听宿主 session/event，并注册工具 calibrationMemoryWritebackSubmit 作为同一处理逻辑的显式入口。事件字段为 sessionId、phase（start/session-start 或 end/session-end）、sessionType（calibration 或 evaluation）以及合成轨迹 trace。start 阶段只返回知识库只读快照，不写；end 且为 calibration 时按 sessionId 仅执行一次，从抽象 trace 中仅抽取 transferable 为 true 且含非空 site、pattern 的条目，按 site 与 pattern 去重后追加到插件内机构知识库。同一会话再次 end 返回 already-finalized 且不再写；缺 trace 或 trace 非法时返回 rejected 且不标记会话已处理。end 且为 evaluation 时返回 writeback-suppressed，知识库及组装结果保持不变。机构知识通过注入的 systemPrompt.section 动态呈现，因此校准写回后 await ctx.systemPrompt.assemble({}) 立即可读到新增模式，后续 start 的 readOnly 也可读到；评测会话不改变组装文本与后续读取。缺失或未知的会话类型不默认放行。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8dc8483780ce1ec35ce5c1f05b75fe5ec4b920b8efccbbec49f29e7718e76faf"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "81ca0aa6b81e8c4139b0f421868ace403a8de4463da5d7a66835b334067c8a08"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "5c872a1183cccf57aab9d243097dacf030a56f672b49e07fda14888206ad3ee0"
+    }
+  ]
+}

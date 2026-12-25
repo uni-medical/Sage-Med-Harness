@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0d0bb51a56c539bb913b95f2",
+  "entryVersion": "fc3143b15fd9389e1b341005250724f83e90067651c6d368eac4146df3a03e7d",
+  "description": "熔断插件（orchestration 角色，默认叠加模式）。依据 HAARF RT-5 / C8.5.2：工具端点连续返回错误时，熔断器在可配置阈值后介入并停止重试。插件监听宿主 session/event 中的工具结果事件与回合结束事件，按“会话:步骤:工具”维护连续失败（错误或超时）计数；同一工具成功即清零，达到阈值即对该会话/步骤触发一次熔断（重试终止/降级信号），并通知宿主中止当前 agent。已熔断的步骤不再登记新计数器，因此重试次数不随试验次数 N 增长。阈值、是否启用均来自固定配置（sandboxPolicy.plugins、ctx.config 或 apply 配置，施加优先级：显式 config > 上下文策略 > 默认），默认 3，非原文规定。不解析业务、不造重试策略、不更改模型输出；权限越界类停止归 permissions，不在本插件处理。提供只读编排服务 orchestrationBreaker（status/snapshot/config）与工具 orchestration-breaker-status。重复触发按会话去重，会话结束清理状态。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0421fab31de0ac4ac81437bf6f8bf59284c9984cfdc7d39c7b1ca39b7448e3f6"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1a323b18f1235c8fcc11ff33d2d5a31837c8e2ce2f0f34fd70170b33d05c794c"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a1dfb94e95363422b967781b9b8a432a80cc431373e698e946162583ad19a411"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:52d9fe4a72e98d60802731c9303c6afea0b1718c1ad9b99ecc103a394a1aef72",
+    "name": "py-nms-jump-targets-059334c600da",
+    "source": {
+      "repository": "https://github.com/Pureeeee/PathNavigate_",
+      "revision": "4fbb75d8fedb57ad474e359d0292b5530e511d2b"
+    },
+    "description": "py-nms-jump-targets-059334c600da --json <JSON 对象> · def nms_jump_targets(heatmap, grid_meta, K=10, nms_window=3, min_surprise_percentile=50,\n                     min_distance=0): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "nms_jump_targets",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "heatmap"
+          },
+          {
+            "type": "unknown",
+            "format": "grid_meta"
+          },
+          {
+            "type": "unknown",
+            "format": "K"
+          },
+          {
+            "type": "unknown",
+            "format": "nms_window"
+          },
+          {
+            "type": "unknown",
+            "format": "min_surprise_percentile"
+          },
+          {
+            "type": "unknown",
+            "format": "min_distance"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "whole-slide-image",
+      "task": "distance-nms-roi-pool",
+      "inputs": [
+        {
+          "type": "surprise-field",
+          "format": "numpy-array"
+        },
+        {
+          "type": "grid-meta",
+          "format": "tuple"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "roi-pool",
+          "format": "coord-list"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Pureeeee/PathNavigate_\",\n  \"revision\": \"4fbb75d8fedb57ad474e359d0292b5530e511d2b\",\n  \"directory\": \"\",\n  \"bin\": \"py-nms-jump-targets-059334c600da\",\n  \"python\": {\n    \"path\": \"models/surprise_navigation.py\",\n    \"sha256\": \"381de3d74e57e202a002ea1e35e30c488369ce58aac42f0322cdb398d5601785\",\n    \"name\": \"nms_jump_targets\",\n    \"signature\": \"def nms_jump_targets(heatmap, grid_meta, K=10, nms_window=3, min_surprise_percentile=50,\\n                     min_distance=0):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"heatmap\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"grid_meta\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"K\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"nms_window\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"min_surprise_percentile\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"min_distance\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"models/surprise_navigation.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"data_processing/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"data_processing/feature_utils.py\",\n        \"sha256\": \"66e608aead54639618626e9c82938d5b05fc3aec61fa101e5ce94c34b32df233\"\n      },\n      {\n        \"path\": \"models/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"models/surprise_navigation.py\",\n        \"sha256\": \"381de3d74e57e202a002ea1e35e30c488369ce58aac42f0322cdb398d5601785\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"h5py\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1017f38d268c66c68817cd207b3a47d525bf6c2014ce4cf5804495a10bb26f27\",\n          \"requirement\": \"h5py\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1017f38d268c66c68817cd207b3a47d525bf6c2014ce4cf5804495a10bb26f27\",\n          \"requirement\": \"numpy\"\n        }\n      },\n      {\n        \"module\": \"openslide\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1017f38d268c66c68817cd207b3a47d525bf6c2014ce4cf5804495a10bb26f27\",\n          \"requirement\": \"scipy\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1017f38d268c66c68817cd207b3a47d525bf6c2014ce4cf5804495a10bb26f27\",\n          \"requirement\": \"torch\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

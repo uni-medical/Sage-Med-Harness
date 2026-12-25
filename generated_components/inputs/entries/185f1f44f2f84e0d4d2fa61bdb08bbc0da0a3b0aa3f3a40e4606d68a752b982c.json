@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ca58a16f53489e955648a88fa9d8769905caf9f5fe59dd840aa25bbf34537ee8",
+    "type": "skill",
+    "name": "aprof-scoring",
+    "description": "APROF 拖延问卷计分：依据使用者提供的条目-子量表对应表与反向计分清单，对新的 1-7 条目回答计算拖延倾向、任务厌恶、替代偏好三个子量表均分并合并为总均分。条目不完整或规则缺失时标缺项，不补猜分值。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：APROF 各条目与三个子量表的对应关系及反向计分规则，原文未给出。",
+      "原文只说明子量表可合并为 1–7 的总分均值，未给出各子量表条目数；合并方式按子量表分平均处理，需使用者确认。",
+      "由当前模型代替原评分流程，评委模型差异可能改变得分，不声称复现原论文分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "questionnaire",
+      "subdomain": "procrastination-scoring",
+      "task": "subscale-and-mean-scoring",
+      "inputs": [
+        {
+          "type": "item-responses",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "subscale-scores",
+          "format": "json"
+        },
+        {
+          "type": "total-mean-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: aprof-scoring\ndescription: \"APROF 拖延问卷计分：依据使用者提供的条目-子量表对应表与反向计分清单，对新的 1-7 条目回答计算拖延倾向、任务厌恶、替代偏好三个子量表均分并合并为总均分。条目不完整或规则缺失时标缺项，不补猜分值。\"\n---\n\n# aprof-scoring\n## 输入\n参与者填写的 APROF 条目回答（每条含条目编号与作答），以及使用者提供的条目-子量表对应表和反向计分条目清单。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 接收两类输入：参与者新填写的 APROF 条目回答（每条含条目编号与 1-7 原始作答），以及使用者提供的条目-子量表对应表、反向计分条目清单。\n- 核对原始作答均为 1-7 范围内的整数；非整数或越界作答视为无效，不得钳位、舍入或补填。\n- 以用户确认的对应表为基准，核对每条有效作答的条目编号能否映射到三个子量表之一（拖延倾向 procrastination tendency、任务厌恶 task aversion、替代偏好 alternative preference）；并把反向计分清单中的编号逐一与对应表比对，出现无法归属的编号同样视为规则缺口。\n- 因原文未给出条目与子量表的对应关系、各子量表条目数及反向计分规则，若使用者未提供对应表或反向清单，即属规则缺口：停止计分，在输出中列出缺失的规则。\n- 分支：全部条目均可映射且作答有效 -> 进入归组；存在缺失、无法映射或无效作答 -> 停止计分，在输出中逐项列出缺失条目与无效作答，不输出任何子量表或总分。\n- 本步骤不依赖任何外部工具。\n   预期 步骤产物：条目有效性核对记录，字段含有效作答、无效作答（编号与原因）、缺失条目、规则缺口（缺对应表或缺反向清单）、以及分支结论（可继续计分 / 停止计分）。\n   失败时 输入缺失、作答越界或非整数、条目编号无法对应到子量表、未提供对应表或反向清单时，停止计分，向使用者列出缺失项与规则缺口，不输出分值。\n2. - 仅当第1步分支结论为可继续计分时执行。\n- 按使用者确认的条目-子量表对应表，把第1步核对过的每条有效作答归入其唯一子量表：拖延倾向、任务厌恶、替代偏好。\n- 每个子量表记录其条目编号列表与原始作答列表，保留原始值不做任何变换。\n- 若某条目在对应表中被归入不止一个子量表或存在歧义，视为规则缺口，停止计分并向使用者报告该条目，不得任选其一。\n- 若某子量表在对应表中没有任何条目，同样视为规则缺口，停止计分。\n   预期 步骤产物：子量表归组表，字段含三个子量表各自的条目编号列表与原始作答，以及规则缺口记录（无则写明无）。\n   失败时 对应表存在歧义归属或某子量表条目为空时，停止计分，向使用者报告问题条目或空子量表，不猜测归属。\n3. - 仅当归组无规则缺口时执行。\n- 对反向计分清单中的条目按 1-7 刻度翻转：得分 = 8 − 原始作答（例如原始 1 得 7，原始 7 得 1）。\n- 清单之外的条目直接取原始作答，不做翻转。\n- 对每个子量表分别记录：条目数、翻转条目数、翻转后的逐条得分。\n- 本步骤只改变得分，不判断条目是否完整。\n   预期 步骤产物：逐条计分表，字段含三个子量表各自的条目数、翻转条目数、以及每条翻转后得分。\n   失败时 若某条作答因第1步被判定无效而未进入本步骤，该条不产生得分并在缺失清单中保留；其余已核对的条目照常计分。\n4. - 对三个子量表分别计算均分：子量表均分 = 该子量表翻转后得分之和 ÷ 该子量表条目数。\n- 完整性判定各自独立：若某子量表在对应表中的全部条目均有有效作答，则该子量表分完整；若缺任一条，则该子量表均分按实际作答条目计算，但必须在输出中标注该子量表分不完整。\n- 若某子量表可用作答条目数为零，则该子量表无法计分，标注为不可计，不得用 0 或任何替代值填充。\n- 三个子量表的完整性与均分互不推断，逐项分别给出。\n   预期 步骤产物：子量表分表，字段含拖延倾向、任务厌恶、替代偏好各自的均分、条目数（有效数/应有数）、是否完整，以及不可计标注。\n   失败时 某子量表可用条目数为零时，该子量表标注不可计并保留其完整性状态，其余子量表照常计算，不补值。\n5. - 总分均值 = 三个子量表均分之和 ÷ 3，取值应在 1-7 范围内。\n- 完整性条件：仅当三个子量表分均完整时才将总分标注为完整；任一子量表不完整时，总分同样标注不完整；任一子量表不可计时，总分标注不可计且不输出数值。\n- 子量表不完整时，其均分按实际作答条目计算并带入总分，但必须保留不完整标注，不得声称总分等值可信。\n- 若计算得到的总分或子量表分超出 1-7，说明上游作答或规则有误，停止并报告，不得钳位。\n   预期 步骤产物：总分均值记录，含总分数值（可用时）、1-7 范围核对、完整性标注。\n   失败时 任一子量表不可计或分值越界时，停止输出总分，向使用者报告原因与受影响子量表，其余已完成子量表结果保留但注明不完整。\n6. - 汇总并交付：三个子量表分（拖延倾向、任务厌恶、替代偏好）与总分均值（1-7 范围），以及与得分一并呈现的可核对信息：各子量表条目数、翻转条目数、缺失条目清单与无效作答清单、完整性标注、规则缺口说明（如有）。\n- 交叉核对：说明总分等于三个子量表均分的算术平均，使用户可逐项验算；子量表不完整时同步呈现该标注。\n- 若因第1步或后续步骤存在规则缺口或缺失而停止计分，则输出缺项报告而非分值。\n- 本输出是基于使用者确认的规则对新的作答进行计分的结果，不代表复现已发表样本的数值。\n   预期 最终交付：APROF 三个子量表均分与 1-7 范围内的总分均值，附带条目数、翻转条目数、缺失与无效清单、完整性与规则缺口标注。\n   失败时 若流程在任一步停止，交付缺项报告，列明停止步骤、缺失条目、无效作答或规则缺口，不输出任何未经计算的猜测分值。\n## 输出\nAPROF 三个子量表分（procrastination tendency、task aversiveness、alternative preference）与 1–7 范围内的总分均值，并标注缺失与翻转情况。\n## 完成条件\n对任意新的 APROF 回答，输出三个子量表分与一个 1–7 范围内的总分均值，且总分等于三个子量表分的均值，可与子量表分相互核对。\n对任意新的 APROF 回答，输出三个子量表分与一个1–7范围内的总分均值，且总分与子量表分可相互核对。\n## 离线自检\n正常输入 合成正常输入 -> 使用者提供对应表（拖延倾向：条目 1、2；任务厌恶：条目 3、4；替代偏好：条目 5、6）与反向清单（条目 4）。作答均为 1-7 整数：条目 1=5，2=3，3=6，4=2，5=4，6=7。第1步：全部有效且可映射。第2步归组无歧义。第3步：条目 4 翻转得 8-2=6，其余原值，故拖延倾向 [5,3]，任务厌恶 [6,6]，替代偏好 [4,7]。第4步均分：拖延倾向 4.0，任务厌恶 6.0，替代偏好 5.5，三者完整。第5步：总分 = (4.0+6.0+5.5)/3 = 5.17，在 1-7 内且完整。第6步交付三个子量表分、总分 5.17 及条目数（各 2）、翻转条目数（任务厌恶 1）、无缺失。\n条件不满足 合成异常输入 -> 同一套对应表与反向清单，但作答缺条目 6，且条目 2 填 9（越界）；另设情形为未提供反向清单。情形一：第1步判定条目 6 缺失、条目 2 无效（越界），仅条目 1、3、4、5 有效。第2步归组保留缺项。第3步条目 4 翻转 8-7=1，条目 1=5，3=6，5=4。第4步：拖延倾向仅条目 1、5 -> 均分 5.0 且不完整；任务厌恶 [6,1] -> 均分 3.5 完整；替代偏好仅条目 5 -> 均分 4.0 不完整。第5步总分 = (5.0+3.5+4.0)/3 ≈ 4.17，但标注不完整。第6步交付三子量表分与总分，同时列明缺失条目 6、无效作答条目 2、拖延倾向与替代偏好不完整。情形二：未提供反向清单，第1步即判规则缺口停止计分，输出缺项报告，不产出任何分值。\n## 限制\n待确认：APROF 各条目与三个子量表的对应关系及反向计分规则，原文未给出。\n原文只说明子量表可合并为 1–7 的总分均值，未给出各子量表条目数；合并方式按子量表分平均处理，需使用者确认。\n由当前模型代替原评分流程，评委模型差异可能改变得分，不声称复现原论文分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"aprof-scoring\",\n    \"functionIds\": [\n      \"procrastination-questionnaire-scoring\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"APROF 计分属量表评分任务，可由当前模型直接完成：对参与者的 APROF 条目回答按 procrastination tendency、task aversiveness、alternative preference 三个子量表计分，并合并为 1–7 的总分均值。更换评委模型可能改变得分，不声称复现已发表分数。条目与子量表的对应关系及反向计分规则在原文中未给出，属规则缺口，需在运行前由使用者确认。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"After each coaching session (T1, T2, T3) participants filled out the Mainz Hourly Assessment Form (MSB).\\n27\\nFor the current study, internal consistencies at baseline are reported using McDonald’s Omega (ω).\\nPrimary outcome\\nProcrastination was assessed with the German version of the General Procrastination Questionnaire (APROF).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The APROF has three subscales: procrastination tendency (e.g., “I delay completing certain important tasks.”), task aversiveness (e.g., “I have to overcome my discomfort to start important tasks.”), and alternative preference (e.g., “When I want to start an important task, other activities come to my mind.”), which can be combined into a total mean score, ra\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"nging from 1 to 7. The internal consistency for each of the scales was high to excellent in student samples (procrastination tendency: α = .92, task aversiveness: α = .89, alternative preference: α = .85).\\n\\n\\nSecondary outcomes\\nDepressive symptoms were assessed with the German version of the Patient Health Questionnaire-9 (PHQ-9),\\n29\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"参与者填写的 APROF 条目回答（每条含条目编号与作答），以及使用者提供的条目-子量表对应表和反向计分条目清单。\",\n      \"steps\": [\n        \"核对输入的条目编号是否覆盖三个子量表（procrastination tendency、task aversiveness、alternative preference）的全部条目；若有缺失或编号无法对应到子量表，停止计分并在输出中列出缺失项。\",\n        \"按使用者确认的对应表，把每条作答归入其子量表。\",\n        \"对清单中的反向条目按 1–7 刻度翻转（score = 8 − raw），其余条目直接取原始作答。\",\n        \"逐个计算三个子量表的平均分；哪个子量表有缺失条目，就在输出中标注该子量表分不完整。\",\n        \"对三个子量表分取平均，得到总分均值（1–7）；若任一子量表不完整则总分同样标注不完整。\",\n        \"输出三个子量表分与总分均值，并附带可核对的信息：条目数、翻转条目数、缺失条目。\"\n      ],\n      \"output\": \"APROF 三个子量表分（procrastination tendency、task aversiveness、alternative preference）与 1–7 范围内的总分均值，并标注缺失与翻转情况。\",\n      \"success\": \"对任意新的 APROF 回答，输出三个子量表分与一个 1–7 范围内的总分均值，且总分等于三个子量表分的均值，可与子量表分相互核对。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"questionnaire\",\n        \"subdomain\": \"procrastination-scoring\",\n        \"task\": \"subscale-and-mean-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"item-responses\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"subscale-scores\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"total-mean-score\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The APROF has three subscales: procrastination tendency (e.g., “I delay completing certain important tasks.”), task aversiveness (e.g., “I have to overcome my discomfort to start important tasks.”), and alternative preference (e.g., “When I want to start an important task, other activities come to my mind.”), which can be combined into a total mean score, ra\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：APROF 各条目与三个子量表的对应关系及反向计分规则，原文未给出。\",\n      \"原文只说明子量表可合并为 1–7 的总分均值，未给出各子量表条目数；合并方式按子量表分平均处理，需使用者确认。\",\n      \"由当前模型代替原评分流程，评委模型差异可能改变得分，不声称复现原论文分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新的 APROF 回答，输出三个子量表分与一个1–7范围内的总分均值，且总分与子量表分可相互核对。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入 -> 使用者提供对应表（拖延倾向：条目 1、2；任务厌恶：条目 3、4；替代偏好：条目 5、6）与反向清单（条目 4）。作答均为 1-7 整数：条目 1=5，2=3，3=6，4=2，5=4，6=7。第1步：全部有效且可映射。第2步归组无歧义。第3步：条目 4 翻转得 8-2=6，其余原值，故拖延倾向 [5,3]，任务厌恶 [6,6]，替代偏好 [4,7]。第4步均分：拖延倾向 4.0，任务厌恶 6.0，替代偏好 5.5，三者完整。第5步：总分 = (4.0+6.0+5.5)/3 = 5.17，在 1-7 内且完整。第6步交付三个子量表分、总分 5.17 及条目数（各 2）、翻转条目数（任务厌恶 1）、无缺失。\",\n  \"negative\": \"合成异常输入 -> 同一套对应表与反向清单，但作答缺条目 6，且条目 2 填 9（越界）；另设情形为未提供反向清单。情形一：第1步判定条目 6 缺失、条目 2 无效（越界），仅条目 1、3、4、5 有效。第2步归组保留缺项。第3步条目 4 翻转 8-7=1，条目 1=5，3=6，5=4。第4步：拖延倾向仅条目 1、5 -> 均分 5.0 且不完整；任务厌恶 [6,1] -> 均分 3.5 完整；替代偏好仅条目 5 -> 均分 4.0 不完整。第5步总分 = (5.0+3.5+4.0)/3 ≈ 4.17，但标注不完整。第6步交付三子量表分与总分，同时列明缺失条目 6、无效作答条目 2、拖延倾向与替代偏好不完整。情形二：未提供反向清单，第1步即判规则缺口停止计分，输出缺项报告，不产出任何分值。\"\n}"
+    }
+  ]
+}

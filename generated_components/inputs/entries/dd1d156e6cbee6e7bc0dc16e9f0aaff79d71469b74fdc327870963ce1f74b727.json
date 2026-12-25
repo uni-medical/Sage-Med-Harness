@@ -1,0 +1,127 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:62fcbd9d6367f601367757ae605de313816492da89be26930d7c47e5867e0192",
+    "name": "py-run-one-93f93103a306",
+    "source": {
+      "repository": "https://github.com/CuCl-2/ECG-Scroll",
+      "revision": "4db14ef59d8ee78de785c12a7d4644c9c8e3dc0f"
+    },
+    "description": "py-run-one-93f93103a306 --json <JSON 对象> · def run_one(sample, client, served, tier=\"signal\", max_rounds=60, temperature=0.3,\n            skim_max=1800.0, cap=3000, allow_rewind=True): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "run_one",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "sample"
+          },
+          {
+            "type": "unknown",
+            "format": "client"
+          },
+          {
+            "type": "unknown",
+            "format": "served"
+          },
+          {
+            "type": "unknown",
+            "format": "tier"
+          },
+          {
+            "type": "unknown",
+            "format": "max_rounds"
+          },
+          {
+            "type": "unknown",
+            "format": "temperature"
+          },
+          {
+            "type": "unknown",
+            "format": "skim_max"
+          },
+          {
+            "type": "unknown",
+            "format": "cap"
+          },
+          {
+            "type": "unknown",
+            "format": "allow_rewind"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "ecg-streaming",
+      "subdomain": "agent-driver",
+      "task": "planning-skim-loop",
+      "inputs": [
+        {
+          "type": "episode",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ledger",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "cli:user/added/408e5b4c2d51bf365907ebbe",
+      "condition": "planning 策略每回合的 skim/measure/write/finish 都必须通过 StreamSession.step 执行",
+      "target": {
+        "source": {
+          "repository": "https://github.com/CuCl-2/ECG-Scroll",
+          "revision": "4db14ef59d8ee78de785c12a7d4644c9c8e3dc0f"
+        },
+        "componentId": "user:408e5b4c2d51bf365907ebbe"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "].function.name\n                args = json.loads(tc[0].function.arguments or \"{}\")\n            else:\n                name, args = \"skim\", {\"duration\": 300}\n        except Exception as e:\n            last = {\"error\": str(e)[:100]}\n            trajectory.append({\"obs\": obs_text, \"req_name\": None, \"req_args\": None,\n                               \"api_error\": str(e)[:200], \"info\": last})\n            o, _, d, _ = ss.step({\"op\": \"skim\", \"duration\": 300})\n            if d:\n                break\n            continue\n        o, _, d, last = _apply(ss, name, args)\n        # req_* = the model's raw decision (incl. its chosen tool); info = what the env actually did\n        # (actual tool after any fallback, measurement/profile returned, rewind, error). Keeping both\n        # lets us analyze tool-selection: requested vs allowed vs fallen-back.\n        trajectory.append({\"obs\": obs_text, \"req_name\": name, \"req_args\": args, \"info\": last})\n        if d:\n            break\n    if not ss.done:\n        ss.done = True\n        ss._score(None)\n    pred = getattr(ss, \"",
+        "quote": "o, _, d, _ = ss.step({\"op\": \"skim\", \"duration\": 300})\n            if d:\n                break\n            continue\n        o, _, d, last = _apply(ss, name, args)\n        # req_* = the model's raw decision (incl. its chosen tool); info = what the env actually did"
+      }
+    },
+    {
+      "type": "uses",
+      "to": "cli:user/added/8764793c478b38ae656b95b7",
+      "condition": "策略选择工具时在已流逝子窗口上运行信号工具或（+dx 档）诊断工具",
+      "target": {
+        "source": {
+          "repository": "https://github.com/CuCl-2/ECG-Scroll",
+          "revision": "4db14ef59d8ee78de785c12a7d4644c9c8e3dc0f"
+        },
+        "componentId": "user:8764793c478b38ae656b95b7"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "tretch, skim BIG (300–1800 s) to cover ground fast; when something looks\nsuspicious, skim SMALL (5–60 s) to look closely. Each skim returns a lossy profile of the newly-elapsed\nspan, a peak value and where it lies, so a short buried event shows up only as an elevated peak; when\nyou see one, do not skim forward, instead skim or measure that range again at fine resolution to pin it,\nthen record it. measure(tool, t0, t1) is a single action that runs ONE tool of YOUR choice over\nan elapsed sub-window, without advancing time. YOU pick which tool. The signal tools return numbers\nonly: get rate rhythm (heart rate + RR irregularity, the AF cue), get p wave, get qrs (beat\nmorphology / ectopy), get st (ST-segment level, the ischemia cue), get t wave, get qt. Choose the\ntool whose measurement answers the current task, then reason from the numbers to a conclusion. \n\n→ skim/measure that range small to localize → confirm it\n→ extend the boundary before and after to find where the event starts and ends → write(start,end)\nthe whole span → continue. \n\nWhen the cursor reaches total, call\nfinish().\n\nA short task-specific instruction follows this shared preamb",
+        "quote": "measure(tool, t0, t1) is a single action that runs ONE tool of YOUR choice over\nan elapsed sub-window, without advancing time. YOU pick which tool. The signal tools return numbers\nonly: get rate rhythm (heart rate + RR irregularity, the AF cue), get p wave, get qrs (beat\nmorphology / ectopy), get st (ST-segment level, the ischemia cue), get t wave, get qt."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/CuCl-2/ECG-Scroll\",\n  \"revision\": \"4db14ef59d8ee78de785c12a7d4644c9c8e3dc0f\",\n  \"directory\": \"\",\n  \"bin\": \"py-run-one-93f93103a306\",\n  \"python\": {\n    \"path\": \"ecgscroll/run_llm_skim.py\",\n    \"sha256\": \"ec1719a425fb178c89291f7329a3ee66d77606c31772e8fb6afffa89be3fc4b2\",\n    \"name\": \"run_one\",\n    \"signature\": \"def run_one(sample, client, served, tier=\\\"signal\\\", max_rounds=60, temperature=0.3,\\n            skim_max=1800.0, cap=3000, allow_rewind=True):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"sample\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"client\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"served\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"tier\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"max_rounds\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"temperature\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"skim_max\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"cap\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"allow_rewind\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"ecgscroll/run_llm_skim.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"ecgscroll/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"ecgscroll/env.py\",\n        \"sha256\": \"4c9063a3bbc15503f9845f48309b6e4d5b8fcf08e90288aad466a20c130bfee4\"\n      },\n      {\n        \"path\": \"ecgscroll/parse_afdb.py\",\n        \"sha256\": \"5c5f1b0ee45977795376df15484dde297723890db7d63e7ede9930f14f661f7a\"\n      },\n      {\n        \"path\": \"ecgscroll/parse_edb.py\",\n        \"sha256\": \"5b205b9aa0a439e795e153856739adb132b3cb1d4a926b30139e19f4aab80585\"\n      },\n      {\n        \"path\": \"ecgscroll/parse_ltafdb.py\",\n        \"sha256\": \"8fece9a6e7bdf036b445e1593dcac6e16513d00b7393982618ca6576eb75d0a7\"\n      },\n      {\n        \"path\": \"ecgscroll/parse_ltdb.py\",\n        \"sha256\": \"e4a12b42b8d9f2b4f875e4ed43e8d0d55e349006f47f2ae5ecdfed78e4ef8033\"\n      },\n      {\n        \"path\": \"ecgscroll/parse_mitdb.py\",\n        \"sha256\": \"0cea3f7d5d5a0d9a9bb912df222cf790d6d487d20d45c2b0a035edc222c53640\"\n      },\n      {\n        \"path\": \"ecgscroll/paths.py\",\n        \"sha256\": \"6187def29d28adcbcee1f9cf28759bbfc7932e55836aac16b16d377a1fab1940\"\n      },\n      {\n        \"path\": \"ecgscroll/render.py\",\n        \"sha256\": \"4793a854ac8ee3b17b2061fe89a45a94d8a233082748979b6b51993ddca5e7df\"\n      },\n      {\n        \"path\": \"ecgscroll/run_llm_skim.py\",\n        \"sha256\": \"ec1719a425fb178c89291f7329a3ee66d77606c31772e8fb6afffa89be3fc4b2\"\n      },\n      {\n        \"path\": \"ecgscroll/stream.py\",\n        \"sha256\": \"f1b23e805f5a833c810481bb7f9e3b2781b0ea72921985c6cc4ce878b0d97d51\"\n      },\n      {\n        \"path\": \"ecgscroll/tools.py\",\n        \"sha256\": \"624da8d6eda72b9a5f4511049c0ee76b2a07ce080649269ee5eaab6f88695414\"\n      },\n      {\n        \"path\": \"ecgscroll/verify.py\",\n        \"sha256\": \"d3baf31cee43645e397dd03f179ecf052841dde47344b17d59511159c2586948\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"matplotlib\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"a11861e1f1507e9959cd6246da0927135c82756355ecdaa8f5a3ea6107711fa4\",\n          \"requirement\": \"matplotlib>=3.7\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"a11861e1f1507e9959cd6246da0927135c82756355ecdaa8f5a3ea6107711fa4\",\n          \"requirement\": \"numpy>=1.24\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"a11861e1f1507e9959cd6246da0927135c82756355ecdaa8f5a3ea6107711fa4\",\n          \"requirement\": \"openai>=1.0\"\n        }\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"a11861e1f1507e9959cd6246da0927135c82756355ecdaa8f5a3ea6107711fa4\",\n          \"requirement\": \"scipy>=1.10\"\n        }\n      },\n      {\n        \"module\": \"wfdb\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"a11861e1f1507e9959cd6246da0927135c82756355ecdaa8f5a3ea6107711fa4\",\n          \"requirement\": \"wfdb>=4.1\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

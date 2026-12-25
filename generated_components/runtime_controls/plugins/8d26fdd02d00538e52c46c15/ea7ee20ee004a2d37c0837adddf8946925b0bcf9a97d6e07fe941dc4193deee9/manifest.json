@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8d26fdd02d00538e52c46c15",
+  "entryVersion": "ea7ee20ee004a2d37c0837adddf8946925b0bcf9a97d6e07fe941dc4193deee9",
+  "description": "本插件（within-episode-self-improvement）实现原文 Tier 1 同一请求内的草稿细化控制：通过 session/event 监听本插件草稿工具与内部检查工具的 tool/result 事件（按 tool/call 的 callId/toolCallId 关联工具名），并暴露同名服务 withinEpisodeSelfImprovement 与 draft/check/plan 三个工具。宿主须显式提供 enable_self_improve（布尔，无默认值）和内部检查的 requiresRefinement（布尔；原文未给阈值，故不自行推导）。开关开启且检查要求细化时，插件以同一合成上下文和当前先行草稿调用宿主经 withinEpisodeSelfImprovement.setGenerator 注入的再次生成回调，取得改进计划后在当前请求内替换活动计划、递增版本并记录细化事件；开关关闭、检查不要求细化、缺少回调或未提供开关时保持原草稿和单次生成状态，不重跑、不替换，并返回可诊断原因。服务提供 setGenerator/clearGenerator/hasGenerator、submitDraft/submitCheck、getRequestState/getActivePlan、clearRequest/clearSession，供宿主注册回调、传入合成事件并读取门控结果。仅处理抽象合成 JSON，不含真实患者记录、临床判断或外部模型调用。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "4d60d9dfc0b80b158eb2e7526b0c76c48e8015e4d75dffeb6a7bc8191355bab3"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "db287e6b2e2e63c885f77060548ce05f60f88a01fac383a701fa52591991654a"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "797c9749de3530752dc8012d65828a64a0a45ab5d0b86479fef200880a032985"
+    }
+  ]
+}

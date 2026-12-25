@@ -1,0 +1,61 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:7cd09852e82ceda103fc2b1ccb6a9591f46efef1b46bf7f49b2c005f925a8e72",
+    "type": "skill",
+    "name": "dmoa-clinical-qa",
+    "description": "对一组临床知识问题按四个任务维度分别得出最终答案，统计各维度准确率及 Wilson 95% 置信区间（含 Holm 校正的单侧 P 值），并可选计算多次运行间的 Fleiss' kappa 一致性。适用于用临床知识问答检验 DMoA 框架或单模型时。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "问题集来源与筛选规则待确认；原文提及来自 MedQA 数据集过滤。",
+      "多次运行一致性需重复采样，单会话内需依次执行多轮并由外部核实是否独立。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-qa",
+      "subdomain": "knowledge-eval",
+      "task": "dimensioned-qa-scoring",
+      "inputs": [
+        {
+          "type": "clinical-questions",
+          "format": "text"
+        },
+        {
+          "type": "reference-anwers",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "dimension-accuracy",
+          "format": "json"
+        },
+        {
+          "type": "confidency-intervals",
+          "format": "json"
+        },
+        {
+          "type": "consistency-kappa",
+          "format": "numeric"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: dmoa-clinical-qa\ndescription: \"对一组临床知识问题按四个任务维度分别得出最终答案，统计各维度准确率及 Wilson 95% 置信区间（含 Holm 校正的单侧 P 值），并可选计算多次运行间的 Fleiss' kappa 一致性。适用于用临床知识问答检验 DMoA 框架或单模型时。\"\n---\n\n# dmoa-clinical-qa\n## 输入\n一组临床知识问题（覆盖 Applying Foundational Science Concepts、Practice-based Learning、Professionalism/Legal/Ethical、Systems-based Practice and Patient Safety 四个维度）及标准答案。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入为临床知识问题集（至少含问题文本）；可选含题目自带的维度标签、补充维度描述、标准答案。\n- 对每题确定唯一维度标签，四类为：(1) Applying Foundational Science Concepts（基础科学概念应用）；(2) Practice-based Learning（基于实践的学习）；(3) Professionalism, Legal and Ethical（职业素养、法律与伦理）；(4) Systems-based Practice and Patient Safety（系统实践与患者安全）。\n- 若题目已自带维度标签则直接采用；若只提供关键词匹配映射结果（新问题集未说明有该映射时属待确认项），则沿用输入中的显式标签。\n- 标签缺失且无法从输入中的补充维度描述唯一判定时，不得自行编造关键词映射规则；将该题体裁记为 unclassified，不进入四维统计，并报告缺项（问题集来源与筛选规则为待确认项）。其余可归类题目照常进入下一步。\n产出：问题–维度映射表，每题含 question_id、question_text、dimension（四类之一或 unclassified）、source_tag_available。\n   预期 问题–维度映射表：每题 question_id、question_text、dimension（四类之一或 unclassified）；未归类题清单。\n   失败时 若问题集为空或完全没有可归类题目，停止并报告输入缺口；单题标签缺失归为 unclassified，只跳过该题的维度统计输出，其余题照常执行。\n2. 对每题按下列方式得出最终答案；每个参与角色在本题都须给出最终答案（原文：each character is required to provide the final answer）。\n- DMoA 模式（Algorithm 1）：依次让 Presenter（呈报者）、Debater/Rebutter（辩驳者）与 Aggregator（汇总者）等角色各自以适宜于基础临床知识的角色提示（如角色职责+题目）作答；按原文设定，各角色均须给出最终答案。最终答案取汇总者（Aggregator）给出的最终答案。逐角色调用的提示词模板原文在 Supplementary Table 15，未在本文给出，此为缺项；若用户未提供该模板，可按角色职责（呈报者整理并初答、辩驳者反驳并作答、汇总者综合各方并给出最终答案）以现有基础临床知识提示组织，并标注所用提示为缺项替代。\n- 单模型模式：由单一模型直接对题作答，最终答案即该回答。\n- 每题最终答案需可解析为选项/答案标识，以便与标准答案比对。\n产出：逐题最终答案表：question_id、dimension、final_answer、mode、mode_roles。\n   预期 逐题最终答案表：question_id、dimension、final_answer、mode（dmoa/single）、mode_roles（DMoA 时为各角色作答记录）。\n   失败时 若某题任一角色无法产出可用回答，该题最终答案记为 missing_answer，不参与该题后续计分，其余题照常执行并报告缺失清单。\n3. 对每个具有标准答案的问题，判断 final_answer 与标准答案是否一致：\n- 一致记 correct=1，不一致记 correct=0；missing_answer 与 unclassified 题不进入计分。\n- 按维度汇总：k_d=该维度正确题数，n_d=该维度计分题数，准确率 p_d=k_d/n_d。准确率不按标准答案缺失或未分类题调整分母。\n- Wilson 95% 置信区间：对每个维度，z 为双侧 95% 标准正态分位数（1.96），p̂=(k_d+z²/(2n_d))/(n_d+z²)，下界=p̂−z·sqrt(p̂(1−p̂)/(n_d+z²)+z²/(4n_d²))，上界=p̂+z·sqrt(同)，即区间两端均为该式和，范围限 [0,1]。若 n_d=0 则区间与准确率报告为 NA。\n- 可选比较：若需比较两种设定（如 DMoA 对单模型），单侧 P 值由两维度/总体准确率的单侧检验得出，采用 Holm 多重比较校正；P<0.05 视为统计显著。若原文未给出具体检验统计量，可用单侧两比例正态近似检验（z=(p1−p2)/sqrt(p_pool(1−p_pool)(1/n1+1/n2))，P=1−Φ(z)），并标注为缺项替代。\n产出：按维度的准确率与 Wilson 95% 置信区间汇总表。\n   预期 汇总表：每个 dimension 的 n_d、k_d、accuracy p_d、Wilson 95% CI 下限与上限（n_d=0 为 NA），以及可选单侧 Holm 校正 P 值。\n   失败时 某维度标准答案全缺或 n_d=0 时，该维度输出准确率与置信区间 NA，其余维度照常完成；标准答案完全缺失则无法计算准确率，报告缺项并停止统计。\n4. 多次重复运行时评估一致性：\n- 将每次运行（run）的逐题最终答案按 question_id 排列，仅保留所有参与运行的题（各 run 均有非 missing_answer）。\n- 对总体及每个维度计算 Fleiss' kappa：对 n 个受试对象（题）× m 次评分（多次运行），用总体一致比例 P_A：P_e=Σ_k (Σ_i n_ik / (N·M))²（k 为答案类别，n_ik 为第 i 题被某类评分的次数占该题评分数），κ=(P_A−P_e)/(1−P_e)；多位评分者/多次运行情形可按 Fleiss 的多评分者公式计算，并要求 m≥2 次独立运行。\n- 集中交付：各维度准确率、Wilson 95% CI、总体准确率与 CI、多次运行的 kappa（总体及各维度）。\n- 说明：多次运行需外部独立采样，单会话内仅能依次多轮执行，由外部核实是否独立；未提供多轮结果时，kappa 报告为 NA 并注明需重复采样。\n产出：完整结果报告（维度汇总表+一致性指标）。\n   预期 最终报告：按四维度的准确率与 Wilson 95% CI、总体准确率与 CI、Fleiss' kappa（有多次运行时），及缺项标注（提示模板、问题集筛选规则、多轮运行独立性）。\n   失败时 若仅有单次运行，kappa 输出 NA 并注明需重复采样；若运行间答案不可解析，仅对有可解析答案的题计算 kappa 并报告缺失题，不编造一致性值。\n## 输出\n各维度准确率、95% 置信区间及多次运行一致性指标。\n## 完成条件\n当给定新问题集时，每个问题均得出最终答案，并按四个维度汇总准确率与置信区间。\n对任意新问题集，均能给出每个问题的最终答案，并按四个维度汇总准确率与置信区间。\n## 离线自检\n正常输入 匿名合成输入：8 道题，每维度 2 题，带显式维度标签与标准答案 A。DMoA 模式下各角色均给出最终答案，Aggregator 答案与标准一致：维度1 2/2，维度2 1/2，维度3 2/2，维度4 0/2（示例）。步骤3按 n_d=2、k_d 计算 p_d 与 Wilson 区间（如 k=2,n=2：p=1.00，CI 约[0.342,1.000]；k=1,n=2：p=0.50，CI 约[0.095,0.905]；k=0,n=2：p=0.00，CI 约[0.000,0.658]），并记录 missing=0。步骤4使用 3 次运行的逐题最终答案计算 Fleiss' kappa，输出总体及各维度 kappa 值。\n条件不满足 边界与缺条件输入：(1) 1 道题无维度标签且无补充维度描述，无法唯一归类 -> 记为 unclassified，不进入统计，报告缺项；(2) 某题某角色未产出回答 -> final_answer=missing_answer，该题退出计分，其余题照常汇总；(3) 某维度标准答案全缺致 n_d=0 -> 该维度准确率与 CI 输出 NA；(4) 仅单次运行无多轮答案 -> kappa 输出 NA 并注明需重复采样独立核实；统计输出照常完成，不以猜测值补齐。\n注意：文中未绑定外部工具，不编造调用。\n## 限制\n问题集来源与筛选规则待确认；原文提及来自 MedQA 数据集过滤。\n多次运行一致性需重复采样，单会话内需依次执行多轮并由外部核实是否独立。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"dmoa-clinical-qa\",\n    \"functionIds\": [\n      \"dmoa-clinical-qa\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"需要按四个任务维度对临床知识问题作答并统计各维度准确率、Wilson 95% 置信区间及多次运行一致性（Fleiss’ kappa）；移除它则问答结果与维度统计无项可产出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"model answered questions across four task dimensions: Applying Foundational Science Concepts, Practice-based Learning, Professionalism, Legal and Ethical, and Systems-based\\n\\n\\nCHANG XIA et al.: A STRUCTURED DEBATE-MIXTURE-OF-AGENTS FRAMEWORK FOR COMPLEX CLINICAL DIAGNOSTIC DECISION SUPPORT\\n\\n\\n\\nAccuracy in the supplementary\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Q&A experiment was reported with 95% confidence intervals calculated using the Wilson score method to reflect the\\nprecision of the estimated proportions. All reported P values\\nwere one-sided and tested whether the experimental setting\\noutperformed its corresponding comparator; P < 0.05 was\\nconsidered statistically significant. Fleiss’ kappa was used to\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the reward-model variant showed lower most likely diagnosis accuracy than the standard DMoA framework (31.65%\\nvs. \\n\\nIn the clinical\\nknowledge Q&A evaluation, both the DMoA framework and\\nthe single models achieved more than 70% accuracy across\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一组临床知识问题（覆盖 Applying Foundational Science Concepts、Practice-based Learning、Professionalism/Legal/Ethical、Systems-based Practice and Patient Safety 四个维度）及标准答案。\",\n      \"steps\": [\n        \"步骤1：逐题识别所属任务维度（四维度之一），记录题–维映射。\",\n        \"步骤2：对每题以 DMoA 框架（按 Algorithm 1）或单模型作答，各角色均给出最终答案，取最终答案。\",\n        \"步骤3：与标准答案比对，按维度汇总准确率；用 Wilson 方法计算各维度的95% 置信区间。\",\n        \"步骤4：在多次重复运行间计算 Fleiss’ kappa 以评估一致性；报告各维度准确率、置信区间与 kappa。\"\n      ],\n      \"output\": \"各维度准确率、95% 置信区间及多次运行一致性指标。\",\n      \"success\": \"当给定新问题集时，每个问题均得出最终答案，并按四个维度汇总准确率与置信区间。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-qa\",\n        \"subdomain\": \"knowledge-eval\",\n        \"task\": \"dimensioned-qa-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-questions\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"reference-anwers\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"dimension-accuracy\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"confidency-intervals\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"consistency-kappa\",\n            \"format\": \"numeric\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Q&A experiment was reported with 95% confidence intervals calculated using the Wilson score method to reflect the\\nprecision of the estimated proportions. All reported P values\\nwere one-sided and tested whether the experimental setting\\noutperformed its corresponding comparator; P < 0.05 was\\nconsidered statistically significant. Fleiss’ kappa was used to\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"问题集来源与筛选规则待确认；原文提及来自 MedQA 数据集过滤。\",\n      \"多次运行一致性需重复采样，单会话内需依次执行多轮并由外部核实是否独立。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新问题集，均能给出每个问题的最终答案，并按四个维度汇总准确率与置信区间。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：8 道题，每维度 2 题，带显式维度标签与标准答案 A。DMoA 模式下各角色均给出最终答案，Aggregator 答案与标准一致：维度1 2/2，维度2 1/2，维度3 2/2，维度4 0/2（示例）。步骤3按 n_d=2、k_d 计算 p_d 与 Wilson 区间（如 k=2,n=2：p=1.00，CI 约[0.342,1.000]；k=1,n=2：p=0.50，CI 约[0.095,0.905]；k=0,n=2：p=0.00，CI 约[0.000,0.658]），并记录 missing=0。步骤4使用 3 次运行的逐题最终答案计算 Fleiss' kappa，输出总体及各维度 kappa 值。\",\n  \"negative\": \"边界与缺条件输入：(1) 1 道题无维度标签且无补充维度描述，无法唯一归类 -> 记为 unclassified，不进入统计，报告缺项；(2) 某题某角色未产出回答 -> final_answer=missing_answer，该题退出计分，其余题照常汇总；(3) 某维度标准答案全缺致 n_d=0 -> 该维度准确率与 CI 输出 NA；(4) 仅单次运行无多轮答案 -> kappa 输出 NA 并注明需重复采样独立核实；统计输出照常完成，不以猜测值补齐。\\n注意：文中未绑定外部工具，不编造调用。\"\n}"
+    }
+  ]
+}

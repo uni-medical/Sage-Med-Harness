@@ -1,0 +1,60 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:9361830d38c075e71d36b055c22e29109af1ccd454a2f05aa5a50eef03bf35e6",
+    "name": "py-extract-impression-and-reasons-256166b5cf95",
+    "source": {
+      "repository": "https://github.com/zhihuanglab/Pathology-CoT",
+      "revision": "5ae3d0499e1c4d694ab1682236277118e8b6bf25"
+    },
+    "description": "py-extract-impression-and-reasons-256166b5cf95 --json <JSON 对象> · def extract_impression_and_reasons(messages): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "extract_impression_and_reasons",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "messages"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology-data-engineering",
+      "subdomain": "cot-text-extraction",
+      "task": "extract-impression-and-reasons",
+      "inputs": [
+        {
+          "type": "conversation",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "impression-text",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/zhihuanglab/Pathology-CoT\",\n  \"revision\": \"5ae3d0499e1c4d694ab1682236277118e8b6bf25\",\n  \"directory\": \"\",\n  \"bin\": \"py-extract-impression-and-reasons-256166b5cf95\",\n  \"python\": {\n    \"path\": \"pathology-cot/GUI_validate/scripts/generate_manifest.py\",\n    \"sha256\": \"ac668ee51c83c613b465eee47666618ffc3577c24ff9536e6fc564ded3f0c62c\",\n    \"name\": \"extract_impression_and_reasons\",\n    \"signature\": \"def extract_impression_and_reasons(messages):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"messages\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  }\n}"
+    }
+  ]
+}

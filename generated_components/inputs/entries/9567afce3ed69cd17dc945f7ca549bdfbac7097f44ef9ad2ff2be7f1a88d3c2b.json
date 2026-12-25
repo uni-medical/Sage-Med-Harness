@@ -1,0 +1,46 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:5e18a35b61d24b979a8def8050e9c68b615ff5f30d10e05e927033ea019b55f9",
+    "type": "skill",
+    "name": "shortcut-learning-audit",
+    "description": "自动审查生成的 MCP 服务器 Python 文件，逐文件标记硬编码值、固定文件路径、缓存输出与教程特定逻辑，并输出带行号与代码片段的报告供人工复核。适用于工具抽取完成后检查捷径学习，输入为源码及来源教程/原始代码上下文。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": []
+  },
+  "capabilities": [
+    {
+      "domain": "code-review",
+      "subdomain": "static-analysis",
+      "task": "flag-shortcut-learning",
+      "inputs": [
+        {
+          "type": "python-source",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "mark-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: shortcut-learning-audit\ndescription: \"自动审查生成的 MCP 服务器 Python 文件，逐文件标记硬编码值、固定文件路径、缓存输出与教程特定逻辑，并输出带行号与代码片段的报告供人工复核。适用于工具抽取完成后检查捷径学习，输入为源码及来源教程/原始代码上下文。\"\n---\n\n# shortcut-learning-audit\n## 输入\n生成的 MCP 服务器 Python 文件集合（路径或源码），每个文件附带其来源教程/原始代码上下文（用于区分教程特定逻辑与可泛化实现）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从用户提供的待审 MCP 服务器 Python 文件集合读取每个文件的路径与完整源码，并读取每个文件附带的来源教程/原始代码上下文。仅使用可直接阅读的源码文本，不运行或执行代码。\n- 若某文件可读取源码：进入下一步逐项检查。\n- 若某文件仅有路径但读取不到源码，或用户只给出文件描述而无源码：不得猜测，标记为“无法审查”，写明原因，继续处理其他可读文件。\n- 若全部文件都无法读取：报告无法审查的缺项并停止。\n   预期 待审文件清单（源文件路径、源码行数、是否可读、来源教程或原始代码上下文是否可读或缺失）与无法审查文件列表。\n   失败时 输入为空或所有文件均无源码则停止并报告缺少可读源码；单个文件不可读时仅在清单中标注“无法审查”并继续其余文件，不得用推断代替源码。\n2. 对每个可读文件按下列四类逐项扫描，收集每个命中：\n- 硬编码值：代码中直接写入的教程常量或结果，如锁定输出数字、换算后的固定结果、写死的阈值、固定列名或固定标签。普通配置项如日志级别不计。\n- 固定文件路径或固定数据集：写死的文件路径、目录、URL 或数据集名称，尤其是指向教程示例数据而非用户传入或参数化的数据。\n- 缓存输出：直接返回预存结果、硬写的结果字典、保存的图或输出文件，或被跳过重算的缓存结果，而不是从输入重新计算。\n- 教程特定逻辑：只对来源教程步骤成立的流程顺序、条件分支、清洗规则或数据集依赖的启发式；也包含形如 if 某列名/某固定长度/某特定样本名 的分支。\n每个命中记录类别、起止行号、原文代码片段（逐字保留）以及初步现象。注意区分文件级（模块常量、全局路径、顶层分支）与工具函数级（某个工具内部常量、路径、缓存或分支）归属。同一片段命中多类时分别记录。无命中的类别在文件记录中标“无”。\n   预期 逐文件初步命中表，含文件路径、类别、行号、代码片段、归属层级（文件级/工具函数级）、以及每类是否有命中的标记。\n   失败时 若某文件读取成功但源码为空或不含可审代码，标为“无法审查：无源码内容”，其余文件继续；单个代码片段无法确定类别时放入“不足以定性”列表，不得省略也不得强行归类。\n3. 对照每个命中附带的来源教程或原始代码上下文，为每项整理依据并判定是否足以定性。\n- 若来源上下文可在对应位置找到同一常量、路径、缓存结果或分支来源：标注“原文对比”，引用具体位置（文件名/教程步骤/原始代码行号）及差异或一致点。\n- 若来源上下文缺失或无法定位：标注“仅凭模式判断”，可由代码中固定写死的字面（如固定数字、绝对路径、输出文件返回、列名分支）提示风险，但不得称其为原文事实。\n- 若该片段属于通用实现、由函数参数传入、或来源上下文显示其用于合法配置而非教程结果：标注“否定/一般实现”，并从命中移出，记录理由。\n- 若现有证据不足以区分捷径与合理实现：标注“不足以定性”，保留在报告中交人工复核，不消去也不改名。\n   预期 带定性的命中判定表：每项含类别、文件路径、行号、代码片段、归属层级、判定（原文对比/仅凭模式判断/否定或一般实现/不足以定性）、依据说明及引用的来源位置。\n   失败时 来源上下文整体缺失时不得停止检查，所有依赖来源的项记为“仅凭模式判断”并在报告中明示；某文件上下文缺失只影响依据类型标注，不影响扫描结果。\n4. 将判定表汇总为最终标记报告。按文件分组，列出每个待审文件的分组标题（源文件路径）、审查状态（已审查/无法审查及原因）、四类中每类的命中项及逐项说明（类别、行号范围、代码片段、归属层级、依据类型与说明、是否不足以定性）。无命中的类别在文件中明确写“无”。单独汇总“无法审查文件”和“不足以定性、需人工复核项”。报告须面向人工复核：每项都可按文件、行号与代码片段定位，依据类型区分原文对比与仅凭模式判断，不得把未确定项写成已确认。不修改源码，不生成取舍建议以外的代码改动。\n   预期 最终标记报告（Markdown 文本）：按文件分组的命中表、未命中类别声明、无法审查文件列表、需人工复核的不足以定性项清单，以及每项的依据说明。\n   失败时 若某步骤前没有产生判定表则报告审查未完成并列出缺失项；汇总不能覆盖所有可读文件或无法审查文件时，先补全缺失文件分组再交付，不得隐去文件形成空报告。\n## 输出\n逐文件的标记报告：每个命中项含文件路径、行号、类别（硬编码值/固定文件路径/缓存输出/教程特定逻辑）、代码片段与依据；未命中情况与无法审查的文件亦列出。\n## 完成条件\n每个 MCP 服务器 Python 文件都有标记结果，命中项附行号、代码片段和类别，可被人工复核。\n审查 agent 对每个 MCP 服务器文件给出标记结果；标记项可被人工复核\n## 离线自检\n正常输入 合成输入：/tmp/mcp_server.py 共 40 行，含模块常量 RESULT=0.993（第5行）、固定路径 data/tutorial_example.csv（第12行）、某工具函数中 return {\"value\": 42}（第30行）、以及 if len(df)==128 分支（第35行）；附来源教程与原始示例代码可读。\n- 第1步：文件可读，清单含 40 行与来源。\n- 第2步：第5、30行归硬编码值，第12行归固定文件路径，第35行归教程特定逻辑；缓存输出类无；前两项为文件级/工具函数级分列。\n- 第3步：对照来源，第5、12行在来源示例中已有相同常量/路径，标“原文对比”；第30行在来源中为计算函数返回且来源示例输出等于 42，标“原文对比”；第35行只凭代码结构，来源未说明该长度阈值，标“仅凭模式判断/不足以定性”交人工复核。\n- 第4步：报告按该文件分组列明每项类别、行号、片段、依据类型；缓存输出类标“无”。\n条件不满足 合成输入：/tmp/missing.py 仅有路径无源码；/tmp/empty_mcp.py 源码为空白；/tmp/ok.py 可读且仅含通用函数和用户传入参数路径，未命中四类；来源教程上下文缺失。\n- 第1步：missing.py 与 empty_mcp.py 标为“无法审查”并写明原因，ok.py 进入后续。\n- 第2步：ok.py 四类均无命中和标记。\n- 第3步：ok.py 无命中项；无需原文对比，来源缺失不影响空结果。\n- 第4步：报告列 three 个文件分组；missing/empty 列入无法审查清单；ok.py 四类标“无”；整体不停止，但如果所有文件均不可读则停止并报告缺项。\n## 限制\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"shortcut-learning-audit\",\n    \"functionIds\": [\n      \"shortcut-learning-audit\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"材料要求自动审查 agent 扫描生成的 MCP 服务器 Python 文件，标记硬编码教程常量（含硬编码值）、固定数据集路径、缓存输出或教程特定逻辑（教程特有/数据集依赖的启发式或条件分支）。输入是用户持有的完整 Python 源码，判据在原文 passages 85/39 中明确，currentModel 可直接读取源码逐文件分类并汇总，无需外部检索、专用权重或外部执行；移除该 Skill 则没有任何入口可产出标记报告。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"tools contained hard-coded tutorial constants, fixed file paths, cached\\noutputs, or dataset-dependent heuristics. In addition, we implemented\\nan automated reviewer agent that scans generated MCP server Python\\nfiles to flag potential hard-coded values, fixed dataset paths, cached\\noutputs or tutorial-specific logic, providing a systematic check for\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"a, Construction\\nof the Scanpy MCP server and agent. \\n\\nc, Agent reproduces human\\n\\n\\n\\nArticle\\nAdditional analyses demonstrated no systematic evidence of shortcut learning in generated MCPs, showed that Paper2Agent supports\\nmodel training and adaptive hyperparameter tuning in examples,\\nand found that Paper2Agent correctly rejected 100% of out-of-scope\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"生成的 MCP 服务器 Python 文件集合（路径或源码），每个文件附带其来源教程/原始代码上下文（用于区分教程特定逻辑与可泛化实现）。\",\n      \"steps\": [\n        \"逐个文件读取生成的 MCP 服务器 Python 源码及来源教程上下文；仅在没有可读源码时报告无法审查，不以猜测替代。\",\n        \"对每个文件逐项检查并收集带行号的命中：硬编码值（硬编码教程常量，如锁定结果数字、常量阈值、固定列名）；固定文件路径或固定数据集（硬编码示例数据/文件路径）；缓存输出（直接返回预存/缓存的结果或图文件而非重新计算）；教程特定逻辑（教程特有分支、数据集依赖的启发式）。\",\n        \"对每个命中给出类别、行号、原文代码片段与依据说明（引用对应教程/原始代码位置），区分文件级与工具函数级归属；无命中的文件明确标注未命中各类别。\",\n        \"汇总为按文件分组、逐项分类的标记报告，标注每项依据是从原始教程/代码对比得出或仅凭模式判断、哪项不足以定性，交由人工复核。\"\n      ],\n      \"output\": \"逐文件的标记报告：每个命中项含文件路径、行号、类别（硬编码值/固定文件路径/缓存输出/教程特定逻辑）、代码片段与依据；未命中情况与无法审查的文件亦列出。\",\n      \"success\": \"每个 MCP 服务器 Python 文件都有标记结果，命中项附行号、代码片段和类别，可被人工复核。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"code-review\",\n        \"subdomain\": \"static-analysis\",\n        \"task\": \"flag-shortcut-learning\",\n        \"inputs\": [\n          {\n            \"type\": \"python-source\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"mark-report\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"tools contained hard-coded tutorial constants, fixed file paths, cached\\noutputs, or dataset-dependent heuristics. In addition, we implemented\\nan automated reviewer agent that scans generated MCP server Python\\nfiles to flag potential hard-coded values, fixed dataset paths, cached\\noutputs or tutorial-specific logic, providing a systematic check for\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"审查 agent 对每个 MCP 服务器文件给出标记结果；标记项可被人工复核\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：/tmp/mcp_server.py 共 40 行，含模块常量 RESULT=0.993（第5行）、固定路径 data/tutorial_example.csv（第12行）、某工具函数中 return {\\\"value\\\": 42}（第30行）、以及 if len(df)==128 分支（第35行）；附来源教程与原始示例代码可读。\\n- 第1步：文件可读，清单含 40 行与来源。\\n- 第2步：第5、30行归硬编码值，第12行归固定文件路径，第35行归教程特定逻辑；缓存输出类无；前两项为文件级/工具函数级分列。\\n- 第3步：对照来源，第5、12行在来源示例中已有相同常量/路径，标“原文对比”；第30行在来源中为计算函数返回且来源示例输出等于 42，标“原文对比”；第35行只凭代码结构，来源未说明该长度阈值，标“仅凭模式判断/不足以定性”交人工复核。\\n- 第4步：报告按该文件分组列明每项类别、行号、片段、依据类型；缓存输出类标“无”。\",\n  \"negative\": \"合成输入：/tmp/missing.py 仅有路径无源码；/tmp/empty_mcp.py 源码为空白；/tmp/ok.py 可读且仅含通用函数和用户传入参数路径，未命中四类；来源教程上下文缺失。\\n- 第1步：missing.py 与 empty_mcp.py 标为“无法审查”并写明原因，ok.py 进入后续。\\n- 第2步：ok.py 四类均无命中和标记。\\n- 第3步：ok.py 无命中项；无需原文对比，来源缺失不影响空结果。\\n- 第4步：报告列 three 个文件分组；missing/empty 列入无法审查清单；ok.py 四类标“无”；整体不停止，但如果所有文件均不可读则停止并报告缺项。\"\n}"
+    }
+  ]
+}

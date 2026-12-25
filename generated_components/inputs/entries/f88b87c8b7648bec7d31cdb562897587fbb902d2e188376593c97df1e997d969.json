@@ -1,0 +1,74 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:637973b435872447c47dd5b4d2a49b9e18105122a894bad03ebeebbf469e09c1",
+    "name": "py-get-umls-keys-1d40461ad7eb",
+    "source": {
+      "repository": "https://github.com/YangRui525/KG-Rank",
+      "revision": "48180b052afb66c5f1b1239f2a8fbd3f130aa06c"
+    },
+    "description": "py-get-umls-keys-1d40461ad7eb --json <JSON 对象> · def get_umls_keys(query, prompt, llm): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "get_umls_keys",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "query"
+          },
+          {
+            "type": "unknown",
+            "format": "prompt"
+          },
+          {
+            "type": "unknown",
+            "format": "llm"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-qa",
+      "subdomain": "umls-retrieval",
+      "task": "umls-simirity-ranking",
+      "inputs": [
+        {
+          "type": "medical-question",
+          "format": "text"
+        },
+        {
+          "type": "ner-prompt",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "umls-context",
+          "format": "text"
+        }
+      ],
+      "database": [
+        "umls"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/YangRui525/KG-Rank\",\n  \"revision\": \"48180b052afb66c5f1b1239f2a8fbd3f130aa06c\",\n  \"directory\": \"\",\n  \"bin\": \"py-get-umls-keys-1d40461ad7eb\",\n  \"python\": {\n    \"path\": \"KG-Rank-UMLS/umls_similarity.py\",\n    \"sha256\": \"34efa4897d31242b5f307cc6d21598062301b3bbd125496b688d94e882131df2\",\n    \"name\": \"get_umls_keys\",\n    \"signature\": \"def get_umls_keys(query, prompt, llm):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"query\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"prompt\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"llm\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"KG-Rank-UMLS/umls_similarity.py\",\n    \"root\": \"KG-Rank-UMLS\",\n    \"files\": [\n      {\n        \"path\": \"KG-Rank-UMLS/umls_similarity.py\",\n        \"sha256\": \"34efa4897d31242b5f307cc6d21598062301b3bbd125496b688d94e882131df2\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7b26bf81b7af01fa6bd2938d8c39cd1cda7696b86f54c83a3fb9f458998f2b8c\",\n          \"requirement\": \"numpy==1.26.2\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7b26bf81b7af01fa6bd2938d8c39cd1cda7696b86f54c83a3fb9f458998f2b8c\",\n          \"requirement\": \"requests==2.31.0\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7b26bf81b7af01fa6bd2938d8c39cd1cda7696b86f54c83a3fb9f458998f2b8c\",\n          \"requirement\": \"torch==2.1.2\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7b26bf81b7af01fa6bd2938d8c39cd1cda7696b86f54c83a3fb9f458998f2b8c\",\n          \"requirement\": \"transformers==4.35.2\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

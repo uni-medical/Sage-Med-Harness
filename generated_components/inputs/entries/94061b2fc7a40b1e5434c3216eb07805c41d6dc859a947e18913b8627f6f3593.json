@@ -1,0 +1,77 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9b016fce0c4c658f4fc9cdbcdcd726b07699caecf7ce92f8933ae2e0f5c3176f",
+    "type": "skill",
+    "name": "cohort-construction-workflow",
+    "description": "面向已确认研究计划与已注册临床数据集的队列构建流程：分析 schema，生成含纳入/排除标准、目标变量定义与关键 SQL 的队列构建指南，经用户明确批准后通过 SQL 查询构建队列并保存为与指南变量一致的统一 CSV。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：数据集注册与 schema 描述的提供方式",
+      "csv 保存依赖本地文件写入，当前仅见论文对统一 CSV 文件的要求"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-research",
+      "subdomain": "cohort-construction",
+      "task": "schema-driven-cohort-query",
+      "inputs": [
+        {
+          "type": "research-plan",
+          "format": "text"
+        },
+        {
+          "type": "dataset-schema",
+          "format": "structured-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cohort-guideline",
+          "format": "structured-text"
+        },
+        {
+          "type": "cohort-dataset",
+          "format": "csv"
+        }
+      ],
+      "database": [
+        "clinical-cohort"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:dermatologist/pyomop/run_sql",
+      "condition": "缺少该工具则无法执行 SQL 查询构建队列，无法生成任务专属队列 CSV。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/dermatologist/pyomop",
+          "revision": "dfaa6d4062dbc600f52f5377019a347c4caa2cc7"
+        },
+        "componentId": "dermatologist/pyomop:mcp:python:pyomop"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ction, as shown in\nFigure 2(c) (Supplementary Note 5). CARIS enables users to explore heterogeneous predefined clinical datasets. It analyzes\ndataset schemas, including tables, fields, relationships, and semantic descriptions, to generate cohort construction guidelines\nspecifying inclusion/exclusion criteria, target and variable definitions, and key queries. Upon user approval, the agent executes\nSQL queries to construct task-specific cohorts and stores them as a unified CSV file, without requiring direct database access.\nIRB Documentation Agent\n\nBased on the refined research plan, the agent interactively generates additional IRB sections, including the research background,\ndata analysis methods, and research hypotheses, through question answering, as shown in Figure 2(d). Guided by predefined\ninstructions, the agent uses LLMs to generate each section coherently while adhering to ethical requirements, producing a\ncomplete IRB document (Supplementary Note 6). Users can review and revise each generated section through the chat interface.\nInteractive Machine Learning A",
+        "quote": "SQL queries to construct task-specific cohorts and stores them as a unified CSV file, without requiring direct database access.\nIRB Documentation Agent\n\nBased on the refined research plan, the agent interactively generates additional IRB sections, including the research background,"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: cohort-construction-workflow\ndescription: \"面向已确认研究计划与已注册临床数据集的队列构建流程：分析 schema，生成含纳入/排除标准、目标变量定义与关键 SQL 的队列构建指南，经用户明确批准后通过 SQL 查询构建队列并保存为与指南变量一致的统一 CSV。\"\n---\n\n# cohort-construction-workflow\n## 输入\n已确认的研究计划，以及已注册临床数据集的表、字段、关系与语义描述\n## 固定工具映射\ntool:sql-runner 必需 mcp:dermatologist/pyomop/run_sql dfaa6d4062dbc600f52f5377019a347c4caa2cc7 mcp__pyomop-mcp-server-9b32515a__run_sql\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 读取输入：已确认的研究计划代表全文，以及已注册临床数据集的 schema 描述（表、字段、关系、语义描述）；缺任一项则停止并报告缺项。\n- 对 schema 逐表核对：表名、字段名、数据类型、主键/外键关系、语义描述与取值单位；field 语义不明或关系冲突处标注“未确认”，不得自行补全。\n- 在数据安全约束下工作：schema 属元数据，可读取；不得输出或索取真实患者隐私记录。\n- 产出一份结构化的 schema 分析摘要：表清单（表名、字段、类型）、关系（主外键连接）、语义摘要、可从数据判定的字段映射，以及待确认问题清单。\n   预期 schema 分析摘要：表清单、字段与类型、键关系、语义描述、与研究计划相关的候选字段映射、待确认问题清单。\n   失败时 若研究计划或数据集的 schema 描述未提供、为空或无法解析，则停止流程并向用户报告缺少哪项输入（研究计划全文或已注册数据集的 schema 描述），不得凭经验臆造表结构。\n2. - 依据第 1 步的 schema 分析摘要与已确认研究计划，生成队列构建指南，必须包含四部分：\n  1) 纳入标准（inclusion criteria）：研究计划中针对人群/样本、时间窗、事件或诊断的可操作条件；若计划仅给出模糊描述而数据中无对应字段，列为待确认，不得自造阈值。\n  2) 排除标准（exclusion criteria）：同样只来自研究计划明示内容；计划未给出时写“未指定”，不得臆造。\n  3) 目标与变量定义（target and variable definitions）：明确预测目标/结局变量与每个特征变量，给出变量名、来源表.字段、类型、取值含义、单位、缺失值处理与派生规则（如聚合、时间窗、类别编码）；每条定义须能落到第 1 步确认存在的字段，否则该变量标“不可得/待确认”。\n  4) 关键 SQL 查询（key queries）：为每条标准与每个变量给出可执行 SQL（表连接按已确认的键关系），SQL 内禁止 SELECT *，必须显式列出与变量定义一致的输出别名；每个查询前简要说明它产出哪些变量或应用哪条标准。\n- 每条 SQL 前标出所需表与字段是否已在 schema 中确认；未确认者先列请示项，不写成可执行版本。\n   预期 队列构建指南（第一版）：纳入标准、排除标准、目标与变量定义（变量名、来源表字段、类型、取值含义、派生规则）、关键 SQL 查询（含输出别名）、待确认问题列表。\n   失败时 若研究计划无法确定目标或队列人群，或关键变量无对应字段，则将缺口写入待确认问题并生成带明确缺口的指南，不得填充猜测条件；指南仍可交审阅，但未闭合项须显式标注。\n3. - 将第 2 步的队列构建指南完整交用户审阅，并明确请求批准；告知在获批前不会执行任何 SQL 查询。\n- 用户回复分类处理：\n  1) 明确批准（同意执行指南中的查询）：记录批准，进入第 4 步。\n  2) 要求修改：记录具体修改点，回到指南中相应部分修订生成新版本，再次交用户审阅，直到获得明确批准。\n  3) 未回复或回复不构成明确批准（如仅提问、未表态）：视为未获批准；不得执行 SQL，不得进入第 4 步，输出当前状态并等待。\n- 任一方不得以沉默、含糊措辞替代明确批准。\n   预期 审阅记录：呈现给用户的指南版本、用户回复原文归类（明确批准 / 要求修改 / 未明确批准）。若为明确批准，记录“已批准”状态与对应指南版本号。\n   失败时 若用户未给出明确批准或要求终止，流程停留在本步，不执行任何查询，向用户报告当前状态与待批事项。不得把未答复当作批准。\n4. - 仅当第 3 步已记录“明确批准”时执行；未获批准不得进入本步。\n- 按已批准指南中的关键 SQL 查询逐个调用绑定的 Run SQL 工具执行，每次执行语句须与已批准版本一致；若需要偏离已批准 SQL，退回第 3 步重新批准，不得擅自改写后执行。\n- 对每个查询记录：查询标识、执行状态、返回列名、返回行数、失败或空结果的原始信息。\n- 单个查询失败、返回空或返回结构不符时：记录该失败，不臆造替代结果；停止后续依赖该查询数据的整理并向用户报告具体失败查询。\n   调用条件 仅当第 3 步已记录用户明确批准，且当前待执行的是已批准指南中的一条 SQL 查询时调用；逐条按指南顺序执行。 调用 mcp__pyomop-mcp-server-9b32515a__run_sql 为每次调用传入待执行的已批准 SQL 语句文本与对应查询标识（具体参数名和取值以该工具自身说明为准）；语句来自第 3 步审阅通过的队列构建指南，不添加未批准内容。\n   预期 查询执行结果集：每个已批准查询的查询标识、执行状态、返回列名、行数或错误信息。\n   失败时 若 Run SQL 工具不可用或未配置，停止查询并向用户报告该工具缺失，不生成任何伪造数据或 CSV；若某条查询执行失败、超时或返回空，记录失败明细并停止依赖它的后续整理，报告失败查询与缺项。\n5. - 仅在至少一个已批准查询成功返回后执行本步；对未执行的查询不生成结果。\n- 将已批准查询返回的结果按变量定义整理为一个统一 CSV：一个研究行对应队列中一个样本/单位，每行取自已批准查询结果，按已确认的键关系对齐连接。\n- 列与指南一致性核对：CSV 的每一列都必须对应第 2/3 步已批准指南中的一个变量定义，列名使用指南中定义的变量名；不得出现指南未定义的额外列；指南定义的变量若未被任何已批准查询产出，则记录缺列并在报告中显式说明，不得悄悄删去指南中的变量。\n- 数据质量记录：缺失值按指南规定表示（不得把缺失静默改成 0 或某类别）；行数、列数、每列缺失计数写入队列构建报告。\n- 不要求用户直接访问数据库，队列以统一 CSV 文件保存在工作目录。\n   预期 统一队列 CSV 文件（列与已批准指南的变量定义一致，列名同变量定义）以及队列构建报告：行数、列数、缺失计数、列-变量核对结果、未产出变量的缺项说明。\n   失败时 若查询无成功结果，则无法生成 CSV，报告“队列 CSV 未生成，无可整理数据”；若 CSV 列与指南不一致且无法通过已批准结果对齐，则停止生成并报告差异；若指南中部分变量无查询产出，生成其他列并保留缺项报告，不由猜测值补齐。\n6. - 将第 3 步审阅通过的队列构建指南、第 5 步的统一队列 CSV 文件及其构建报告一并交付用户。\n- 对照验收条件逐项说明：指南已明确列出纳入/排除标准、目标变量定义与关键 SQL 查询；CSV 的列与该指南定义的变量一致（或列出未闭合项与原因）。\n- 若任一条件未满足（如未获批准而无查询/CSV），如实标注为未完成项，不得以示意结果代替。\n   预期 最终交付：队列构建指南（纳入/排除标准、目标变量定义与关键查询）、统一队列 CSV 文件、队列构建报告（列一致性核对、缺项说明），以及逐项验收说明。\n   失败时 若指南或 CSV 缺失（例如未获批准、查询失败或无成功结果），照常交付已完成部分并显式列出来源缺失项与阻塞点；不得声称验收通过。\n## 输出\n队列构建指南（纳入/排除标准、目标与变量定义、关键查询）及任务专属队列 CSV 文件\n## 完成条件\n指南中明确列出纳入/排除标准、目标变量定义与关键查询；经用户批准后生成 CSV，其列与指南中定义的变量一致\n指南中明确列出纳入/排除标准、目标变量定义与关键查询；经用户批准后生成 CSV，其列与指南中定义的变量一致\n## 离线自检\n正常输入 合成输入：研究计划为“预测住院患者 30 天再入院风险”；已注册数据集 schema 含 encounters 表（encounter_id 主键、patient_id、admit_time、discharge_time）、patients 表（patient_id 外键、age、sex）与 outcoms 表（encounter_id、readmit_within_30d）。第1步确认三表键关系与字段语义。第2步生成指南：纳入=有完整入院与出院时间且 30 天随访窗可判；排除=年龄<18（计划写明）；变量含 age、sex、readmit_within_30d 及 30 天窗内再入院派生；给出显式列名的 SQL。第3步用户回复“批准”。第4步逐条调用 Run SQL 工具（合成返回：列 encounter_id, age, sex, readmit_within_30d，行数 1200）。第5步生成 CSV，列名与指南变量一致、缺失计数记录在报告。第6步交付指南、CSV 与报告。\n条件不满足 边界输入之一：研究计划仅写“分析住院患者再入院”，未给目标或排除标准；schema 缺少出院时间字段。第1步如实标注未确认字段；第2步指南将目标与排除标准列为待确认、不造阈值，SQL 中仅对已确认字段写出可执行版本。第3步用户仅回复“看看再”；视为未明确获批，流程停留在第3步，不调用 Run SQL，不生成 CSV；最终报告缺项并列出待用户确认字段与目标定义。\n边界输入之二：用户已批准，但第4步 Run SQL 工具不可用，则停止查询，报告工具缺失，不产出任何伪造数据或 CSV。\n## 限制\n待确认：数据集注册与 schema 描述的提供方式\ncsv 保存依赖本地文件写入，当前仅见论文对统一 CSV 文件的要求\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"cohort-construction-workflow\",\n    \"functionIds\": [\n      \"cohort-construction\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能需要当前模型分析数据集 schema、生成队列构建指南、经用户批准后调用 SQL 工具执行查询并保存为统一 CSV，单个目录组件无法完整交付，故新建主 skill 并通过 relations 绑定 sql-runner；移除它会缺少队列构建指南与构建好的任务专属队列 CSV。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"dataset schemas, including tables, fields, relationships, and semantic descriptions, to generate cohort construction guidelines\\nspecifying inclusion/exclusion criteria, target and variable definitions, and key queries. Upon user approval, the agent executes\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"SQL queries to construct task-specific cohorts and stores them as a unified CSV file, without requiring direct database access.\\nIRB Documentation Agent\\n\\nBased on the refined research plan, the agent interactively generates additional IRB sections, including the research background,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"已确认的研究计划，以及已注册临床数据集的表、字段、关系与语义描述\",\n      \"steps\": [\n        \"分析已注册数据集的 schema（表、字段、关系与语义描述）。\",\n        \"结合已确认研究计划，生成队列构建指南：纳入/排除标准、目标变量与变量定义及关键 SQL 查询。\",\n        \"将指南交用户审阅，等待用户批准；未获批准前不执行查询。\",\n        \"经用户批准后，调用 sql-runner 逐个执行指南中的 SQL 查询获取队列数据。\",\n        \"将结果整理保存为统一 CSV 文件，并核对列与指南定义的变量一致，无需用户直接访问数据库。\",\n        \"输出队列构建指南与队列 CSV 文件。\"\n      ],\n      \"output\": \"队列构建指南（纳入/排除标准、目标与变量定义、关键查询）及任务专属队列 CSV 文件\",\n      \"success\": \"指南中明确列出纳入/排除标准、目标变量定义与关键查询；经用户批准后生成 CSV，其列与指南中定义的变量一致\",\n      \"toolRefs\": [\n        \"tool:sql-runner\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-research\",\n        \"subdomain\": \"cohort-construction\",\n        \"task\": \"schema-driven-cohort-query\",\n        \"inputs\": [\n          {\n            \"type\": \"research-plan\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"dataset-schema\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"cohort-guideline\",\n            \"format\": \"structured-text\"\n          },\n          {\n            \"type\": \"cohort-dataset\",\n            \"format\": \"csv\"\n          }\n        ],\n        \"database\": [\n          \"clinical-cohort\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"dataset schemas, including tables, fields, relationships, and semantic descriptions, to generate cohort construction guidelines\\nspecifying inclusion/exclusion criteria, target and variable definitions, and key queries. Upon user approval, the agent executes\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:sql-runner\",\n        \"condition\": \"缺少该工具则无法执行 SQL 查询构建队列，无法生成任务专属队列 CSV。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"SQL queries to construct task-specific cohorts and stores them as a unified CSV file, without requiring direct database access.\\nIRB Documentation Agent\\n\\nBased on the refined research plan, the agent interactively generates additional IRB sections, including the research background,\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:sql-runner\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"SQL queries to construct task-specific cohorts and stores them as a unified CSV file, without requiring direct database access.\\nIRB Documentation Agent\\n\\nBased on the refined research plan, the agent interactively generates additional IRB sections, including the research background,\"\n        }\n      },\n      {\n        \"kind\": \"write-file\",\n        \"resourceRef\": \"paper:1\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"SQL queries to construct task-specific cohorts and stores them as a unified CSV file, without requiring direct database access.\\nIRB Documentation Agent\\n\\nBased on the refined research plan, the agent interactively generates additional IRB sections, including the research background,\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：数据集注册与 schema 描述的提供方式\",\n      \"csv 保存依赖本地文件写入，当前仅见论文对统一 CSV 文件的要求\"\n    ],\n    \"requires\": [\n      \"sql-runner\"\n    ],\n    \"expected\": [\n      \"指南中明确列出纳入/排除标准、目标变量定义与关键查询；经用户批准后生成 CSV，其列与指南中定义的变量一致\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:sql-runner\",\n      \"entryId\": \"mcp:dermatologist/pyomop/run_sql\",\n      \"version\": \"dfaa6d4062dbc600f52f5377019a347c4caa2cc7\",\n      \"required\": true,\n      \"tool\": \"mcp__pyomop-mcp-server-9b32515a__run_sql\"\n    }\n  ],\n  \"positive\": \"合成输入：研究计划为“预测住院患者 30 天再入院风险”；已注册数据集 schema 含 encounters 表（encounter_id 主键、patient_id、admit_time、discharge_time）、patients 表（patient_id 外键、age、sex）与 outcoms 表（encounter_id、readmit_within_30d）。第1步确认三表键关系与字段语义。第2步生成指南：纳入=有完整入院与出院时间且 30 天随访窗可判；排除=年龄<18（计划写明）；变量含 age、sex、readmit_within_30d 及 30 天窗内再入院派生；给出显式列名的 SQL。第3步用户回复“批准”。第4步逐条调用 Run SQL 工具（合成返回：列 encounter_id, age, sex, readmit_within_30d，行数 1200）。第5步生成 CSV，列名与指南变量一致、缺失计数记录在报告。第6步交付指南、CSV 与报告。\",\n  \"negative\": \"边界输入之一：研究计划仅写“分析住院患者再入院”，未给目标或排除标准；schema 缺少出院时间字段。第1步如实标注未确认字段；第2步指南将目标与排除标准列为待确认、不造阈值，SQL 中仅对已确认字段写出可执行版本。第3步用户仅回复“看看再”；视为未明确获批，流程停留在第3步，不调用 Run SQL，不生成 CSV；最终报告缺项并列出待用户确认字段与目标定义。\\n边界输入之二：用户已批准，但第4步 Run SQL 工具不可用，则停止查询，报告工具缺失，不产出任何伪造数据或 CSV。\"\n}"
+    }
+  ]
+}

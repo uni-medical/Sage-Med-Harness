@@ -1,0 +1,80 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:1aa09f6de37083e57716a333bc3eeb778bdf3f732c0e927e48e4af76e5cc9acb",
+    "name": "py-check-extraction-9976e236c732",
+    "source": {
+      "repository": "https://github.com/JackJ3636/LAMP-MedQA",
+      "revision": "20101052ee31a5be88be98dbbfa942be21cdeefd"
+    },
+    "description": "py-check-extraction-9976e236c732 --json <JSON 对象> · def check_extraction(extraction: str, question: str) -> Tuple[bool, Dict[str, float], str]: Reference-free extraction gate (gate-mode = sbert): the extraction must\nbe relevant to the patient's question.  Score is SBERT cosine similarity\nbetween the extraction and the question; threshold is tuned on the dev\nsplit.  Returns (passed,",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Reference-free extraction gate (gate-mode = sbert): the extraction must\nbe relevant to the patient's question.  Score is SBERT cosine similarity\nbetween the extraction and the question; threshold is tuned on the dev\nsplit.  Returns (passed,",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "extraction"
+          },
+          {
+            "type": "str",
+            "format": "question"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Tuple[bool, Dict[str, float], str]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "accuracy-gate",
+      "task": "sbert-check-and-retry",
+      "inputs": [
+        {
+          "type": "candidate-extraction",
+          "format": "text"
+        },
+        {
+          "type": "lay-question",
+          "format": "text"
+        },
+        {
+          "type": "accuracy-review-config",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "sbert-decision",
+          "format": "json"
+        },
+        {
+          "type": "content-gap-feedback",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/JackJ3636/LAMP-MedQA\",\n  \"revision\": \"20101052ee31a5be88be98dbbfa942be21cdeefd\",\n  \"directory\": \"\",\n  \"bin\": \"py-check-extraction-9976e236c732\",\n  \"python\": {\n    \"path\": \"evaluate_lightweight_pipeline.py\",\n    \"sha256\": \"493e62dace067d598b62081e047b41782bed17a9b4921c1de5842ef33447210d\",\n    \"name\": \"check_extraction\",\n    \"signature\": \"def check_extraction(extraction: str, question: str) -> Tuple[bool, Dict[str, float], str]:\",\n    \"description\": \"Reference-free extraction gate (gate-mode = sbert): the extraction must\\nbe relevant to the patient's question.  Score is SBERT cosine similarity\\nbetween the extraction and the question; threshold is tuned on the dev\\nsplit.  Returns (passed,\",\n    \"parameters\": [\n      {\n        \"name\": \"extraction\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"question\",\n        \"annotation\": \"str\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"Tuple[bool, Dict[str, float], str]\"\n  },\n  \"project\": {\n    \"entry\": \"evaluate_lightweight_pipeline.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"evaluate_lightweight_pipeline.py\",\n        \"sha256\": \"493e62dace067d598b62081e047b41782bed17a9b4921c1de5842ef33447210d\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"bert_score\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"bert-score\"\n        }\n      },\n      {\n        \"module\": \"langchain_core\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"langchain-core>=0.2.0\"\n        }\n      },\n      {\n        \"module\": \"nltk\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"nltk\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"openai\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"requests\"\n        }\n      },\n      {\n        \"module\": \"rouge_score\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"rouge-score\"\n        }\n      },\n      {\n        \"module\": \"sacrebleu\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"sacrebleu\"\n        }\n      },\n      {\n        \"module\": \"sentence_transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"sentence-transformers\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"textstat\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"textstat\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"torch\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"transformers>=4.45.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

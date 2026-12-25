@@ -1,0 +1,156 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:e3326e2d081f0ca596454bacb6b1ba39cb5b33cbc1773c93c9f94b023a7d63dd",
+    "name": "py-vllm-infer-363e520d3483",
+    "source": {
+      "repository": "https://github.com/HelloWorldLTY/TeamPath",
+      "revision": "aae82e182206d498cbf4aeb805c29b1c83d31686"
+    },
+    "description": "py-vllm-infer-363e520d3483 --json <JSON 对象> · def vllm_infer(\n    model_name_or_path: str,\n    adapter_name_or_path: str = None,\n    dataset: str = \"alpaca_en_demo\",\n    dataset_dir: str = \"data\",\n    template: str = \"default\",\n    cutoff_len: int = 2048,\n    max_samples: Optional[int] = None,\n    vllm_config: str = \"{}\",\n    save_name: str = \"generated_predictions.jsonl\",\n    temperature: float = 0.95,\n    top_p: float = 0.7,\n    top_k: int = 50,\n    max_new_tokens: int = 1024,\n    repetition_penalty: float = 1.0,\n    skip_special_tokens: bool = True,\n    default_system: Optional[str] = None,\n    enable_thinking: bool = True,\n    seed: Optional[int] = None,\n    pipeline_parallel_size: int = 1,\n    image_max_pixels: int = 768 * 768,\n    image_min_pixels: int = 32 * 32,\n    video_fps: float = 2.0,\n    video_maxlen: int = 128,\n    batch_size: int = 1024, Perform batch generation using vLLM engine, which supports tensor parallelism.\n\nUsage: python vllm_infer.py --model_name_or_path meta-l",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Perform batch generation using vLLM engine, which supports tensor parallelism.\n\nUsage: python vllm_infer.py --model_name_or_path meta-llama/Llama-2-7b-hf --template llama --dataset alpaca_en_demo",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "model_name_or_path"
+          },
+          {
+            "type": "str",
+            "format": "adapter_name_or_path"
+          },
+          {
+            "type": "str",
+            "format": "dataset"
+          },
+          {
+            "type": "str",
+            "format": "dataset_dir"
+          },
+          {
+            "type": "str",
+            "format": "template"
+          },
+          {
+            "type": "int",
+            "format": "cutoff_len"
+          },
+          {
+            "type": "Optional[int]",
+            "format": "max_samples"
+          },
+          {
+            "type": "str",
+            "format": "vllm_config"
+          },
+          {
+            "type": "str",
+            "format": "save_name"
+          },
+          {
+            "type": "float",
+            "format": "temperature"
+          },
+          {
+            "type": "float",
+            "format": "top_p"
+          },
+          {
+            "type": "int",
+            "format": "top_k"
+          },
+          {
+            "type": "int",
+            "format": "max_new_tokens"
+          },
+          {
+            "type": "float",
+            "format": "repetition_penalty"
+          },
+          {
+            "type": "bool",
+            "format": "skip_special_tokens"
+          },
+          {
+            "type": "Optional[str]",
+            "format": "default_system"
+          },
+          {
+            "type": "bool",
+            "format": "enable_thinking"
+          },
+          {
+            "type": "Optional[int]",
+            "format": "seed"
+          },
+          {
+            "type": "int",
+            "format": "pipeline_parallel_size"
+          },
+          {
+            "type": "int",
+            "format": "image_max_pixels"
+          },
+          {
+            "type": "int",
+            "format": "image_min_pixels"
+          },
+          {
+            "type": "float",
+            "format": "video_fps"
+          },
+          {
+            "type": "int",
+            "format": "video_maxlen"
+          },
+          {
+            "type": "int",
+            "format": "batch_size"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "visual-language-model",
+      "task": "batch-text-generation",
+      "inputs": [
+        {
+          "type": "pathology-roi-image",
+          "format": "image"
+        },
+        {
+          "type": "prompt-text",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "generated-text",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/HelloWorldLTY/TeamPath\",\n  \"revision\": \"aae82e182206d498cbf4aeb805c29b1c83d31686\",\n  \"directory\": \"\",\n  \"bin\": \"py-vllm-infer-363e520d3483\",\n  \"python\": {\n    \"path\": \"sft/scripts/vllm_infer.py\",\n    \"sha256\": \"3b49924ff1e05770a6ce3c4c0d2ed7e88b59f604092cada93f6fd918045929b3\",\n    \"name\": \"vllm_infer\",\n    \"signature\": \"def vllm_infer(\\n    model_name_or_path: str,\\n    adapter_name_or_path: str = None,\\n    dataset: str = \\\"alpaca_en_demo\\\",\\n    dataset_dir: str = \\\"data\\\",\\n    template: str = \\\"default\\\",\\n    cutoff_len: int = 2048,\\n    max_samples: Optional[int] = None,\\n    vllm_config: str = \\\"{}\\\",\\n    save_name: str = \\\"generated_predictions.jsonl\\\",\\n    temperature: float = 0.95,\\n    top_p: float = 0.7,\\n    top_k: int = 50,\\n    max_new_tokens: int = 1024,\\n    repetition_penalty: float = 1.0,\\n    skip_special_tokens: bool = True,\\n    default_system: Optional[str] = None,\\n    enable_thinking: bool = True,\\n    seed: Optional[int] = None,\\n    pipeline_parallel_size: int = 1,\\n    image_max_pixels: int = 768 * 768,\\n    image_min_pixels: int = 32 * 32,\\n    video_fps: float = 2.0,\\n    video_maxlen: int = 128,\\n    batch_size: int = 1024,\",\n    \"description\": \"Perform batch generation using vLLM engine, which supports tensor parallelism.\\n\\nUsage: python vllm_infer.py --model_name_or_path meta-llama/Llama-2-7b-hf --template llama --dataset alpaca_en_demo\",\n    \"parameters\": [\n      {\n        \"name\": \"model_name_or_path\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"adapter_name_or_path\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"dataset\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"dataset_dir\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"template\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"cutoff_len\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"max_samples\",\n        \"annotation\": \"Optional[int]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"vllm_config\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"save_name\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"temperature\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"top_p\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"top_k\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"max_new_tokens\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"repetition_penalty\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"skip_special_tokens\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"default_system\",\n        \"annotation\": \"Optional[str]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"enable_thinking\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"seed\",\n        \"annotation\": \"Optional[int]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"pipeline_parallel_size\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"image_max_pixels\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"image_min_pixels\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"video_fps\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"video_maxlen\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"batch_size\",\n        \"annotation\": \"int\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"sft/scripts/vllm_infer.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"sft/scripts/vllm_infer.py\",\n        \"sha256\": \"3b49924ff1e05770a6ce3c4c0d2ed7e88b59f604092cada93f6fd918045929b3\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/__init__.py\",\n        \"sha256\": \"ac3cedbab920eb4ff39a0aa78ebc614a55d7afac85278396ebbc124f857b3ea6\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/__init__.py\",\n        \"sha256\": \"e00ca55d2a9a73063c69a334d1595480b1802ace8a1589f5e59fa40493021c3a\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/collator.py\",\n        \"sha256\": \"25021e417fa7dfaa6633a15e9abdf3a532d764c2c59b4528ef83840367b7ddcd\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/converter.py\",\n        \"sha256\": \"3d88c71bb6bfe00bb511bf44c15dce09cded6a4837ade486e9983ae639d4688d\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/data_utils.py\",\n        \"sha256\": \"0a3ea47c5804c0ed304757dc35626efc927a992788beb5a0cdac5672cf1d60d2\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/formatter.py\",\n        \"sha256\": \"513f3d2f256fa4819702ee7c62f00fd718df4fcd27fa4987d7dca4b699ee3226\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/loader.py\",\n        \"sha256\": \"e855d27866895f21e82fd83146a21e5572947fa0d6ce8784eaf5e9465a1e97aa\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/mm_plugin.py\",\n        \"sha256\": \"f989d8a8b973074325e694f512e3abbfd4799769319c0c2a04df4c6500a76189\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/parser.py\",\n        \"sha256\": \"9f7f34a13235306afd12de3beeddc4ed8906e2b2403936deeaa0a5704e10b0ae\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/processor/__init__.py\",\n        \"sha256\": \"37e001ac9f5bc6495a2a354df683523d872ce43caba6d92cb673e7948fbc86a9\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/processor/feedback.py\",\n        \"sha256\": \"970982a407048382ecd4e3836b3c0273522e8d797fd4f9b89f131b314437d596\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/processor/pairwise.py\",\n        \"sha256\": \"de5e30236c8199c53bc5fb2fbea48590f137f47709167570e99a9c65d5bd3249\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/processor/pretrain.py\",\n        \"sha256\": \"e2373327e199e342a46d499a78e74bf2bd6be31560b079c25d79c68ac27abe85\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/processor/processor_utils.py\",\n        \"sha256\": \"5452edcf5e9ea67bfec3369537d478d65d17adc3c925aa95fda7a12453038204\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/processor/supervised.py\",\n        \"sha256\": \"2741445b4da5a699246af4ab35dd05b0d6dd970bc77c6e6b33c333d6ad82ae53\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/processor/unsupervised.py\",\n        \"sha256\": \"6309fcf8f2edc9f8b938baef0f1c1f2ed025cd10710cc3ed62e761c37a48ea39\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/template.py\",\n        \"sha256\": \"1f6915b52bfe0ecacca961baa2a59b3747febfb87b622b59c12a45008054cbd8\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/data/tool_utils.py\",\n        \"sha256\": \"c9e613648c03d63dce5266ebb82b7b615a4175d6adb5f74a05e05e7250bedcaa\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/extras/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/extras/constants.py\",\n        \"sha256\": \"0a21da9869e5eefea0738de4e1ce2b234a9333f965f7967181f9cd58d0233c56\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/extras/env.py\",\n        \"sha256\": \"fdfa93d19fba1d717d928a86ab0a63260826e90af3ccd19011555eb5b69f9a99\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/extras/logging.py\",\n        \"sha256\": \"ee04067888d1de12b5aed4e721ef9e7d9f7055c5906972f2c39c768ad2cbe261\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/extras/misc.py\",\n        \"sha256\": \"8d7fbfaa9f48d9523028ff360dc6014ae826589404507b455727fea630418b1d\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/extras/packages.py\",\n        \"sha256\": \"d657c09ce186823eab1a152ac8ba2faf24f3a444676da5da721acc23eb9f93a4\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/hparams/__init__.py\",\n        \"sha256\": \"5db5c8a01e9e6380b530d126ac536527714aaec3516f22073635f6e95681fdf4\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/hparams/data_args.py\",\n        \"sha256\": \"90fbe15fd9d4fe9975bcbad0e4c32ddde303c5417bdd026ec1b945b2b7d42e39\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/hparams/evaluation_args.py\",\n        \"sha256\": \"4be4a7eca938147c963c8ec94a219e5524090961ba0a0cc72a22bc7df42ff686\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/hparams/finetuning_args.py\",\n        \"sha256\": \"685166c931b8df3aafb8f0b0b7341d8af3881ca5733cd6d72d8d872e5bde406d\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/hparams/generating_args.py\",\n        \"sha256\": \"23b8453d233580a4a10765ae0ac5e0c15652a57b5d0e3612ad0473630a6445b4\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/hparams/model_args.py\",\n        \"sha256\": \"52c429d846196e5437a19f8d7372b7aa496feee01a6dfd1a67a4006479aa9e23\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/hparams/parser.py\",\n        \"sha256\": \"cd706aa526636517080807665efd4675f962c084036a6ef16b531653328a4e60\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/hparams/training_args.py\",\n        \"sha256\": \"7185bb13605772a847181effdf87a39120333f0558c69b649448496e710b9285\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/__init__.py\",\n        \"sha256\": \"ecc13a66e380265e515c6bffbbd142061aed779905c00c5638233919d96379a4\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/adapter.py\",\n        \"sha256\": \"4413556ebb84d3b235d8476cdb2e75446abb372d530ee8f029be9104974fc736\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/loader.py\",\n        \"sha256\": \"65a295e8024742c4a7edcf81e4c8dc74cf7ababcc69d73f12008cdfac0060ce2\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/model_utils/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/model_utils/attention.py\",\n        \"sha256\": \"b3b43869058d5dd1ec591b07931d6ead199316fa78d1036926d1850f1480cf70\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/model_utils/checkpointing.py\",\n        \"sha256\": \"021ffa50d91d90d0161d8fb36c99a48025e43da3302f6f2fcdad8be6c20c13f7\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/model_utils/embedding.py\",\n        \"sha256\": \"1379d66edb38d23d8753dcb36709dc506ee4a5ff294b404df12a170e30816aca\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/model_utils/kv_cache.py\",\n        \"sha256\": \"dd7a21c1e5951d0895a1bb69cf1b96172833ec97d9ace9b8330c50cf6c93cf8f\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/model_utils/liger_kernel.py\",\n        \"sha256\": \"4094ea41048e5c0618b009516fd054a6a7ded54e9a17996aa05eae1ad8890cac\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/model_utils/longlora.py\",\n        \"sha256\": \"a38ad775c223a4eabcf4f8840d72b854b1f00841ab09bd11478da2c540e1e393\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/model_utils/misc.py\",\n        \"sha256\": \"ac03f5286f53ef320242c4088219ac8165cb1d90f4d7262c5687cb07732daf76\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/model_utils/mod.py\",\n        \"sha256\": \"675e96990dd09995a7540f60f12a3a51cb3b57c7f97cdf9a05902d9c2f5aca36\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/model_utils/moe.py\",\n        \"sha256\": \"9349c33db1e037c33d866c338331b6b5f37272be729edb95a3db0ec30a101712\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/model_utils/packing.py\",\n        \"sha256\": \"05c7ba6fbf58eebe32cf8e0177231bc671561e96ae54a6c7af6aed643cc99210\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/model_utils/quantization.py\",\n        \"sha256\": \"e64f5440f1424e4c4d3195959f49c7221ef8dd8b2fe182b7e6b5e9a24eba36e9\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/model_utils/rope.py\",\n        \"sha256\": \"347c9438f5cc8709d84cb37accf3950df62862c14f1883cf43dfda906a421bb5\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/model_utils/unsloth.py\",\n        \"sha256\": \"40d3498feeb9d27a4ebe9ecb01b7a6a33feace62dd5cce27b850277af087bac8\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/model_utils/valuehead.py\",\n        \"sha256\": \"151023380cb75e1d7fb120de1cea2af6b2fc6159d84be85dacdd872055087412\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/model_utils/visual.py\",\n        \"sha256\": \"a7d8830bd360e93a75de010ef4b96957979ca239a447c4a3a3e77346eb982bc7\"\n      },\n      {\n        \"path\": \"sft/src/llamafactory/model/patcher.py\",\n        \"sha256\": \"c7c2b281cbe7ad8db4fb8b4f9173c15e73450ff7026d8c7bf3590bac9dedcce6\"\n      }\n    ],\n    \"srcRoot\": \"sft/src\",\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"MoD\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"accelerate\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"sft/requirements.txt\",\n          \"sha256\": \"41b75fbfbd1002c3a07efb44040c3f4f2dc3644a359224d860b1db3cf5ca9324\",\n          \"requirement\": \"accelerate>=1.3.0,<=1.7.0\"\n        }\n      },\n      {\n        \"module\": \"av\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"sft/requirements.txt\",\n          \"sha256\": \"41b75fbfbd1002c3a07efb44040c3f4f2dc3644a359224d860b1db3cf5ca9324\",\n          \"requirement\": \"av\"\n        }\n      },\n      {\n        \"module\": \"bitsandbytes\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"datasets\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"sft/requirements.txt\",\n          \"sha256\": \"41b75fbfbd1002c3a07efb44040c3f4f2dc3644a359224d860b1db3cf5ca9324\",\n          \"requirement\": \"datasets>=2.16.0,<=3.6.0\"\n        }\n      },\n      {\n        \"module\": \"deepspeed\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"fire\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"sft/requirements.txt\",\n          \"sha256\": \"41b75fbfbd1002c3a07efb44040c3f4f2dc3644a359224d860b1db3cf5ca9324\",\n          \"requirement\": \"fire\"\n        }\n      },\n      {\n        \"module\": \"fsspec\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"huggingface_hub\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"librosa\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"sft/requirements.txt\",\n          \"sha256\": \"41b75fbfbd1002c3a07efb44040c3f4f2dc3644a359224d860b1db3cf5ca9324\",\n          \"requirement\": \"librosa\"\n        }\n      },\n      {\n        \"module\": \"liger_kernel\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"modelscope\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"sft/requirements.txt\",\n          \"sha256\": \"41b75fbfbd1002c3a07efb44040c3f4f2dc3644a359224d860b1db3cf5ca9324\",\n          \"requirement\": \"modelscope>=1.14.0\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"sft/requirements.txt\",\n          \"sha256\": \"41b75fbfbd1002c3a07efb44040c3f4f2dc3644a359224d860b1db3cf5ca9324\",\n          \"requirement\": \"numpy<2.0.0\"\n        }\n      },\n      {\n        \"module\": \"omegaconf\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"sft/requirements.txt\",\n          \"sha256\": \"41b75fbfbd1002c3a07efb44040c3f4f2dc3644a359224d860b1db3cf5ca9324\",\n          \"requirement\": \"omegaconf\"\n        }\n      },\n      {\n        \"module\": \"openmind\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"optimum\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"packaging\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"sft/requirements.txt\",\n          \"sha256\": \"41b75fbfbd1002c3a07efb44040c3f4f2dc3644a359224d860b1db3cf5ca9324\",\n          \"requirement\": \"packaging\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"sft/requirements.txt\",\n          \"sha256\": \"41b75fbfbd1002c3a07efb44040c3f4f2dc3644a359224d860b1db3cf5ca9324\",\n          \"requirement\": \"pandas>=2.0.0\"\n        }\n      },\n      {\n        \"module\": \"peft\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"sft/requirements.txt\",\n          \"sha256\": \"41b75fbfbd1002c3a07efb44040c3f4f2dc3644a359224d860b1db3cf5ca9324\",\n          \"requirement\": \"peft>=0.14.0,<=0.15.2\"\n        }\n      },\n      {\n        \"module\": \"pyarrow\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"safetensors\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"trl\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"sft/requirements.txt\",\n          \"sha256\": \"41b75fbfbd1002c3a07efb44040c3f4f2dc3644a359224d860b1db3cf5ca9324\",\n          \"requirement\": \"trl>=0.8.6,<=0.9.6\"\n        }\n      },\n      {\n        \"module\": \"typing_extensions\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"unsloth\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"vllm\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

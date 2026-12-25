@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0973b45cd49fb0930da82248",
+  "entryVersion": "54c5f15ecb57fa5afedb6057cdfe14740541c8d494a8b14dca927eaec9b09211",
+  "description": "本插件为 DSH 的 contextMemory 控制组件，名称 intra-case-memory-policy，仅使用 systemPrompt 与 tools 两个宿主服务。它按会话隔离维护合成病例记忆：通过工具 intraCaseMemory 执行 set、reset、record、state 四类操作，用同一状态路径写入最近尝试、在患者/会话边界清空，并读取当前会话状态。生成 LLM 输入时，systemPrompt 动态分段读取当前会话：若记忆启用，则检索并注入同一活动病例至多最近三次尝试（包含 priorityChanges、dvhMetrics、failedOrNearFailedGoals 的原始 JSON）；关闭、未配置或跨病例/跨会话后不注入旧记录。开关可由配置 intraCaseMemory 显式提供，也可按会话显式 set；未给出时不会自行采用默认值或注入历史。插件只处理抽象合成记录，不做临床判断、不计算达标、不接入 TPS/ESAPI，也不处理个人记录。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ac6c58615629278190487de5b48e06a036bb2af9b7190b0e98aff51e8a6d0442"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "15179ae2a6d426c5b6bd2a6a01f40ebdd5e8089671db9332bad13bc371387754"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "5ba74fdaf3261d5bdf5c9352902cdd65fba19494289d9776c0894814fc0616ba"
+    }
+  ]
+}

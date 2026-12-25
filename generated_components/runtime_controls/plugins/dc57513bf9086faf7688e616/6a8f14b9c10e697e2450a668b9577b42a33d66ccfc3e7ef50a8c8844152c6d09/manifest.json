@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/dc57513bf9086faf7688e616",
+  "entryVersion": "6a8f14b9c10e697e2450a668b9577b42a33d66ccfc3e7ef50a8c8844152c6d09",
+  "description": "本插件在 Cordis/DSH 宿主中实现 MemPal 原文的语音查询唤醒门控：全局监听 `session/event`，读取抽象语音事件文本，按独立英文词边界检测唤醒词“Pal”（大小写不敏感，支持“Pal, where are my keys?”与“I can’t find my keys, Pal.”两种原文示例），并将其余下文本规范化为对象查询。会话状态按 `session.id` 隔离，初始为待机 `standby`；检测到“Pal”后进入并保持 `active`，且仅当查询非空时通过宿主事件总线发出 `medWkActivation/object-query`（载荷含 `sessionId/query/state/source`），供下游语音对象检索流程消费；未检测到“Pal”时不激活、不路由，待机会话保持待机。插件提供自有服务 `medWkActivationControl`（`getState`、`handleVoiceInput`、`clearSession`），服务调用与 `session/event` 回调共用同一处理逻辑；宿主发出 `session/end`/`session/close`/`session/dispose` 或插件卸载时清理对应会话状态。语音事件适配接受 `voice/input`、`voice/query`，或带 voice 模态/来源标记的 `user/message`。本插件只负责唤醒门控与查询路由，不实现对象定位、RAG、未定位回复、聊天历史处理或任何临床判断，也不修改会话日志与 Agent 回合。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a644ea16c2eda2a2a540c9a51c191a2a0f9eedecd9748ac3570e916b281daddb"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1818c992e34f45a58044d3fc69d942405fe6d47941f495fbca36e2de513f0d12"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "6527d6d467aa1bc7be980c95ff58ac98e07250819d47b2bbadc783de03e4567b"
+    }
+  ]
+}

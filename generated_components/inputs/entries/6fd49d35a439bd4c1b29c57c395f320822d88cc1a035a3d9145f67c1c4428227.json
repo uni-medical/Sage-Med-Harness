@@ -1,0 +1,159 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2f7b49036f935535937e4a707fd30106dfe92fcf1b7df309e54ed29bc46b9d18",
+    "type": "skill",
+    "name": "handbook-bundle-audit",
+    "description": "对一次多代理理赔拒付分析运行做质量门式评测：核对执行轨迹的必需步骤与触发者，计算数值忠实度、政策检索次数与引用有效性（逐条列无效引用），统计无技术术语比例，并汇总模型正确性、反事实可翻转占比、延迟与工具调用次数。直接处理用户给出的报告、检索段落与轨迹，不调用外部工具。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "质量门在步骤缺失时“自行运行该步并把结果作为额外证据回传 Coordinator 重写”的补跑环节依赖 Coordinator、专家代理与 RAG 检索的实际执行入口，目录中无覆盖该多代理工作流的入口，本次仅交付缺失步骤核对与触发者记录，补跑与重写缺入口。",
+      "待确认：必需分析步骤清单定义、质量门与 Coordinator 的证据回传接口、舍入容差取值、技术术语完整词表。",
+      "以当前模型按规则核对与计数，不声称复现论文中原模型实验所得数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "healthcare-claim",
+      "subdomain": "workflow-evaluation",
+      "task": "execution-trace-step-check",
+      "inputs": [
+        {
+          "type": "execution-trace",
+          "format": "text"
+        },
+        {
+          "type": "draft-report",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "step-trigger-trace",
+          "format": "text"
+        },
+        {
+          "type": "missing-step-list",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "healthcare-claim",
+      "subdomain": "evidence-faithfulness",
+      "task": "numerical-faithfulness-scoring",
+      "inputs": [
+        {
+          "type": "report",
+          "format": "text"
+        },
+        {
+          "type": "tool-evidence",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "faithfulness-score"
+        },
+        {
+          "type": "unsupported-value-list",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "healthcare-claim",
+      "subdomain": "context-grounding",
+      "task": "citation-validity-check",
+      "inputs": [
+        {
+          "type": "report-citations",
+          "format": "text"
+        },
+        {
+          "type": "retried-passage-set",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "citation-validity-score"
+        },
+        {
+          "type": "invalid-citation-list",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "healthcare-claim",
+      "subdomain": "readability",
+      "task": "technical-jargon-counting",
+      "inputs": [
+        {
+          "type": "released-report",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "jargon-free-proportion"
+        },
+        {
+          "type": "flagged-term-list",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "healthcare-claim",
+      "subdomain": "model-evaluation",
+      "task": "outcome-cost-summary",
+      "inputs": [
+        {
+          "type": "claim-outcome-record",
+          "format": "text"
+        },
+        {
+          "type": "execution-trace",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "model-correctness-summary",
+          "format": "text"
+        },
+        {
+          "type": "refertual-flip-summary",
+          "format": "text"
+        },
+        {
+          "type": "latency-and-tool-call-summary",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: handbook-bundle-audit\ndescription: \"对一次多代理理赔拒付分析运行做质量门式评测：核对执行轨迹的必需步骤与触发者，计算数值忠实度、政策检索次数与引用有效性（逐条列无效引用），统计无技术术语比例，并汇总模型正确性、反事实可翻转占比、延迟与工具调用次数。直接处理用户给出的报告、检索段落与轨迹，不调用外部工具。\"\n---\n\n# handbook-bundle-audit\n## 输入\n草稿与发布版报告、该次运行实际检索到的政策段落集合、专家代理输出、执行轨迹记录（每步触发者、工具调用与耗时）、高风险索赔的实际拒付结果和反事实预测翻转记录。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 依据执行轨迹逐条核对四个专家代理分析步骤（Claim Denial Prediction、Risk Drivers、Code Combinations、Counterfactual Causality）与政策检索（RAG）是否完成。轨迹中每个必需步骤须同时有：完成记录、触发者标注（仅允许 Coordinator 或质量门）。- 全部要求的必需步骤均有完成记录与触发者：记录每步触发者，并统计 Coordinator 自主选择步骤数除以必需步骤总数、质量门补跑步骤数除以必需步骤总数。\n- 任一必需步骤缺完成记录或触发者未标注：将缺失项列出，并标注最终报告需补入的证据位置，说明缺失步骤的补跑无可用执行入口，不改写分析结论。\n   预期 执行轨迹与缺失步骤清单：每步名称、完成与否、触发者、缺失步骤及需补证据的位置。\n   失败时 执行轨迹缺失或缺必需步骤记录：停止对该轨迹的评测，报告缺失的步骤名称与报告需补证位置，不猜测触发者，不声称已补跑。\n2. 从报告提取全部数值（概率、百分比、比率、金额、计数）。对每个数值，在专家代理输出与检索段落中查找对应值：在舍入容差内一致记支持（并记录证据出处）；模型自行推导且无工具证据支撑记不支持。忠实度=支持数值数÷被检查数值总数（0–1），并列出不支持数值及其报告位置。舍入容差取值无原文依据，若用户未给出则不自行设定，只按证据中明确一致的数值判定支持，余下记为无证据支撑。\n   预期 忠实度（0–1）与不支持数值清单（数值、报告位置、原因）。\n   失败时 报告或工具证据缺失，或无法逐项判定支持：该指标标为不可计算并列出无法判定的数值，其余指标照常完成，不用猜测值补齐。\n3. 统计每条索赔的政策检索次数（来自执行轨迹的检索记录）。对报告中每一条 [chunk id] 引用，与该次运行实际检索到的政策段落 id 精确匹配：存在记有效，不存在记无效引用；并区分捏造 id（文档不存在）与真实文档但本次运行未检索到。引用有效性=有效引用数÷总引用数（0–1）；无引用记无引用不可计算。逐条列出无效或捏造引用，每条给出所支持的索赔、报告位置、所用 [chunk id] 与类型（捏造/未检索到）。\n   预期 每条索赔的政策检索次数；引用有效性（0–1）；总引用数、有效引用数；无效引用清单（索赔、报告位置、chunk id、类型）。\n   失败时 缺少该次运行实际检索到的段落集合：引用有效性标为不可计算，仍报告检索次数与报告中出现的引用，不把缺集合当作零引用。\n4. 在发布版报告中检索技术术语词表（至少含 SHAP、log-odds、lift、propensity/推断应为 propensity、ROC-AUC；完整词表无原文依据，若用户未提供则在结果中注明所用词表与限制）。统计含任一被标记术语的报告数：无术语报告比例=不含任何标记术语的报告数÷报告总数。逐条定位每个被标记术语在报告中的出现位置。\n   预期 不含技术术语的报告比例；被标记术语清单与逐条出现位置（报告、上下文片段）。\n   失败时 发布版报告缺失则该指标不可计算并列出缺失报告；术语词表未给出时按原文列出的示例词执行并注明限制，不臆造完整词表。\n5. 逐条对照高风险索赔的预测拒付与实际拒付结果，记录是否判对（模型正确性）。统计反事实缓解找到可翻转预测决定的可操作变更的索赔数÷高风险索赔总数，得可翻转索赔占比。从执行轨迹汇总每条索赔的延迟与工具调用次数，并给平均值。\n   预期 每条索赔实际拒付与预测对照；模型正确性；可翻转索赔占比；每条索赔延迟与工具调用次数及平均值。\n   失败时 缺少某索赔实际拒付结果或轨迹记录：该索赔标为无法对照或无法复算，计入缺项，不用估计值补齐。\n6. 按各指标分别汇总输出：步骤触发者轨迹与缺失步骤标注、忠实度与不支持数值清单、每条索赔检索次数与引用有效性（含无效引用清单）、无术语报告比例与术语定位、模型正确性、可翻转索赔占比、平均延迟与每条索赔工具调用次数。对未变状态（如缺失补跑后的报告内容未改）如实标注；对不可计算项注明原因；最终交付须满足全部指标均由输入直接复算、无效引用逐条列出。\n   预期 按指标分别汇总的最终评测结果与缺项/限制说明。\n   失败时 任一必需输入或指标不可得：在汇总中明确标为缺项并保留已得指标，不声称未实现的补跑或重写。\n## 输出\n每步触发者标注的执行轨迹与缺失步骤清单、忠实度 0–1 及不支持数值清单、每条索赔政策检索次数与引用有效性及无效引用清单、无术语报告比例与术语定位清单、模型正确性、可翻转索赔占比、平均延迟与每条索赔工具调用次数。\n## 完成条件\n全部必需步骤均有完成与触发者记录；忠实度等于支持数值数除以被检查数值总数且每个支持值可在证据中找到；引用有效性等于有效引用数除以总引用数且无效引用逐条列出；无术语比例等于无术语报告数除以报告总数且术语可逐条定位；每条索赔有实际结果对照记录且延迟与调用次数可由轨迹复算。\n执行轨迹中每个必需步骤都有完成记录且标注了触发者；若曾缺失步骤，最终报告已纳入质量门补跑的结果。\n每个被判定为支持的数值都能在工具证据中找到对应值，指标值等于支持数值数除以被检查数值总数。\n引用有效性比例等于有效引用数除以总引用数，且无效引用被逐条列出。\n比例等于无术语报告数除以报告总数，且被标记术语可在报告中逐条定位。\n每条索赔都有实际结果对照记录，延迟与工具调用次数来自执行轨迹且可复算。\n## 离线自检\n正常输入 合成三条索赔报告：轨迹中四个专家代理与政策检索均由 Coordinator 触发并完成；报告数值均能在专家输出或检索段落找到一致值，忠实度1.0；检索仅返回 #10、#11、#12，报告引用 #10、#12，即2条有效、0无效，引用有效性1.0，检索次数各1；发布版均含 lift，无术语比例0/3=0，三份报告定位到 lift；三条索赔实际均被拒付且预测一致；一条找到可翻转变更，占比1/3；延迟与调用次数由轨迹复算。\n条件不满足 合成案例：报告引用 #10、#11、#12、#77，检索只返回 #10、#11、#12 自的有效集合，其中 #12真实存在但未在本次检索集合中？按规则匹配本次运行实际检索到的段落，则将 #12 与 #77 均列为无效，最终引用有效性2/4=0.5，无效清单两条分别标未检索到与捏造；另一索赔轨迹缺 Risk Drivers 完成记录，则标注缺失步骤与报告需补证位置、不补跑不改结论，所缺实际结果打为不可对照，其余指标照常输出；某报告数值无任何工具证据时记不支持，忠实度相应下降而非取1。\n## 限制\n质量门在步骤缺失时“自行运行该步并把结果作为额外证据回传 Coordinator 重写”的补跑环节依赖 Coordinator、专家代理与 RAG 检索的实际执行入口，目录中无覆盖该多代理工作流的入口，本次仅交付缺失步骤核对与触发者记录，补跑与重写缺入口。\n待确认：必需分析步骤清单定义、质量门与 Coordinator 的证据回传接口、舍入容差取值、技术术语完整词表。\n以当前模型按规则核对与计数，不声称复现论文中原模型实验所得数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"handbook-bundle-audit\",\n    \"functionIds\": [\n      \"workflow-quality-gate\",\n      \"faithfulness-evaluation\",\n      \"citation-validity-evaluation\",\n      \"readability-evaluation\",\n      \"model-outcome-and-cost-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"五项评测与质量门均以文本核对、计数、比例计算与对照为主，可由 currentModel 直接按给定报告、执行轨迹、检索段落和实际拒付结果完成，不依赖专用权重或外部工具；移除它会缺少执行轨迹步骤核对、数值忠实度、引用有效性、无术语比例与模型结果/成本汇总。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Faithfulness measures the proportion of numerical values in the report that match tool\\nevidence from specialist agents and retrieved policy passages, within rounding tolerance. All figures, including probabilities, percentages, ratios, amounts, and counts, are\\nchecked; model-derived values not explicitly supported by the evidence are considered\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"unsupported, making the metric conservative (0–1).\\n\\n3.4.3 Context Quality (Retrieval Grounding)\\nPolicy context quality is assessed by the number of policy searches per claim and\\ncitation validity, measured as the proportion of cited [chunk id] passages that exist\\n9\\n\\n\\n\\n\\nInvalid or fabricated citations\\ncount as failures.\\n\\n3.4.4 Privacy and Compliance\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Readability is assessed by counting technical terms (e.g., SHAP, log-odds, lift, propensity, and ROC-AUC) in released reports and calculating the proportion of reports free\\nof jargon, since the reports are intended for claims and billing staff.\\n\\n3.4.6 Model Outcomes and Cost\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For context, we report whether each high-risk claim was actually denied (model correctness on the sample), the share of claims for which the counterfactual recourse finds\\nan actionable change that flips the predicted decision, and the latency and number of\\ntool calls per claim.\\n\\n3.4.7 Agentic Self-Assessment\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"If a step is missing, the gate runs it itself and hands the results back to the\\nCoordinator as additional evidence, without naming any tool, and the Coordinator\\nthen rewrites its answer. Every step in the trace records who triggered it (Coordinator\\nor quality gate), which makes the Coordinator’s autonomy measurable rather than\\nassumed.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"草稿与发布版报告、该次运行实际检索到的政策段落集合、专家代理输出、执行轨迹记录（每步触发者、工具调用与耗时）、高风险索赔的实际拒付结果和反事实预测翻转记录。\",\n      \"steps\": [\n        \"依据执行轨迹逐条核对必需分析步骤（四个专家代理与政策检索）是否完成，记录每步触发者为 Coordinator 还是质量门；若有缺失步骤，将缺失项与最终报告需补入的证据位置标出，并说明缺失步骤的补跑无可用执行入口，不改写分析结论。\",\n        \"从报告提取全部数值（概率、百分比、比率、金额、计数），逐一在专家代理输出与检索段落中查找对应值，在舍入容差内一致的记为支持，模型自行推导且无证据的记为不支持，计算支持数除以总数得到 0–1 的忠实度并列出不支持数值。\",\n        \"统计每条索赔的政策检索次数，逐个核对报告中 [chunk id] 引用是否存在于该次运行实际检索到的段落集合，计算有效引用数除以总引用数，并逐条列出无效或捏造的引用。\",\n        \"在发布版报告中检索技术术语词表（SHAP、log-odds、lift、propensity、ROC-AUC 等），统计不含任何被标记术语的报告数除以报告总数，并逐条定位每个术语出现位置。\",\n        \"逐条对照高风险索赔的预测拒付与实际拒付结果，记录是否判对；统计反事实缓解找到可翻转预测决定的可操作变更的索赔占比；从执行轨迹汇总每条索赔的延迟与工具调用次数。\",\n        \"按各指标分别汇总输出：步骤触发者轨迹与缺失步骤标注、忠实度与不支持数值清单、检索次数与引用有效性（含无效引用清单）、无术语报告比例与术语定位、模型正确性、可翻转索赔占比、平均延迟与工具调用次数，并对未变状态（如缺失补跑后的报告内容）如实标注。\"\n      ],\n      \"output\": \"每步触发者标注的执行轨迹与缺失步骤清单、忠实度 0–1 及不支持数值清单、每条索赔政策检索次数与引用有效性及无效引用清单、无术语报告比例与术语定位清单、模型正确性、可翻转索赔占比、平均延迟与每条索赔工具调用次数。\",\n      \"success\": \"全部必需步骤均有完成与触发者记录；忠实度等于支持数值数除以被检查数值总数且每个支持值可在证据中找到；引用有效性等于有效引用数除以总引用数且无效引用逐条列出；无术语比例等于无术语报告数除以报告总数且术语可逐条定位；每条索赔有实际结果对照记录且延迟与调用次数可由轨迹复算。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"healthcare-claim\",\n        \"subdomain\": \"workflow-evaluation\",\n        \"task\": \"execution-trace-step-check\",\n        \"inputs\": [\n          {\n            \"type\": \"execution-trace\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"draft-report\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"step-trigger-trace\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"missing-step-list\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"If a step is missing, the gate runs it itself and hands the results back to the\\nCoordinator as additional evidence, without naming any tool, and the Coordinator\\nthen rewrites its answer. Every step in the trace records who triggered it (Coordinator\\nor quality gate), which makes the Coordinator’s autonomy measurable rather than\\nassumed.\"\n        }\n      },\n      {\n        \"domain\": \"healthcare-claim\",\n        \"subdomain\": \"evidence-faithfulness\",\n        \"task\": \"numerical-faithfulness-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"report\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"tool-evidence\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"faithfulness-score\"\n          },\n          {\n            \"type\": \"unsupported-value-list\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Faithfulness measures the proportion of numerical values in the report that match tool\\nevidence from specialist agents and retrieved policy passages, within rounding tolerance. All figures, including probabilities, percentages, ratios, amounts, and counts, are\\nchecked; model-derived values not explicitly supported by the evidence are considered\"\n        }\n      },\n      {\n        \"domain\": \"healthcare-claim\",\n        \"subdomain\": \"context-grounding\",\n        \"task\": \"citation-validity-check\",\n        \"inputs\": [\n          {\n            \"type\": \"report-citations\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"retried-passage-set\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"citation-validity-score\"\n          },\n          {\n            \"type\": \"invalid-citation-list\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"unsupported, making the metric conservative (0–1).\\n\\n3.4.3 Context Quality (Retrieval Grounding)\\nPolicy context quality is assessed by the number of policy searches per claim and\\ncitation validity, measured as the proportion of cited [chunk id] passages that exist\\n9\\n\\n\\n\\n\\nInvalid or fabricated citations\\ncount as failures.\\n\\n3.4.4 Privacy and Compliance\"\n        }\n      },\n      {\n        \"domain\": \"healthcare-claim\",\n        \"subdomain\": \"readability\",\n        \"task\": \"technical-jargon-counting\",\n        \"inputs\": [\n          {\n            \"type\": \"released-report\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"jargon-free-proportion\"\n          },\n          {\n            \"type\": \"flagged-term-list\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Readability is assessed by counting technical terms (e.g., SHAP, log-odds, lift, propensity, and ROC-AUC) in released reports and calculating the proportion of reports free\\nof jargon, since the reports are intended for claims and billing staff.\\n\\n3.4.6 Model Outcomes and Cost\"\n        }\n      },\n      {\n        \"domain\": \"healthcare-claim\",\n        \"subdomain\": \"model-evaluation\",\n        \"task\": \"outcome-cost-summary\",\n        \"inputs\": [\n          {\n            \"type\": \"claim-outcome-record\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"execution-trace\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"model-correctness-summary\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"refertual-flip-summary\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"latency-and-tool-call-summary\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"For context, we report whether each high-risk claim was actually denied (model correctness on the sample), the share of claims for which the counterfactual recourse finds\\nan actionable change that flips the predicted decision, and the latency and number of\\ntool calls per claim.\\n\\n3.4.7 Agentic Self-Assessment\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"质量门在步骤缺失时“自行运行该步并把结果作为额外证据回传 Coordinator 重写”的补跑环节依赖 Coordinator、专家代理与 RAG 检索的实际执行入口，目录中无覆盖该多代理工作流的入口，本次仅交付缺失步骤核对与触发者记录，补跑与重写缺入口。\",\n      \"待确认：必需分析步骤清单定义、质量门与 Coordinator 的证据回传接口、舍入容差取值、技术术语完整词表。\",\n      \"以当前模型按规则核对与计数，不声称复现论文中原模型实验所得数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"执行轨迹中每个必需步骤都有完成记录且标注了触发者；若曾缺失步骤，最终报告已纳入质量门补跑的结果。\",\n      \"每个被判定为支持的数值都能在工具证据中找到对应值，指标值等于支持数值数除以被检查数值总数。\",\n      \"引用有效性比例等于有效引用数除以总引用数，且无效引用被逐条列出。\",\n      \"比例等于无术语报告数除以报告总数，且被标记术语可在报告中逐条定位。\",\n      \"每条索赔都有实际结果对照记录，延迟与工具调用次数来自执行轨迹且可复算。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成三条索赔报告：轨迹中四个专家代理与政策检索均由 Coordinator 触发并完成；报告数值均能在专家输出或检索段落找到一致值，忠实度1.0；检索仅返回 #10、#11、#12，报告引用 #10、#12，即2条有效、0无效，引用有效性1.0，检索次数各1；发布版均含 lift，无术语比例0/3=0，三份报告定位到 lift；三条索赔实际均被拒付且预测一致；一条找到可翻转变更，占比1/3；延迟与调用次数由轨迹复算。\",\n  \"negative\": \"合成案例：报告引用 #10、#11、#12、#77，检索只返回 #10、#11、#12 自的有效集合，其中 #12真实存在但未在本次检索集合中？按规则匹配本次运行实际检索到的段落，则将 #12 与 #77 均列为无效，最终引用有效性2/4=0.5，无效清单两条分别标未检索到与捏造；另一索赔轨迹缺 Risk Drivers 完成记录，则标注缺失步骤与报告需补证位置、不补跑不改结论，所缺实际结果打为不可对照，其余指标照常输出；某报告数值无任何工具证据时记不支持，忠实度相应下降而非取1。\"\n}"
+    }
+  ]
+}

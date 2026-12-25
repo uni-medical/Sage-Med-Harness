@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:59c824712f61c07de57f95cf1cc487e1a953e48e491662ceb23c1a1ea973ed8c",
+    "name": "py-mimetricsevaluator-compute-reflection-dept-a1094d5901b6",
+    "source": {
+      "repository": "https://github.com/Beren-sds/StoryMI",
+      "revision": "330c9a300e7b31cf4a3cb74e6d4385474ab04ba7"
+    },
+    "description": "py-mimetricsevaluator-compute-reflection-dept-a1094d5901b6 --json {\"init\":{...},\"args\":{...}} ·     def compute_reflection_depth(self,\n                                reflections: List[str],\n                                client_utterances: List[str]) -> float: Return average reflection depth score.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Return average reflection depth score.",
+        "inputs": [
+          {
+            "type": "List[str]",
+            "format": "args/reflections"
+          },
+          {
+            "type": "List[str]",
+            "format": "args/client_utterances"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "float"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "mi-strategy-metrics",
+      "task": "reflection-depth-computation",
+      "inputs": [
+        {
+          "type": "reflection-text",
+          "format": "text"
+        },
+        {
+          "type": "client-utterance",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "depth-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Beren-sds/StoryMI\",\n  \"revision\": \"330c9a300e7b31cf4a3cb74e6d4385474ab04ba7\",\n  \"directory\": \"\",\n  \"bin\": \"py-mimetricsevaluator-compute-reflection-dept-a1094d5901b6\",\n  \"python\": {\n    \"path\": \"src/evaluate/evaluate_mi_metrics.py\",\n    \"sha256\": \"848fd4e79a03ffd9b7c0a3efe3db1ae147c840fe665c55c159dc9180df755feb\",\n    \"name\": \"MIMetricsEvaluator.compute_reflection_depth\",\n    \"signature\": \"    def compute_reflection_depth(self,\\n                                reflections: List[str],\\n                                client_utterances: List[str]) -> float:\",\n    \"description\": \"Return average reflection depth score.\",\n    \"parameters\": [\n      {\n        \"name\": \"reflections\",\n        \"annotation\": \"List[str]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"client_utterances\",\n        \"annotation\": \"List[str]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"float\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self):\",\n      \"constructorParameters\": []\n    }\n  },\n  \"project\": {\n    \"entry\": \"src/evaluate/evaluate_mi_metrics.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"src/__init__.py\",\n        \"sha256\": \"8fbc5838c5be30fbe6a5abd61ac53b2b92d78ac8ca62f10892cd0c9f406bd9a0\"\n      },\n      {\n        \"path\": \"src/evaluate/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"src/evaluate/evaluate_mi_metrics.py\",\n        \"sha256\": \"848fd4e79a03ffd9b7c0a3efe3db1ae147c840fe665c55c159dc9180df755feb\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"sentence_transformers\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"sentence_transformers==3.3.1\"\n        }\n      },\n      {\n        \"module\": \"spacy\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

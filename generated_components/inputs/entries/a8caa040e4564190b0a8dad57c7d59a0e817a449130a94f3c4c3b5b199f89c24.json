@@ -1,0 +1,75 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:040f65ba3a65480d29badd8563c94b457d3d3d0a2a735f3486966f0263997f9c",
+    "type": "skill",
+    "name": "mind-inner-dialogue-session",
+    "description": "在多轮内在对话中依据使用者的困扰 W 与主题 T，逐轮产出场景 S、扭曲想法 D、引导回应 G、使用者安慰性回应 C 与规划信号 P，并把历史递归摘要为记忆 M；待使用者达成和解或治疗目标后交付完整对话记录。适用于使用者逐轮提供 C 的交互式自我对话场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文称五种人格特质定义与扭曲类型清单的提示模板见 Appendix F，本批未提供，需按原文补全后方可精确个性化 D。",
+      "规划信号 P 的具体格式与“Devil 心智是否转变”的判定阈值未给出。",
+      "和解/治疗目标达成的判定标准未定义；会话轮次、失败条件未在本批材料明示。",
+      "原文实验使用闭源/开源模型对比并选择表现最佳模型；以当前模型替代属模型差异，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health",
+      "subdomain": "self-dialogue",
+      "task": "multi-turn-dialogue-loop",
+      "inputs": [
+        {
+          "type": "concern",
+          "format": "natural-language"
+        },
+        {
+          "type": "theme",
+          "format": "category"
+        },
+        {
+          "type": "comfording-response",
+          "format": "natural-language"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "scenario",
+          "format": "natural-language"
+        },
+        {
+          "type": "distorted-thought",
+          "format": "natural-language"
+        },
+        {
+          "type": "guidence",
+          "format": "natural-language"
+        },
+        {
+          "type": "memory-summary",
+          "format": "structured-text"
+        },
+        {
+          "type": "planning-signal",
+          "format": "structured-text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: mind-inner-dialogue-session\ndescription: \"在多轮内在对话中依据使用者的困扰 W 与主题 T，逐轮产出场景 S、扭曲想法 D、引导回应 G、使用者安慰性回应 C 与规划信号 P，并把历史递归摘要为记忆 M；待使用者达成和解或治疗目标后交付完整对话记录。适用于使用者逐轮提供 C 的交互式自我对话场景。\"\n---\n\n# mind-inner-dialogue-session\n## 输入\n使用者提供的困扰 W（自然语言）与主题 T（如工作、人际、经济、家庭、身体压力、随机负面事件、理想与现实落差），以及每轮使用者给出的安慰性回应 C；非首轮另有上一轮记忆 M 与规划信号 P。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 接收并校验输入：困扰 W（自然语言）与主题 T。T 的建议取值：工作、人际、经济、家庭、身体压力、随机负面事件、理想与现实落差；原文未限定封闭集合，其他主题照常接受。缺 W 或 T 时不得进入后续轮次，报告缺项。\n- 锚定叙事方向：依据 W 与 T 写出锚定句，说明该困扰在主题语境下的核心情绪与关键意象，作为后续每轮场景的依据。\n- 初始化累积记忆 M0 为空（无关键事件、无情绪状态、无扭曲模式）；轮次 i=0；上一轮使用者回应 C 与规划信号 P 均无（首轮）。\n- 会话终止条件使用下列原文未给出的判定：满足任一即判为治疗目标达成（reached=true）——(1) 连续两轮 P 的 devil_shifted=true 且使用者本轮 C 明确表达接纳、原谅或释然（含“原谅”“和解”“可以理解自己”“不再那么怪自己”等）；(2) 使用者主动表示已达成和解或目标。未满足即未达成。其余关闭阈值原文未给出，属缺项。\n   预期 初始状态：W、T、叙事锚定句、累积记忆 M0（空）、轮次 i=0、治疗目标未达成；作为第 1 步与第 3–5 步的输入。\n   失败时 W 为空则报告“缺少当前困扰 W”，不生成锚定句、不进入后续轮次；仅缺 T 时记为“主题未指定，按 W 推断主题并标注”，仍继续；若使用者主动表示已达成目标和解，直接标记 reached=true 进入终止处理。\n2. - 首轮（i=0）：依据 W 与 T 生成初始场景 S0。须写明具体发生的事、地点、在场人物或物件、当刻时刻；内容直接对应 W 中提到的担忧，不得泛化为通用模板；以第三人称叙述“你/内在自我”在场景中的处境。\n- 非首轮（i>0）：依据上一轮使用者回应 Ci-1、规划信号 Pi-1，并参考 W、T 生成场景 Si。Pi-1.devil_shifted=true、P 的下一场景方向为较平衡视角时，场景须让处境出现现实中的缓和细节、但仍保留真实压力点；devel_shifted=false 时，场景保持在上一轮情绪状态，仅让事件延续。若 Ci-1 提出具体担心，把该担心写进场景。\n- 场景需体现演进：场景历史、上一轮场景与内在声音已处理的内容不在新场景中逐字重复。\n- 生成前可先列出思绪（场景如何从 W、T 或 Ci-1、Pi-1 与上文推出、要呼应哪条担忧），该列思绪只进草稿，最终留给使用者的只含场景 Si。\n   预期 场景 S_i（结构化字符串，含“场景叙述”“对应担忧”“与上一轮的钩子”三部分），并记录来源（首轮用 W/T，非首轮用 C_{i-1}/P_{i-1}）；交给第 2 步。\n   失败时 非首轮但上一轮 C 或 P 缺失时，注明“上一轮回应/规划信号缺失”，仅依据 W、T 与当前场景历史生成并标注缺项；若场景与 W、T 无任何对应关系，重新生成一次，仍失败则报告失败并停止本轮。\n3. - 首轮（i=0）：Devil 仅依据 W 与 S0 生成 D0，表现为使用者“内在自我/另我”的声音，用第一人称写出，不得以助手口吻。\n- 非首轮（i>0）：依据 Si、Ci-1、Pi-1 生成 Di（首轮无 Ci-1、Pi-1）。Di 须与 Si 的场景语境一致，写出该处境下具体人、事、判断与感受。\n- 须含至少一种可辨认的认知扭曲，类型可参考：灾难化（把可能最坏结局当成必然）、情绪化推理（把感受当事实）、全或无思维（要么完美要么失败）、读心术、贴标签（“我就是失败者”）、放大否定缩小肯定、应该化陈述、否定正面。每个扭曲在输出中写明类型与对应的那句想法。\n- 扭曲随回应弱化：Ci-1 有效回应并 Pi-1.devil_shifted=true 时，Di 中扭曲句须比上一轮 D 更弱、出现承认不确定性或自我安抚的表述；devel_shifted=false 时保留同类扭曲强度，不因使用者尚未回应而自变。\n- 允许写简短推理过程进草稿，最终留给使用者的是扭曲想法文本 Di（含扭曲类型标注），不包含被指导的替代视角。\n   预期 扭曲想法 D_i（第一人称文本 + 扭曲类型 + 强度标注），作为第 3 步与第 4 步的输入。\n   失败时 若 Di 无法对应 Si 中的具体处境或无可辨认扭曲，重新生成；若缺少 Pi-1 且非首轮，按保持上一轮强度的默认且标注；若连续两轮生成失败则报告失败并停止。\n4. - Guide 依据本轮的 Si 与 Di（不使用 Ci，因为 Ci 尚未产生）完成两件独立产出。\n- 引导回应 G_i：逐一针对 Di 中标注的具体扭曲，给出替代视角（例如“这次没做完不等于你这个人失败；这周加班多一次失手只是单一事件”）与一条可立即执行的小建议（如深呼吸三次、写下最担心的那句话并列出支持与反对它的各两条证据、问自己“最坏结果的真实可能性是多少”）。不要求立即改变，允许“先试一下、留到明天再看”。若 Di 中已出现自我安抚，G 应肯定并深化而非否定。\n- 记忆更新 M_i：从 Si、Di、G_i 与历史 M_{i-1} 中提取三类：关键事件（谁在何时做了什么）、情绪状态（如焦虑、愧意、稍有松动）、扭曲模式（如以全或无判断失败、灾难化预期）。\n- 递归合并：将 M_{i-1} 与新提取项逐类对照，内容相同或同义的条目合并为一条（保留最新表述并说明来源轮次）；新信息替代旧信息的标为“更新”，并保留老→新的变化线索（例如由“我是失败者”到“这次没做完是单一事件”）。以标题和短句组织，添加轮次编号 i；不保留与后续无关联的细节。M0 为空时直接用提取项建 M1。\n   预期 引导回应 G_i（含对每个扭曲的替代视角与具体、可执行建议）与更新后的累积记忆 M_i（关键事件、情绪状态、扭曲模式及变化线索）；交给第 4 步。\n   失败时 若 S_i 或 D_i 缺项，Guide 只针对已有内容生成并显式标注“缺 S/D”；记忆合并若无法判断新旧是否同义（长周期时），保留两条并注明可能重叠；G 生成失败则报告并停止本轮。\n5. - 向使用者同时呈现本轮的 Si、Di、G_i，按 S→D→G 的固定顺序，不夹带本轮的替代回应或评分。\n- 等待使用者以其自己的话提供安慰性回应 C_i（扮演/代入内在自我给出的安慰或回应，非助手代答）。若使用者一次给出多条，视为合并后的同一条 C_i。\n- 若使用者提供 C_i，记录其原文与本轮次序，进入第 5 步；若使用者直接表示已达成和解或目标，标记 reached=true 并转入结束处理。\n- 若使用者未回应、仅在语境中继续，不代替其生成 C_i，不得强行进入下一步骤；可复述 S、D、G 一次后再次待回应。使用者的安慰性回应无法一次性由本步自产，需真实多轮交互。\n   预期 使用者的回应 C_i（原始文本）与轮次记录；若已标记和解则记录 reached=true；交给第 5 步。\n   失败时 使用者长时间未提供回应则挂起等待，不伪造 C_i；若用户中止则停止循环，报告中止轮次，不宣称达成治疗目标。\n6. - Strategist 分析本轮的 M_i 与 C_i（并参照上轮 C_{i-1} 的回应内容），逐项判定 devil_shifted：比较 C_i 是否针对 Di 标出的扭曲给出安抚、替代理由或接纳，且该回应是否对应到具体的扭曲句。\n  - 若 C_i 有效回应了 Di 的扭曲（给出替代视角、表示理解或能放下一部分焦虑），devil_shifted=true，并给出 0–1 的转变幅度 shift（这与回应针对的扭曲条数相关）；\n  - 若 C_i 为空、敷衍或与原扭曲无关，devil_shifted=false，幅度 0。\n- 据 devill_shifted 生成规划信号 P_i，包含：devill_shifted（true/false）、shift（0–1）、next_scene_dir（true 时“推进至更平衡/现实的视角，表现行动与决定更健康”；false 时“保持先前情绪状态，继续让使用者的引导影响其情绪转化”）、next_distortion（true 时“扭曲进一步弱化，允许自我安抚或怀疑”，false 时“同上一轮扭曲类型与强度”）、焦点扭曲（下一轮优先处理）。以上为格式约定，P 的阈值原文未给出，shift=0.5 不作硬开关。\n- 结束判断：按第 0 步已声明的终止条件独立判定 reached。若 reached=true，输出完整对话记录（逐轮的 S、D、G、C、P 与 M 更新纪要，按轮次排序）；否则记录 P_i 并令 i 自增后进入下一轮（回到 Step 1）。\n- 说明：对话终点受关闭条件缺项影响，若使用者未主动表示达成则可能长期循环无自然终点；不得用固定轮数强行报告为达成。\n   预期 规划信号 P_i（devill_shifted、shift、next_scene_dir、next_distortion、焦点扭曲）、reached 判定，以及若达成时的完整对话记录（含逐轮 S、D、G、C、P 与 M）。\n   失败时 若 C_i 缺失，P_i 标为不完整并维持上一轮叙事方向（devil_shifted=false），继续等待或中止，不得据缺 C 宣称心智已转变；若 M_i 不可用，仅据 C_i 与上一轮 D 作判断并在 P 中注明。\n## 输出\n逐轮的场景 S、扭曲想法 D、引导回应 G 与更新后的记忆 M；会话终止时输出使用者对其内在自我达成和解的完整对话记录。\n## 完成条件\n每轮按 S→D→G→C→P 顺序产出并呈现；后续场景与扭曲想法依据上一轮 C 与 P 变化；D 与场景语境一致且体现可识别的认知扭曲并随回应减弱；G 针对具体扭曲给出替代视角与建议，M 合并冗余并保留核心线索；P 反映心智是否转变的判断，循环在使用者达成和解或治疗目标时终止。\n每轮都按 S→D→G→C→P 的顺序产出并呈现给使用者；后续轮次的场景与扭曲想法确实依据上一轮 C 与 P 变化；循环在使用者达成和解或治疗目标时终止。\n首轮场景与 W、T 相关；后续场景与上一轮 C、P 一致且叙事连贯；场景内容反映使用者的担忧而非泛化模板。\nD 与 S 的场景语境一致，体现可识别的认知扭曲类型，并随使用者安慰性回应在后续轮次中逐步减弱。\nG 针对 D 中的具体扭曲给出替代视角与可执行建议；M 中保留关键事件、情绪状态与扭曲模式，且冗余信息被合并。\nP 明确反映对 Devil 心智是否转变的判断，并与 C 的内容一致；后续轮次的 S 与 D 依据 P 发生相应变化。\n## 离线自检\n正常输入 匿名合成输入：W=“我总觉得这份工作会让我被辞退，我快撑不住了”，T=工作。\n第 0 步：锚定句“工作压力下的被辞退担忧与力不能支”，M0 空，i=0，reached=false。\n第 1 步首轮：S0 写“周五晚 9 点，你还在工位改第 7 版方按，组里无其他人，主管留言‘周一要过评审’”，对应 W 的辞退担忧。\n第 2 步：D0 第一人称“我做不完就肯定被辞，大家都等着看我笑话。我连这份工作都跟不上，我就是个失败者。”扭曲：灾难化 + 贴标签。\n第 3 步：G0 对灾难化给“最坏后果的概率不等于必然，先写下来看证据”，对贴标签给“一次未完成不是对整个人的评价”；可执行建议：深呼吸三次、写下“最坏的证据/反对它的证据各两条”。M1=关键事件“周一评审压力”、情绪“高焦虑”、扭曲“灾难化/贴标签”。\n第 4 步：使用者回应 C0=“你一直很努力，方案没完美也没事，主管上周还夸你，别把自己整个判死刑。”\n第 5 步：Strategist 判 devil_shifted=true（C0 针对灾难化与贴标签给了替代理由），P0.next_scene_dir=更平衡视角；reached=false（尚未连续两轮且无接纳表态），i→1。\n第 2 轮：S1 因 P0 出现主管对旧稿的肯定等缓和细节；D1 扭曲弱化；M2 合并“周一评审”并新增“被夸旧稿”。多轮后在连续两轮 shift=true 且 C 表接纳时 reached=true 输出完整对话记录。\n条件不满足 边界输入：W=“我不好”，T 缺失；首轮 C 为空。\n- 第 0 步：缺 T 记为“主题未指定，按 W 推断并标注”，仍可锚定；但 W 过于笼统无法锚定具体情绪与意象时，报告缺项要求补充 W，不进入后续（若 W 可用则继续）。\n- 推至第 4 步时使用者未提供 C，第 4 步不伪造 C_i，挂起等待；若强行中止则循环终止但不宣称 reached。\n- 另一反例：W=“我担心妈妈说我不孝”，T=家庭，C0=“今天天气不错”（与 D0 扭曲无关的敷衍回应）。第 5 步判 devil_shifted=false、shift=0，P0.next_scene_dir=保持上一轮情绪状态、next_distortion=同上轮，reached=false，i 自增继续循环；第 2 轮场景与扭曲不弱化，仅沿线延续。\n- 非首轮若 C_{i-1} 或 P_{i-1} 缺失，第 1 步仅凭 W、T 生成并标注缺项，不借首轮或默认“已转变”补齐。\n## 限制\n原文称五种人格特质定义与扭曲类型清单的提示模板见 Appendix F，本批未提供，需按原文补全后方可精确个性化 D。\n规划信号 P 的具体格式与“Devil 心智是否转变”的判定阈值未给出。\n和解/治疗目标达成的判定标准未定义；会话轮次、失败条件未在本批材料明示。\n原文实验使用闭源/开源模型对比并选择表现最佳模型；以当前模型替代属模型差异，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"mind-inner-dialogue-session\",\n    \"functionIds\": [\n      \"mind-inner-dialogue-session\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文的四智能体内在对话循环（Trigger/Devil/Guide/Strategist）均为文本生成与推理，可由当前模型直接完成；目录无对应入口，故新建一个 Skill 承载多轮 S→D→G→C→P 流程、记忆 M 的会话内摘要合并与和解终止判定。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Gi ← G UIDANCE(Si , Di )\\n13:\\nStep 4: Comforting Dialogue\\n14:\\nPresent Si , Di , and Gi to player\\n15:\\nCi ← G ET C OMFORTING W ORDS()\\n16:\\nStep 5: Storyline Progression\\n17:\\nPi ← A NALYZE M EMORY(Mi−1 , Ci )\\n18:\\ni←i+1\\n19: end while\\n20: Output: Enhanced therapeutic engagement\\nand narrative continuity\\n4:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"which together serve to anchor and guide the direction of the narrative.\\nStep 1: The trigger Si is dynamically generated\\nbased on either the player’s initial inputs W and\\nT (in the first turn), or the reflective response Ci−1\\nand planning signal Pi−1 (in subsequent turns). Si\\nis constructed to reflect the player’s concerning\\nscenes.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Step 2: The devil processes Si , Ci−1 and Pi−1 to\\nDi , emulating maladaptive cognitive biases aligned\\nwith the player’s mental state.\\nStep 3: The guide then integrates Si and Di\\nto generate Gi , aimed at facilitating empathetic\\nresponses from the player.\\nStep 4: Upon receiving Gi , the player engages\\nin a reflective dialogue to provide Ci and counter\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Di , thereby advancing the therapeutic narrative.\\nStep 5: The strategist analyzes Mi−1 and Ci .\\nThis analysis produces Pi that govern the generation of subsequent triggers (Si+1 ) and the devil’s\\nadaptive cognitive evolution (Di+1 ).\\nThrough iterative cycles of scenario generation,\\ncognitive reflection, and guided intervention, the\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"使用者提供的困扰 W（自然语言）与主题 T（如工作、人际、经济、家庭、身体压力、随机负面事件、理想与现实落差），以及每轮使用者给出的安慰性回应 C；非首轮另有上一轮记忆 M 与规划信号 P。\",\n      \"steps\": [\n        \"Step 0：依据 W 与 T 锚定叙事方向，初始化累积记忆 M0 为空、轮次 i=0。\",\n        \"Step 1：首轮以 W、T 生成初始场景 S0；非首轮以 C(i-1)、P(i-1) 并参考 W、T 生成场景 Si，使场景与使用者情绪语境连贯演进。\",\n        \"Step 2：首轮依据 W、S0 生成代表内在声音的认知扭曲想法 D0；非首轮依据 Si、C(i-1)、P(i-1) 生成 Di，扭曲随安慰性回应逐步弱化。\",\n        \"Step 3：Guide 识别 Di 中的认知扭曲，给出替代视角与可执行建议生成 Gi；同时提取关键事件、情绪状态与扭曲模式，递归合并新旧记忆为 Mi。\",\n        \"Step 4：向使用者呈现 Si、Di、Gi，等待其输入的安慰性回应 Ci；若使用者未达成和解或治疗目标则继续循环。\",\n        \"Step 5：Strategist 分析 Mi 与 Ci，判断 Devill 心智是否因安慰性回应转变，产出规划信号 P(i)，作为下一轮场景生成与扭曲演化的依据；i 自增后回到 Step 1。\"\n      ],\n      \"output\": \"逐轮的场景 S、扭曲想法 D、引导回应 G 与更新后的记忆 M；会话终止时输出使用者对其内在自我达成和解的完整对话记录。\",\n      \"success\": \"每轮按 S→D→G→C→P 顺序产出并呈现；后续场景与扭曲想法依据上一轮 C 与 P 变化；D 与场景语境一致且体现可识别的认知扭曲并随回应减弱；G 针对具体扭曲给出替代视角与建议，M 合并冗余并保留核心线索；P 反映心智是否转变的判断，循环在使用者达成和解或治疗目标时终止。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"mental-health\",\n        \"subdomain\": \"self-dialogue\",\n        \"task\": \"multi-turn-dialogue-loop\",\n        \"inputs\": [\n          {\n            \"type\": \"concern\",\n            \"format\": \"natural-language\"\n          },\n          {\n            \"type\": \"theme\",\n            \"format\": \"category\"\n          },\n          {\n            \"type\": \"comfording-response\",\n            \"format\": \"natural-language\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"scenario\",\n            \"format\": \"natural-language\"\n          },\n          {\n            \"type\": \"distorted-thought\",\n            \"format\": \"natural-language\"\n          },\n          {\n            \"type\": \"guidence\",\n            \"format\": \"natural-language\"\n          },\n          {\n            \"type\": \"memory-summary\",\n            \"format\": \"structured-text\"\n          },\n          {\n            \"type\": \"planning-signal\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Gi ← G UIDANCE(Si , Di )\\n13:\\nStep 4: Comforting Dialogue\\n14:\\nPresent Si , Di , and Gi to player\\n15:\\nCi ← G ET C OMFORTING W ORDS()\\n16:\\nStep 5: Storyline Progression\\n17:\\nPi ← A NALYZE M EMORY(Mi−1 , Ci )\\n18:\\ni←i+1\\n19: end while\\n20: Output: Enhanced therapeutic engagement\\nand narrative continuity\\n4:\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文称五种人格特质定义与扭曲类型清单的提示模板见 Appendix F，本批未提供，需按原文补全后方可精确个性化 D。\",\n      \"规划信号 P 的具体格式与“Devil 心智是否转变”的判定阈值未给出。\",\n      \"和解/治疗目标达成的判定标准未定义；会话轮次、失败条件未在本批材料明示。\",\n      \"原文实验使用闭源/开源模型对比并选择表现最佳模型；以当前模型替代属模型差异，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每轮都按 S→D→G→C→P 的顺序产出并呈现给使用者；后续轮次的场景与扭曲想法确实依据上一轮 C 与 P 变化；循环在使用者达成和解或治疗目标时终止。\\n首轮场景与 W、T 相关；后续场景与上一轮 C、P 一致且叙事连贯；场景内容反映使用者的担忧而非泛化模板。\\nD 与 S 的场景语境一致，体现可识别的认知扭曲类型，并随使用者安慰性回应在后续轮次中逐步减弱。\\nG 针对 D 中的具体扭曲给出替代视角与可执行建议；M 中保留关键事件、情绪状态与扭曲模式，且冗余信息被合并。\\nP 明确反映对 Devil 心智是否转变的判断，并与 C 的内容一致；后续轮次的 S 与 D 依据 P 发生相应变化。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：W=“我总觉得这份工作会让我被辞退，我快撑不住了”，T=工作。\\n第 0 步：锚定句“工作压力下的被辞退担忧与力不能支”，M0 空，i=0，reached=false。\\n第 1 步首轮：S0 写“周五晚 9 点，你还在工位改第 7 版方按，组里无其他人，主管留言‘周一要过评审’”，对应 W 的辞退担忧。\\n第 2 步：D0 第一人称“我做不完就肯定被辞，大家都等着看我笑话。我连这份工作都跟不上，我就是个失败者。”扭曲：灾难化 + 贴标签。\\n第 3 步：G0 对灾难化给“最坏后果的概率不等于必然，先写下来看证据”，对贴标签给“一次未完成不是对整个人的评价”；可执行建议：深呼吸三次、写下“最坏的证据/反对它的证据各两条”。M1=关键事件“周一评审压力”、情绪“高焦虑”、扭曲“灾难化/贴标签”。\\n第 4 步：使用者回应 C0=“你一直很努力，方案没完美也没事，主管上周还夸你，别把自己整个判死刑。”\\n第 5 步：Strategist 判 devil_shifted=true（C0 针对灾难化与贴标签给了替代理由），P0.next_scene_dir=更平衡视角；reached=false（尚未连续两轮且无接纳表态），i→1。\\n第 2 轮：S1 因 P0 出现主管对旧稿的肯定等缓和细节；D1 扭曲弱化；M2 合并“周一评审”并新增“被夸旧稿”。多轮后在连续两轮 shift=true 且 C 表接纳时 reached=true 输出完整对话记录。\",\n  \"negative\": \"边界输入：W=“我不好”，T 缺失；首轮 C 为空。\\n- 第 0 步：缺 T 记为“主题未指定，按 W 推断并标注”，仍可锚定；但 W 过于笼统无法锚定具体情绪与意象时，报告缺项要求补充 W，不进入后续（若 W 可用则继续）。\\n- 推至第 4 步时使用者未提供 C，第 4 步不伪造 C_i，挂起等待；若强行中止则循环终止但不宣称 reached。\\n- 另一反例：W=“我担心妈妈说我不孝”，T=家庭，C0=“今天天气不错”（与 D0 扭曲无关的敷衍回应）。第 5 步判 devil_shifted=false、shift=0，P0.next_scene_dir=保持上一轮情绪状态、next_distortion=同上轮，reached=false，i 自增继续循环；第 2 轮场景与扭曲不弱化，仅沿线延续。\\n- 非首轮若 C_{i-1} 或 P_{i-1} 缺失，第 1 步仅凭 W、T 生成并标注缺项，不借首轮或默认“已转变”补齐。\"\n}"
+    }
+  ]
+}

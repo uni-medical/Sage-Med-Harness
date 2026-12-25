@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:be5040d9078c68fa3715f678ee57679db01e1e6ded4df084b361503a90a69c29",
+    "type": "skill",
+    "name": "seeker-simulator",
+    "description": "SeekerSim 求助者模拟器：以四维内部状态（核心情绪、反复叙事、自我/问题/改变信念、症状模式）、提取主题与原始求助者话语为种子，结合对话历史逐轮生成符合原求助者语义、情绪与语言风格的求助者发言，会话自然结束时输出空串。适用于新咨询输入上的对话模拟与质量评估。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需从真实咨询对话（HighLowQuality 数据集）提取的求助者上下文种子；用户未提供种子时无法开始模拟。",
+      "原文用 BERT 句向量语义相似度与 LIWC 功能词分布风格相似度做验证，若需复现该验证则缺嵌入向量与 LIWC 计算入口；仅生成发言不需外部工具。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health-support",
+      "subdomain": "help-seeker-simulation",
+      "task": "seeker-utturance-generation",
+      "inputs": [
+        {
+          "type": "seeker-context-seed",
+          "format": "structured-text"
+        },
+        {
+          "type": "conversation-history",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "seeker-utturance",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: seeker-simulator\ndescription: \"SeekerSim 求助者模拟器：以四维内部状态（核心情绪、反复叙事、自我/问题/改变信念、症状模式）、提取主题与原始求助者话语为种子，结合对话历史逐轮生成符合原求助者语义、情绪与语言风格的求助者发言，会话自然结束时输出空串。适用于新咨询输入上的对话模拟与质量评估。\"\n---\n\n# seeker-simulator\n## 输入\n从真实咨询对话提取的求助者上下文种子：核心情绪、反复出现的叙事、关于自我/问题/改变的信念、症状模式，提取主题与原始求助者话语；以及当前对话历史。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取用户提供的求助者上下文种子，逐项登记并校验：(1) core_emotions 核心情绪（如内疚/guilt、恐惧、愤怒、情绪麻木等）；(2) recurrent_narratives 组织生活体验的反复叙事；(3) key_beliefs 关于自我、问题或改变的关键信念；(4) symptom_patterns 心理或行为指标上的症状模式（如睡眠受干扰、冲动性）；(5) identified_themes 从会话中提取的主题，作为语义蓝图；(6) original_utternces 原始求助者话语，作为语言风格与个体语境的参照。同时读取当前对话历史 history（来自真实咨询对话的转录，可为原文前三分之一转录加后续轮次）。规则：任一维度缺失时在产物中显式标注缺失项，不编造内容；若 core_emotions、recurrent_narratives、keey_belifs、symptom_patterens 四维度全部缺失，或 identified_themеs 与 original_utternces 同时缺失，则无法开始模拟并直接失败。原文未给出种子自动提取算法，种子须由使用者从 HighLowQuality 等真实咨询对话中提供，本步骤不负责从原始转录自动抽取。将校验结果写为 seeker_profile 及 validity 标记（complete/partial/missing）。\n   预期 第1步产物 seeker_profile：含摘要后的四维度、identified_themes、original_utternces 与 history 原文，以及 validity（complete 或 partial）与缺失项清单。\n   失败时 四维度全缺失，或主题与原始求助者话语同时缺失时停止流程并报告缺少的种子项，不生成发言；仅个别维度缺失时继续但须在 validity 中记录，生成时不得补齐缺失维度。\n2. 以 seeker_profile 为内部状态约束，构建当前轮生成计划：(1) 将 identified_themes 设为语义蓝图，确保生成的发言围绕并延续这些主题；(2) 以核心情绪约束发言的情绪基调与强度（如内疚/guilt、恐惧、愤怒或情感麻木的表达）；(3) 以反复叙事约束发言所引用的生活经历主线；(4) 以关键信念约束对自我、问题与改变的陈述方向；(5) 以症状模式约束所提及的心理或行为表现；(6) 以 original_utternces 与最近的对话历史约束语言风格（句长、语气、第一人称叙述方式、指代个体情境）。规则：结合 history 中最后一轮使求助者发言（如支持者的最近回复）确定本轮求助者应回应的位置；若 history 为空，则从种子主题的自然引入开始；不得引入种子之外的新生活事件或新诊断。输出 generation_plan 包含本轮拟表达的主题要点、情绪基调、叙事与信念参照、症状参照与风格特征，作为下一步生成依据。\n   预期 第2步产物 generation_plan：含本轮主题要点、情绪基调、叙事/信念/症状参照、语言风格特征与对应的 history 轮次定位。\n   失败时 若 history 与种子之间存在无法对应的指代（如历史中提及种子未覆盖的人物或事件），只依据现有 seed 与 history 文本如实回应，不编造背景；若 generation_plan 无法形成一致的主题要点则停止并报告原因。\n3. 执行 SeekerSim 逐轮发言生成：依据第2步 generation_plan，以第一人称生成一条求助者发言 utterance，要求语义内容与 original_utternces 及 identified_themes 对应、情绪与叙事与四维度一致、语言风格贴近原始求助者话语；发言长度与语气顺应当前对话历史。本次仅生成本轮一条回复，不替 Responder 或 Judge 发言，不调用任何外部模型服务，由当前模型直接完成。生成后自检：是否出现种子之外的虚构事件、是否偏离 identified_themes 主题、是否丢失情绪基调；若自检失败则重写一次，仍失败则在结果中标注。\n   预期 第3步产物 seeker_utterance：本轮生成的求助者发言文本、其对应的轮次与自检结果标记（通过/重写/标注）。\n   失败时 若无法生成非空发言，记录为空并交由第4步的终止判定处理；若生成流程本身异常则停止并报告。\n4. 判定会话是否自然结束并决定输出：检查本轮交流是否构成收尾或结束性交流（如双方表达告别、感谢结束、明确本次会话到此为止），或已到达最大轮次上限 40 轮。规则：(1) 若判定交互已自然结束，则本轮输出空串 \"\" 作为终止信号，不输出新发言；(2) 若尚未结束且当前轮次未超过 40 轮，则进入下一步提交本轮非空发言；(3) 达到 40 轮上限时同样输出空串终止，不再生成新轮；(4) 若当前上下文中无收尾或结束性交流迹象且轮次未达上限，不得提前输出空串。原文同时允许 Responder 一侧输出空串结束交互，本步骤只负责求助者一侧的终止判定与信号输出。\n   预期 第4步产物 termination_decision：含 is_ended（是/否）、reason（自然收尾/确认结束性交流/达到40轮上限）与下一步应输出的内容（空串或本轮发言）。\n   失败时 若无法判断是否构成结束性交流（如上下文中交流含义不明），按未结束处理继续生成，除非已达 40 轮上限；若判定依赖的信息缺失则记录该情况并采用保守的未结束处理。\n5. 按轮次提交并汇总产物：将第3步生成的非空求助者发言按轮次顺序加入 utterance_sequence，每项含 turn_index 与 utterance，随后将第4步的终止判定结果记录到序列末尾（terminated=true 时附空串信号 \"\"）。最终交付：逐轮生成的求助者发言序列 utterance_sequence（含终止时空串信号）及对应的 iterstormation_decision、missing_seed_fields 清单。交付前核对：序列自第1轮起连续编号；非空发言与第4步 termination_decision 的 is_ended=false 对应；末尾终止信号仅由第4步判定为 is_ended=true 产生。若存在 validation=partial，在产物中保留缺失种子维度说明，不声称已复现论文全部四维条件。原文用伪预训练的 BERT 句向量余弦相似度与 LIWC 功能词分布余弦相似度验证生成质量，本步骤不要求也不计算这些指标，若要复现需另提供嵌入与 LIWC 计算入口。\n   预期 最终交付 utterance_sequence（逐轮求助者发言列表与末尾空串终止信号）及 termination_decision、validity/missing_seed_fields 说明。\n   失败时 若序列出现轮次不连续或出现未经第4步判定的空串，停止交付并报告不一致项；若 validity=partial 仍可交付但须显式标注缺失维度。\n## 输出\n逐轮生成的求助者发言序列（含终止时空串信号）。\n## 完成条件\n生成的求助者发言在语义内容与语言风格上与原求助者话语保持对应，并能按轮次持续输出直至终止信号。\n生成的求助者发言在语义内容与语言风格上与原求助者话语保持对应（可用语义相似度与功能词分布相似度核对），且能按轮次持续输出直至终止信号。\n## 离线自检\n正常输入 合成输入：seed 完整给出 core_emotions=[内疚、恐惧]、recurrent_narratives=[总是把工作失败归因于自己]、keey_belifs=[「我不够好」]、symptom_patterns=[夜间难以入睡]、identified_themes=[自我责备与工作压力]、original_utternces=[几条第一人称短句]、history 含前三分之一转录与第2轮支持者发问。第1步得 validity=complete；第2步形成主题要点自我责备与工作压力、情绪基调内疚与恐惧、风格短句第一人称；第3步生成一条贴合种子的一回合求助者发言且自检通过；第4步判定尚无收尾且轮次未达 40，is_ended=false；第5步将该发言以 turn_index 递增加入 utterance_sequence，未附加空串终止信号。\n条件不满足 合成输入：四维度全部未提供且 identified_themes 与 original_utternces 同时缺失 -> 第1步判定无法开始，报告缺少四项内部状态维度与主题/原始话语，不进入后续生成。另设边界：提供部分种子但 history 为已经完成感谢与告别的收尾交流 -> 第1步 validity=partial 并记录缺失项；第2步仅依据现存种子形成计划；第4步判定为自然结束，is_ended=true，输出空串终止信号；第5步交付的 utterance_sequence 末尾附空串信号，并标注缺失种子维度。\n## 限制\n需从真实咨询对话（HighLowQuality 数据集）提取的求助者上下文种子；用户未提供种子时无法开始模拟。\n原文用 BERT 句向量语义相似度与 LIWC 功能词分布风格相似度做验证，若需复现该验证则缺嵌入向量与 LIWC 计算入口；仅生成发言不需外部工具。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"seeker-simulator\",\n    \"functionIds\": [\n      \"seeker-simulator\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由 currentModel 直接完成求助者模拟：依据核心情绪、反复叙事、自我/问题/改变信念、症状模式四维度与提取主题，逐轮生成求助者发言并在会话自然结束时输出空串。移除它会缺少对话模拟所需的逐轮求助者发言生成能力；目录与 MCP 均无此接口。原文用 BERT 句向量与 LIWC 做验证，生成发言本身不需外部工具；若需复现其验证指标则另需嵌入向量与 LIWC 入口。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"patterns found in human–human counseling conversations. \\n\\nTo capture clinically relevant aspects of a seeker’s internal state, we draw\\n\\non counseling research (Gross, 1998; McAdams,\\n2001; Beck, 2011) to define four dimensions: (1)\\ncore emotions (e.g., guilt, fear, anger, emotional\\nnumbness), (2) recurrent narratives that organize\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"lived experience, (3) key beliefs about the self, the\\nproblem, or change, and (4) symptom patterns on\\npsychological or behavioral indicators (e.g., sleep\\ndisturbance, impulsivity). \\n\\nIdentified\\nthemes serve as semantic blueprints for SeekerSim,\\nguiding downstream conversation simulation while\\npreserving individual-specific context.\\nValidation of SeekerSim.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Conversation generation proceeds turn by turn using the\\nThreads API, alternating between SeekerSim and\\nResponder. Both agents are instructed to output\\nan empty string when they determine that the interaction has naturally concluded (e.g., through a\\nclosing or end-of-session exchange). Simulations\\nterminate either when such a signal is produced or\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"从真实咨询对话提取的求助者上下文种子：核心情绪、反复出现的叙事、关于自我/问题/改变的信念、症状模式，提取主题与原始求助者话语；以及当前对话历史。\",\n      \"steps\": [\n        \"接收四维度种子（核心情绪、反复叙事、信念、症状模式）、提取主题与原始求助者话语。\",\n        \"以提取主题作为语义蓝图、四维度作为内部状态约束，保持个体特定语境。\",\n        \"结合当前对话历史逐轮生成求助者发言，使其情绪、叙事与语言风格与原求助者话语保持对应。\",\n        \"当判定会话已自然结束（如收尾或结束性交流）时，输出空串作为终止信号。\",\n        \"提交逐轮生成的求助者发言序列，直至终止信号。\"\n      ],\n      \"output\": \"逐轮生成的求助者发言序列（含终止时空串信号）。\",\n      \"success\": \"生成的求助者发言在语义内容与语言风格上与原求助者话语保持对应，并能按轮次持续输出直至终止信号。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"mental-health-support\",\n        \"subdomain\": \"help-seeker-simulation\",\n        \"task\": \"seeker-utturance-generation\",\n        \"inputs\": [\n          {\n            \"type\": \"seeker-context-seed\",\n            \"format\": \"structured-text\"\n          },\n          {\n            \"type\": \"conversation-history\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"seeker-utturance\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"patterns found in human–human counseling conversations. \\n\\nTo capture clinically relevant aspects of a seeker’s internal state, we draw\\n\\non counseling research (Gross, 1998; McAdams,\\n2001; Beck, 2011) to define four dimensions: (1)\\ncore emotions (e.g., guilt, fear, anger, emotional\\nnumbness), (2) recurrent narratives that organize\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需从真实咨询对话（HighLowQuality 数据集）提取的求助者上下文种子；用户未提供种子时无法开始模拟。\",\n      \"原文用 BERT 句向量语义相似度与 LIWC 功能词分布风格相似度做验证，若需复现该验证则缺嵌入向量与 LIWC 计算入口；仅生成发言不需外部工具。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"生成的求助者发言在语义内容与语言风格上与原求助者话语保持对应（可用语义相似度与功能词分布相似度核对），且能按轮次持续输出直至终止信号。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：seed 完整给出 core_emotions=[内疚、恐惧]、recurrent_narratives=[总是把工作失败归因于自己]、keey_belifs=[「我不够好」]、symptom_patterns=[夜间难以入睡]、identified_themes=[自我责备与工作压力]、original_utternces=[几条第一人称短句]、history 含前三分之一转录与第2轮支持者发问。第1步得 validity=complete；第2步形成主题要点自我责备与工作压力、情绪基调内疚与恐惧、风格短句第一人称；第3步生成一条贴合种子的一回合求助者发言且自检通过；第4步判定尚无收尾且轮次未达 40，is_ended=false；第5步将该发言以 turn_index 递增加入 utterance_sequence，未附加空串终止信号。\",\n  \"negative\": \"合成输入：四维度全部未提供且 identified_themes 与 original_utternces 同时缺失 -> 第1步判定无法开始，报告缺少四项内部状态维度与主题/原始话语，不进入后续生成。另设边界：提供部分种子但 history 为已经完成感谢与告别的收尾交流 -> 第1步 validity=partial 并记录缺失项；第2步仅依据现存种子形成计划；第4步判定为自然结束，is_ended=true，输出空串终止信号；第5步交付的 utterance_sequence 末尾附空串信号，并标注缺失种子维度。\"\n}"
+    }
+  ]
+}

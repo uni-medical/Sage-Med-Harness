@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:af856c4f05d67d917c93b5da2dc374aacd34d4423ba01f0948a0f3d881de517c",
+    "type": "skill",
+    "name": "leakage-pitfall-check-wf",
+    "description": "用于泄漏审计陷阱核查：输入为同一批病例在占位符掩码与删除诊断词两种处理下的文本分类器 top-1 输出，以及输入指定的目标与参照分类器在同一病例集上的 top-1 输出和真实类别。按首猜正确例数除以配对病例数重算准确率，报告占位符减删除与目标减参照的准确率差；缺少所需配对输出时相应字段为 null，不用原始概率替代准确率。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：恰当评分规则的具体选择。",
+      "本项不调用外部工具，文本分类器的重新分类需由调用方提供或另行执行。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-benchmark-audit",
+      "subdomain": "leakage-audit",
+      "task": "pitfall-check",
+      "inputs": [
+        {
+          "type": "case-text-view",
+          "format": "text"
+        },
+        {
+          "type": "classifier-output",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pitfall-report",
+          "format": "markdown"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: leakage-pitfall-check-wf\ndescription: \"用于泄漏审计陷阱核查：输入为同一批病例在占位符掩码与删除诊断词两种处理下的文本分类器 top-1 输出，以及输入指定的目标与参照分类器在同一病例集上的 top-1 输出和真实类别。按首猜正确例数除以配对病例数重算准确率，报告占位符减删除与目标减参照的准确率差；缺少所需配对输出时相应字段为 null，不用原始概率替代准确率。\"\n---\n\n# leakage-pitfall-check-wf\n## 输入\n一组病例文本视图与对应的分类器/判据输出（含原始概率与预测标签）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入前提：本步骤不运行文本分类器、不重新掩码或自动抽取文本，只使用输入已提供的逐病例分类输出。每条记录至少含 case_id、true_category、view_id、classifier_id、treatment（placeholder 或 deletion）与 top1_pred；若未给出 top1_pred，仅当提供覆盖全部候选类别且最大概率唯一的完整概率分布时，取最大概率类别为 top1_pred；只有真实类别概率、分布残缺或最大概率并列时视为 top-1 不可得。\n- 确定比较范围：读取输入指定的 view_id 与文本分类器标识；若未指定且输入中恰有一个同时具备两种处理的（view_id，classifier_id）组合，则采用该组合；若有多个候选或无法唯一确定，则 placeholder_minus_deletion_top1 记为 null 并报告范围不唯一。\n- 同一组病例：以输入指定病例集为准；未指定时取任一种处理中出现过的病例并集。范围内每个病例都必须有同一视图、同一文本分类器下的 placeholder 与 deletion 两份有效 top1_pred 及同一 true_category。任一病例缺任一处理、处理间视图或分类器不一致、真实类别缺失、预测冲突或候选病例数为 0，则不计算差值，字段为 null；完全一致的重复记录可去重，冲突记录不得任取其一。\n- 计算：合格配对病例数为 N，placeholder_acc 为占位符首猜正确例数除以 N，deletion_acc 为删除首猜正确例数除以 N，placeholder_minus_deletion_top1 为 placeholder_acc 减 deletion_acc。先以精确值相减再输出，不得先把各准确率四舍五入；准确率按 0–1 比例计，差值为正表示占位符处理更高。\n- 解释：差值为正说明占位符处理 top-1 高于删除处理，与占位符为分类器提供额外线索一致；差值为 0 或负则不支持该增益。该比较只限于同一视图、同一文本分类器、同一配对病例集。\n   预期 第1步产物：placeholder_minus_deletion_top1（数值或 null），以及 N_paired、placeholder_acc、deletion_acc、采用的视图与文本分类器标识、配对失败与预测冲突清单。\n   失败时 缺少占位符或删除任一处理的配对输出、同一病例集无法确定、分类器或视图不一致、真实类别或 top-1 不可得时，不得用模型猜测、自行分类或选部分配对补算；placeholder_minus_deletion_top1 记为 null，保留可用计数、缺失病例与原因，流程继续执行第2步。输入结构损坏无法解析时，报告结构错误并使该字段为 null。\n2. 输入前提：本步骤不运行或重新训练分类器，只读取输入提供的目标分类器与参照分类器输出。输入须指明 target_classifier 与 reference_classifier，未指明则字段为 null。每条记录含 case_id、classifier_id、true_category、top1_pred；top1_pred 缺失时仅在存在覆盖全部候选且最大概率唯一的完整概率分布时取最大概率类别为 top1_pred，否则 top-1 不可得。\n- 构造共同病例集：取具有同一 true_category 且目标、参照两方均有可确定 top-1 的病例。只在一方出现或任一方在该病例 top-1 不可得的，不纳入共同集并记录排除原因。若输入明确指定病例集且其中任一方无法成对，则不能在该指定病例集重算，字段为 null；未指定病例集时使用上述共同集，N 为共同集病例数，N 为 0 或任一方在共同集上无法得到 top-1 准确率时字段为 null。\n- 重算对比：target_acc 为目标分类器首猜正确例数除以 N，reference_acc 为参照分类器首猜正确例数除以 N，target_minus_reference_accuracy 为 target_acc 减 reference_acc。先以精确值相减再输出，不得提前四舍五入；准确率按 0–1 比例计，正值表示目标分类器准确率更高。\n- 原始概率只作背景：输入提供的原始概率可单列描述，但不得替代、阻断或用其推断上述 top-1 准确率对比；报告结论以重算准确率为准。\n- 评分规则：恰当评分规则的具体形式未在输入中规定，不得自行编造或选择；本字段只按 top-1 准确率计算。若输入或使用者另行明确给出恰当评分规则，可另列其重算结果，但不得替换本字段，并将缺少具体规则记为缺项。\n   预期 第2步产物：target_minus_reference_accuracy（数值或 null），以及 N_common、target_acc、reference_acc、目标与参照分类器标识、排除清单、原始概率仅作背景的说明与恰当评分规则未指定的缺项。\n   失败时 未指明目标或参照分类器、明确指定病例集上无法成对、任一分类器无法得到 top-1、N 为 0、最大概率并列无法确定首猜或记录冲突时，target_minus_reference_accuracy 记为 null，保留可核对的计数、排除与冲突清单及原因；不得自行补分类器或用原始概率猜测准确率。第1步字段与第3步其他报告照常完成。\n3. 汇总第1步与第2步产物，两个字段各自独立判定与交付。\n- 最终输出至少含 placeholder_minus_deletion_top1（来自第1步）与 target_minus_reference_accuracy（来自第2步），均为 number 或 null，不提前舍入；并附各自 N、两种处理或两个分类器的准确率、采用的视图与分类器及病例集范围、全部缺失或冲突原因。\n- 第1步给数值时，报告占位符与删除两种处理的 top-1 准确率及差值；差值为正写明占位符处理更高、与占位符提供额外线索一致，差值为 0 或负写明不支持该增益。第1步为 null 时，明确报告缺少哪一处理或哪些配对条件，不得用未掩码、部分配对或猜测值补算。\n- 第2步给数值时，报告共同病例集上重算的目标与参照 top-1 准确率及差值，并明确分类器优劣依据为准确率而非原始概率；原始概率若列出只作背景。第2步为 null 时，报告分类器标识、共同病例集或 top-1 不可得等具体原因。\n- 独立性：一个字段为 null 不使另一个字段变为 null；一个已算另一个缺失时，照常交付已算值并单列另一字段缺项。恰当评分规则的具体选择未给出时保留该缺项，不擅自选定规则；本报告的主对比是 top-1 准确率重算。\n- 审计解释：掩码比较以删除为基准可减少占位符引入的新线索；分类器比较应看准确率或恰当评分规则，不能只看原始概率。仅报告数据支持的结论，不凭单一差值的正负断言作用机制已经证实。\n   预期 最终报告对象：placeholder_minus_deletion_top1 与 target_minus_reference_accuracy 各为数值或 null；每个非 null 字段均附准确率分子与分母（病例数）、0–1 比例准确率、差值及解释，null 字段附缺项原因；另列排除与冲突清单、原始概率仅作背景的说明及恰当评分规则未指定的缺口。\n   失败时 输入结构损坏无法形成报告时，明确报告结构错误并将两字段以 null 输出及原因，不编造数值；若仅个别字段缺条件，则该字段为 null，另一字段及已有证据照常报告；若两字段均因缺输入无法计算，交付两个 null、已核对的计数与缺失清单以及需补充的配对输出，不把缺输入说成已完成对比。\n## 输出\n掩码与删除两种处理下的 top-1 对比，以及按准确率/恰当评分规则重算的对比结果。\n## 完成条件\n报告掩码与删除两种处理的 top-1 差异；报告按准确率或恰当评分规则重算的对比，而非仅原始概率。\n报告掩码与删除两种处理的 top-1 差异；报告按准确率或恰当评分规则重算的对比，而非仅原始概率\n## 离线自检\n正常输入 合成正常输入：视图 v_summary，文本分类器 C_text，4 个匿名病例 c1–c4 的真实类别依次为 A、B、C、D。占位符处理 top1_pred 依次为 A、B、C、D；删除处理依次为 A、B、D、A；两处理视图均为 v_summary、分类器均为 C_text。输入指定目标分类器 C_target 的 top1_pred 依次为 A、B、C、A，参照分类器 C_ref 依次为 A、A、A、A；另给原始真实类别概率均值 C_target=0.365、C_ref=0.415，仅作背景。\n第1步：4 例均有两处理配对输出，N_paired=4，placeholder_acc=4/4=1，deletion_acc=2/4=0.5，placeholder_minus_deletion_top1=0.5，正值说明占位符处理更高。\n第2步：4 例双方均可确定 top-1，N_common=4，target_acc=3/4=0.75，reference_acc=1/4=0.25，target_minus_reference_accuracy=0.5；参照原始概率均值更高不影响准确率结论。\n第3步：独立交付两个数值 0.5 与 0.5，并附配对计数、准确率及原始概率仅作背景的说明。\n条件不满足 合成缺条件输入：4 个匿名病例 c1–c4 的真实类别依次为 A、B、C、D，视图 v_summary，同一文本分类器 C_text。占位符处理 top1_pred 齐全为 A、B、C、D；删除处理仅 c1=A、c2=B 有输出，c3、c4 缺删除输出。目标分类器 C_target 在 4 例上 top1_pred 为 A、B、C、A，参照分类器 C_ref 为 A、A、A、A。\n第1步：比较范围内 c3、c4 缺删除配对输出，按规则不得只用 c1–c2 补算，placeholder_minus_deletion_top1=null，保留可用计数与缺失清单。\n第2步：两分类器在 4 例上均有可确定 top-1，N_common=4，target_acc=3/4=0.75，reference_acc=1/4=0.25，target_minus_reference_accuracy=0.5，照常计算。\n第3步：独立交付 placeholder_minus_deletion_top1=null（原因：删除处理缺 c3–c4）与 target_minus_reference_accuracy=0.5 及对应准确率，不用部分配对补第一个字段。\n## 限制\n待确认：恰当评分规则的具体选择。\n本项不调用外部工具，文本分类器的重新分类需由调用方提供或另行执行。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"leakage-pitfall-check-wf\",\n    \"functionIds\": [\n      \"leakage-audit-pitfall-check\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"后见审计陷阱核查需对诊断词分别做占位符掩码与删除并比较文本分类器 top-1 是否因掩码产生新线索，并按准确率或恰当评分规则而非原始概率重算跨分类器对比，可由当前模型依据给定文本视图与分类器输出直接完成。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"DiagGym, Phi-4, GK-72B, BF16 and Llama-3.18B analyses were added after the registered tests\\nand are descriptive.\\n\\nTwo pitfalls for leakage audits. Masking diagnosis terms with a placeholder gave text classifiers a new cue (summary top-1 0.525 vs. 0.491\\nunmasked), whereas deleting the terms did not.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Comparing raw probabilities across differently calibrated classifiers hid a 13.4-pp accuracy gain in\\nA′ 1. Audits should mask by deletion and compare\\nclassifiers by accuracy or proper scoring rules (Appendix J).\\n\\nMeasurement. The size of the dilution depends\\non the judge, because a boosted judge recovered\\nabout two to three times the signal of a linear one,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一组病例文本视图与对应的分类器/判据输出（含原始概率与预测标签）。\",\n      \"steps\": [\n        \"对诊断词分别做占位符掩码与删除两种处理，用文本分类器比较两种处理下的 top-1，核查占位符是否给分类器带来新线索。\",\n        \"对分类器比较原始概率与准确率，按准确率或恰当评分规则重算跨分类器对比，检查原始概率比较是否掩盖准确率增益。\",\n        \"报告掩码与删除两种处理的 top-1 差异，以及按准确率/恰当评分规则重算的对比结果。\"\n      ],\n      \"output\": \"掩码与删除两种处理下的 top-1 对比，以及按准确率/恰当评分规则重算的对比结果。\",\n      \"success\": \"报告掩码与删除两种处理的 top-1 差异；报告按准确率或恰当评分规则重算的对比，而非仅原始概率。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-benchmark-audit\",\n        \"subdomain\": \"leakage-audit\",\n        \"task\": \"pitfall-check\",\n        \"inputs\": [\n          {\n            \"type\": \"case-text-view\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"classifier-output\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"pitfall-report\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"DiagGym, Phi-4, GK-72B, BF16 and Llama-3.18B analyses were added after the registered tests\\nand are descriptive.\\n\\nTwo pitfalls for leakage audits. Masking diagnosis terms with a placeholder gave text classifiers a new cue (summary top-1 0.525 vs. 0.491\\nunmasked), whereas deleting the terms did not.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：恰当评分规则的具体选择。\",\n      \"本项不调用外部工具，文本分类器的重新分类需由调用方提供或另行执行。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"报告掩码与删除两种处理的 top-1 差异；报告按准确率或恰当评分规则重算的对比，而非仅原始概率\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：视图 v_summary，文本分类器 C_text，4 个匿名病例 c1–c4 的真实类别依次为 A、B、C、D。占位符处理 top1_pred 依次为 A、B、C、D；删除处理依次为 A、B、D、A；两处理视图均为 v_summary、分类器均为 C_text。输入指定目标分类器 C_target 的 top1_pred 依次为 A、B、C、A，参照分类器 C_ref 依次为 A、A、A、A；另给原始真实类别概率均值 C_target=0.365、C_ref=0.415，仅作背景。\\n第1步：4 例均有两处理配对输出，N_paired=4，placeholder_acc=4/4=1，deletion_acc=2/4=0.5，placeholder_minus_deletion_top1=0.5，正值说明占位符处理更高。\\n第2步：4 例双方均可确定 top-1，N_common=4，target_acc=3/4=0.75，reference_acc=1/4=0.25，target_minus_reference_accuracy=0.5；参照原始概率均值更高不影响准确率结论。\\n第3步：独立交付两个数值 0.5 与 0.5，并附配对计数、准确率及原始概率仅作背景的说明。\",\n  \"negative\": \"合成缺条件输入：4 个匿名病例 c1–c4 的真实类别依次为 A、B、C、D，视图 v_summary，同一文本分类器 C_text。占位符处理 top1_pred 齐全为 A、B、C、D；删除处理仅 c1=A、c2=B 有输出，c3、c4 缺删除输出。目标分类器 C_target 在 4 例上 top1_pred 为 A、B、C、A，参照分类器 C_ref 为 A、A、A、A。\\n第1步：比较范围内 c3、c4 缺删除配对输出，按规则不得只用 c1–c2 补算，placeholder_minus_deletion_top1=null，保留可用计数与缺失清单。\\n第2步：两分类器在 4 例上均有可确定 top-1，N_common=4，target_acc=3/4=0.75，reference_acc=1/4=0.25，target_minus_reference_accuracy=0.5，照常计算。\\n第3步：独立交付 placeholder_minus_deletion_top1=null（原因：删除处理缺 c3–c4）与 target_minus_reference_accuracy=0.5 及对应准确率，不用部分配对补第一个字段。\"\n}"
+    }
+  ]
+}

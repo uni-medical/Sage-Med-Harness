@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/13551dcfd9230182a8b9dac9",
+  "entryVersion": "ed58a4720cee3252ba3f1ed540614a11298569d69822b1e2f39f829e8d8b831a",
+  "description": "按原文实现 QC agent 的 16 轮工具调用上限与预测 agent 的 8 轮工具调用上限。插件在宿主 `ctx.tools.execute` 调用边界拦截请求：对于通过 `medAgentTurnCap.bind` 显式登记的受控 agent，该日志将任意非空工具调用批次计作一轮，并在未达到上限时，将该批次原样转发给宿主工具服务执行；当 QC agent 已用满 16 轮、预测 agent 已用满 8 轮后，插件对下一轮（QC 第 17 轮、预测第 9 轮）不再调用宿主工具，而是返回符合 batch 结构的 blocked-agent-action，同时保持已完成轮次、确定性工具记录和分类器输出不变。未登记或非受控 agent 不受干预。`medAgentTurnCap` 服务提供 `bind`、`unbind`、`inspect`、`check`；导出的 `evaluateTurnRequest` 等纯函数供独立测试。`session/event` 仅用于按会话清理状态。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "19e45f7680cecf441975d29070b8010c01725bb077c8e9dbafc487b8ffd92504"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "9b3b6bf91ff88984581f5cc492c868d5a7ad485944249c3f25092c56cd663e81"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "04a62b29af43162d3691e40047eb38cbc0d33b6a096eceb45d555a529a31988c"
+    }
+  ]
+}

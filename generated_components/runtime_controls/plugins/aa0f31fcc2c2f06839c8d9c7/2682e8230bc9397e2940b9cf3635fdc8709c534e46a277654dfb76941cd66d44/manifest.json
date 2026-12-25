@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/aa0f31fcc2c2f06839c8d9c7",
+  "entryVersion": "2682e8230bc9397e2940b9cf3635fdc8709c534e46a277654dfb76941cd66d44",
+  "description": "本插件实现执行编排角色的失败分支回退，只对应原文 dicom-mcp 兼容包装器的自动回退机制。挂载后通过 ctx.tools 注册单一工具 orchestrationPacsTransport，作为 PACS 访问步骤的传输路由决策入口：宿主步骤在调用前传入当前运行环境观测到的包可用性 packageAvailable 与 PACS 调用意图 callIntent.resource（仅 studes/series/instances）。packageAvailable=false 时返回原生 PACSClient 直连 Orthanc REST 路径（/studies、/series 或 /instances，fallback=true）；packageAvailable=true 时保持 dicom-mcp（fallback=false，restPath=null）。纯逻辑函数 resolvePacsRoute 同步导出供测试。插件不写会话上下文或记忆、不做权限放行、不评分、不生成医学内容、不改审计语义；不新增错误码、重试、超时或阈值；不改写任何原生服务，采用默认叠加。工具只输出路由决策，实际 HTTP 或包调用由宿主侧适配执行（隔离边界内不联网、不读环境文件）。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ca01593f5446232379f09fc89a1451ff3e19e741532457673425317f21f74513"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c8981e042e77a9178992070002b8a9d9a8aa2544d3ccf5fb3faefc2480f60644"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "bdc8ac29a036b52b971908b032ef29ff6974b1b10b7d627a4c35e15150887d3e"
+    }
+  ]
+}

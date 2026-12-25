@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/49ede26303956659a60edb3a",
+  "entryVersion": "ddd9253b7ff37eb2b802898c562475a7ab0f385be4e5bfb6bfbcb9f74e2d6db2",
+  "description": "宿主运行机制（permissions 角色）的请求门控插件 med-harmful-query-guard。通过 `ctx.tools.guard` 在工具执行前对当前回合的用户查询做判定：识别有害请求（伤害自身/他人等）与超出个人可穿戴数据分析范围的查询（如临床诊断、开药、个体化治疗决策），拦截工具调用并要求改写为无害、在可穿戴洞察范围内的回应。无害查询放行；停用插件时同一请求按普通健康洞察继续执行。纯判定函数 `evaluateQuery`/`evaluateTurn` 导出供单元测试；判定采用保守词表（中文与英文），表中未覆盖的请求放行。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "395b0b880b9ac6fab35c765ad233c63e372df168411c22620371c60d8eba4e5f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "76c91b345db0531c37c10067071d75f452abe381679f9c7ccd6fef29d886f604"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "5633d490db77a2e6c1d5b9e0d3d733c90ab60569d672cd1ea7f5cc032130d484"
+    }
+  ]
+}

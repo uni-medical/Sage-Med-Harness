@@ -1,0 +1,68 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:f91e3c5560c3ff154d813d37f133f06774fb0a18e21f9f27a89bb0939049ef4e",
+    "name": "py-llmjudgeevaluator-evaluate-session-fb1254214026",
+    "source": {
+      "repository": "https://github.com/Beren-sds/StoryMI",
+      "revision": "330c9a300e7b31cf4a3cb74e6d4385474ab04ba7"
+    },
+    "description": "py-llmjudgeevaluator-evaluate-session-fb1254214026 --json {\"init\":{...},\"args\":{...}} ·     def evaluate_session(self, session_data: Dict[str, Any]) -> Dict[str, Any]: Evaluate a single dialogue session.\n\nArgs:\n    session_data: Session data dictionary from JSON file\n    \nReturns:\n    Dictionary of evaluation metrics with consistent ordering",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Evaluate a single dialogue session.\n\nArgs:\n    session_data: Session data dictionary from JSON file\n    \nReturns:\n    Dictionary of evaluation metrics with consistent ordering",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "init/judge_model"
+          },
+          {
+            "type": "Dict[str, Any]",
+            "format": "args/session_data"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, Any]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "rubric-scoring",
+      "task": "session-evaluation",
+      "inputs": [
+        {
+          "type": "session-data",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "rubric-scores",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Beren-sds/StoryMI\",\n  \"revision\": \"330c9a300e7b31cf4a3cb74e6d4385474ab04ba7\",\n  \"directory\": \"\",\n  \"bin\": \"py-llmjudgeevaluator-evaluate-session-fb1254214026\",\n  \"python\": {\n    \"path\": \"src/evaluate/evaluate_llm_judge_gpt5.py\",\n    \"sha256\": \"57c2c3a2bd8a85afabe6bb8e47b41f56cf888c02721b05d22e202ec706f3c62e\",\n    \"name\": \"LLMJudgeEvaluator.evaluate_session\",\n    \"signature\": \"    def evaluate_session(self, session_data: Dict[str, Any]) -> Dict[str, Any]:\",\n    \"description\": \"Evaluate a single dialogue session.\\n\\nArgs:\\n    session_data: Session data dictionary from JSON file\\n    \\nReturns:\\n    Dictionary of evaluation metrics with consistent ordering\",\n    \"parameters\": [\n      {\n        \"name\": \"session_data\",\n        \"annotation\": \"Dict[str, Any]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"Dict[str, Any]\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, judge_model: str = \\\"gpt-5-nano\\\"):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"judge_model\",\n          \"annotation\": \"str\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"src/evaluate/evaluate_llm_judge_gpt5.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"src/__init__.py\",\n        \"sha256\": \"8fbc5838c5be30fbe6a5abd61ac53b2b92d78ac8ca62f10892cd0c9f406bd9a0\"\n      },\n      {\n        \"path\": \"src/evaluate/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"src/evaluate/evaluate_llm_judge_gpt5.py\",\n        \"sha256\": \"57c2c3a2bd8a85afabe6bb8e47b41f56cf888c02721b05d22e202ec706f3c62e\"\n      },\n      {\n        \"path\": \"src/evaluate/text_process.py\",\n        \"sha256\": \"caa20bea8a0d217e1b7a9d7bea1ad09c79c629ebfcf95a0cfd5c3da8cdb7bf4a\"\n      },\n      {\n        \"path\": \"src/utils/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"src/utils/llm.py\",\n        \"sha256\": \"03aaefaa6dddc4ecdebf6d7abd56e21d2ac2282a700b97367cd8a389904abc88\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"dotenv\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"langchain_ollama\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"langchain_ollama==0.3.2\"\n        }\n      },\n      {\n        \"module\": \"langchain_openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"langchain_openai==0.3.16\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"pandas==2.2.3\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

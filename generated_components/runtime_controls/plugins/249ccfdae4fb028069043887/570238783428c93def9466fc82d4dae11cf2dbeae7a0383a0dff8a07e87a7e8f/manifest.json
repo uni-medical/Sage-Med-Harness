@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/249ccfdae4fb028069043887",
+  "entryVersion": "570238783428c93def9466fc82d4dae11cf2dbeae7a0383a0dff8a07e87a7e8f",
+  "description": "本插件实现 DSH 中的 evaluationFeedback 评价反馈机制：监听 session/event 的 tool/call 与 tool/result，读取工具返回的 n_events_returned、n_events_total、n_rows_returned、n_rows_total、_truncated 标记、错误或空结果、视频工具返回文本；按原文固定策略在下一轮上下文追加纠偏反馈（部分或截断结果须收窄过滤条件或时间窗、或提高 max_rows 后重查；工具报错或返回空结果须调整后重试；视频工具回答仅作证据权衡，存疑时须换 prompt 或相邻分钟重查并跨工具交叉核查；候选答案含 none 缺失断言时须先重检日期、去除过滤、放宽窗口、尝试更短子串）。同时注册 evaluationFeedback_check 宿主工具，提供 tool_result 与 final_answer 两种模式，读写同一会话级状态，返回 recheck/ok 或 block/allow 的门控结论及所需动作；满足对应重查条件（同一工具完整结果、其他非视频工具成功结果、门控后的成功复核）后放行。不伪造工具结果，不新增阈值，不做领域判断，不改工具实现；状态按会话隔离，卸载清理。本插件不替换原生服务，不声称复现论文。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "2aebcede4b59ba089d7b23e63ea975feaf0831113815608aa1092f199ad5d1cf"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "960fe62638be300042bb86f0f5bca2cdb8b0e183e1c960a854f98d69b9aedec0"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d99883eb0312cbf1cb9e353ee88fa001d72e100e3ff7ff3f3b9e5b90078de4f9"
+    }
+  ]
+}

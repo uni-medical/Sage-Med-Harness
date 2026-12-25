@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/043935992d48153bfd6d9762",
+  "entryVersion": "9cd860b237535935e2b14b195acec0bf6b7a5815d6767df78e72de182cfd2353",
+  "description": "本插件是 DSH 工具调用前的权限校验插件，插件名 gate-repair-by-diagnostic-result，仅注入 tools，不替换原生 sandboxPolicy。它提供两个带插件前缀的抽象事件工具：gate-repair-diagnostic-result-record 登记某一版本、某一伪影的合成诊断结果（yes/present 或 no/absent）；gate-repair-call 请求一次合成修复调用事件。状态维护与读取合并到同一条工具调用前校验路径 processToolCall：在 ctx.tools.guard 的同步校验中，既登记诊断状态，也拦截修复请求；同一会话、同一版本下，只有诊断返回 yes（present）且该伪影的修复调用尚未被允许时，才允许调用 gate-repair-call；诊断返回 no、尚无诊断、重复调用或参数不合法时均拒绝，从而在启用校验时形成诊断返回 no 的项不出现修复调用、诊断返回 yes 的项至多出现一次的调用序列。诊断返回 no 的项被拦截后，其他伪影的独立请求仍可按固定顺序继续。其他宿主工具不受影响。固定顺序常量 REPAIR_ORDER 为 spike、ghosting、noise、bias（motion 无修复、不设校验）。config.gateEnabled 默认 true；设为 false 时校验仍做输入检查但允许所有修复请求，保持工具可调用，用于对照无校验的 apply-all 基线。版本号、会话号与诊断结果由宿主/调用方显式提供；插件不诊断、不修复、不访问真实 MRI 或临床数据，也不写审计或外部存储。导出的纯函数供本地单元测试独立核验。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "2145e3bacbffa8c7333fc51366cc9e899f6f80c3cceda9973fa4e7cff22bcb50"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "20606b52efc3501941ac2b21b920e34cacb775a2473dfcaf6e659372e7345f11"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "2d2a81517b1b6e9e6bfd43148929b2bdd80dec2af147aa5f1c5f8b3ad0c416c5"
+    }
+  ]
+}

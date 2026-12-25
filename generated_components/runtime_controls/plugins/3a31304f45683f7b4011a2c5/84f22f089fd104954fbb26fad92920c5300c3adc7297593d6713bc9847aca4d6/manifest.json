@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3a31304f45683f7b4011a2c5",
+  "entryVersion": "84f22f089fd104954fbb26fad92920c5300c3adc7297593d6713bc9847aca4d6",
+  "description": "插件 eth0s-evaluation-feedback 实现原文 ETHOS 的运行时评价与反馈闭环：通过 ctx.on('session/event') 监听真实会话事件，在草稿集成/回合结束与工具返回处读取草稿响应、累积的 pre-specified 与 contextual findings 以及从指南库检索的相关段落，按固定评分 rubric（beneficence 与 non-maleficence 两支柱各 0-5 序数分、guardrail 违规、未解决的 safety-trust-patient 关注）产出机器可读评估。默认批准条件为两支柱均 >=3/5、无 guardrail 违规且无未解决安全-信任-患者关注；未达条件时将响应与反馈退回宿主 MAS 复评，最多 N 轮（原文默认 5 轮），超过轮次仍不通过则抑制输出并生成说明通知。评价结论通过带本插件前缀的 systemPrompt 分段与插件自有服务暴露给后续提示组装，并写入宿主可观测的阻断/放行信号，从而真实改变后续执行；同时注册只读评价工具供核验。状态按 session id 隔离并在会话结束时清理。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "4a8997445a4827c035deb998624d09d9dd3f4cd62d780817d23965feffb336f9"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8869186afa650f2c780ee07dd76b37f9544b3704f6d5be1c184b5f5a3c191cfa"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "238f0df1c2873e336b282a76389e5499b4395df15f36ba04220ab09d42823e3e"
+    }
+  ]
+}

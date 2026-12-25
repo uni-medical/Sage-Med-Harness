@@ -1,0 +1,61 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:4ee1a3820d739bfb01ea3ef04b81b7b5a21f810bfdfb51345466d23a19c6a52f",
+    "type": "skill",
+    "name": "reconcile-adjudicate",
+    "description": "对同一列批次的 Agent A、Agent B 候选值执行两阶段裁决：先在候选不可见、无抽取笔记条件下用检索与 get_pages 独立抽取，再揭示候选、确定每列最终值，并对 A、B、自身三候选各记一条 verdict（correct、incomplete、incorrect、no answer）。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：get_pages 工具的具体实现与工具集入口；当前编排中由宿主对话仅提供检索与页读取后强制该顺序。",
+      "候选输出隐藏与抽取笔记隔离由规程强制，原实现由可用工具集强制而非指令约束。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evidence-extraction",
+      "subdomain": "reconciliation",
+      "task": "independent-extraction-and-adjudication",
+      "inputs": [
+        {
+          "type": "column-batch-definitions",
+          "format": "structured-text"
+        },
+        {
+          "type": "candidate-values-with-evidence",
+          "format": "structured-text"
+        },
+        {
+          "type": "page-text-and-image",
+          "format": "structured-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "final-cell-value",
+          "format": "structured-text"
+        },
+        {
+          "type": "verdict-records",
+          "format": "structured-text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: reconcile-adjudicate\ndescription: \"对同一列批次的 Agent A、Agent B 候选值执行两阶段裁决：先在候选不可见、无抽取笔记条件下用检索与 get_pages 独立抽取，再揭示候选、确定每列最终值，并对 A、B、自身三候选各记一条 verdict（correct、incomplete、incorrect、no answer）。\"\n---\n\n# reconcile-adjudicate\n## 输入\n同一列批次的列定义（含定义笔记）、来自 Agents A 与 B 的候选值及其推理与引用证据；独立抽取阶段另需使用检索工具与 get_pages 读取候选所引页。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 独立抽取阶段，且全程不读取任何候选输出、推理、引用证据或抽取笔记。\n- 输入：本考核单元输入的列定义（含该列含义定义与所要求字段）；本批列编号与列名清单；文档标识。各列含义定义已交付给所有代理；抽取笔记（说明值如何定位与拼装）必须排除，不得作为检索线索或语义上下文。\n- 隔离：按可用工具集强制该顺序：此时只能使用“检索工具 + get_pages”，两者是该阶段唯一可见的外部能力入口；候选输出、推理、证据与抽取笔记不得注入上下文，亦不得写入检索查询。若宿主编排未能隔离候选，则不得进入本步，并以流程错误报告停止。\n- 抽取：逐列在文档中查找。检索获候选页码；对需核对的每一页调用 get_pages，同时取得解析文本（带模态标签）与渲染图像。从文本与图像中读出该列的值、页码、支撑引文及其模态；跨页值按定义合并，并记录依据。\n- 自身候选：每列形成一个值或 abstention；abstention 必须显式替换依据（读过哪些页、这些页对列报什么）。未能独立读出时不猜测，不虚构页码或引文。\n- 产出：独立抽取候选表（列名→值或 abstention、页码、支撑引文、模态、依据）；该表在本阶段不展示给本代理的后续裁决？—— 不，它是本代理自己的候选，裁决阶段会连同 A、B 一并在裁决时可用，作为三候选之一。\n- 失败：get_pages 不可用则停止独立抽取并报告：当前工具集无法满足原始抽取前提；不得改用记忆或以候选值填空。\n   预期 独立抽取候选表：每列含 value（或 abstention+explicit basis）、page、quote、modality 与 reasoning；不含任何 A、B 内容。\n   失败时 候选输出或抽取笔记无法从输入中隔离、或 get_pages 不可用：停止并报告隔离/工具缺口，不产出候选，不以猜测或 A/B 值补位。某列检索无命中或页中未报：该列记 abstention 并写显式依据，继续其余列。\n2. 裁决阶段揭示 Agent A 与 Agent B 的候选值、各自推理及引用证据。\n- 输入：第 1 步产出的“独立抽取候选表”；本批的列定义；此时揭示 A 的候选值、推理与引用证据（页码与引文）；此时揭示 B 的候选值、推理与引用证据。\n- 仅做揭示与归集，不在此改变任何候选值；对 A、B 缺候选的列如实标为缺失（记 no answer 候选证据面），不得补造。\n- 若 A 或 B 的举证材料未参与本批输入，按原样呈现已有材料；某候选整列缺席也不臆造其理由。\n- 产出：该批三候选并列对照表（列名→ A 候选、B 候选、自身候选，各带值/abstention、推理、引用证据）。\n   预期 三候选并列对照：每列含 A 候选、B 候选、第 1 步自身候选各自的值/abstention、推理与引用证据；缺项栏明示缺失。\n   失败时 A 或 B 候选与证据未随本批揭示：报告对应候选缺失并仍以已有候选继续；自身候选来自第 1 步，若第 1 步中止则本步不可进入并报告上游缺项。\n3. 逐列确定最终值。\n- 对每列统读三候选及其推理、引用证据；必要时回看已读的逐页文本与渲染图像核证（只核已揭示的出处，不再另开独立抽取），并在冲突时以来源页对原列为准。\n- 最终值判定：若至少一个候选给出的值与来源页读数一致且其支撑可复核，则该值（或把一致读数规范化后的值）为该列最终值；若候选互有出入，采用经来源页复核成立的那个；若三候选均无值或所有值均与来源页不符且据读页能确定正确值，则记读出的值并记录复核依据；若三来源均无法判定或不可读，则记 abstention 并写依据（已读哪些页、它们对列报什么）；任何情形不臆造。\n- 一致候选按同一最终值归并；最终值须字段齐全：value、page、支撑引文、模态、理由。\n- 每列独立判定；一列的 abstention 不影响其他列。\n   预期 最终值表：每列含 final_value（或 abstention 及显式依据）、采纳依据（所采候选或来源页复核理由）、page、quote、modality。\n   失败时 逐列无候选、来源页均不可读且无法作 abstention 依据：该列标信息不足并报告，不补值；其余列仍按上述规则出最终值。若本节来源页文本与图像均可复核则不作无依据妥协。\n4. 对 A、B、自身三个候选分别记录 verdict。\n- 每个候选每列独立判四级互斥等级：correct、incomplete、incorrect、no answer。判据：\n  - correct：与来源页对最终值的读数一致（同一数值/事实完整对上），无遗漏成分。\n  - incomplete：方向正确但缺少该列要求的部分成分（如部分数字、单位缺失或只答一半）。\n  - incorrect：与来源页读数不符或相反/错误。\n  - no answer：该候选对该列给出 abstention 或未给值。\n- 对缺值候选（无值且无abstention）亦标“no answer”，并在理由说明缺项面。三候选的verdict 各一行，标出列名、候选来源（A/B/self）、等级与依据。等级含自身候选；若自身候选 abstention 或错误按同一判据记。\n- 层级互斥，每格恰一个等级；不得用“无意见”逃避支付。\n- 附「否决」与最终值的同批并列，确保每列三候选各一条。\n   预期 verdict 记录三清单：对 A、B、自身各一条（每列集合恰三线），各具 verdict（correct/incomplete/incorrect/no answer）与判据；与最终值表并列交付。\n   失败时 某候选缺列或不能确定等级则显式记“no answer”或报告该候选材料不足；仍为其余两候选出等级；不得漏出三候选之一。\n## 输出\n每列的最终值，以及 A、B、自身三个候选各一条 verdict 记录。\n## 完成条件\n每列均有最终值，且三候选各有一条 verdict；候选输出在独立抽取阶段不可见、抽取笔记未进入该阶段。\n对任意列批次，系统产出每列最终值，且对 A、B、自身三个候选各有一条 verdict 记录。\n## 离线自检\n正常输入 具体运用的合成批输入：一列“样本量”、列定义“报告的随机化样本量”；某页解析文本含“Randomised n=120”且渲染图为同数。A 候选值 120（引页 p3、引文“Randomised n=120”）；B 候选值 100（推理错记）；检索与 get_pages 返回该页（工具结果以替身返回值仅用于离线自检）。第1步自身独立抽取得 120、p3、引文、文本+图模态。第2步三候选并列。第3步对来源页复核一致取 final_value=120。第4步verdict：A correct、自身 correct、B incorrect。合成数据无隐私。\n条件不满足 合成边界：列“不良事件数”未报告，检索无命中或某页首称“not reported”。A 候选 abstention（显式 basis：已读 p1–p4，未报不良事件数）；B 无值；自身第1步亦 abstention 带依据。第2步三候选同位标缺失。第3步三候选均无法对读，记为 abstention 并表依据。第4步verdict：A no answer、B no answer、自身 no answer。或测试工具缺口：若 get_pages 不可用，则第1步停止并报告工具缺口，不以 A/B 值补位；不臆造值、不默从。\n## 限制\n待确认：get_pages 工具的具体实现与工具集入口；当前编排中由宿主对话仅提供检索与页读取后强制该顺序。\n候选输出隐藏与抽取笔记隔离由规程强制，原实现由可用工具集强制而非指令约束。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"reconcile-adjudicate\",\n    \"functionIds\": [\n      \"reconcile-adjudicate\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"Reconciliation Agent 的独立抽取与裁决由 currentModel 按规程执行；规程强制独立抽取阶段候选输出不可见且不传入抽取笔记，再由 currentModel 判定三候选 verdict。移除它将缺少裁决后的最终值及三候选 verdict。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"protocol. In the independent extraction phase, the\\ncandidate outputs are withheld and the agent extracts the batch itself, using the Search Agent’s\\nretrieval tool together with get_pages, which returns both the parsed text and the rendered image of\\na page. This ordering is enforced by the available\\ntool set rather than by instruction.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"In the adjudication phase, the candidate values of Agents A and B\\nare revealed together with their reasoning and cited\\nevidence. The agent determines a final value for\\neach column and records a verdict (correct, incomplete, incorrect, or no answer) for each of the three\\ncandidates, its own included.\\nAttribution verifier. Given a candidate value and\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"distinguishes the values an independent reading\\nreproduced from the rest.\\n\\numn means, are delivered to every agent; extraction notes, which state how values are located and\\nassembled, are withheld from the Reconciliation\\nAgent’s independent extraction, so that it does not\\ninherit the procedure of the agents it adjudicates.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"同一列批次的列定义（含定义笔记）、来自 Agents A 与 B 的候选值及其推理与引用证据；独立抽取阶段另需使用检索工具与 get_pages 读取候选所引页。\",\n      \"steps\": [\n        \"独立抽取阶段：候选输出对当前阶段不可见，抽取笔记不提供，仅以检索工具与 get_pages（页文本与渲染图像）自行抽取该批，形成自己的候选值。\",\n        \"裁决阶段：揭示 Agent A 与 Agent B 的候选值、推理与引用证据。\",\n        \"为每列确定最终值。\",\n        \"对 A、B、自身三个候选分别记录 verdict（correct、incomplete、incorrect、no answer）。\"\n      ],\n      \"output\": \"每列的最终值，以及 A、B、自身三个候选各一条 verdict 记录。\",\n      \"success\": \"每列均有最终值，且三候选各有一条 verdict；候选输出在独立抽取阶段不可见、抽取笔记未进入该阶段。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evidence-extraction\",\n        \"subdomain\": \"reconciliation\",\n        \"task\": \"independent-extraction-and-adjudication\",\n        \"inputs\": [\n          {\n            \"type\": \"column-batch-definitions\",\n            \"format\": \"structured-text\"\n          },\n          {\n            \"type\": \"candidate-values-with-evidence\",\n            \"format\": \"structured-text\"\n          },\n          {\n            \"type\": \"page-text-and-image\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"final-cell-value\",\n            \"format\": \"structured-text\"\n          },\n          {\n            \"type\": \"verdict-records\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"In the adjudication phase, the candidate values of Agents A and B\\nare revealed together with their reasoning and cited\\nevidence. The agent determines a final value for\\neach column and records a verdict (correct, incomplete, incorrect, or no answer) for each of the three\\ncandidates, its own included.\\nAttribution verifier. Given a candidate value and\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：get_pages 工具的具体实现与工具集入口；当前编排中由宿主对话仅提供检索与页读取后强制该顺序。\",\n      \"候选输出隐藏与抽取笔记隔离由规程强制，原实现由可用工具集强制而非指令约束。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意列批次，系统产出每列最终值，且对 A、B、自身三个候选各有一条 verdict 记录。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"具体运用的合成批输入：一列“样本量”、列定义“报告的随机化样本量”；某页解析文本含“Randomised n=120”且渲染图为同数。A 候选值 120（引页 p3、引文“Randomised n=120”）；B 候选值 100（推理错记）；检索与 get_pages 返回该页（工具结果以替身返回值仅用于离线自检）。第1步自身独立抽取得 120、p3、引文、文本+图模态。第2步三候选并列。第3步对来源页复核一致取 final_value=120。第4步verdict：A correct、自身 correct、B incorrect。合成数据无隐私。\",\n  \"negative\": \"合成边界：列“不良事件数”未报告，检索无命中或某页首称“not reported”。A 候选 abstention（显式 basis：已读 p1–p4，未报不良事件数）；B 无值；自身第1步亦 abstention 带依据。第2步三候选同位标缺失。第3步三候选均无法对读，记为 abstention 并表依据。第4步verdict：A no answer、B no answer、自身 no answer。或测试工具缺口：若 get_pages 不可用，则第1步停止并报告工具缺口，不以 A/B 值补位；不臆造值、不默从。\"\n}"
+    }
+  ]
+}

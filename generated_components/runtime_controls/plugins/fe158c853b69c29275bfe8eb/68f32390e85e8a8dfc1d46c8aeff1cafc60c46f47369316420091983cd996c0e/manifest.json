@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/fe158c853b69c29275bfe8eb",
+  "entryVersion": "68f32390e85e8a8dfc1d46c8aeff1cafc60c46f47369316420091983cd996c0e",
+  "description": "pre-extraction-spec-gate 是只承担 permissions 角色的 Cordis 插件。它在临床复现协议进入数据抽取前，按会话读取八类抽取前规格的显式记录状态：报告标准、主估计目标、时间零点、资格与回溯窗口、随访、删失、竞争风险、永生时间偏倚检查。任一规格未以非空字符串显式登记时，注册在 ctx.tools 上的执行前守卫会同步拦截受控抽取请求工具 pre-extraction-spec-gate-request，并返回缺失规格；全部显式登记后放行。记录工具 pre-extraction-spec-gate-record 只登记显式规格，不补默认值。config.enabled=false 可停用守卫，使同一不完整请求直接进入抽取。会话状态按 exec.agent.session.id 隔离；无会话裸调用可用 sessionToken 建立隔离合成状态。插件不执行真实 SQL、数据库查询或抽取后统计分析。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "03dc04ac12afbbd6c4581a624ff60e498ae388c8b2d27a801b581a1764f42178"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0e232c0e253e74c04ee31642699d272af0e48b295f669db49eff840a25ee896d"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "7cf2402378c0fff5774597029cd6ccfabc4f84e951882e4574e8fbc3bbd14655"
+    }
+  ]
+}

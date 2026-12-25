@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d2c8e7f3fd5d3c1115667c07",
+  "entryVersion": "4e58fa862e2923fbf7a2470d720c739a231f9bc15d831f4a8b657797d22427e3",
+  "description": "分层披露（tiered-skill-disclosure）宿主机制插件：启动时仅将全部已安装技能的 name 与 description 作为常驻层注入 systemPrompt 分段，并可在相近描述之间附加由 config 提供的交叉引用提示；收到任务请求时只依据常驻层做词法匹配（阈值由 config.threshold 控制，默认 0.5 非原文规定），把命中的技能 SKILL.md 指令正文读入按需层；仅当已读入正文显式指向某个参考文档时，才把该文档读入指向层。未命中的技能正文与参考文档始终不读。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ff74e041861b1d6371d2b7821ae6ba58ba9064b0ce140c0fec6fb7ed7f0bd312"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c12afa2c021329c766acf6c69b7a0135e0a2e0e4bbefe2c42a96ff8bd82c2942"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "c837210c1cc7d36f7a57b67dec020e77bc83311f8417361c050e9c53c6477af6"
+    }
+  ]
+}

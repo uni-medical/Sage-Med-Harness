@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/201d0fb0d82178817723abb3",
+  "entryVersion": "8b23f4e4f971511ff7e0ac8c048a1a3de2ec40dfcbbe2e3036e4678f22031d83",
+  "description": "本插件实现 HetMedAgent 编排器 O 的可复用控制过程（默认叠加，不改写原生循环）：按会话状态维护模态注册表 L(C)、任务列表 D(C)、激活子代理集 Aactive=φ(L(C),D(C))、完成计数与交互历史 H(C)。在调用方工具（medOrchBegin、medOrchRegisterResult、medOrchFinalize）与宿主 Session 事件（turn/end 门控，经 ctx.agents 经由脚本代理触发）上执行：无模态登记一律拒绝盲目派发；按 L(C) 与 D(C) 经可配置映射表计算应派发的专科子代理调用集并以 ctx.tools.execute 并行派发本轮各会话任务，逐个收集标准输出（发现 + 置信度 c∈[0,1]），全部完成后按原文 wi=softmax(log c + log(1−δ)) 计算证据权重并聚合为带权重标注的证据；计算由可配置评分器给出的不确定性 U(Dprelim)，U>θP 时把输出路径标记为升级并路由至人工复核代理（clinician）返回待复核结论，否则自动结论。该控件只决定流程走向与是否升级，不生成专科发现，不承担专科模型内部计算；状态按 sessionId 隔离并在会话结束时清理，审计记录带插件专属前缀。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9b221c8b4880e7919d2926abc984fcf15bffef746c4133cf8bc0e616cebb9998"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "363f1b975ad664dfcd9ca8212aaacf5ce1b02583a7dde00d907b2640cd8ed82d"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a6d26ef824a1b862310f1a00a868948392c40d52d88a0c806da6548675b71f07"
+    }
+  ]
+}

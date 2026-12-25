@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:58cf178ccec5df87ed8ab934c8bf0a4c9cfa11a3d7834119c6ef3a59937ef8a6",
+    "type": "skill",
+    "name": "cbt-guided-session",
+    "description": "适用于用户自述心理困扰（如低情绪、焦虑担忧、睡眠型态）及逐轮回答，通过基于认知行为疗法（CBT）常见模式的会话状态识别、问题探索提问、CBT 练习匹配与引导作答，交付个性化 CBT 练习建议及引导会话记录。状态识别非临床诊断，不替代专业诊疗。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文的认知层专用分类器类别与内部验证 CBT 干预库未公开；本项以当前模型按认知行为疗法常见模式做状态识别与练习匹配，不等同原专用分类器。",
+      "引导会话的提问脚本与状态-练习匹配规则待确认，输出不作临床有效性声明。",
+      "更换模型可能改变识别结果与建议，不复现原研究结果。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health",
+      "subdomain": "cognitive-behavioral-therapy",
+      "task": "guided-session",
+      "inputs": [
+        {
+          "type": "user-narrative",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cbt-exercise-recommendation",
+          "format": "text"
+        },
+        {
+          "type": "guided-session-record",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: cbt-guided-session\ndescription: \"适用于用户自述心理困扰（如低情绪、焦虑担忧、睡眠型态）及逐轮回答，通过基于认知行为疗法（CBT）常见模式的会话状态识别、问题探索提问、CBT 练习匹配与引导作答，交付个性化 CBT 练习建议及引导会话记录。状态识别非临床诊断，不替代专业诊疗。\"\n---\n\n# cbt-guided-session\n## 输入\n用户自述的困扰或挑战（如低情绪、担忧、睡眠问题）及对话中的回答\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收输入：用户自述的困扰或挑战（如低情绪、担忧、睡眠困扰的最小、频次、影响描述）及每轮回答。将两半分成：当前讨论问题是本轮自述的主题（低情绪／焦虑担忧／睡眠／其他）；逐轮回答记录为 [(轮次, 用户句, 是否描述情境、想法、行为、情绪、身体反应)]。若首轮输入为空或无法提取困扰主题，停止并报告缺项。\n- 先确认当前讨论问题、一轮问题：例如直接提问“这件事发生时的情境是？”“当时闪过的想法是什么？”“之后你做了什么？”“当时情绪和身体感觉怎样？”引导用户逐轮作答，不作诊断标签。\n   预期 输入结构化产物：{current_topic, turns:[{round, text, fields_present}]}。\n   失败时 首轮无困扰自述或无法提取主题时停止流程，报告缺少“用户自述的困扰或挑战”，不臆造主题。\n2. 对全部对话做会话状态识别（认知行为模式，非诊断）：仅据用户原话或引述，逐模式判定是否出现，并给出何以判定的短语：A 认知扭曲（绝对化／灾难化／全或无／贴标签／读心术／过度概括等）；B 回避（逃避、推迟、不敢去、拖延）；C 行为激活不足（退缩、活动减少、疏离）；D 躯体和睡眠维持因素（睡眠淡薄、日夜颠倒、睡前思虑、身体紧张）；E 情绪强度与波动；K 低作梦（无力、低自效、羞耻）。每条给出证据句与置信（低／高），低置信措辞未出现时标“未定”。识别结果仅作选择最相关模式之用，不得作诊断。输出 patterns:[{mode, evidence, confidence}] 与最相关模式（可多选或“未定”）。\n   预期 状态识别产物：{patterns, primary_pattern, undetermined}。\n   失败时 若对话仅有一两句且无可判定的模式，primary_pattern 置“未定”，在后续步骤使用最匹配通用探索练习（thought record 或主动激活选择）并明示缺项；不强行归类为临床诊断。\n3. 按问题探索框架逐步提问，向用户澄清：1）情境（何时何地何人何事）；2）自动想法及证据；3）情绪与身体反应；4）行为与回避（做了什么／没做什么）；5）维持因素（哪些因素使得循环持续）；6）睡眠或活动节律（若相关）。一次一提，待用户回答后才进下一问，可按回答跳过已明确项。不得把识别结果当作“你有某��障碍”告知用户。\n- 每次探索后重算状态识别，若证据变化，更新 primary_pattern；若维持因素指向患者解释，优先澄清该问题后再提问。\n   预期 问题探索摘要：{explored_domains:[已澄清字段], pending_questions, updated.primary_pattern}。\n   失败时 若某一域用户无回答或跳过，记为该域缺项，继续其他域；不代替用户填定内容。若对话频繁偏离问题，保留已澄清域并报告未澄清域。\n4. 从 CBT 练习库中按 primary_pattern 及探索摘要选取最匹配练习并说明理由（匹配规则）：\n- 认知扭曲主／想法与情绪紧密相关 → Thought Record（思维记录）；\n- 回避／战拉／行为激活不足 → Behavioral Activation（行作行为激活任务）；\n- 席紧张／担忧反用／睡眠型态 → 睡眠卫生／放松／正念（Mindfulness）；\n- 低作意／低自效的作梦性格 → Behavioral Activation 或 telah 成就活动；\n- 模式未定 → 默认 Thought Record 顺带情绪识别。\n输出 exercise_name、match_reason（必须引用 primary_pattern 及探索中事实）、practice_steps（3-6 步可执行）、expectation 与说明不全备临床有效声明。若均不匹配，不硬选。\n   预期 练习建议产物：{exercise_name, match_reason, practice_steps, notes}。\n   失败时 若 primary_pattern 未定且无足够探索事实，则不强行给出指定练习，输出“待澄清后重选”并保留待澄清问题；后续步骤仅进入通用探索，直至模式可定。\n5. 按所选练习逐步引导用户作答：每步给出简短指导（只问一个具体问题），接收用户回答并记录。\n- Thought Record：①情境 ②自动想法 ③情绪及强度 ④支持证据 ⑤反对证据 ⑥平衡想法 ⑦重估情绪强度。\n- Behavioral Activation：①选定小目标活动（具体、可完成）②列出实施步骤 ③完成 ④记录成就感与表示。\n- Mindfulness：①唤起担心／身体紧张的时刻 ②对其观察不评判 ③呼吸或注于当下 ④记录后感受。\n每轮记录：round, guide_prompt, user_answer, exercise_step。用户未回答时停下等待，不填定；用户愿结时就完成部分输出并标注未完成步骤。\n   预期 引导会话记录：{session_id, exercise_name, rounds:[{round, guide_prompt, user_answer, exercise_step}], completed_steps, pending_steps}。\n   失败时 任一步用户无回答或中断，只保留已完成记录与未完成标注，不代替用户作答，也不声称流程已完成。\n6. 汇总交付：1）个性化 CBT 练习建议（exercise_name、match_reason、practice_steps、待办备注）；2）引导会话记录（轮次、问题、答案、完成步骤与待办）；3）状态识别摘要（patterns 及证据句，标明非诊断）。\n- 必须按“问题探索→状态识别→练习选择→引导作答”顺序记录所对应轮次，并保留已作回答。\n- 不作临床诊疗承诺；若流程只到达练习选择或未完成，在交付中明示。\n   预期 最终产物：{practice_recommendation, guided_session_log, pattern_summary, progress_status}，其中三者须与最终轮次一致。\n   失败时 若第4-5步无匹配练习或未完成引导，交付仅含已完成探索与待澄清项，progress_status 标“未完成”，不得编造练习或会话。\n## 输出\n针对用户当前状态的 CBT 练习建议及引导式会话记录\n## 完成条件\n会话依据对话内容识别出用户状态并给出对应的 CBT 练习，练习与用户自述问题相关，且会话按问题探索到练习的流程推进。\n会话中系统根据对话内容识别出用户状态并给出对应的 CBT 练习，且练习与用户自述问题相关；会话按问题探索→练习的流程推进\n## 离线自检\n正常输入 合成输入：用户自述“舌前担心周会当众出糗，最近总泼避不想参加，并夜里的睡不着”（用户自愿）。第1步：current_topic=“焦虑担忧”，turns 记录情境与回避行为。第2步：模式识别出 B「回避」与 C「行为激活不足」证据句，primary_pattern=B。第3步：逐问澄清情境（周会）、自动想法（“我会被觉得差”）、行为（推托不去）、维持因素（回避后暂轻但长期担心更重）。第4步：选中 Behavioral Activation，匹配理由引 B 与维持因。第5步：引导 ①选小目标“参加周会先发言一句”②列步骤③完成④记录。第6步：输出练习建议带练习步骤、会话记录含 ④轮、状态识别摘要注明非诊断，progress_status=已到达引导。\n条件不满足 合成输入：用户仅首轮说“我最近很-不开心，不知道咋办”，无任何情境、想法、行为及第2轮回答；第1步 current_topic=“低情绪”，turns 仅一轮且字段鲜大部分缺失。第2步：证据不足，primary_pattern=“未定”。第3步：问题探索识别出情境、想法、行为均未澄清。第4步：无足够事实，不强选练习，输出“待澄清后重选”与待澄清问题列表。第5步：用户无作答，轮次记录为空，completed_steps=[]。第6步：交付只含探索摘要与待澄清项，progress_status=“未完成”，报告缺项，不编造练习与已完成引导会话。\n## 限制\n原文的认知层专用分类器类别与内部验证 CBT 干预库未公开；本项以当前模型按认知行为疗法常见模式做状态识别与练习匹配，不等同原专用分类器。\n引导会话的提问脚本与状态-练习匹配规则待确认，输出不作临床有效性声明。\n更换模型可能改变识别结果与建议，不复现原研究结果。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"cbt-guided-session\",\n    \"functionIds\": [\n      \"genai-cbt-guided-session\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前模型承担对话理解、按问题探索框架提问、依据对话识别用户状态、生成个性化 CBT 练习建议与会话记录；移除它会缺少该引导会话的唯一交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"CBT Activities: Structured exercises inspired by CBT principles – such\\nas thought records, behavioral activation tasks, and mindfulness\\npractices – delivered through interactive, personalized dialogue. \\n\\nGuided Sessions: This feature combines LLM-driven conversational\\ncapabilities with specialized clinical ML algorithms to deliver\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"structured therapeutic experiences similar to human-led therapy\\nsessions. \\n\\nDuring these sessions, the cognitive layer’s internally-validated\\nmachine learning classiﬁers analyze the conversation to identify\\nclinically-relevant user states20. Based on this analysis, the system\\nrecommends speciﬁc CBT exercises that are most appropriate for\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"addressing the identiﬁed patterns and states. This structured workﬂow\\nensures that each guided session follows therapeutic best practices\\nwhile providing personalized support based on real-time analysis of the\\nuser’s psychological state.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Chat” feature, and 4) working through a “guided session” with the conversational agent, which allows users to explore speciﬁc issues or challenges they are experiencing through guided questioning that leads them\\nto a CBT exercise tailored to their needs.\\nWe investigated whether engaging with each of these four features (i.e.,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户自述的困扰或挑战（如低情绪、担忧、睡眠问题）及对话中的回答\",\n      \"steps\": [\n        \"接收用户自述的困扰或挑战及每轮回答，明确当前讨论问题。\",\n        \"依据认知行为疗法的常见模式清单（认知扭曲、回避、行为激活不足等）对对话做状态识别，判断当前与练习选择最相关的模式。\",\n        \"按问题探索框架逐步提问，向用户澄清情境、想法、行为与维持因素，不把识别结果当作诊断。\",\n        \"依据识别出的模式从 CBT 练习库（thought record、behavioral activation、mindfulness 等）中选取最匹配的练习并说明理由。\",\n        \"按所选练习逐步引导用户作答并记录会话过程。\",\n        \"输出个性化 CBT 练习建议与引导会话记录。\"\n      ],\n      \"output\": \"针对用户当前状态的 CBT 练习建议及引导式会话记录\",\n      \"success\": \"会话依据对话内容识别出用户状态并给出对应的 CBT 练习，练习与用户自述问题相关，且会话按问题探索到练习的流程推进。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"mental-health\",\n        \"subdomain\": \"cognitive-behavioral-therapy\",\n        \"task\": \"guided-session\",\n        \"inputs\": [\n          {\n            \"type\": \"user-narrative\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"cbt-exercise-recommendation\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"guided-session-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"structured therapeutic experiences similar to human-led therapy\\nsessions. \\n\\nDuring these sessions, the cognitive layer’s internally-validated\\nmachine learning classiﬁers analyze the conversation to identify\\nclinically-relevant user states20. Based on this analysis, the system\\nrecommends speciﬁc CBT exercises that are most appropriate for\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文的认知层专用分类器类别与内部验证 CBT 干预库未公开；本项以当前模型按认知行为疗法常见模式做状态识别与练习匹配，不等同原专用分类器。\",\n      \"引导会话的提问脚本与状态-练习匹配规则待确认，输出不作临床有效性声明。\",\n      \"更换模型可能改变识别结果与建议，不复现原研究结果。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"会话中系统根据对话内容识别出用户状态并给出对应的 CBT 练习，且练习与用户自述问题相关；会话按问题探索→练习的流程推进\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：用户自述“舌前担心周会当众出糗，最近总泼避不想参加，并夜里的睡不着”（用户自愿）。第1步：current_topic=“焦虑担忧”，turns 记录情境与回避行为。第2步：模式识别出 B「回避」与 C「行为激活不足」证据句，primary_pattern=B。第3步：逐问澄清情境（周会）、自动想法（“我会被觉得差”）、行为（推托不去）、维持因素（回避后暂轻但长期担心更重）。第4步：选中 Behavioral Activation，匹配理由引 B 与维持因。第5步：引导 ①选小目标“参加周会先发言一句”②列步骤③完成④记录。第6步：输出练习建议带练习步骤、会话记录含 ④轮、状态识别摘要注明非诊断，progress_status=已到达引导。\",\n  \"negative\": \"合成输入：用户仅首轮说“我最近很-不开心，不知道咋办”，无任何情境、想法、行为及第2轮回答；第1步 current_topic=“低情绪”，turns 仅一轮且字段鲜大部分缺失。第2步：证据不足，primary_pattern=“未定”。第3步：问题探索识别出情境、想法、行为均未澄清。第4步：无足够事实，不强选练习，输出“待澄清后重选”与待澄清问题列表。第5步：用户无作答，轮次记录为空，completed_steps=[]。第6步：交付只含探索摘要与待澄清项，progress_status=“未完成”，报告缺项，不编造练习与已完成引导会话。\"\n}"
+    }
+  ]
+}

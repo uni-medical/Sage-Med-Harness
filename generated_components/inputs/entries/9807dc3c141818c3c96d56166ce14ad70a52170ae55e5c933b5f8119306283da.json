@@ -1,0 +1,56 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:6a1c3726c903faa96597d51da29a5d319bccb1c9805e72c2f19bb537df38afc1",
+    "type": "skill",
+    "name": "reasoning-quality-evaluation",
+    "description": "对一批医学图像-问题样本及待评估方法生成的响应（含推理链与最终答案），由当前模型按 Logic Consistency、Factual Correctness、Image Alignment 三维各 1–5 分评审，计算逐条平均分与整体平均分。适用于医学多模态推理质量的离线评测；须注明评委与原论文 GPT-5.4 的差异，不声称复现原论文分数。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文评委为 GPT-5.4，提示词见 Appendix F（本批未提供）；当前模型评审可能改变分数，不声称复现原论文分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-vqa",
+      "subdomain": "reasoning-quality",
+      "task": "rubric-based-judge-scoring",
+      "inputs": [
+        {
+          "type": "medical-image",
+          "format": "image"
+        },
+        {
+          "type": "medical-question",
+          "format": "text"
+        },
+        {
+          "type": "model-response",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "quality-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: reasoning-quality-evaluation\ndescription: \"对一批医学图像-问题样本及待评估方法生成的响应（含推理链与最终答案），由当前模型按 Logic Consistency、Factual Correctness、Image Alignment 三维各 1–5 分评审，计算逐条平均分与整体平均分。适用于医学多模态推理质量的离线评测；须注明评委与原论文 GPT-5.4 的差异，不声称复现原论文分数。\"\n---\n\n# reasoning-quality-evaluation\n## 输入\n一批医学图像-问题样本及待评估方法生成的响应（含推理链与最终答案），覆盖 FF 与 MC 问题。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 逐条读取输入批次中的样本 i，提取 question、response（保留推理链 r 与最终答案 y；若仅给整体 response，则按可见内容评审）及对应 image，并赋予 sample_id/顺序。\n- FF 与 MC 样本均纳入同一流程，不因题型改变量表或汇总公式。\n- 为每条记录标出缺失项：question 缺失、response 缺失、image 缺失或不可读，均记入 input_missing；单条样本缺失不阻断其他样本，也不得补造内容。\n- 本步不评分、不计算平均分，也不使用任何预先给定的论文分数。\n   预期 得到规范化样本批次 records，每项包含 sample_id、question、response（如有则含 reasoning_chain 与 final_answer）、image 及 input_missing 列表，并保留原始顺序以便逐条回填。\n   失败时 若整个输入批次为空或不存在任何样本，停止并报告缺少样本；若仅个别样本缺少 question、response 或 image，则将该缺失记入对应 input_missing 并继续处理其余样本，最终在交付中报告缺失清单。\n2. - 对 records 中每条样本，按同一三维量表评审 response：1. Logic Consistency (LC)：推理链的连贯性、结构与有效性；2. Factual Correctness (FC)：响应的医学准确性；3. Image Alignment (IA)：响应利用并正确解读视觉信息的程度。\n- 每个维度取 1–5 的离散等级之一（1、2、3、4、5；1 最低、5 最高），只依据本次输入的 question、response（r 与 y）和 image 判断，不采用论文固定分数，也不因 FF/MC 改变量表。\n- 判分所需输入：question 与 response 可用于 LC、FC；image 与 response 可用于 IA。若 image 存在而响应忽略或误读图像，应按 IA 定义给低分，不得记为缺失；若 image 缺失或不可读，则 IA 记为未判定。若 question 或 response 缺失，不能判定受影响维度，记未判定。\n- 按原文输出结构形成 <answer>score_1|score_2|score_3</answer>，顺序固定为 LC|FC|IA；解析后把 score_1 记作 lc、score_2 记作 fc、score_3 记作 ia。若格式不可解析、缺维度或分值不在 1–5，则该维度不采用并记未判定，不猜填。\n- 本次评委是当前 DSH 模型，而非原文使用的 GPT-5.4；原文评委提示词见附录 F 但本批未提供，故仅按上述三维定义执行，不声称与原评委等效或复现原论文分数。\n   预期 得到每条样本的原始评审记录，含 sample_id、lc、fc、ia（未判定时标 missing）及解析后的原始判分；尚无平均分。\n   失败时 若某条样本的判分格式无效、分值越出 1–5 或所需输入不足，则不采用该无效判分，将相应维度记为 missing 并继续其他样本；若整批没有任何一个有效维度分，则停止并报告无法完成评审及缺失原因。\n3. - 先筛出三维齐全且均在 1–5 的样本集合 C；只有 C 进入平均分汇总。\n- 逐条平均分（仅对 C 中样本 i）：sample_average_score = (LC_i + FC_i + IA_i) / 3，作为逐条展示时保留两位小数；该两位小数只是显示格式，严禁作为后续整体汇总的输入。未完整样本的 sample_average_score 记为不可用，保留其已得维度分并标明缺失维度，不参与 C。\n- 整体平均分（仅当 |C| >= 1）：overall_average_score = [Σ_{i∈C}(LC_i + FC_i + IA_i)] / (3|C|) = (ΣLC_i + ΣFC_i + ΣIA_i)/(3|C|)。它与对 C 中各样本未舍入的三维平均分再取算术平均，以及对 C 的 LC、FC、IA 各自均值再取三者平均数学等价；计算过程中不得先对逐条平均分舍入两位小数。\n- 数值表示：overall_average_score 在 1–5 内；内部按精确分数计算，若为整数直接写整数，若非整数则展示至少 10 位小数（采用四舍五入到 10 位并补足尾零作为输出格式），不得只保留两位或使用预舍入值。若 |C|=0，overall_average_score 不可用，不得写 0 或编造，停止汇总并报告。\n   预期 得到 per_sample 列表的 sample_average_score（完整样本保留两位小数展示，未完整样本标不可用）、included_count=|C|、excluded_missing 清单，以及按未舍入原始判分直接计算的 overall_average_score（非整数至少 10 位小数；无完整样本时标不可用）。\n   失败时 若 |C|=0，则无法得出 overall_average_score，停止整体汇总并在交付中报告缺少完整三维样本及各自缺失项，但保留第 2 步已得到的维度分；若仅部分样本缺失，则不阻断其余样本，整体分仅基于 C 计算并报告剔除清单。\n4. - 汇总第 2 步的逐条 lc、fc、ia 与第 3 步的 sample_average_score、overall_average_score，形成最终交付：每条样本的 sample_id、LC、FC、IA、sample_average_score；以及 overall_average_score、included_count、未完整样本与缺失维度清单。\n- 交付前校验：每个已给出的维度分均在 1–5；完整样本逐条平均分与三维分一致（两位小数只是展示）；overall_average_score 等于 C 中所有原始维度分的直接算术平均，而不是逐条两位小数平均分的均值；非整数至少 10 位小数。若发现格式性不一致，按第 3 步公式从原始分重算并记录，不修改原始判分。\n- 在结果中明确注明：评委为当前 DSH 模型而非原文 GPT-5.4，原文附录 F 的完整评委提示未提供，本次仅采用原文三维定义与判据；更换评委会改变分数，不声称复现原论文或表格中的固定分数。\n- 若所有样本均三维齐全，则满足逐条给出 LC、FC、IA 与平均分且分值在 1–5 的要求并交付；若有样本缺失，则交付可用结果并报告未满足完整覆盖的原因，不给缺失项补值。\n   预期 最终交付对象：per_sample（每条的 LC、FC、IA、sample_average_score 或不可用说明）、overall_average_score（基于三维齐全样本直接计算，非整数至少 10 位小数，或不可用）、included_count、缺失清单与评委模型差异说明。\n   失败时 若没有任何完整三维样本，则 overall_average_score 不可用；仍保留并交付已有维度分、缺失清单与评委差异说明，不生成猜测值。若输入空、无法评审或汇总所需前提缺失，则停止并报告具体缺失项。\n## 输出\n每条样本的 LC、FC、IA 三维分数与平均分，以及整体平均分。\n## 完成条件\n每条样本都给出 LC、FC、IA 三个维度分数与平均分，且分数在 1–5 范围内。\n每条样本都给出 LC、FC、IA 三个维度分数与平均分，且分数在 1–5 范围内。\n## 离线自检\n正常输入 合成正常输入：2 条匿名样本，均含 question、response（含推理链与答案）、image。S1 判分 LC=2、FC=4、IA=3；S2 判分 LC=4、FC=3、IA=4（由当前模型按三维量表给出，仅用于离线自检）。按步骤：无缺失，两条均进入 C；S1 sample_average_score=(2+4+3)/3=3.00，S2=(4+3+4)/3=11/3≈3.67（仅展示）。overall_average_score 不预舍入，直接汇总全部原始分：Σ=(9+11)=20，|C|=2，20/(3×2)=20/6=3.333333333333…，展示至少 10 位小数（3.3333333333）。若误用两位展示值会得 (3.00+3.67)/2=3.335，本步骤明确排除该算法。最终交付两条 LC/FC/IA、逐条平均分与 overall_average_score=3.3333333333，并注明评委不是 GPT-5.4。\n条件不满足 合成边界输入：3 条匿名样本。N1 有 question、response，但 image 缺失或不可读：LC=5、FC=4 可判，IA 记 missing，sample_average_score 不可用；N2 response 缺失：三维均未判定，不参与汇总；N3 三维齐全，LC=2、FC=3、IA=4。按步骤：C={N3}，N3 逐条平均分=(2+3+4)/3=3.00；N1、N2 保留已有信息并列入缺失清单。overall_average_score=(2+3+4)/(3×1)=3（整数直接写 3），不得把 N1 的 IA 编造为 0 或低分，也不得把 N1、N2 纳入分母。最终报告仅 1 条完整样本、缺失项与评委差异，说明“每条均有三维分”的成功条件未完全满足；若再假设 C 为空，则 overall_average_score 标不可用并报告，不输出 0。\n## 限制\n原文评委为 GPT-5.4，提示词见 Appendix F（本批未提供）；当前模型评审可能改变分数，不声称复现原论文分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"reasoning-quality-evaluation\",\n    \"functionIds\": [\n      \"reasoning-quality-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按量表评分属 LLM-as-judge，可由当前模型直接完成：输入样本的 question、response（含推理链与答案）、image，按原文三维度 Logic Consistency、Factual Correctness、Image Alignment 各 1–5 打分并汇总平均分。原文评委为 GPT-5.4，提示词见 Appendix F（本批未提供），需按原文维度与判据执行并注明评委模型差异，不声称复现原论文分数。移除它会缺少每条样本的三维分数与平均分这一独立评测结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We randomly select 100 samples, covering both FF and MC questions for\\nreasoning quality comparison. Similarly, we employ the GPT-5.4 as the judge model, and we evaluate\\nthe generated reasoning along three dimensions: Logic Consistency (LC), Factual Correctness (FC),\\nand Image Alignment (IA). The prompts for the judge model can be found in Appendix F.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The results\\nare reported in Table 3. It can be seen that SMART-Med * achieves the best performance across\\nall dimensions, with an average score of 3.50, outperforming prior multi-agent methods such as\\nSMOA (3.38) and MOA (3.31). In particular, SMART-Med * shows strong improvements in Image\\nAlignment (3.57 vs. 3.40 of MOA) and Logic Consistency (3.55 vs.\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"Evaluate the assistant's response on three dimensions, each scored 1-5:\\n1. Logic Consistency: coherence, structure, and validity of the reasoning chain.\\n2. Factual Correctness: medical accuracy of the response.\\n3. Image Alignment: how well the response utilizes and correctly interprets visual information.\\n\\n## Output Format\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一批医学图像-问题样本及待评估方法生成的响应（含推理链与最终答案），覆盖 FF 与 MC 问题。\",\n      \"steps\": [\n        \"逐条读取样本的 question、response（含推理链 r 与最终答案 y）及对应 image。\",\n        \"按 Logic Consistency（推理链连贯性、结构与有效性）、Factual Correctness（医学准确性）、Image Alignment（对视觉信息的利用与正确解读）三个维度分别打 1–5 分。\",\n        \"对每条样本计算三维平均分，并汇总整体平均分。\",\n        \"注明评委为当前模型而非原文 GPT-5.4 的差异。\"\n      ],\n      \"output\": \"每条样本的 LC、FC、IA 三维分数与平均分，以及整体平均分。\",\n      \"success\": \"每条样本都给出 LC、FC、IA 三个维度分数与平均分，且分数在 1–5 范围内。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-vqa\",\n        \"subdomain\": \"reasoning-quality\",\n        \"task\": \"rubric-based-judge-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-image\",\n            \"format\": \"image\"\n          },\n          {\n            \"type\": \"medical-question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"model-response\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"quality-score\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We randomly select 100 samples, covering both FF and MC questions for\\nreasoning quality comparison. Similarly, we employ the GPT-5.4 as the judge model, and we evaluate\\nthe generated reasoning along three dimensions: Logic Consistency (LC), Factual Correctness (FC),\\nand Image Alignment (IA). The prompts for the judge model can be found in Appendix F.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文评委为 GPT-5.4，提示词见 Appendix F（本批未提供）；当前模型评审可能改变分数，不声称复现原论文分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条样本都给出 LC、FC、IA 三个维度分数与平均分，且分数在 1–5 范围内。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：2 条匿名样本，均含 question、response（含推理链与答案）、image。S1 判分 LC=2、FC=4、IA=3；S2 判分 LC=4、FC=3、IA=4（由当前模型按三维量表给出，仅用于离线自检）。按步骤：无缺失，两条均进入 C；S1 sample_average_score=(2+4+3)/3=3.00，S2=(4+3+4)/3=11/3≈3.67（仅展示）。overall_average_score 不预舍入，直接汇总全部原始分：Σ=(9+11)=20，|C|=2，20/(3×2)=20/6=3.333333333333…，展示至少 10 位小数（3.3333333333）。若误用两位展示值会得 (3.00+3.67)/2=3.335，本步骤明确排除该算法。最终交付两条 LC/FC/IA、逐条平均分与 overall_average_score=3.3333333333，并注明评委不是 GPT-5.4。\",\n  \"negative\": \"合成边界输入：3 条匿名样本。N1 有 question、response，但 image 缺失或不可读：LC=5、FC=4 可判，IA 记 missing，sample_average_score 不可用；N2 response 缺失：三维均未判定，不参与汇总；N3 三维齐全，LC=2、FC=3、IA=4。按步骤：C={N3}，N3 逐条平均分=(2+3+4)/3=3.00；N1、N2 保留已有信息并列入缺失清单。overall_average_score=(2+3+4)/(3×1)=3（整数直接写 3），不得把 N1 的 IA 编造为 0 或低分，也不得把 N1、N2 纳入分母。最终报告仅 1 条完整样本、缺失项与评委差异，说明“每条均有三维分”的成功条件未完全满足；若再假设 C 为空，则 overall_average_score 标不可用并报告，不输出 0。\"\n}"
+    }
+  ]
+}

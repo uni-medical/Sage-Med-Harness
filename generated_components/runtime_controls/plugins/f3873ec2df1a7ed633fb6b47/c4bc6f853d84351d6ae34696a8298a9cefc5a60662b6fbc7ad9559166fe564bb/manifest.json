@@ -1,0 +1,30 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f3873ec2df1a7ed633fb6b47",
+  "entryVersion": "c4bc6f853d84351d6ae34696a8298a9cefc5a60662b6fbc7ad9559166fe564bb",
+  "description": "实现 Surgery Copilot 的长-短时记忆（上下文记忆角色，仅此一项目标）。短时记忆：按 session id 保存当前会话的实时条目（环境数据、角色对话、进行中操作），每条带 stage 与 role 标签；以 ctx.systemPrompt.context 动态 section 'copilotLongShordMemory-short-term' 在每次 assemble 时仅检索当前会话中与当前阶段/角色匹配的条目，会话结束事件时清空该会话短时记忆，绝不注入历史会话短时条目。长时记忆：通过接管 sessionPersistence（replaces @deepseek-ai/dsh-session-persistence-jsonl）的完整服务与句柄接口，将教训条目以持久化事件为载体（plugin:copilot-long-shord-memory/lesson，由 SDK appendPluginRecord 标注可忽略）随 session.close/flush 落盘；每次 session.open/create 时从持久化存储读取并累积教训，通过 section 'copilotLongShordMemory-long-term' 注入规划上下文，供后续会话引用。教训提取的评估标准不在原文范围，仅由显式工具 copilot_long_shord_memory_record_lesson 在被调用时写入，不自行定义。apply 注册后返回 void；仅 inject ['systemPrompt','sessionPersistence','loader','tools']。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": [
+      "@deepseek-ai/dsh-session-persistence-jsonl"
+    ]
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "3103fd538a3043371e376f0a1df23ad731a0364913ecb589abbf22d0eb9ade8b"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ef94cc03b75ff00d004b42c7507b8c871599cf060c66a1c93bae123083e68ff9"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "5a6144dbdc230a359f27342714084d4374c10782df949ac2bc11bbb70eeb5b28"
+    }
+  ]
+}

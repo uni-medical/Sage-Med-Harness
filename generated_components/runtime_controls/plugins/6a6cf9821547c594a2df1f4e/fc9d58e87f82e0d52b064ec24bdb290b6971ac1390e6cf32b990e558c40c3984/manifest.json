@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/6a6cf9821547c594a2df1f4e",
+  "entryVersion": "fc9d58e87f82e0d52b064ec24bdb290b6971ac1390e6cf32b990e558c40c3984",
+  "description": "CareConnect 式安全编排叠加插件（不替换原生 AgentLoop）。挂载后提供：(1) 导出纯函数 classifySafetyIntent 及默认中英文安全模式表，对每条用户输入在 LLM 前做确定性意图分类，命中 emergency / medical_advice / diagnosis 即短路并返回预定义回复与升级/拒绝/转介指令；(2) 导出 validateToolCall 与 combineValidation，校验工具调用参数的类型、必填、互斥字段及与 agent 缓存状态（如已提供 slotId / appointmentId）的一致性，未提供 agent 或缓存为空时不读取任何会话状态；(3) 导出 orchestrationStep 实现最多 10 轮的 LLM↔工具循环，上下文累积、工具结果回填、非法调用不写库且回填拒绝、达到上限终止；(4) 工具 careconnect.orch.run 使用宿主真实 ctx.agents.create / followup / whenIdle 驱动一次会话回合；(5) 工具 careconnect.orch.gate 展示对给定历史回合与工具调用序列的安全门控与校验结果。所有会话状态按 sessionId 隔离。测试含 node:test 单元测试（positive/negative 及多组边界）与真实宿主 runtimeCheck。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "31389bc3ab7d3618ff328f12d2183698ac80c1b9ce785459051ac198ce4eef6f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "98f7268c640830b76e457e34bc4b404b09eb209edf65aea41a90e2d385f07ea0"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "00ec43b67c6ab805118b548810c57b2520105b45c00d68f40453385990e4429e"
+    }
+  ]
+}

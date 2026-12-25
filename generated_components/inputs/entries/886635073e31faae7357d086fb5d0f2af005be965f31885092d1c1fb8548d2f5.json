@@ -1,0 +1,55 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:18a804b089db8193b85984869317d9a771b47d602c878ae696824185879c7a57",
+    "type": "skill",
+    "name": "dr-agent-clinical-reasoning",
+    "description": "通过逐轮 Thought/Action/Observation 多跳推理，依据真实临床病例记录选择并调用体格检查、实验室、微生物、影像或 NHC Health/Medicine API 工具，汇总观察后给出治疗建议与工具调用记录；适用于新临床病例决策，无真实工具入口时须注明缺口。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "MIMIC-IV 真实临床病例数据的字段结构与 MIMIC-IV 数据库入口未在目录中提供，需配置。",
+      "体格检查、实验室检验、微生物检验、影像检查等工具接口及 NHC Health/Medicine API 的调用入口未核实，目录 MCP 仅有患者观察与上下文局部接口。",
+      "论文未给出病例数据与上述 API 的环境变量名，接入方式待确认。",
+      "若需复现论文数值，需要原文训练模型；本 Skill 用 currentModel 执行，结果可能不同。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "clinical-decision",
+      "task": "multi-hop-treatment-recommendation",
+      "inputs": [
+        {
+          "type": "clinical-case",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "treatment-recommendation",
+          "format": "text"
+        },
+        {
+          "type": "clinical-reasoning-trace",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: dr-agent-clinical-reasoning\ndescription: \"通过逐轮 Thought/Action/Observation 多跳推理，依据真实临床病例记录选择并调用体格检查、实验室、微生物、影像或 NHC Health/Medicine API 工具，汇总观察后给出治疗建议与工具调用记录；适用于新临床病例决策，无真实工具入口时须注明缺口。\"\n---\n\n# dr-agent-clinical-reasoning\n## 输入\n真实临床病例数据（含体格检查、实验室检验、微生物检验、影像检查、诊断、手术与治疗信息，如 MIMIC-IV 病例）及可用临床检查与治疗工具库说明。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取 plan.input 提供的病例记录与工具库说明，提取症状、病史、已有检查与检验结果、诊断、手术、当前治疗用药，作为问题 X；同时记录可用工具清单（体格检查、实验室检验、微生物检验、影像检查、NHC Health/Medicine API 等）及各自的调用入口是否可用。\n- 若病例字段结构或工具库说明缺失，不得编造字段映射，先在 X 中标注缺失项并进入后续步骤按缺口处理。\n- 输出 X（结构化病例摘要）与工具清单可用性表。\n   预期 X（病例摘要字段：症状、病史、已有检查与检验、诊断、手术、当前用药、缺失项）及工具可用性表（工具名、是否可用入口、说明）。\n   失败时 病例记录为空或无法解析时停止并报告输入缺失；工具库说明缺失时继续但全部工具标记为不可用，最终答案仅依据病例记录并在结果中注明。\n2. - 在第 i 轮，以当前模型分析问题 X 与历史推理 R_{i-1}，判断下一步应调用哪一项检查或治疗工具（体格检查、实验室检验、微生物检验、影像检查、NHC Health/Medicine API），或可直接给出治疗建议。\n- 形成 Thought t_i，写明推理依据与该步意图。\n- 若 t_i 判断可直接作答，则给出 t_i 并结束循环进入第 6 步；否则产出工具名与所需参数清单。\n   预期 t_i（本轮 Thought 文本）、拟调用工具名或“直接作答”标记、所需参数清单（每项注明来源：X 字段或此前 Observation）。\n   失败时 无法从 X 与 R_{i-1} 推出有效下一步时，标记该轮不可用并记录缺口，进入第 4 步记为不可用观察，最终在答案中注明。\n3. - 从 X 字段或此前推理步骤的 Observation 中解析 t_i 所选工具的必需参数。\n- 对每个必需参数标注来源；无法取得时在参数清单中明确标记“缺失”，不得编造检查结果或数值。\n- 若参数缺失，按推理需要改用其他已记录信息或更换工具；仍无法获取时标记该轮观察不可用并进入第 4 步。\n   预期 参数表（参数名、值、来源、是否缺失）或“参数缺失，改用其他已记录信息/标记不可用”的决定。\n   失败时 必需参数缺失且无法从已记录信息替代时，不调用工具，记录缺口并把该轮 Observation 标为不可用。\n4. - 对参数齐全且工具入口可用的情形，按 t_i 与参数表调用所选临床工具，记录 Action a_i 与 Observation o_i。\n- Observation 必须与该病例记录中对应的检查/检验结果或工具实际返回一致；不得编造。\n- 若该工具无真实入口或返回空/异常，则把 o_i 标记为不可用并记录依赖缺口（工具名、缺少的入口或配置），不得以模拟回执充当成功调用。\n   预期 Action a_i（工具名与参数）与 Observation o_i（工具返回或病例记录中的对应结果，或“不可用+缺口说明”）。\n   失败时 工具不可用或返回异常时，该轮观察标记为不可用并记录缺口；不停止整体流程（除非用户要求必须使用该工具），最终答案须注明未验证项。\n5. - 将本轮 (t_i, a_i, o_i) 追加到 R_{i-1} 得到 R_i，返回第 2 步继续推理，直到当前模型能依据 R_i 形成可靠诊断与治疗建议（或达到合理轮数上限）。\n- 每轮保留完整三元组，作为最终工具调用记录。\n   预期 R_i（追加本轮三元组后的完整历史推理记录）。\n   失败时 若连续轮次均因工具不可用或参数缺失而无法推进，则结束循环并在第 6 步按已有记录生成答案并注明缺口。\n6. - 依据 R_i 生成治疗建议答案 Y，包含：诊断依据、药物选择、与原用药的药物相互作用考量、逐轮 (t_i, a_i, o_i) 工具调用记录。\n- 对无真实入口或未验证的检查项，在 Y 中注明依据范围与未验证项。\n- 若使用 currentModel 替代原文训练模型，须在 Y 中说明结果可能不同，不声称复现原分数。\n   预期 最终交付：治疗建议答案 Y（含诊断依据、用药建议、药物相互作用考量、逐轮工具调用记录、依据范围与未验证项说明）。\n   失败时 若 R_i 不足以形成治疗建议，输出已有证据、未解决缺口与需补充的检查项目，不得编造结论。\n## 输出\n临床决策答案（治疗建议）与多跳推理过程，含逐轮 Thought/Action/Observation 工具调用记录。\n## 完成条件\n对新的临床病例，输出治疗建议并附有逐轮工具调用记录，工具输出与病例数据一致。\n对新的临床病例，输出治疗建议并附有逐轮工具调用记录，工具输出与病例数据一致。\n## 离线自检\n正常输入 匿名合成病例：患者上腹痛、恶心，已有体格检查记录（体温、心率、血压、腹部压痛）与实验室结果（淀粉酶升高、白细胞计数），工具库中体格检查与实验室入口可用、NHC Health/Medicine API 入口可用。第1步提取 X；第2步 Thought 选用实验室检验；第3步参数取自病例；第4步调用工具得到 Observation 与记录一致；第5步追加 R_i；第2步下一轮选 NHC Health/Medicine API 获取治疗信息；第4步记录返回；第5步追加；第6步输出治疗建议（含支持治疗、药物相互作用考量）与逐轮记录。\n条件不满足 匿名合成病例：同样症状但实验室结果字段缺失，工具入口可用率仅部分；第3步发现必需参数缺失且无法替代，第4步标记该轮 Observation 不可用并记录缺口；第6步输出治疗建议时注明依据仅限已有记录、实验室项未验证，不编造检查结果，也不声称复现原文数值。\n## 限制\nMIMIC-IV 真实临床病例数据的字段结构与 MIMIC-IV 数据库入口未在目录中提供，需配置。\n体格检查、实验室检验、微生物检验、影像检查等工具接口及 NHC Health/Medicine API 的调用入口未核实，目录 MCP 仅有患者观察与上下文局部接口。\n论文未给出病例数据与上述 API 的环境变量名，接入方式待确认。\n若需复现论文数值，需要原文训练模型；本 Skill 用 currentModel 执行，结果可能不同。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"dr-agent-clinical-reasoning\",\n    \"functionIds\": [\n      \"multi-hop-clinical-reasoning\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"真实临床病例多跳推理依赖 Thought 逐轮选择体格检查、实验室、微生物、影像或 NHS API 工具并汇总观察后给出治疗建议；currentModel 可承担推理与汇总，但临床病例数据（MIMIC-IV）与检查工具的真实调用入口在目录中不存在，MCP 仅有患者观察与上下文等局部入口，不能完整覆盖该流程；故保留新建 skill 并注明需配置的接口缺口。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"patients admitted to the Beth Israel Deaconess Medical Center in Boston, Massachusetts, USA, between 2008 and 2019. It includes all recorded\\nmeasurement data, such as physical examinations,\\nlaboratory tests, microbiological tests, radiology\\ntests, diagnoses, surgeries, and treatment information. \\n\\nThe model may need to rely\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"on one or more of the following procedures: physical examinations, laboratory tests, microbiological\\ntests, radiology tests, or others, to give accurate\\nanswers (Hager et al., 2024).\\n\\n\\nTypes Methods\\nPhi-3.5-mini (Abdin et al., 2024)\\nMistral (Jiang et al., 2023)\\nMeditron-7B (Chen et al., 2023b)\\nBioMistral (Labrak et al., 2024)\\nMedAlpaca (Han et al., 2023)\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Symptoms started\\nafter heavy dinner. Reports decreased appetite and chills.\\n\\n\\nPhysical examination: Temp: 97.8 HR: 44 BP: 104/69 RR:\\n17 100% Ra Gen: NAD CV: RRR no m,r,g Abd: epigastric &\\nRUQ tenderness, nondistended\\n\\n\\n\\nWe need further differentiate\\nbetween inflammation, infection, or pancreatic involvement…\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"serious problems and given supportive treatment, such as\\nObservation fluids and oxygen.\\nThought: Pancreatitis requires hospitalization with close\\nmonitoring and supportive treatment, including fluids and\\noxygen.\\nAction: [“Tool_name”: “Finish”, “Tool_params”: “supportive\\ntreatment, including fluids and oxyge”]\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Action serves as DrAgent’s execution engine, ensuring precise tool usage and accurate parameter\\nhandling to support the reasoning process.\\nObservation Observation is defined as the external information (e.g., tool outputs). Observation\\nstores the output results of invoked tools (e.g. drug\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"真实临床病例数据（含体格检查、实验室检验、微生物检验、影像检查、诊断、手术与治疗信息，如 MIMIC-IV 病例）及可用临床检查与治疗工具库说明。\",\n      \"steps\": [\n        \"读取病例记录，提取患者症状、病史、已有检查结果与当前治疗用药，作为问题 X。\",\n        \"在推理第 i 轮，以 currentModel 分析 X 与历史推理 Ri-1，判断下一步需执行的检查或治疗工具（体格检查、实验室检验、微生物检验、影像检查、NHS Health/Medicine API 等）或可直接给出治疗建议，形成 Thought t_i。\",\n        \"从病例数据或此前推理步骤中解析当选工具所需参数；参数无法从已记录信息取得时，在 Observation 中明确缺失并按推理需要改用其他已记录信息，不得编造检查结果。\",\n        \"调用所选临床工具并记录 Action 与 Observation；Observation 必须与该病例记录或工具实际返回一致；若工具无真实入口，则标记该轮观察不可用并记录依赖缺口。\",\n        \"将本轮 (t_i, a_i, o_i) 追加到历史推理 Ri-1 得到 Ri，返回 Thought 步骤继续，直到能形成可靠诊断与治疗建议。\",\n        \"依据 Ri 生成治疗建议答案 Y（含药物选择及与原用药的药物相互作用考量）并附逐轮工具调用记录；若部分检查无入口，在答案中注明依据范围与未验证项。\"\n      ],\n      \"output\": \"临床决策答案（治疗建议）与多跳推理过程，含逐轮 Thought/Action/Observation 工具调用记录。\",\n      \"success\": \"对新的临床病例，输出治疗建议并附有逐轮工具调用记录，工具输出与病例数据一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"clinical-decision\",\n        \"task\": \"multi-hop-treatment-recommendation\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-case\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"treatment-recommendation\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"clinical-reasoning-trace\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"on one or more of the following procedures: physical examinations, laboratory tests, microbiological\\ntests, radiology tests, or others, to give accurate\\nanswers (Hager et al., 2024).\\n\\n\\nTypes Methods\\nPhi-3.5-mini (Abdin et al., 2024)\\nMistral (Jiang et al., 2023)\\nMeditron-7B (Chen et al., 2023b)\\nBioMistral (Labrak et al., 2024)\\nMedAlpaca (Han et al., 2023)\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"MIMIC-IV 真实临床病例数据的字段结构与 MIMIC-IV 数据库入口未在目录中提供，需配置。\",\n      \"体格检查、实验室检验、微生物检验、影像检查等工具接口及 NHC Health/Medicine API 的调用入口未核实，目录 MCP 仅有患者观察与上下文局部接口。\",\n      \"论文未给出病例数据与上述 API 的环境变量名，接入方式待确认。\",\n      \"若需复现论文数值，需要原文训练模型；本 Skill 用 currentModel 执行，结果可能不同。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对新的临床病例，输出治疗建议并附有逐轮工具调用记录，工具输出与病例数据一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成病例：患者上腹痛、恶心，已有体格检查记录（体温、心率、血压、腹部压痛）与实验室结果（淀粉酶升高、白细胞计数），工具库中体格检查与实验室入口可用、NHC Health/Medicine API 入口可用。第1步提取 X；第2步 Thought 选用实验室检验；第3步参数取自病例；第4步调用工具得到 Observation 与记录一致；第5步追加 R_i；第2步下一轮选 NHC Health/Medicine API 获取治疗信息；第4步记录返回；第5步追加；第6步输出治疗建议（含支持治疗、药物相互作用考量）与逐轮记录。\",\n  \"negative\": \"匿名合成病例：同样症状但实验室结果字段缺失，工具入口可用率仅部分；第3步发现必需参数缺失且无法替代，第4步标记该轮 Observation 不可用并记录缺口；第6步输出治疗建议时注明依据仅限已有记录、实验室项未验证，不编造检查结果，也不声称复现原文数值。\"\n}"
+    }
+  ]
+}

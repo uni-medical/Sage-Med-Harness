@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ffb49656e3e7d3be8452d7825c96abf0c027be9c0feff233e410a2bbfaa960ea",
+    "type": "skill",
+    "name": "summarize-note-overall",
+    "description": "对一份 HF 患者出院记录自由文本，按论文 overall summary 方法生成连贯叙述式的整体摘要，突出与 30 天再入院最相关的异常临床发现、症状与风险指标（可保留原始数值），不引入原文不存在的事实。适用于需压缩自由文本出院记录、保留关键风险信息的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文摘要提示词只给出开头句与目标说明，输出长度未给硬性字数约束；本规程以“显著短于原文并覆盖主要异常发现”为自定验收，待确认是否需要固定压缩比。",
+      "原文摘要由 Qwen3-14B 生成，本项由 currentModel 直接生成，不复现原实验分类分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-notes",
+      "subdomain": "note-summarization",
+      "task": "generate-overall-narrative-summary",
+      "inputs": [
+        {
+          "type": "clinical-note",
+          "format": "free-text-discharge-note"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "narrative-summary",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: summarize-note-overall\ndescription: \"对一份 HF 患者出院记录自由文本，按论文 overall summary 方法生成连贯叙述式的整体摘要，突出与 30 天再入院最相关的异常临床发现、症状与风险指标（可保留原始数值），不引入原文不存在的事实。适用于需压缩自由文本出院记录、保留关键风险信息的场景。\"\n---\n\n# summarize-note-overall\n## 输入\n一份 HF 患者出院记录自由文本 Xi。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取用户提供的 HF 患者出院记录自由文本 X（原名 + 文本内容）。确认 X 非空且为出院记录文本；若 X 缺失、为空或明显非出院记录文本，则停止并报告缺口。通读 X，识别与 30 天再入院最相关的以下信息：- 明显异常的临床发现（如异常体征、实验室结果、诊断），保留其在 X 中记载的原始数值与单位（例：体温 96 F、心率 90 bpm、呼吸 18、血压 120/60、SpO2 99%、体重 100 kg、身高 180 cm）；- 症状（尤其是心衰相关症状：呼吸困难、水肿、疲乏等，以 X 实际记载为准）；- 风险指标（如心衰加重、合并症、出院时稳定性、用药与随访信息）；- 背景性的社会/人群学因素（性别、年龄、语言、婚姻状态、酒精/烟草/药物使用、居住、交通、雇佣、社会支持等，若 X 记载）。若 X 中出现数值，一律照原样记录，不换算单位、不推测未写明的单位。\n   预期 字段 findings_abnormal：条目列表，每条含 source_text（X 中对应原句片段）、类别（异常发现/症状/风险指标/背景），数值照原样保留或标为无数值。\n   失败时 X 缺失、为空或非出院记录文本时，停止流程并报告缺少的输入，不编造内容。\n2. 以当前模型直接写出叙述式整体摘要初稿（不调用外部工具）。要求：- 针对心衰（HF）患者 30 天再入院风险，突出最显著的异常发现、症状与风险指标；- 可保留原始数值（overall summary 允许数值，与 no-number 摘要不同）；- 以连贯叙述体写出，不使用章节标题（把记录压缩成 narrative），删去重复内容、行政性噪声与与再入院风险无关的模板化文字；- 只允许陈述第 1 步 list 中的事实；不得推测原因、不得补出原文没有的数值、单位、时间、诊断或用药。\n   预期 字段 draft_summary：一段连贯的中文叙述文本。\n   失败时 若第 1 步未返回任何条目则停止并报告；个别条目无法被连贯叙述容纳时，优先保留异常发现/症状/风险指标，丢弃纯背景细节并在 draft 中注明。不得以猜测补齐。\n3. 压缩初稿：按“显著短于原文”的原则改写 draft_summary，目标字数远小于 X 的字数；原文未给出硬性压缩比，故采用自定验收：摘要词数应显著低于原文（建议不超过原文的约三分之一；若原文本身已很短则按不丢失异常发现/症状/风险指标为优先）。删除冗余、重复与低风险背景描述；但不得遗漏任何具有风险意义的主要异常发现、症状与风险指标。重新检查是否仍为连贯叙述体、是否保留原始数值（如有）。\n   预期 字段 summary_text：压缩后的叙述式整体摘要文本；字段 word_check：记录原文与摘要的粗略长度对比。\n   失败时 若压缩后缺失主要异常发现/症状/风险指标，则恢复到能保留全部风险条目的最短版本；若仍无法显著缩短（例如原文本身极短），保留内容完整版本并在 word_check 中说明原因。\n4. 事实忠实度核对：逐句将 summary_text 与第 1 步 findings_abnormal 及原始文本 X 对照，检查：- 每条陈述是否都能在 X 中找到依据；- 数值、单位、方向（如高/低、有/无）是否与 X 一致；- 是否出现 X 未记载的推断性临床事实（推测病因、追加诊断、预测再入院概率等）。发现无依据的句子必须删除或改成 X 能支持的表述，并重写受影响的句子以保持连贯。本步不产生医疗建议或诊疗承诺。\n   预期 字段 verified_summary：核对并修订后的连贯叙述文本；字段 check_notes：逐项记录的删改说明。\n   失败时 若删除无依据句子后摘要出现明显破碎、断裂或关键信息无法核实，则可在已验证范围内重写句子；若仍无法交付连贯且有依据的摘要，则报告缺口，不得把不可核实的内容当作已核实输出。\n5. 输出最终交付物：verified_summary 文本作为本方法结果。确认其：(1) 为连贯叙述文本；(2) 覆盖 X 中与 30 天再入院相关的主要异常发现、症状与风险指标；(3) 长度显著短于 X；(4) 不含 X 之外的临床事实。本方法复现的是论文的 overall summary 生成方法，并非论文中 Qwen3-14B 生成或后续分类模型得分；不预测再入院概率分数。\n   预期 最终交付字段 overall_summary = verified_summary（叙述式整体摘要文本），附 word_check 与来源说明（输入为 X，方法为 overall summary）。\n   失败时 若前四步未全部成功，则不输出 overall_summary；向用户报告缺失步骤及未满足的验收条件。\n## 输出\n一份连贯叙述式整体摘要文本，保留关键临床发现与风险指标，可含数值。\n## 完成条件\n输出为连贯叙述文本，覆盖输入记录中的主要异常发现、症状与风险指标；长度显著短于原文；不引入输入中不存在的临床事实。\n输出为连贯叙述文本，覆盖输入记录中的主要异常发现、症状与风险指标；摘要长度显著短于原文；不引入输入中不存在的临床事实\n## 离线自检\n正常输入 合成输入 X：匿名出院记录片段，含“患者 72 岁男性，因心衰急性加重入院，呼吸困难伴下肢水肿；心力衰竭伴射血分数降低；血压 150/90 mmHg，SpO2 92%，心率 105 bpm；合并慢性肾病 3 期与慢性阻塞性肺病；出院时 NYHA III 级、体重较入院下降 3 kg；吸烟 1 ppd x 40y，独居”。按步骤：第1步列出异常发现（BP 150/90、SpO2 92%、HR 105、NYHA III、体重变化）、症状（呼吸困难、水肿）、风险指标（心衰加重、ke 3 期、copd、吸烟、独居）；第2-3步写出连贯叙述并压缩为远短于原文的一段；第4步逐句核对均能在 X 中找到支持；第5步输出该叙述文本作为 overall_summary，不含再入院概率预测。\n条件不满足 合成异常输入 X：匿名记录仅写“患者出院，情况可，随访门诊”且无任何数值、症状或心衰相关异常发现，或 X 为空。按步骤：第1步可确认 X 非空但无与 30 天再入院相关的异常发现/症状/风险指标（若为空则在第1步直接停止报告缺口）；若为非空但信息极少的记录，第2-3步只能产出极短的叙述且无法“显著短于原文”达成压缩验收，第3步 word_check 记录原文本身极短、压缩失败，第4步核对不增添任何无依据事实，第5步只报告过度信息不足、不输出带有异常发现/风险指标的摘要或再入院预测。另边界：X 含原文没有的推测性风险句子若被初稿加入，第4步必须删除并注明。\n## 限制\n原文摘要提示词只给出开头句与目标说明，输出长度未给硬性字数约束；本规程以“显著短于原文并覆盖主要异常发现”为自定验收，待确认是否需要固定压缩比。\n原文摘要由 Qwen3-14B 生成，本项由 currentModel 直接生成，不复现原实验分类分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"summarize-note-overall\",\n    \"functionIds\": [\n      \"summarize-note-overall\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"叙述式整体摘要是对给定出院记录文本的压缩改写，currentModel 可直接完成；新建规程落实“突出最显著异常发现、症状与 30 天再入院相关风险指标，可保留数值，不引入原文不存在事实”。移除它会缺少叙述式整体摘要文本这一独立交付物。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To assess whether LLM-based summarization improves HF readmission prediction, we implemented and compared two summarization methods: (1) an overall summary, which condenses the discharge note into\\na narrative emphasizing the most relevant clinical findings and risk indicators. Note that an overall summary can\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"include numerical values, which contrasts to (2) a no-number summary, where all numerical values are replaced with\\nqualitative descriptors to mitigate LLM instability in interpreting raw numeric data.\\nPrompt example (overall summary)\\nYou are a clinical expert in abstracting information from EHR discharge summaries.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Given the discharge summary, produce a summary of the most noticeable abnormal findings, symptoms, and risk indicators that could be\\nrelated to 30-day hospital readmission for heart failure (HF) patients.\\nPrompt example (no-number summary)\\n[Same as overall summary above].\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"performed the best, with AUROCs remaining close to the raw baseline (LR: 0.6434; ClinicalBERT: 0.6046; LoRA:\\n0.5634). The overall summary (83.49% word reduction) showed a larger decrease (LR: 0.5866; ClinicalBERT: 0.5986;\\nLoRA: 0.5588) but remained competitive with ClinicalBERT.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一份 HF 患者出院记录自由文本 Xi。\",\n      \"steps\": [\n        \"通读出院记录，识别与 30 天再入院最相关的异常临床发现、症状、风险指标，以及合并症、出院时稳定性与生理测量等关键信息。\",\n        \"以叙述文体写出整体摘要，按需要可保留数值，突出最显著的异常发现与风险指标。\",\n        \"删去冗余内容与噪声，使摘要长度显著短于原文，但不遗漏具有风险意义的主要异常发现与症状。\",\n        \"核对摘要不引入原文中不存在的临床事实，仅陈述输入记录可支持的内容。\",\n        \"输出叙述式整体摘要文本。\"\n      ],\n      \"output\": \"一份连贯叙述式整体摘要文本，保留关键临床发现与风险指标，可含数值。\",\n      \"success\": \"输出为连贯叙述文本，覆盖输入记录中的主要异常发现、症状与风险指标；长度显著短于原文；不引入输入中不存在的临床事实。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-notes\",\n        \"subdomain\": \"note-summarization\",\n        \"task\": \"generate-overall-narrative-summary\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-note\",\n            \"format\": \"free-text-discharge-note\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"narrative-summary\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"To assess whether LLM-based summarization improves HF readmission prediction, we implemented and compared two summarization methods: (1) an overall summary, which condenses the discharge note into\\na narrative emphasizing the most relevant clinical findings and risk indicators. Note that an overall summary can\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文摘要提示词只给出开头句与目标说明，输出长度未给硬性字数约束；本规程以“显著短于原文并覆盖主要异常发现”为自定验收，待确认是否需要固定压缩比。\",\n      \"原文摘要由 Qwen3-14B 生成，本项由 currentModel 直接生成，不复现原实验分类分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出为连贯叙述文本，覆盖输入记录中的主要异常发现、症状与风险指标；摘要长度显著短于原文；不引入输入中不存在的临床事实\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入 X：匿名出院记录片段，含“患者 72 岁男性，因心衰急性加重入院，呼吸困难伴下肢水肿；心力衰竭伴射血分数降低；血压 150/90 mmHg，SpO2 92%，心率 105 bpm；合并慢性肾病 3 期与慢性阻塞性肺病；出院时 NYHA III 级、体重较入院下降 3 kg；吸烟 1 ppd x 40y，独居”。按步骤：第1步列出异常发现（BP 150/90、SpO2 92%、HR 105、NYHA III、体重变化）、症状（呼吸困难、水肿）、风险指标（心衰加重、ke 3 期、copd、吸烟、独居）；第2-3步写出连贯叙述并压缩为远短于原文的一段；第4步逐句核对均能在 X 中找到支持；第5步输出该叙述文本作为 overall_summary，不含再入院概率预测。\",\n  \"negative\": \"合成异常输入 X：匿名记录仅写“患者出院，情况可，随访门诊”且无任何数值、症状或心衰相关异常发现，或 X 为空。按步骤：第1步可确认 X 非空但无与 30 天再入院相关的异常发现/症状/风险指标（若为空则在第1步直接停止报告缺口）；若为非空但信息极少的记录，第2-3步只能产出极短的叙述且无法“显著短于原文”达成压缩验收，第3步 word_check 记录原文本身极短、压缩失败，第4步核对不增添任何无依据事实，第5步只报告过度信息不足、不输出带有异常发现/风险指标的摘要或再入院预测。另边界：X 含原文没有的推测性风险句子若被初稿加入，第4步必须删除并注明。\"\n}"
+    }
+  ]
+}

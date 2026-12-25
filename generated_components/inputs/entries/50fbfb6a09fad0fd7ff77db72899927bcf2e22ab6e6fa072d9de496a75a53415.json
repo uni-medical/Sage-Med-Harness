@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ad160504acc1069bd30328665edc48d86fd10a0d37eccccbaea536bce660b9c9",
+    "type": "skill",
+    "name": "plan-agent-team-workflow",
+    "description": "给定规划任务描述及提示词、LLM 配置信息，核验前置条件后按提示词配置组织 AI agent 团队协作分解任务，汇总产出规划结果并标明 LLM 提供方类别；适用于需要多 agent 协作规划的新任务输入。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "依赖 pyautogen（requirements.txt 指定 0.2.33）构建和管理 agent 团队，本机未核实可用入口与版本",
+      "依赖 google-generativeai 与 Google Generative AI 模型交互，缺少调用入口与凭据配置方式，换用当前模型不复现原结果",
+      "LLM 配置的具体提供方与凭据设置方式待确认（见 passage 4）"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "planning",
+      "task": "agent-team-planning",
+      "inputs": [
+        {
+          "type": "planning-task"
+        },
+        {
+          "type": "prompt-set"
+        },
+        {
+          "type": "llm-config"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "planning-result"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: plan-agent-team-workflow\ndescription: \"给定规划任务描述及提示词、LLM 配置信息，核验前置条件后按提示词配置组织 AI agent 团队协作分解任务，汇总产出规划结果并标明 LLM 提供方类别；适用于需要多 agent 协作规划的新任务输入。\"\n---\n\n# plan-agent-team-workflow\n## 输入\n用户提供的规划任务描述，以及项目中的提示词（prompts.py）与 LLM 配置（llm_config.py）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 核对规划任务与配置是否齐备。\n- 逐项检查三项条件：A 用户是否给出本次规划任务描述；B 是否已给出预定义提示词（prompts.py）内容或其所在路径；C 是否已给出 LLM 配置（llm_config.py）内容或路径，且其中能确认提供方与凭据设置。\n- 仅 A 缺失：判定为输入不足，停止并报告缺少规划任务。\n- B 或 C 缺失：不编造提示词或配置；停止并报告缺少项，不得用默认提示词或假定提供方替代。\n- 三项齐备且 LLM 配置能确认提供方类别时，抽取并记录提供方类别（google_generativeai、other_provider 之一）与凭据配置名；凭据只记录配置名，不读取、不复述密钥内容。\n- 三项齐备但配置中提供方或凭据设置无法确认时，记录提供方类别为“无法判定”，不阻断后续协作，但最终结果须标注该状态。\n   预期 配置核验包，包含 planning_task、prompts、llm_config、provider_category（google_generativeai 或 other_provider 或“无法判定”）与 credential_config_name；若输入缺失则仅含缺项清单。\n   失败时 任一项输入缺失或配置无法读取时停止，向用户报告缺失的输入名与需要补充的内容；不得编造提示词、配置、凭据或提供方类别。\n2. 按提示词与 LLM 配置组织多 agent 协作分解任务。\n- 以核验包中的 prompts 与规划任务为输入，按提示词中定义的 agent 角色与分工，将规划任务拆为各 agent 负责的子任务；提示词未定义角色时，按任务本身自然划分职责并注明此取舍。\n- 每个子任务由当前 DSH 模型直接完成推理与生成，保留真实的生成动作，不把结论预先写入提示词或子任务。\n- 若配置允许通过外部 pyautogen 或 Google Generative AI 运行团队，则保留该真实可运行入口并以其返回内容为准；入口不可用、凭据未配置或调用异常时，按以下停止规则处理，不得以角色扮演或模拟返回冒充成功。\n- 逐个子任务记录：负责 agent、输入承接、生成内容；任一子任务生成失败或为空时，记录该子任务失败，不编造其输出，其余子任务独立继续。\n   预期 agent 协作产出集合 agent_outputs，每项含 agent_role、subtask、content、status（ok 或 failed）；以及本次运行实际使用的入口说明（当前模型直接生成，或外部团队入口及其返回状态）。\n   失败时 外部入口调用失败、凭据未配置或返回异常时，停止该入口分支并报告缺项；若所有子任务均失败则停止整个流程并报告失败原因；部分子任务失败时仅标记受影响的输出，其余继续。\n3. 汇总各 agent 产出形成最终规划结果。\n- 读取 agent_outputs 中 status 为 ok 的条目，按其 agent_role 与对应子任务归并，形成分节规划结果：每节写明负责 agent、该子任务目标与生成内容。\n- 仅为 ok 的条目进入汇总；failed 条目在结果末尾单列“失败或缺失子任务”，写明原因，不用猜测内容补齐。\n- 若全部子任务均失败，不输出规划结果，直接报告缺项与失败清单。\n- 在规划结果上标注：实际使用的提供方类别（来自第 1 步，无法判定时如实标注）、入口说明（来自第 2 步）、以及因使用当前模型而结果可能与特定模型不同的说明。\n- 不附加任何临床诊疗承诺或对结果的真实性担保。\n   预期 最终规划结果：含各 ok 子任务的计划文本、失败或缺失子任务清、provider_category、执行入口说明与模型差异提示；符合 plan.output 的“AI agent 团队协作产生的规划结果”。\n   失败时 若无可汇总的 ok 条目，停止并报告失败子任务与原因；若有部分失败，照常交付含失败说明的规划结果，并明确指出受影响部分。\n## 输出\nAI agent 团队协作产生的规划结果\n## 完成条件\n给定新的规划任务，agent 团队按配置的提示词与 LLM 配置完成协作并输出规划结果\n给定新的规划任务，agent 团队按配置的提示词与 LLM 配置完成协作并输出规划结果\n## 离线自检\n正常输入 合成正常输入：规划任务为一段匿名描述（例如“为新社区图书馆编排一个月开放计划”），prompts 给出三个 agent 角色（目标分析、约束梳理、步骤编排），llm_config 写明提供方为 Google Generative AI 且凭据配置名为某环境变量名。第 1 步核验三项齐备，记录 provider_category=google_generativeai 与凭据配置名；第 2 步各角色分别生成子任务内容，均 status=ok；第 3 步按角色汇总为分节规划结果，无失败清单，标注提供方类别与入口说明。若外部入口在本机不可用，第 2 步转为当前模型直接生成并在入口说明中注明。\n条件不满足 合成缺条件输入：A 给出规划任务，B 给出提示词，但 C 未给出 LLM 配置或配置中提供方与凭据设置无法确认。按第 1 步：仅 C 缺失时停止并报告缺少 LLM 配置及其提供方与凭据设置，不编造配置；若改为 C 存在但提供方无法确认，则第 1 步记录“无法判定”，第 2、3 步按当前模型直接生成并交付规划结果，末尾标注 provider_category=无法判定。另设部分失败边界：第 2 步中一个子任务返回空内容，标记为 failed，第 3 步仅汇总其余 ok 条目并在结果末尾列出该失败子任务，不补齐其内容。\n## 限制\n依赖 pyautogen（requirements.txt 指定 0.2.33）构建和管理 agent 团队，本机未核实可用入口与版本\n依赖 google-generativeai 与 Google Generative AI 模型交互，缺少调用入口与凭据配置方式，换用当前模型不复现原结果\nLLM 配置的具体提供方与凭据设置方式待确认（见 passage 4）\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"plan-agent-team-workflow\",\n    \"functionIds\": [\n      \"ai-agent-team-planning\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原方法要求由 pyautogen 构建的 agent 团队按 prompts.py 提示词与 llm_config.py 配置协作完成规划；目录与仓库均无加载 pyautogen 或调用 google-generativeai 的执行入口，移除本项则规划结果完全无法交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Employs a team of AI agents (`agent_team.py`) that collaborate on planning tasks, guided by predefined prompts (`prompts.py`) and LLM configurations (`llm_config.py`).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(Note: `pyautogen` has undergone significant changes. The version specified in `requirements.txt` (`0.2.33`) is recommended to ensure compatibility with this project.)\\n\\n\\n    *   `google-generativeai`: For interacting with Google's Generative AI models.\\n    *   `pandas`, `numpy`, `scipy`: For data manipulation and scientific computing.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"*   Examine `llm_config.py`. This file likely sets up the configuration for the LLM provider (e.g., Google Generative AI, given the `google-generativeai` dependency).\\n\\n\\nRefer to the `pyautogen` documentation for details on configuring LLM providers.\\n\\n## How to Run\\n\\n\\n\\nIndividual modules also contain test routines.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户提供的规划任务描述，以及项目中的提示词（prompts.py）与 LLM 配置（llm_config.py）\",\n      \"steps\": [\n        \"核对规划任务所需提示词与 LLM 配置是否已由用户给出\",\n        \"按 prompts.py 提示词与 llm_config.py 配置组织多 agent 协作分解任务\",\n        \"汇总各 agent 产出形成规划结果\"\n      ],\n      \"output\": \"AI agent 团队协作产生的规划结果\",\n      \"success\": \"给定新的规划任务，agent 团队按配置的提示词与 LLM 配置完成协作并输出规划结果\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"planning\",\n        \"task\": \"agent-team-planning\",\n        \"inputs\": [\n          {\n            \"type\": \"planning-task\"\n          },\n          {\n            \"type\": \"prompt-set\"\n          },\n          {\n            \"type\": \"llm-config\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"planning-result\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Primary Documentation\\n\\n\\n\\n## Core Functionality\\n\\n\\nKey functionalities include:\\n\\n\\n*   **AI Agent Collaboration:** Employs a team of AI agents (`agent_team.py`) that collaborate on planning tasks, guided by predefined prompts (`prompts.py`) and LLM configurations (`llm_config.py`).\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [\n      {\n        \"kind\": \"data-flow\",\n        \"resourceRef\": \"paper:1\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Primary Documentation\\n\\n\\n\\n## Core Functionality\\n\\n\\nKey functionalities include:\\n\\n\\n*   **AI Agent Collaboration:** Employs a team of AI agents (`agent_team.py`) that collaborate on planning tasks, guided by predefined prompts (`prompts.py`) and LLM configurations (`llm_config.py`).\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"依赖 pyautogen（requirements.txt 指定 0.2.33）构建和管理 agent 团队，本机未核实可用入口与版本\",\n      \"依赖 google-generativeai 与 Google Generative AI 模型交互，缺少调用入口与凭据配置方式，换用当前模型不复现原结果\",\n      \"LLM 配置的具体提供方与凭据设置方式待确认（见 passage 4）\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"给定新的规划任务，agent 团队按配置的提示词与 LLM 配置完成协作并输出规划结果\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：规划任务为一段匿名描述（例如“为新社区图书馆编排一个月开放计划”），prompts 给出三个 agent 角色（目标分析、约束梳理、步骤编排），llm_config 写明提供方为 Google Generative AI 且凭据配置名为某环境变量名。第 1 步核验三项齐备，记录 provider_category=google_generativeai 与凭据配置名；第 2 步各角色分别生成子任务内容，均 status=ok；第 3 步按角色汇总为分节规划结果，无失败清单，标注提供方类别与入口说明。若外部入口在本机不可用，第 2 步转为当前模型直接生成并在入口说明中注明。\",\n  \"negative\": \"合成缺条件输入：A 给出规划任务，B 给出提示词，但 C 未给出 LLM 配置或配置中提供方与凭据设置无法确认。按第 1 步：仅 C 缺失时停止并报告缺少 LLM 配置及其提供方与凭据设置，不编造配置；若改为 C 存在但提供方无法确认，则第 1 步记录“无法判定”，第 2、3 步按当前模型直接生成并交付规划结果，末尾标注 provider_category=无法判定。另设部分失败边界：第 2 步中一个子任务返回空内容，标记为 failed，第 3 步仅汇总其余 ok 条目并在结果末尾列出该失败子任务，不补齐其内容。\"\n}"
+    }
+  ]
+}

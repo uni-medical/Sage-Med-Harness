@@ -1,0 +1,105 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:6564353b939a218083d20442d944fd2ec9819d85161198b559b754317400b71e",
+    "type": "skill",
+    "name": "medical-coding-pipeline",
+    "description": "输入一份临床病历及 ICD-10-CM 字母索引、层级与官方编码指南，按 Analyze-Locate-Assign-Verify 四步产出最终 ICD-10-CM 编码集合，每个编码附证据片段原文位置、字母索引词与接受/拒绝验证结论，适用于新病历的开放集多标签医学编码。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文所需 ICD-10-CM 字母索引、ICD 层级与官方编码指南作为外部资源，尚未随组件提供。",
+      "嵌入检索器（原文 S-PubMedBert-MSMARCO）及各 agent 的提示词与推理配置（Appendix C）未提供，待确认。",
+      "catalog:1/catalog:2 不提供证据片段抽取、字母索引词映射与结构化指南对照接口，相关步骤由 currentModel 直接完成。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-coding",
+      "subdomain": "icd-10",
+      "task": "evidence-to-code-pipeline",
+      "inputs": [
+        {
+          "type": "clinical-note"
+        },
+        {
+          "type": "icd-index"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "icd-10-cm-codes"
+        }
+      ],
+      "database": [
+        "icd-10-cm-alphabetical-index"
+      ]
+    },
+    {
+      "domain": "medical-coding",
+      "subdomain": "icd-10",
+      "task": "tabular-validation",
+      "inputs": [
+        {
+          "type": "candidate-code-set"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "validation-verdicts"
+        }
+      ],
+      "database": [
+        "icd-10-hierarchy"
+      ]
+    },
+    {
+      "domain": "medical-coding",
+      "subdomain": "icd-10",
+      "task": "code-reconciling",
+      "inputs": [
+        {
+          "type": "validated-codes"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "final-code-set"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/icd_search_codes",
+      "condition": "缺少候选 ICD-10-10 编码检索入口则无法从索引词取回候选集 C，后续验证与审计无输入。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ndix C).\n\n\nSimilarly,\nsimilar consequential rules may exist in other settings, further\nunderscoring the task’s complexity (CMS and NCHS, 2025).\n\nWe use the ‘reasoning’ models for improved performance; theoretically the ‘reasoning traces’ could\nalso provide transparency into the model decision\nprocess, but at least for the current ‘reasoning’ models this process is not faithful (Chen et al., 2025;\nKambhampati et al., 2025; Shojaee et al., 2025;\nZhao et al., 2025). \n\nFor each snippet, we retrieve the top-10 alphabetical terms by\nembedding snippets and terms into the same semantic space (see appendix D.1 for details). \n\nWe focus on ICD-10-CM, as (i) ICD-10 is the\nmost widely adopted coding system globally (Teng\net al., 2023), (ii) its introduction made the coding\ntask much more laborious and time-consuming,9\nas the number of codes increased more than sevenfold (rising from 9,000 to 70,000), and (iii) it\nis well-maintained with high-quality open-access\nresources to guide coding decisions.\n\n\nWe use MDACE for evaluation because\nit includes human-verified evidence spans ideal\nfor LLM evaluation and directly",
+        "quote": "Kambhampati et al., 2025; Shojaee et al., 2025;\nZhao et al., 2025). \n\nFor each snippet, we retrieve the top-10 alphabetical terms by\nembedding snippets and terms into the same semantic space (see appendix D.1 for details). \n\nWe focus on ICD-10-CM, as (i) ICD-10 is the\nmost widely adopted coding system globally (Teng"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: medical-coding-pipeline\ndescription: \"输入一份临床病历及 ICD-10-CM 字母索引、层级与官方编码指南，按 Analyze-Locate-Assign-Verify 四步产出最终 ICD-10-CM 编码集合，每个编码附证据片段原文位置、字母索引词与接受/拒绝验证结论，适用于新病历的开放集多标签医学编码。\"\n---\n\n# medical-coding-pipeline\n## 输入\n临床病历文本、ICD-10-CM 字母索引、ICD 层级、官方编码指南，以及检索工具返回的候选编码记录。\n## 固定工具映射\ntool:icd-code-search-catalog 必需 mcp:mims-harvard/tooluniverse/icd_search_codes 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__icd_search_codes\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 按 Analyze-Locate-Assign-Verify 流程的 Step 1 执行 evidence extractor。\n- 输入：一份临床病历文本全文，以及 ICD-10-CM 字母索引条目集合（每条含索引词与其指向的编码）。\n- 用当前模型直接做文本分析（不依赖任何专用训练权重）：先从病历中定位可作为编码依据的权威证据片段，即承载诊断、病因、部位、程度、并发症或临床背景等编码线索的原文片段；未写明或与编码无关的叙述不抽取。\n- 每个片段必须记录在病历中的原文位置（起止字符偏移与原文引用），不得改写原文。\n- 然后把片段映射到字母索引中的有效索引词：只接受字母索引里实际存在的索引词（例如 sepsis 这类规范索引词）；为便于检索，宜压缩为“实体+断言”式短句，但保持原文依据。\n- 对每个片段输出一条记录：{证据片段原文, 原文位置, 映射的字母索引词列表}；清单为空时仍如实输出空清单，由第5步报告无法编码的证据缺口。\n   预期 证据片段清单：每条含证据片段原文引用与起止字符偏移、以及一个或多个映射到的字母索引词（均为字母索引中实际存在的条目）；清单供第2步取回候选编码。\n   失败时 若输入病历为空或无法定位任何证据片段，停止后续检索/验证并在结果中报告“无可用证据片段”；若某片段映射不到任何存在的索引词，保留该片段并在记录中标为未映射，不编造索引词，其余片段继续进入第2步。\n2. 按 Step 2 执行 index navigator。对第1步的每个证据片段分别检索候选编码：\n- 先由该片段及其映射到的索引词，在 ICD-10-CM 字母索引中语义检索取回最多 10 个 top-10 索引词（取回数量不超过 10）；\n- 再据此从字母索引条目取回最多 25 个候选 ICD-10-CM 编码，合并去重形成候选集 C。\n- 每个候选编码必须能回溯源到字母索引条目，并记录其对应的索引词与所属片段；候选集每个片段不超过 25 个编码。\n- 输出的候选集 C 交给第3、4步；后续 tabular validator 与 code reconciler 只在候选集 C 上工作。\n   调用条件 始终，在第2步先取 top-10 索引词后调用：把第1步每个证据片段与其映射索引词，以及候选/索引词记录输入按 ICD-10 字母索引发起检索，取回候选编码（catalog:1/catalog:2 为字母索引与医学编码检索入口；当某个片段的索引词未命中有效条目时，按该工具返回的实际条目为准，不臆造编码）。 调用 mcp__tooluniverse-7d627abe__icd_search_codes 查询输入为第1步的证据片段原文引用及其映射的字母索引词列表；参数名以工具自身说明为准（例如 query 文本、top-k 检索条数上限=25 个候选编码级 / 10 个索引词级）；返回结果中的候选编码与索引词条目作为候选集 C 的来源。\n   预期 候选集 C：第1步每个证据片段的 up to 10 索引词与 up to 25 个 ICD-10 候选编码，每条候选附所属片段、索引词及字母索引来源，供第3步验证与第4步审计。\n   失败时 若工具不可用、无凭据的调用入口或返回空/异常，不伪造候选编码，停止第2步并在结果中报告“候选检索依赖（ICD-10-CM 字母索引/检索）缺失”，将该原因纳入最终缺项报告；其他不依赖该工具的步骤输出与缺项报告照常交付。\n3. 按 Step 3 执行 tabular validator。输入：候选集 C、第1步证据片段、ICD 层级（每个编码的父/子条目与最具体可用编码）与官方编码指南相关条目。\n- 对候选集 C 中的候选编码逐个验证；在互斥候选集中逐个判断该候选是否为“该片段对应病例的最具体可用编码”。\n- 逐个对照：（a）字母索引条目给出的上下文与适用条件；（b）ICD 层级中该候选的最具体子/深条目，判断其是否存在更具体可用编码；（c）官方编码指南的相关规则条目。\n- 对每个候选给出明确结论“接受”或“拒绝”，并在结论中引用所依据的指南条目或 ICD 层级条目名称及其要点（例如层级父子链、指南规则原文要点）；被接受的编码应是在字母索引与层级中对该病例（该片段）最具体的可用编码，而不是笼统放置；被拒编码需说明拒绝所据（如更具体条目存在、指南排除、非最具体）。\n- 只做单标签式互斥判定：每个证据片段可被接受的候选编码为其最具体编码；然后交由第4步在多标签设定下审计。\n   预期 逐候候选验证记录：每个候选编码附片段、索引词、结论（接受/拒绝）与所引用的指南或 ICD 层级条目要点；同时把被接受（最具体、可交付）的暂定编码集与候选集 C 交第4步。\n   失败时 若缺少 ICD 层级或官方编码指南条目、导致无法对照作出接受/拒绝结论，该候选结论留给第4步并在最终报告中标记“验证依据缺失（未验证）”，不默认接受；若整个候选集 C 为空则停止验证并报告上游索引检索缺项。\n4. 按 Step 4 执行 code reconciler。输入：第3步的验证记录与候选集 C，在医疗编码的多标签设定下审计候选、决定最终输出哪些编码及输出多少个编码。\n- 不能对候选集 C 以外的任何编码作出最终判定；只审计第3步已接受的候选与仍有待核的候选。\n- 对每个候选确认它既是该片段的最具体可用编码又（在被多标签绑定的病历中）确实由该片段支持，排除重复条目、冗余特例与该病例不支持的编码。\n- 输出数量由 reconciler 决定，不固定为单一编码：若同一病例多片段支持多个不同最具体编码，则全部保留；若同一病状存在更具体编码已被接受，则排除其他同类较笼统编码；若候选编码在验证中被拒不得纳入最终输出。\n- 若第3步对某候选给出“接受”且无待核，则纳入最终候选编码集；若为“拒绝”或“验证依据缺失”，则不纳为最终编码，并保留拒绝或缺失理由。\n   预期 最终编码集（长度可变、由 reconciler 决定，每个编码均可溯源到第1/2/3步的片段、索引词和验证记录）与审计说明（包含被拒或待补验的候选列表）。\n   失败时 若第3步无任何“接受”候选，或候选集 C 为空，最终编码集为空，不编造编码；在输出中明确报告为“无通过验证的可用编码”并列出缺项（缺指南/层级/索引检索失败），不猜补。\n5. 交付阶段（整体输出汇总，不新增计算）：把各步结果合成最终交付物，并自检以下必要条件，任何一项需如实标注：\n- 每个最终 ICD-10-CM 编码都可追溯到病历中的证据片段原文位置与字母索引词；\n- 每个输出片段都能在输入病历中找到原文位置，且关联到字母索引中存在的索引词；\n- 每个输入证据片段的候选编码不超过 25 个，且每个候选能对应字母索引条目；\n- 每个候选（或每个被评估候选）有明确接受/拒绝结论，并引用了指南或层级条目；被接受编码为层级中可用最具体编码；\n- 输出编码均来自候选集且通过第3步验证，输出数量由第4步 code reconciler 决定而非固定。\n若上述为缺项（如外部 ICD-10 字母索引、层级、官方指南未提供或检索工具失败），在报告中逐项写明缺项名称、受影响步骤与已完成的其余输出。\n   预期 最终交付：最终 ICD-10-CM 编码集合（含数量与每个编码的证据片段原文位置、字母索引词、接受/拒绝验证结论与所引指南/层级条目），以及缺项说明；用于验收产出是否满足溯源与最具体编码、候选≤25、数量不固定的要求。\n   失败时 若必须的验证/压缩条件不满足或外部依赖缺失，交付已完成部分并列出缺项与受影响步骤；不伪造已通过验证的编码、不凑足数量、不以占位值补齐。\n## 输出\n该病历的最终 ICD-10-CM 编码集合及每个编码依据的证据片段、索引词与接受/拒绝验证结论。\n## 完成条件\n输出至少一个 ICD-10-CM 编码，每个编码可追溯到病历证据片段与字母索引词，且为层级中最具体可用编码；候选集不超过 25 个编码，每个候选给出接受或拒绝结论并引用指南或层级条目；输出数量由 code reconciler 决定而非固定。\n对任意新病历，输出至少一个 ICD-10-CM 编码，每个编码都能追溯到输入病历中的证据片段和字母索引词；编码在 ICD 层级中为可用的最具体编码；输出编码数量由 code reconciler 决定而非固定。\n每个输出片段都能在输入病历中找到原文位置，且每个片段都关联到一个字母索引中存在的索引词。\n对每个输入片段，输出不超过 25 个候选编码，且每个候选编码都能在 ICD-10-CM 字母索引中找到对应条目。\n对每个候选编码给出明确接受或拒绝结论，且结论引用了输入中的指南或层级条目；被接受的编码在层级中为最具体可用编码。\n输出编码均来自候选集且通过验证；输出数量由 reconciler 决定，不固定为单一编码。\n## 离线自检\n正常输入 合成匿名病历（含“2型糖尿病伴周围神经病变”与“急性阑尾炎”，无真实隐私）。第1步抽取出两段证据片段并映射到字母索引词“糖尿病”“周围神经病变”“阑尾炎”；第2步对每片段取回≤10索引词与≤25候选编码，形成候选集 C（例如每段≤25条）；第3步对 C 中逐候选给接受/拒绝并引用 ICD 层级父子链与官方指南条目，接受最具体编码（如带周围神经病变的糖尿病编码与急性阑尾炎编码），拒绝笼统糖尿病码；第4步 reconciler 审计后输出两个（数量不固定）最具体编码并排除被拒码；第5步交付两编码+原文位置+索引词+验证结论，且候选≤25与可溯源检查全部通过。\n条件不满足 合成匿名边界病历：只含“头痛”且无其他明确诊断，并设定官方指南/ICD 层级条目未提供、检索工具返回空。第1步仅可抽片段，但映射不到索引词或候选为空；第2步缺检索入口则停止该步并报告“检索依赖缺失”，候选集 C 为空；第3步无候选则无验证；第4步无通过验证的可用编码，不编造；第5步交付空编码集并列出缺项（缺 ICD-10 字母索引/层级/指南及检索失败），不默认选择德码或凑数。\n## 限制\n原文所需 ICD-10-CM 字母索引、ICD 层级与官方编码指南作为外部资源，尚未随组件提供。\n嵌入检索器（原文 S-PubMedBert-MSMARCO）及各 agent 的提示词与推理配置（Appendix C）未提供，待确认。\ncatalog:1/catalog:2 不提供证据片段抽取、字母索引词映射与结构化指南对照接口，相关步骤由 currentModel 直接完成。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"medical-coding-pipeline\",\n    \"functionIds\": [\n      \"clh-medical-coding-pipeline\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"主流程需按 Analyze-Locate-Assign-Verify 四步完成：证据抽取与字母索引词映射、候选编码取回、对照 ICD 层级与指南的 tabular validator 验证、多标签 code reconciler 审计；现有目录组件只覆盖候选检索子步骤，无组件可完整交付该流程。移除它则缺少端到端的四步编码流程与最终 ICD-10-CM 编码集合。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The proposed CLH framework decomposes the\\nmedical coding task into four steps, corresponding to the Analyze-Locate-Assign-Verify approach\\nimplemented by the UK National Health Service (NHS England, 2023). \\n\\nStep 1: evidence extractor. \\n\\nThis component locates\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the authoritative coding references in the alphabetical index by mapping text snippets to valid index\\nterms (e.g., ‘sepsis’). \\n\\nStep 3: tabular validator. \\n\\nWe implement the CLH framework as an agentic\\nsystem (see Figure 1). We define agents as modular components that can be implemented in various ways, such as standalone language models and\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"validator (step 3) and the code reconciler (step 4)\\nonly on the candidate set C. The tabular validator\\n(step 3) receives mutually exclusive choices, which\\nsimplifies selection, while the code reconciler (step\\n4) operates in a multi-label setting and must also\\ndecide how many codes to output.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"modular design, where the tabular validator (step\\n3) predicts tentative codes in parallel, and the code\\nreconciler (step 4) audits them in a final step.\\n\\n\\nThough the context window of some LLMs exceeds\\nmillions of tokens (Gemini Team et al., 2024), they\\nare known to have an effective context window of\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"临床病历文本、ICD-10-CM 字母索引、ICD 层级、官方编码指南，以及检索工具返回的候选编码记录。\",\n      \"steps\": [\n        \"evidence extractor：从病历文本定位权威编码证据片段，并将每个片段映射为 ICD-10-CM 字母索引中的有效索引词（如 sepsis）。\",\n        \"index navigator：调用 tool:icd-code-search-catalog 按片段与索引词检索候选 ICD-10 编码，取回 top-10 索引词对应的 top-25 候选编码，形成候选集 C。\",\n        \"tabular validator：对互斥候选集中的候选编码逐个验证，结合指南与层级判断其是否为该病例最具体的编码，给出接受或拒绝结论并引用依据。\",\n        \"code reconciler：在多标签设定下审计候选编码，决定最终输出哪些编码及输出数量。\",\n        \"输出最终 ICD-10-CM 编码集合，每个编码附对应证据片段、索引词与验证结论。\"\n      ],\n      \"output\": \"该病历的最终 ICD-10-CM 编码集合及每个编码依据的证据片段、索引词与接受/拒绝验证结论。\",\n      \"success\": \"输出至少一个 ICD-10-CM 编码，每个编码可追溯到病历证据片段与字母索引词，且为层级中最具体可用编码；候选集不超过 25 个编码，每个候选给出接受或拒绝结论并引用指南或层级条目；输出数量由 code reconciler 决定而非固定。\",\n      \"toolRefs\": [\n        \"tool:icd-code-search-catalog\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-coding\",\n        \"subdomain\": \"icd-10\",\n        \"task\": \"evidence-to-code-pipeline\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-note\"\n          },\n          {\n            \"type\": \"icd-index\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"icd-10-cm-codes\"\n          }\n        ],\n        \"database\": [\n          \"icd-10-cm-alphabetical-index\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The proposed CLH framework decomposes the\\nmedical coding task into four steps, corresponding to the Analyze-Locate-Assign-Verify approach\\nimplemented by the UK National Health Service (NHS England, 2023). \\n\\nStep 1: evidence extractor. \\n\\nThis component locates\"\n        }\n      },\n      {\n        \"domain\": \"medical-coding\",\n        \"subdomain\": \"icd-10\",\n        \"task\": \"tabular-validation\",\n        \"inputs\": [\n          {\n            \"type\": \"candidate-code-set\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"validation-verdicts\"\n          }\n        ],\n        \"database\": [\n          \"icd-10-hierarchy\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the authoritative coding references in the alphabetical index by mapping text snippets to valid index\\nterms (e.g., ‘sepsis’). \\n\\nStep 3: tabular validator. \\n\\nWe implement the CLH framework as an agentic\\nsystem (see Figure 1). We define agents as modular components that can be implemented in various ways, such as standalone language models and\"\n        }\n      },\n      {\n        \"domain\": \"medical-coding\",\n        \"subdomain\": \"icd-10\",\n        \"task\": \"code-reconciling\",\n        \"inputs\": [\n          {\n            \"type\": \"validated-codes\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"final-code-set\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"validator (step 3) and the code reconciler (step 4)\\nonly on the candidate set C. The tabular validator\\n(step 3) receives mutually exclusive choices, which\\nsimplifies selection, while the code reconciler (step\\n4) operates in a multi-label setting and must also\\ndecide how many codes to output.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:icd-code-search-catalog\",\n        \"condition\": \"缺少候选 ICD-10-10 编码检索入口则无法从索引词取回候选集 C，后续验证与审计无输入。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Kambhampati et al., 2025; Shojaee et al., 2025;\\nZhao et al., 2025). \\n\\nFor each snippet, we retrieve the top-10 alphabetical terms by\\nembedding snippets and terms into the same semantic space (see appendix D.1 for details). \\n\\nWe focus on ICD-10-CM, as (i) ICD-10 is the\\nmost widely adopted coding system globally (Teng\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:icd-code-search-catalog\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the authoritative coding references in the alphabetical index by mapping text snippets to valid index\\nterms (e.g., ‘sepsis’). \\n\\nStep 3: tabular validator. \\n\\nWe implement the CLH framework as an agentic\\nsystem (see Figure 1). We define agents as modular components that can be implemented in various ways, such as standalone language models and\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"原文所需 ICD-10-CM 字母索引、ICD 层级与官方编码指南作为外部资源，尚未随组件提供。\",\n      \"嵌入检索器（原文 S-PubMedBert-MSMARCO）及各 agent 的提示词与推理配置（Appendix C）未提供，待确认。\",\n      \"catalog:1/catalog:2 不提供证据片段抽取、字母索引词映射与结构化指南对照接口，相关步骤由 currentModel 直接完成。\"\n    ],\n    \"requires\": [\n      \"icd-code-search-catalog\"\n    ],\n    \"expected\": [\n      \"对任意新病历，输出至少一个 ICD-10-CM 编码，每个编码都能追溯到输入病历中的证据片段和字母索引词；编码在 ICD 层级中为可用的最具体编码；输出编码数量由 code reconciler 决定而非固定。\\n每个输出片段都能在输入病历中找到原文位置，且每个片段都关联到一个字母索引中存在的索引词。\\n对每个输入片段，输出不超过 25 个候选编码，且每个候选编码都能在 ICD-10-CM 字母索引中找到对应条目。\\n对每个候选编码给出明确接受或拒绝结论，且结论引用了输入中的指南或层级条目；被接受的编码在层级中为最具体可用编码。\\n输出编码均来自候选集且通过验证；输出数量由 reconciler 决定，不固定为单一编码。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:icd-code-search-catalog\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/icd_search_codes\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__icd_search_codes\"\n    }\n  ],\n  \"positive\": \"合成匿名病历（含“2型糖尿病伴周围神经病变”与“急性阑尾炎”，无真实隐私）。第1步抽取出两段证据片段并映射到字母索引词“糖尿病”“周围神经病变”“阑尾炎”；第2步对每片段取回≤10索引词与≤25候选编码，形成候选集 C（例如每段≤25条）；第3步对 C 中逐候选给接受/拒绝并引用 ICD 层级父子链与官方指南条目，接受最具体编码（如带周围神经病变的糖尿病编码与急性阑尾炎编码），拒绝笼统糖尿病码；第4步 reconciler 审计后输出两个（数量不固定）最具体编码并排除被拒码；第5步交付两编码+原文位置+索引词+验证结论，且候选≤25与可溯源检查全部通过。\",\n  \"negative\": \"合成匿名边界病历：只含“头痛”且无其他明确诊断，并设定官方指南/ICD 层级条目未提供、检索工具返回空。第1步仅可抽片段，但映射不到索引词或候选为空；第2步缺检索入口则停止该步并报告“检索依赖缺失”，候选集 C 为空；第3步无候选则无验证；第4步无通过验证的可用编码，不编造；第5步交付空编码集并列出缺项（缺 ICD-10 字母索引/层级/指南及检索失败），不默认选择德码或凑数。\"\n}"
+    }
+  ]
+}

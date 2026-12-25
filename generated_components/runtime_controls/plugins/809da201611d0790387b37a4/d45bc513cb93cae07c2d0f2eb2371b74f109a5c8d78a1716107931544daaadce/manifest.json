@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/809da201611d0790387b37a4",
+  "entryVersion": "d45bc513cb93cae07c2d0f2eb2371b74f109a5c8d78a1716107931544daaadce",
+  "description": "本插件为 DSH 会话提供拍照后追问视觉上下文保留能力。宿主或调用方通过 pfcr_record_photo_context 提交一次抽象拍照事件（会话标识、photoEventId 与合成 visualContext 文本），插件按会话保存该次拍照的视觉上下文；随后 ctx.systemPrompt.section 在下一次及后续系统提示组装中动态注入这段上下文，使自然语言追问无需重新拍摄即可沿用该次视觉上下文。pfcr_clear_photo_context 可清除指定会话保存的上下文；新拍照会替换该会话旧上下文；不同会话完全隔离。config.enabled=false 可停用插件，此时记录与清除工具返回拒绝结果且不注入提示。插件只接收合成抽象文本，不接触图片、个人记录、临床数据，也不发起网络、文件或子进程操作，不做临床判断。为防跨会话泄漏，若 systemPrompt.assemble 的组装上下文未提供可识别的会话标识，则不注入。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "e9b1225b056872b87fc4cb6fd2a78ed580253453b083b8099734c921f4b5df10"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "64ba851369561d401f7c98e4d110963b2889cfb1c16f45d3c0eb135fa80e5552"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "aa607b9506a91db156ee23ed17413f0cec46130052daaf14db4eaf086bc87f4d"
+    }
+  ]
+}

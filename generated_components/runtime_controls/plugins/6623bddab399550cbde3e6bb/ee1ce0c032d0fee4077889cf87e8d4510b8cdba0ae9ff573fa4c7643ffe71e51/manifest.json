@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/6623bddab399550cbde3e6bb",
+  "entryVersion": "ee1ce0c032d0fee4077889cf87e8d4510b8cdba0ae9ff573fa4c7643ffe71e51",
+  "description": "output-budget-finalization-control 是 DSH Cordis 的 orchestration 叠加插件（replaces 为空，不覆盖宿主服务）。它监听真实 host 的 agent/created 与 session/event：当合成会话出现输出预算耗尽信号且尚无 finish 或答案时，经同一决策纯函数恰好触发一次仅作答轮，通过 agent.followup 追加禁止新检索的作答指令，要求模型重放既有对话、基于已收集证据调用 finish 或输出 <answer> 块；随后解析该轮结果为与 finish 参数一致的规范化 JSON 答案，关闭该会话状态，并在后续 turn/start 或工具调用事件上拒绝并取消 Agent。插件还通过自有服务 medOutputBudgetFinalization 暴露 handleSessionEvent、getSessionState、canStartTurn、canUseTool，供宿主编排层和 runtimeCheck 共用同一状态机。未触发预算耗尽的会话不创建状态、不受影响。纯逻辑函数均已导出，便于无宿主的 node:test 验证。插件不进行临床判断、不连接真实业务系统、不处理个人记录。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "1c1a44c1e3ebf9297fe812bc54da6f562b3b9f0e76d3116906d2d3367d670e57"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d4a0485b095a826829ef63b3ad3a3cba7b0f9c781354a1d17f58b8eb79356117"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "35081c12c4ae4b054d433e549f7be424dca4b5245b2bbf20235f13a2be3ca222"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:25c42152cb0f2c8f8d1f3aa8cc76a00cb876c0cfa8421dc456f8ca4354709d8c",
+    "type": "skill",
+    "name": "rtf-output-compare",
+    "description": "比较两套 RTF 输出文件对：先用 rtf_to_text 规范化文本并忽略空白，再用 rtf_compare 的结构化结果逐对判定匹配或差异，汇总匹配对数与不匹配对数。适用于双编程生产结果与 QC 结果核对。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "rtf_compare 返回 match、production_length、qc_length 三项，均等时为全文匹配；差异位置需模型对照规范化文本说明"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-programming",
+      "subdomain": "rtf-qc",
+      "task": "rtf-compare",
+      "inputs": [
+        {
+          "type": "rtf-output",
+          "format": "rtf"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "rtf-comparison-result",
+          "format": "object"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/10eabb55c95d4c9b682cf7ad",
+      "condition": "缺少 rtf_compare 对两套 RTF 规范化后比较 match 的步骤，无法给出每对 RTF 的差异结论",
+      "target": {
+        "source": {
+          "repository": "https://github.com/yanmingyu92/ClinAgent",
+          "revision": "a0938bfa2987fffb991f7f025448ef0c406e812f"
+        },
+        "componentId": "user:10eabb55c95d4c9b682cf7ad"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "\n    text = re.sub(r'\\{\\\\[^{}]+\\}', '', text)\n    text = re.sub(r'\\\\[a-z]+\\d* ?', '', text, flags=re.IGNORECASE)\n    text = re.sub(r'[{}]', '', text)\n    text = text.replace('\\r\\n', '\\n')\n    text = re.sub(r'\\n{3,}', '\\n\\n', text)\n    return text.strip()\n\n\ndef rtf_compare(a: Path, b: Path, ignore_whitespace: bool = True) -> dict:\n    \"\"\"Mirror compareRtfFiles; same key names for P1 parity.\"\"\"\n    prod_text = rtf_to_text(a.read_text(encoding='utf-8'))\n    qc_text = rtf_to_text(b.read_text(encoding='utf-8'))\n    if ignore_whitespace:\n        prod_text = re.sub(r'\\s+', ' ', prod_text).strip()\n        qc_text = re.sub(r'\\s+', ' ', qc_text).strip()\n    return {\n        \"match\": prod_text == qc_text,\n        \"production_length\": len(prod_text),\n        \"qc_length\": len(qc_text),\n    }\n\n\ndef _parse_tree_block(text: str, heading: str) -> set[str]:\n    \"\"\"Extract paths from tree-structured code block under *heading*.\"\"\"\n    lines = text.splitlines()\n    hline = next((i for i, l in enumerate(lines) if heading in l), None)\n    if hline is None:\n        return set()\n    code_start = next(\n        (i + 1 for i in range(hline + 1, len(lines)) i",
+        "quote": "prod_text = rtf_to_text(a.read_text(encoding='utf-8'))\n    qc_text = rtf_to_text(b.read_text(encoding='utf-8'))\n    if ignore_whitespace:\n        prod_text = re.sub(r'\\s+', ' ', prod_text).strip()\n        qc_text = re.sub(r'\\s+', ' ', qc_text).strip()\n    return {\n        \"match\": prod_text == qc_text,\n        \"production_length\": len(prod_text),"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: rtf-output-compare\ndescription: \"比较两套 RTF 输出文件对：先用 rtf_to_text 规范化文本并忽略空白，再用 rtf_compare 的结构化结果逐对判定匹配或差异，汇总匹配对数与不匹配对数。适用于双编程生产结果与 QC 结果核对。\"\n---\n\n# rtf-output-compare\n## 输入\n两套 RTF 输出文件对（如双编程生产结果与 QC 结果）\n## 固定工具映射\nbin:rtf-compare-cli 必需 cli:user/added/10eabb55c95d4c9b682cf7ad 12214f1825f83adcb9c8ba0ddd19fe7420704081a05128ed27ee13a3aff33a5b bash py-rtf-compare-83ee98be84e8\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 核对输入：接收两套 RTF 输出文件对列表，每对包含生产结果文件路径 a 与 QC 结果文件路径 b；允许为空列表（直接得 0 对）。对每对逐个调用 bin:rtf-compare-cli 的 rtf_compare：rtf_to_text 在工具内部先用 \\par[d]?→换行、删 {..} 引用、删 \\字母\\d* 命令、删 { }、统一换行、压缩空行等规则规范化两侧 RTF 文本，再在 ignore_whitespace 为真时将空白压缩为单空格并去掉首尾空白后比较。忽略空白默认开启；仅当用户明确要求保留空白差异时传 ignore_whitespace=false。\n   调用条件 对列表中每个由 (a, b) 组成的文件对始终调用一次，按 a=生产文件路径、b=QC 文件路径传入。 调用 bash py-rtf-compare-83ee98be84e8 调用参数 rtf_compare(a, b, ignore_whitespace=True), JSON 对象 {\"a\": 第0步输入中该对的生产 RTF 文件路径, \"b\": 同对的 QC RTF 文件路径, \"ignore_whitespace\": 默认 true，用户明确要求区分空白时才为 false}；a、b 为 Path 类型，参数名以该工具自身说明为准。可从返回 result 中取得 {\"match\": bool, \"production_length\": int, \"qc_length\": int}。\n   预期 第1步比较结果列表：每个元素含 pair_index、a、b、match、production_length、qc_length，全部来自 rtf_compare 的真实返回对象；对数为0时为空列表。\n   失败时 若任一对文件不存在、不可读、编码不是 utf-8 或 rtf_compare 返回缺键/异常，记录该对为比较失败（不写入 match 值，不以猜测值补齐），继续处理其余文件对，并在最终汇总中报告失败对的文件路径与错误信息；不停止整个流程。\n2. 逐对读取第1步返回对象的 match、production_length、qc_length 三项。判定规则：仅当返回的 match 为真（表示规范化后两文本相等），记为“匹配”并给出结论“该对 RTF 输出全文匹配”；当 match 为假，记为“不匹配”，按返回的 production_length 与 qc_length 报告差异规模：两者不等说明规范化文本长度不同；两者相等但 match 为假说明等长但内容不同。注意 match 本身是唯一判定依据，不得由 production_length==qc_length 推出匹配。比较失败的对单独标记为“比较失败”，不计入匹配或不匹配。\n   预期 第2步逐对结论：每对含 pair_index、a、b、判定（匹配/不匹配/比较失败）、production_length、qc_length 及差异说明（匹配时“规范化文本相等”；不匹配时说明长度是否不同）；无工具返回值的对仅给“比较失败”。\n   失败时 若第1步无任何成功返回的对，则本步无结论可给，转入第3步汇总时报告“无成功比较对”及失败清单；某一对缺字段时仅该对记“比较失败”，其余对正常判定。\n3. 汇总第2步逐对结论：statistics 匹配对数 = 判定为“匹配”的对数，不匹配对数 = 判定为“不匹配”的对数，失败对数 = 判定为“比较失败”的对数，总对数 = 三者之和。若失败对数为0，交付全部文件对的比较结果与汇总结论（全部匹配时结论为“全部文件对匹配”；存在不匹配对时结论为“存在不匹配对”并列出其文件路径与长度信息）；若失败对数>0，在汇总中明示失败清单与未完成比较的文件对，不将失败对视为匹配或不匹配。按 SK-008 验收口径，每对 RTF 输出均须完成比较并给出差异结论。\n   预期 RTF 对比较结果：包含 pairs（每对的 a、b、判定、production_length、qc_length、差异说明）、summary（匹配对数、不匹配对数、失败对数、总对数）与总体结论。\n   失败时 若存在比较失败对，交付其余对的完整汇总并在 summary 与结论中标明失败对数、失败文件路径与错误；若 total 为0，明示“未提供任何 RTF 文件对”，不臆造匹配结论。\n## 输出\nRTF 对比较结果\n## 完成条件\n每对 RTF 输出均完成比较并给出差异结论\n每对 RTF 输出均完成比较并给出差异结论\n## 离线自检\n正常输入 合成输入：两对 RTF 文件。(a1, b1)：b1 与原 a1 仅存在空白与换行差异（例如多处连续空格、CRLF、两条以上空行），工具按 rtf_to_text 与忽略空白规范化后两者相同，rtf_compare 返回 {\"match\": true, \"production_length\": 42, \"qc_length\": 42}（替身返回值，仅用于离线自检）；(a2, b2)：b2 含不同数值字符，返回 {\"match\": false, \"production_length\": 42, \"qc_length\": 43}。逐对结论：第1对“匹配·全文匹配”，第2对“不匹配·长度不等”；汇总：匹配对数1，不匹配对数1，失败对数0，总对数2，总体结论“存在不匹配对（a2/b2）”。\n条件不满足 合成输入：一对 RTF 文件 (a1, b1) 与另一对 (a2, b2)，其中 b2 文件缺失。第1步：第1对 rtf_compare 返回 {\"match\": true, \"production_length\": 30, \"qc_length\": 30}（替身返回值，仅用于离线自检），第2对因文件不可读调用失败，记录比较失败。第2步：第1对记“匹配”，第2对记“比较失败”不写 match。第3步汇总：匹配对数1，不匹配对数0，失败对数1，总对数2，总体结论列出失败对 b2 的路径与错误并明示该对未完成比较，未将失败对计为匹配；另若仅有边界对且两文件等长30但内容不同，返回 {\"match\": false, \"production_length\": 30, \"qc_length\": 30}，结论为“不匹配（等长内容不同）”，不得因长度相等判为匹配。\n## 限制\nrtf_compare 返回 match、production_length、qc_length 三项，均等时为全文匹配；差异位置需模型对照规范化文本说明\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"rtf-output-compare\",\n    \"functionIds\": [\n      \"rtf-output-compare\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"RTF 文本规范化与比较由仓库 rtf_to_text/rtf_compare 承担，但需要新建规程组织多对 RTF 比较并汇总差异结论；移除本项将缺少每对 RTF 输出的比较结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"SK-005 LogReviewer 13 logs PASS 2.500 1 Error detected; 0 false positives\\nSK-006 DataValidator 56 vars PASS 3.500 56/56 Values match specification\\nSK-007 TLFCoder 16 TLFs PASS 2.000 12 Generated, 4 skipped (no macro)\\nSK-008 RTFQC 20 outputs PASS 0.004 20 RTF pairs comparedc\\nSK-009 eSubPackager 5 packages PASS 0.003 5 eSub folder structures createdd\\na\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"text = re.sub(r'\\\\\\\\[a-z]+\\\\d* ?', '', text, flags=re.IGNORECASE)\\n    text = re.sub(r'[{}]', '', text)\\n    text = text.replace('\\\\r\\\\n', '\\\\n')\\n    text = re.sub(r'\\\\n{3,}', '\\\\n\\\\n', text)\\n    return text.strip()\\n\\n\\ndef rtf_compare(a: Path, b: Path, ignore_whitespace: bool = True) -> dict:\\n    \\\"\\\"\\\"Mirror compareRtfFiles; same key names for P1 parity.\\\"\\\"\\\"\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"prod_text = rtf_to_text(a.read_text(encoding='utf-8'))\\n    qc_text = rtf_to_text(b.read_text(encoding='utf-8'))\\n    if ignore_whitespace:\\n        prod_text = re.sub(r'\\\\s+', ' ', prod_text).strip()\\n        qc_text = re.sub(r'\\\\s+', ' ', qc_text).strip()\\n    return {\\n        \\\"match\\\": prod_text == qc_text,\\n        \\\"production_length\\\": len(prod_text),\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"两套 RTF 输出文件对（如双编程生产结果与 QC 结果）\",\n      \"steps\": [\n        \"对每对 RTF 输出调用 bin:rtf-compare-cli 的 rtf_compare 传入两个文件路径，先用 rtf_to_text 规范化 RTF 文本并忽略空白\",\n        \"读取返回的 match、production_length、qc_length\",\n        \"逐对给出匹配或差异结论，汇总匹配对数与不匹配对数\"\n      ],\n      \"output\": \"RTF 对比较结果\",\n      \"success\": \"每对 RTF 输出均完成比较并给出差异结论\",\n      \"toolRefs\": [\n        \"bin:rtf-compare-cli\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-programming\",\n        \"subdomain\": \"rtf-qc\",\n        \"task\": \"rtf-compare\",\n        \"inputs\": [\n          {\n            \"type\": \"rtf-output\",\n            \"format\": \"rtf\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"rtf-comparison-result\",\n            \"format\": \"object\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"prod_text = rtf_to_text(a.read_text(encoding='utf-8'))\\n    qc_text = rtf_to_text(b.read_text(encoding='utf-8'))\\n    if ignore_whitespace:\\n        prod_text = re.sub(r'\\\\s+', ' ', prod_text).strip()\\n        qc_text = re.sub(r'\\\\s+', ' ', qc_text).strip()\\n    return {\\n        \\\"match\\\": prod_text == qc_text,\\n        \\\"production_length\\\": len(prod_text),\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:rtf-compare-cli\",\n        \"condition\": \"缺少 rtf_compare 对两套 RTF 规范化后比较 match 的步骤，无法给出每对 RTF 的差异结论\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"prod_text = rtf_to_text(a.read_text(encoding='utf-8'))\\n    qc_text = rtf_to_text(b.read_text(encoding='utf-8'))\\n    if ignore_whitespace:\\n        prod_text = re.sub(r'\\\\s+', ' ', prod_text).strip()\\n        qc_text = re.sub(r'\\\\s+', ' ', qc_text).strip()\\n    return {\\n        \\\"match\\\": prod_text == qc_text,\\n        \\\"production_length\\\": len(prod_text),\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:rtf-compare-cli\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"prod_text = rtf_to_text(a.read_text(encoding='utf-8'))\\n    qc_text = rtf_to_text(b.read_text(encoding='utf-8'))\\n    if ignore_whitespace:\\n        prod_text = re.sub(r'\\\\s+', ' ', prod_text).strip()\\n        qc_text = re.sub(r'\\\\s+', ' ', qc_text).strip()\\n    return {\\n        \\\"match\\\": prod_text == qc_text,\\n        \\\"production_length\\\": len(prod_text),\"\n        }\n      },\n      {\n        \"kind\": \"read-file\",\n        \"resourceRef\": \"repo:1\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"\\\"\\\"\\\"Python helpers mirroring mcp-servers/rtf-comparator and parsing SKILL.md templates.\\\"\\\"\\\"\\n\\nimport re\\nfrom pathlib import Path\\n\\n\\ndef rtf_to_text(rtf: str) -> str:\\n    \\\"\\\"\\\"Mirror rtfToText from rtf-comparator/src/index.ts lines 112-122.\\\"\\\"\\\"\\n    text = rtf\\n    text = re.sub(r'\\\\\\\\par[d]?', '\\\\n', text)\\n    text = re.sub(r'\\\\{\\\\\\\\[^{}]+\\\\}', '', text)\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"rtf_compare 返回 match、production_length、qc_length 三项，均等时为全文匹配；差异位置需模型对照规范化文本说明\"\n    ],\n    \"requires\": [\n      \"rtf-compare-cli\"\n    ],\n    \"expected\": [\n      \"每对 RTF 输出均完成比较并给出差异结论\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:rtf-compare-cli\",\n      \"entryId\": \"cli:user/added/10eabb55c95d4c9b682cf7ad\",\n      \"version\": \"12214f1825f83adcb9c8ba0ddd19fe7420704081a05128ed27ee13a3aff33a5b\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-rtf-compare-83ee98be84e8\"\n    }\n  ],\n  \"positive\": \"合成输入：两对 RTF 文件。(a1, b1)：b1 与原 a1 仅存在空白与换行差异（例如多处连续空格、CRLF、两条以上空行），工具按 rtf_to_text 与忽略空白规范化后两者相同，rtf_compare 返回 {\\\"match\\\": true, \\\"production_length\\\": 42, \\\"qc_length\\\": 42}（替身返回值，仅用于离线自检）；(a2, b2)：b2 含不同数值字符，返回 {\\\"match\\\": false, \\\"production_length\\\": 42, \\\"qc_length\\\": 43}。逐对结论：第1对“匹配·全文匹配”，第2对“不匹配·长度不等”；汇总：匹配对数1，不匹配对数1，失败对数0，总对数2，总体结论“存在不匹配对（a2/b2）”。\",\n  \"negative\": \"合成输入：一对 RTF 文件 (a1, b1) 与另一对 (a2, b2)，其中 b2 文件缺失。第1步：第1对 rtf_compare 返回 {\\\"match\\\": true, \\\"production_length\\\": 30, \\\"qc_length\\\": 30}（替身返回值，仅用于离线自检），第2对因文件不可读调用失败，记录比较失败。第2步：第1对记“匹配”，第2对记“比较失败”不写 match。第3步汇总：匹配对数1，不匹配对数0，失败对数1，总对数2，总体结论列出失败对 b2 的路径与错误并明示该对未完成比较，未将失败对计为匹配；另若仅有边界对且两文件等长30但内容不同，返回 {\\\"match\\\": false, \\\"production_length\\\": 30, \\\"qc_length\\\": 30}，结论为“不匹配（等长内容不同）”，不得因长度相等判为匹配。\"\n}"
+    }
+  ]
+}

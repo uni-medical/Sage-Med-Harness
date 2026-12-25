@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3ceaec38d79f14fc7e22fcde",
+  "entryVersion": "ebe87ef2c29e777b10261750559c26d80ee2d64c75640055b718120e2457fec5",
+  "description": "实现 targetSpec 的 state-change-gated-urgency-review：注册 Cordis 工具 state-change-gated-urgency-review 与 session/event 监听（仅识别名字空间事件 state-change-gated-urgency-review/window 或 data.stateChangeGatedUrgencyReview）。按 sessionId+streamId 隔离维护前一/当前窗 HR 区间与 AF 标签、连续 AF 秒数、过去 5 分钟 HR>100 采样、阈值状态、上次评审时间及带时间戳的评审/动作记录。门控只在存在潜在异常且 HR 区间变化、AF 二元转换、AF 持续达 30s、5 分钟内 HR>100 累计达 150s，或无新变化满 200s 时触发；其它窗不触发且不改动作。触发后写入评审请求并（如配置）调用宿主 reviewer 回调；也可通过工具 phase=review 提交当前模型输出以两阶段完成。评审只调整动作 urgency，并按宿主显式 deliveryMap 决定 send；detRuleSatisfied=true 时强制不移除动作。关闭 reviewEnabled 时只更新跟踪状态并输出基线动作，不产生评审记录。底层窗标签不被修改。HR 边界 50/100 归 normal。所有阈值可经 config 覆盖，默认取原文 50/100/10/30/300/150/200。缺失的提示模板与紧急度映射无默认，缺失即报缺少配置、不伪造。仅处理合成事件，无临床判断。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9f0bca4bfd367f78ca98f1d9ae29092103e49d3e89f871807469e56d40e12397"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "bda35ef9209c599e8bd9cb33303e78f68d03e6f72ecb93475f4cd7f86c4403ad"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b28a9b61aaf9d1743b432afb78f5d89a626a68b76ec359e1fe930973e3360270"
+    }
+  ]
+}

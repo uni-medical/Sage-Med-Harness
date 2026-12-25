@@ -1,0 +1,63 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:6939e3e5b92bdb0e97d11ff617a63dbecaa298c9b40bc309581968f186ceab4a",
+    "name": "py-admission-68aac6a269bf",
+    "source": {
+      "repository": "https://github.com/shawnzhg/LitReview-SCRIBE",
+      "revision": "f4221e5fcbc23fbbb3d51176a7936ce40f2952b8"
+    },
+    "description": "py-admission-68aac6a269bf --help · __main__ Writes the readout admission screen that WINDOWBENCH_MEMBERSHIP points at: each readout's human\ntolerance, peer and system spread and its non-discriminating, humans-incomparable and guardrail flags\non the published pipelines at the system w",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Writes the readout admission screen that WINDOWBENCH_MEMBERSHIP points at: each readout's human\ntolerance, peer and system spread and its non-discriminating, humans-incomparable and guardrail flags\non the published pipelines at the system w",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "benchmark",
+      "subdomain": "readout",
+      "task": "admission-screen",
+      "inputs": [
+        {
+          "type": "score-table",
+          "format": "parquet"
+        },
+        {
+          "type": "candidates",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "membership-screen",
+          "format": "json"
+        },
+        {
+          "type": "excluded-readouts",
+          "format": "csv"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/shawnzhg/LitReview-SCRIBE\",\n  \"revision\": \"f4221e5fcbc23fbbb3d51176a7936ce40f2952b8\",\n  \"directory\": \"\",\n  \"bin\": \"py-admission-68aac6a269bf\",\n  \"python\": {\n    \"path\": \"evaluation/windowbench/admission.py\",\n    \"sha256\": \"6cb5075bf1955e102ffd280d10858508b91aacee3806ea2e9bf1817f7357cbbb\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"Writes the readout admission screen that WINDOWBENCH_MEMBERSHIP points at: each readout's human\\ntolerance, peer and system spread and its non-discriminating, humans-incomparable and guardrail flags\\non the published pipelines at the system w\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"evaluation/windowbench/admission.py\",\n    \"root\": \"evaluation\",\n    \"files\": [\n      {\n        \"path\": \"evaluation/ccbench/__init__.py\",\n        \"sha256\": \"9778cd98a044ceb60fd78c8f0aadbe9ddb6902a19b8b467110821a708a16324f\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/config.py\",\n        \"sha256\": \"34fb3fb5baaf07648799646270db3b614639924b70d83e7de972f86e9e28ac75\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/paths.py\",\n        \"sha256\": \"f42033c01c85e97846519933e2338a5ed9f96a7251c6dd97a6126883822d8246\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/rankability/__init__.py\",\n        \"sha256\": \"81bafda71a3c04d290f5dcb9109f402ee47cb876c090b474fb4f6e6aa84fb6d9\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/rankability/normalise.py\",\n        \"sha256\": \"f5dfd69dfd21488cdb093a3b8e0642dbfdf16105fd861266c1f55d0d0d77b579\"\n      },\n      {\n        \"path\": \"evaluation/windowbench/__init__.py\",\n        \"sha256\": \"30432e27c3d7b4ffb69ebd460c66d91980aede31ec4dcb454a06c422a0d1127b\"\n      },\n      {\n        \"path\": \"evaluation/windowbench/admission.py\",\n        \"sha256\": \"6cb5075bf1955e102ffd280d10858508b91aacee3806ea2e9bf1817f7357cbbb\"\n      },\n      {\n        \"path\": \"evaluation/windowbench/config.py\",\n        \"sha256\": \"8f0e5319747e7d3c44bb3d417bbd6203dad030c81130b59f8efd9a8ded5b9429\"\n      },\n      {\n        \"path\": \"evaluation/windowbench/roster.py\",\n        \"sha256\": \"9bf8d705b9e906748c369afbf1bdda1d01050819a581ed8d6a95fb76524bd3ed\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

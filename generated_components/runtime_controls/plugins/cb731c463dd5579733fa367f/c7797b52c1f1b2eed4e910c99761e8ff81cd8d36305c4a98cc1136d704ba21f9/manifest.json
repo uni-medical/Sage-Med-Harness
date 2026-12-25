@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/cb731c463dd5579733fa367f",
+  "entryVersion": "c7797b52c1f1b2eed4e910c99761e8ff81cd8d36305c4a98cc1136d704ba21f9",
+  "description": "本插件在 Cordis/DSH 中实现抽象窗口序列的自回归历史替换：按调用方提供的合成窗口（windowId、order、launchHistory）维护会话级状态，并在后续窗口送入模型前，将窗口状态的 launchHistory 字段替换为同一模型在前序窗口已记录的自产预测启动集合，完全移除静态真值历史；每记录一个窗口的预测启动后，该启动自动进入后续窗口历史，状态读取与维护共用同一会话键和同一构建函数。插件提供一个工具 autogregressiveHistoryState（动作：set-sequence、record-launches、focus-window、read、clear；read 的 mode=static 仅用于真值对照），并通过 systemPrompt 动态 section 将当前活动窗口的替换后状态注入提示组装，宿主 assemble 前后可直接观察到文本变化。导出纯函数 buildWindowStates、normalizeWindows、selectActiveState、resolveSessionKey、renderWindowContext 便于独立验证。插件不预测、不评分、不生成试验设计、不接入真实业务系统，也不作临床判断；模型预测启动由调用方通过 record-launches 提供。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8278a430321fe091c2c79b77b4244d2f46f16d994ae72f77dd86500cfae713f8"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "94fec4bf69fc90c6a2b06adc9ed5d4db290de159c438df88e047724cc7bb5830"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "03818afe04839e2182cf9e243241a66a0848b75aec22563cd1a132096d2f4e84"
+    }
+  ]
+}

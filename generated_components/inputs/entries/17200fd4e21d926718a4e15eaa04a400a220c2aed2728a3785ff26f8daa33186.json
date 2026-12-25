@@ -1,0 +1,77 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:451ac8a77370522998610d1d047d1bfc8cde16eef4b939c73521a3b16d781af1",
+    "type": "skill",
+    "name": "dr-agent-medical-reasoning",
+    "description": "面向新医疗问题 X 与医疗工具库，按 Thought-Action-Observation 格式(i 轮 t_i/a_i/o_i)迭代执行多跳医疗推理，或以单跳任务调用对应工具，最终输出答案 Y 与逐轮推理记录 R_N；仅在工具库有真实入口时记录实测 Observation，缺入口或缺参数记为缺项。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "目录 MCP 仅有患者观察（catalog:4/6/8/9）与 FAERS 不良事件检索（catalog:19/20/21/24）等局部入口，UK NHS Health API、UK NHS Medicine API 及物理检查、实验室、影像、任务专用模型等工具库无对应真实调用入口，需按原文 Table 1 补齐后才能记录真实 Observation。",
+      "工具库的注册方式与参数解析规则待确认。",
+      "各单跳任务（QA/DR/DAR/DDI/NER/RE/DC/RRG/DS）的具体输入输出格式待确认。",
+      "若需复现论文以专用训练模型得到的数值，须另行训练该模型；本 Skill 用 currentModel 执行，协同结果可能与原实验不同。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "medical-reasoning",
+      "task": "thought-action-observation-reasoning",
+      "inputs": [
+        {
+          "type": "medical-question",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "medical-answer",
+          "format": "text"
+        },
+        {
+          "type": "reasoning-trace",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical",
+      "subdomain": "single-hop-task",
+      "task": "task-answer-with-tool-evidence",
+      "inputs": [
+        {
+          "type": "medical-question",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "medical-answer",
+          "format": "text"
+        },
+        {
+          "type": "tool-evidence",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: dr-agent-medical-reasoning\ndescription: \"面向新医疗问题 X 与医疗工具库，按 Thought-Action-Observation 格式(i 轮 t_i/a_i/o_i)迭代执行多跳医疗推理，或以单跳任务调用对应工具，最终输出答案 Y 与逐轮推理记录 R_N；仅在工具库有真实入口时记录实测 Observation，缺入口或缺参数记为缺项。\"\n---\n\n# dr-agent-medical-reasoning\n## 输入\n医疗问题 X（单跳任务如问答、药物推荐、药物不良反应、药物相互作用、命名实体识别、关系抽取、文档分类、影像报告生成、出院小结；或多跳问题及病史、症状、检验结果上下文）与可用医疗工具库的说明。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收问题 X：单跳任务(问答QA、药物推荐DR、药物不良反应DAR、药物相互作用DDI、命名实体识别NER、关系抽取RE、文档分类DC、影像报告生成RRG、出院小结DS等)须同时给出任务类型与问题文本；多跳任务(如治疗推荐)给出含患者症状、病史、检验结果等上下文的问题。接收可用医疗工具库说明：已注册工具名、每个工具所需参数及返回结构、以及当前可用的真实执行入口。工具库未声明的工具、参数或入口视为缺项，不得自行编造。若为单跳任务，确定该任务所用医疗工具；若为多跳任务，初始化历史推理 R0 为空列表。输出初始化记录 I0(任务类型、X、工具库清单、所选单跳工具或 R0)。\n   预期 初始化记录 I0：含任务类型(单跳或多跳)、问题 X、工具库清单(工具名/参数/返回结构/入口)及初始历史推理 R0(多跳为空列表)或单跳选定工具名。\n   失败时 若 X 为空、未给出任务类型，或工具库未提供任何可用工具说明，则停止流程并报告缺项(缺少问题 X / 任务类型 / 工具库清单)；单跳任务若工具库中找不到对应任务工具，则标记该工具缺失并停止，不得臆造工具名。\n2. 在推理第 i 轮，i 从 1 开始。若 i=1 则历史推理 R_{i-1}=空(多跳取 R0，单跳同样为空)；否则取上一轮及之前全部 (t_j, a_j, o_j) 即 R_{i-1}。依据 X 与 R_{i-1} 判断：调用工具库中某特定工具推进推理，或已可直接生成最终答案。生成 Thought t_i 并以自然语言写明判断与理由。若判断可直接作答，令 N=i-1，跳过后续工具步骤，进入最终答案生成步骤。若 R_{i-1} 已显示所需依据仍缺失且无其他可用工具，也在 Thought 中说明并转入最终答案生成，缺口写入 gaps。循环上限 N_max 若工具库说明未给出则不得自定阈值；当 Thought 连续无法推进亦应转为缺口说明。\n   预期 第 i 轮 Thought 记录 t_i(含判断：调用某工具或直接作答及理由)；若为直接作答则给出 N=i-1 并标记转最终答案生成。\n   失败时 若依据 X 与 R_{i-1} 既无法确定任何可用工具也无法给出答案，则停止循环，记录 t_i 为空缺依据，进入最终答案生成并在 gaps 说明缺项，不得编造工具或答案。\n3. 针对 Thought 选定的工具，依据工具库中该工具的参数定义，从 X(患者上下文、症状、病史、检验结果)或此前推理步骤 R_{i-1} 的 Observation 中解析每个必需参数。参数名必须来自工具库说明；不存在的参数名称为缺项。逐一核对：参数值能在 X 或 R_{i-1} 中直接取得则采用并注明来源(X 或第 j 轮 Observation)；无法取得则记录缺失参数名并停止该分支，不得编造参数，不得用预测、模拟或固定数值替代。输出解析后的参数集合(名-值-来源)。\n   预期 第 i 轮解析参数集合 A_params：每个必需参数的名、取值及来源(X 或第 j 轮 Observation)；若存在缺失参数则给出缺失参数列表。\n   失败时 若任一必需参数在 X 与 R_{i-1} 中均无法取得，则停止该工具分支，记录缺失参数名，转入最终答案生成并在 gaps 说明缺失参数与无法执行的理由；不得猜测或补造参数值。\n4. 执行 Thought 选定的工具：以工具库声明的真实执行入口、按工具自身返回结构与解析参数集合 A_params 调用。Action a_i 记录工具名与参数(即 a_i = 工具名(Tool_params))。工具实际返回内容须逐字记录为 Observation o_i，不得改写、预测、模拟或用固定数值替代。若工具库未提供该工具的真实可执行入口(如仅注册说明无运行方式)，则本分支不执行，将本轮 Observation 标记为不可用并记录缺失依据，不假设调用已成功。\n   预期 第 i 轮 Action a_i(工具名+参数)及 Observation o_i(工具实际返回的逐字内容)；若无真实入口则 Observation 标记为不可用并注明原因。\n   失败时 若工具无真实可执行入口、返回空、报错或结构与工具库说明不符，则将该轮 Observation 标记为不可用，记录原因，转入最终答案生成并在 gaps 说明依赖缺口；不得伪造 Observation 或假设调用成功。\n5. 对第 i 轮执行结果进行可用性判定(与前一步的标记核对)：若工具存在真实入口且实际返回有效内容，则该轮 Observation o_i 可用，逐字保留；若工具无真实可执行入口、调用未返回结果、返回空或异常，则本轮 Observation 标记为不可用，并在最终答案(gaps)中说明相应依据缺失及缺失的是哪一工具/入口，不得以任何假设值替代该 Observation。此判定独立于其他轮次：某轮不可用不影响其他轮次已取得的有效 Observation。\n   预期 第 i 轮 Observation 可用性状态(可用/不可用)与缺口条目(缺失工具入口或返回异常说明)，可用轮保留逐字 o_i，不可用轮保留缺口记录。\n   失败时 若某轮 Observation 不可用，不停止整个流程，仅记录该轮缺口条目并继续；若全部轮次均不可用且无其他依据，则最终答案只能在 gaps 中说明无法得出确定结论，不得编造结论。\n6. 将本轮 (t_i, a_i, o_i) 追加到历史推理 R_{i-1} 末尾得到 R_i(若 o_i 不可用则附带不可用标记)。校验：a_i 中的工具名须属于工具库；a_i 中参数须能溯源到 X 或此前 Observation；o_i 须与工具实际返回一致。随后返回 Thought 步骤进入第 i+1 轮，令 i←i+1。单跳任务在一次工具调用后即可在下一轮 Thought 中判断可作答；多跳任务按 Thought 判断继续迭代，直至 Thought 判定可直接作答或无法推进。\n   预期 更新后的历史推理 R_i={(t_1,a_1,o_1),...,(t_i,a_i,o_i)} 及一致性校验结果(工具名在库、参数可溯源、o_i 与实际返回一致)。\n   失败时 若校验发现工具名不在工具库、参数无法溯源或 Observation 与工具返回不一致，则中止本轮迭代，标记该轮记录不合格并报告原因，进入最终答案生成时在 gaps 说明该轮证据不可信。\n7. 当 Thought 判定可直接作答(第2步令 N=i-1)或无法继续推进时，依据 R_N(含每轮 t_j/a_j/o_j 及可用性标记)生成最终答案 Y。Y 须由最后一轮推理得出并注明所依据的关键 Observation；报告所调用工具名、参数与观察摘要；单跳任务附所用工具证据。若某轮 Observation 不可用，则在 gaps 中逐项说明对应依据缺失；不得用猜测补齐。不可出现临床诊疗承诺，仅陈述推理所得结果。最终交付：答案 Y 与逐轮推理记录 R_N={(t_i,a_i,o_i)} 及 gaps。\n   预期 最终交付物：最终答案 Y、多跳推理记录 R_N(每轮 Thought/工具名/参数/Observation)、单跳工具证据(单跳时)、所调用工具名与参数列表及观察摘要、gaps(依赖缺口与不可用 Observation 说明)。\n   失败时 若 R_N 全为空或所有 Observation 不可用，则 Y 标明无法确定结论，并在 gaps 中列出全部缺失依据与缺工具入口，不得输出臆测答案；若存在部分不可用 Observation，则仅对可用部分作答并在 gaps 说明其余缺项。\n## 输出\n最终答案 Y 与逐轮推理记录 R_N={(t_i, a_i, o_i)}，含每轮 Thought、工具名、参数及 Observation；单跳任务还附所用工具证据。\n## 完成条件\n对新的医疗问题，输出包含最终答案和逐轮 Thought/Action/Observation 记录；每轮 Action 调用的工具名与参数可在工具库中找到，Observation 与工具返回一致，最终答案由最后一轮推理得出。\n对新的医疗问题，输出包含最终答案和逐轮 Thought/Action/Observation 记录；每轮 Action 调用的工具名与参数可在工具库中找到，Observation 与工具返回一致，最终答案由最后一轮推理得出。\n对新的问题，所选工具名属于工具库，参数能从问题上下文或历史推理中解析得到，且执行结果被记录为 Observation。\n对新的单跳任务输入，输出答案并记录所调用的工具与工具返回结果。\n## 离线自检\n正常输入 合成输入(匿名)：任务类型=多跳治疗推荐；X=\"匿名患者45岁，症状为反复咳嗽与低热，无过敏史，问首选治疗\"；工具库说明含“患者观察”工具(参数:患者描述)与“FAERS检索”工具(参数:药物名)，两者均有真实入口。第1-2步：Thought 判断需先取患者观察，选患者观察工具；第3步：从 X 解析参数“患者描述”=X 原文，来源 X；第4步：调用患者观察工具(离线自检以替身返回值“患者45岁，咳嗽、低热，无过敏”仅用于离线自检)；第5-6步：Observation 可用并逐字记录，R_1 校验通过；第2轮(i=2)Thought 依据 R_1 判断需查候选药物不良反应，选 FAERS 检索，参数取自 R_1 中候选药物；第4-6步记录替身返回值并得 R_2；第2轮(第3轮)i=3 Thought 判断信息充分可作答，令 N=2，转最终答案生成；末步输出 Y(含治疗建议并引用 R_1、R_2 中 Observation)、R_2 逐轮记录、工具名与参数、gaps 为空。\n条件不满足 合成输入(匿名)：任务类型=多跳；X=\"匿名患者，症状为胸痛，需实验室检验与影像检查以确定治疗\"；工具库说明列出“实验室检验”“影像检查”“UK NHS Medicine API”，但均未提供真实可执行入口，且“影像检查”参数“影像号”在 X 与历史中均未出现。第1-2步：Thought 判断需调用影像检查；第3步：解析参数时发现“影像号”在 X 与 R_0 中均无法取得，记录缺失参数并停止该分支；第4步：因无真实入口该工具未执行，Observation 标记为不可用；第5步：记录缺口条目(缺影像号参数与无真实入口)；第6步：校验记录，工具名在库但参数不可溯源，标记该轮不可信；第7步：依据其余可用记录均缺依据，Y 标明无法确定结论，gaps 逐项列出“影像号”参数缺失与工具无真实入口，不编造数值或模拟返回。\n## 限制\n目录 MCP 仅有患者观察（catalog:4/6/8/9）与 FAERS 不良事件检索（catalog:19/20/21/24）等局部入口，UK NHS Health API、UK NHS Medicine API 及物理检查、实验室、影像、任务专用模型等工具库无对应真实调用入口，需按原文 Table 1 补齐后才能记录真实 Observation。\n工具库的注册方式与参数解析规则待确认。\n各单跳任务（QA/DR/DAR/DDI/NER/RE/DC/RRG/DS）的具体输入输出格式待确认。\n若需复现论文以专用训练模型得到的数值，须另行训练该模型；本 Skill 用 currentModel 执行，协同结果可能与原实验不同。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"dr-agent-medical-reasoning\",\n    \"functionIds\": [\n      \"multi-hop-medical-reasoning\",\n      \"single-hop-medical-reasoning\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"多跳与单跳医疗推理共用同一 DrAgent 操作规程：依据问题与历史推理选择工具、调用并记录观察，单跳或多跳后直接给出最终答案。两目标均由 currentModel 按 Thought-Action-Observation 步骤执行；外部医疗工具（物理检查、实验室、影像、UK NHS Health/Medicine API、任务专用工具）在目录 MCP 中仅有患者观察与 FAERS 检索等局部入口，均非原文工具库的完整调用接口，需按原文补齐。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For multi-hop medical reasoning, to help our DrAgent better organize the reasoning process, we follow previous work (Yao et al., 2023) in generating the reasoning in the format of Thought-ActionObservation, i.e., ri = (ti , ai , oi ).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"if a final answer can be generated directly. Thought\\nat the ith round of reasoning ti can be defined as:\\nti = DrAgent(X, Ri−1 )\\n\\n\\n\\nThought plans the reasoning process, enabling\\nDrAgent to efficiently solve medical multi-hop reasoning.\\nAction After Thought makes a decision, Action\\nis responsible for executing the selected tool and\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"recommendations, diagnostic information, or laboratory test results) and provides them to Thought\\nfor reasoning updates. We define Observation as:\\noi = ai [“Tool_name”](“Tool_params”)\\n\\n\\n\\nWe can see that Observation acts as a bridge between DrAgent and the external environment, ensuring smooth and efficient information flow during\\nmulti-hop reasoning.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"10: end for\\n11: repeat\\n12:\\nTrain the model with the updated reasoning data Djl to\\nperform reasoning;\\n13:\\nTrain the model with the generated reflection data F to\\nperform reflection;\\n14: until Model converge.\\n\\nSingle-hop Medical Reasoning\\nQuestion Answering (QA)\\nPubMedQA\\nDrug Recommendation (DR)\\nHealthCareMagic\\nDrug Adverse Reaction (DAR)\\nADE-Corpus-v2\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"These promising results indicate the effectiveness\\nof DrAgent at dealing with complex medical tasks\\nby collaborating with validated medical tools.\\n\\n\\nMulti-hop Reasoning Results\\n\\nHere we further evaluate the performance of DrAgent across multi-hop medical reasoning ranging\\nfrom 1-hop to 5-hop reasoning.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"医疗问题 X（单跳任务如问答、药物推荐、药物不良反应、药物相互作用、命名实体识别、关系抽取、文档分类、影像报告生成、出院小结；或多跳问题及病史、症状、检验结果上下文）与可用医疗工具库的说明。\",\n      \"steps\": [\n        \"接收问题 X 与上下文；若为单跳任务，确定该任务所用的医疗工具；若为多跳任务，初始化历史推理 R0 为空。\",\n        \"在推理第 i 轮，若 i=1 则令历史推理 Ri-1=空，否则取上一轮及之前全部 (t_j, a_j, o_j)；以 currentModel 分析 X 与 Ri-1，判断是调用特定工具推进推理还是可直接生成最终答案，生成 Thought t_i；若判断可直接作答，则令 N=i-1 并跳到最终答案生成步骤。\",\n        \"从 X 或此前推理步骤中解析所选工具所需参数；若所需参数在 X 与 Ri-1 中都无法取得，则记录缺失参数并停止该分支，不得编造参数。\",\n        \"执行所选医疗工具，Action a_i 记录工具名与参数；Obeservation o_i 必须按工具实际返回内容逐字记录，不得以预测、模拟或固定数值替代。\",\n        \"若工具调用没有真实可执行入口或未返回结果，则将该轮 Observation 标记为不可用，并在最终答案中说明相应依据缺失，不得假设外部调用已成功。\",\n        \"将 (t_i, a_i, o_i) 追加到历史推理 Ri-1 得到 Ri，返回 Thought 步骤进入 i+1 轮；单跳任务可在一次工具调用后即可作答，多跳任务按需继续迭代。\",\n        \"当 Thought 判断可作答时，依据 Ri 生成最终答案 Y，并报告所调用的工具名、参数与观察摘要；成功判定：答案由最后一轮推理得出且每轮 Observation 与工具返回一致；若所选工具无入口，则在 gaps 中说明依赖缺口。\"\n      ],\n      \"output\": \"最终答案 Y 与逐轮推理记录 R_N={(t_i, a_i, o_i)}，含每轮 Thought、工具名、参数及 Observation；单跳任务还附所用工具证据。\",\n      \"success\": \"对新的医疗问题，输出包含最终答案和逐轮 Thought/Action/Observation 记录；每轮 Action 调用的工具名与参数可在工具库中找到，Observation 与工具返回一致，最终答案由最后一轮推理得出。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"medical-reasoning\",\n        \"task\": \"thought-action-observation-reasoning\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-question\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"medical-answer\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"reasoning-trace\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"if a final answer can be generated directly. Thought\\nat the ith round of reasoning ti can be defined as:\\nti = DrAgent(X, Ri−1 )\\n\\n\\n\\nThought plans the reasoning process, enabling\\nDrAgent to efficiently solve medical multi-hop reasoning.\\nAction After Thought makes a decision, Action\\nis responsible for executing the selected tool and\"\n        }\n      },\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"single-hop-task\",\n        \"task\": \"task-answer-with-tool-evidence\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-question\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"medical-answer\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"tool-evidence\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"10: end for\\n11: repeat\\n12:\\nTrain the model with the updated reasoning data Djl to\\nperform reasoning;\\n13:\\nTrain the model with the generated reflection data F to\\nperform reflection;\\n14: until Model converge.\\n\\nSingle-hop Medical Reasoning\\nQuestion Answering (QA)\\nPubMedQA\\nDrug Recommendation (DR)\\nHealthCareMagic\\nDrug Adverse Reaction (DAR)\\nADE-Corpus-v2\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"目录 MCP 仅有患者观察（catalog:4/6/8/9）与 FAERS 不良事件检索（catalog:19/20/21/24）等局部入口，UK NHS Health API、UK NHS Medicine API 及物理检查、实验室、影像、任务专用模型等工具库无对应真实调用入口，需按原文 Table 1 补齐后才能记录真实 Observation。\",\n      \"工具库的注册方式与参数解析规则待确认。\",\n      \"各单跳任务（QA/DR/DAR/DDI/NER/RE/DC/RRG/DS）的具体输入输出格式待确认。\",\n      \"若需复现论文以专用训练模型得到的数值，须另行训练该模型；本 Skill 用 currentModel 执行，协同结果可能与原实验不同。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对新的医疗问题，输出包含最终答案和逐轮 Thought/Action/Observation 记录；每轮 Action 调用的工具名与参数可在工具库中找到，Observation 与工具返回一致，最终答案由最后一轮推理得出。\\n对新的问题，所选工具名属于工具库，参数能从问题上下文或历史推理中解析得到，且执行结果被记录为 Observation。\",\n      \"对新的单跳任务输入，输出答案并记录所调用的工具与工具返回结果。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入(匿名)：任务类型=多跳治疗推荐；X=\\\"匿名患者45岁，症状为反复咳嗽与低热，无过敏史，问首选治疗\\\"；工具库说明含“患者观察”工具(参数:患者描述)与“FAERS检索”工具(参数:药物名)，两者均有真实入口。第1-2步：Thought 判断需先取患者观察，选患者观察工具；第3步：从 X 解析参数“患者描述”=X 原文，来源 X；第4步：调用患者观察工具(离线自检以替身返回值“患者45岁，咳嗽、低热，无过敏”仅用于离线自检)；第5-6步：Observation 可用并逐字记录，R_1 校验通过；第2轮(i=2)Thought 依据 R_1 判断需查候选药物不良反应，选 FAERS 检索，参数取自 R_1 中候选药物；第4-6步记录替身返回值并得 R_2；第2轮(第3轮)i=3 Thought 判断信息充分可作答，令 N=2，转最终答案生成；末步输出 Y(含治疗建议并引用 R_1、R_2 中 Observation)、R_2 逐轮记录、工具名与参数、gaps 为空。\",\n  \"negative\": \"合成输入(匿名)：任务类型=多跳；X=\\\"匿名患者，症状为胸痛，需实验室检验与影像检查以确定治疗\\\"；工具库说明列出“实验室检验”“影像检查”“UK NHS Medicine API”，但均未提供真实可执行入口，且“影像检查”参数“影像号”在 X 与历史中均未出现。第1-2步：Thought 判断需调用影像检查；第3步：解析参数时发现“影像号”在 X 与 R_0 中均无法取得，记录缺失参数并停止该分支；第4步：因无真实入口该工具未执行，Observation 标记为不可用；第5步：记录缺口条目(缺影像号参数与无真实入口)；第6步：校验记录，工具名在库但参数不可溯源，标记该轮不可信；第7步：依据其余可用记录均缺依据，Y 标明无法确定结论，gaps 逐项列出“影像号”参数缺失与工具无真实入口，不编造数值或模拟返回。\"\n}"
+    }
+  ]
+}

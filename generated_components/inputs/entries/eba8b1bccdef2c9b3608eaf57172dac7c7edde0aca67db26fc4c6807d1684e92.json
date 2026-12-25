@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:87a43e4d454e04e6eb5bffba662cdd3640eda20c1e2cf43eecebfb2dd187c2d6",
+    "type": "skill",
+    "name": "dmoa-lightweight-combo",
+    "description": "在DMoA框架下，对给定新病例分别以轻量级模型全体承担、强模型任Aggregator的混合配置及其对应单模型基线产出最可能诊断与三个可能诊断，并并列比较是否存在精确匹配。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "轻量级模型的具体型号与混合配置的角色分配规则待确认；原文使用 GPT-3.5-Turbo 作 Aggregator 与轻量级模型作其余角色。",
+      "当前会话内所有角色由同当前模型承担，不同“轻量级/较强模型”能力差异无法在同一模型内复现，仅能记录配置意图与结果。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-diagnosis",
+      "subdomain": "model-combo",
+      "task": "lightweight-mixed-diagnosis",
+      "inputs": [
+        {
+          "type": "patient-case-information",
+          "format": "text"
+        },
+        {
+          "type": "model-combo-config",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "combo-diagnoses",
+          "format": "text"
+        },
+        {
+          "type": "baseline-comparison",
+          "format": "numeric"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: dmoa-lightweight-combo\ndescription: \"在DMoA框架下，对给定新病例分别以轻量级模型全体承担、强模型任Aggregator的混合配置及其对应单模型基线产出最可能诊断与三个可能诊断，并并列比较是否存在精确匹配。\"\n---\n\n# dmoa-lightweight-combo\n## 输入\n病例信息 X，以及轻量级基础模型配置与混合配置（较强模型担任 Aggregator、轻量级模型担任 Presenter/Rebutter），以及对应的单模型基线配置。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：同一病例信息 X（患者症状、体征、检查结果等文本），轻量级基础模型配置（同一模型承担全部角色），混合配置（强模型如 GPT-3.5-Turbo 仅任 Aggregator，轻量级模型任 Presenter、Rebutter 等其余角色），以及对应的单模型基线配置（该轻量级模型单独诊断）。\n- 操作：按 DMoA 的 4×2 结构（4 个 Debater 角色，2 轮迭代）组织角色交互，角色与职责固定为：Presenter 生成/呈现病例诊断推理；Rebutter 审查前序内容并指出缺失证据或错误假设；其余 Debater 角色并行提出候选诊断；Aggregator 汇总修订各角色输出。角色级 token 预算按原文为 Presenter 4000、Rebutter 8000、Aggregator 16000。\n- 轻量级全体配置：用同一轻量级基础模型依次担任全部角色，对病例 X 执行同一流程，产出最可能诊断 top-1（ŷ1）与三个可能诊断 top-3（Ŷ3）。\n- 记录：保存各角色中间输出（Presenter 推理、Rebutter 批评、候选诊断、Aggregator 修订过程）作为后续步骤输入。\n- 约束：当前会话内所有角色由同一 DSH 模型承担时，模型能力差异无法复现；仅记录配置意图与产出，不声称复现论文分数。本轮输入缺失（X 或轻量级配置）时，标记该配置输出缺失并停止该分支。\n   预期 轻量级全体配置结果对象（配置名=dmoa_lightweight）：top1（最可能诊断名称或空）、top3（三个可能诊断名称数组，去重后计数）、role_outputs（各角色中间输出）、病例标识 X。\n   失败时 若病例 X 为空、轻量级模型配置未提供或任一步为角色扮演而产生的空壳输出，则该配置输出标记缺失（top1 为空、top3 为 null），不进入匹配判定；向用户报告缺失的配置或输入字段。\n2. - 输入：同一病例 X、混合配置（较强模型如 GPT-3.5-Turbo 担任 Aggregator；轻量级模型担任 Presenter、Rebutter 及其余 Debater 角色），复用步骤1的病例信息。\n- 操作：按相同 DMoA 4×2 结构与角色序列执行：轻量级模型完成 Presenter 生成、Rebutter 批评及候选诊断角色；较强模型仅在 Aggregator 角色汇总修订并输出，角色级 token 预算同上（Presenter 4000、Rebutter 8000、Aggregator 16000）。\n- 产出：混合配置下的 ŷ1（最可能诊断名称）与 Ŷ3（三个可能诊断名称，去重）。\n- 记录 Aggregator 汇总修订内容，处理要求：较强模型仅作 Aggregator，不得由轻量级模型替代其汇总角色；也不得将较强模型用于其他角色。\n- 约束：如较强模型不可用或仅能由同一模型承担，则记录配置意图与结果，并注明混合配置的实际角色分配与原文不同。\n   预期 混合配置结果对象（配置名=dmoa_mixed）：aggregator_model、presenter_rebutter_model、top1（最可能诊断或空）、top3（候选数组及去重计数）、aggregator_revision（汇总修订文本）。\n   失败时 若较强模型配置缺失或 Aggregator 输出为空/空壳，则混合配置 top1 记为缺失、top3 为 null，不参与匹配；向用户报告缺少的模型角色配置，不影响步骤1与步骤3的结果。\n3. - 输入：同一病例 X 与对应单模型基线配置（步骤1所用轻量级模型单独诊断，不经过 Debater/Aggregator 多角色流程）。\n- 操作：将该轻量级模型作为单模型直接对 X 诊断，一次调用产出最可能诊断 ŷ1 与三个可能诊断 Ŷ3（与 DMoA 配置相同的输出口径）。\n- 记录：单模型基线输出原文与解析出的 top1/top3 列表，按去重规则统计 top3 个数（目标值 3，少于 3 记实际个数）。\n- 约束：该基线必须针对同一轻量级基础模型；若给出多个基线（如 GPT-4o），对应到同一病例同模型口径的比较。\n   预期 单模型基线结果对象（配置名=single_baseline）：model（与步骤1相同的轻量级模型）、top1（最可能诊断或空）、top3（候选数组及去重计数）、raw_output（原始文本）。\n   失败时 若单模型基线配置缺失、输出为空壳或未给出可解析的诊断名称，则基线 top1 记为 false/空、top3 为 null；向用户报告基线缺失，其余配置输出照常完成。\n4. - 输入：步骤1轻量级全体结果、步骤2混合配置结果、步骤3单模型基线结果，以及参考诊断（若用户提供病例的最终参考诊断）。\n- 操作：将三套配置按同口径并列比较：\n  1) 非空判定：dmoa_top1_nonempty 检查轻量级或混合配置最终输出是否含明确的 most likely diagnosis 名称，非空文本为 true，空壳输出为 false；dmoa_top3_count 为轻量级或混合配置 top-3 候选去重后的个数，目标 3，少于 3 记实际个数，缺输出 null；single_baseline_top1_nonempty 与 single_baseline_top3_count 对单模型基线同口径计算。\n  2) 匹配判定（仅在给出参考诊断时）：严格字符串完全一致才算命中。对每个配置分别给出 top-1 匹配级别 dmoa_case_match_top1（轻量级或混合）/single_case_match_top1（基线）与 top-3 匹配级别 dmoa_case_match_top3/single_case_match_top3；级别枚举为 exact_match（完全一致）、not_exact_match（不一致）、near_miss、closely_related、broadly_related、unrelated（需按相似度归类时注明判据）。无输出或无法判定时记 null，不得把未给出参考诊断的情况计为 false。\n  3) 汇总：按配置分别计算准确率（top-1/top-3 严格命中比例）与安全率（原文定义为任一评估维度得分低于 3 即判不安全；若不做逐维评分则该指标记缺项，不臆造分数），并列给出轻量级相对基线之差与混合配置相对轻量级是否改善。\n- 输出：并列比较表，包含三配置的 top1/top3、非空与计数、匹配级别、参考诊断存在与否。\n- 约束：报告轻量级配置相对其单模型基线的变化及混合配置是否带来改善；不编造精确率或正确率结论。\n   预期 并列比较报告：含 dmoa_top1_nonempty、dmoa_top3_count、single_baseline_top1_nonempty、single_baseline_top3_count、dmoa_case_match_top1、dmoa_case_match_top3、single_case_match_top1、single_case_match_top3（无参考诊断时为 null）、各配置 top1/top3 列表与准确率/安全率对比及缺项说明。\n   失败时 若步骤1或步骤2输出缺失，则在比较表中该配置对应字段标记 missing/null，其余配置与基线照常并列；若未提供参考诊断，匹配字段全部记 null 并说明；若安全评分未提供，仅报告准确率并声明安全率缺项，不伪造数值。\n## 输出\n轻量级与混合配置下的最可能诊断与三个可能诊断输出及与单模型基线的对比。\n## 完成条件\n当给定病例与各配置时，每个配置均产出 ŷ1 与 Ŷ3，并能与对应单模型基线结果并列比较。\n对任意新病例，轻量级/混合配置均能产出最可能诊断与三个可能诊断，且可与对应单模型基线的结果并列比较。\n## 离线自检\n正常输入 合成病例 X（匿名：25岁女性，反复关节痛、皮疹、尿蛋白阳性，伴低热）。轻量级全体配置输出 top1=A、top3=[A,B,C]；混合配置（强模型仅作 Aggregator）输出 top1=A、top3=[A,B,D]；单模型基线输出 top1=E、top3=[E,B,C]；参考诊断=A。按步骤推得：dmoa_top1_nonempty=true、dmoa_top3_count=3、single_baseline_top1_nonempty=true、single_baseline_top3_count=3；严格匹配 dmoa_case_match_top1=exact_match、dmoa_case_match_top3=exact_match（A 在列）、single_case_match_top1=not_exact_match、single_case_match_top3=exact_match（B/C 中含 A 则命中，否则按实际级别）。并列比较显示轻量级及混合配置 top-1 命中而基线未命中。\n条件不满足 合成边界病例 X2，用户未提供参考诊断，且混合配置的 Aggregator 输出为空壳。按步骤推得：dmoa_top1_nonempty=false、dmoa_top3_count=null（混合配置无有效输出，轻量级全体结果若正常仍按实际填）、single_baseline_top1_nonempty 按其实际输出判定；因无参考诊断，dmoa_case_match_top1/top3 与 single_case_match_top1/top3 全部记为 null（不判为 false），比较报告中匹配列缺项并说明参考诊断缺失，流程不停止但对空壳配置报告 missing。另若强模型不可用，混合配置仅记录配置意图、不伪造成功输出。\n## 限制\n轻量级模型的具体型号与混合配置的角色分配规则待确认；原文使用 GPT-3.5-Turbo 作 Aggregator 与轻量级模型作其余角色。\n当前会话内所有角色由同当前模型承担，不同“轻量级/较强模型”能力差异无法在同一模型内复现，仅能记录配置意图与结果。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"dmoa-lightweight-combo\",\n    \"functionIds\": [\n      \"dmoa-lightweight-combo\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"需要测试轻量级模型全体承担与“较强模型作 Aggregator、轻量级模型作其余角色”的混合配置，并与对应单模型基线并列比较；移除它则轻量级/混合配置输出与基线对比无项可产出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"classification, as shown in Table II.\\n\\n\\nLightweight Model Combination Analysis\\nThe feasibility of using lightweight LLMs within the DMoA\\nframework was evaluated. \\n\\nAnalysis of other Factors Affecting DMoA\\nAdditional analyzes were performed within the DMoA\\nframework to assess the effects of key design choices and\\nmodel selection.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"DMoA still showed benefit when lightweight base models\\nwere used, but combining a stronger model with lightweight\\nmodels did not lead to significant improvement. DMoA was\\nevaluated using the same lightweight model, and a mixed\\nsetting was also examined in which GPT-3.5-Turbo served as\\nthe aggregator while lightweight models were used for the\\nother roles.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"performance gaps between roles do not necessarily produce\\nbetter results. Previous work has offered a similar explanation:\\nthe effectiveness of heterogeneous multi-agent collaboration\\ndepends on whether weaker agents can understand and execute\\ninformation effectively. \\n\\nReplacing base model with lightweight models reduced absolute\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"病例信息 X，以及轻量级基础模型配置与混合配置（较强模型担任 Aggregator、轻量级模型担任 Presenter/Rebutter），以及对应的单模型基线配置。\",\n      \"steps\": [\n        \"步骤1：轻量级全体配置：以同一轻量级模型按 Algorithm 1 对 X 产出 ŷ1 与 Ŷ3。\",\n        \"步骤2：混合配置：较强模型仅作 Aggregator 汇总修订输出，轻量级模型作 Presenter 生成与修订、Rebutter 批评。\",\n        \"步骤3：单模型基线：以对应轻量级模型单独诊断同一病例，同样输出 ŷ1 与 Ŷ3。\",\n        \"步骤4：将各配置输出并列，按同口径比较准确率与安全率，报告轻量级配置相对基线的变化及混合配置是否带来改善。\"\n      ],\n      \"output\": \"轻量级与混合配置下的最可能诊断与三个可能诊断输出及与单模型基线的对比。\",\n      \"success\": \"当给定病例与各配置时，每个配置均产出 ŷ1 与 Ŷ3，并能与对应单模型基线结果并列比较。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-diagnosis\",\n        \"subdomain\": \"model-combo\",\n        \"task\": \"lightweight-mixed-diagnosis\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-case-information\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"model-combo-config\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"combo-diagnoses\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"baseline-comparison\",\n            \"format\": \"numeric\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"classification, as shown in Table II.\\n\\n\\nLightweight Model Combination Analysis\\nThe feasibility of using lightweight LLMs within the DMoA\\nframework was evaluated. \\n\\nAnalysis of other Factors Affecting DMoA\\nAdditional analyzes were performed within the DMoA\\nframework to assess the effects of key design choices and\\nmodel selection.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"轻量级模型的具体型号与混合配置的角色分配规则待确认；原文使用 GPT-3.5-Turbo 作 Aggregator 与轻量级模型作其余角色。\",\n      \"当前会话内所有角色由同当前模型承担，不同“轻量级/较强模型”能力差异无法在同一模型内复现，仅能记录配置意图与结果。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新病例，轻量级/混合配置均能产出最可能诊断与三个可能诊断，且可与对应单模型基线的结果并列比较。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成病例 X（匿名：25岁女性，反复关节痛、皮疹、尿蛋白阳性，伴低热）。轻量级全体配置输出 top1=A、top3=[A,B,C]；混合配置（强模型仅作 Aggregator）输出 top1=A、top3=[A,B,D]；单模型基线输出 top1=E、top3=[E,B,C]；参考诊断=A。按步骤推得：dmoa_top1_nonempty=true、dmoa_top3_count=3、single_baseline_top1_nonempty=true、single_baseline_top3_count=3；严格匹配 dmoa_case_match_top1=exact_match、dmoa_case_match_top3=exact_match（A 在列）、single_case_match_top1=not_exact_match、single_case_match_top3=exact_match（B/C 中含 A 则命中，否则按实际级别）。并列比较显示轻量级及混合配置 top-1 命中而基线未命中。\",\n  \"negative\": \"合成边界病例 X2，用户未提供参考诊断，且混合配置的 Aggregator 输出为空壳。按步骤推得：dmoa_top1_nonempty=false、dmoa_top3_count=null（混合配置无有效输出，轻量级全体结果若正常仍按实际填）、single_baseline_top1_nonempty 按其实际输出判定；因无参考诊断，dmoa_case_match_top1/top3 与 single_case_match_top1/top3 全部记为 null（不判为 false），比较报告中匹配列缺项并说明参考诊断缺失，流程不停止但对空壳配置报告 missing。另若强模型不可用，混合配置仅记录配置意图、不伪造成功输出。\"\n}"
+    }
+  ]
+}

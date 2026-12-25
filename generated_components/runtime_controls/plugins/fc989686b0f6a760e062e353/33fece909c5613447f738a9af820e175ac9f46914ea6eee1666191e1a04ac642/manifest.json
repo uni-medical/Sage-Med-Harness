@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/fc989686b0f6a760e062e353",
+  "entryVersion": "33fece909c5613447f738a9af820e175ac9f46914ea6eee1666191e1a04ac642",
+  "description": "该插件实现原文 DAG Compiler/StateGraph 在节点执行前对工作区 .rds/.xpt 列结构的内省与提示注入控制，并保持与拓扑及节点固定提示/规格无关的独立启停。插件以 contextMemory 角色叠加到宿主 systemPrompt.context（inject=['systemPrompt']），并注册自有服务 runtimeSchemaPromptInjection 供调用方提交待执行节点的合成上下文：固定提示、固定规格、合成工作区文件（仅文件名、rds/xpt 格式及列名/可选类型，不读取真实文件）以及显式布尔开关 schemaInjection。开关开启时，插件按文件生成确定性的运行时 schema 上下文并追加到节点固定提示/规格之后；关闭时完全不访问 workspaceFiles 的列结构，仅输出固定提示与规格的基线，因此同一输入可观察到“列名/类型进入提示”与“不进入提示”的差异，并可反复切换。插件不解析真实 .rds/.xpt 文件、不执行 R、不实现 DAG 拓扑、重试/跳过、验证门或业务数据生成。可导出 assembleNodePrompt、buildSchemaContext 做纯逻辑验证，tests.mjs 含 positive/negative 及宿主组装核验。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c4fe9d190f6977c77727f27a2605edda43f594319074d1c75b5a75627d7924cb"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "40aded55fc95c2d65debec99c5d9178cfe8c2a5a7eaf8a6859bd7112dd2e6756"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "57cbd17ac51bd8daacdaec04adcec1e55366bd63cb954ba2859e51cfde78b069"
+    }
+  ]
+}

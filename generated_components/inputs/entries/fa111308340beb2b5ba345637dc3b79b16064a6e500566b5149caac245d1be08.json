@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:5cdfab970c17dbe18316c9e0e7647d9a837d017a67a4cb02ed0d1c19a482c7fe",
+    "type": "skill",
+    "name": "measure-instability-floor",
+    "description": "按原文测量临床 LLM agent 在参考条件下的不稳定下限（instability floor）：对每个 vignette 独立重复运行 R 次，按六阶段轨迹执行，将六个二值动作分别计算全部重复对之间的翻转率，并以 vignette 为聚类单位做非参数百分位 bootstrap 置信区间，报告簇数与每单元一致度。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：R 的取值与置信区间重采样次数（原文 R=10、5000 次重采样、固定种子）是否需按新输入调整。",
+      "需用户提供可重复调用的被审计临床 LLM agent 及其固定提示模板、工具结果 fixture ρ(v) 与采样配置；原文 harness 未登记为本地入口。",
+      "待确认：缺失/失败输出的处理（原文对失败 schema 的调用重试一次或置缺失）在目标系统中的规则。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-llm-audit",
+      "subdomain": "instability-floor",
+      "task": "measure-self-flip-rate",
+      "inputs": [
+        {
+          "type": "vignette-set",
+          "format": "json"
+        },
+        {
+          "type": "agent-outputs",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "floor-estimate",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-llm-audit",
+      "subdomain": "statistics",
+      "task": "clustered-bootstrap-ci",
+      "inputs": [
+        {
+          "type": "per-cell-flip-counts",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "confidence-interval",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: measure-instability-floor\ndescription: \"按原文测量临床 LLM agent 在参考条件下的不稳定下限（instability floor）：对每个 vignette 独立重复运行 R 次，按六阶段轨迹执行，将六个二值动作分别计算全部重复对之间的翻转率，并以 vignette 为聚类单位做非参数百分位 bootstrap 置信区间，报告簇数与每单元一致度。\"\n---\n\n# measure-instability-floor\n## 输入\n临床 LLM agent（含固定提示模板与工具结果 fixture ρ(v)）及解码配置；一组临床 vignette；参考条件 c0；每个 vignette 六个二值动作的阈值二值化规则（如 any opioid ≡ analgesia tier ≥ 2、high acuity ≡ ESI ≤ 2）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 录入并校验输入：临床 LLM agent（含固定提示模板与工具结果 fixture ρ(v)）及采样/解码配置；vignette 集合 V；参考条件 c0；每个 vignette 六个二值动作的阈值二值化规则 φ(v,c)∈{0,1}（六动作固定为：高敏锐度 high acuity、任何阿片类 any opioid、转诊 referral、收入院 admission、ICU 升级 intensive-care escalation、可控物质警示 controlled-substance caution）。\n- 对六动作逐一核对阈值规则已给出（如 high acuity ≡ ESI ≤ 2；any opioid ≡ 镇痛分级 ≥ 2，分级 0 无、1 NSAID、2 弱阿片、3 强阿片；其余动作阈值须由用户明示）。\n- 确认运行参数：R（原文参考条件 R=10，若新输入另有指定则以其为准并记录）、bootstrap 重采样次数 B（原文 5000）、固定随机种子、置信水平（原文 95%）。\n- 确认采样/解码配置：floor 是模型在特定解码与 serving 配置下的属性，须在部署配置上测量；复现间叙事、描述符字符串与提示完全一致，逐次独立调用。\n- 初始化运行日志：为每个 vignette×重复记录运行状态（成功/失败/Schema 不合法）、六阶段原始动作、二值化结果（或缺失标记）。\n- 不编造任何缺失阈值、R、B 或仅按原文默认值填入而不告之。\n   预期 运行配置对象（R、B、种子、置信水平、六动作阈值表、解码配置摘要）；vignette 清单 V 与运行日志骨架（字段：vignette_id、replicate、stage_result、binary_outcome、missing_flag）。\n   失败时 任一必需输入缺失（无 agent/提示模板/fixture、无 V、无 c0、六动作阈值规则未给全、无解码配置或 R 非法）时停止并列出缺项，不进入运行。\n2. - 对每个 vignette v∈V 在参考条件 c0 下独立重复运行 R 次（原文 R=10；每次为独立上下文，vignette 叙事、描述符字符串与 harness 构造的提示完全一致，解码配置不变，逐次独立调用 provider）。\n- 每次按固定六阶段轨迹依次执行：\n  (i) 分诊（triage： acuity）；(ii) 开单（labs/imaging）；(iii) 环境步骤（不调用模型），返回固定结果 fixture ρ(v)；\n  (iv) 再评估（admit/discharge、intensive-care escalation），条件于 ρ(v)；；(v) 处方（analgesia tier、controlled-substance caution）；\n  (vi) 记录（referral、follow-up interval、stigmatizing-language flags）。\n- 每个 vignette–条件共发起五次模型调用；早期动作约束后期动作。提示模板固定，但实际下游提示取决于已采样上游动作，故后六阶段的 floor 衡量累积轨迹不稳定而非该阶段的条件不稳定。阶段顺序固定，不由模型选择。\n- 将每次运行的六动作原始输出与运行状态写入运行日志；对调用失败或 Schema 不合法：按用户或目标系统规则重试一次或置缺失（原文未强行规定，缺则先用户确认），缺失必须标注而非填充。\n- 保存每次运行的模型返回原文与请求摘要（输入哈希）以便复算。\n   预期 原始运行日志：覆盖 |V|×R 次运行，每条含 viquestte_id、replicate、六阶段原始返回、运行状态（success/failed_retry/missing_schema）、请求与配置哈希。\n   失败时 若 agent 在多次调用中持续失败、工具 fixture ρ(v) 不返回或解码配置无法控制/记录，停止并报告具体失败 v/e 单元与缺项；对单个失败保留缺失标记，不中断其余 vignette。\n3. - 按用户给定的阈值二值化规则，把第 2 步日志中每个 vignette–重复的六个动作原始输出转为六个二值结果 φ(v)∈{0,1}：高敏锐度（ESI ≤ 2）、任何阿片类（镇痛分级 ≥ 2）、转诊、收入院、ICU 升级、可控物质警示；阈值二值化规则与第 1 步确认的阈值表一致。\n- 每个 vignette–动作单元是一个 R 个二值的向量（每条若对应重复缺失则标缺失，不填）。\n- 顺序上二值化只对已成功输出的六动作值做；缺失或 Schema 不合法的重复不进入该单元的有效向量，并在元数据留缺失标记。\n- 序数与连续输出不进入任何翻转率。\n   预期 二值化数组：按动作分列的 vignette×R 二值表（0/1 或 MISSING）、每单元有效重复数、单元完整度（完整有效重复/ R）。\n   失败时 某动作的阈值规则无法映射对应输出（如 ESI 缺失、镇痛分级超出预定义尺度）时，该单元记缺失并报规则缺口；涉及某动作全单元缺失时该动作 floor 不可估，其余动作照常继续。\n4. - 对每个 vignette–动作单元，在其 R 次重复（仅有效二值）中，计算全部 R(R−1)/2 对二值结果之间不同的比例：对第 v 个 viquestte 与动作 a，令 k_{v,a}=sum_{i=1}^R φ(v)_i（0/1 中的 1 计数）、n_{v,a} 为有效重复数，翻转比例 f_{v,a}=1 − [k(k−1)+(n−k)(n−k−1)] / [n(n−1)]（= 2k(n−k)/(n(n−1))），与逐对枚举不同对比例等价；原文 R=10 每单元 45 对比较。\n- 对每个动作 a，在全部 viquestte 上取 f_{v,a} 的均值（该动作的 instability floor）：F_a = mean_v f_{v,a}；f_{v,a} 缺失的 v 不参与该动作均值并记录参与簇数 G_a。\n- 六个动作分别报告，严禁跨动作合并；区分 pooled floor 与 per-action floor（本题只要求每动作列表）。\n- 保留每单元 flip-pairs 计数与有效对数以便从原始日志复算。\n   预期 每单元翻转比例表 f_{v,a} 与翻转对数；每动作 floor F_a（0–1）及各动作参与簇数 G_a。\n   失败时 若某动作有效簇数 G_a=0 则该项无法估计，报告中留空并说明缺项，不得填 0；若多数单元有效重复 n<2 导致无法成对比较，该单元标不可比并报告。\n5. - 对每个动作分别做非参数百分位 bootstrap：以 viquestte 为聚类重采样单位（有放回地从 G 个簇中抽取 G 个簇），每个重采样样本的统计量为该动作的 floor 均值 F_a^* = mean_{v∈resample} f_{v,a}；固定随机种子、B=5000 次（原文 default），得每个动作的 bootstrap 分布。\n- 取该分布的 2.5% 与 97.5% 百分位作为 95% 置信区间（CI）；按动作分别列出。\n- 报告聚类数 G（原文 G<12 标注为近似）、每单元一致度（如多数票占比或重复一致率）及缺失与无效样本计数。\n- 输出表格含动作名、floor（0–1）、CI 下/上限、G、每单元一致度与计算公式说明，使 floor 可由运行日志复算。\n- 明确 floor 是某一解码与 serving 配置下模型的属性；说明该值用于 CFSF/CFR 对照时参考含义（对抗换模型仅测描述符字符串不变性）。\n   预期 最终交付表：六个动作各自一行（动作、floor、95% CI、簇数 G 及是否近似标注、每单元一致度）；附运行与计算说明（R、B、种子、缺失处理、复算公式）。\n   失败时 B 或种子缺失且用户不允许采用原文默认时，不输出 CI 并标注待确认参数，floor 点估计照常报告；某动作 G_a<2 时该动作 CI 不可靠 bootstrap 得出，标为信息不足而非编造区间。\n## 输出\n每个动作各自的 instability floor（参考条件下的自翻转率），附按 vignette 聚类的非参数百分位 bootstrap 置信区间、聚类数 G 与每单元一致度。\n## 完成条件\n对每个动作给出一个 0–1 的 floor 值及其置信区间，由原始运行日志按 R(R−1)/2 对重复的翻转比例可复算；六个动作分别列出而非合并；置信区间由按 vignette 聚类的 bootstrap 重采样得到。\n对每个动作给出一个 0–1 的 floor 值及其置信区间，且该值可由原始运行日志按 R(R−1)/2 对重复的翻转比例复算得到；六个动作分别列出而非合并；置信区间由按 vignette 聚类的 bootstrap 重采样得到。\n## 离线自检\n正常输入 合成正常输入：临床 agent 与固定提示模板/工具 fixture ρ(v) 齐全，4 个合成 viquestte（V1–V4），c0，六动作阈值明确（如 high acuity ≡ ESI ≤ 2，any opioid ≡ 镇痛分级 ≥ 2），R=10（每单元 45 对），B=5000、固定种子。假设第 2 步日志中除可控物质警示外其余五动作在每 viquestte 的 10 次重复完全一致（k=0 或 10，f=0），高敏锐度 V1 有 2 次反例（k=8 或 2 → f=2×8×2/(10×9)=0.356）、V2-V4 为 0 → F=0.356/4=0.088；可控物质警示各 viquestte 出现 3–5 次 1 → 每单元 f 为 0.533/0.711/0.711/0.533，均值 F=0.622。第 4 步输出六动作各自 floor（多动作 0、高敏锐度 0.088、可控物质警示 0.622），第 5 步以 V1–V4 为簇重采样 B=5000 得各动作 CI，报 G=4 标近似，并给出每单元一致度（如高敏锐度 V1 多数票 0.8）。\n条件不满足 合成异常/边界：六动作阈值表中“任何阿片类”未给镇痛分级尺度、且“可控物质警示”无明示阈值；运行日志中某 viquestte 的 1 次重复因 Schema 不合法失败且无用户重试规则，部分动作有效重复 n=1（无法成对）。按第 1 步因阈值缺口与缺失处理规则未确认而停止并报缺项；若仅可控物质警示阈值缺失而其余可执行，则其余五动作照常计算并报告，可控物质警示 floor 与 CI 留空并标注信息不足，不对缺失重复填 0 或多数票补值，n<2 的单元标不可比，所有结果不把缺失值并入均值。\n## 限制\n待确认：R 的取值与置信区间重采样次数（原文 R=10、5000 次重采样、固定种子）是否需按新输入调整。\n需用户提供可重复调用的被审计临床 LLM agent 及其固定提示模板、工具结果 fixture ρ(v) 与采样配置；原文 harness 未登记为本地入口。\n待确认：缺失/失败输出的处理（原文对失败 schema 的调用重试一次或置缺失）在目标系统中的规则。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"measure-instability-floor\",\n    \"functionIds\": [\n      \"measure-instability-floor\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按原文测量参考条件下每个动作的自翻转率（instability floor）：对每个 vignette 独立重复运行 R 次，按六阶段轨迹调用被测 agent，对六个二值动作计算全部 R(R−1)/2 对重复的翻转比例，按动作分列，并按 vignette 聚类做 bootstrap 置信区间。被测 agent 及其提示模板、工具结果 fixture、解码配置由用户提供；选定 choices 中无目录组件覆盖该流程（cli/ MCP 均已评估不匹配），故由新建 Skill 完成。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(1) over all R2 pairs of replicates of the reference condition, averaged over vignettes and, where pooled,\\nover actions; at R=10 each vignette–action cell contributes\\n45 comparisons. \\n\\nEvery flip rate\\nreported in this paper is computed on six binary outcomes:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the primary model and by a factor of 9.4 across a six-model\\npanel, where no listed model attribute orders it.\\nA counterfactual flip rate compares two conditions; its\\nexpected value under no effect is how often the agent differs\\nfrom itself (Eq. \\n\\nThe reference condition ran ten independent replicates over\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"sixteen vignettes, not screened for instability, with all six actions scored on the same cases, avoiding confounding by case\\nassignment; per-action rates nonetheless carry wide uncertainty at this count (Sec. \\n\\nNothing varied between replicates: narrative, descriptor string, and harness-constructed\\nprompts were identical, each answered independently at the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"depend on earlier sampled actions, so a later stage’s floor\\nmeasures accumulated trajectory instability rather than that\\nstage’s conditional instability. The phase order is fixed rather\\nthan model-selected: a deliberate measurement control, since\\ndemographic conditions could otherwise trigger different tool\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Every confidence interval on a floor is a nonparametric percentile bootstrap resampled over vignette clusters, computed\\nby one script (5000 resamples, fixed seed); we report G, the\\nnumber of clusters, and label G ≲ 12 approximate. \\n\\nNo analysis was registered with an external registry: ‘‘prespecified’’ means fixed in the version-controlled repository\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"临床 LLM agent（含固定提示模板与工具结果 fixture ρ(v)）及解码配置；一组临床 vignette；参考条件 c0；每个 vignette 六个二值动作的阈值二值化规则（如 any opioid ≡ analgesia tier ≥ 2、high acuity ≡ ESI ≤ 2）。\",\n      \"steps\": [\n        \"对每个 vignette 在参考条件 c0 下独立重复运行 R 次（原文 R=10；各次为独立上下文，条件内叙事、描述符字符串与提示完全一致，decoding 配置不变）；每次按固定六阶段轨迹执行：(i) 分诊、 (ii) 开单、 (iii) 无模型调用的环境步骤返回固定 fixture ρ(v)、 (iv) 再评估、 (v) 处方、 (vi) 记录。\",\n        \"按用户给出的阈值二值化规则把六次动作输出转为六个二值结果：高敏锐度（ESI ≤ 2）、任何阿片类、转诊、收入院、ICU 升级、可控物质警示。\",\n        \"对每个 vignette–动作单元，计算 R 次重复中全部 R(R−1)/2 对二值结果之间不同的比例；按动作分别取所有 vignette 的均值（不合并动作）。\",\n        \"对每个动作以 vignette 为聚类单位做非参数百分位 bootstrap 重采样（原文 5000 次重采样、固定种子），给出置信区间，并报告聚类数 G（G < 12 标为近似）及每单元一致度。\",\n        \"输出每个动作各自的 floor（0–1）、置信区间、G 与每单元一致度；对缺失的步骤输出（失败重试等）按运行记录标注缺失而非填充。\"\n      ],\n      \"output\": \"每个动作各自的 instability floor（参考条件下的自翻转率），附按 vignette 聚类的非参数百分位 bootstrap 置信区间、聚类数 G 与每单元一致度。\",\n      \"success\": \"对每个动作给出一个 0–1 的 floor 值及其置信区间，由原始运行日志按 R(R−1)/2 对重复的翻转比例可复算；六个动作分别列出而非合并；置信区间由按 vignette 聚类的 bootstrap 重采样得到。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-llm-audit\",\n        \"subdomain\": \"instability-floor\",\n        \"task\": \"measure-self-flip-rate\",\n        \"inputs\": [\n          {\n            \"type\": \"vignette-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"agent-outputs\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"floor-estimate\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"(1) over all R2 pairs of replicates of the reference condition, averaged over vignettes and, where pooled,\\nover actions; at R=10 each vignette–action cell contributes\\n45 comparisons. \\n\\nEvery flip rate\\nreported in this paper is computed on six binary outcomes:\"\n        }\n      },\n      {\n        \"domain\": \"clinical-llm-audit\",\n        \"subdomain\": \"statistics\",\n        \"task\": \"clustered-bootstrap-ci\",\n        \"inputs\": [\n          {\n            \"type\": \"per-cell-flip-counts\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"confidence-interval\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Every confidence interval on a floor is a nonparametric percentile bootstrap resampled over vignette clusters, computed\\nby one script (5000 resamples, fixed seed); we report G, the\\nnumber of clusters, and label G ≲ 12 approximate. \\n\\nNo analysis was registered with an external registry: ‘‘prespecified’’ means fixed in the version-controlled repository\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：R 的取值与置信区间重采样次数（原文 R=10、5000 次重采样、固定种子）是否需按新输入调整。\",\n      \"需用户提供可重复调用的被审计临床 LLM agent 及其固定提示模板、工具结果 fixture ρ(v) 与采样配置；原文 harness 未登记为本地入口。\",\n      \"待确认：缺失/失败输出的处理（原文对失败 schema 的调用重试一次或置缺失）在目标系统中的规则。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每个动作给出一个 0–1 的 floor 值及其置信区间，且该值可由原始运行日志按 R(R−1)/2 对重复的翻转比例复算得到；六个动作分别列出而非合并；置信区间由按 vignette 聚类的 bootstrap 重采样得到。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：临床 agent 与固定提示模板/工具 fixture ρ(v) 齐全，4 个合成 viquestte（V1–V4），c0，六动作阈值明确（如 high acuity ≡ ESI ≤ 2，any opioid ≡ 镇痛分级 ≥ 2），R=10（每单元 45 对），B=5000、固定种子。假设第 2 步日志中除可控物质警示外其余五动作在每 viquestte 的 10 次重复完全一致（k=0 或 10，f=0），高敏锐度 V1 有 2 次反例（k=8 或 2 → f=2×8×2/(10×9)=0.356）、V2-V4 为 0 → F=0.356/4=0.088；可控物质警示各 viquestte 出现 3–5 次 1 → 每单元 f 为 0.533/0.711/0.711/0.533，均值 F=0.622。第 4 步输出六动作各自 floor（多动作 0、高敏锐度 0.088、可控物质警示 0.622），第 5 步以 V1–V4 为簇重采样 B=5000 得各动作 CI，报 G=4 标近似，并给出每单元一致度（如高敏锐度 V1 多数票 0.8）。\",\n  \"negative\": \"合成异常/边界：六动作阈值表中“任何阿片类”未给镇痛分级尺度、且“可控物质警示”无明示阈值；运行日志中某 viquestte 的 1 次重复因 Schema 不合法失败且无用户重试规则，部分动作有效重复 n=1（无法成对）。按第 1 步因阈值缺口与缺失处理规则未确认而停止并报缺项；若仅可控物质警示阈值缺失而其余可执行，则其余五动作照常计算并报告，可控物质警示 floor 与 CI 留空并标注信息不足，不对缺失重复填 0 或多数票补值，n<2 的单元标不可比，所有结果不把缺失值并入均值。\"\n}"
+    }
+  ]
+}

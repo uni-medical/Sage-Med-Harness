@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:997921a6dfb9a5fbb2f2ad49a98674680a850d1fed4dbee7886284fedf9899eb",
+    "type": "skill",
+    "name": "semantic-judge-evaluation",
+    "description": "对一条医学回答与标准答案做零样本语义评委判定：评委同时查看样本原始多模态上下文（影像、视频帧），按语义意图及与视觉证据的一致性判正确/错误并给出理由，对模糊判定或 API 错误显式标记，输出逐条判定与标记清单。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "评委提示词的具体内容与判定输出格式未在原文给出",
+      "原文使用 Qwen2.5-VL-32B-Instruct 作为独立评委，本流程以当前模型执行，模型差异可能导致判定分数不同",
+      "多模态上下文（高分辨率影像、视频帧）须由用户一并提供才可核对视觉一致性"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-evaluation",
+      "subdomain": "semantic-judge",
+      "task": "judge-semantic-equivalence",
+      "inputs": [
+        {
+          "type": "medical-response",
+          "format": "text"
+        },
+        {
+          "type": "ground-truth",
+          "format": "text"
+        },
+        {
+          "type": "multimodal-context",
+          "format": "image"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "verdict",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: semantic-judge-evaluation\ndescription: \"对一条医学回答与标准答案做零样本语义评委判定：评委同时查看样本原始多模态上下文（影像、视频帧），按语义意图及与视觉证据的一致性判正确/错误并给出理由，对模糊判定或 API 错误显式标记，输出逐条判定与标记清单。\"\n---\n\n# semantic-judge-evaluation\n## 输入\n待评医学回答（自由文本）、对应标准答案，以及该样本原始多模态上下文（影像、视频帧）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取该样本的提问/题目（如有）、待评医学回答（自由文本）与标准答案（含标签和内容，如有）。标准答案与待评回答都为空或不可读时，失败并报告缺项。\n- 评委只依据标准答案的语义意图判等价，不做字符串或字面匹配；同一结论用不同术语、冗长或带解释格式表达时，若临床含义与标准答案一致，不因措辞差异判错。\n- 同时读取该样本的原始多模态上下文（高分辨率影像、视频帧），它必须与推理时提供给 agent 的上下文相同。上下文缺失或无法与推理上下文核对一致时，保留继续判定的能力，但显式标记“多模态上下文缺失/不一致”，并在理由中注明视觉一致性未核验。\n- 评委可使用当前模型执行，替代高容量 VLM 评委；这是方法上的替换，判定分数可能与原文不同，不声称复现原分数。\n   预期 样本评审输入包：字段 sample_id、question（可空）、candidate_answer、ground_truth（含标签与内容）、multimodal_context（影像/视频帧，可为空并带 visual_context_status：一致/缺失/不一致/未提供）。\n   失败时 候选回答或标准答案缺失时，停止该样本并报告缺项，后续步骤不再判定；多模态上下文缺失只做提示标记，不阻断文本语义判定。\n2. - 将回答的推理与标准答案、原始多模态上下文对照：若上下文可用，核验回答所述病变、解剖、时序变化等是否与影像/视频证据一致，而不是文字是否自洽。\n- 若上下文信息不足、图像质量低或需进一步检查才能判断，不得臆断“一致/不一致”；记为无法核验视觉一致性。\n- 若回答在文字上正确但与视觉证据矛盾，在理由中写明矛盾点；若视觉上下文缺失或不一致，不据此判错，仅标注视觉一致性未核验。\n- 记录核验结论：consistent / contradicts / unverifiable / context_unavailable。\n   预期 视觉核验记录：字段 visual_check（取值为 consistent、contradicts、unverifiable、context_unavailable）及 visual_evidence_summary（可空）。\n   失败时 上下文无法读取时，将 visual_check 置为 context_unavailable 并在后续判定中带上标记；该情况不停止流程。\n3. - 依据标准答案的语义意图与步骤二的视觉核验记录逐条判定：\n  - 回答的临床含义与标准答案等价（允许冗长、非规范措辞、带格式），且视觉证据不构成矛盾 → verdict=correct。\n  - 回答与标准答案在诊断或推理主体上不一致，或与可见视觉证据矛盾 → verdict=incorrect。\n  - 回答与标准答案存在歧义、部分匹配但结论不明、或上下文无法支撑决定哪一方正确 → verdict=ambiguous，并显式标记 flag=ambiguous。\n  - 判定依据不足或信息自相矛盾，也不能强行选正确/错误，归入 ambiguous 标记。\n- 若发生模型调用失败、超时、返回不可解析等 API 错误：verdict=api_error，显式标记 flag=api_error（不对该样本猜值）。\n- 每条判定必须附 rationale（说明命中或违背了标准答案的哪一点，以及视觉核验结论如何影响判定）。\n   预期 逐条判定对象：sample_id、verdict（correct/incorrect/ambiguous/api_error）、rationale、flag（ambiguous 或 api_error 时显式标记，否则为空）、visual_check、visual_context_status。\n   失败时 无法确定判定时归入 ambiguous 并标记，不猜值；API 错误时归入 api_error 并标记；两者都不阻止其他样本继续判定。\n4. - 汇聚所有样本判定对象，逐条输出：sample_id、verdict、rationale、flag（显式列出模糊或 API 错误条目）、visual_check、visual_context_status。\n- 在汇总中单列模糊条目清单（ambiguous）和 API 错误清单（api_error），并列出因上下文缺失/不一致而未核验视觉一致性的条目。\n- 输出保证每条样本可审计：判定基于语义意图而非字符串匹配；被标记条目显式可见；评委所见视觉上下文与推理时一致或在清单中注明不一致。\n   预期 最终交付：judgments 列表（每项 sample_id、verdict、rationale、flag、visual_check、visual_context_status）、ambigous_items 清单、api_error_items 清单、visual_unverified_items 清单。\n   失败时 若任一样本无判定对象则列入缺项报告而非补值；清单字段必须与逐条判定一致。\n## 输出\n每条样本的语义等价判定（正确/错误及理由），以及被标记的模糊或 API 错误条目\n## 完成条件\n判定基于语义意图而非字符串匹配；模糊或 API 错误条目被显式标出；视觉上下文与 agent 推理时一致。\n对同一份新回答，评委给出基于语义意图的判定而非字符串匹配；判定中显式标出模糊或 API 错误条目；评委可见的视觉上下文与 agent 推理时一致。\n## 离线自检\n正常输入 合成输入：sample_id=S1，提问为一例肺部影像的单选题；候选回答为带解释的长段落并给出诊断“左下肺实变，符合肺炎”；标准答案为标签“肺炎”及内容“左下叶实变，符合感染性肺炎”；多模态上下文为一张匿名胸部 CT 切片（与推理上下文一致）。步骤一读入三者。步骤二对照影像确认左下叶实变可见，visual_check=consistent。步骤三因临床含义与标准答案等价且无视觉矛盾，判 verdict=correct，flag 为空，rationale 写明“术语‘肺炎’与‘感染性肺炎’临床等价，且影像一致”。步骤四输出 judgments 一项（verdict=correct、visual_check=consistent），ambigous_items 与 api_error_items 均为空，visual_unverified_items 为空。\n条件不满足 合成输入：sample_id=S2，候选回答为“右下肺实变，提示肺炎”，标准答案为“左下叶实变，符合肺炎”，多模态上下文为一张匿名胸部影像（与推理上下文一致且显示左下叶实变）。步骤一读入。步骤二核验为 contradicts（候选称右下、影像为左下）。步骤三因回答与视觉证据矛盾，判 verdict=incorrect，visual_check=contradicts，rationale 指明矛盾点，flag 为空。另设 S3：多模态上下文缺失，候选回答与标准答案医学含义部分重叠、结论不明，步骤二置 visual_check=context_unavailable、visual_context_status=缺失；步骤三因存歧义归 verdict=ambiguous 并显式标记 flag=ambiguous。步骤四输出 judge 两项，ambigous_items=[S3]，api_error_items=[]，visual_unverified_items=[S3]；S2 不作标记。\n## 限制\n评委提示词的具体内容与判定输出格式未在原文给出\n原文使用 Qwen2.5-VL-32B-Instruct 作为独立评委，本流程以当前模型执行，模型差异可能导致判定分数不同\n多模态上下文（高分辨率影像、视频帧）须由用户一并提供才可核对视觉一致性\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"semantic-judge-evaluation\",\n    \"functionIds\": [\n      \"semantic-judge-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"输入回答、标准答案与原始多模态上下文即可由 currentModel 按语义意图比对并标记模糊或 API 错误；替换原文使用的 Qwen2.5-VL-32B-Instruct 评委可能改变判定结果，不声称复现原分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Evaluation misclassifications in medical AI risk patient safety and obscure methodological progress. Traditional metrics\\noften rely on fragmented string matching, which fails to capture the nuance of clinical reasoning. MedMASLab replaces\\nthese brittle techniques with a unified VLM-based evaluation paradigm, where a dedicated high-capacity judge model\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To quantify this bias, we implement a spectrum of five evaluation protocols, ranging from high-level semantic reasoning\\nto rigid character-level identity: VLM-SJ, namely Semantic Judge, employs a zero-shot Qwen2.5-VL-32B-Instruct [2]\\nto directly assess semantic equivalence between verbose outputs and the ground truth, requiring no task-specific\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To resolve this, MedMASLab\\nprovides the judge model with the identical multimodal context including high-resolution radiographs and temporal\\nvideo frames, provided to the agents during inference. This visual grounding ensures that the evaluation is not merely a\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"rather than surface formatting, comparing outputs against both labels and content. Ambiguous verdicts or API errors\\nare explicitly flagged. Alongside auto-cleansing and persistent records, the pipeline guarantees full auditability and\\narbitrary-granularity replication.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评医学回答（自由文本）、对应标准答案，以及该样本原始多模态上下文（影像、视频帧）\",\n      \"steps\": [\n        \"读取回答与标准答案，按语义意图而非字面重叠进行比对。\",\n        \"对照评委可见的多模态上下文，核验回答推理是否与视觉证据一致。\",\n        \"对无法确定判定或 API 错误的情况显式标记，并给出判定结果与理由。\",\n        \"输出每条样本的正确/错误判定、理由与标记条目。\"\n      ],\n      \"output\": \"每条样本的语义等价判定（正确/错误及理由），以及被标记的模糊或 API 错误条目\",\n      \"success\": \"判定基于语义意图而非字符串匹配；模糊或 API 错误条目被显式标出；视觉上下文与 agent 推理时一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-evaluation\",\n        \"subdomain\": \"semantic-judge\",\n        \"task\": \"judge-semantic-equivalence\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-response\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"ground-truth\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"multimodal-context\",\n            \"format\": \"image\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"verdict\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"To quantify this bias, we implement a spectrum of five evaluation protocols, ranging from high-level semantic reasoning\\nto rigid character-level identity: VLM-SJ, namely Semantic Judge, employs a zero-shot Qwen2.5-VL-32B-Instruct [2]\\nto directly assess semantic equivalence between verbose outputs and the ground truth, requiring no task-specific\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"评委提示词的具体内容与判定输出格式未在原文给出\",\n      \"原文使用 Qwen2.5-VL-32B-Instruct 作为独立评委，本流程以当前模型执行，模型差异可能导致判定分数不同\",\n      \"多模态上下文（高分辨率影像、视频帧）须由用户一并提供才可核对视觉一致性\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"对同一份新回答，评委给出基于语义意图的判定而非字符串匹配；判定中显式标出模糊或 API 错误条目；评委可见的视觉上下文与 agent 推理时一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：sample_id=S1，提问为一例肺部影像的单选题；候选回答为带解释的长段落并给出诊断“左下肺实变，符合肺炎”；标准答案为标签“肺炎”及内容“左下叶实变，符合感染性肺炎”；多模态上下文为一张匿名胸部 CT 切片（与推理上下文一致）。步骤一读入三者。步骤二对照影像确认左下叶实变可见，visual_check=consistent。步骤三因临床含义与标准答案等价且无视觉矛盾，判 verdict=correct，flag 为空，rationale 写明“术语‘肺炎’与‘感染性肺炎’临床等价，且影像一致”。步骤四输出 judgments 一项（verdict=correct、visual_check=consistent），ambigous_items 与 api_error_items 均为空，visual_unverified_items 为空。\",\n  \"negative\": \"合成输入：sample_id=S2，候选回答为“右下肺实变，提示肺炎”，标准答案为“左下叶实变，符合肺炎”，多模态上下文为一张匿名胸部影像（与推理上下文一致且显示左下叶实变）。步骤一读入。步骤二核验为 contradicts（候选称右下、影像为左下）。步骤三因回答与视觉证据矛盾，判 verdict=incorrect，visual_check=contradicts，rationale 指明矛盾点，flag 为空。另设 S3：多模态上下文缺失，候选回答与标准答案医学含义部分重叠、结论不明，步骤二置 visual_check=context_unavailable、visual_context_status=缺失；步骤三因存歧义归 verdict=ambiguous 并显式标记 flag=ambiguous。步骤四输出 judge 两项，ambigous_items=[S3]，api_error_items=[]，visual_unverified_items=[S3]；S2 不作标记。\"\n}"
+    }
+  ]
+}

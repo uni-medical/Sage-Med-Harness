@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ec40b95f3946a7691317ec1cfeea72700b41ddad23374a214b5853db4fe7a1d0",
+    "type": "skill",
+    "name": "unified-task-evaluation",
+    "description": "适用于给定识别与预测任务测试集的真实标签、预测类别与预测得分，以及用药推荐决策任务输入时，按统一评测框架计算准确率、宏平均精确率、宏平均召回率、宏平均F1与ROC-AUC，汇总逐任务评测表并分别判定结果；用药推荐专属指标未明确，仅标注待确认。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "决策任务（用药推荐）的具体评估指标原文未明确，待确认。",
+      "评测对象为模型对测试集的预测，本项只做指标计算，不替代模型训练或预测。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-knowledge",
+      "subdomain": "task-evaluation",
+      "task": "unified-metric-computation",
+      "inputs": [
+        {
+          "type": "test-set",
+          "format": "json"
+        },
+        {
+          "type": "prediction-results",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evaluation-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: unified-task-evaluation\ndescription: \"适用于给定识别与预测任务测试集的真实标签、预测类别与预测得分，以及用药推荐决策任务输入时，按统一评测框架计算准确率、宏平均精确率、宏平均召回率、宏平均F1与ROC-AUC，汇总逐任务评测表并分别判定结果；用药推荐专属指标未明确，仅标注待确认。\"\n---\n\n# unified-task-evaluation\n## 输入\n任务测试集（真实标签）与模型预测结果。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入为按任务划分的测试样本，每条含真实标签y和模型预测类别ŷ；仅对识别与预测任务计算ACC，用药推荐决策任务不在此步计算。对每个识别或预测任务：逐样本比较，统计测试样本总数N以及ŷ=y的正确样本数C；ACC=C/N，取0–1比例，不预先舍入。若同时有多个任务，逐任务独立计算，不合并样本。若某任务N=0、缺少y或ŷ、或仅给概率而未给预测类别，则该任务ACC标为缺项，不猜测阈值或类别，其余任务照常计算。\n   预期 产出T_ACC表：每个识别或预测任务一行，含task_id、N、正确样本数、ACC（0–1未舍入），缺项任务标注原因；不含决策任务评分。\n   失败时 任一识别或预测任务缺少标签或预测类别、样本为空时，仅将该任务ACC标缺项并记录原因，继续其他任务；若全部适用任务均无法计算，仍返回缺项说明，不中止为虚假数值。\n2. 对第1步的每个识别或预测任务，使用同一测试样本的有效真实标签y和预测类别ŷ。类别集合C取y中实际出现的不同类别。对每个c∈C统计TP_c=#{y=c且ŷ=c}、FP_c=#{y≠c且ŷ=c}、FN_c=#{y=c且ŷ≠c}。计算P_c=TP_c/(TP_c+FP_c)、R_c=TP_c/(TP_c+FN_c)、F1_c=2P_cR_c/(P_c+R_c)（P_c+R_c=0时F1_c=0）；P、R为0–1比例。宏平均macro_precision=(1/|C|)ΣP_c、macro_recall=(1/|C|)ΣR_c、macro_f1=(1/|C|)ΣF1_c，各类别等权，不预先舍入。若TP_c+FP_c=0则P_c无定义，该任务macro_precision和依赖它的macro_f1标缺项，不用0替代。不得改动第1步ACC。\n   预期 产出T_MACRO表：每任务含类别集合、逐类TP/FP/FN与P_c/R_c/F1_c、macro_precision、macro_recall、macro_f1（均0–1未舍入，缺项标明），并保留第1步ACC。\n   失败时 某任务无预测类别或标签、或类别集合为空时，该任务宏平均三项均标缺项，不影响其他任务；仅个别类别的精确率无定义时仅将受影响宏指标标缺项并写明类别，不用0补齐。\n3. 使用同一识别或预测任务的真实标签y、预测得分s和任务指定的正类定义计算AUC；AUC为ROC曲线下面积，取0–1不预先舍入。二分类或已明确正类时：统计所有正类样本与负类样本配对（p,n），s_p>s_n计1、s_p=s_n计0.5、s_p<s_n计0，AUC=总得分/(N_pos·N_neg)，等价于ROC梯形面积。若测试集只有一个类别、缺少得分、未给正类或无法确定正负样本，则该任务AUC标缺项；不得以预测类别代替得分。多分类任务未给出二值化（正类选择或逐类汇总）规则时，不自行假定方案，AUC标“多分类AUC汇总规则待确认”；仅在输入已明确正类和对应得分时按上式。随后汇总统一评测表T_EVAL：每任务一行，含task_id、task_type（识别/预测/决策）、ACC（第1步）、macro_precision/macro_recall/macro_f1（第2步）、AUC（本步）；决策任务行待第4步填写，不填入识别或预测指标。\n   预期 产出T_AUC（各适用任务AUC或缺失原因）和T_EVAL统一评测表，含上述列；所有数值0–1未舍入，缺项显式标注，不覆盖前两步结果。\n   失败时 无得分、单一类别、正类或汇总规则缺失时仅将对应AUC标缺项或待确认，不影响ACC及宏平均指标；T_EVAL照常生成并保留缺项标记，不填猜测值。\n4. 仅处理用药推荐决策任务。该任务的专属评估指标未明确给出，因此不得套用ACC、宏平均精确率、宏平均召回率、宏平均F1或AUC，也不得自行设定阈值或准确率定义。对每个决策任务，检查输入是否明确提供该任务专属指标的名称、公式和判据：若提供，严格按该定义单独计算并注明这是输入指定的任务专属指标，不改变其他任务结果；若未提供，则记录“用药推荐任务专属评估指标待确认”，不产出评分。决策任务结果独立保存，不修改第1至3步任何数值或T_EVAL中识别或预测任务行。\n   预期 产出T_DECISION表：每个用药推荐决策任务含task_id、专属指标规则是否提供、若提供了则指标值、若未提供则“待确认”；可得到的指标仅为已明确规则下的结果，缺规则时只保留缺项说明。\n   失败时 决策任务专属指标规则缺失时标“待确认”并跳过评分，不视为整个流程失败，也不得用其他任务指标代填；若提供了规则但所需输入字段缺失，则仅将该决策任务标缺项并报告所缺字段。\n5. 逐任务类别独立判定最终结果：识别任务与预测任务使用第1至3步已算出的ACC、macro_precision、macro_recall、macro_f1、AUC；决策任务使用第4步状态。对每个任务按指标逐项判定：所需输入与规则齐全时列出数值；缺标签或预测类别、缺得分、缺正类或多分类汇总规则时对应指标标缺项；决策任务未给专属指标时标待确认。不得用其他任务的值补齐，不得把缺项记为0，不得跨任务合并样本或重新加权平均；不改动、重算或覆写前面各步已产出的指标，仅整理最终表T_FINAL与逐任务结论。汇总交付T_EVAL统一评测表、T_ACC、T_MACRO、T_AUC、T_DECISION中的任务结果及全部缺项清单；若无识别或预测任务则相应表为空并说明，指标齐全或部分缺失均逐任务如实报告。\n   预期 产出T_FINAL最终逐任务评测结论：每任务一行含task_id、task_type、ACC、macro_precision、macro_recall、macro_f1、AUC或决策任务待确认状态、缺失项清单，并交付统一评测表和缺项清单，覆盖所有已提供任务且不修改前序结果。\n   失败时 若某任务指标因缺输入或缺规则无法确定，仅在该任务对应字段标缺项或待确认并列入缺项清单，其余任务照常完成并交付；不得以猜测值或跨任务替代值使表看起来完整。\n## 输出\n各任务的评估指标结果（ACC、Precision、Recall、F1-score、AUC等）。\n## 完成条件\n给定新测试集与预测可输出ACC、Precision、Recall、F1、AUC等指标。\n给定新测试集与预测可输出 ACC、Precision、Recall、F1、AUC 等指标\n## 离线自检\n正常输入 合成输入：识别任务T为二分类，真实标签y=[1,1,0,0]、预测类别ŷ=[1,0,1,0]、预测得分s=[0.9,0.4,0.6,0.1]，正类=1，无决策任务。按第1步：正确2/4，ACC=0.5。第2步：类别集合C={0,1}；类1的TP=1、FP=1、FN=1，P=R=F1=0.5；类0同样P=R=F1=0.5；宏平均macro_precision=macro_recall=macro_f1=0.5。第3步：正负配对共4对，0.9胜2对、0.4胜1对（对0.1），AUC=3/4=0.75；T_EVAL行T记录ACC=0.5、macro_precision=0.5、macro_recall=0.5、macro_f1=0.5、AUC=0.75。第4步无决策任务，不生成评分。第5步T_FINAL逐项给出上述值，无缺项。\n条件不满足 合成输入：预测任务P为二分类，真实标签y=[1,1,0,0]、预测类别ŷ=[1,1,0,0]，但未提供预测得分；另有用药推荐决策任务D，提供了真实与预测药物，但未提供专属指标定义或公式。按第1步P：ACC=4/4=1。第2步：C={0,1}，两类均TP=2、FP=0、FN=0，P=R=F1=1，宏平均均为1。第3步P无预测得分，AUC标缺项“缺少预测得分”；T_EVAL的P行保留其余指标，AUC缺项。第4步D专属评估指标规则未提供，标“用药推荐任务专属评估指标待确认”，不产出评分，亦不套用P的ACC等。第5步T_FINAL：P的ACC、macro_precision、macro_recall、macro_f1均为1、AUC缺项；D指标待确认；缺项清单列两项，不补0、不改动P已有值。\n## 限制\n决策任务（用药推荐）的具体评估指标原文未明确，待确认。\n评测对象为模型对测试集的预测，本项只做指标计算，不替代模型训练或预测。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"unified-task-evaluation\",\n    \"functionIds\": [\n      \"unified-task-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"在统一框架下对识别与预测任务计算ACC、宏平均Precision/Recall/F1与AUC并汇总各任务指标，属静态算分流程，无可用目录入口；移除本项则缺少统一评测结果，无法比较各任务性能。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Article\\nEvaluation metrics\\nAll downstream tasks were evaluated under a uniﬁed framework to ensure\\ncomparability of results across different task types. For recognition and\\nprediction tasks, the primary evaluation metrics included accuracy (ACC),\\nmacro-averaged precision (Precision), macro-averaged recall (Recall),\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"macro-averaged F1-score (F1-score) and AUC, providing a comprehensive\\nassessment of the model’s classiﬁcation ability and generalization performance across categories. \\n\\nThis enabled systematic assessment of the agent’s overall performance—from risk recognition and outcome prediction to prescription recommendation—in the emergency\\ndepartment setting.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"任务测试集（真实标签）与模型预测结果。\",\n      \"steps\": [\n        \"对识别与预测任务，以真实标签与预测为输入计算准确率（ACC）。\",\n        \"计算宏平均精确率（Precision）、宏平均召回率（Recall）与宏平均F1-score。\",\n        \"计算AUC并汇总各任务指标，形成统一评测表。\",\n        \"对决策任务（用药推荐）按任务特定指标评估；若原文未给出的具体评估指标缺失，标注待确认并仅报告可得到的指标。\",\n        \"逐类任务分别判定结果，不改动其他任务已产出指标。\"\n      ],\n      \"output\": \"各任务的评估指标结果（ACC、Precision、Recall、F1-score、AUC等）。\",\n      \"success\": \"给定新测试集与预测可输出ACC、Precision、Recall、F1、AUC等指标。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-knowledge\",\n        \"subdomain\": \"task-evaluation\",\n        \"task\": \"unified-metric-computation\",\n        \"inputs\": [\n          {\n            \"type\": \"test-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"prediction-results\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evaluation-metrics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Article\\nEvaluation metrics\\nAll downstream tasks were evaluated under a uniﬁed framework to ensure\\ncomparability of results across different task types. For recognition and\\nprediction tasks, the primary evaluation metrics included accuracy (ACC),\\nmacro-averaged precision (Precision), macro-averaged recall (Recall),\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"决策任务（用药推荐）的具体评估指标原文未明确，待确认。\",\n      \"评测对象为模型对测试集的预测，本项只做指标计算，不替代模型训练或预测。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"给定新测试集与预测可输出 ACC、Precision、Recall、F1、AUC 等指标\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：识别任务T为二分类，真实标签y=[1,1,0,0]、预测类别ŷ=[1,0,1,0]、预测得分s=[0.9,0.4,0.6,0.1]，正类=1，无决策任务。按第1步：正确2/4，ACC=0.5。第2步：类别集合C={0,1}；类1的TP=1、FP=1、FN=1，P=R=F1=0.5；类0同样P=R=F1=0.5；宏平均macro_precision=macro_recall=macro_f1=0.5。第3步：正负配对共4对，0.9胜2对、0.4胜1对（对0.1），AUC=3/4=0.75；T_EVAL行T记录ACC=0.5、macro_precision=0.5、macro_recall=0.5、macro_f1=0.5、AUC=0.75。第4步无决策任务，不生成评分。第5步T_FINAL逐项给出上述值，无缺项。\",\n  \"negative\": \"合成输入：预测任务P为二分类，真实标签y=[1,1,0,0]、预测类别ŷ=[1,1,0,0]，但未提供预测得分；另有用药推荐决策任务D，提供了真实与预测药物，但未提供专属指标定义或公式。按第1步P：ACC=4/4=1。第2步：C={0,1}，两类均TP=2、FP=0、FN=0，P=R=F1=1，宏平均均为1。第3步P无预测得分，AUC标缺项“缺少预测得分”；T_EVAL的P行保留其余指标，AUC缺项。第4步D专属评估指标规则未提供，标“用药推荐任务专属评估指标待确认”，不产出评分，亦不套用P的ACC等。第5步T_FINAL：P的ACC、macro_precision、macro_recall、macro_f1均为1、AUC缺项；D指标待确认；缺项清单列两项，不补0、不改动P已有值。\"\n}"
+    }
+  ]
+}

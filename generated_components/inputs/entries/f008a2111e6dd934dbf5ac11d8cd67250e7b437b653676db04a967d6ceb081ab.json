@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:0a13267dd0d33675f06ac91aefb334c377950601c20aaca69875aea1b56bb0fd",
+    "type": "skill",
+    "name": "mri-output-check-revision-workflow",
+    "description": "在宿主已执行工具并产生 artifacts、日志与定量检查后，使用本技能对照研究请求逐项核对输出；对失败项判定修订实现或假设并记录重跑要求；最后交付含输入理解、比较参考与未决问题的解释报告。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "检查项与定量判据由任务或技能定义，原文未给出通用阈值，待确认",
+      "依赖生成的 artifacts 由宿主 agent 与已安装科学应用执行产生；本项仅检查、修订与解释",
+      "待确认：失败后重新执行所需的外部工具调用由宿主承担"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mri",
+      "subdomain": "research-workflow",
+      "task": "check-and-revise-outputs",
+      "inputs": [
+        {
+          "type": "artifacts-and-logs",
+          "format": "data"
+        },
+        {
+          "type": "task-request",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "check-report",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: mri-output-check-revision-workflow\ndescription: \"在宿主已执行工具并产生 artifacts、日志与定量检查后，使用本技能对照研究请求逐项核对输出；对失败项判定修订实现或假设并记录重跑要求；最后交付含输入理解、比较参考与未决问题的解释报告。\"\n---\n\n# mri-output-check-revision-workflow\n## 输入\nagent 执行工具后产生的 artifacts、日志与定量检查结果，以及研究者请求\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取研究者请求（问题、输入、约束、交付期望）与宿主执行产生的 artifacts、日志及定量检查结果。\n- 从请求中逐项提炼可核对的检查条目（每项对应一个请求要素，如产物存在、定量检查、约束满足）。原文未给出通用数值阈值，判据只能取请求本身或任务/技能定义的判据；请求未规定判据的条目标注为“缺判据，待确认”，不得自行编造阈值。\n- 为每项写明：请求项原文、涉及产物或日志路径、判据来源、观察到的实际值。\n- 同时记录可用于解释的三项素材：输入材料被如何理解（字段含义、单位、轴、样本顺序、网格与采集支撑的区分等假设）、比较时所参照的基准（如参考图像、基线方法、目标值）、尚未解答的问题。\n- 输入缺失、日志为空或无法定位某请求项对应产物时，该条记录为未决并写明缺项，不猜测。\n   预期 检查清单，含每项的请求项、产物或日志路径、判据来源与实际观察值；以及输入理解要点、比较参考、未决问题三项解释素材。\n   失败时 若请求或 artifacts/日志整体缺失，停止并报告缺项清单（缺哪类输入、无法核对哪些请求项）；若仅个别请求项无对应产物，仅该项记为未决并注明，其余照常检查。\n2. 对检查清单逐项判定通过或未通过，各自独立判定，不互相推引。\n- 通过：请求项有明确判据且所有对应产物与定量检查均满足判据。\n- 未通过：存在明确判据且至少一项对应产物或定量检查不满足。\n- 未决：缺判据或产物无法识别/读取。原文给出的是定性准则（产物与定量检查是否回答研究请求），无通用阈值，故不得把未设定阈值的数值检查强判为通过或未通过。\n- 输出逐项表：请求项、结论（通过/未通过/未决）、依据（实际值与判据来源）、若失败则初判原因类型（实现问题/假设问题/无法区分）。\n   预期 检查结果表，含每项对应请求项、通过/未通过/未决结论、依据及初判原因类型；总体统计各类数量。\n   失败时 若无法对任一项作出结论，全部标为未决并说明原因；不输出整体“通过”结论，仅输出部分结果并报告缺项。\n3. 仅对结论为“未通过”的项制定修订方案；通过项与未决项不作修订。\n- 判断是修订实现还是修订假设：若请求与判据清晰而产物显示实现、参数、单位/轴/样本顺序/采支撑等约定有误，判为修订实现；若发现输入被错误理解（如把存储网格当作已采集支撑、假设的编码模型或比较基准不当），判为修订假设。无法区分时两者都列为待验证修订。\n- 每条修订记录：对应请求项、失败证据（日志或数值）、修订内容（具体改什么实现或哪个假设）、需要重新执行哪些工具或检查、修改后的重新核对判据。\n- 修订涉及重新调用外部工具时，明确交由宿主 agent 执行后再回到本流程第一步复核；本技能不直接执行外部工具，也不得声称已完成重跑。\n- 对未决项若无判据，记录为待研究者确认缺项，不写入修订。\n   预期 修订记录表（请求项、失败证据、修订类型为实现或假设、修订内容、重跑要求、复核对判据）及待确认缺项列表。\n   失败时 若未通过项的原因无法判定，记为“原因未决”并列出所需额外证据；不虚构修订或重跑结果。\n4. 汇总并交付。\n1) 通过/未通过检查结果：完整呈现逐项表，每项标注对应请求项、结论、依据；未决项单列并写明缺判据或缺产物。\n2) 修订记录：呈现第3步修订表；若已由宿主重跑并重新检查，附新一轮结论，否则注明“修订已记录，重跑由宿主执行，尚未复核”。\n3) 解释报告：分三段写明——输入如何被理解（字段、单位、轴、采样约定等及不确定处）；比较参照是什么（参考图像、基线方法或目标值及其来源）；哪些问题仍未解决（未决项、原因未决的失败项、依赖宿主重跑的项）。\n- 若没有未解决项，明确写“无”，不得省略段落。\n   预期 最终交付：每项检查结果（通过/未通过/未决，对应请求项）、失败项修订记录或未决说明，以及含输入理解、比较参考、未决问题的解释报告。\n   失败时 若任一必需段落无法填写（如输入理解依据缺失），保留该段落并注明缺失内容与原因，不编造；其余段落照常交付。\n## 输出\n每项检查结果（通过/未通过，对应请求项）、失败项的修订记录或未决说明，以及含输入理解、比较参考与未决问题的解释报告\n## 完成条件\n每项检查结果与请求对应；失败项有修订记录或未决说明；解释中明确输入理解、比较参考与未决问题\n每项检查结果与请求对应；失败项有修订记录或未决说明；解释中明确输入理解、比较参考与未决问题\n## 离线自检\n正常输入 合成输入：请求要求“用给定掩膜重建图像并在 SSIM≥0.90 时判合格”；artifacts 含重建图 recon.png、掩膜 mask.npy、日志 run.log（含 SSIM=0.93），且说明掩膜为全采样网格派生的二值掩膜、比较参考为全采样图像。\n第1步提炼检查项：产物存在（recon.png、mask.npy）、定量检查 SSIM≥0.90、掩膜取自采集支撑而非存储网格；记录输入理解为“k 空间轴顺序与厂商约定一致，掩膜作用于采支撑”，比较参考为全采样图，未决问题暂无。\n第2步：三项均满足判据，结论均为通过，无未通过项、无未决项。\n第3步：无未通过项，修订记录为空，待确认缺项为空。\n第4步交付：通过3项、未通过0、未决0；解释报告写明输入理解、比较参考为全采样重建图、未解决问题“无”。\n条件不满足 合成输入：请求要求“定量检查 SSIM≥0.90”；artifacts 含 recon.png 与日志，日志 SSIM=0.72，掩膜文件缺失且日志无法说明掩膜是由存储网格还是采集支撑生成；请求中另一项“泛化到未见扫描”未给判据。\n第1步检查项：SSIM≥0.90（判据来自请求）、掩膜来源正确性（判据来自输入约定）、泛化能力（缺判据，待确认）。\n第2步：SSIM 检查为未通过（实际0.72）；掩膜来源项因掩膜文件缺失为未决；泛化项因缺判据为未决。\n第3步：仅 SSIM 项列入修订；数据不足以区分实现与假设，记为原因未决，建议待验证修订为核对掩膜生成方式与重建实现并交宿主重跑后重新计算 SSIM；掩膜项列待确认缺项“缺 mask.npy”，泛化项不写修订。\n第4步交付：通过0、未通过1、未决2；解释报告写明输入理解（轴与掩膜来源无法确认）、比较参考（日志未指明，需补充）、未解决问题含掩膜文件缺失、泛化无判据及修订待宿主重跑复核。\n## 限制\n检查项与定量判据由任务或技能定义，原文未给出通用阈值，待确认\n依赖生成的 artifacts 由宿主 agent 与已安装科学应用执行产生；本项仅检查、修订与解释\n待确认：失败后重新执行所需的外部工具调用由宿主承担\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"mri-output-check-revision-workflow\",\n    \"functionIds\": [\n      \"mri-output-check-revision\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文要求执行后对照研究请求检查 artifacts 与定量检查，检查失败时修订实现或假设并重新执行，解释结果时说明输入如何被理解、比较参考是什么、哪些问题未解决。对给定 artifacts、日志与定量结果的检查、修订记录与解释报告由 currentModel 直接完成，不涉及外部程序调用；移除它会缺少通过/未通过检查结果、修订记录与解释报告。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"work ow behavior and task completion, respectively.\\n\\n2.1 Knowledge-guided research\\nwork ows\\nFigure 1 shows the intended loop. The researcher supplies a question, inputs, and constraints. The agent\\nidenti es relevant skills, plans actions, executes tools,\\nand checks whether the outputs address the question.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Failed checks can prompt revision of an implementation\\nor its assumptions. MRFoundry describes this process in\\n\\ninstructions; the host and researcher control execution\\nand decide when further work is needed.\\n\\n\\n\\nEach skill starts with a description of when to use it\\nand links to detailed instructions, references, and helper\\nscripts where needed.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"support before constructing a mask. After execution,\\nthe agent inspects artifacts and quantitative checks\\nagainst the research request. To interpret the result, the\\nresearcher also needs to know how the inputs were understood, what served as the comparison reference, and\\nwhich questions remain unresolved.\\n\\n2.2 Research memory and reusable\\nlessons\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"input identi ers, versions, parameters, commands, outputs, and unsuccessful attempts. Together, these details\\nallow a later session to recover both a decision and the\\nreasoning behind it.\\nA reusable lesson states an observation, supporting\\nevidence, scope, and revalidation conditions. Retrieval\\nbegins with the index: the agent selects lessons and\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"agent 执行工具后产生的 artifacts、日志与定量检查结果，以及研究者请求\",\n      \"steps\": [\n        \"对照研究请求逐项检查 artifacts 与定量检查结果，记录通过或未通过\",\n        \"对未通过项判断是修订实现还是修订假设，记录修订内容与重启执行的要求\",\n        \"解释结果时写明输入如何被理解、比较参考是什么、哪些问题仍未解决\",\n        \"输出通过/未通过检查结果、修订记录与解释报告\"\n      ],\n      \"output\": \"每项检查结果（通过/未通过，对应请求项）、失败项的修订记录或未决说明，以及含输入理解、比较参考与未决问题的解释报告\",\n      \"success\": \"每项检查结果与请求对应；失败项有修订记录或未决说明；解释中明确输入理解、比较参考与未决问题\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"mri\",\n        \"subdomain\": \"research-workflow\",\n        \"task\": \"check-and-revise-outputs\",\n        \"inputs\": [\n          {\n            \"type\": \"artifacts-and-logs\",\n            \"format\": \"data\"\n          },\n          {\n            \"type\": \"task-request\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"check-report\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"support before constructing a mask. After execution,\\nthe agent inspects artifacts and quantitative checks\\nagainst the research request. To interpret the result, the\\nresearcher also needs to know how the inputs were understood, what served as the comparison reference, and\\nwhich questions remain unresolved.\\n\\n2.2 Research memory and reusable\\nlessons\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"检查项与定量判据由任务或技能定义，原文未给出通用阈值，待确认\",\n      \"依赖生成的 artifacts 由宿主 agent 与已安装科学应用执行产生；本项仅检查、修订与解释\",\n      \"待确认：失败后重新执行所需的外部工具调用由宿主承担\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每项检查结果与请求对应；失败项有修订记录或未决说明；解释中明确输入理解、比较参考与未决问题\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：请求要求“用给定掩膜重建图像并在 SSIM≥0.90 时判合格”；artifacts 含重建图 recon.png、掩膜 mask.npy、日志 run.log（含 SSIM=0.93），且说明掩膜为全采样网格派生的二值掩膜、比较参考为全采样图像。\\n第1步提炼检查项：产物存在（recon.png、mask.npy）、定量检查 SSIM≥0.90、掩膜取自采集支撑而非存储网格；记录输入理解为“k 空间轴顺序与厂商约定一致，掩膜作用于采支撑”，比较参考为全采样图，未决问题暂无。\\n第2步：三项均满足判据，结论均为通过，无未通过项、无未决项。\\n第3步：无未通过项，修订记录为空，待确认缺项为空。\\n第4步交付：通过3项、未通过0、未决0；解释报告写明输入理解、比较参考为全采样重建图、未解决问题“无”。\",\n  \"negative\": \"合成输入：请求要求“定量检查 SSIM≥0.90”；artifacts 含 recon.png 与日志，日志 SSIM=0.72，掩膜文件缺失且日志无法说明掩膜是由存储网格还是采集支撑生成；请求中另一项“泛化到未见扫描”未给判据。\\n第1步检查项：SSIM≥0.90（判据来自请求）、掩膜来源正确性（判据来自输入约定）、泛化能力（缺判据，待确认）。\\n第2步：SSIM 检查为未通过（实际0.72）；掩膜来源项因掩膜文件缺失为未决；泛化项因缺判据为未决。\\n第3步：仅 SSIM 项列入修订；数据不足以区分实现与假设，记为原因未决，建议待验证修订为核对掩膜生成方式与重建实现并交宿主重跑后重新计算 SSIM；掩膜项列待确认缺项“缺 mask.npy”，泛化项不写修订。\\n第4步交付：通过0、未通过1、未决2；解释报告写明输入理解（轴与掩膜来源无法确认）、比较参考（日志未指明，需补充）、未解决问题含掩膜文件缺失、泛化无判据及修订待宿主重跑复核。\"\n}"
+    }
+  ]
+}

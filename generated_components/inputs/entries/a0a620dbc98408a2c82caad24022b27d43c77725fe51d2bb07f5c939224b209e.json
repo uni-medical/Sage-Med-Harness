@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:a12c68cad483fd92493a7993b5f733bdb63e1ed54a921f14eaef8264ed7c7ad2",
+    "name": "py-eval-db-0e048ca391ac",
+    "source": {
+      "repository": "https://github.com/LibertFan/AI_Hospital",
+      "revision": "870fc38c1daffa549c20332d273a8ad71b9d9fe1"
+    },
+    "description": "py-eval-db-0e048ca391ac --help · __main__ ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "py-eval-db-0e048ca391ac",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "diagnosis-evaluation",
+      "task": "entity-overlap-metric",
+      "inputs": [
+        {
+          "type": "diagnosis-result-text"
+        },
+        {
+          "type": "reference-medical-record"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "entity-overlap-metric-table"
+        }
+      ],
+      "database": [
+        "icd-10"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/LibertFan/AI_Hospital\",\n  \"revision\": \"870fc38c1daffa549c20332d273a8ad71b9d9fe1\",\n  \"directory\": \"\",\n  \"bin\": \"py-eval-db-0e048ca391ac\",\n  \"python\": {\n    \"path\": \"src/evaluate/eval_db.py\",\n    \"sha256\": \"24e443ed00ebfca73823d3251d1064935563b4a5a6b4c05766b0ca7252f8e172\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"src/evaluate/eval_db.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/evaluate/eval_db.py\",\n        \"sha256\": \"24e443ed00ebfca73823d3251d1064935563b4a5a6b4c05766b0ca7252f8e172\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"fuzzywuzzy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"jsonlines\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"75a707930e6e311b27e2c7c8c30445f56f24a8560bae7a2592326415b250b86d\",\n          \"requirement\": \"openai\"\n        }\n      },\n      {\n        \"module\": \"prettytable\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"xlrd\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

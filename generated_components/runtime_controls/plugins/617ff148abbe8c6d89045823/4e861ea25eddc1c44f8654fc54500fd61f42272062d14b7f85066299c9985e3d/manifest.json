@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/617ff148abbe8c6d89045823",
+  "entryVersion": "4e861ea25eddc1c44f8654fc54500fd61f42272062d14b7f85066299c9985e3d",
+  "description": "feedback-model-reselection 是独立 Cordis 插件。它监听真实 user/message 事件：收到结构化负反馈后，把反馈并入按会话隔离的累积反馈 Ft；在宿主显式提供的评分策略 πφ 下重新给同一候选池排名并重选模型。插件不增删候选池成员，也不改写模型输出。它还注册 feedbackModelReselection 服务，以及 feedback-model-reselection 工具，提供 set-pool、feedback、rank 三种动作。服务提供 setPolicy、getState、applyFeedback、rank、clearState。插件通过带 feedback-model-reselection 前缀的 systemPrompt 分段，展示当前选中模型、排序和反馈数；该分段会随负反馈更新。没有新负反馈时，Ft、评分、排序和选择保持不变。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "fe2522be5112816a20c4982fd6269d6665025fef82c5d1b817ad818297836e9a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "a8e8d4654d03ea8ef393a342e82546061d04a29b3f63d4f0914ad759256a5210"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "f0af64f3f743e401ad5c745909d0883cd153c7a89f94e612dd8e4574097e39ca"
+    }
+  ]
+}

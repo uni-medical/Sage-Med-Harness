@@ -1,0 +1,88 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:15473d482a57ed717d448be6f3466fc095f3d6035a516938b9874b3e711d4b86",
+    "name": "py-train-ba555937497f",
+    "source": {
+      "repository": "https://github.com/mobarakol/SurgicalAICopilot",
+      "revision": "de3ceb7a8e08e0b9e4fdc268f05be6d3c76540cb"
+    },
+    "description": "py-train-ba555937497f --json <JSON 对象> · def train(\n    model, train_loader, valid_loader, optimizer, criterion, num_epochs, save_path Executes the main training loop with DEFT-GaLore optimization.\n\nThis function implements the core training procedure with comprehensive monitoring:\n- Trains the model using gradient projection techniques from DEFT-GaLore\n- Tracks training a",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Executes the main training loop with DEFT-GaLore optimization.\n\nThis function implements the core training procedure with comprehensive monitoring:\n- Trains the model using gradient projection techniques from DEFT-GaLore\n- Tracks training a",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "model"
+          },
+          {
+            "type": "unknown",
+            "format": "train_loader"
+          },
+          {
+            "type": "unknown",
+            "format": "valid_loader"
+          },
+          {
+            "type": "unknown",
+            "format": "optimizer"
+          },
+          {
+            "type": "unknown",
+            "format": "criterion"
+          },
+          {
+            "type": "unknown",
+            "format": "num_epochs"
+          },
+          {
+            "type": "unknown",
+            "format": "save_path"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "surgical-ai",
+      "subdomain": "pituitary-surgery",
+      "task": "low-rank-finetune",
+      "inputs": [
+        {
+          "type": "model",
+          "format": "pretrained-llm-weight"
+        },
+        {
+          "type": "dataset",
+          "format": "pitagent-train-csv"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "model",
+          "format": "deft-galore-finetuned-checkpoint"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/mobarakol/SurgicalAICopilot\",\n  \"revision\": \"de3ceb7a8e08e0b9e4fdc268f05be6d3c76540cb\",\n  \"directory\": \"\",\n  \"bin\": \"py-train-ba555937497f\",\n  \"python\": {\n    \"path\": \"main.py\",\n    \"sha256\": \"e4416a7ac0c18bc2c63d11ff853081ce568c927bb6efc81c4c899fffefde12df\",\n    \"name\": \"train\",\n    \"signature\": \"def train(\\n    model, train_loader, valid_loader, optimizer, criterion, num_epochs, save_path\",\n    \"description\": \"Executes the main training loop with DEFT-GaLore optimization.\\n\\nThis function implements the core training procedure with comprehensive monitoring:\\n- Trains the model using gradient projection techniques from DEFT-GaLore\\n- Tracks training a\",\n    \"parameters\": [\n      {\n        \"name\": \"model\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"train_loader\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"valid_loader\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"optimizer\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"criterion\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"num_epochs\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"save_path\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"main.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"dataloader.py\",\n        \"sha256\": \"ce7d26a065b159e77e5e822f55b14c61144c64c54820fe65c37949e83cd1b200\"\n      },\n      {\n        \"path\": \"main.py\",\n        \"sha256\": \"e4416a7ac0c18bc2c63d11ff853081ce568c927bb6efc81c4c899fffefde12df\"\n      },\n      {\n        \"path\": \"model.py\",\n        \"sha256\": \"1181e028ad407941261e32966d16d68300bf4f2b0e6d8a57b379edbbaab6c062\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"datasets\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"galore_torch\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"huggingface_hub\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"peft\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tensorly\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

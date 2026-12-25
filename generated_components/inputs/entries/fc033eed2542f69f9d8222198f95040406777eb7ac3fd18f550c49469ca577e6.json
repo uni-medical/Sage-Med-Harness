@@ -1,0 +1,87 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:27de47d789338e1da0db02cc811bdbb4ad1fe0c889d2eb74093dba65d9e076bb",
+    "name": "py-inference-93c01015f39d",
+    "source": {
+      "repository": "https://github.com/MiRL-IITM/medpao-vl",
+      "revision": "30a5d1de86ea0dc58ec3754a0d3222b91927160c"
+    },
+    "description": "py-inference-93c01015f39d --help · __main__ End-to-end MedPAO-VL inference for a single chest X-ray.\n\n    CXR image -> vision concept model -> \"name(1.0), name(-1.0)\" string -> agent -> structured report\n\nRun from this folder (the agent scripts import ``tools/``):\n\n    python inferen",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "End-to-end MedPAO-VL inference for a single chest X-ray.\n\n    CXR image -> vision concept model -> \"name(1.0), name(-1.0)\" string -> agent -> structured report\n\nRun from this folder (the agent scripts import ``tools/``):\n\n    python inferen",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "radiology",
+      "subdomain": "chest-x-ray-report",
+      "task": "concept-grounded-report-generation",
+      "inputs": [
+        {
+          "type": "image",
+          "format": "cxr"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "report",
+          "format": "markdown"
+        },
+        {
+          "type": "concept-predictions",
+          "format": "json"
+        },
+        {
+          "type": "attention-maps",
+          "format": "png"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "radiology",
+      "subdomain": "chest-x-ray-report",
+      "task": "pao-self-correction-loop",
+      "inputs": [
+        {
+          "type": "image",
+          "format": "cxr"
+        },
+        {
+          "type": "concept-list",
+          "format": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "structured-report",
+          "format": "markdown"
+        }
+      ],
+      "database": [
+        "dynamic-concept-cache"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MiRL-IITM/medpao-vl\",\n  \"revision\": \"30a5d1de86ea0dc58ec3754a0d3222b91927160c\",\n  \"directory\": \"\",\n  \"bin\": \"py-inference-93c01015f39d\",\n  \"python\": {\n    \"path\": \"agent/inference.py\",\n    \"sha256\": \"c930e2f8dc7cba6bb7c58ae07adccadc0c57ed1de1adbcbaee7bc5473e810ff0\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"End-to-end MedPAO-VL inference for a single chest X-ray.\\n\\n    CXR image -> vision concept model -> \\\"name(1.0), name(-1.0)\\\" string -> agent -> structured report\\n\\nRun from this folder (the agent scripts import ``tools/``):\\n\\n    python inferen\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"agent/inference.py\",\n    \"root\": \"agent\",\n    \"files\": [\n      {\n        \"path\": \"agent/inference.py\",\n        \"sha256\": \"c930e2f8dc7cba6bb7c58ae07adccadc0c57ed1de1adbcbaee7bc5473e810ff0\"\n      },\n      {\n        \"path\": \"agent/tools/llm_backend.py\",\n        \"sha256\": \"f4f242b7e5c0f9d4a8d1e10b31786a15b1aa83ec4cc935000e49bfa4c4916cdb\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"cv2\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"peft\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

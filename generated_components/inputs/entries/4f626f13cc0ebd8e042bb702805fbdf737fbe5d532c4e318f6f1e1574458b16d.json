@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:fd686c1956c319a2e01ca58a8fb96fbf818e1cfdb5ee9d3858279c0367832132",
+    "type": "skill",
+    "name": "sus-simplified-scoring",
+    "description": "对干预组参与者的简化SUS逐项作答按条目编号奇偶计分：奇数正向项 adjusted=原始分−L，偶数反向项 adjusted=H−原始分，合计后乘2.5得SUS总分。适用于已提供逐项作答、条目编号及评分等级上下界L、H或明确评分说明时；缺L/H时不得假定0–4或1–5，应保留sus_total缺项并请使用者确认。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：简化 SUS 的具体条目文本与评分等级（如正向/反向表述），原文未列出条目。",
+      "此处由 currentModel 直接计分，不复现原实验统计结果。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "usability-evaluation",
+      "subdomain": "questionnaire-scoring",
+      "task": "sus-reverse-scoring-total",
+      "inputs": [
+        {
+          "type": "sus-response",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "sus-total-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: sus-simplified-scoring\ndescription: \"对干预组参与者的简化SUS逐项作答按条目编号奇偶计分：奇数正向项 adjusted=原始分−L，偶数反向项 adjusted=H−原始分，合计后乘2.5得SUS总分。适用于已提供逐项作答、条目编号及评分等级上下界L、H或明确评分说明时；缺L/H时不得假定0–4或1–5，应保留sus_total缺项并请使用者确认。\"\n---\n\n# sus-simplified-scoring\n## 输入\n每位干预组参与者在简化 SUS 上的逐项作答；简化 SUS 条目文本及条目编号（区分奇偶项）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入为每位干预组参与者的逐项作答（参与者标识、条目编号、原始分）、简化SUS条目文本与编号，以及评分等级上下界 L、H 或明确评分说明。\n- 从输入或评分说明取得 L、H；不得由已见作答的最小值/最大值推定，也不得默认取0–4或1–5。核对 L、H 为有限数值、L<H 且 H−L=4；若 H−L≠4，则按本规则不能得到 0–4 的调整后条目分，将该参与者标为缺项并请确认评分等级范围。\n- 按提供的条目清单与编号核对：条目编号唯一且奇偶可判定；每个原始分为有限数值且位于 [L,H]。任一必需条件不满足（L/H缺失、编号或奇偶缺失/重复、作答缺失/非数值/越界、条目清单与作答对不上）时，该参与者记录不完整，相关条目与总分保留缺项，不补值、不擅自剔除坏条目。\n- 奇数编号条目（正向表述）统一重编码：adjusted = 原始分 − L。\n- 偶数编号条目（反向表述）统一重编码：adjusted = H − 原始分。\n- 逐参与者输出 adjusted_item_scores（按条目编号）及 is_complete；仅当该参与者全部应有条目均通过核对并算出 adjusted 时 is_complete=true。某参与者不完整不影响其余参与者。\n   预期 每位参与者的调整后条目记录：参与者标识、adjusted_item_scores（条目编号到 adjusted 分数的映射）、is_complete；不完整者附缺失或越界原因，相关 adjusted 分数和后续总分保留缺项。\n   失败时 若某参与者缺少 L/H、条目编号或奇偶信息、原始分，或原始分越界、无法完成条目核对，则将该参与者标为 is_complete=false 并报告具体缺项，跳过其 adjusted 计分与总分；不得用默认 L/H 或猜测分补齐。其他参与者按常规继续处理；若全部参与者均无法计分，则本步仅返回缺项报告并请使用者补充评分范围与作答。\n2. 仅接收第1步 is_complete=true 的参与者 adjusted_item_scores，逐参与者计算：\n- sum_adjusted = 该参与者全部条目 adjusted_item_scores 之和；不得只取部分条目或省略缺项条目。\n- sus_total_raw = sum_adjusted × 2.5。\n求和与相乘前不提前舍入，保留未舍入计算精度；展示时不得用舍入值替代原始计算值。is_complete=false 的参与者不计算、不补值，sum_adjusted 与 sus_total_raw 均记缺项并沿用第1步原因。不同参与者独立计算，个别缺项不影响其余完整参与者。\n   预期 每位 is_complete=true 的参与者产出 sum_adjusted 与 sus_total_raw（尚未判为有效）；为缺项的参与者无这两项并附原因。\n   失败时 若第1步无任何 is_complete=true 的参与者，或参与者条目分中有非数值/缺项导致无法求和，则不生成对应总分，报告缺项并请使用者补充；仅影响对应参与者，其余参与者继续计算，不伪造数值。\n3. 对第2步每位存在 sus_total_raw 的参与者逐一核验：\n- 若 0 ≤ sus_total_raw ≤ 100（含端点），判为有效：记录 sus_total = sus_total_raw（可附舍入展示值，但保留未舍入原值）、adjusted_item_scores、sum_adjusted，status=valid。\n- 若 sus_total_raw <0 或 >100，不裁剪、不改公式、不强行归入区间；sus_total 保留为缺项/无效，记录计算值、越界方向，并请使用者核对条目数量、条目编号奇偶、评分上下界 L/H；其余有效参与者按常规继续交付。\n- 第1或2步已缺项的参与者维持缺项，注明具体原因（如未给出 L/H、条目缺失或原始分越界）。\n最后逐参与者交付：参与者标识、adjusted_item_scores、sum_adjusted、sus_total（0–100有效值及其精度）或缺失原因、status。计分规则本身不内置条目文本与原始评分上下界；使用者须提供条目及评分说明，且本流程只按给定作答计分，不复现任何原实验样本统计量。\n   预期 逐参与者最终记录：参与者标识、adjusted_item_scores、sum_adjusted、sus_total（有效0–100分，附未舍入原值）或缺失原因、status；全部参与者处理完后形成完整SUS总分交付或缺项清单。\n   失败时 若某参与者总分越界或缺少任何必需输入，标明该参与者并报告原因，不裁剪或编造 sus_total；其他有效参与者仍完成交付。若所有参与者均无有效总分，则最后返回缺项清单，请使用者补充评分等级 L/H、条目编号/文本或核对作答后重算。\n## 输出\n每位参与者的 SUS 总分（0–100）及调整后条目分记录。\n## 完成条件\n偶数项已反向计分；总分等于调整后条目分之和乘 2.5；分数落在 0–100 范围内。\n偶数项已反向计分；总分等于调整后条目分之和乘 2.5；分数落在 0–100 范围内。\n## 离线自检\n正常输入 合成输入：干预组参与者P1，提供10条简化SUS条目文本与编号1–10，评分说明为1–5（L=1、H=5，H−L=4），10项原始分均为1。\n按步骤1：奇数项1、3、5、7、9 adjusted=1−1=0；偶数项2、4、6、8、10 adjusted=5−1=4；全部条目齐全，is_complete=true。\n按步骤2：sum_adjusted=5×0+5×4=20；sus_total_raw=20×2.5=50.0。\n按步骤3：0≤50.0≤100，判为有效，输出sus_total=50.0及对应adjusted_item_scores。\n条件不满足 合成输入：干预组参与者P1，提供编号1–10的10条简化SUS条目文本及原始分；10项作答均为1，但未提供评分说明或评分等级上下界 L、H。\n按步骤1：不得从全部作答为1推得 L=1 或 H=5，也不得默认0–4或1–5；因缺少 L、H，is_complete=false，adjusted_item_scores记缺项，并报告缺少评分等级上下界。\n按步骤2：无完整调整后条目分，sum_adjusted与sus_total_raw均保留缺项，不计算50.0等任何猜测值。\n按步骤3：无0–100有效总分，返回sus_total缺项及原因，请使用者补充评分等级上下界后重算。\n## 限制\n待确认：简化 SUS 的具体条目文本与评分等级（如正向/反向表述），原文未列出条目。\n此处由 currentModel 直接计分，不复现原实验统计结果。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"sus-simplified-scoring\",\n    \"functionIds\": [\n      \"system-usability-scale-assessment\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能可由 currentModel 按原文简化 SUS 计分规则直接完成：奇数项正向计分、偶数项反向计分，偶数项先反向计分，总分 = 所有调整后条目分之和 × 2.5，输出 0–100 量表分。无外部调用需求，故不声明网络或子进程工具。简化 SUS 的具体条目文本未原文明示，列入 gaps，由使用者提供条目与作答后计分。移除该项将缺少每位干预组参与者的 SUS 总分。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"System usability was assessed using the simplified SUS [30], in which odd-numbered items are positively worded and even-numbered items are negatively worded; even-numbered items were reverse-scored prior to analysis, and the total score was computed as the sum of all adjusted item scores multiplied by 2.5, yielding a scale of 0 to 100.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Intervention group participants also completed the System Usability Scale (SUS) and were interviewed about their experience (see Multimedia Appendix 3 for SUS).\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"每位干预组参与者在简化 SUS 上的逐项作答；简化 SUS 条目文本及条目编号（区分奇偶项）。\",\n      \"steps\": [\n        \"对每位参与者的 SUS 作答按奇数项正向、偶数项反向保留或转换条目得分，偶数项先完成反向计分。\",\n        \"将调整后的所有条目分相加，乘以 2.5 得到总分。\",\n        \"核验总分落在 0–100 范围内，记录每位参与者的 SUS 总分与调整后条目分。\"\n      ],\n      \"output\": \"每位参与者的 SUS 总分（0–100）及调整后条目分记录。\",\n      \"success\": \"偶数项已反向计分；总分等于调整后条目分之和乘 2.5；分数落在 0–100 范围内。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"usability-evaluation\",\n        \"subdomain\": \"questionnaire-scoring\",\n        \"task\": \"sus-reverse-scoring-total\",\n        \"inputs\": [\n          {\n            \"type\": \"sus-response\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"sus-total-score\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"System usability was assessed using the simplified SUS [30], in which odd-numbered items are positively worded and even-numbered items are negatively worded; even-numbered items were reverse-scored prior to analysis, and the total score was computed as the sum of all adjusted item scores multiplied by 2.5, yielding a scale of 0 to 100.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：简化 SUS 的具体条目文本与评分等级（如正向/反向表述），原文未列出条目。\",\n      \"此处由 currentModel 直接计分，不复现原实验统计结果。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"偶数项已反向计分；总分等于调整后条目分之和乘 2.5；分数落在 0–100 范围内。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：干预组参与者P1，提供10条简化SUS条目文本与编号1–10，评分说明为1–5（L=1、H=5，H−L=4），10项原始分均为1。\\n按步骤1：奇数项1、3、5、7、9 adjusted=1−1=0；偶数项2、4、6、8、10 adjusted=5−1=4；全部条目齐全，is_complete=true。\\n按步骤2：sum_adjusted=5×0+5×4=20；sus_total_raw=20×2.5=50.0。\\n按步骤3：0≤50.0≤100，判为有效，输出sus_total=50.0及对应adjusted_item_scores。\",\n  \"negative\": \"合成输入：干预组参与者P1，提供编号1–10的10条简化SUS条目文本及原始分；10项作答均为1，但未提供评分说明或评分等级上下界 L、H。\\n按步骤1：不得从全部作答为1推得 L=1 或 H=5，也不得默认0–4或1–5；因缺少 L、H，is_complete=false，adjusted_item_scores记缺项，并报告缺少评分等级上下界。\\n按步骤2：无完整调整后条目分，sum_adjusted与sus_total_raw均保留缺项，不计算50.0等任何猜测值。\\n按步骤3：无0–100有效总分，返回sus_total缺项及原因，请使用者补充评分等级上下界后重算。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:7966c99ab1f75e0cc7a2044d0cd15e7caac78f4b9b758cd4484024eb81470252",
+    "type": "skill",
+    "name": "topoagent-skill-distill",
+    "description": "针对 TopoBenchmark 26 个 2D 医学图像数据集与 6 个分类器，执行描述符参数网格搜索与 5 折交叉验证，按五类对象类型蒸馏静态技能集 S={Sprop,Srank,Sparam}；技能集在对象类型层级组织，不编码数据集身份、类别标签或逐数据集准确率。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "26 个公开数据集与冻结划分未随仓库提供，需配置 MEDMNIST_PATH、EXTERNAL_DATASETS_ROOT 并按 docs/benchmark3_datasets.md 获取。",
+      "网格搜索的参数空间范围待确认。",
+      "Sprop 与 Srank 定性部分需五位领域专家撰写或确认。",
+      "仓库 topoagent/workflow.py 缺失。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-image",
+      "subdomain": "topological-data-analysis",
+      "task": "skill-set-distillation",
+      "inputs": [
+        {
+          "type": "medical-image-dataset",
+          "format": "array"
+        },
+        {
+          "type": "dataset-split",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "skill-set",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/c7bf5bc02e1a3839b69e6202",
+      "condition": "Sparam 与 Srank 的定量部分需该 CLI 执行描述符提取与 5 折交叉验证，缺失则无参数与准确率数值。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/gm3g11/TopoAgent",
+          "revision": "6c6d0b95b7f71e954fc68f8c3f860a5ed249f857"
+        },
+        "componentId": "user:c7bf5bc02e1a3839b69e6202"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "rns without descriptor recommendations, while the determination step receives\nthe full evidence including tiered rankings. Sparam specifies optimal dimensionality controls and additional tunable parameters for all 75 descriptor–object-type\ncombinations, serving as reference configurations for the LLM during Reasoning\nand as deterministic fallback for Action (see Supplementary for full details).\n\n\nWe evaluate on 26 TopoBenchmark datasets (§3.4) with 6 classifiers drawn from the top of the TabArena\nleaderboard [17] (TabPFN [26], XGBoost [13], CatBoost [48], Random Forest [8],\nTabM [21], RealMLP [27]) and 5-fold cross-validation. \n\n(A) Grid search identifies optimal parameter and dimensionality\nconfigurations for each descriptor on each dataset, yielding Sparam . (B) Using\nthese optimized configurations, we evaluate all 15 descriptors across 26 datasets\nand 6 classifiers (26 × 15 × 6 = 2,340 balanced accuracy values), and derive\nper-object-type tiered rankings from each descriptor’s best-performing classifier\nper dataset, averaged across datasets of the same object type, yielding Srank ",
+        "quote": "We evaluate on 26 TopoBenchmark datasets (§3.4) with 6 classifiers drawn from the top of the TabArena\nleaderboard [17] (TabPFN [26], XGBoost [13], CatBoost [48], Random Forest [8],\nTabM [21], RealMLP [27]) and 5-fold cross-validation. \n\n(A) Grid search identifies optimal parameter and dimensionality"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: topoagent-skill-distill\ndescription: \"针对 TopoBenchmark 26 个 2D 医学图像数据集与 6 个分类器，执行描述符参数网格搜索与 5 折交叉验证，按五类对象类型蒸馏静态技能集 S={Sprop,Srank,Sparam}；技能集在对象类型层级组织，不编码数据集身份、类别标签或逐数据集准确率。\"\n---\n\n# topoagent-skill-distill\n## 输入\nTopoBenchmark 的 26 个 2D 医学图像分类数据集与冻结划分，6 个分类器（TabPFN、XGBoost、CatBoost、Random Forest、TabM、RealMLP）。\n## 固定工具映射\nbin:topoagent-descriptor-cv 必需 cli:user/added/c7bf5bc02e1a3839b69e6202 ccd2460d8227b32e2e9784ee1ccae06f6ae4ef8d42dea1bfd989ff0df1148cdb bash py-evaluate-learned-descriptor-cv-55aaa82d8fe9\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 缺项：仓库 topoagent/workflow.py 缺失。需先按 docs/benchmark3_datasets.md 配置 MEDMNIST_PATH 与 EXTERNAL_DATASETS_ROOT，取得 26 个公开数据集及冻结划分，否则停止。\n- 输入：26 个数据集的冻结划分、15 个描述符、6 个分类器（TabPFN、XGBoost、CatBoost、Random Forest、TabM、RealMLP）；每个数据集需标注对象类型，归入五类 cells、glands/lumens、organ shapes、vessel trees、surface lesions 之一。\n- 对每个描述符在每个数据集上用网格搜索（保持冻结划分、5 折）寻找最优参数与维度配置。\n- 缺项：网格搜索的参数空间范围与收敛分析样本量规则，原文未明示，不得臆造；须由使用者确认后写入配置。\n- 记录每个描述符-数据集的最优参数配置，供第 2、4 步使用。\n   调用条件 网格搜索：对每个描述符在每个数据集上确定最优参数与维度配置 调用 bash py-evaluate-learned-descriptor-cv-55aaa82d8fe9 --json '{\"desc_name\":\"<描述符名>\",\"diagrams\":\"<该数据集的持续图列表>\",\"labels\":\"<该数据集标签>\",\"params\":\"<网格候选参数配置>\",\"expected_dim\":<维度上限>,\"n_folds\":<折数，默认为 5>,\"seed\":120,\"dataset_name\":\"<数据集名>\",\"classifier_name\":\"<分类器名>\"}'；diagrams、labels 等具体入参字段名以工具自身说明为准\n   预期 网格搜索结果表：从 toolRef 返回的 result 读取 balanced_accuracy 及所用参数；每描述符-数据集一行最优参数与维度配置。\n   失败时 数据集/配置（MEDMNIST_PATH、EXTERNAL_DATASETS_ROOT）缺失、工具不可用或返回空/异常时，停止并报告缺项；参数空间未确认时不得自行填充，报告待确认项。\n2. - 输入：第 1 步的最优参数配置。\n- 对 26 个数据集在指定描述符下做 5 折交叉验证，每次调用返回 balanced_accuracy（最佳分类器只取六者中最高者）。\n- 覆盖 15 个描述符与 6 个分类器、26 个数据集：共 26×15×6=2,340 个平衡准确率值。\n- 记录每描述符在每个数据集上的各分类器平衡准确率矩阵。\n   调用条件 交叉验证：对每个数据集、每个描述符、每个分类器在冻结划分上做 5 折 调用 bash py-evaluate-learned-descriptor-cv-55aaa82d8fe9 --json '{\"desc_name\":\"<描述符名>\",\"diagrams\":\"<该数据集持续图>\",\"labels\":\"<该数据集标签>\",\"params\":\"<第1步该描述符-数据集的最优参数>\",\"expected_dim\":<维度上限>,\"n_folds\":5,\"seed\":120,\"dataset_name\":\"<数据集名>\",\"classifier_name\":\"<六分类器之一>\"}'；diagrams 等具体字段名以工具自身说明为准\n   预期 平衡准确率矩阵：26×15×6 个 balanced_accuracy 值，含描述符、数据集、分类器三键。\n   失败时 工具不可用、返回空/异常或缺少任一描述符-数据集-分类器组合时停止并报告缺项；列出缺失组合。\n3. - 输入：第 2 步平衡准确率矩阵。\n- 对每个描述符在每个数据集上取 6 个分类器中最高的一者（best-performing classifier），得到一个数值。\n- 对每个对象类型，将该描述符在各数据集上的这些数值取平均；按对象类型汇总得到描述符分层排名 Srank。\n- 将每个对象类型的描述符分组为 Tier 1 等层级；仅以层级的相对优劣表达（不写入任何数据集身份与具体准确度数值）。\n- 同时依据第 1 步最优参数按对象类型累计，得到 Sparam：每个描述符-对象类型的最优维度与参数配置，覆盖 75 个描述符-对象类型组合（15×5）。\n   预期 Srank（每对象类型描述符分层排名，以 Tier 表达）与 Sparam（75 个描述符-对象类型组合的验证参数）。\n   失败时 某对象类型下缺少描述符-数据集取值导致无法平均时，不补造数值，标注该组合缺项并报告。\n4. - 输入：第 2 步与第 3 步定量结果。\n- 由领域专家（五位）分析定量结果，起草 Sprop 与 Srank 的定性部分，全部基于 TDA 原理：描述符属性（数学定义、优点、缺点、预期用途）、参数推理启发式、推理链（将 PH 轮廓模式映射到描述符推荐）、阈值化 PH 信号定义。\n- Sprop 供提案步骤：仅含推理模式而不含描述符推荐；Srank 供判定步骤：含完整证据与分层排名。\n- 初稿由自动规则整理、下述调用为可选辅助；定性内容须有专家确认。\n   调用条件 仅当需要递归式描述符取值（如全部候选描述符的 balanced_accuracy 汇总）时 调用 bash py-evaluate-learned-descriptor-cv-55aaa82d8fe9 --json '{\"desc_name\":\"<描述符名>\",\"diagrams\":\"<数据集持续图>\",\"labels\":\"<标签>\",\"params\":\"<第3步Sparam中该组合参数>\",\"expected_dim\":<维度>\",\"n_folds\":5,\"seed\":120,\"dataset_name\":\"<数据集名>\",\"classifier_name\":\"<分类器名>\"}'；字段名以工具自身说明为准\n   预期 Sprop 与 Srank 定性内容：每对象类型的描述符属性、参数推理启发式、推理链与阈值化 PH 信号规则。\n   失败时 专家未确认时，标注为未确认初稿并报告；不得把定性内容当作已验证结论。\n5. - 按对象类型整理最终静态技能集 S={Sprop,Srank,Sparam}：每个对象类型含描述符分层排名、推理链、阈值化 PH 信号规则与验证参数，覆盖全部 75 个描述符-对象类型组合。\n- 检查不变项：S 中不出现数据集身份、类别标签名或逐数据集/具体准确率数值，只在对象类型层级组织。\n- 交付最终技能集 S。\n   预期 最终静态技能集 S，按对象类型索引，含 Sprop、Srank、Sparam 三部分。\n   失败时 若发现泄露数据集身份或逐数据集数值，回退修正后再交付；若 75 个组合不完整，报告缺失对象类型与描述符并要求补齐。\n## 输出\n按对象类型索引的静态技能集 S={Sprop,Srank,Sparam}，覆盖 75 个描述符–对象类型组合。\n## 完成条件\n每个对象类型具备描述符分层排名、推理链、阈值化 PH 信号规则与验证参数；S 中不出现数据集身份与逐数据集准确数值。\nS 中每个对象类型都有描述符分层排名、推理链与阈值化 PH 信号规则，以及全部 75 个描述符–对象类型组合的验证参数；S 中不出现数据集身份、类别标签或逐数据集准确率数值。\n## 离线自检\n正常输入 合成匿名输入：1 个对象类型（cells）下 2 个匿名数据集、2 个描述符、2 个分类器，冻结划分。第1步网格搜索（替身返回值，仅用于离线自检）给出最优点参数；第2步交叉验证返回每组合 balanced_accuracy（替身值，如 0.80/0.85）；第3步每描述符数据集取最高分类器后按对象类型平均，得到分层排名 Tier 1/Tier 2 并累计 Sparam；第4步专家定性内容；第5步整理为对象类型索引的 S，检查不含数据集名、标签名与逐数据集准确率。\n条件不满足 边界输入：第2步缺失某描述符-数据集-分类器组合（工具返回空或异常），或网格搜索参数空间未确认。按步骤不得补造数值：停止并报告缺失组合或待确认参数空间；最终技能集若出现数据集身份则回退修正，不交付。\n## 限制\n26 个公开数据集与冻结划分未随仓库提供，需配置 MEDMNIST_PATH、EXTERNAL_DATASETS_ROOT 并按 docs/benchmark3_datasets.md 获取。\n网格搜索的参数空间范围待确认。\nSprop 与 Srank 定性部分需五位领域专家撰写或确认。\n仓库 topoagent/workflow.py 缺失。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"topoagent-skill-distill\",\n    \"functionIds\": [\n      \"topoagent-skill-set-construction\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"技能集 S 的蒸馏需按对象类型组织：网格搜索得 Sparam、26×15×6 五折交叉验证汇总分层排名得 Srank、并撰写 Sprop 与 Srank 定性部分，无单一现成入口；移除它则无法产出按对象类型索引的静态技能集 S。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We evaluate on 26 TopoBenchmark datasets (§3.4) with 6 classifiers drawn from the top of the TabArena\\nleaderboard [17] (TabPFN [26], XGBoost [13], CatBoost [48], Random Forest [8],\\nTabM [21], RealMLP [27]) and 5-fold cross-validation. \\n\\n(A) Grid search identifies optimal parameter and dimensionality\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"configurations for each descriptor on each dataset, yielding Sparam . (B) Using\\nthese optimized configurations, we evaluate all 15 descriptors across 26 datasets\\nand 6 classifiers (26 × 15 × 6 = 2,340 balanced accuracy values), and derive\\nper-object-type tiered rankings from each descriptor’s best-performing classifier\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"per dataset, averaged across datasets of the same object type, yielding Srank .\\n(C) Five domain experts analyzed the quantitative results and formulated the\\nqualitative components of both Sprop and Srank : descriptor properties, parameter\\nreasoning heuristics, reasoning chains, and PH signal definitions, all grounded\\nin TDA principles.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"TopoBenchmark 的 26 个 2D 医学图像分类数据集与冻结划分，6 个分类器（TabPFN、XGBoost、CatBoost、Random Forest、TabM、RealMLP）。\",\n      \"steps\": [\n        \"对每个描述符在每个数据集上网格搜索最优参数与维度配置（调用网格搜索与交叉验证 CLI），按对象类型累计得到 Sparam。\",\n        \"用优化配置在 26 数据集×15 描述符×6 分类器上做 5 折交叉验证，记录 15×26×6 个平衡准确率。\",\n        \"按每个描述符的最佳分类器在每个数据集上取平均，按对象类型汇总得到分层排名 Srank。\",\n        \"依据定量结果与 TDA 原理起草 Sprop 与 Srank 定性部分：描述符属性、参数推理启发式、推理链、阈值化 PH 信号定义（需领域专家确认）。\",\n        \"按对象类型整理 S={Sprop,Srank,Sparam}，校验不含数据集身份、类别标签或逐数据集准确率数值。\"\n      ],\n      \"output\": \"按对象类型索引的静态技能集 S={Sprop,Srank,Sparam}，覆盖 75 个描述符–对象类型组合。\",\n      \"success\": \"每个对象类型具备描述符分层排名、推理链、阈值化 PH 信号规则与验证参数；S 中不出现数据集身份与逐数据集准确数值。\",\n      \"toolRefs\": [\n        \"bin:topoagent-descriptor-cv\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-image\",\n        \"subdomain\": \"topological-data-analysis\",\n        \"task\": \"skill-set-distillation\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-image-dataset\",\n            \"format\": \"array\"\n          },\n          {\n            \"type\": \"dataset-split\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"skill-set\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"configurations for each descriptor on each dataset, yielding Sparam . (B) Using\\nthese optimized configurations, we evaluate all 15 descriptors across 26 datasets\\nand 6 classifiers (26 × 15 × 6 = 2,340 balanced accuracy values), and derive\\nper-object-type tiered rankings from each descriptor’s best-performing classifier\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:topoagent-descriptor-cv\",\n        \"condition\": \"Sparam 与 Srank 的定量部分需该 CLI 执行描述符提取与 5 折交叉验证，缺失则无参数与准确率数值。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We evaluate on 26 TopoBenchmark datasets (§3.4) with 6 classifiers drawn from the top of the TabArena\\nleaderboard [17] (TabPFN [26], XGBoost [13], CatBoost [48], Random Forest [8],\\nTabM [21], RealMLP [27]) and 5-fold cross-validation. \\n\\n(A) Grid search identifies optimal parameter and dimensionality\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:topoagent-descriptor-cv\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We evaluate on 26 TopoBenchmark datasets (§3.4) with 6 classifiers drawn from the top of the TabArena\\nleaderboard [17] (TabPFN [26], XGBoost [13], CatBoost [48], Random Forest [8],\\nTabM [21], RealMLP [27]) and 5-fold cross-validation. \\n\\n(A) Grid search identifies optimal parameter and dimensionality\"\n        }\n      },\n      {\n        \"kind\": \"environment-ref\",\n        \"resourceRef\": \"repo:1\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"images, labels, class_names_loaded = b4_load(name, n_samples=n_samples)\\n        return images, labels\\n    except Exception as e:\\n        print(f\\\"  RuleBenchmark loader failed: {e}\\\")\\n\\n    # Fallback: direct medmnist at 224x224\\n    import medmnist\\n    from medmnist import INFO\\n    info = INFO[name.lower()]\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"26 个公开数据集与冻结划分未随仓库提供，需配置 MEDMNIST_PATH、EXTERNAL_DATASETS_ROOT 并按 docs/benchmark3_datasets.md 获取。\",\n      \"网格搜索的参数空间范围待确认。\",\n      \"Sprop 与 Srank 定性部分需五位领域专家撰写或确认。\",\n      \"仓库 topoagent/workflow.py 缺失。\"\n    ],\n    \"requires\": [\n      \"topoagent-descriptor-cv\"\n    ],\n    \"expected\": [\n      \"S 中每个对象类型都有描述符分层排名、推理链与阈值化 PH 信号规则，以及全部 75 个描述符–对象类型组合的验证参数；S 中不出现数据集身份、类别标签或逐数据集准确率数值。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:topoagent-descriptor-cv\",\n      \"entryId\": \"cli:user/added/c7bf5bc02e1a3839b69e6202\",\n      \"version\": \"ccd2460d8227b32e2e9784ee1ccae06f6ae4ef8d42dea1bfd989ff0df1148cdb\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-evaluate-learned-descriptor-cv-55aaa82d8fe9\"\n    }\n  ],\n  \"positive\": \"合成匿名输入：1 个对象类型（cells）下 2 个匿名数据集、2 个描述符、2 个分类器，冻结划分。第1步网格搜索（替身返回值，仅用于离线自检）给出最优点参数；第2步交叉验证返回每组合 balanced_accuracy（替身值，如 0.80/0.85）；第3步每描述符数据集取最高分类器后按对象类型平均，得到分层排名 Tier 1/Tier 2 并累计 Sparam；第4步专家定性内容；第5步整理为对象类型索引的 S，检查不含数据集名、标签名与逐数据集准确率。\",\n  \"negative\": \"边界输入：第2步缺失某描述符-数据集-分类器组合（工具返回空或异常），或网格搜索参数空间未确认。按步骤不得补造数值：停止并报告缺失组合或待确认参数空间；最终技能集若出现数据集身份则回退修正，不交付。\"\n}"
+    }
+  ]
+}

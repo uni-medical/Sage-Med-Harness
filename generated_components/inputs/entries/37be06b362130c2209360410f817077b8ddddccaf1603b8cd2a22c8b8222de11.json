@@ -1,0 +1,50 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2ec842c7348cfec359f60c16abc2219a18393806f25cd38afe6c3576f8bd5d79",
+    "type": "skill",
+    "name": "instruction-token-parsing",
+    "description": "将用户语音转写文本或直接输入的指令解析为意图 token，并对停止/中断类指令赋予高优先级（如 Cmd: STOP），写入语义状态池以覆盖其他行为。适用于需把人类指令接入安全交互状态池的场景；输入为文本，不运行语音识别或原始模型推理，也不复现原论文实验分数。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文仅给出“Stop moving”示例，其余指令到意图 token 的映射规则需在使用时明确。",
+      "原文的语音接口转文本环节未提供工具入口，输入默认为文本。",
+      "论文实验模型为 Qwen3-1.7B，以 currentModel 替代，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "rehabilitation-control",
+      "subdomain": "semantic-state",
+      "task": "instruction-token-parsing",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "plain"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "semantic-token",
+          "format": "key-value"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: instruction-token-parsing\ndescription: \"将用户语音转写文本或直接输入的指令解析为意图 token，并对停止/中断类指令赋予高优先级（如 Cmd: STOP），写入语义状态池以覆盖其他行为。适用于需把人类指令接入安全交互状态池的场景；输入为文本，不运行语音识别或原始模型推理，也不复现原论文实验分数。\"\n---\n\n# instruction-token-parsing\n## 输入\n用户语音转写文本或直接输入的文本指令\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收用户提供的指令文本（语音接口转写文本或直接输入）。保留原始文本原样与接收时间戳（单调时钟或墙钟均可，需在后续计算 TTL 时保持同一时钟）。\n- 若指令文本为空、仅含空白或不可解析，输出“输入无效”，不生成任何 token，停止流程。\n- 若指令文本有效，进入第 2 步。\n- 不执行语音转文本，不要求用户补充音频或原始实验数据。\n   预期 指令记录 {raw_text, timestamp}，其中 raw_text 为原始文本，timestamp 为接收时间。\n   失败时 指令文本缺失、为空或仅空白时，报告输入无效并停止，不生成 token、不写入状态池。\n2. 识别指令意图并生成意图 token。\n- 停止/中断类指令：语义为“停止运动/中断当前行为/立即停下”（例如英文 Stop moving、Stop、Halt，中文 停止、停下、别动），生成高优先级 token Cmd: STOP。\n- 其他指令：按语义映射为意图 token，形式为 Cmd: <INTENT>，其中 <INTENT> 为大写意图名（如 MOVE、SLOW_DOWN、PAUSE、CONTINUE、RESUME 等）；原论文仅明确给出了 Cmd: STOP 示例，其余指令的具体映射名称与指令表需在使用时明确，此处仅要求保持拼接一致可读。\n- 若指令语义不明、无法归入停止类或其他明确意图，输出“意图不明确”缺项报告，不生成 token，不自行猜测。\n- 同一文本命中多类时，只要语义包含停止/中断即优先生成 Cmd: STOP。\n- 本步只做文本到 token 的映射，不调用任何模型或工具。\n   预期 意图 token 记录 {raw_text, timestamp, token, priority}，其中 priority 对 Cmd: STOP 为 high，对其他指令为 normal。\n   失败时 指令语义无法判定时，报告“意图不明确”并停止该条指令处理，不写入状态池；已处理的记录不受影响。\n3. 将意图 token 写入语义状态池。\n- 对 Cmd: STOP，标记为高优先级（priority=high），写入后覆盖其他行为：在状态池中置为优先于所有普通优先级 token，后续决策读取到该 token 时以停止行为为准，其他普通行为不得覆盖它，直到新的高优先级指令或该 token 被移除。\n- 对其他意图 token，以普通优先级（priority=normal）写入，不覆盖已存在的高优先级 token；若已存在高优先级 token，新普通 token 仍可记录但不改变优先行为。\n- 同一 token 重复写入时更新其时间戳为最新接收时间，不新增重复项。\n- 状态池以 key–value 记录各 token 的最新状态与时间戳；TTL=5.0 s 时，任何超过 5.0 s 未更新的 token 视为失效并从池中移除（时间基准与第 1 步时间戳一致）。\n- 外部状态持久化若不可用，则本步仅输出结构化的状态池写入结果，不声称已持久化。\n   预期 写入后的语义状态池快照：包含写入 token、其优先级 high/normal、时间戳，以及当前池中生效 token 列表（已按 TTL=5.0 s 剔除过期项）。\n   失败时 若写入结果无法确认或状态持久化失败，报告“状态池写入未确认”并保留第 2 步 token 记录作为待写入产物；不得伪造写入成功。\n4. 输出最终结果：写入后的 token 及其优先级、状态池快照（含各 token 时间戳与生效状态）、以及写入是否成功确认的说明。若存在高优先级 Cmd: STOP，明确指出其覆盖其他行为、状态池当前有效行为以停止为准；若仅有普通优先级 token，明确指出当前无高优先级覆盖。\n- 本步不新增或修改 token 与优先级，只按前三步实际产出汇总输出。\n   预期 最终输出：{token, priority, timestamp, pool_snapshot, override_status}，满足对任意指令输出对应意图 token 且高优先级 token 在状态池中优先于其他行为。\n   失败时 若前序步骤为无效输入或意图不明确，输出相应缺项说明并明确未写入状态池；若为写入未确认，输出待写入记录并标注未确认，不补猜测值。\n## 输出\n意图 token（如 Cmd: STOP）及优先级标记，写入语义状态池\n## 完成条件\n对任意指令文本输出对应意图 token；Cmd: STOP 在状态池中优先于其他行为\n对任意指令文本，输出对应意图 token，且高优先级指令 token 在状态池中优先于其他行为\n## 离线自检\n正常输入 合成输入：指令文本“Stop moving”，时间戳 t0。第 1 步：记录 {raw_text:\"Stop moving\", timestamp:t0}。第 2 步：语义为停止类，生成 token Cmd: STOP，priority=high。第 3 步：以 high 优先级写入状态池，覆盖其他普通行为，记录 time=t0。第 4 步：输出 {token:\"Cmd: STOP\", priority:\"high\", timestamp:t0, pool_snapshot:[{Cnd: STOP, high, t0}], override_status:\"停止行为生效，充分覆盖普通行为\"}。\n条件不满足 合成输入：指令文本“   ”（仅空白）与“嗯……”（语义不明），时间戳 t1。前者第 1 步判为输入无效，停止，不生成 token；后者第 2 步判为意图不明确，不生成 token，不写入状态池，第 3、4 步均报告未写入与缺项原因。两者均不产生默认 token，不猜测映射。另合成输入“Stop”在已有普通 token Cmd: MOVE 的池中写入：第 3 步以 high 写入并置 Cmd: STOP 优先于 Cmd: MOVE，第 4 步 override_status 指出停止覆盖其他行为。\n## 限制\n原文仅给出“Stop moving”示例，其余指令到意图 token 的映射规则需在使用时明确。\n原文的语音接口转文本环节未提供工具入口，输入默认为文本。\n论文实验模型为 Qwen3-1.7B，以 currentModel 替代，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"instruction-token-parsing\",\n    \"functionIds\": [\n      \"instruction-token-parsing\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"指令解析为纯文本解析与规则映射，currentModel 可直接完成；目录 CLI/MCP 无可用入口，故新建 skill。移除它将缺少 Cmd: STOP 等高优先级意图 token 的产出。论文实验使用 Qwen3-1.7B，此处以 currentModel 替代，不复现原实验分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Instruction Tokens: User commands (via voice or text interface) are parsed into intent tokens. For example, the command “Stop moving” immediately triggers a high-priority Cmd: STOP token, overriding other behaviors.\\n\\n\\nAsynchronous Update: Each sensor module pushes updates to the pool independently.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户语音转写文本或直接输入的文本指令\",\n      \"steps\": [\n        \"接收用户指令文本，保留原始文本与时间戳。\",\n        \"识别指令意图：若为停止/中断类指令（如 Stop moving、停止），生成高优先级 token Cmd: STOP；其他指令按其语义映射为对应意图 token。\",\n        \"将 Cmd: STOP 标记为高优先级，写入语义状态池并覆盖其他行为；其他 token 以普通优先级写入。\",\n        \"输出写入后的 token 及其优先级。\"\n      ],\n      \"output\": \"意图 token（如 Cmd: STOP）及优先级标记，写入语义状态池\",\n      \"success\": \"对任意指令文本输出对应意图 token；Cmd: STOP 在状态池中优先于其他行为\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"rehabilitation-control\",\n        \"subdomain\": \"semantic-state\",\n        \"task\": \"instruction-token-parsing\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"plain\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"semantic-token\",\n            \"format\": \"key-value\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Instruction Tokens: User commands (via voice or text interface) are parsed into intent tokens. For example, the command “Stop moving” immediately triggers a high-priority Cmd: STOP token, overriding other behaviors.\\n\\n\\nAsynchronous Update: Each sensor module pushes updates to the pool independently.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文仅给出“Stop moving”示例，其余指令到意图 token 的映射规则需在使用时明确。\",\n      \"原文的语音接口转文本环节未提供工具入口，输入默认为文本。\",\n      \"论文实验模型为 Qwen3-1.7B，以 currentModel 替代，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意指令文本，输出对应意图 token，且高优先级指令 token 在状态池中优先于其他行为\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：指令文本“Stop moving”，时间戳 t0。第 1 步：记录 {raw_text:\\\"Stop moving\\\", timestamp:t0}。第 2 步：语义为停止类，生成 token Cmd: STOP，priority=high。第 3 步：以 high 优先级写入状态池，覆盖其他普通行为，记录 time=t0。第 4 步：输出 {token:\\\"Cmd: STOP\\\", priority:\\\"high\\\", timestamp:t0, pool_snapshot:[{Cnd: STOP, high, t0}], override_status:\\\"停止行为生效，充分覆盖普通行为\\\"}。\",\n  \"negative\": \"合成输入：指令文本“   ”（仅空白）与“嗯……”（语义不明），时间戳 t1。前者第 1 步判为输入无效，停止，不生成 token；后者第 2 步判为意图不明确，不生成 token，不写入状态池，第 3、4 步均报告未写入与缺项原因。两者均不产生默认 token，不猜测映射。另合成输入“Stop”在已有普通 token Cmd: MOVE 的池中写入：第 3 步以 high 写入并置 Cmd: STOP 优先于 Cmd: MOVE，第 4 步 override_status 指出停止覆盖其他行为。\"\n}"
+    }
+  ]
+}

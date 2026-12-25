@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:bcd117bc136ba27d8d6c8e474ae956fe135436dde949713f46a70c67e0a6ee8a",
+    "type": "skill",
+    "name": "calc-error-classify",
+    "description": "依据模型 CoT 输出与 ground truth 对单条错误输出赋唯一错误类型（A 知识、B 抽取、C 计算、D 其他，多类并存取阶段最早者），并汇总错误分布。适用于 MedCalc-Bench 类医疗计算答案的错误归因，需 CoT 解释才能区分 A/B/C。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文使用 GPT-4 分类器并人工核验 200 条样本得 89% 准确率；当前模型评审可能改变分类结果，不声称复现原分数。",
+      "错误类型的判定依赖 CoT 输出中的推理过程可读；若模型未给出解释，知识错误与抽取错误的区分可能受限。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "benchmark-evaluation",
+      "task": "error-type-classification",
+      "inputs": [
+        {
+          "type": "model-output",
+          "format": "text"
+        },
+        {
+          "type": "ground-truth",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "error-type-label",
+          "format": "text"
+        },
+        {
+          "type": "error-distribution",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: calc-error-classify\ndescription: \"依据模型 CoT 输出与 ground truth 对单条错误输出赋唯一错误类型（A 知识、B 抽取、C 计算、D 其他，多类并存取阶段最早者），并汇总错误分布。适用于 MedCalc-Bench 类医疗计算答案的错误归因，需 CoT 解释才能区分 A/B/C。\"\n---\n\n# calc-error-classify\n## 输入\n模型在 CoT 提示下对某条实例的输出（含解释），以及该实例的 ground truth。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 1. 逐条核对答案：对每条实例取 CoT 输出中的最终答案与 ground truth 做数值等价比较。若模型答案与 ground truth 等价，则本实例为正确答案，不参与错误分类；以正确性判断为准。若两者不等价，记为错误答案。若无法从输出提取解析出的答案值，记为错误答案。\n2. 比较子步骤（练习自洽性，不替代正确性）：对错误答案，检查 CoT 解释中的公式/规则、参数抽取和算术计算各自是否与解释自身前提一致；仅作初筛参考，不改变本步是否正确。\n   预期 列出每条实例是否正确答案或错误答案。错误答案即待分类对象；正确实例不进入后续分类。\n   失败时 若某条输出缺少最终答案而未给出，按无法提取解析值处理，将该条记为错误答案并在后续按类型分类。若输入列表完全为空，则停止并向用户报告缺失输出与 ground truth。\n2. 1. 本步只处理上一步判为错误的 CoT 输出。\n2. 按从早到晚的推理阶段逐条识别：①知识阶段核对 CoT 解释中使用的方程或规则（如临床计算式、单位换算、比率定义）是否是该医疗计算任务正确的方程/规则。使用错误方程/规则或根本未给出正确规则 => 记 Type A。②参数阶段核对从病历/病人记录中抽取的参数值、单位及其与题目限定条件（例如入院第一天、多次就诊取哪次）是否一致。公式正确但抽取了错误参数 => 记 Type B。③算术阶段核对按解释自身采用的正确公式和参数进行运算，解释给出的算术过程与结果是否自洽、是否等于该计算应得数值。公式和参数都正确但算术执行错误 => 记 Type C。\n3. 多类并存取最早阶段：若同时存在 A 与 B、C，则只记 A；若公式正确但参数错且算错，只记 B；仅算术错记 C。\n4. 其余无法归入 A/B/C 的错误（如解释缺失致 A/B/C 无法判定、输出格式错、无相关解释）记 Type D。\n   预期 每个错误输出获得唯一错误类型（A/B/C/D），并附一句简要判据（引用解释中出错处及所属阶段）。\n   失败时 若某条错误输出的 CoT 解释不足以支持 A/B/C 判定（如无解释），不臆造阶段，直接将其记 Type D；在最终结果中注明该条证据不足。个别条目无法判定只影响该条，其余条目照常分类。\n3. 1. 对每条已得唯一错误类型标签（A/B/C/D）进行只能取一类的复核：确认没有一条保留两类标签。若存在既标 A 又标 B/C 或多标签的，按阶段顺序固定为最早一类（A 先于 B，B 先于 C，均不是则 D）。\n2. 只对错误输出条目计数；正确实例不进入任何类别。\n3. 形成逐条标签表（每条含实例标识、答案状态、类型、判据要点）。本步不改类型规则，仅确保每个错误输出恰好一个标签。\n   预期 逐条标签表：每条错误输出的唯一类型标签及判据要点；可逐条复算。\n   失败时 若发现某条无标签，按上一步规则补判；若无法补判（解释缺失），记 Type D 并标注。若错误条目表为空（全部正确），则输出空分布，说明无错误条目。\n4. 1. 统计错误类型分布：counts[type] = 标签等于该 type 的错误输出条数（type∈{A,B,C,D}）；total_errors = 对错误条目的总数，等于四类之和；share[type] = counts[type] / total_errors。\n2. 以逐条标签表为唯一计数来源，逐类复算并校验四类条数之和 == total_errors；若不一致则重新核对标签，不得用估计补数。\n3. 分布仅针对错误答案；若正确实例数量另行统计，应标明正确数与错误数。\n4. 注明：分类结果为当前模型直接判断；原文采用 GPT-4 分类器并人工核验 200 条得 89% 准确率，本方法不复现该分数。\n   预期 分布统计：计数 A/B/C/D、总错误数及各类占比，并附模型差异说明。\n   失败时 若某类型计数无法由标签表复算一致，则停止并报告数据不一致；若 total_errors 为 0，则分布全为 0，正确数照常报告。\n5. 1. 按固定输出格式（A/B/C/D 四类）给出最终结果：每条错误输出的唯一类型标签 + 按类型统计的分布。分布中的每个数必须等于对应标签条数之和，四类之和等于错误输出总数。\n2. 在输出注明证据不足的条目（缺 CoT 解释而记 D 的）以及模型分类器差异说明（原文用 GPT-4 并人工核验 200 条得 89%，当前模型分类不声称复现原分数）。\n3. 检查输出中不包含任何真实患者隐私信息，只保留合成或匿名实例标识。\n   预期 最终交付：逐条唯一错误类型标签（A/B/C/D）与按类型统计的错误分布（计数与占比），并注明判据、证据不足条目与模型差异。\n   失败时 若逐条标签表为空（全部正确），明确说明无错误输出，分布各项为 0/0 且总错误数为 0。若前一步校验不一致，停止交付分布并报告。\n## 输出\n每条错误输出的错误类型标签（A/B/C/D），以及按类型统计的错误分布。\n## 完成条件\n每条错误输出被赋予唯一一个错误类型，多类并存时按最早错误类型归类；分布统计可由逐条标签复算。\n每条错误输出被赋予唯一一个错误类型，且多类错误并存时按最早错误类型归类；分布统计可由逐条标签复算。\n## 离线自检\n正常输入 合成匿名实例 X1、X2、X3，CoT 输出含最终数值与解释，ground truth 明确：\n- X1：模型答案数值与 ground truth 相同 → 正确，不进入错误分类。\n- X2：模型解释用错换算规则（例如把通用公式算错为没有单位换算的正确式），公式阶段即错，后续参数与算术无论对错 → 记 Type A。\n- X3：公式正确，但抽错病历参数值（按入院首日取值错），且后续算术也有误 → 按多类取最早，记 Type B。\n逐条标签表：X2=A，X3=B。分布：A=1，B=1，C=0，D=0，总错误数=2；占比各 0.5。全部可由标签表复算。\n条件不满足 边界合成实例 Y1、Y2：\n- Y1 为错误答案但 CoT 输出未附任何解释文本（无法判断是知识错、抽取错还是算术错）→ 不臆造阶段，记 Type D，并标注证据不足。\n- Y2 为错误答案，公式正确、参数正确，但算术步骤中 3×0.25 写成 0.5（应为 0.75）→ 记 Type C。\n另设 Y3 为正确答案（不计入错误）。逐条标签表：Y1=D，Y2=C；分布：A=0，B=0，C=1，D=1，总错误数=2，占比各 0.5。若全部条目都正确，则不进行错误分类，分布各项 0/0、总错误数 0，并说明无错误条目。\n## 限制\n原文使用 GPT-4 分类器并人工核验 200 条样本得 89% 准确率；当前模型评审可能改变分类结果，不声称复现原分数。\n错误类型的判定依赖 CoT 输出中的推理过程可读；若模型未给出解释，知识错误与抽取错误的区分可能受限。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"calc-error-classify\",\n    \"functionIds\": [\n      \"calc-error-classify\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前模型直接完成错误归类与分布统计：比较模型输出与 ground truth，归入 Type A 知识错误、Type B 抽取错误、Type C 计算错误、Type D 其他；多类并存时按最早发生类型归类；并输出按类型统计的分布。方法差异：原文用 GPT-4 分类器并人工核验 200 条得 89% 准确率，当前模型评审可能改变分类结果，不声称复现原分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We categorize four types of errors that LLMs can make in our dataset: Type A (knowledge errors): the model does not have the correct knowledge of the equation or rules used in the medical calculation task; Type B (extraction errors): the model extracts the wrong parameters from the patient note; Type C (computation errors): the model conducts the arithmetic\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"If the model recalls the calculator incorrectly, it is highly likely that it cannot extract the correct set of relevant parameters. Hence, we only consider the earliest error if there are multiple error types (e.g., if the model has error types A and B, then the error type will be A).\\n4.2\\nWhat errors do different LLMs make?\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To analyze the errors made by different LLMs, we utilize GPT-4 to classify their error types by comparing the LLM output to the ground truth in MedCalc-Bench. We manually evaluate the annotations of 200 randomly sampled explanation errors, and find the accuracy of GPT-4 error classifier to be 89%.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"模型在 CoT 提示下对某条实例的输出（含解释），以及该实例的 ground truth。\",\n      \"steps\": [\n        \"比较模型输出与 ground truth，确认答案是否错误及何者错误。\",\n        \"识别最早发生的错误：知识阶段（未掌握正确方程或规则）记为 Type A；参数抽取阶段（抽错病历参数）记为 Type B；算术计算阶段（算错）记为 Type C；其他情形记为 Type D。\",\n        \"若多类错误并存，按计算阶段顺序只取最早错误类型（如同时有 A 和 B 记为 A）。\",\n        \"为每条错误输出给出唯一类型标签。\",\n        \"按类型统计错误分布，确保分布可由逐条标签复算。\"\n      ],\n      \"output\": \"每条错误输出的错误类型标签（A/B/C/D），以及按类型统计的错误分布。\",\n      \"success\": \"每条错误输出被赋予唯一一个错误类型，多类并存时按最早错误类型归类；分布统计可由逐条标签复算。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"benchmark-evaluation\",\n        \"task\": \"error-type-classification\",\n        \"inputs\": [\n          {\n            \"type\": \"model-output\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"ground-truth\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"error-type-label\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"error-distribution\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We categorize four types of errors that LLMs can make in our dataset: Type A (knowledge errors): the model does not have the correct knowledge of the equation or rules used in the medical calculation task; Type B (extraction errors): the model extracts the wrong parameters from the patient note; Type C (computation errors): the model conducts the arithmetic\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文使用 GPT-4 分类器并人工核验 200 条样本得 89% 准确率；当前模型评审可能改变分类结果，不声称复现原分数。\",\n      \"错误类型的判定依赖 CoT 输出中的推理过程可读；若模型未给出解释，知识错误与抽取错误的区分可能受限。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条错误输出被赋予唯一一个错误类型，且多类错误并存时按最早错误类型归类；分布统计可由逐条标签复算。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成匿名实例 X1、X2、X3，CoT 输出含最终数值与解释，ground truth 明确：\\n- X1：模型答案数值与 ground truth 相同 → 正确，不进入错误分类。\\n- X2：模型解释用错换算规则（例如把通用公式算错为没有单位换算的正确式），公式阶段即错，后续参数与算术无论对错 → 记 Type A。\\n- X3：公式正确，但抽错病历参数值（按入院首日取值错），且后续算术也有误 → 按多类取最早，记 Type B。\\n逐条标签表：X2=A，X3=B。分布：A=1，B=1，C=0，D=0，总错误数=2；占比各 0.5。全部可由标签表复算。\",\n  \"negative\": \"边界合成实例 Y1、Y2：\\n- Y1 为错误答案但 CoT 输出未附任何解释文本（无法判断是知识错、抽取错还是算术错）→ 不臆造阶段，记 Type D，并标注证据不足。\\n- Y2 为错误答案，公式正确、参数正确，但算术步骤中 3×0.25 写成 0.5（应为 0.75）→ 记 Type C。\\n另设 Y3 为正确答案（不计入错误）。逐条标签表：Y1=D，Y2=C；分布：A=0，B=0，C=1，D=1，总错误数=2，占比各 0.5。若全部条目都正确，则不进行错误分类，分布各项 0/0、总错误数 0，并说明无错误条目。\"\n}"
+    }
+  ]
+}

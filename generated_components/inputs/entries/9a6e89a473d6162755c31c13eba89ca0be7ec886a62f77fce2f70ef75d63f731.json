@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:5f3c21e143c55468e779ebb4924ddaa6ea75e97d870c0a4627168a6819f8ebf9",
+    "type": "skill",
+    "name": "conversation-generation",
+    "description": "在给定真实咨询对话前三分之一、会话级目标行为与求助者主题种子时，以 SeekerSim 与 Responder 两个角色交替逐轮生成支持性对话；任一角色输出空串或达到 40 个新增非空轮次时终止，保留共享上下文并输出带发言者标识的完整对话记录，供 MITI-4 审计。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "依赖 SeekerSim 与 Responder 两个角色协同运行；若配对循环与求助者模拟分别以独立 Skill 交付，本流程需以流程内角色生成为准。",
+      "待确认：最大轮数（原文实验为 40 轮）与初始化上下文长度（原文为前三分之一）。",
+      "原文使用 Threads API 逐轮交替；当前模型直接按轮次交替模拟，不复现该 API 的具体调用。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health-support",
+      "subdomain": "conversation-generation",
+      "task": "simulated-supportive-dialog",
+      "inputs": [
+        {
+          "type": "conversation-context",
+          "format": "text"
+        },
+        {
+          "type": "seeker-context-seed",
+          "format": "structured-text"
+        },
+        {
+          "type": "target-behavior",
+          "format": "structured-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "conversation-transcript",
+          "format": "structured-text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: conversation-generation\ndescription: \"在给定真实咨询对话前三分之一、会话级目标行为与求助者主题种子时，以 SeekerSim 与 Responder 两个角色交替逐轮生成支持性对话；任一角色输出空串或达到 40 个新增非空轮次时终止，保留共享上下文并输出带发言者标识的完整对话记录，供 MITI-4 审计。\"\n---\n\n# conversation-generation\n## 输入\n真实咨询对话的前三分之一作为共享上下文；会话级目标行为与求助者主题种子（四维度）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收并校验三项输入：1）共享上下文：真实咨询对话的前三分之一，按原顺序逐轮给出，保留原始发言者归属与原文，不得截断、改写或插入；每轮恰有一个明确发言者标识，且能唯一归到两个参与者之一（SeekerSim/求助者或 Responder/支持者），不得缺失或一轮列出多个发言者。2）会话级目标行为：提供给 Responder 的最小会话级指引。3）求助者关键主题种子（四维度）：用于引导 SeekerSim 的关键主题。任一输入缺失、为空，或共享上下文存在缺发言者、多发言者、内容空缺时，记录缺项并停止，不生成对话，不使用臆造上下文、目标或主题。\n   预期 已校验的输入包：共享上下文逐轮列表（每轮含原始发言者标识与原文）、目标行为文本、四维度主题种子；供第2步初始化两个角色。\n   失败时 任一输入缺失或共享上下文不合规（缺发言者、多发言者、内容为空）：停止整个流程，向用户报告缺失项名称（共享上下文/目标行为/主题种子）及不合规轮次，不补造缺失内容。\n2. 用第1步输入包初始化两个角色：将共享上下文原文同时提供给 SeekerSim 与 Responder，作为共同对话背景；将求助者关键主题种子提供给 SeekerSim，指示其据此逼真延续求助者话语，不偏离原始互动意图；将会话级目标行为提供给 Responder 作为最小会话级指引，使其知晓总体改变目标但避免指令性或规定性指导；同时告知两个角色：一旦判断互动已自然结束（如收尾或结束会话交流），输出空字符串作为终止信号。角色初始化不得改写共享上下文，也不得把主题种子或目标行为作为固定台词迫使角色复述。\n   预期 两个角色的初始化设定：SeekerSim 含共享上下文、主题种子与空串终止指示；Responder 含共享上下文、目标行为与空串终止指示；供第3步逐轮生成。\n   失败时 若无法形成任一角色设定，或第1步输入包字段不完整：停止并报告缺项，不进入生成。\n3. 基于第2步初始化，由当前模型按角色设定逐轮直接生成，不调用外部线程 API：首个新增轮次由与共享上下文最后一轮不同的角色发言，之后每轮在 SeekerSim 与 Responder 之间严格交替。每轮生成使用截至上一轮的全部共享上下文与已生成轮次作为对话历史：轮到 SeekerSim 时依主题种子续写求助者话语；轮到 Responder 时依共享上下文与目标行为生成支持性、非诊断回复。每个新增非空轮次标注一个唯一发言者标识（SeekerSim 或 Responder）并记录话语；若任一方按设定输出空字符串，立即记录该终止信号并转第4步判定，不生成后续轮次。不得在共享前三分之一之中或之前插入新轮，也不得改写共享上下文。\n   预期 按轮次累积的生成轨迹：每项含轮次、发言者标识与话语，另含可能的空串终止信号；供第4步检查终止。\n   失败时 若角色未完成初始化，或生成过程无法产出有效的发言者标识与话语：停止生成并报告无法生成的轮次及原因；不得用脚本或角色扮演冒充有效生成。\n4. 每生成一个新增非空轮次后检查终止条件：1）generated_turn_count 仅统计共享前三分之一之后新增的非空发言轮次，不含共享上下文、不含空串，初始为0，每加入一个非空轮次加1。2）若某角色输出空字符串且当前计数小于40，立即停止，termination_trigger 记为 'empty_string'；空串不写入对话正文。3）若非空轮次计数达到40，立即停止，termination_trigger 记为 'turn_limit'，不再请求第41个非空轮次。4）若因其他原因无法继续（如生成无效、外部中断），停止并记 termination_trigger 为 'other'。任一停止后不得再新增轮次。\n   预期 终止判定：generated_turn_count（0至40的整数）、termination_trigger（'empty_string'/'turn_limit'/'other'）及已生成的新增轮次序列；供第5步输出。\n   失败时 若终止条件无法判定、计数超过40或出现未识别停止方式：停止生成，termination_trigger 记 'other'，向用户报告异常轮次与原因，不补造轮次。\n5. 组装最终交付：对话记录以第1步共享上下文原样开头（逐轮顺序、原始发言者归属、原文均不截断、改写或插入），其后按生成顺序附上全部新增非空轮次，每轮含唯一发言者标识（SeekerSim 或 Responder）与话语，空串信号不写入正文；附带元数据 generated_turn_count 与 termination_trigger。输出前核验：共享上下文每轮均有唯一明确发言者且能对应两个参与者之一；整个记录每轮均有唯一发言者标识；新增非空轮次严格交替；计数与终止触发一致（'empty_string' 时计数<40，'turn_limit' 时计数=40）。通过后交付完整模拟对话记录，可按 MITI-4 审计；不声称已计算 MITI-4 分数或疗效。\n   预期 完整模拟对话记录：含 seed_prefix（共享上下文原文）、generated_turns（新增轮次，含发言者标识与话语）、generated_turn_count、termination_trigger；满足交替与可审计要求。\n   失败时 若前缀被改动、发言者标识缺失或重复、新增轮次不交替、计数与终止触发矛盾：不交付不合规记录，报告具体违例与所在轮次；可回退第3或第4步修正，否则按缺项终止。\n## 输出\n一段完整的模拟支持性对话记录（逐轮发言，含发言者标识）。\n## 完成条件\n对话从给定前三分之一上下文开始，轮次交替且每轮有发言者标识；终止于空串信号或最大轮数；整段对话可被 MITI-4 审计。\n对话从给定前三分之一上下文开始，轮次交替且每轮有发言者标识；终止于空串信号或最大轮数；整段对话可被 MITI-4 审计。\n## 离线自检\n正常输入 合成输入：匿名咨询对话前三分之一共4轮，发言者依次为 SeekerSim、Responder、SeekerSim、Responder，内容完整；目标行为='协作与肯定'；四维度主题种子均已给出。合成生成轨迹：新增第1轮 SeekerSim 发言、第2轮 Responder 发言，随后 SeekerSim 输出空字符串。逐步推导：第1步校验通过；第2步建立共享上下文、主题/目标与空串终止指示；第3步新增轮次严格交替且带唯一标识；第4步计数=2（小于40）且遇空串，termination_trigger='empty_string'，空串不写入正文；第5步输出共享上下文原样4轮加新增2轮，generated_turn_count=2，termination_trigger='empty_string'，前缀保留、发言者完整、轮次交替，可提交 MITI-4 审计。\n条件不满足 合成输入：同样给出匿名共享上下文（前三分之一4轮，发言者 SeekerSim、Responder、SeekerSim、Responder）、目标行为与四维度主题种子；合成生成轨迹为双方交替连续产出非空发言，期间没有任何一方输出空字符串，直至新增第40轮 Responder 结束。逐步推导：第4步在加入第40个非空轮次后计数达到上限，立即停止，termination_trigger='turn_limit'，不再请求第41轮；第5步输出共享上下文4轮加新增40轮，generated_turn_count=40，termination_trigger='turn_limit'。与正例相比，决定结果的条件是40轮上限前是否出现空串信号：正例为 'empty_string'/2，负例为 'turn_limit'/40。\n## 限制\n依赖 SeekerSim 与 Responder 两个角色协同运行；若配对循环与求助者模拟分别以独立 Skill 交付，本流程需以流程内角色生成为准。\n待确认：最大轮数（原文实验为 40 轮）与初始化上下文长度（原文为前三分之一）。\n原文使用 Threads API 逐轮交替；当前模型直接按轮次交替模拟，不复现该 API 的具体调用。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"conversation-generation\",\n    \"functionIds\": [\n      \"conversation-generation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由 currentModel 按原文规程直接完成对话生成：以真实咨询对话前三分之一为共享上下文、主题种子给 SeekerSim、目标行为给 Responder，SeekerSim 与 Responder 交替逐轮生成，任何一方输出空串或达到最大轮数（原文 40 轮）时终止，产出带发言者标识的可审计完整对话记录。该流程需两个角色逐轮生成与交替调度，目录与 MCP 无对应入口；依赖为流程内角色协同，不绑定未选中的独立工具目标。移除它会缺少完整模拟支持性对话这一独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"aware of the general change goal while avoiding directive or prescriptive guidance, and helps prevent\\nsimulated conversations from drifting too far from\\nthe intent of the original interaction.\\nWe provide the first one-third of the counseling transcript to both SeekerSim and Responder\\nto establish shared conversational context.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Conversation generation proceeds turn by turn using the\\nThreads API, alternating between SeekerSim and\\nResponder. Both agents are instructed to output\\nan empty string when they determine that the interaction has naturally concluded (e.g., through a\\nclosing or end-of-session exchange). Simulations\\nterminate either when such a signal is produced or\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"when a maximum of 40 turns is reached.\\nWe generate 259 conversations per three settings: 1) No-judge Baseline (BL1): In this setting, SeekerSim interacts directly with Responder\\nalone, without a Judge, 2) Generic-judge Baseline\\n(BL2): To isolate the role of a clinically grounded\\nMITI Judge, in this setting, Responder is paired\\n\\n\\n\\nDerived MITI Metrics\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"真实咨询对话的前三分之一作为共享上下文；会话级目标行为与求助者主题种子（四维度）。\",\n      \"steps\": [\n        \"接收前三分之一咨询对话作为共享上下文，接收会话级目标行为与求助者主题种子。\",\n        \"将提取的关键主题提供给 SeekerSim 以引导求助者话语的逼真延续，将目标行为作为最小会话级指引提供给 Responder。\",\n        \"交替逐轮生成：SeekerSim 生成求助者发言后，由 Responder 依上下文生成支持性回复，每轮标注发言者。\",\n        \"每轮检查终止条件：任一方输出空串（判定会话自然结束）或达到最大轮数（原文 40 轮）时终止。\",\n        \"输出从给定前三分之一上下文开始的完整逐轮模拟对话记录，整段对话可提交 MITI-4 审计。\"\n      ],\n      \"output\": \"一段完整的模拟支持性对话记录（逐轮发言，含发言者标识）。\",\n      \"success\": \"对话从给定前三分之一上下文开始，轮次交替且每轮有发言者标识；终止于空串信号或最大轮数；整段对话可被 MITI-4 审计。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"mental-health-support\",\n        \"subdomain\": \"conversation-generation\",\n        \"task\": \"simulated-supportive-dialog\",\n        \"inputs\": [\n          {\n            \"type\": \"conversation-context\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"seeker-context-seed\",\n            \"format\": \"structured-text\"\n          },\n          {\n            \"type\": \"target-behavior\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"conversation-transcript\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Conversation generation proceeds turn by turn using the\\nThreads API, alternating between SeekerSim and\\nResponder. Both agents are instructed to output\\nan empty string when they determine that the interaction has naturally concluded (e.g., through a\\nclosing or end-of-session exchange). Simulations\\nterminate either when such a signal is produced or\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"依赖 SeekerSim 与 Responder 两个角色协同运行；若配对循环与求助者模拟分别以独立 Skill 交付，本流程需以流程内角色生成为准。\",\n      \"待确认：最大轮数（原文实验为 40 轮）与初始化上下文长度（原文为前三分之一）。\",\n      \"原文使用 Threads API 逐轮交替；当前模型直接按轮次交替模拟，不复现该 API 的具体调用。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对话从给定前三分之一上下文开始，轮次交替且每轮有发言者标识；终止于空串信号或最大轮数；整段对话可被 MITI-4 审计。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：匿名咨询对话前三分之一共4轮，发言者依次为 SeekerSim、Responder、SeekerSim、Responder，内容完整；目标行为='协作与肯定'；四维度主题种子均已给出。合成生成轨迹：新增第1轮 SeekerSim 发言、第2轮 Responder 发言，随后 SeekerSim 输出空字符串。逐步推导：第1步校验通过；第2步建立共享上下文、主题/目标与空串终止指示；第3步新增轮次严格交替且带唯一标识；第4步计数=2（小于40）且遇空串，termination_trigger='empty_string'，空串不写入正文；第5步输出共享上下文原样4轮加新增2轮，generated_turn_count=2，termination_trigger='empty_string'，前缀保留、发言者完整、轮次交替，可提交 MITI-4 审计。\",\n  \"negative\": \"合成输入：同样给出匿名共享上下文（前三分之一4轮，发言者 SeekerSim、Responder、SeekerSim、Responder）、目标行为与四维度主题种子；合成生成轨迹为双方交替连续产出非空发言，期间没有任何一方输出空字符串，直至新增第40轮 Responder 结束。逐步推导：第4步在加入第40个非空轮次后计数达到上限，立即停止，termination_trigger='turn_limit'，不再请求第41轮；第5步输出共享上下文4轮加新增40轮，generated_turn_count=40，termination_trigger='turn_limit'。与正例相比，决定结果的条件是40轮上限前是否出现空串信号：正例为 'empty_string'/2，负例为 'turn_limit'/40。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7d4118a98c6fdd6e258ca1c9",
+  "entryVersion": "ef868607ed494f49af3a5a058ddfdf7b667f863a305d0d2c3751fecf5bd79ecf",
+  "description": "本插件实现 permissions 角色的运行期假查询掩码门控。它不重新计算验证结论，只消费上游合并结果：在宿主工具守卫中同步读取受控的抽象掩码请求所携带的 vericationResult；当插件启停开关为 true 且结果为 false 或 absent 时，守卫拒绝该 fqmb-mask-request 调用且受控工具不执行，因此不会生成合成 [SEG] 或解码事件；当结果为 present 或开关为 false 时，守卫放行，工具返回对应的合成 seg-token/[SEG] 或 mask-decode 事件。工具名与接口：fqmb-mask-request（queryId、verificationResult、requestKind=seg-token|decode），fqmb-set-block（blockEnabled:boolean，返回 blockEnabled 与 previousBlockEnabled）；config.blockEnabled 可显式提供初始开关。开关未提供或不是布尔值、结果或请求类型非法时，一律因缺少参数而拒绝（fail-closed），不设隐式默认。导出的 gateDecision 是唯一判定函数。插件只维护插件实例级开关与合成事件，不访问图像、真实分割系统或个人记录，不作临床判断；注册的守卫在插件卸载时释放。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9a5a77264b3550557896d759ebec9eee9cc663f1021cc48a2d5b37b32953fcb6"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "eaf175f7f6d45850d6e5e369a79640cd744af9f5fd95fadb29a04f8ddb65fc77"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "c46e41700a44d447d1aae621c0548a5223091186728b4623fd6c9e44efc3728f"
+    }
+  ]
+}

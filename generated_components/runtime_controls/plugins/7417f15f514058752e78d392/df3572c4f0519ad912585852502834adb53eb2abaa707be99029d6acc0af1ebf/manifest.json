@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7417f15f514058752e78d392",
+  "entryVersion": "df3572c4f0519ad912585852502834adb53eb2abaa707be99029d6acc0af1ebf",
+  "description": "本插件实现 DSH（Cordis 运行时）evaluationFeedback 角色，默认叠加（replaces=[]），只覆盖原文 AGENT CO-OP 中“证据引导的有界局部修补”的评价反馈环节：评审器在宿主 session/event 上消费运行证据（步骤输出、测试结果、工具成功/失败、接口不符、预算消耗），按固定规则判定当前步产物为通过/失败/不确定，列出受影响节点与下游动作（局部修补、重做、允许下一阶段、达到上限后停止），并以插件前缀的 systemPrompt 分段把判定和失败摘要反馈进后续回合的提示组装，同时向编排层提供门控服务 evaluationFeedbackReviewer（可判定、可读取证据集与轮次）。通过判定时清除待修标记并停止继续修复；失败时按修补预算与最大轮数（config 参数，默认值非原文规定）发出修补/重做指令。不承担全局工作流搜索，也不给长期打分模型；不写插件审计记录，不接管任何原生服务。测试另以真实服务返回的任务结果作为评价信号，验证开启与关闭时后续提示与执行路径的差异。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7e5625f7567cffad1a64dfbcd3a347dca039c3bc5217388a65a744fc7f51c93a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8aa107d69a27d4fc6b0c6068fc1c8df7d8fdc0bb656402367ded5dc1e6e64c9a"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "792317c41fa2007d77f1f59835df4371a979fec1080371da620043b7217112a0"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2ec430917538077b731b279e315e1df0d713605f6e7614efb83e93b4c0ce667b",
+    "type": "skill",
+    "name": "prea-agreement-classification",
+    "description": "适用于已有一批接受 PreA 的患者：每例提供 PreA 转诊报告及其随后的专科医生临床记录，记录可按病史采集、诊断、检查开单三个领域缺失。当前模型逐例将各领域归为一致（完全匹配、近乎相同内容，诊断还含纳入被接受的鉴别诊断）、不一致或空白（医生记录缺失）；再按领域计算一致率与空白率，分母含空白病例且不预先舍入，无纳入病例时为 null。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：一致性判定的具体判据与人工/自动判定方式",
+      "判读由当前模型承担而非原论文人工盲评，不声称复现原论文比例数值"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "healthcare",
+      "subdomain": "referral",
+      "task": "report-notes-agreement-classification",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "referral-report-and-clinical-notes"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "statistics",
+          "format": "agreement-proportions"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: prea-agreement-classification\ndescription: \"适用于已有一批接受 PreA 的患者：每例提供 PreA 转诊报告及其随后的专科医生临床记录，记录可按病史采集、诊断、检查开单三个领域缺失。当前模型逐例将各领域归为一致（完全匹配、近乎相同内容，诊断还含纳入被接受的鉴别诊断）、不一致或空白（医生记录缺失）；再按领域计算一致率与空白率，分母含空白病例且不预先舍入，无纳入病例时为 null。\"\n---\n\n# prea-agreement-classification\n## 输入\n一批 PreA 转诊报告与随后专科医生的临床记录（含空白记录情形）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取输入批次，只纳入已接受 PreA 且具有 PreA 报告的病例；未接受 PreA 或无报告的病例不进入分母。每例包含 PreA 报告和随后专科医生记录槽位；若某领域的医生记录缺失、为 null、空串或仅空白，即标记该领域记录缺失，整段记录缺失亦同。对每例分别提取 PreA 报告与医生记录在 history_taking（病史采集）、diagnosis（诊断）、test_ordering（检查开单）三个领域的文本，保留原样。病例总数记为 N，形成“病例-领域清单”，逐例逐领域等待下一步判定，不把已有标签或记录有无直接当作一致性结论。若 N=0，保留空清单并交给第3、4步处理。\n   预期 “病例-领域清单”（每例含 case_id、三领域报告文本、三领域医生记录文本、各领域记录是否缺失的标记）及纳入病例数 N。\n   失败时 若输入整体无法解析或缺少可读取的 PreA 报告字段，停止并报告结构缺口，不推测补全；若可解析但无纳入病例，记 N=0 并继续，不视为已得到比例估计。\n2. 对第1步清单逐例逐领域独立判定，同一病例不同领域互不推断：\n- 先看医生记录：该领域记录缺失/为空即归“空白”，不论 PreA 报告有无内容。\n- 医生记录非空时，若 PreA 报告该领域缺失或为空，不能判一致，归“不一致”。\n- 两者均有实质内容时，符合任一情形归“一致”：内容完全匹配；核心临床信息近乎相同（仅措辞、次序、版式或等义表达不同，无实质新增、遗漏或矛盾）；诊断领域还包括报告纳入了医生记录中实际列出的、可接受的鉴别诊断。忽略排版与标点，不因主题相似就判一致。\n- 其余情形归“不一致”。\n三分类互斥且穷尽：先查空白，再查一致，否则不一致；逐领域分类并给出简短比对依据。判读由当前模型直接完成，不是独立人工盲评，不同评审者可能改变分类；不得声称复现既有研究百分比。\n   预期 “分类清单”（每项含 case_id、领域、类别∈{一致,不一致,空白}、简短依据），覆盖全部 N 例的三个领域。\n   失败时 若因文本损坏、截断或不可辨认而无法判断某例某领域属于空白、一致或不一致，不得猜成任一类；记该例该领域为不可判并报告，停止该领域比例汇总，其他可完整判定的领域照常汇总。空白记录本身按规则归空白，不属于失败。\n3. 仅使用第2步分类清单，按三个领域分别统计：A_d=判一致病例数，B_d=判空白病例数，D_d=判不一致病例数；三领域共同病例总数 N 来自第1步，且应满足 A_d+B_d+D_d=N（空白记录仍计入分母）。计算每领域 agreement_rate_d=100×A_d/N，blank_rate_d=100×B_d/N，使用未舍入的原始计算值，不先四舍五入；不一致率=100−agreement_rate_d−blank_rate_d，仅作第4步校验的派生量。若 N=0，六个率全部为 null。若任一领域存在不可判病例或计数不完整，不计算该领域比例，不补零；其他完整领域可独立计算。字段：history_agreement_rate、history_blank_rate、diagnosis_agreement_rate、diagnosis_blank_rate、test_ordering_agreement_rate、test_ordering_blank_rate。\n   预期 “领域计数与比例表”：三个领域各含 A、B、D、N，以及六个交付率（无病例时为 null）；并保留用于校验的未舍入不一致率。\n   失败时 若第2步存在不可判病例、分类清单未覆盖全部 N 例，或某领域计数不完整，停止该领域数值计算并报告缺口；其余完整领域照常输出，禁止把不可判病例改判或把缺分母当 null。\n4. 核对并按以下规则交付：\n- 若 N=0：确认六个率均为 null，跳过百分比求和，交付并说明无纳入的报告-记录配对病例，不得写成0%或100%。\n- 若 N>0：逐领域核对 A_d+B_d+D_d=N，且 agreement_rate_d+blank_rate_d+（100−agreement_rate_d−blank_rate_d）=100；同时检查所有类别均为一致/不一致/空白三分类之一。若发现仅由显示舍入造成和偏离100，改用未舍入值重新呈现，不改变分类；若计数缺失、类别互斥失败或和无法由未舍入计数复算到100，停止交付受影响领域并报告不一致计数。\n交付六项字段：history_agreement_rate、history_blank_rate、diagnosis_agreement_rate、diagnosis_blank_rate、test_ordering_agreement_rate、test_ordering_blank_rate。不额外输出置信区间：当前规则未给出区间算法，不自行编造。\n   预期 “一致性汇总结果”：六个率字段（无纳入病例时全为 null）及校验状态；各领域不一致率可由100减一致率与空白率得到。\n   失败时 若 N>0 而任一领域计数不能与 N 对齐、分类不完整或未舍入比例和不为100，停止最终交付并列出失败领域及计数；不得以四舍五入掩盖差异，不得把不可判病例填成空白或一致。\n## 输出\n病史采集、诊断、检查开单各领域的一致/不一致/空白比例及置信区间\n## 完成条件\n对任意新一批报告-记录配对，每例都被归入一致、不一致或空白三类之一，且三类比例之和为 100%\n对任意新一批报告-记录配对，每例都被归入一致、不一致或空白三类之一，且三类比例之和为 100%\n## 离线自检\n正常输入 合成5例均已接受 PreA 且各有报告与医生记录槽位（空白字段表示记录缺失）。C1：病史完全一致、诊断完全一致、检查近乎相同。C2：病史近乎相同、诊断报告纳入医生记录中列出的鉴别诊断、检查不一致。C3：病史不一致、诊断医生记录空白、检查一致。C4：病史医生记录空白、诊断不一致、检查医生记录空白。C5：病史医生记录空白、诊断近乎相同、检查医生记录空白。按步骤：第1步 N=5；第2步三分类互斥，病史一致2/不一致1/空白2，诊断一致3/不一致1/空白1，检查一致2/不一致1/空白2；第3步未舍入比例：history_agreement_rate=40、history_blank_rate=40，diagnosis_agreement_rate=60、diagnosis_blank_rate=20，test_ordering_agreement_rate=40、test_ordering_blank_rate=40；第4步各领域一致+不一致+空白均合计100（不一致率分别为20、20、20），校验通过并交付上述六值。\n条件不满足 合成空批次：没有任何已接受 PreA 且有报告的病例。按步骤：第1步得到空清单且 N=0；第2步无条目可分类；第3步因 N=0 将 history_agreement_rate、history_blank_rate、diagnosis_agreement_rate、diagnosis_blank_rate、test_ordering_agreement_rate、test_ordering_blank_rate 全部置为 null，不进行除零；第4步跳过百分比求和，交付全 null 并说明无纳入的报告-记录配对病例，不得把一致率写成0%或空白率写成100%。\n## 限制\n待确认：一致性判定的具体判据与人工/自动判定方式\n判读由当前模型承担而非原论文人工盲评，不声称复现原论文比例数值\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"prea-agreement-classification\",\n    \"functionIds\": [\n      \"prea-report-vs-notes-agreement\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"逐例将 PreA 转诊报告与专科医生临床记录归入一致/不一致/空白三级并统计各领域比例与置信区间，目录无对应 MCP/CLI；由当前模型直接判读完成，移除它会缺少一致性分类与比例这一独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"a, Agreement analysis between PreA reports and specialist notes. Cases\\nwere categorized by level of concordance: agreement (exact match, nearidentical content or inclusion of accepted differentials), disagreement or blank\\n(missing physician notes). PreA-assisted group (n = 576) combines PreA-only\\n\\n(n = 291) and PreA-human (n = 285) cases.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We performed a blind post hoc analysis comparing PreA referral reports\\nto the subsequent physician clinical notes among the PreA-assisted\\ngroups. PreA-generated reports exhibited substantial agreement (exact\\nmatch, near-identical content or inclusion of accepted differentials)\\nwith physician notes in 65.8% (95% CI 61.8–69.6) of history-taking, 66.7%\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一批 PreA 转诊报告与随后专科医生的临床记录（含空白记录情形）\",\n      \"steps\": [\n        \"逐例读取 PreA 报告与医生临床记录\",\n        \"按判据将每例归入一致（完全匹配、近乎相同或包含被接受的鉴别诊断）、不一致、空白（医生记录缺失）三类之一\",\n        \"按病史采集、诊断、检查开单三个领域分别汇总一致/不一致/空白比例及置信区间\",\n        \"核对三类比例之和为 100%\"\n      ],\n      \"output\": \"病史采集、诊断、检查开单各领域的一致/不一致/空白比例及置信区间\",\n      \"success\": \"对任意新一批报告-记录配对，每例都被归入一致、不一致或空白三类之一，且三类比例之和为 100%\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"healthcare\",\n        \"subdomain\": \"referral\",\n        \"task\": \"report-notes-agreement-classification\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"referral-report-and-clinical-notes\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"statistics\",\n            \"format\": \"agreement-proportions\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"a, Agreement analysis between PreA reports and specialist notes. Cases\\nwere categorized by level of concordance: agreement (exact match, nearidentical content or inclusion of accepted differentials), disagreement or blank\\n(missing physician notes). PreA-assisted group (n = 576) combines PreA-only\\n\\n(n = 291) and PreA-human (n = 285) cases.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：一致性判定的具体判据与人工/自动判定方式\",\n      \"判读由当前模型承担而非原论文人工盲评，不声称复现原论文比例数值\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新一批报告-记录配对，每例都被归入一致、不一致或空白三类之一，且三类比例之和为 100%\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成5例均已接受 PreA 且各有报告与医生记录槽位（空白字段表示记录缺失）。C1：病史完全一致、诊断完全一致、检查近乎相同。C2：病史近乎相同、诊断报告纳入医生记录中列出的鉴别诊断、检查不一致。C3：病史不一致、诊断医生记录空白、检查一致。C4：病史医生记录空白、诊断不一致、检查医生记录空白。C5：病史医生记录空白、诊断近乎相同、检查医生记录空白。按步骤：第1步 N=5；第2步三分类互斥，病史一致2/不一致1/空白2，诊断一致3/不一致1/空白1，检查一致2/不一致1/空白2；第3步未舍入比例：history_agreement_rate=40、history_blank_rate=40，diagnosis_agreement_rate=60、diagnosis_blank_rate=20，test_ordering_agreement_rate=40、test_ordering_blank_rate=40；第4步各领域一致+不一致+空白均合计100（不一致率分别为20、20、20），校验通过并交付上述六值。\",\n  \"negative\": \"合成空批次：没有任何已接受 PreA 且有报告的病例。按步骤：第1步得到空清单且 N=0；第2步无条目可分类；第3步因 N=0 将 history_agreement_rate、history_blank_rate、diagnosis_agreement_rate、diagnosis_blank_rate、test_ordering_agreement_rate、test_ordering_blank_rate 全部置为 null，不进行除零；第4步跳过百分比求和，交付全 null 并说明无纳入的报告-记录配对病例，不得把一致率写成0%或空白率写成100%。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:0af0f8dc9b2ef871c4d088ecc3ce7331ee8df29fed7b3a9ae7c1483fc9cba6dd",
+    "name": "py-score-11c6b2d986c3",
+    "source": {
+      "repository": "https://github.com/CuCl-2/ECG-Scroll",
+      "revision": "4db14ef59d8ee78de785c12a7d4644c9c8e3dc0f"
+    },
+    "description": "py-score-11c6b2d986c3 --json <JSON 对象> · def score(verifier: dict, pred: dict, gt: dict) -> float: Dispatch: verifier={'type':..,'params':..}; pred/gt are task 'answer' dicts.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Dispatch: verifier={'type':..,'params':..}; pred/gt are task 'answer' dicts.",
+        "inputs": [
+          {
+            "type": "dict",
+            "format": "verifier"
+          },
+          {
+            "type": "dict",
+            "format": "pred"
+          },
+          {
+            "type": "dict",
+            "format": "gt"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "float"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "ecg-streaming",
+      "subdomain": "verification",
+      "task": "rule-based-scoring",
+      "inputs": [
+        {
+          "type": "answer",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/CuCl-2/ECG-Scroll\",\n  \"revision\": \"4db14ef59d8ee78de785c12a7d4644c9c8e3dc0f\",\n  \"directory\": \"\",\n  \"bin\": \"py-score-11c6b2d986c3\",\n  \"python\": {\n    \"path\": \"ecgscroll/verify.py\",\n    \"sha256\": \"d3baf31cee43645e397dd03f179ecf052841dde47344b17d59511159c2586948\",\n    \"name\": \"score\",\n    \"signature\": \"def score(verifier: dict, pred: dict, gt: dict) -> float:\",\n    \"description\": \"Dispatch: verifier={'type':..,'params':..}; pred/gt are task 'answer' dicts.\",\n    \"parameters\": [\n      {\n        \"name\": \"verifier\",\n        \"annotation\": \"dict\",\n        \"required\": true\n      },\n      {\n        \"name\": \"pred\",\n        \"annotation\": \"dict\",\n        \"required\": true\n      },\n      {\n        \"name\": \"gt\",\n        \"annotation\": \"dict\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"float\"\n  },\n  \"project\": {\n    \"entry\": \"ecgscroll/verify.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"ecgscroll/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"ecgscroll/verify.py\",\n        \"sha256\": \"d3baf31cee43645e397dd03f179ecf052841dde47344b17d59511159c2586948\"\n      }\n    ],\n    \"missing\": []\n  }\n}"
+    }
+  ]
+}

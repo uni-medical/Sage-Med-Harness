@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2d2f8b4139e8580c8b208af3eb74aaada1ece1502ebeda03935351594e93d06f",
+    "type": "skill",
+    "name": "deterministic-endpoint-grading-workflow",
+    "description": "对一份结构化提交答案与任务特定判据做确定性端点评分：解析并校验 schema，逐项执行标签、数值容差、排序关系、分类选择与全字段比较，全部必需检查通过才判通过，否则失败并记录原因。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：各任务判据的定义、字段名与数值容差数值。",
+      "任务判据与失败注解不对 agent 暴露，评分输入需由持有该判据的评测方提供。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "endpoint-grading",
+      "task": "parse-and-compare-answer",
+      "inputs": [
+        {
+          "type": "structured-answer",
+          "format": "json"
+        },
+        {
+          "type": "task-criteria",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pass-fail-verdict",
+          "format": "json"
+        },
+        {
+          "type": "grader-output",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: deterministic-endpoint-grading-workflow\ndescription: \"对一份结构化提交答案与任务特定判据做确定性端点评分：解析并校验 schema，逐项执行标签、数值容差、排序关系、分类选择与全字段比较，全部必需检查通过才判通过，否则失败并记录原因。\"\n---\n\n# deterministic-endpoint-grading-workflow\n## 输入\n一份任务的结构化提交答案，以及该任务特定的评分判据（标签集合、数值容差、排序关系、分类选择、全部字段比较）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：一份任务的结构化提交答案（通常为 JSON 文本或已解析的值），以及评测方为该任务提供的判据定义。判据定义包含：必需字段清单；每个字段允许的检查类型（精确或规范化标签匹配、数值容差、排序关系、分类选择、全字段比较）；容差数值、允许标签集、合法类别集、排序关系、全部必需字段清单等任务特定参数。\n- 解析：若提交答案缺失、为空、为非法 JSON 或解析后不是对象型结构（映射），直接判为失败，failure 类型记为无法解析（missing 或 unparseable），并停止后续字段检查，输出判定为失败的评分器输出。\n- 非对象型 JSON（数组、字符串、数值、布尔、null）同样视为无法解析。字符串形式的 JSON 若前后存在无法忽略的内容导致解析失败，也计为无法解析。\n- 解析成功则保留原始解析对象及其顶层字段名集合，交给第 2 步。\n   预期 解析结果记录：包含 parsed_status（success 或 fail）、failure_type（缺失、无法解析、成功）、解析后的对象（若成功）及其顶层字段名集合。\n   失败时 答案缺失、无效 JSON 或非对象结构时判为失败，记录 failure_type 与具体原因（如 '答案缺失'、'JSON 解析错误及位置'、'解析结果不是对象'），停止后续检查并输出失败判定；不得尝试猜测或修补答案内容。\n2. - 从判据定义读取必需字段清单。逐个检查：该字段名是否存在于第 1 步解析对象的顶层字段中。\n- 任一必需字段缺失，即判为失败，failure_type 记为缺失字段，列出全部缺失字段名；停止后续字段比较，输出失败判定。\n- 检查 schema 边界：若提交答案包含判据未声明的字段，或某字段值的类型不符合判据对该字段的期望（例如判据要求对象却给了字符串、要求数值却给了非数值字符串或布尔），视为超出预期 schema，判为失败并列出违规字段与类型不匹配项。\n- 仅当所有必需字段均存在且没有超出预期 schema 的字段或类型错误时，进入第 3 步。\n   预期 字段与 schema 校验记录：包含必需字段清单、缺失字段列表、超出 schema 的字段列表、类型不匹配列表及校验结论（pass 或 fail）。\n   失败时 必需字段缺失或答案超出预期 schema、类型不符时判为失败，记录具体字段名及原因，停止后续检查并输出失败判定；若模型无法从判据中确定某个字段的期望类型，记录为缺项（待确认判据）而不猜测。\n3. - 按判据定义逐项执行检查，每项检查独立记录通过或不通过及原因：\n  - 标签精确匹配：提交值与期望标签逐字相等则通过，否则不通过（注明期望值与实际值）。\n  - 标签规范化匹配：按判据指定的规范化规则（大小写转换、去空白、指定同义词映射等）处理后与期望标签比较，相等则通过；若判据未给出规范化规则，记录为缺项（待确认容差或规范化规则）而非自行编造。\n  - 数值容差：提交值为数值且满足 |提交值 − 期望值| ≤ 容差（容差由判据给出）则通过；超出或不相等则不通过。容差数值未在判据中给出时，记录缺项，不采用默认容差。\n  - 排序关系：按判据给定的字段顺序或关系判断（如字段 A 的排序名次优于字段 B，或数值大小关系 A > B 或 A ≥ B），关系成立则通过，否则不通过。\n  - 分类选择：提交值属于判据给定的合法选项且与期望选项一致则通过；不属于合法选项或与期望不一致则不通过。\n  - 全字段比较：判据列出的全部必需字段均与各自期望一致（按各项适用规则）才通过；任一项不一致则不通过并列出不一致字段。\n- 所有检查项均须有明确判据参数；若某检查项参数缺失，将该检查标记为缺项并说明无法判定。\n   预期 逐项检查记录列表：每条含检查名、字段名、适用规则、期望值、实际值、容差或阈值、结论（通过或不通过或缺项）与原因。\n   失败时 若判据中某项检查所需的参数（容差数值、合法类别集、期望标签、排序关系定义、规范化规则）缺失，记录为缺项并注明无法对该项作出确定性判定；不得编造阈值或默认值。\n4. - 查看第 3 步全部检查结论。\n- 仅当所有必需检查的结论均为通过，且不存在缺项或无法判定的检查时，判定为通过。\n- 以下任一种情况出现即判定为失败，并记录未通过的具体检查项、原因：任一必需检查不通过；存在缺项导致无法判定。\n- 不做超出任务判据的推测性判定：判据未要求检查的字段不影响结论；不以部分通过代替全部通过。\n- 最终判定为二元：通过或失败。\n   预期 最终判定记录：包含 passed（true 或 false）、未通过检查项列表（含原因）、缺项列表。\n   失败时 若第 3 步未产生完整检查记录（如执行中断或判据不完整导致无法形成结论），判定为失败并在报告中写明缺项；不得以通过作为默认。\n5. - 组装评分器输出：包含 passed（通过或失败）、失败或未通过项及原因、缺项说明、逐项检查明细、判据参数版本或来源标注（若有）。\n- 若最终判定为通过，输出通过结论并附各检查项摘要。\n- 若最终判定为失败，输出失败结论，并逐条列出未通过项及原因（缺失字段、无效 JSON、超出 schema、数值超容差、标签不符、排序不成立、分类错误、全字段不一致、判据缺项等）。\n- 输出格式仅用于表达已得出的结论；不得在输出中补入未实际执行的检查或猜测值。\n   预期 该次尝试的评分器输出：通过/失败判定、未通过项及原因列表、缺项列表（若有）、逐项检查记录。\n   失败时 若前置步骤已判定失败，仍按失败结论生成完整评分器输出；若判据缺项导致部分检查无法判定，在输出中明确标注缺项而不作通过判定，并报告缺项名称与所需参数。\n## 输出\n该次尝试的通过/失败判定及评分器输出。\n## 完成条件\n每个提交都得到确定性判定；任一必需检查不通过或答案不可解析即判失败，全部通过才判通过。\n每个提交都得到确定性判定；任一必需检查不通过或答案不可解析即判失败，全部通过才判通过。\n## 离线自检\n正常输入 合成输入：任务判据要求必填字段 label（期望标签 'A'）、value（期望 1.0，容差 0.05）、rank（字段顺序 rank.a 优于 rank.b，即 a < b）、category（合法类别 {X, Y}，期望 'X'）。提交答案 {\"label\":\"A\",\"value\":1.02,\"rank\":{\"a\":1,\"b\":2},\"category\":\"X\"}。第1步：合法 JSON 对象，解析成功。第2步：全部必需字段存在，无额外字段，类型匹配。第3步：label 精确匹配通过；value |1.02−1.0|=0.02 ≤ 0.05 通过；rank 中 a=1 < b=2 排序关系成立通过；category 'X' 属于合法类别且与期望一致通过。第4步：所有必需检查通过，判定 passed=true。第5步：输出通过判定及逐项检查摘要。\n条件不满足 合成输入：任务判据要求必填字段 label（期望 'A'）、value（期望 1.0，容差 0.05）、category（合法类别 {X, Y}，期望 'X'）。提交答案 {\"label\":\"B\",\"value\":1.2,\"category\":\"Z\"}。第1步：合法 JSON 对象，解析成功。第2步：必需字段 label、value、category 均存在，类型匹配，无超出 schema 字段。第3步：label 'B' 与 'A' 不匹配，不通过；value |1.2−1.0|=0.2 > 0.05，不通过；category 'Z' 不在合法类别 {X,Y} 中，不通过。第4步：存在未通过检查项，判定 passed=false。第5步：输出失败判定，逐条列出 label、value、category 未通过及原因。另：若提交答案为 '{bad json'，第1步即判为失败（无法解析），不进入后续字段检查；若判据未给出 value 的容差数值，第3步将该检查标为缺项，第4步判为失败并列出缺项。\n## 限制\n待确认：各任务判据的定义、字段名与数值容差数值。\n任务判据与失败注解不对 agent 暴露，评分输入需由持有该判据的评测方提供。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"deterministic-endpoint-grading-workflow\",\n    \"functionIds\": [\n      \"deterministic-endpoint-grading\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能需解析一份结构化提交答案，并按任务特定判据（标签集合、数值容差、排序关系、分类选择、全部字段比较）逐项比较，仅当所有必需检查通过时判通过，否则失败。目录无覆盖该评分流程的 skill，MCP 仅返回报告模板 schema 不执行判据比较；由当前模型直接完成解析与比较即可交付单次尝试的通过/失败判定与评分器输出。移除它则缺少单次提交的确定性评分结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"review revealed specific classes of scientific failure. \\n\\nGraders parse the submitted\\nanswer and compare the requested fields against task-specific\\ncriteria. Depending on the evaluation, these criteria include\\nexact or normalized label matches, numerical tolerances, rankorder checks, categorical choices, and all-of field comparisons.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"A run passes only when all required task-specific checks pass.\\nMissing fields, invalid JSON, answers outside the expected\\nschema, and answers that cannot be parsed by the grader are\\ncounted as failures.\\n\\n\\n\\nCandidate evaluations were retained when the\\ntarget decision could be recovered from the supplied data\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Depending on the task, graders check label sets,\\nnumerical tolerances, rank-order relationships, categorical\\nchoices, or all required fields. \\n\\nThese annotations are\\nnot exposed to agents; they are used to interpret failures after\\nendpoint grading and to guide future benchmark updates.\\n\\n\\n\\nTask labels describe broad families of decisions:\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一份任务的结构化提交答案，以及该任务特定的评分判据（标签集合、数值容差、排序关系、分类选择、全部字段比较）。\",\n      \"steps\": [\n        \"解析提交答案；若答案缺失、无效 JSON、超出预期 schema 或无法被解析，直接判为失败并输出失败原因。\",\n        \"逐项列出该任务判据要求的必需字段，与提交答案中的字段一一对应；任一必需字段缺失即判为失败。\",\n        \"按判据逐项执行检查：标签精确或规范化匹配、数值在容差内、排序关系成立、分类选择正确、全部必需字段比较一致。\",\n        \"仅当所有必需检查全部通过时判为通过；任一必需检查不通过即判为失败，并记录未通过的具体检查项。\",\n        \"输出该次尝试的通过/失败判定与评分器输出（含未通过项及原因），不做超出任务判据的推测性判定。\"\n      ],\n      \"output\": \"该次尝试的通过/失败判定及评分器输出。\",\n      \"success\": \"每个提交都得到确定性判定；任一必需检查不通过或答案不可解析即判失败，全部通过才判通过。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evaluation\",\n        \"subdomain\": \"endpoint-grading\",\n        \"task\": \"parse-and-compare-answer\",\n        \"inputs\": [\n          {\n            \"type\": \"structured-answer\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"task-criteria\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"pass-fail-verdict\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"grader-output\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"review revealed specific classes of scientific failure. \\n\\nGraders parse the submitted\\nanswer and compare the requested fields against task-specific\\ncriteria. Depending on the evaluation, these criteria include\\nexact or normalized label matches, numerical tolerances, rankorder checks, categorical choices, and all-of field comparisons.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：各任务判据的定义、字段名与数值容差数值。\",\n      \"任务判据与失败注解不对 agent 暴露，评分输入需由持有该判据的评测方提供。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个提交都得到确定性判定；任一必需检查不通过或答案不可解析即判失败，全部通过才判通过。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：任务判据要求必填字段 label（期望标签 'A'）、value（期望 1.0，容差 0.05）、rank（字段顺序 rank.a 优于 rank.b，即 a < b）、category（合法类别 {X, Y}，期望 'X'）。提交答案 {\\\"label\\\":\\\"A\\\",\\\"value\\\":1.02,\\\"rank\\\":{\\\"a\\\":1,\\\"b\\\":2},\\\"category\\\":\\\"X\\\"}。第1步：合法 JSON 对象，解析成功。第2步：全部必需字段存在，无额外字段，类型匹配。第3步：label 精确匹配通过；value |1.02−1.0|=0.02 ≤ 0.05 通过；rank 中 a=1 < b=2 排序关系成立通过；category 'X' 属于合法类别且与期望一致通过。第4步：所有必需检查通过，判定 passed=true。第5步：输出通过判定及逐项检查摘要。\",\n  \"negative\": \"合成输入：任务判据要求必填字段 label（期望 'A'）、value（期望 1.0，容差 0.05）、category（合法类别 {X, Y}，期望 'X'）。提交答案 {\\\"label\\\":\\\"B\\\",\\\"value\\\":1.2,\\\"category\\\":\\\"Z\\\"}。第1步：合法 JSON 对象，解析成功。第2步：必需字段 label、value、category 均存在，类型匹配，无超出 schema 字段。第3步：label 'B' 与 'A' 不匹配，不通过；value |1.2−1.0|=0.2 > 0.05，不通过；category 'Z' 不在合法类别 {X,Y} 中，不通过。第4步：存在未通过检查项，判定 passed=false。第5步：输出失败判定，逐条列出 label、value、category 未通过及原因。另：若提交答案为 '{bad json'，第1步即判为失败（无法解析），不进入后续字段检查；若判据未给出 value 的容差数值，第3步将该检查标为缺项，第4步判为失败并列出缺项。\"\n}"
+    }
+  ]
+}

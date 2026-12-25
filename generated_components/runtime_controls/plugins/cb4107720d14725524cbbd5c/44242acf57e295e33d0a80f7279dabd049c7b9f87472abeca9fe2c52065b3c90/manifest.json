@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/cb4107720d14725524cbbd5c",
+  "entryVersion": "44242acf57e295e33d0a80f7279dabd049c7b9f87472abeca9fe2c52065b3c90",
+  "description": "本插件实现“按观测到的合成相关论文覆盖不足时自适应改写关键词并请求额外 Paper Search”的编排控制，不接入任何真实文献系统。它注册工具 adaptive-query-revision-search-result，用于把每次抽象检索结果（queryId、关键词、候选数、相关数及显式传入的覆盖阈值/最大改写次数）写入按会话隔离的合成检索状态；同一 queryId 下累计候选与相关覆盖，保留首轮和最新关键词，并检查后续关键词相对首轮是否变化。当覆盖低于 requiredRelevantCount 且改写请求未达 maxRewrites 时，返回 retry 决策和 additional-search-request 待处理请求，并在存在宿主 Agent 时通过 followup 请 currentModel 改写关键词并发起额外 Paper Search；关键词改写不由插件硬编码。启用状态、覆盖阈值和最大改写次数没有默认值，缺失时不触发；enabled=false 时首轮后不产生改写请求。插件还监听 session/event，对配置的 searchToolName 的外部工具结果复用同一处理逻辑，并在会话结束和插件卸载时清理状态。tests.mjs 提供纯逻辑正反例测试与真实宿主工具 runtimeCheck。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5028081d69ff0917e6c955bcb21d918c6945992d97a49468fcec30c73d162817"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5d6eb45caafac2aef02dd2cda229332aa7d6cf35e40328251655c4a6005a4786"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "cdbd1469c5dbf0168fc5c3cdca2eebd65f1281d362feb5cd457f3a82c2a2d3be"
+    }
+  ]
+}

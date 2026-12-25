@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9aa3c25c3c96b38b1183332c",
+  "entryVersion": "21a8dbe202e817fbc72c49d8223d5712fd806bc3e1c8afa340c37c9c61a6b5f0",
+  "description": "以唯一用户 id 为键的 key–value 用户画像存储插件（contextMemory 角色）。根据原文，用户画像记录保存用户参数（parameters）、项目历史（projects）与工具配置（toolConfigs），用于跨会话的上下文感知行为。插件通过 ctx.tools.register 注册三个工具：medUserProfileSave（写入/合并 parameters、toolConfigs、projects 及可选 sessionSummary，支持按工具名删除配置）、medUserProfileRead（读回指定 userId 的完整画像）、medUserProfileClear（清空指定用户 id 的画像）；并暴露自有服务 medUserProfileStore。插件在 systemPrompt.section（name:'medUserProfile-context', order:80）装配时，按当前会话关联的用户 id 读取画像并注入动态上下文片段；仅当存在用户 id 且该 id 有非空画像记录时注入，否则返回空串，assemble 结果与无该插件时一致。存储采用宿主传入的快照或内存 Map，不使用任何文件系统或外部资源；provider.snapshot（或 provider.load）在挂载/会话开始时读回此前保存的画像以跨会话恢复。会话解析优先取 assembleCtx 携带的 userId/user_id/session.metadata.userId/profile.userId，无则视为无用户 id。不同用户/会话互不影响。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8e43612ccd457ed663a66e7542f24613af243face1408617c2e5a2bc2f7ba066"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "44096c5babef44dd9fb3eee1218cb00c74d11a40a7b1fe759c75a983840337b8"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "66084b160af306091471e788b821b573e2ff0d0891ca06c8083745e454778c45"
+    }
+  ]
+}

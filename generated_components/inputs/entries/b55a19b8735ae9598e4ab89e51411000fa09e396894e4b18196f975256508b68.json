@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:b6b0b7ee6505d4f42803156dffe1ca8833985560b188085c38650f183a8d22d2",
+    "name": "py-parse-folder-template-1cfada4451f1",
+    "source": {
+      "repository": "https://github.com/yanmingyu92/ClinAgent",
+      "revision": "a0938bfa2987fffb991f7f025448ef0c406e812f"
+    },
+    "description": "py-parse-folder-template-1cfada4451f1 --json <JSON 对象> · def parse_folder_template(skill_md: Path) -> set[str]: Extract dirs from study-setup SKILL.md Step 2 code block.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Extract dirs from study-setup SKILL.md Step 2 code block.",
+        "inputs": [
+          {
+            "type": "Path",
+            "format": "skill_md"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "set[str]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-programming",
+      "subdomain": "study-setup",
+      "task": "folder-template-parse",
+      "inputs": [
+        {
+          "type": "skill-template",
+          "format": "markdown"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "directory-paths",
+          "format": "set"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/yanmingyu92/ClinAgent\",\n  \"revision\": \"a0938bfa2987fffb991f7f025448ef0c406e812f\",\n  \"directory\": \"\",\n  \"bin\": \"py-parse-folder-template-1cfada4451f1\",\n  \"python\": {\n    \"path\": \"bench-program/track1-pilot01/tools.py\",\n    \"sha256\": \"ebcc88017ceb7aa333c63492052934673ea6985c6e11895010d2397775beecd1\",\n    \"name\": \"parse_folder_template\",\n    \"signature\": \"def parse_folder_template(skill_md: Path) -> set[str]:\",\n    \"description\": \"Extract dirs from study-setup SKILL.md Step 2 code block.\",\n    \"parameters\": [\n      {\n        \"name\": \"skill_md\",\n        \"annotation\": \"Path\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"set[str]\"\n  }\n}"
+    }
+  ]
+}

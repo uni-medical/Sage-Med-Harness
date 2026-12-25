@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/94529ac977b37a5572b72a82",
+  "entryVersion": "a0950e6d221f379b3eb19c7bd6a1c6e3a54b7083d1b1012c845946bbc9ee4009",
+  "description": "本插件以 Cordis 叠加方式实现训练阶段的变体试验早停控制。插件导出名是 early-stop-on-success；apply 通过全局 session/event 监听 turn/end，把它当作试验运行结束信号，并注册自有服务 earlyStopOnSuccessController，不覆盖任何原生服务。宿主训练循环用 startTrial({ variantId, trialSessionId }) 为某个变体开启最多两次试验；校验器可用 reportValidation 提交布尔结果，或用 reportTrialResult 同时提交结束与结果；queueNextRun(runId) 可登记宿主后续训练运行队列中的标识。纯 reducer reduceTrainingState 在试验结束且校验结果到达后决策：启用时（配置 enableEarlyStop 默认 true，可用服务 setEnabled 动态启停），若成功，就把该变体置为 stopped、取消剩余试次（再次 startTrial 返回 schedule=cancel），从队列取出下一运行，并通过 earlyStopOnSuccess/training-transition 事件及结果 transition 通知训练循环；若未成功且仍有额度，则返回 schedule=next 允许下一次；达到两次后返回 exhausted/cancel，并拒绝第三次；停用时成功仍返回 next，且不消费队列。插件只消费宿主提供的布尔校验结果、标识和抽象调度状态，不计算成功与否，不运行校验器、模型或训练执行，不访问 FHIR、临床数据、个人记录及外部系统。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ca805b61e9e1037e2abdc566247fbea643938e3a2a28416f4fa269490f6b73b5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "3478d1b5a05959e274434837e83034c2a33c1295cc52e20d73894d8a883bc580"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "9ee0a687f5b07700af40d561075451c73e97c38b3dc9d9119c40db1f7b8882a8"
+    }
+  ]
+}

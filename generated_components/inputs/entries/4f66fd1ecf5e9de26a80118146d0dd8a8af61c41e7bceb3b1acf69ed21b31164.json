@@ -1,0 +1,76 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c5b9d0e3756db99fb9cd1827706527b2f4fa066ddc08be46b5e397956c2599ce",
+    "type": "skill",
+    "name": "patient-answer-query",
+    "description": "输入医生问题与患者JSON，执行两阶段患者问答：正则分词后按内置关键词-段落字典检索患者JSON段落并以患者口吻作答；未命中或信息缺失、含糊时，用移除入院与人口学信息后的去标识JSON回退生成。适用于DynamiCare患者系统向医生系统提供回答。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：关键词到段落映射字典的完整条目与正则分词规则（原文仅给 Appendix A 示例）。",
+      "原文以 GPT-4.1 作为回答生成模型；此处改由当前 DSH 模型执行，方法差异在于生成结果可能不同，不复现原实验分数。",
+      "回退路径中“含糊或缺失”的判据原文未量化，需待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "patient-simulation",
+      "task": "keyword-mapping-answer",
+      "inputs": [
+        {
+          "type": "natural-language-question",
+          "format": "text"
+        },
+        {
+          "type": "patient-json",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "patient-voice-answer",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical",
+      "subdomain": "patient-simulation",
+      "task": "fallback-context-answer",
+      "inputs": [
+        {
+          "type": "natural-language-question",
+          "format": "text"
+        },
+        {
+          "type": "deidentified-patient-json",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "patient-voice-answer",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: patient-answer-query\ndescription: \"输入医生问题与患者JSON，执行两阶段患者问答：正则分词后按内置关键词-段落字典检索患者JSON段落并以患者口吻作答；未命中或信息缺失、含糊时，用移除入院与人口学信息后的去标识JSON回退生成。适用于DynamiCare患者系统向医生系统提供回答。\"\n---\n\n# patient-answer-query\n## 输入\n医生代理提出的自然语言问题，以及该患者的 JSON 记录（含结构化与半/非结构化临床信息）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 接收调用方提供的医生问题 query 与患者记录 patient_json，二者是本方法的外部输入。\n- 校验 query 为非空字符串；patient_json 为可解析的 JSON 对象，若以字符串传入则先解析。\n- 不要求调用方提供关键词到段落映射字典、正则规则或模型配置；映射字典由第3步实现内置，不能把字典缺失当作调用方输入缺失。\n   预期 第1步产物 input_bundle，含 query（字符串）与 patient_json（JSON对象）。\n   失败时 若 query 缺失或为空，或 patient_json 缺失、无法解析为 JSON 对象，停止流程并向用户报告缺少的具体输入；不得用空记录或臆造患者信息继续。\n2. - 对第1步的 query 做正则表达式分词：用模式 [A-Za-z0-9]+ 提取连续字母数字词元，统一转小写，保留首次出现顺序并合并重复词元。\n- 不进行词干还原、同义词扩展或概念检索，仅保留分词所得词元。原文只给出正则分词的概念，上述模式为可运行默认规则，精确正则规则待确认。\n   预期 第2步产物 query_tokens，为去重后的词元列表。\n   失败时 若 query 无法产生任何词元，query_tokens 置为空列表并继续；第3步将无命中，后续按回退路径处理。\n3. - 使用方法内置的预定义关键词到段落映射字典，不向调用方索取该字典。至少内置以下可运行种子：demographics 段落对应 age、sex、gender、race、ethnicity、demographic、demographics；prescriptions 段落对应 prescription、prescriptions、medication、medications、med、meds、drug、drugs；lab_results 段落对应 lab、labs、laboratory、result、results、test、tests。\n- 对第2步 query_tokens 逐词查字典；词在字典中时取其对应段落，全部命中段落合并去重形成 matched_sections；不在字典中的词跳过。\n- 原文 Appendix A 的完整字典条目未提供，以上是原文点名的三个段落及其关键词种子，其余条目待确认；调用方无需补充字典，也不得把字典缺失当作无命中。\n   预期 第3步产物 matched_sections，为去重后的段落名列表，可为空。\n   失败时 若因实现缺损导致内置字典未加载，停止并报告内置字典缺失；不得将字典缺失解释为匹配不到段落。\n4. - 对第3步 matched_sections 中每个段落，在 patient_json 中按同名键读取其值；若键不存在、值为 null、空字符串、空数组、空对象，或仅有占位符，或同一字段存在互相矛盾的值，判为该段信息缺失或含糊，不纳入检索结果；若值存在且有可读内容且无上述矛盾，纳入 retrieved_sections 并保留该段落原始值。\n- 若 retrieved_sections 至少有一个明确有效段落，设 answer_path=hit，hit_basis 仅包含这些纳入的段落内容，不得加入未命中段落。\n- 若 matched_sections 为空，或所有匹配段落均缺失或含糊，设 answer_path=fallback，hit_basis 置空。\n- 原文未量化“含糊或缺失”的阈值，本步以无内容、占位、同字段矛盾作为可运行判据，精确判据待确认。\n   预期 第4步产物 answer_path（hit 或 fallback）、retrieved_sections（明确有效段落名列表）、hit_basis（命中路径下所检索段落内容，回退路径为空）。\n   失败时 若 patient_json 中匹配段落结构异常到无法读取，按该段缺失处理并进入回退判定；不得猜测缺失内容。\n5. - 若第4步 answer_path=hit，不做去标识化，原样保留 hit_basis，route=hit，deidentified_json 不生成或置空。\n- 若 answer_path=fallback，深拷贝 patient_json 后递归删除键名等于 admission 或 demographics 的整段及其全部子字段，再递归删除散落在其他位置的入院标识字段：键名归一化为 admission_id、admissionid、hadm_id、hadm、adm_id、admit_id、admission_date、admit_date、admission_time、admit_time、discharge_date、discharge_time，或键名包含 admission/admit 且指向入院标识或日期，或中文字段名“住院号”“入院日期”“入院时间”“出院日期”。删除后得到 deidentified_json，作为回退生成依据；不得将 admission 段、admission 标识字段或 demographics 段带入回退上下文。\n- 若去标识化后 deidentified_json 为空对象，保留为空对象并进入回退生成，由第6步据空上下文说明无可用信息。\n   预期 第5步产物包含 route（hit 或 fallback）；route=hit 时保留 hit_basis，route=fallback 时得到 deidentified_json。\n   失败时 若回退路径无法完成深拷贝或删除，停止并报告去标识化失败；不得用原始 patient_json 作为回退上下文。\n6. - 由当前执行模型直接生成自然语言回答，不调用外部模型；生成结果措辞可能不同于原文报告的模型，不复现原实验分数。\n- 若 route=hit：只依据第4步 hit_basis 组织回答，以患者第一人称口吻表述，内容必须与检索段落一致；回答可包含命中 demographics 的年龄、性别、种族、族裔等人口学内容，但不得包含 admission 信息及直接身份标识（姓名、病历号、患者 ID、联系方式、地址等）。\n- 若 route=fallback：只依据第5步 deidentified_json 的较广临床上下文组织回答，同样以患者第一人称口吻；不得编造上下文之外的事实，不得包含 admission 段或字段，也不得包含 demographics 段及其字段值（年龄、性别、种族、族裔等）；若上下文为空或不足以回答，明确说明现有记录中没有可回答的信息。\n- 两种路径均不得输出直接身份标识。\n   预期 第6步产物 draft_answer（患者口吻自然语言回答字符串），附 route 与 answer_source（hit 或 fallback，对应 route）。\n   失败时 若无法生成任何符合上述路径约束的回答，停止并报告生成失败；不得改用另一路径或编造回答。\n7. - 将 draft_answer 作为对医生问题的回答交付给医生系统，供其继续推理；最终输出对象含 answer（自然语言回答）与 answer_source（hit 或 fallback）。\n- 交付前复核：对每个输入问题均有一条回答；若 answer_source=hit，回答内容与第4步 hit_basis 一致，未出现 admission 信息与直接身份标识，允许包含命中 demographics 的人口学内容；若 answer_source=fallback，回答基于第5步 deidentified_json，未出现 admission 段或字段、未出现 demographics 段及其字段值（年龄、性别、种族、族裔等），也未出现直接身份标识。\n- 复核不通过时回到第6步按对应路径重新生成；仍不通过则停止并报告缺陷，不交付违规回答。\n   预期 第7步产物 final_response，含 answer（患者口吻自然语言回答）与 answer_source（hit 或 fallback），已返回医生系统。\n   失败时 若复核不通过且重生成仍失败，停止并报告，不得把含入院信息、回退回答中的 demographics 信息或直接身份标识的回答交付。\n## 输出\n以患者口吻给出的自然语言回答，供医生代理继续推理，且不出现入院与人口学标识信息。\n## 完成条件\n对每个问题都返回一条回答；命中映射字典时回答内容与所检索 JSON 段落一致；未命中或信息缺失时走回退路径并基于去标识化 JSON 生成回答；回答中不出现入院与人口学标识信息。\n对每个问题都返回一条回答；命中映射字典时回答内容与所检索 JSON 段落一致；未命中或信息缺失时走回退路径并基于去标识化 JSON 生成回答；回答中不出现入院与人口学标识信息\n## 离线自检\n正常输入 合成输入（非真实患者）：query=“What is your age and what medications are you taking?”；patient_json={\"admission_id\":\"A1\",\"demographics\":{\"name\":\"匿名者\",\"age\":\"62\"},\"prescriptions\":[{\"drug\":\"示例药\"}],\"lab_results\":{\"glucose\":\"100\"}}。第2步得到 what,is,your,age,and,medications,are,you,taking；第3步 age→demographics、medications→prescriptions，matched_sections=[demographics,prescriptions]；第4步两段均明确，answer_path=hit，hit_basis 只含这两段；第5步 route=hit 不做去标识；第6步以患者口吻回答年龄 62 与示例药，不出现 admission_id 和姓名；第7步复核通过，answer_source=hit，交付 final_response。\n条件不满足 合成输入（非真实患者）：query=“What is your admission date?”；patient_json={\"admission_id\":\"A1\",\"admission_date\":\"2020-01-01\",\"demographics\":{\"age\":\"62\",\"sex\":\"F\"},\"lab_results\":{\"glucose\":\"100\"}}。第2步词元为 admission,date；第3步均不在内置字典，matched_sections=[]；第4步 answer_path=fallback；第5步递归删除 admission_id、admission_date 与 demographics 段，deidentified_json 仅剩 lab_results；第6步只能看到 lab_results，无法回答入院日期，以患者口吻说明现有记录中没有该信息，且不出现 A1、2020-01-01、62 或 F；第7步复核通过，answer_source=fallback，交付 final_response。\n## 限制\n待确认：关键词到段落映射字典的完整条目与正则分词规则（原文仅给 Appendix A 示例）。\n原文以 GPT-4.1 作为回答生成模型；此处改由当前 DSH 模型执行，方法差异在于生成结果可能不同，不复现原实验分数。\n回退路径中“含糊或缺失”的判据原文未量化，需待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"patient-answer-query\",\n    \"functionIds\": [\n      \"patient-system-answer-query\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该流程可完全由当前模型完成：对医生提问做正则关键词抽取，按已定义的关键词到段落映射字典定位患者 JSON 段落并检索内容，以患者口吻组织回答；未命中或检索信息含糊/缺失时回退，以去标识化的患者 JSON（移除入院与人口学信息）为上下文生成回答。全部所需输入为医生问题与患者 JSON，均为调用方直接提供，无需外部目录组件或子进程入口。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"across multiple record types. In order to ensure\\nthe reliability of its responses and minimize LLM\\nhallucinations, we propose a two-stage answering\\nprocess (the green part of Figure 1) that combines\\nrule-based keyword matching with fallback LLM\\ninference.\\nFor each query, the Patient System first extracts\\nrelevant keywords using regular expression-based\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"tokenization. These keywords are then mapped to\\nspecific sections of the patient’s structured JSON\\nfile—such as demographics, prescriptions, or lab\\nresults—based on a predefined keyword-to-section\\nmapping dictionary (example in Appendix A).\\nOnce the relevant section is identified, the Patient\\nSystem retrieves the corresponding information\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and uses GPT-4.1 (OpenAI, 2025) to formulate\\na response in the patient’s voice.\\nTo handle cases where no section is matched or\\nthe retrieved information is ambiguous or missing,\\nthe system falls back to direct LLM inference. In\\nsuch scenarios, the patient JSON (de-identified, removing admission and demographics) is provided\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"as context to GPT-4.1, which then generates an\\nanswer based on the broader clinical context.\\nThe generated answer is then passed to the Doctor System to support real-time adaptation of its\\ncomposition and strategy.\\n\\nClinical data merging In the MIMIC-III\\ndatabase, clinical data are distributed across multiple tables.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"医生代理提出的自然语言问题，以及该患者的 JSON 记录（含结构化与半/非结构化临床信息）。\",\n      \"steps\": [\n        \"接收医生问题与患者 JSON 记录。\",\n        \"用正则表达式分词从问题中抽取关键词。\",\n        \"按预定义的关键词到段落映射字典（原文 Appendix A 示例）把关键词映射到患者 JSON 的具体段落（如人口学、处方、实验室结果）。\",\n        \"若命中段落，检索该段落内容并核对是否完整、不含糊；随后仅依据检索内容组织回答。\",\n        \"若未命中段落，或检索到的信息含糊、缺失，则转入回退路径。\",\n        \"无论命中或回退，均以患者口吻生成自然语言回答，且回答中不出现入院与人口学标识信息。\",\n        \"将回答返回给医生代理，供其继续推理。输出前确认：回退路径的上下文已移除入院与人口学信息；命中路径的回答与所检索 JSON 段落一致。\"\n      ],\n      \"output\": \"以患者口吻给出的自然语言回答，供医生代理继续推理，且不出现入院与人口学标识信息。\",\n      \"success\": \"对每个问题都返回一条回答；命中映射字典时回答内容与所检索 JSON 段落一致；未命中或信息缺失时走回退路径并基于去标识化 JSON 生成回答；回答中不出现入院与人口学标识信息。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"patient-simulation\",\n        \"task\": \"keyword-mapping-answer\",\n        \"inputs\": [\n          {\n            \"type\": \"natural-language-question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"patient-json\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"patient-voice-answer\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"across multiple record types. In order to ensure\\nthe reliability of its responses and minimize LLM\\nhallucinations, we propose a two-stage answering\\nprocess (the green part of Figure 1) that combines\\nrule-based keyword matching with fallback LLM\\ninference.\\nFor each query, the Patient System first extracts\\nrelevant keywords using regular expression-based\"\n        }\n      },\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"patient-simulation\",\n        \"task\": \"fallback-context-answer\",\n        \"inputs\": [\n          {\n            \"type\": \"natural-language-question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"deidentified-patient-json\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"patient-voice-answer\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and uses GPT-4.1 (OpenAI, 2025) to formulate\\na response in the patient’s voice.\\nTo handle cases where no section is matched or\\nthe retrieved information is ambiguous or missing,\\nthe system falls back to direct LLM inference. In\\nsuch scenarios, the patient JSON (de-identified, removing admission and demographics) is provided\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：关键词到段落映射字典的完整条目与正则分词规则（原文仅给 Appendix A 示例）。\",\n      \"原文以 GPT-4.1 作为回答生成模型；此处改由当前 DSH 模型执行，方法差异在于生成结果可能不同，不复现原实验分数。\",\n      \"回退路径中“含糊或缺失”的判据原文未量化，需待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每个问题都返回一条回答；命中映射字典时回答内容与所检索 JSON 段落一致；未命中或信息缺失时走回退路径并基于去标识化 JSON 生成回答；回答中不出现入院与人口学标识信息\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入（非真实患者）：query=“What is your age and what medications are you taking?”；patient_json={\\\"admission_id\\\":\\\"A1\\\",\\\"demographics\\\":{\\\"name\\\":\\\"匿名者\\\",\\\"age\\\":\\\"62\\\"},\\\"prescriptions\\\":[{\\\"drug\\\":\\\"示例药\\\"}],\\\"lab_results\\\":{\\\"glucose\\\":\\\"100\\\"}}。第2步得到 what,is,your,age,and,medications,are,you,taking；第3步 age→demographics、medications→prescriptions，matched_sections=[demographics,prescriptions]；第4步两段均明确，answer_path=hit，hit_basis 只含这两段；第5步 route=hit 不做去标识；第6步以患者口吻回答年龄 62 与示例药，不出现 admission_id 和姓名；第7步复核通过，answer_source=hit，交付 final_response。\",\n  \"negative\": \"合成输入（非真实患者）：query=“What is your admission date?”；patient_json={\\\"admission_id\\\":\\\"A1\\\",\\\"admission_date\\\":\\\"2020-01-01\\\",\\\"demographics\\\":{\\\"age\\\":\\\"62\\\",\\\"sex\\\":\\\"F\\\"},\\\"lab_results\\\":{\\\"glucose\\\":\\\"100\\\"}}。第2步词元为 admission,date；第3步均不在内置字典，matched_sections=[]；第4步 answer_path=fallback；第5步递归删除 admission_id、admission_date 与 demographics 段，deidentified_json 仅剩 lab_results；第6步只能看到 lab_results，无法回答入院日期，以患者口吻说明现有记录中没有该信息，且不出现 A1、2020-01-01、62 或 F；第7步复核通过，answer_source=fallback，交付 final_response。\"\n}"
+    }
+  ]
+}

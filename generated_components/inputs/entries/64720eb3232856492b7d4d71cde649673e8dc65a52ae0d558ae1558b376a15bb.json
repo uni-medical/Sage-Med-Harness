@@ -1,0 +1,62 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:b76199513246ddef95bc31c61350eb7c26b5adaea7d7d9cc26c70b431347a0d3",
+    "type": "skill",
+    "name": "oracle-explanation-probe",
+    "description": "从用户提供的题干、A-F候选项和数据集侧金标解释卡（raw或sanitized）出发，以同一文本推理接口与答案格式由当前模型逐卡给出单个gold_card_answer；提供金标答案y时再计算分版本准确率及raw与sanitized之差，缺y仍先出答案、仅将评估指标标为不可用。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：sanitized 版本去除显式答案线索的具体规则原文未给出，需由数据集侧提供方说明。",
+      "原文文本后端的品牌与当前模型不同，更换评委可能改变答案与准确率，本流程不复现论文原始 Oracle 数值。",
+      "输入需由使用者提供 ChestAgentBench 侧的金标解释文本；材料中未给出可用的金标卡文件入口。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging",
+      "subdomain": "chest-xray-reasoning",
+      "task": "oracle-explanation-probe",
+      "inputs": [
+        {
+          "type": "gold-explanation-text",
+          "format": "raw"
+        },
+        {
+          "type": "gold-question-item",
+          "format": "question-choice-answer"
+        },
+        {
+          "type": "gold-explanation-text",
+          "format": "sanitized"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "per-question-answer",
+          "format": "answer-choice"
+        },
+        {
+          "type": "accuracy-summary",
+          "format": "raw-sanitized-gap"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: oracle-explanation-probe\ndescription: \"从用户提供的题干、A-F候选项和数据集侧金标解释卡（raw或sanitized）出发，以同一文本推理接口与答案格式由当前模型逐卡给出单个gold_card_answer；提供金标答案y时再计算分版本准确率及raw与sanitized之差，缺y仍先出答案、仅将评估指标标为不可用。\"\n---\n\n# oracle-explanation-probe\n## 输入\n数据集侧的金标解释文本（raw 版本与去除显式答案线索的 sanitized 版本，来自 ChestAgentBench）以及同一文本推理接口与答案格式。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收逐题输入，每例至少含题干q、A-F候选项原文、被标注为数据集侧金标解释的卡文card_text及版本标签card_version（raw或sanitized）；y为可选金标答案（A-F）。不要求影像或其他原始数据，也不得用摘要、论文表格数字或模型摘要冒充卡文。\n- 逐例确认：卡文须是与本题对应、由数据集侧提供的自然语言金标解释，而非工具预测卡、数值表行或摘要；符合则记valid=true，否则跳过并记原因。\n- 版本标签为raw或sanitized则原样记录；缺失或非法时记card_version=unknown并要求补标，该例仍可先用于作答，但不进入分版本准确率汇总。\n- y存在且在A-F内则保留该值；缺失或非法时记y=null且y_missing=true，不得因此停止。\n- 同一题目的raw卡与sanitized卡按题目编号配对，无编号时按题干与候选项全文配对，记相同pair_id；只有一种版本时保留已有版本并记另一版本缺失。\n- 按提供方标签采纳raw/sanitized，本流程不自行改写或删除卡中答案线索；具体去线索规则未随输入提供，留作限制说明。\n产出normalized_cases：case_id、q、options、card_text、card_version、y、y_missing、pair_id、valid。\n   预期 normalized_cases数组，含逐例题干、A-F选项、金标解释卡文、版本、可选y、y缺失标记、配对标识与有效性。\n   失败时 某例缺题干、候选项或卡文，或卡文不是数据集侧金标解释时，跳过该例并记原因；仅当不存在任何valid例时停止并向用户索要缺失的题干、A-F选项或金标解释卡。缺y、缺某一版本或版本标签待补均不得停止整个流程。\n2. 仅对normalized_cases中valid=true的每张卡构造一个文本推理请求。请求模板固定为：题干q、候选项A-F原文、证据卡槽位原样放入card_text、固定作答指令。raw与sanitized除card_text外的全部内容、指令、选项顺序与答案格式必须完全一致。\n- 严禁把y、预测正确性、任何金标字母提示或先前答案放入请求；不得再改写、去线索或补充卡文，也不得插入影像信息。\n- 固定指令：仅依据题干、A-F选项与所给证据卡，从A-F中选出证据支持度最高的一个最终选项，只返回单个大写字母A-F，不返回解释；仅当无法产出任何合法A-F字母时返回null。\n- 每例保存prompt_text，并与case_id、card_version、pair_id、y分栏存入prepared_cases；y不得进入prompt_text。raw与sanitized卡分别生成请求，不得互相替代。\n   预期 prepared_cases数组，每项含case_id、card_version、pair_id、prompt_text及仅供评估的y；两版本提示模板相同、仅卡文不同。\n   失败时 某例无法按固定模板组装（如候选项不全）时，记prepared_error并跳过，不以y替代缺失输入；其余例继续。若全部无法组装则停止并报告缺项。\n3. 对prepared_cases逐例独立执行文本推理：当前DSH模型只读取prompt_text，按题干、A-F选项与金标解释卡做语义比较，直接选定单个最终选项。raw与sanitized分别作答，互不借用结果，不得用y校正。\n- 将输出规范化为单个大写字母A-F：仅当返回文本去除空白与结尾标点后能唯一确定为一个A-F字母时才采纳；否则记gold_card_answer=null，不得猜测、补选或改写成其他字母。\n- 保留固定字段名gold_card_answer，并记录case_id、card_version、pair_id、y（未参与推理）。\n- 本步由当前DSH文本模型执行，不是原研究的下游文本后端；记reasoner='current_model'供汇总时说明差异。\n   预期 per_card_answers数组，每项含case_id、card_version、pair_id、gold_card_answer（A-F单字母或null）、y与reasoner。\n   失败时 某例未产出合法单字母时将该例gold_card_answer置null并继续，不得调用外部模型或工具，也不得把null解释为缺y；全部为null时仍照常交付null并说明，不伪造答案。\n4. 以per_card_answers与第1步y为准计算评估，缺y不重跑第3步。\n- 逐例：y为合法A-F时，predict_correct为true当且仅当gold_card_answer非null且严格等于y，否则为false（含null判作错误）；y缺失或非法时predict_correct记“不可用(缺y)”，不得当作false。\n- 分版本准确率：分别取raw、sanitized中y合法的题，accuracy=该版本预测正确题数/该版本可评估题数；可评估数为0时记“不可用(缺y)”，不得记0。\n- 差值：取同时具有raw与sanitized合法预测、pair_id相同且同题y合法的配对子集为匹配集，n_matched为题数；matched_accuracy_raw=匹配集内raw正确数/n_matched，matched_accuracy_sanitized=匹配集内sanitized正确数/n_matched；gap=matched_accuracy_raw−matched_accuracy_sanitized，并同时以比例和乘100的百分点表示。n_matched=0或缺任一精度时gap记“不可用”。\n- 不评价去线索规则本身，也不得用外部报告数值补全或反推本输入集的准确率。\n   预期 metrics对象，含逐例predict_correct、raw与sanitized各自accuracy及可评估题数、matched_accuracy_raw、matched_accuracy_sanitized、n_matched、gap。\n   失败时 缺y、缺一种版本或无可匹配配对时，仅将依赖y的predict_correct、准确率或gap标“不可用”或“待补”，保留并交付全部已得gold_card_answer；不得停止或编造数值。\n5. 整理最终交付物，核心固定字段为gold_card_answer。\n- 逐题结果：每张卡含case_id、pair_id、card_version、gold_card_answer（A-F中单个大写字母或null）、y（有则原值，无则null）、predict_correct（true/false或“不可用(缺y)”）。\n- 汇总结果：有效卡总数、raw与sanitized各自答案数、各自可评估题数、accuracy_raw、accuracy_sanitized、n_matched、matched_accuracy_raw、matched_accuracy_sanitized、gap；缺y时准确率与gap填“不可用(缺y)”并注明待补y后重算，无配对时gap填“不可用”。\n- 限制说明：本流程由当前DSH文本模型在同一文本接口与同一答案格式下作答，与原研究文本后端不同，不声明复现原报告分数，只报告本输入集上的raw与sanitized结果及差值；sanitized去线索规则未随输入提供且由数据提供方定义，本流程不自行判定其正确性。\n最终输出须让使用者直接核对每例单字母、两组准确率、差值与题量。\n   预期 最终报告：逐题gold_card_answer与可选正确性、raw/sanitized准确率及匹配集差值与题量统计、模型差异与去线索规则限制说明。\n   失败时 某汇总项因缺y、缺版本或无配对不可计算时，保留“不可用”并说明所需补充数据，不得省略已得单字母答案或用猜测值补齐；若没有任何有效卡可交付，则报告第1步所列缺项并停止。\n## 输出\nraw 金标卡与 sanitized 金标卡各自的逐题答案、准确率，以及二者准确率差值。\n## 完成条件\n两套金标卡均在同一文本推理接口与答案格式下产出逐题答案与可比较的准确率；差值与题量一并给出，并注明当前模型替换原文后端带来的分数不可复现限制。\n同一推理接口下，金标卡输入能产出答案；raw 与 sanitized 两种卡分别运行并给出可比较的准确率。\n## 离线自检\n正常输入 合成正常输入：同一题前提干“局灶性阴影最可能类别”，选项A正常/B弥漫性间质改变/C孤立性类圆结节/D大量胸腔积液/E气胸/F肺叶不张，y=C；含raw卡“单发、边界清楚的约2cm类圆高密度影，其余肺野清晰，与选项C相符”及sanitized卡“单发、边界清楚的约2cm类圆高密度影，其余肺野清晰，无弥漫浸润、大量积液、气胸或肺叶不张”。按第1步两卡均有效并按同题配对；第2步构造成对提示且不含y；第3步当前模型分别据卡选出C，两卡gold_card_answer=C；第4步两卡均与y一致，predict_correct=true，raw准确率1/1=1.0000，sanitized准确率1/1=1.0000，n_matched=1，gap=0.0000；第5步交付上述单字母、准确率、差值、题量及模型差异说明。\n条件不满足 合成边界输入：题干与A-F候选项同上，提供两张sanitized卡但不提供y；两例仅卡文不同：S1卡为“双肺弥漫性网织状与磨玻璃样密度增高，分布广泛，无局灶性肿块或积液”，S2卡为“左肺中野外带单发、边界清楚的类圆高密度影，其余肺野透亮，无弥漫性改变”。按第1步不因缺y停止，记y=null、y_missing=true并保留两例valid；第2步提示均不含y；第3步分别由卡文得S1的gold_card_answer=B、S2的gold_card_answer=C；第4步因缺y，两例predict_correct均记“不可用(缺y)”，分版本准确率、matched精度与gap均记“不可用(缺y)”，可评估题数为0；第5步仍交付B与C及题量，准确率和gap标不可用，绝不停止于第1步或编造分数。\n## 限制\n待确认：sanitized 版本去除显式答案线索的具体规则原文未给出，需由数据集侧提供方说明。\n原文文本后端的品牌与当前模型不同，更换评委可能改变答案与准确率，本流程不复现论文原始 Oracle 数值。\n输入需由使用者提供 ChestAgentBench 侧的金标解释文本；材料中未给出可用的金标卡文件入口。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"oracle-explanation-probe\",\n    \"functionIds\": [\n      \"oracle-explanation-probe\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"用数据集侧金标解释卡（raw 与 sanitized 两种）替换工具预测的证据卡，在相同的下游文本推理接口与答案格式下由 currentModel 作答并比较准确率，从而把文本模态带宽与上游证据质量分开。CLI 目录为空、MCP 目录无金标卡入口，只能新建文本推理规程；当前模型与原文的 qwen-max 文本后端不同，因此只比较 raw/sanitized 之间的趋势与差距，不复现 0.9533/0.9167 的原始分数。在无外部工具的情况下完成判断，故 toolRefs 留空、不声明外部服务。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"a direct control for separating modality from evidence quality. We replace tool-predicted cards with\\ndataset-side gold explanations while keeping the\\ndownstream interface textual and keeping the same\\nanswer format. Under this intervention, accuracy\\njumps from 0.3433 for RouteStruct and 0.3633 for\\nAllTools-Struct to 0.9533 with a raw gold card and\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"0.9167 with a sanitized gold card. This gap is too\\nlarge to attribute to routing alone. It shows that\\nthe text card has sufficient semantic bandwidth to\\nsupport high-quality clinical reasoning when the\\nevidence it carries is faithful. The limiting factor in the low-performing structured pipelines is\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The rawversus-sanitized gap is also informative. Removing\\novert answer cues lowers accuracy by 3.66 points,\\nfrom 0.9533 to 0.9167, while still leaving performance far above any deployable tool pipeline. We\\ninterpret this residual drop as evidence of shortcut\\n\\n\\n\\nScheduler\\nLearned ROUTE V ERIFY router\\nRandom\\nRule\\nLLM\\nRate-matched random (5 seeds)\\n\\n\\n\\n0.5500\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"数据集侧的金标解释文本（raw 版本与去除显式答案线索的 sanitized 版本，来自 ChestAgentBench）以及同一文本推理接口与答案格式。\",\n      \"steps\": [\n        \"逐条确认使用的是数据集侧金标解释文本而非论文表格中的数值或摘要，并记录 raw 与 sanitized 两套卡的逐题对应关系。\",\n        \"按题干与候选答案集 A={A,B,C,D,E,F} 的格式提示 currentModel：以工具预测证据卡的位置替换为金标解释卡，保持文本推理接口、答案格式与模型不变。\",\n        \"对 raw 金标卡与 sanitized 金标卡分别逐题运行作答，记录每题预测答案与金标答案是否一致。\",\n        \"分别计算 raw 与 sanitized 两套卡的准确率，并计算二者差值以衡量对人工撰写答案线索的敏感性。\",\n        \"输出两组准确率、逐题正确性及差值与题量统计，并在结果中标注当前模型与原文文本后端的差异。\"\n      ],\n      \"output\": \"raw 金标卡与 sanitized 金标卡各自的逐题答案、准确率，以及二者准确率差值。\",\n      \"success\": \"两套金标卡均在同一文本推理接口与答案格式下产出逐题答案与可比较的准确率；差值与题量一并给出，并注明当前模型替换原文后端带来的分数不可复现限制。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-imaging\",\n        \"subdomain\": \"chest-xray-reasoning\",\n        \"task\": \"oracle-explanation-probe\",\n        \"inputs\": [\n          {\n            \"type\": \"gold-explanation-text\",\n            \"format\": \"raw\"\n          },\n          {\n            \"type\": \"gold-question-item\",\n            \"format\": \"question-choice-answer\"\n          },\n          {\n            \"type\": \"gold-explanation-text\",\n            \"format\": \"sanitized\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"per-question-answer\",\n            \"format\": \"answer-choice\"\n          },\n          {\n            \"type\": \"accuracy-summary\",\n            \"format\": \"raw-sanitized-gap\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"a direct control for separating modality from evidence quality. We replace tool-predicted cards with\\ndataset-side gold explanations while keeping the\\ndownstream interface textual and keeping the same\\nanswer format. Under this intervention, accuracy\\njumps from 0.3433 for RouteStruct and 0.3633 for\\nAllTools-Struct to 0.9533 with a raw gold card and\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：sanitized 版本去除显式答案线索的具体规则原文未给出，需由数据集侧提供方说明。\",\n      \"原文文本后端的品牌与当前模型不同，更换评委可能改变答案与准确率，本流程不复现论文原始 Oracle 数值。\",\n      \"输入需由使用者提供 ChestAgentBench 侧的金标解释文本；材料中未给出可用的金标卡文件入口。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"同一推理接口下，金标卡输入能产出答案；raw 与 sanitized 两种卡分别运行并给出可比较的准确率。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：同一题前提干“局灶性阴影最可能类别”，选项A正常/B弥漫性间质改变/C孤立性类圆结节/D大量胸腔积液/E气胸/F肺叶不张，y=C；含raw卡“单发、边界清楚的约2cm类圆高密度影，其余肺野清晰，与选项C相符”及sanitized卡“单发、边界清楚的约2cm类圆高密度影，其余肺野清晰，无弥漫浸润、大量积液、气胸或肺叶不张”。按第1步两卡均有效并按同题配对；第2步构造成对提示且不含y；第3步当前模型分别据卡选出C，两卡gold_card_answer=C；第4步两卡均与y一致，predict_correct=true，raw准确率1/1=1.0000，sanitized准确率1/1=1.0000，n_matched=1，gap=0.0000；第5步交付上述单字母、准确率、差值、题量及模型差异说明。\",\n  \"negative\": \"合成边界输入：题干与A-F候选项同上，提供两张sanitized卡但不提供y；两例仅卡文不同：S1卡为“双肺弥漫性网织状与磨玻璃样密度增高，分布广泛，无局灶性肿块或积液”，S2卡为“左肺中野外带单发、边界清楚的类圆高密度影，其余肺野透亮，无弥漫性改变”。按第1步不因缺y停止，记y=null、y_missing=true并保留两例valid；第2步提示均不含y；第3步分别由卡文得S1的gold_card_answer=B、S2的gold_card_answer=C；第4步因缺y，两例predict_correct均记“不可用(缺y)”，分版本准确率、matched精度与gap均记“不可用(缺y)”，可评估题数为0；第5步仍交付B与C及题量，准确率和gap标不可用，绝不停止于第1步或编造分数。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:db7038fcb1bb3c8e82837907842ff131badeb6dc72953b2a74f4376387764325",
+    "name": "py-evaluationagent-run-0eb168403fae",
+    "source": {
+      "repository": "https://github.com/Charlie-Yi-SJ/TAMA",
+      "revision": "b5110d8021e80836408b59dcbb58137464f7cd30"
+    },
+    "description": "py-evaluationagent-run-0eb168403fae --json {\"init\":{...},\"args\":{...}} ·     def run(\n        self,\n        themes: List[Dict[str, Any]],\n        codes: List[Dict[str, Any]],\n        save_path: str = None\n    ) -> Dict[str, Any]: Run the evaluation process on generated themes.\n\nArgs:\n    themes: List of theme dictionaries\n    codes: List of code dictionaries\n    save_path: Optional path to save evaluation results\n\nReturns:\n    Dictionary containing evaluation result",
+    "requiredResources": [
+      {
+        "type": "service",
+        "name": "OpenAI API key for model service",
+        "required": true,
+        "configRef": "OPENAI_API_KEY"
+      }
+    ],
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Run the evaluation process on generated themes.\n\nArgs:\n    themes: List of theme dictionaries\n    codes: List of code dictionaries\n    save_path: Optional path to save evaluation results\n\nReturns:\n    Dictionary containing evaluation result",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "init/api_key"
+          },
+          {
+            "type": "str",
+            "format": "init/model"
+          },
+          {
+            "type": "Dict[str, str]",
+            "format": "init/expert_criteria"
+          },
+          {
+            "type": "List[Dict[str, Any]]",
+            "format": "args/themes"
+          },
+          {
+            "type": "List[Dict[str, Any]]",
+            "format": "args/codes"
+          },
+          {
+            "type": "str",
+            "format": "args/save_path"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, Any]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-text-analysis",
+      "subdomain": "thematic-analysis",
+      "task": "evaluate-themes",
+      "inputs": [
+        {
+          "type": "themes",
+          "format": "json"
+        },
+        {
+          "type": "codes",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evaluation-results",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Charlie-Yi-SJ/TAMA\",\n  \"revision\": \"b5110d8021e80836408b59dcbb58137464f7cd30\",\n  \"directory\": \"\",\n  \"bin\": \"py-evaluationagent-run-0eb168403fae\",\n  \"python\": {\n    \"path\": \"src/agents/evaluation_agent.py\",\n    \"sha256\": \"11c0804bdefdd9b7714b3961eabd6b61df5c71f001f14e8e807e38af0e7bf243\",\n    \"name\": \"EvaluationAgent.run\",\n    \"signature\": \"    def run(\\n        self,\\n        themes: List[Dict[str, Any]],\\n        codes: List[Dict[str, Any]],\\n        save_path: str = None\\n    ) -> Dict[str, Any]:\",\n    \"description\": \"Run the evaluation process on generated themes.\\n\\nArgs:\\n    themes: List of theme dictionaries\\n    codes: List of code dictionaries\\n    save_path: Optional path to save evaluation results\\n\\nReturns:\\n    Dictionary containing evaluation result\",\n    \"parameters\": [\n      {\n        \"name\": \"themes\",\n        \"annotation\": \"List[Dict[str, Any]]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"codes\",\n        \"annotation\": \"List[Dict[str, Any]]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"save_path\",\n        \"annotation\": \"str\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"Dict[str, Any]\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, api_key: str, model: str = \\\"gpt-4o\\\", expert_criteria: Dict[str, str] = None):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"api_key\",\n          \"annotation\": \"str\",\n          \"required\": true\n        },\n        {\n          \"name\": \"model\",\n          \"annotation\": \"str\",\n          \"required\": false\n        },\n        {\n          \"name\": \"expert_criteria\",\n          \"annotation\": \"Dict[str, str]\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"src/agents/evaluation_agent.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"src/__init__.py\",\n        \"sha256\": \"fbec988facb332d44c36809d30ecf943f0650c7b039e4fde015d01c42307e208\"\n      },\n      {\n        \"path\": \"src/agents/__init__.py\",\n        \"sha256\": \"b8db742d7da5bbe2cc33d71601f6f5ae78557f3c6a4ce45b2a2d4bdd1e38dbc3\"\n      },\n      {\n        \"path\": \"src/agents/evaluation_agent.py\",\n        \"sha256\": \"11c0804bdefdd9b7714b3961eabd6b61df5c71f001f14e8e807e38af0e7bf243\"\n      },\n      {\n        \"path\": \"src/agents/generation_agent.py\",\n        \"sha256\": \"edc43d915dda67690d8446b4f102494c2af1b57abacfdb9eefab0a7c95249008\"\n      },\n      {\n        \"path\": \"src/agents/refinement_agent.py\",\n        \"sha256\": \"5134140d6b08322585d6353bd713bfc490c65a8f6ff55705560afb4555901302\"\n      },\n      {\n        \"path\": \"src/tama.py\",\n        \"sha256\": \"11ec0218a5fdc7926a7f3c726ddd85fb4ce61f141ad6b6b6b82ac47d49ecf6c8\"\n      }\n    ],\n    \"srcRoot\": \"src\",\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"f7ce86f3d52e45331e338b5fe38f5cc7fa66578caefe467d3f74d140a8fa9a1a\",\n          \"requirement\": \"openai>=1.12.0\"\n        }\n      },\n      {\n        \"module\": \"pydantic\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"f7ce86f3d52e45331e338b5fe38f5cc7fa66578caefe467d3f74d140a8fa9a1a\",\n          \"requirement\": \"pydantic>=2.0.0\"\n        }\n      }\n    ]\n  },\n  \"requiredResources\": [\n    {\n      \"type\": \"service\",\n      \"name\": \"OpenAI API key for model service\",\n      \"required\": true,\n      \"configRef\": \"OPENAI_API_KEY\"\n    }\n  ]\n}"
+    }
+  ]
+}

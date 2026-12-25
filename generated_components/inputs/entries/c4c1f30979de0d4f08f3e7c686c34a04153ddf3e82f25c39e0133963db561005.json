@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:0ff873ede8a77b6bf976d99cd49f51c08136d0fa8bffcd6a5a243c7b23062d42",
+    "name": "py-generate-the-report-59a14bac54eb",
+    "source": {
+      "repository": "https://github.com/MiRL-IITM/medpao-agent",
+      "revision": "306088c73cf5ea29d27c3ace71a63a439357df2d"
+    },
+    "description": "py-generate-the-report-59a14bac54eb --json <JSON 对象> · def generate_the_report(concepts): Generate a structured medical report from categorized concepts.\n\nArgs:\n    concepts: Input parameter to initiate the report generation process\n    \nReturns:\n    dict: The generated structured report in JSON format",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Generate a structured medical report from categorized concepts.\n\nArgs:\n    concepts: Input parameter to initiate the report generation process\n    \nReturns:\n    dict: The generated structured report in JSON format",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "concepts"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "radiology-report",
+      "task": "report-generation",
+      "inputs": [
+        {
+          "type": "categorized-concepts",
+          "format": "json"
+        },
+        {
+          "type": "concept-list",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "structured-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MiRL-IITM/medpao-agent\",\n  \"revision\": \"306088c73cf5ea29d27c3ace71a63a439357df2d\",\n  \"directory\": \"\",\n  \"bin\": \"py-generate-the-report-59a14bac54eb\",\n  \"python\": {\n    \"path\": \"tools/generate_report.py\",\n    \"sha256\": \"7dd2c00fe99a2f5a89903c1daae68c939d7b1047b2b16ba2dfc97d4aa8977c59\",\n    \"name\": \"generate_the_report\",\n    \"signature\": \"def generate_the_report(concepts):\",\n    \"description\": \"Generate a structured medical report from categorized concepts.\\n\\nArgs:\\n    concepts: Input parameter to initiate the report generation process\\n    \\nReturns:\\n    dict: The generated structured report in JSON format\",\n    \"parameters\": [\n      {\n        \"name\": \"concepts\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"tools/generate_report.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"tools/generate_report.py\",\n        \"sha256\": \"7dd2c00fe99a2f5a89903c1daae68c939d7b1047b2b16ba2dfc97d4aa8977c59\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"huggingface_hub\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

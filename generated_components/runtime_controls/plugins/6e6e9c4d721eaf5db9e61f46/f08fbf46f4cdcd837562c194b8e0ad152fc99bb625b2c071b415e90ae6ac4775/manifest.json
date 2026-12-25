@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/6e6e9c4d721eaf5db9e61f46",
+  "entryVersion": "f08fbf46f4cdcd837562c194b8e0ad152fc99bb625b2c071b415e90ae6ac4775",
+  "description": "residual-context-window-control 是 Cordis 的上下文记忆控制插件。它接收 Lead Physician 已产出的本轮六类结构化摘要（Consistency、Conflict、Independence、Integration、Tools Usage、Long-Term Memory）和已完成轮次；按会话 id 将摘要写入 Residual Context 队列，并按轮次去重，仅保留最近两轮（同一轮重复提交会覆盖，每轮最终只有一条）。插件通过 systemPrompt 动态段 residual-context-window-control-specialist-window 按专科下一轮次暴露窗口：第2轮仅暴露第1轮1条摘要；从第3轮起仅暴露最近两轮（第4轮只暴露第2、3轮）；更早摘要不会进入该段；没有摘要时该段为空。插件提供工具 residual-context-window-control-ingest 与 residual-context-window-control-reset 作为宿主和自测的显式输入入口，同时监听 session/event 中类型为 residual-context-window-control/round-summary 或带 residualContextWindowControl:{round,summary} 字段的轮末载荷，并忽略非法载荷。工具与事件回调共用同一写入逻辑。插件不生成摘要、不选专科、不推进轮次/共识/多数裁决、不访问知识库，也不作临床判断。关闭或卸载插件后不再注册该窗口段与工具。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a89a701d64bd377beff41787f5479971d030eaeffd8bc5867cda49139034ae04"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "92a8d238abaf4919233f7916e82147e76102712e9e99a10150c739e253b2072e"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "7dc0e1cad496a08d984ba3776efd05d466481ebe50095441ef328ebc79eb04ae"
+    }
+  ]
+}

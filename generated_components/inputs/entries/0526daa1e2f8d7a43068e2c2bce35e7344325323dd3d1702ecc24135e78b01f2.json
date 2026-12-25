@@ -1,0 +1,52 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3573622fa5b536b0fbfdbb1d8d9fabec0d68a7d8616a2fde723c3982169efcf3",
+    "type": "skill",
+    "name": "score-retrieval-quality",
+    "description": "评估 SOP 检索质量：给定查询集及其文件级/证据级 ground-truth 相关项标注和 top-k 检索结果，按原文公式计算文件级与证据级的 Recall@4（至少一个相关项出现在 top-4 的查询比例）与 MRR（首个相关项排名倒数，无相关项置零），并可附按查询类型的分层指标。适用于任意新查询集的检索结果验收。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "查询集的分层与规模（待确认）及带 ground-truth 标注的 SOP 查询集需要使用者提供。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "retrieval-evaluation",
+      "subdomain": "information-retrieval-metrics",
+      "task": "compute-recal-and-mrr",
+      "inputs": [
+        {
+          "type": "query-set",
+          "format": "json"
+        },
+        {
+          "type": "recalede-results",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "retrieval-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: score-retrieval-quality\ndescription: \"评估 SOP 检索质量：给定查询集及其文件级/证据级 ground-truth 相关项标注和 top-k 检索结果，按原文公式计算文件级与证据级的 Recall@4（至少一个相关项出现在 top-4 的查询比例）与 MRR（首个相关项排名倒数，无相关项置零），并可附按查询类型的分层指标。适用于任意新查询集的检索结果验收。\"\n---\n\n# score-retrieval-quality\n## 输入\n一组与 SOP 相关的查询及其 ground-truth 相关项（文件级与证据级标注），以及每个查询的 top-k 检索结果。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入校验与规范化（不增删）。\n- 输入：一组 SOP 相关查询的清单 Q（每条含唯一查询 ID，可选查询类型标签）、每条查询的 ground-truth 相关项：文件级 files_q={文件 ID 集合，非空}、证据级 evidence_q={精确支持段落 ID 集合，可为空（表示该查询无证据级相关项）}，以及每条查询按排名从高到低的检索结果列表 R_q，文件级结果项为文件 ID（可附其证据段落 ID），证据级结果项为段落 ID。k 固定为 4（系统默认检索深度）。\n- 对每个查询每个层次只评 min(检索结果总数, 4) 个排名；结果列表少于 4 项时不补齐、不视为错误。\n- 若某查询缺文件级相关项集合、缺检索结果列表、查询无唯一 ID，或相关项集为空集，则该查询该层次记为“标注缺失”，不计入指标分母，在报告中列出；其余查询照常计算。\n- 若全部查询在所有层次均为标注缺失，或查询清单为空，停止并报告缺项。查询集的分层与规模由使用者提供，原文的 200 条查询仅为示例背景，不要求复现。\n   预期 校验后的查询清单与逐查询状态表（查询 ID、类型标签、文件级标注集合、证据级标注集合、检索结果列表、各层次是否有效），标注缺失项单独列出。\n   失败时 查询清单为空、所有查询均缺相关项标注或无检索结果时，停止流程并报告具体缺项（哪条查询缺哪一层次标注）；仅个别查询缺标注时跳过该查询该层次并继续其余计算，向用户报告被跳过的查询与原因。\n2. 文件级计算（逐查询，再汇总；MRR 为原文的 Mean Reciprocal Rank）。\n- 对每个文件级有效的查询 q，按顺序取检索结果的第 1 至第 r_q=min(n_q,4) 位（n_q 为检索结果总数）：不重复计入冲销的排名；若某个文件 ID 在结果中出现多次，只取其首次出现的排名。找到第一个排名 j（j= min(n_q,4)）使该排名项的文件 ID 属于 files_q 时，记 rank_q=j；否则记 rank_q=无（未命中）。\n- 文件级 Recall@4：在文件级有效查询数 N_f 上，计算 #{q : rank_q ≤ 4} / N_f；即至少一个相关文件出现在前 4 名结果中的查询比例。\n- 文件级 MRR：计算 (1/N_f)·Σ_q 1/rank_q，其中命中时 1/rank_q 取首次命中排名的倒数，若在排名内未检索到任何相关项（包括检索结果少于 4 项且均不相关、结果为空），倒数排名置 0。\n- 两者分母均为文件级有效查询数 N_f，分母为 0 时该层次结果记为“不可计算”。\n   预期 文件级计算结果：N_f、逐查询 rank_q、文件级 Recall@4 与文件级 MRR 数值（保留比值形式或小数供核对）。\n   失败时 若 N_f=0（无任何文件级有效查询），文件级指标记为不可计算并报告原因，证据级若可用仍继续；计算中不得用猜测值填补缺标注查询。\n3. 证据级计算（规则与文件级对称，但匹配对象为精确支持段落）。\n- 对每个证据级有效的查询 q，取检索结果的第 1 至 min(n_q,4) 位，重复出现的段落 ID 只计首次排名。找到第一个排名 j 使该结果项对应的段落 ID 属于 evidence_q 时记 rank_q=j，否则记 rank_q=无。\n- 证据级 Recall@4 = #{q : rank_q ≤ 4} / N_e，N_e 为证据级有效查询数；证据级 MRR = (1/N_e)·Σ_q 1/rank_q，未检索到相关段落时倒数排名置 0。\n- 若系统检索结果项只给出文件 ID 而未带段落 ID，则无法判定精确匹配，该查询证据级标注视为不可评估并列入缺项报告，不改用文件命中代替证据命中。\n- N_e=0 时证据级指标记为不可计算。\n   预期 证据级计算结果：N_e、逐查询 rank_q、证据级 Recall@4 与证据级 MRR。\n   失败时 证据级无有效查询或检索结果不含段落级标识时，证据级指标记为不可计算并报告；文件级结果保持已得出值不变。\n4. 分层汇总与交付。\n- 若查询带有类型标签（如过滤规则、数据库查询、参数查询、选择规则、质量控、度量查询、软件查询等，以使用者提供为准），对每个标签在文件级与证据级分别重复计算 Recall@4 与 MRR（分母为该类型的有效查询数），作为附注汇总；未提供标签时略过分层汇总。\n- 汇总输出包含：文件级 Recall@4、文件级 MRR、证据级 Recall@4、证据级 MRR、各层有效查询数 N_f、N_e、被列入标注缺失/不可评估的查询清单、可选的分层指标表。分层的查询规模由使用者提供，本文不限定。\n- 给出计算口径注记：k=4，至少一个相关项出现在 top-4 即计命中，无相关项时倒数排名为 0。\n   预期 最终交付：文件级与证据级 Recall@4 与 MRR 指标值、有效查询数、缺项清单，以及可选的按查询类型分层指标表。\n   失败时 若文件级与证据级均无可用结果，拒绝出具指标并报告缺项；若仅某一层次不可计算，交付另一层次结果并在 SLK 中明示缺项，不给出编造数值。\n## 输出\n文件级与证据级的 Recall@4 与 MRR 指标值。\n## 完成条件\n对任意新查询集，按公式计算并输出文件级与证据级的 Recall@4（k=4）与 MRR，无相关项时倒数排名置零。\n对任意新查询集，输出文件级与证据级的 Recall@4 与 MRR；指标按给定公式计算且 k=4。\n## 离线自检\n正常输入 合成正常输入：3 条查询，k=4。q1（type=A）文件级相关({F1}),证据级相关({E1a})，检索结果:[{file:F2,ev:E2a},{file:F1,ev:E1a},{file:F3,ev:E3a}]（结果总数 3）；q2（type=B）文件级相关({F4}),证据级相关({E4})，检索结果:[{F7,E7},{F8,E8},{F9,E9},{F4,E4}]；q3（type=A）文件级相关({F5}),证据级相关({E5})，检索结果:[{F6,E6},{F7,E7},{F8,E8},{F9,E9}]（均无相关项）。文件级：q1 首次命中 rank=2（≤4计命中），q2 rank=4（命中），q3 未命中 rank=无。文件级 Recall@4=2/3≈0.6667；MRR=(1/2+1/4+0)/3=0.75/3=0.25。证据级：q1 rank=2，q2 rank=4，q3 未命中，得 Recall@4=2/3，MRR=0.25。分层：type=A 有 q1、q3，文件级与证据级均 Recall@4=1/2=0.5、MRR=(0.5+0)/2=0.25；type=B 有 q2，Recall@4=1.0、MRR=0.25。所有标注齐全，无误跳查询。\n条件不满足 边界合成输入：4 条查询。n1 文件级相关({F1})但检索结果列表为空 []；n2 文件级相关({F2})，检索结果仅 2 项 [{F3},{F4}]（无相关项）；n3 文件级相关集合为空集（标注缺失）；n4 文件级相关({F5})且检索结果 [{F5},{F6},{F7},{F8}] 但证据级相关集合为 {E5} 而结果不含段落 ID（仅文件 ID）。文件级：n1、n2、n4 有效（N_f=3，n3 跳过并报告）。n1 未命中 rank=无→倒数 0；n2 不足 4 项不补齐，未命中→倒数 0；n4 rank=1→倒数 1。文件级 Recall@4=1/3≈0.3333，MRR=(0+0+1)/3≈0.3333。证据级：n4 因无段落 ID 不可评估，其他查询无证据级有效标注，N_e=0→证据级指标记为不可计算并报告；不得用文件命中代替证据级命中。文件级结果照常交付。\n## 限制\n查询集的分层与规模（待确认）及带 ground-truth 标注的 SOP 查询集需要使用者提供。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"score-retrieval-quality\",\n    \"functionIds\": [\n      \"evaluate-retrieval-quality\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文在文件级与证据级两个层次凭证过的查询集与 ground-truth 相关项评估检索质量：计算 Recall@k（至少一个相关项出现在 top-k 的查询比例，k=4）与 Mean Reciprocal Rank（MRR，无相关项时倒数排名置零）。计算规则明确且输入为给定材料，当前模型可直接完成，无需外部工具或权重。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To assess retrieval performance, we constructed a stratified benchmark of 200 queries relevant to\\nthe SOPs, spanning diverse query types. Retrieval quality was evaluated at two levels: file level\\nand evidence level, where the correct source document must appear within the retrieved set and\\nwhere the exact supporting passage must be retrieved, respectively.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Recall@k measures the proportion of queries for which at least one relevant item appears within the\\ntop-k retrieved results:\\n\\n\\n\\nwhere   is the set of all queries,    denotes the ground-truth relevant item for query   , and 1    is\\nthe indicator function. All evaluations used     4, consistent with the default retrieval depth of the\\nsystem.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"If no relevant\\nitem is retrieved, the reciprocal rank is set to zero.\\n\\n\\n\\nOverall, the retriever demonstrated strong file-level performance, achieving a Recall@4 of 0.950\\nand a Mean Reciprocal Rank (MRR) of 0.883, indicating that the correct source document was\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"identified within the top four results for the large majority of queries and was typically ranked near\\nthe top. Evidence-level performance was lower but remained robust, with Recall@4 = 0.795 and\\nMRR = 0.607 (Figure S7a-b), reflecting the inherently greater difficulty of localizing precise text\\nspans.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一组与 SOP 相关的查询及其 ground-truth 相关项（文件级与证据级标注），以及每个查询的 top-k 检索结果。\",\n      \"steps\": [\n        \"对每个查询检查其 top-4 检索结果中是否至少有一个 ground-truth 相关项出现，记录命中指示函数值与相关项首次出现的排名。\",\n        \"计算文件级 Recall@4 与 MRR：MRR 中若未检索到相关项则将倒数排名置零。\",\n        \"对证据级（精确支持段落）重复上述检查与计算，输出文件级与证据级的 Recall@4 与 MRR。\",\n        \"按查询类型分层的指标可附注汇总结。\"\n      ],\n      \"output\": \"文件级与证据级的 Recall@4 与 MRR 指标值。\",\n      \"success\": \"对任意新查询集，按公式计算并输出文件级与证据级的 Recall@4（k=4）与 MRR，无相关项时倒数排名置零。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"retrieval-evaluation\",\n        \"subdomain\": \"information-retrieval-metrics\",\n        \"task\": \"compute-recal-and-mrr\",\n        \"inputs\": [\n          {\n            \"type\": \"query-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"recalede-results\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"retrieval-metrics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Recall@k measures the proportion of queries for which at least one relevant item appears within the\\ntop-k retrieved results:\\n\\n\\n\\nwhere   is the set of all queries,    denotes the ground-truth relevant item for query   , and 1    is\\nthe indicator function. All evaluations used     4, consistent with the default retrieval depth of the\\nsystem.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"查询集的分层与规模（待确认）及带 ground-truth 标注的 SOP 查询集需要使用者提供。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新查询集，输出文件级与证据级的 Recall@4 与 MRR；指标按给定公式计算且 k=4。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：3 条查询，k=4。q1（type=A）文件级相关({F1}),证据级相关({E1a})，检索结果:[{file:F2,ev:E2a},{file:F1,ev:E1a},{file:F3,ev:E3a}]（结果总数 3）；q2（type=B）文件级相关({F4}),证据级相关({E4})，检索结果:[{F7,E7},{F8,E8},{F9,E9},{F4,E4}]；q3（type=A）文件级相关({F5}),证据级相关({E5})，检索结果:[{F6,E6},{F7,E7},{F8,E8},{F9,E9}]（均无相关项）。文件级：q1 首次命中 rank=2（≤4计命中），q2 rank=4（命中），q3 未命中 rank=无。文件级 Recall@4=2/3≈0.6667；MRR=(1/2+1/4+0)/3=0.75/3=0.25。证据级：q1 rank=2，q2 rank=4，q3 未命中，得 Recall@4=2/3，MRR=0.25。分层：type=A 有 q1、q3，文件级与证据级均 Recall@4=1/2=0.5、MRR=(0.5+0)/2=0.25；type=B 有 q2，Recall@4=1.0、MRR=0.25。所有标注齐全，无误跳查询。\",\n  \"negative\": \"边界合成输入：4 条查询。n1 文件级相关({F1})但检索结果列表为空 []；n2 文件级相关({F2})，检索结果仅 2 项 [{F3},{F4}]（无相关项）；n3 文件级相关集合为空集（标注缺失）；n4 文件级相关({F5})且检索结果 [{F5},{F6},{F7},{F8}] 但证据级相关集合为 {E5} 而结果不含段落 ID（仅文件 ID）。文件级：n1、n2、n4 有效（N_f=3，n3 跳过并报告）。n1 未命中 rank=无→倒数 0；n2 不足 4 项不补齐，未命中→倒数 0；n4 rank=1→倒数 1。文件级 Recall@4=1/3≈0.3333，MRR=(0+0+1)/3≈0.3333。证据级：n4 因无段落 ID 不可评估，其他查询无证据级有效标注，N_e=0→证据级指标记为不可计算并报告；不得用文件命中代替证据级命中。文件级结果照常交付。\"\n}"
+    }
+  ]
+}

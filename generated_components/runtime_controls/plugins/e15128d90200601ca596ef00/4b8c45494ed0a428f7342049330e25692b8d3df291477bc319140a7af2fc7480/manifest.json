@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e15128d90200601ca596ef00",
+  "entryVersion": "4b8c45494ed0a428f7342049330e25692b8d3df291477bc319140a7af2fc7480",
+  "description": "面向 DSH 运行时的第一阶段硬约束权限门控插件（med-stage1-hard-constraints）。在所有工具执行前通过 ctx.tools.guard 同步拦截受控的第一阶段候选生成/提交工具调用，按 exec.arguments 中的 originalMeal / candidateMeal 逐项核对原文三项硬约束：(i) 候选总能量相对原餐偏差在 ±10% 以内；(ii) 调味/香料层级（seasoningLevel / spiceLevel）与原餐一致；(iii) 核心食材清单（coreIngredients）与原餐完全一致。任一项不满足即拒绝执行并返回原因；全部满足则放行（返回 undefined），沿用宿主原行为。参数缺失、类型错误、无法解析或判断过程异常一律按拒绝处理（fail-closed）。配置项 enabled（默认 true）与 stage1Tools（受控工具名数组）由宿主显式提供；不在受控工具列表内的调用不受影响。停用时不做校验，直接放行。插件通过 inject 声明 tools 服务，使用 ctx.tools.guard 实现，apply 返回 void。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b36af4b90b7b642d04473ba37d7f25638495db1f8575d79011f1f2a6f93d811e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c1d39d4c5ab3dee83b1fffa087e50f050c7b667366c22a113ddc6f2c28fe5151"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "9be517d67360133519ab23fb6a49cf20731d30e734c4cadc5a9f7f919df9978c"
+    }
+  ]
+}

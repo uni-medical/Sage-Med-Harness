@@ -1,0 +1,120 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:56247a143f4c28fb97fd910e468ea8c762561b508f998ead2a4b385170643d33",
+    "name": "py-rdmaextractor-extract-from-texts-fde99527b2ac",
+    "source": {
+      "repository": "https://github.com/jhnwu3/RDMA",
+      "revision": "469be6121832a35e19cc5c5ef407a200f0e49da1"
+    },
+    "description": "py-rdmaextractor-extract-from-texts-fde99527b2ac --json {\"init\":{...},\"args\":{...}} ·     def extract_from_texts(self, texts: List[str]) -> List[List[Dict]]: Extract rare disease entities and their contexts from multiple clinical texts.\n\nArgs:\n    texts: List of clinical texts to extract from\n\nReturns:\n    List of lists of dictionaries with entity and context information",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Extract rare disease entities and their contexts from multiple clinical texts.\n\nArgs:\n    texts: List of clinical texts to extract from\n\nReturns:\n    List of lists of dictionaries with entity and context information",
+        "inputs": [
+          {
+            "type": "LocalLLMClient",
+            "format": "init/llm_client"
+          },
+          {
+            "type": "str",
+            "format": "init/extraction_method"
+          },
+          {
+            "type": "str",
+            "format": "init/system_prompt"
+          },
+          {
+            "type": "Optional[EmbeddingsManager]",
+            "format": "init/embedding_manager"
+          },
+          {
+            "type": "Optional[List[Dict]]",
+            "format": "init/embedded_documents"
+          },
+          {
+            "type": "int",
+            "format": "init/window_size"
+          },
+          {
+            "type": "int",
+            "format": "init/top_k"
+          },
+          {
+            "type": "Optional[int]",
+            "format": "init/min_sentence_size"
+          },
+          {
+            "type": "int",
+            "format": "init/max_iterations"
+          },
+          {
+            "type": "Optional[List[float]]",
+            "format": "init/temperatures"
+          },
+          {
+            "type": "str",
+            "format": "init/aggregation_type"
+          },
+          {
+            "type": "int",
+            "format": "init/hybrid_threshold"
+          },
+          {
+            "type": "bool",
+            "format": "init/strict"
+          },
+          {
+            "type": "bool",
+            "format": "init/debug"
+          },
+          {
+            "type": "List[str]",
+            "format": "args/texts"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "List[List[Dict]]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-nlp",
+      "subdomain": "entity-extraction",
+      "task": "sentence-entity-extraction",
+      "inputs": [
+        {
+          "type": "clinical-document",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "candidate-entity-list",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/jhnwu3/RDMA\",\n  \"revision\": \"469be6121832a35e19cc5c5ef407a200f0e49da1\",\n  \"directory\": \"\",\n  \"bin\": \"py-rdmaextractor-extract-from-texts-fde99527b2ac\",\n  \"python\": {\n    \"path\": \"rdma/rd/extractor.py\",\n    \"sha256\": \"eda0148a0fe9c11554a21b867e58490b26c49f6d4650bfd0b45e9af864e2891e\",\n    \"name\": \"RDMAExtractor.extract_from_texts\",\n    \"signature\": \"    def extract_from_texts(self, texts: List[str]) -> List[List[Dict]]:\",\n    \"description\": \"Extract rare disease entities and their contexts from multiple clinical texts.\\n\\nArgs:\\n    texts: List of clinical texts to extract from\\n\\nReturns:\\n    List of lists of dictionaries with entity and context information\",\n    \"parameters\": [\n      {\n        \"name\": \"texts\",\n        \"annotation\": \"List[str]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"List[List[Dict]]\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(\\n        self,\\n        llm_client: LocalLLMClient,\\n        extraction_method: str = \\\"llm\\\",\\n        system_prompt: str = \\\"You are a medical expert specializing in rare diseases.\\\",\\n        embedding_manager: Optional[EmbeddingsManager] = None,\\n        embedded_documents: Optional[List[Dict]] = None,\\n        window_size: int = 0,\\n        top_k: int = 10,\\n        min_sentence_size: Optional[int] = None,\\n        max_iterations: int = 3,\\n        temperatures: Optional[List[float]] = None,\\n        aggregation_type: str = \\\"hybrid\\\",\\n        hybrid_threshold: int = 2,\\n        strict: bool = True,\\n        debug: bool = False,\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"llm_client\",\n          \"annotation\": \"LocalLLMClient\",\n          \"required\": true\n        },\n        {\n          \"name\": \"extraction_method\",\n          \"annotation\": \"str\",\n          \"required\": false\n        },\n        {\n          \"name\": \"system_prompt\",\n          \"annotation\": \"str\",\n          \"required\": false\n        },\n        {\n          \"name\": \"embedding_manager\",\n          \"annotation\": \"Optional[EmbeddingsManager]\",\n          \"required\": false\n        },\n        {\n          \"name\": \"embedded_documents\",\n          \"annotation\": \"Optional[List[Dict]]\",\n          \"required\": false\n        },\n        {\n          \"name\": \"window_size\",\n          \"annotation\": \"int\",\n          \"required\": false\n        },\n        {\n          \"name\": \"top_k\",\n          \"annotation\": \"int\",\n          \"required\": false\n        },\n        {\n          \"name\": \"min_sentence_size\",\n          \"annotation\": \"Optional[int]\",\n          \"required\": false\n        },\n        {\n          \"name\": \"max_iterations\",\n          \"annotation\": \"int\",\n          \"required\": false\n        },\n        {\n          \"name\": \"temperatures\",\n          \"annotation\": \"Optional[List[float]]\",\n          \"required\": false\n        },\n        {\n          \"name\": \"aggregation_type\",\n          \"annotation\": \"str\",\n          \"required\": false\n        },\n        {\n          \"name\": \"hybrid_threshold\",\n          \"annotation\": \"int\",\n          \"required\": false\n        },\n        {\n          \"name\": \"strict\",\n          \"annotation\": \"bool\",\n          \"required\": false\n        },\n        {\n          \"name\": \"debug\",\n          \"annotation\": \"bool\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"rdma/rd/extractor.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"rdma/__init__.py\",\n        \"sha256\": \"592c729edeae61095a4158c13ce5b764b9f438e3e83cb513d52b859417cf9cf3\"\n      },\n      {\n        \"path\": \"rdma/hporag/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"rdma/hporag/context.py\",\n        \"sha256\": \"2360af3c21b20e824d92b9e60781b68d78653157339ec2c1907e08124d544ca3\"\n      },\n      {\n        \"path\": \"rdma/rd/__init__.py\",\n        \"sha256\": \"4252ae21eb3d9c1cd96462e508e648e0f2f2139a9c748464377800b89273c2c9\"\n      },\n      {\n        \"path\": \"rdma/rd/extractor.py\",\n        \"sha256\": \"eda0148a0fe9c11554a21b867e58490b26c49f6d4650bfd0b45e9af864e2891e\"\n      },\n      {\n        \"path\": \"rdma/rdrag/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"rdma/rdrag/entity.py\",\n        \"sha256\": \"8ade60a4833227d421b13e5d788db2fe506b65ed48e6fb22b38a182ae8a4bd55\"\n      },\n      {\n        \"path\": \"rdma/utils/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"rdma/utils/api_keys.py\",\n        \"sha256\": \"9b65ffffa04d4c9db4bea89e7ef2f507872964b1c2195d48d985e34d9c6fd4d2\"\n      },\n      {\n        \"path\": \"rdma/utils/embedding.py\",\n        \"sha256\": \"fdaed140a1a143f6848433edc0ee330faf282250f421000dd5f11143a624d5f2\"\n      },\n      {\n        \"path\": \"rdma/utils/llm.py\",\n        \"sha256\": \"9c3b26f6c1d5f2e751a51a32b414f96f929cf882da22aa9aa7131bb7a9227b80\"\n      },\n      {\n        \"path\": \"rdma/utils/llm_client.py\",\n        \"sha256\": \"b562400d086b43d958737d2178420090e34474396e19091705d66ad113bfe951\"\n      },\n      {\n        \"path\": \"rdma/utils/qwen_pipeline.py\",\n        \"sha256\": \"4857c99a864e46b177c4a953ba72fed284340754bdb81f69a7e8991cef1d0645\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"dotenv\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"faiss\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"fastembed\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"fastembed>=0.6\"\n        }\n      },\n      {\n        \"module\": \"fuzzywuzzy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"fuzzywuzzy>=0.18\"\n        }\n      },\n      {\n        \"module\": \"groq\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"groq>=0.24\"\n        }\n      },\n      {\n        \"module\": \"huggingface_hub\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"huggingface_hub>=0.23\"\n        }\n      },\n      {\n        \"module\": \"langchain_openai\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"langchain-openai>=0.1\"\n        }\n      },\n      {\n        \"module\": \"llama_cpp\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"numpy>=1.26\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"openai>=1.0\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"pandas>=2.0\"\n        }\n      },\n      {\n        \"module\": \"ratelimit\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"ratelimit>=2.2\"\n        }\n      },\n      {\n        \"module\": \"sentence_transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"sentence-transformers>=3.0\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"torch>=2.0\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"transformers>=4.40\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

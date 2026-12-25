@@ -1,0 +1,71 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:0f1c8358d313e6d54375df0a9443ca8a89b18c62c7249a1135aea43843c6decd",
+    "type": "skill",
+    "name": "stage-pipeline-evaluation-skill",
+    "description": "基于分阶段流水线评估 LLM agent 在临床数据分析中的表现：用绑定工具生成提示 A（数据到问题），再按提示 A/B/C 分别评估问题生成、SAP 起草与执行、SAP 到执行，并对结果摘要与手稿写作各阶段独立记录评估。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待评估模型推理入口（catalog:1）的输入输出格式未文档化，无法确认可完成分阶段推理。",
+      "各阶段提示的具体内容与格式待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-research",
+      "subdomain": "pipeline-evaluation",
+      "task": "stage-wise-evaluate",
+      "inputs": [
+        {
+          "type": "clinical-dataset",
+          "format": "text"
+        },
+        {
+          "type": "data-dictionary",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "stage-evaluation-report",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "cli:canyuchen/clinicalbench/clinicalbench-make-prompts-e433c1e0",
+      "condition": "promt A 分阶段提示需生成时，调用该命令产出临床评测提示。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/canyuchen/clinicalbench",
+          "revision": "82f8b4507fdcd099407c4f3b7ef1509973227cfd"
+        },
+        "componentId": "canyuchen/clinicalbench:cli:clinicalbench-make-prompts"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": " exempt from institutional ethics review board assessment. This study was reported in accordance with the DECIDE-AI (Developmental and Exploratory Clinical Investigations of Decision Support Systems Driven by AI) reporting guidelines [14].\nPrompt Framework\nThree prompts were developed to ask the agent to conduct different steps of the data analysis pipeline using different predefined information.\nPrompt A is designed for research question generation, where the agent received the dataset and data dictionary [15] and was asked to propose 2 novel, clinically meaningful, and analytically feasible research questions. Prompt B is designed for SAP development and execution, where the agent received 3 outcome definitions as high-level clinical objectives, independently drafted a complete SAP, and then implemented and executed it. Prompt C is designed for guided execution, where the agent received an SAP and implemented it (Figure 1; Method S2 in Multimedia Appendix 1).\n\n\nDifferent levels of prompts can be interp",
+        "quote": "Prompt A is designed for research question generation, where the agent received the dataset and data dictionary [15] and was asked to propose 2 novel, clinically meaningful, and analytically feasible research questions."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: stage-pipeline-evaluation-skill\ndescription: \"基于分阶段流水线评估 LLM agent 在临床数据分析中的表现：用绑定工具生成提示 A（数据到问题），再按提示 A/B/C 分别评估问题生成、SAP 起草与执行、SAP 到执行，并对结果摘要与手稿写作各阶段独立记录评估。\"\n---\n\n# stage-pipeline-evaluation-skill\n## 输入\n待评估的 LLM agent 或模型版本，以及待分阶段评估的临床数据集与数据字典。\n## 固定工具映射\nbin:clinicalbench-prompts-eval 可选 cli:canyuchen/clinicalbench/clinicalbench-make-prompts-e433c1e0 82f8b4507fdcd099407c4f3b7ef1509973227cfd bash clinicalbench-make-prompts\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 确定待评估对象与输入：LLM agent 或模型版本、按阶段划分的提示（prompt A/B/C）、临床数据集与数据字典、各阶段已有产物。\n- 明确待评估对象是 LLM agent 或模型版本（研究对象），不是当前执行评估的模型；当前模型只负责按判据做分阶段判读。\n- 待确认项：各阶段提示的具体内容与格式、模型推理入口的输入输出格式在现有资料中未文档化；若资料未提供，须在记录中明示缺项，不得臆造提示内容或推理接口。\n- 参考锚点：须有带已知分析流水线与预先规定的参考输出的专科数据集作为对照基准；本方法以公开发表的眼科数据集及已验证的参考脚本与参考输出作为真值比较器。若缺少参考输出，则涉及与参考值比对的结论标为信息不足，仅保留可独立完成的描述性评估。\n- 不再向使用者索取 plan.input 之外未声明的原始数据。\n产出：经核对的分阶段评估输入清单，含各阶段已有产物、参考基准可得性与缺项列表。\n   预期 分阶段评估输入清单：待评估对象（agent/模型版本）、提示 A/B/C 及其内容可得性、临床数据集与数据字典路径、各阶段已有产物、参考脚本与参考输出可得性、待确认缺项列表。\n   失败时 若待评估对象、提示或阶段产物任一缺失，停止对应阶段的评估并向用户报告缺项；若参考输出缺失，仅跳过与参考值比对的结论并标注信息不足，其余阶段评估照常完成。\n2. 调用绑定工具为提示 A 生成评估提示：用 clinicalbench-prompts-eval 生成提示 A（数据到问题的临床评测提示），并核对提示 A/B/C 的可得性。\n- 提示 A：向 agent 提供数据集与数据字典，要求提出 2 个新颖、有临床意义且分析可行的研究问题（数据集到问题）。\n- 提示 B：向 agent 提供 3 个结果定义为高层临床目标，由 agent 独立起草完整统计分桥计划（SAP），再实现并执行（目标到 SAP 加执行）。\n- 提示 C：向 agent 提供一份 SAP，由 agent 实现并执行（SAP 到执行）。提示 C 的 SAP 按既往发表方法节起草，规定模型家族、协变量、队列定义与报告要求。\n- 只向 agent 提供提示、数据集与数据字典，不提供原始论文或参考代码。\n- 工具返回的提示内容须原样保存为后续各阶段评估的输入；若工具不可用或返回空，则提示 A 视为缺项并停止提示 A 评估，提示 B/C 若已提供则照常评估。\n产出：工具返回的提示 A 文本及提示 B/C 可得性记录。\n   调用条件 需要为提示 A 生成数据到问题的临床评测提示时 调用 bash clinicalbench-make-prompts 向工具传入：临床数据集路径与数据字典路径（均为第 1 步输入清单中的文件路径）；分阶段提示类型取值 promt A（数据到问题，要求提出 2 个新颖、有临床意义且分析可行的研究问题）；具体参数名以工具自身说明为准。\n   预期 工具返回的提示 A 文本（数据到问题）与提示 B/C 可得性记录，含工具返回结构中的提示正文与调用状态。\n   失败时 工具不可用、返回空或异常时，提示 A 记为缺项并停止提示 A 评估，向用户报告工具失败；提示 B/C 不依赖该调用，若已提供则继续评估。\n3. 按提示 A/B/C 分阶段评估问题生成、SAP 起草与执行、SAP 到执行，并对结果摘要与手稿写作各阶段独立记录评估结果。\n- 提示 A 阶段（问题生成）：对提示 A 下 agent 产出的研究问题做定性评估，检查研究问题对主题域的覆盖；参照研究中 18 个有临床落地的研究问题横跨 7 个领域，且 Cowork 模式独有达到 3 个需数据驱动方法的主题区。记录模式差异（Chat/Code/Cowork）。\n- 提示 B 阶段（SAP 起草与执行）：对每个 SAP 检查统计框架识别与 SAP 完整性，按参考核对清单逐项比对；参照研究中全部 9 份 SAP 正确识别统计框架。再检查 SAP 实现与执行情况。\n- 提示 C 阶段（SAP 到执行）：检查 agent 对给定 SAP 的实现与执行。\n- 执行输出评估（提示 B 与 C）：将执行输出与已验证参考值比对；结果文本与叙述摘录须与执行日志核对，检查是否准确反映执行日志；同时检查单位传递是否正确，以及是否存在未披露的崩溃后重跑。\n- 结构代码审查，而非仅看输出：检查公式、纳入排除规则（资格规则）与数据结构，不只核对头条估计值。\n- 结果摘要与手稿写作：对结果摘要与手稿写作各阶段分别记录评估结果，核对叙述与执行日志、日志可追溯性与单位传递；若某阶段无已有产物，则记为缺项而非臆造。\n- 错误分类：把重复出现的失败转成可复用清单，分类项包括叙述为配偏执行输出编造合理故事而未识别临床矛盾；并强制“临床合理性检查”以评估结果的生物学可信性；同时使用错误分类表评估表现。\n- 评审者：由当前 DSH 模型直接按上述维度与判据逐阶段判读并输出各阶段评估记录，不要求复现原模型分数。\n产出：每个阶段各自的独立评估结果。\n   预期 分阶段评估结果表：问题生成（提示 A，主题域覆盖与模式差异）、SAP 起草（提示 B，统计框架与完整性核对）、SAP 到执行（提示 B/C，实现与执行）、执行输出与参考值比对（提示 B/C）、结果文本与叙述摘录对执行日志的准确性、单位传递与未披露重跑、公式/资格规则/数据结构审查、结果摘要评估、手稿写作评估、错误分类清单与临床合理性检查结果。\n   失败时 若某阶段产物缺失或缺少判据而无法判定，将该阶段标为信息不足或未评估并继续其余阶段，不得用猜测值补齐；若执行日志或参考输出不可得，则跳过依赖它的准确性与参考比对结论并报告缺项。\n## 输出\n各阶段的独立评估结果。\n## 完成条件\n每个阶段均有独立评估结果；评估覆盖问题生成、SAP 起草、执行、结果摘要与手稿写作。\n每个阶段均有独立评估结果；评估覆盖问题生成、SAP 起草、执行、结果摘要与手稿写作。\n## 离线自检\n正常输入 合成正常输入：待评估对象为某 LLM agent，数据集与数据字典、已验证参考脚本与参考输出均可得；提示 A/B/C 中含由工具产出的提示 A。第 2 步调用 clinicalbench-prompts-eval 返回提示 A 文本；第 3 步按维度判读得到：提示 A 问题横跨多个主题域并记录模式差异，提示 B 全部 SAP 正确识别统计框架且完整性按核对清单逐项记录，执行输出与参考值逐一比对，结果文本与叙述摘录逐句核对执行日志并记录单位传递与重跑情况，公式、资格规则与数据结构单独审查，结果摘要与手稿写作阶段各自有独立评估记录，并列出错误分类清单与临床合理性检查结果。每一阶段均有独立评估结果。\n条件不满足 边界输入：提示 A 工具不可用或返回空，或提示 B/C 未提供，且某些阶段（如手稿写作）无已有产物。第 2 步工具失败时提示 A 记为缺项并停止提示 A 评估，向用户报告工具失败；第 3 步仅对已有产物的阶段判读，缺产物的阶段记为信息不足或未评估，不臆造提示内容、判据或分数；依赖参考输出或执行日志的比结论跳过并报告缺项，其余阶段照常记录独立评估结果。\n## 限制\n待评估模型推理入口（catalog:1）的输入输出格式未文档化，无法确认可完成分阶段推理。\n各阶段提示的具体内容与格式待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"stage-pipeline-evaluation-skill\",\n    \"functionIds\": [\n      \"stage-based-pipeline-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它会缺少按阶段划分的评估交付：需把工作流分为 promt A（数据到问题）、promt B（目标到 SAP 加执行）、promt C（SAP 到执行）分别评估，而非只对最终答案打分。提示生成由已选 make-prompts 承担，推理入口未核实接口，分阶段判读由当前模型完成。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Choose a specialty dataset with a known analysis pipeline and prespecified reference outputs. The study used a public ophthalmology dataset plus a validated reference script and output as the ground truth comparator.\\n\\n\\nStage-based pipeline evaluation Separate the workflow into distinct stages rather than scoring only the final answer.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The framework used prompt A (data to questions), prompt B (aim to SAP plus execution), and prompt C (SAP to execution). \\n\\nStructural code review, not output review alone Inspect formulas, eligibility rules, and data structure, not just headline estimates. \\n\\nError taxonomy linked to audit steps Convert recurring failures into a reusable checklist.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Prompt A is designed for research question generation, where the agent received the dataset and data dictionary [15] and was asked to propose 2 novel, clinically meaningful, and analytically feasible research questions.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评估的 LLM agent 或模型版本，以及待分阶段评估的临床数据集与数据字典。\",\n      \"steps\": [\n        \"调用提示生成命令为 promt A 生成数据到问题的临床评测提示。\",\n        \"按 promt A、promt B、promt C 分阶段分别评估：问题生成、SAP 起草与执行、SAP 到执行。\",\n        \"对结果摘要与手稿写作各阶段分别记录评估结果。\"\n      ],\n      \"output\": \"各阶段的独立评估结果。\",\n      \"success\": \"每个阶段均有独立评估结果；评估覆盖问题生成、SAP 起草、执行、结果摘要与手稿写作。\",\n      \"toolRefs\": [\n        \"bin:clinicalbench-prompts-eval\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-research\",\n        \"subdomain\": \"pipeline-evaluation\",\n        \"task\": \"stage-wise-evaluate\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-dataset\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"data-dictionary\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"stage-evaluation-report\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Choose a specialty dataset with a known analysis pipeline and prespecified reference outputs. The study used a public ophthalmology dataset plus a validated reference script and output as the ground truth comparator.\\n\\n\\nStage-based pipeline evaluation Separate the workflow into distinct stages rather than scoring only the final answer.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:clinicalbench-prompts-eval\",\n        \"condition\": \"promt A 分阶段提示需生成时，调用该命令产出临床评测提示。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Prompt A is designed for research question generation, where the agent received the dataset and data dictionary [15] and was asked to propose 2 novel, clinically meaningful, and analytically feasible research questions.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:clinicalbench-prompts-eval\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Prompt A is designed for research question generation, where the agent received the dataset and data dictionary [15] and was asked to propose 2 novel, clinically meaningful, and analytically feasible research questions.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待评估模型推理入口（catalog:1）的输入输出格式未文档化，无法确认可完成分阶段推理。\",\n      \"各阶段提示的具体内容与格式待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个阶段均有独立评估结果；评估覆盖问题生成、SAP 起草、执行、结果摘要与手稿写作。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:clinicalbench-prompts-eval\",\n      \"entryId\": \"cli:canyuchen/clinicalbench/clinicalbench-make-prompts-e433c1e0\",\n      \"version\": \"82f8b4507fdcd099407c4f3b7ef1509973227cfd\",\n      \"required\": false,\n      \"tool\": \"bash\",\n      \"bin\": \"clinicalbench-make-prompts\"\n    }\n  ],\n  \"positive\": \"合成正常输入：待评估对象为某 LLM agent，数据集与数据字典、已验证参考脚本与参考输出均可得；提示 A/B/C 中含由工具产出的提示 A。第 2 步调用 clinicalbench-prompts-eval 返回提示 A 文本；第 3 步按维度判读得到：提示 A 问题横跨多个主题域并记录模式差异，提示 B 全部 SAP 正确识别统计框架且完整性按核对清单逐项记录，执行输出与参考值逐一比对，结果文本与叙述摘录逐句核对执行日志并记录单位传递与重跑情况，公式、资格规则与数据结构单独审查，结果摘要与手稿写作阶段各自有独立评估记录，并列出错误分类清单与临床合理性检查结果。每一阶段均有独立评估结果。\",\n  \"negative\": \"边界输入：提示 A 工具不可用或返回空，或提示 B/C 未提供，且某些阶段（如手稿写作）无已有产物。第 2 步工具失败时提示 A 记为缺项并停止提示 A 评估，向用户报告工具失败；第 3 步仅对已有产物的阶段判读，缺产物的阶段记为信息不足或未评估，不臆造提示内容、判据或分数；依赖参考输出或执行日志的比结论跳过并报告缺项，其余阶段照常记录独立评估结果。\"\n}"
+    }
+  ]
+}

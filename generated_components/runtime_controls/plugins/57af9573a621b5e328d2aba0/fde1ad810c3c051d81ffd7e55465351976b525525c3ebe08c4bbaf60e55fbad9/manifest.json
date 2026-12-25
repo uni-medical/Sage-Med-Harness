@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/57af9573a621b5e328d2aba0",
+  "entryVersion": "fde1ad810c3c051d81ffd7e55465351976b525525c3ebe08c4bbaf60e55fbad9",
+  "description": "本插件只实现 proactive-reengagement-control 编排控制，不生成普通对话回复。注册宿主工具 proactive_reengagement_control，动作包括：set-switch（用 isOn 显式启停）；ingest-topics（按当前话题清单重建每会话排期日历；高相关 intervalDays 限 1–3 天，低相关≥7 天，中相关须调用方给出正间隔；停用时不改日历）；ingest-state（保存合成 userName、lastInteractionAt、contextReference 与 v1–v6/p；排期到达且 P≥0.55 时消费一条到期主题并返回 proactive-dialogue-event 触发载荷，含姓名、elapsedMs/elapsedDays、上下文引用）；read（读回日历、状态和最近触发）。P 优先读取显式 state.p，否则按原文权重 0.3/0.05/0.10/0.15/0.3/0.1 从 v1–v6 合成，阈值 0.55；到期按 scheduledFor、topicId 排序，每次最多消费一条，P<0.55 或无到期不消费。控制开启时还监听真实 agent/created 与 session/event(turn/end)：对同一会话保存了状态的已登记 Agent，若到期且阈值满足则调用 agent.followup 入队触发载荷，令 MarIA 主动开启新回合；自动触发上限由 config.maxAutoProactiveTurns 控制，默认 3；config.switchEnabled 可给初始开关，未显式提供且未调用 set-switch 时返回 missing-control-switch 并停止。全程只处理抽象事件与合成状态，不接入真实业务系统。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "76822f3bb252f11b5f6e29fca5bfd6676523e94f5df89ae739ae78eb66a576ee"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e962662d4dbf2af18557da6f2b3195eaafac5de5a45c26179108dade86567d9f"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "054af3806ecf1c620ccac030454091544ae269051e7b33739dabd59cf73b489c"
+    }
+  ]
+}

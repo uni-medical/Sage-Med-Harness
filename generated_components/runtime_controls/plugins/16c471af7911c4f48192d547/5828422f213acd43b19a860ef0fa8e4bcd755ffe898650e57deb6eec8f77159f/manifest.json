@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/16c471af7911c4f48192d547",
+  "entryVersion": "5828422f213acd43b19a860ef0fa8e4bcd755ffe898650e57deb6eec8f77159f",
+  "description": "插件 report-edit-dual-condition-gate 在 DSH 宿主工具执行前通过 ctx.tools.guard 挂载权限守卫，针对报告修改操作工具 medReportGateApplyEdit 同步读取 exec.arguments 中由运行时显式提供的 hasDiscrepancyEvidence 布尔状态和 confidence 数值状态（0 到 1）。仅当存在明确差异证据（true）且置信度达到 0.9 或以上时放行；任一条件不满足、状态缺失、类型错误或越界，守卫返回以 medReportGate 开头的原因并阻止工具本体执行，内存中的原报告保持不变。放行时工具执行 applyReportEdit，产生 medReportGate:report-edit-applied 状态转移事件，可通过 medReportGateReadReport 读取当前报告。插件不计算两项状态，不提供默认值，不生成报告文本，也不承担最终输出格式、临床判断、实验步骤或真实业务系统接入。测试包含 node:test 单元测试与真实宿主 runtimeCheck，覆盖放行、低置信度拦截、无差异证据拦截、阈值边界、非法状态以及停用门控时的改写对照。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "dc041651387d2445c9ea9fed7e5cb86428dbd7d2f8b9a54a4544f99d7caaee01"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ca0ae4e834867852e2e565ac9609bfc0440c6e19f324afc3b6cdf07f965acef7"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "28f697ed2a96f1f02ee392578a39976825f347c3a5a6bbc5a99be8e0b2532cb7"
+    }
+  ]
+}

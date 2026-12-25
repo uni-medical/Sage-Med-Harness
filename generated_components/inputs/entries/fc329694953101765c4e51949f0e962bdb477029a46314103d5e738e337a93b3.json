@@ -1,0 +1,48 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:b3c841a09df50c8cb7cec22d90f9245d94b517ff4ce28575e048350ddcc135f1",
+    "type": "skill",
+    "name": "cot-response-summarizer",
+    "description": "接收一条包含明确问题、有序逐步推理和清晰最终答案的完整 CoT 路径（JSON），由当前模型直接提炼支持最终答案的关键推理，生成一段简洁、面向用户的 Response 摘要，并保持最终答案不变；适用于将复杂 CoT 压缩为简洁答案解释的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文 Response Summarizer 使用 GPT-4o-mini；本项由 currentModel 直接完成摘要，摘要风格与长度可能不同，不复现原约 225 token 的 ResponseMed 输出特征或原实验指标。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-qa",
+      "subdomain": "data-curation",
+      "task": "response-summarization",
+      "inputs": [
+        {
+          "type": "cot-path",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "response-summary",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: cot-response-summarizer\ndescription: \"接收一条包含明确问题、有序逐步推理和清晰最终答案的完整 CoT 路径（JSON），由当前模型直接提炼支持最终答案的关键推理，生成一段简洁、面向用户的 Response 摘要，并保持最终答案不变；适用于将复杂 CoT 压缩为简洁答案解释的场景。\"\n---\n\n# cot-response-summarizer\n## 输入\n一条包含明确问题、逐步推理过程和清晰最终答案的完整 CoT 路径（JSON）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取用户提供的完整 CoT 路径 JSON，核对它是合法 JSON，并能定位三项内容：明确的原始问题、按顺序展开的逐步推理过程、清晰的最终答案。只要求有可读的推理步骤，不限定步骤数量。仅当三项均存在，且最终答案只有一个明确版本时进入下一步；步骤之间出现后续修正不影响本步，但最终答案本身不能并列给出互相冲突的结论。若 JSON 非法、缺少任一项、最终答案不唯一或与推理明显矛盾，则本步暂不据此判定，需由后续步骤核对；仅当最终答案本身不清晰或缺失时直接停止。输入已直接给出完整 CoT，不再索取额外原始数据，也不补造问题、推理或答案，并逐项报告缺失或冲突内容。\n   预期 第1步校验结果，包含：是否可继续、原始问题、有序推理内容、已明确记录的最终答案文本，以及缺失或冲突项（如有）。\n   失败时 若输入不是合法 JSON，或缺少明确问题、可读的逐步推理、单一清晰的最终答案，则判定不可摘要并停止后续步骤，直接报告无法摘要及具体缺项，不生成猜测性摘要。\n2. 以第1步确认的完整 CoT 为唯一依据，锁定其最终答案并原样记录，包括选项、数值、单位、对象、限定条件和不确定性，不作改写、扩写或修正；逐段定位直接支撑该最终答案的关键推理步骤和依据，删除重复复述、枝节展开、与结论无关或已被后续步骤否定或修正的内容。若最终答案与关键推理矛盾、找不到任何支撑该最终答案的推理依据，或仅有外部常识才能支持结论，则停止并报告该 CoT 不足以形成忠实摘要；不得用 CoT 之外的医学事实、计算、常识或判断替换或补全最终答案。\n   预期 第2步提取结果，包含：最终答案原文、按支撑作用整理的关键推理步骤列表，以及未纳入摘要的重复或无关内容说明。\n   失败时 若无法识别清晰最终答案、找不到支撑它的关键推理，或关键推理与最终答案冲突，则停止后续步骤，报告缺少忠实摘要所需依据及具体矛盾点，不猜测或补写推理与答案。\n3. 基于第2步提取的最终答案和关键推理，由当前模型直接写出一段简洁、连贯、面向用户的自然语言 Response 摘要。摘要以推理为主线，用概括性表述说明得到该最终答案的关键原因，不逐条复述 CoT 步骤，不采用分步清单；可省略重复和枝节，但必须保留支撑最终答案的必要依据及关键限定条件，最终答案须与 CoT 完全一致。只能使用 CoT 中已有信息，不引入新事实、新计算、新建议或新结论，也不添加对 CoT 的元评论。摘要的实质内容必须由本次输入决定，不得复用与输入无关的固定摘要文本。当前模型直接生成，措辞与长度可能因模型而不同，不要求固定 token 长度，也不复现特定训练或评测指标。\n   预期 第3步摘要草稿：一段以关键推理为主线、保持最终答案不变的简洁 Response 摘要，暂不直接交付。\n   失败时 若无法在不改变最终答案或不添加 CoT 之外信息的前提下压缩关键推理，则停止并报告阻碍项，例如推理缺失、答案与依据冲突，不输出空泛套话、逐步骤复述或未经核对的摘要。\n4. 将第3步摘要草稿与第1、2步确认的最终答案和关键推理逐项核对：最终答案是否与 CoT 完全一致，包括数值、单位、对象、限定条件与不确定性；摘要中的每项依据是否都能在 CoT 中找到；是否遗漏支撑答案的必要推理；是否引入 CoT 中不存在的事实、计算或结论；是否已用概括方式围绕推理说明答案，而非复述步骤。全部通过后，只将这段摘要作为面向用户的最终回复交付。任一项不通过时，在 CoT 信息范围内修订草稿并重新核对；若因 CoT 本身缺少依据或最终答案与推理矛盾而无法通过，则停止并报告无法形成忠实摘要的具体原因，不猜测补齐。\n   预期 第4步最终交付：通过核对的一段简洁 Response 摘要，最终答案与输入 CoT 一致，并简明解释支持该答案的关键推理，作为面向用户的最终回复输出。\n   失败时 若核对发现最终答案不一致、引入 CoT 中不存在的事实、遗漏必要依据或解释不能由 CoT 支持，且修订后仍无法消除，则停止交付摘要并报告具体不一致或缺口；不得以未经核对的草稿充数。\n## 输出\n该 CoT 对应的一段简洁自然语言 Response 摘要，聚焦支持最终答案的关键推理。\n## 完成条件\n每条输入 CoT 都产出简洁摘要，摘要与 CoT 的最终答案一致，并简明解释支持该答案的关键推理；输入另一条最终答案或关键推理不同的 CoT 时，摘要随内容变化，而不是复用固定文本。\n每输入一条新的完整 CoT，都产出一段自然语言摘要；摘要与 CoT 的最终答案一致，并简明解释支持该答案的关键推理。输入另一条最终答案或推理不同的 CoT 时，摘要应随内容变化，而不是复用固定文本。\n## 离线自检\n正常输入 合成正常输入（完整 CoT 路径，JSON 合法）：question=某匿名仓库周一有120箱，周二入库45箱并出库30箱，周三出库50箱，周三结束时有多少箱；cot_steps=[周一库存为120箱；周二入库45箱后为165箱，再出库30箱，净增15箱，周二结束为135箱；周三从135箱出库50箱得85箱；核对120+45-30-50=85]；final_answer=85箱。按步骤推导：第1步确认问题、有序推理和单一最终答案齐全，可以继续；第2步提取最终答案85箱，以及周二净增15箱、周三出库50箱等关键支撑步骤，无矛盾；第3步生成一段摘要草稿：该仓库周一有120箱，周二入库45箱、出库30箱，净增15箱后为135箱；周三再出库50箱，因此周三结束时剩余85箱；第4步核对最终答案85箱一致、所有依据均可回溯、无新增事实且以推理为主线，交付该摘要。\n条件不满足 合成边界输入：与正常输入同题且推理步骤完全相同，仅把 final_answer 改为95箱，其余不变，JSON 合法且问题、逐步推理和单一最终答案均存在。按步骤推导：第1步因最终答案文本单一明确而通过；第2步锁定最终答案95箱后核对支撑依据，发现全部关键推理均计算得到85箱，没有任何步骤支持95箱，关键推理与最终答案矛盾，于是按第2步规则停止，报告无法形成忠实摘要及矛盾位置，不生成摘要，也不擅自把最终答案改回85箱或猜测其他答案。\n## 限制\n原文 Response Summarizer 使用 GPT-4o-mini；本项由 currentModel 直接完成摘要，摘要风格与长度可能不同，不复现原约 225 token 的 ResponseMed 输出特征或原实验指标。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"cot-response-summarizer\",\n    \"functionIds\": [\n      \"response-summarization\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按原文的 Response Summarizer 用 currentModel 将一条完整 CoT 压缩为简洁、聚焦关键推理且保持最终答案不变的面向用户摘要；移除本项会导致没有 Response 摘要交付，无法把 CoT 转为最终面向用户的简洁回答。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"temperature for the other two models is 0.7.\\nResponse Summarizer: To construct a response with reasoning similar to o1 answers, we use GPT-4o-mini as a\\nsummarization assistant. The model generates a summary for each complex CoT, which represents a step-by-step\\nreasoning process.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This summary is presented as the final output to the user, focusing on the reasoning aspect of\\nthe response.\\n\\n\\nAmong the many correct CoT paths, we aim\\nto select the two most optimal ones for subsequent training. The Quality Ranker, based on Qwen2.5-72B,\\nplays a critical role here.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Different Pipeline Quantity Statistics.\\n\\n\\n\\nData Preparation\\nLeveraging the 370K ReasonMed introduced in Section ??, we employ a Response Summarizer to condense\\neach chain-of-thought into a succinct answer explanation. For every question q and its corresponding CoT path\\nM ulti − step = [step1 , . \\n\\n, step6 ], we generate the following instances:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"• CoT instance:\\n[ q; step1 , step2 , . \\n\\n, step6 ] 7→ CoT,\\n• Response instance:\\nResponse Summarizer(CoT) 7→ Response,\\n• Reason instance:\\n<think>{CoT}</think>Response 7→ Reason.\\nThe CoT, Response, and Reason instances are designed to encapsulate different levels of reasoning and\\nsummarization, providing a different scale of data for training.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一条包含明确问题、逐步推理过程和清晰最终答案的完整 CoT 路径（JSON）。\",\n      \"steps\": [\n        \"读取输入 CoT，确认其包含明确问题、逐步推理过程和清晰最终答案；若缺少关键部分，明确报告无法摘要，不补造推理或最终答案。\",\n        \"提取 CoT 的最终答案，定位支持该答案的关键推理步骤与依据，跳过重复、枝节和与结论无关的展开。\",\n        \"将关键推理压缩为一段简洁的自然语言答案解释，以推理为主线，不逐段复述 CoT，保留得出最终答案所需的依据，并保持最终答案不变。\",\n        \"核对摘要与 CoT 最终答案一致，未引入 CoT 中不存在的事实或结论；输出该简洁摘要作为面向用户的最终回复。\"\n      ],\n      \"output\": \"该 CoT 对应的一段简洁自然语言 Response 摘要，聚焦支持最终答案的关键推理。\",\n      \"success\": \"每条输入 CoT 都产出简洁摘要，摘要与 CoT 的最终答案一致，并简明解释支持该答案的关键推理；输入另一条最终答案或关键推理不同的 CoT 时，摘要随内容变化，而不是复用固定文本。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-qa\",\n        \"subdomain\": \"data-curation\",\n        \"task\": \"response-summarization\",\n        \"inputs\": [\n          {\n            \"type\": \"cot-path\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"response-summary\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"temperature for the other two models is 0.7.\\nResponse Summarizer: To construct a response with reasoning similar to o1 answers, we use GPT-4o-mini as a\\nsummarization assistant. The model generates a summary for each complex CoT, which represents a step-by-step\\nreasoning process.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文 Response Summarizer 使用 GPT-4o-mini；本项由 currentModel 直接完成摘要，摘要风格与长度可能不同，不复现原约 225 token 的 ResponseMed 输出特征或原实验指标。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每输入一条新的完整 CoT，都产出一段自然语言摘要；摘要与 CoT 的最终答案一致，并简明解释支持该答案的关键推理。输入另一条最终答案或推理不同的 CoT 时，摘要应随内容变化，而不是复用固定文本。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（完整 CoT 路径，JSON 合法）：question=某匿名仓库周一有120箱，周二入库45箱并出库30箱，周三出库50箱，周三结束时有多少箱；cot_steps=[周一库存为120箱；周二入库45箱后为165箱，再出库30箱，净增15箱，周二结束为135箱；周三从135箱出库50箱得85箱；核对120+45-30-50=85]；final_answer=85箱。按步骤推导：第1步确认问题、有序推理和单一最终答案齐全，可以继续；第2步提取最终答案85箱，以及周二净增15箱、周三出库50箱等关键支撑步骤，无矛盾；第3步生成一段摘要草稿：该仓库周一有120箱，周二入库45箱、出库30箱，净增15箱后为135箱；周三再出库50箱，因此周三结束时剩余85箱；第4步核对最终答案85箱一致、所有依据均可回溯、无新增事实且以推理为主线，交付该摘要。\",\n  \"negative\": \"合成边界输入：与正常输入同题且推理步骤完全相同，仅把 final_answer 改为95箱，其余不变，JSON 合法且问题、逐步推理和单一最终答案均存在。按步骤推导：第1步因最终答案文本单一明确而通过；第2步锁定最终答案95箱后核对支撑依据，发现全部关键推理均计算得到85箱，没有任何步骤支持95箱，关键推理与最终答案矛盾，于是按第2步规则停止，报告无法形成忠实摘要及矛盾位置，不生成摘要，也不擅自把最终答案改回85箱或猜测其他答案。\"\n}"
+    }
+  ]
+}

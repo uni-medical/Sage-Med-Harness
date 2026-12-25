@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ef27a4424d534cf0e4719a5a",
+  "entryVersion": "7c74a0f9b238640a616363afb1bf0f5d39eb5509ff659a5d9540059eb81607ec",
+  "description": "Cordis 运行时单文件 ESM 插件，角色为执行编排叠加层（orchestration），按材料 Localized Semantic Correction 段落实现。它在 step 边界接收结构化修正（TaskDelta），按 FIFO 语义队列逐条解释、仅编译变更需求并确定性合入当前 TaskSpec（Tt→Tt+1）；未修改需求保留原结构化表示与稳定标识。仅在安全提交边界（活跃语义动作完成或长时操作到达中断点）物化新规格，随后按执行 DAG 的稳定标识、语义指纹（操作+依赖+执行配置派生）、所需产物可用性与父节点可复用性判定节点复用或失效重排。并行模式允许首条排队修正的编译与活跃动作并发，但提交延后到活跃动作完成，后续修正继续排队。不负责自然语言语义解释本身，不替代领域计算与数据库查询；不接管上下文、权限、评价维度。新增自有服务带 'orchestration' 专属前缀，并通过 ctx.on('session/event') 监听 turn/step 结束事件驱动物化，可观察效果为宿主调度结果中未受影响节点被直接复用、仅失效节点重排。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "6ee4eacc5c8721cd80adfc8607135645f07d7f96f9a6153f9939173a62796d50"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d0b53df3493424b7f80a570fb0e66f246587217b0dde932483278f43ea923f05"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "5bbd92661880224f7a8d18dd9a83e72cc6fc72fae78f704b80c776c2e0ec040f"
+    }
+  ]
+}

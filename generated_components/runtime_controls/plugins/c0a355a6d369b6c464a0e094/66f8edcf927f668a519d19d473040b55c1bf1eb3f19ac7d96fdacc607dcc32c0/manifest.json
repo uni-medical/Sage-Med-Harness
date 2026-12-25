@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c0a355a6d369b6c464a0e094",
+  "entryVersion": "66f8edcf927f668a519d19d473040b55c1bf1eb3f19ac7d96fdacc607dcc32c0",
+  "description": "reasoning-step-limit-stop 是面向 Cordis 运行时的叠加式执行编排插件，不替换原生 AgentFactory/AgentLoop。它监听宿主 session/event 中的 step 完成事件（step/end 等），按 sessionId 维护单次运行的推理步计数、最大步数、启用开关、是否已有答案及保留的答案文本。每次 step 完成后递增计数；当启用且达到由运行配置显式传入的最大推理步数（1..20）时，插件停止继续推理：若已有答案则保留答案并记录 stopped-with-answer，若仍无答案则记录 no-answer；随后通过 agent/created 跟踪到的 Agent 调用 cancel() 阻断下一步模型或工具调用。插件同时通过 ctx.provide 提供 reasoningStepLimitStop 编排服务（configureRun/recordStep/getRun/clearRun），供宿主或其他编排层显式配置每次运行的最大步数与启用状态、查询停止结果，并由同一干预路径更新状态。未配置最大步数时报告 missing-config:maxReasoningSteps，不硬编码默认值；停用开关时到达上限仍可继续推理且不会标记 no-answer。本插件只维护抽象运行状态，不做临床判断、不写会话历史、不接入真实业务系统。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "6d2fdb197adcefe3b902c5b6432316b502794eef6d256e5cd9e345a240e68861"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5a9a8064b346de8abf2d02b8455beae872ab98ce74322a12744b4840a1fe50e8"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "47d9d2ae6580deaa42f1c8791766e1e521ba1535ba174bdc342e3652261bc653"
+    }
+  ]
+}

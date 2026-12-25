@@ -9,6 +9,7 @@ import {parseComponentRelationSnapshot, type ComponentRelationRecord, type Compo
 import {freezeDigestSnapshot, snapshotDigest} from '../shared/snapshot-digest.js'
 import {nativeRegistry} from '../catalog/user-inventory.js'
 import {openPaperPluginGraph, type PaperPluginRelation} from './paper-plugin-graph/publication.js'
+import {openGeneratedComponentsGraph, type GeneratedComponentEvidence, type GeneratedComponentRelation} from './generated-components-graph.js'
 import {assertIntakePath} from '../shared/fs-lock.js'
 import {openPaperModelGraph} from './paper-plugin-graph/model-publication.js'
 import {repoPath} from '../shared/paths.js'
@@ -46,10 +47,11 @@ async function file(path: string, optional = false): Promise<{sha256: string; by
 export const defaultComponentRelationsPath = () => repoPath('graphComponentRelations')
 
 export interface ComponentRelationView extends Omit<ComponentRelationRecord, 'origin'> {
-  origin: ComponentRelationRecord['origin'] | PaperPluginRelation['origin']
-  evidenceStatus: 'legacy-source-declaration' | 'source-supported-candidate' | 'paper-source-declaration'
-  evidenceNamespace: 'legacy-relations' | 'legacy-dependencies' | 'component-pair-comparison' | 'paper-plugin-inventory'
+  origin: ComponentRelationRecord['origin'] | PaperPluginRelation['origin'] | GeneratedComponentRelation['origin']
+  evidenceStatus: 'legacy-source-declaration' | 'source-supported-candidate' | 'paper-source-declaration' | 'generated-source-declaration'
+  evidenceNamespace: 'legacy-relations' | 'legacy-dependencies' | 'component-pair-comparison' | 'paper-plugin-inventory' | 'generated-components'
   paperEvidence?: PaperPluginRelation['paperEvidence']
+  generatedEvidence?: GeneratedComponentEvidence
   executable: false
   targetResource?: ComponentRelationResource
   targetCapability?: CapabilityRecord
@@ -97,6 +99,7 @@ export async function openComponentRelationReader(registry: CapabilityRegistry, 
   }))
   const [papers, modeled] = artifactPath === defaultComponentRelationsPath() && registry.userInventory
     ? await Promise.all([openPaperPluginGraph(registry), openPaperModelGraph(native, registry, artifact.sha256)]) : [undefined, undefined]
+  const generated = artifactPath === defaultComponentRelationsPath() ? await openGeneratedComponentsGraph(native) : undefined
   const publishedIds = new Set(relationIds)
   for (const edge of modeled?.relations ?? []) {
     if (edge.from === edge.to || publishedIds.has(edge.id)) throw Error('paper model graph relation identity collision')
@@ -107,8 +110,17 @@ export async function openComponentRelationReader(registry: CapabilityRegistry, 
   for (const edge of papers?.relations ?? []) {
     if (edge.type === 'provides' && modeled?.active.has(edge.from)) continue
     if (edge.from === edge.to || publishedIds.has(edge.id)) throw Error('paper plugin relation identity collision')
+    publishedIds.add(edge.id)
     values.push({...edge, evidenceNamespace: 'paper-plugin-inventory',
       evidenceStatus: edge.type === 'provides' ? 'paper-source-declaration' : 'source-supported-candidate', executable: false})
+  }
+  for (const edge of generated?.relations ?? []) {
+    if (edge.from === edge.to || publishedIds.has(edge.id)) throw Error('generated components relation identity collision')
+    publishedIds.add(edge.id)
+    const targetCapability = edge.type === 'provides' ? generated!.capabilities.get(edge.to) : undefined
+    values.push({...edge, evidenceNamespace: 'generated-components',
+      evidenceStatus: 'generated-source-declaration', executable: false,
+      ...(targetCapability ? {targetCapability} : {})})
   }
   freezeDigestSnapshot(values)
   const byEndpoint = new Map<string, ComponentRelationView[]>()
@@ -122,13 +134,14 @@ export async function openComponentRelationReader(registry: CapabilityRegistry, 
   const expected = [artifact.sha256, activation.sha256, auditFile.sha256]
   return {
     available: true,
-    snapshotId: snapshotDigest({componentRelations: expected, ...(papers?.sha ? {paperPluginGraph: papers.sha} : {}), ...(modeled?.sha ? {paperModelGraph: modeled.sha} : {})}),
+    snapshotId: snapshotDigest({componentRelations: expected, ...(papers?.sha ? {paperPluginGraph: papers.sha} : {}), ...(modeled?.sha ? {paperModelGraph: modeled.sha} : {}), ...(generated?.sha ? {generatedComponentsGraph: generated.sha} : {})}),
     relations: entryId => (byEndpoint.get(entryId) ?? []).map(relation => structuredClone(relation)),
     async checkSnapshot() {
       const now = await Promise.all([artifactPath, activationPath, auditPath].map(path => file(path)))
       if (now.some((value, index) => value?.sha256 !== expected[index])) throw Error('component relation publication changed during query')
       await papers?.checkSnapshot()
       await modeled?.checkSnapshot()
+      await generated?.checkSnapshot()
     },
   }
 }

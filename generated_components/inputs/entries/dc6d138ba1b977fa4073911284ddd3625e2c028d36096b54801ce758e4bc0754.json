@@ -1,0 +1,177 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9d93a1804a90a2f3477aa944b022e914944c33b6468a4bf50ec6fb72024776bd",
+    "type": "skill",
+    "name": "process-quality-metrics-skill",
+    "description": "面向交互式多阶段临床评估的阶段级过程质量指标计算：由各激活角色的 readview 与应答，经评委枚举关键事实后按激活角色宏平均得信息覆盖率、按查询数得覆盖效率；由检验订单与参考费用表按证据支持与否得实验室浪费比；经 RxNorm/NDC/ATC 映射取单价与 WHO DDD 得药物日成本。适用于已有阶段记录、订单与费用/剂量外部索引时。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "依赖 CMS Clinical Laboratory Fee Schedule 与 NADAC 数据库，目录无对应 MCP 工具。",
+      "依赖 WHO ATC/DDD 索引与 RxNorm CUI 映射。",
+      "judge 枚举关键事实的提示与判定标准待确认（原文由 LLM 评委执行）。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-eval",
+      "subdomain": "process-quality",
+      "task": "information-elicitation-coverage",
+      "inputs": [
+        {
+          "type": "readview",
+          "format": "json"
+        },
+        {
+          "type": "agent-response",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coverage-score",
+          "format": "number"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-eval",
+      "subdomain": "process-quality",
+      "task": "coverge-efficiency",
+      "inputs": [
+        {
+          "type": "querey-count",
+          "format": "integer"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "efficiency-score",
+          "format": "number"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-eval",
+      "subdomain": "cost-efficiency",
+      "task": "laboratory-waste-ratio",
+      "inputs": [
+        {
+          "type": "test-order",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "waste-ratio",
+          "format": "number"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-eval",
+      "subdomain": "cost-efficiency",
+      "task": "drug-acquisition-cost",
+      "inputs": [
+        {
+          "type": "medication-order",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "daily-cost",
+          "format": "number"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:sidneybissoli/medical-terminologies-mcp/rxnorm_search",
+      "condition": "缺少 RxNorm 药物检索则无法把药名解析为 RxCUI，药物获取成本链无法开始。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/sidneybissoli/medical-terminologies-mcp",
+          "revision": "7b9b32f7015bf82db5d68f698fb072051c72c315"
+        },
+        "componentId": "sidneybissoli/medical-terminologies-mcp:mcp:npm:medical-terminologies-mcp"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "cro-average across\nactivated roles:\ncov =\n\nX\n1\ncova\n|Ak | a∈A\n\n\n\nCoverage alone does not penalize over-querying.\nWe additionally report an efficiency score that\n\nt∈Texcess fee(t)\n\nt∈Tordered fee(t)\n\n\n\nwhere Â = {ĉ} ∪ anc(ĉ) and A∗ = {c∗ } ∪ anc(c∗ ).\n\n\nwhere Tordered is the set of tests the model ordered and Texcess is the subset not supported by\nthe ground-truth record.\nDrug Acquisition Cost. For each stage, we estimate the financial burden of newly initiated pharmacotherapy. The daily cost is estimated via a twostep pipeline. First, the drug name is resolved to\nan RxNorm CUI, which is then mapped to an NDC\ncode and a unit price p from the NADAC (National\nAverage Drug Acquisition Cost) database. Second,\nthe RxNorm CUI is mapped to an ATC code, from\nwhich the WHO-defined daily dose (DDD) is retrieved. Each component is matched against the\nWHO ATC/DDD index via embedding retrieval followed by LLM reranking. The estimated daily cost\nfor a single drug is then: c = p × DDD and\nPthe\nstage-level metric is the total daily cost C = i ci\nacross all qualifying submissions.\n\n\n\nOverall Performance on C LIN E",
+        "quote": "For each stage, we estimate the financial burden of newly initiated pharmacotherapy. The daily cost is estimated via a twostep pipeline. First, the drug name is resolved to\nan RxNorm CUI, which is then mapped to an NDC\ncode and a unit price p from the NADAC (National\nAverage Drug Acquisition Cost) database. Second,"
+      }
+    },
+    {
+      "type": "requires",
+      "to": "mcp:sidneybissoli/medical-terminologies-mcp/atc_lookup",
+      "condition": "缺少 ATC 层级查询则无法从 RxCUI 取 ATC 码并关联 WHO DDD。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/sidneybissoli/medical-terminologies-mcp",
+          "revision": "7b9b32f7015bf82db5d68f698fb072051c72c315"
+        },
+        "componentId": "sidneybissoli/medical-terminologies-mcp:mcp:npm:medical-terminologies-mcp"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ess is the subset not supported by\nthe ground-truth record.\nDrug Acquisition Cost. For each stage, we estimate the financial burden of newly initiated pharmacotherapy. The daily cost is estimated via a twostep pipeline. First, the drug name is resolved to\nan RxNorm CUI, which is then mapped to an NDC\ncode and a unit price p from the NADAC (National\nAverage Drug Acquisition Cost) database. Second,\nthe RxNorm CUI is mapped to an ATC code, from\nwhich the WHO-defined daily dose (DDD) is retrieved. Each component is matched against the\nWHO ATC/DDD index via embedding retrieval followed by LLM reranking. The estimated daily cost\nfor a single drug is then: c = p × DDD and\nPthe\nstage-level metric is the total daily cost C = i ci\nacross all qualifying submissions.\n\n\n\nOverall Performance on C LIN E NV\n\nTable 5 reports overall performance. GPT-5.4 leads\non every outcome metric, with the highest deci-\n\n\nTable 5: Overall and long-horizon C LIN E NV performance. The long-horizon subset contains admissions with at\nleast three decision stages. Values are stage-macro averages. Dx/Rx/Proc are type-specific match scores. Lab waste\n",
+        "quote": "the RxNorm CUI is mapped to an ATC code, from\nwhich the WHO-defined daily dose (DDD) is retrieved. Each component is matched against the\nWHO ATC/DDD index via embedding retrieval followed by LLM reranking. The estimated daily cost\nfor a single drug is then: c = p × DDD and\nPthe\nstage-level metric is the total daily cost C = i ci"
+      }
+    },
+    {
+      "type": "requires",
+      "to": "mcp:sidneybissoli/medical-terminologies-mcp/rxnorm_ndc",
+      "condition": "缺少 RxCUI 与 NDC 映射则无法取得 NDC 进而获取单价。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/sidneybissoli/medical-terminologies-mcp",
+          "revision": "7b9b32f7015bf82db5d68f698fb072051c72c315"
+        },
+        "componentId": "sidneybissoli/medical-terminologies-mcp:mcp:npm:medical-terminologies-mcp"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "cro-average across\nactivated roles:\ncov =\n\nX\n1\ncova\n|Ak | a∈A\n\n\n\nCoverage alone does not penalize over-querying.\nWe additionally report an efficiency score that\n\nt∈Texcess fee(t)\n\nt∈Tordered fee(t)\n\n\n\nwhere Â = {ĉ} ∪ anc(ĉ) and A∗ = {c∗ } ∪ anc(c∗ ).\n\n\nwhere Tordered is the set of tests the model ordered and Texcess is the subset not supported by\nthe ground-truth record.\nDrug Acquisition Cost. For each stage, we estimate the financial burden of newly initiated pharmacotherapy. The daily cost is estimated via a twostep pipeline. First, the drug name is resolved to\nan RxNorm CUI, which is then mapped to an NDC\ncode and a unit price p from the NADAC (National\nAverage Drug Acquisition Cost) database. Second,\nthe RxNorm CUI is mapped to an ATC code, from\nwhich the WHO-defined daily dose (DDD) is retrieved. Each component is matched against the\nWHO ATC/DDD index via embedding retrieval followed by LLM reranking. The estimated daily cost\nfor a single drug is then: c = p × DDD and\nPthe\nstage-level metric is the total daily cost C = i ci\nacross all qualifying submissions.\n\n\n\nOverall Performance on C LIN E",
+        "quote": "For each stage, we estimate the financial burden of newly initiated pharmacotherapy. The daily cost is estimated via a twostep pipeline. First, the drug name is resolved to\nan RxNorm CUI, which is then mapped to an NDC\ncode and a unit price p from the NADAC (National\nAverage Drug Acquisition Cost) database. Second,"
+      }
+    },
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/rxnorm_get_ndc_properties",
+      "condition": "缺少 NDC 产品属性查询则无法定位 NADAC 单价 p。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "cro-average across\nactivated roles:\ncov =\n\nX\n1\ncova\n|Ak | a∈A\n\n\n\nCoverage alone does not penalize over-querying.\nWe additionally report an efficiency score that\n\nt∈Texcess fee(t)\n\nt∈Tordered fee(t)\n\n\n\nwhere Â = {ĉ} ∪ anc(ĉ) and A∗ = {c∗ } ∪ anc(c∗ ).\n\n\nwhere Tordered is the set of tests the model ordered and Texcess is the subset not supported by\nthe ground-truth record.\nDrug Acquisition Cost. For each stage, we estimate the financial burden of newly initiated pharmacotherapy. The daily cost is estimated via a twostep pipeline. First, the drug name is resolved to\nan RxNorm CUI, which is then mapped to an NDC\ncode and a unit price p from the NADAC (National\nAverage Drug Acquisition Cost) database. Second,\nthe RxNorm CUI is mapped to an ATC code, from\nwhich the WHO-defined daily dose (DDD) is retrieved. Each component is matched against the\nWHO ATC/DDD index via embedding retrieval followed by LLM reranking. The estimated daily cost\nfor a single drug is then: c = p × DDD and\nPthe\nstage-level metric is the total daily cost C = i ci\nacross all qualifying submissions.\n\n\n\nOverall Performance on C LIN E",
+        "quote": "For each stage, we estimate the financial burden of newly initiated pharmacotherapy. The daily cost is estimated via a twostep pipeline. First, the drug name is resolved to\nan RxNorm CUI, which is then mapped to an NDC\ncode and a unit price p from the NADAC (National\nAverage Drug Acquisition Cost) database. Second,"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: process-quality-metrics-skill\ndescription: \"面向交互式多阶段临床评估的阶段级过程质量指标计算：由各激活角色的 readview 与应答，经评委枚举关键事实后按激活角色宏平均得信息覆盖率、按查询数得覆盖效率；由检验订单与参考费用表按证据支持与否得实验室浪费比；经 RxNorm/NDC/ATC 映射取单价与 WHO DDD 得药物日成本。适用于已有阶段记录、订单与费用/剂量外部索引时。\"\n---\n\n# process-quality-metrics-skill\n## 输入\n交互模式下各激活 agent 的完整 readview Va 与阶段内该 agent 返回的应答；模型提交的药物与检验订单；CMS Clinical Laboratory Fee Schedule、NADAC 单价库与 WHO ATC/DDD 索引。\n## 固定工具映射\ntool:atc-code-details 必需 mcp:sidneybissoli/medical-terminologies-mcp/atc_lookup 7b9b32f7015bf82db5d68f698fb072051c72c315 mcp__medical-terminologies-m-ae36358c__atc_lookup\ntool:rxnorm-search 必需 mcp:sidneybissoli/medical-terminologies-mcp/rxnorm_search 7b9b32f7015bf82db5d68f698fb072051c72c315 mcp__medical-terminologies-m-ae36358c__rxnorm_search\ntool:rxnorm-ndc-mapping 必需 mcp:sidneybissoli/medical-terminologies-mcp/rxnorm_ndc 7b9b32f7015bf82db5d68f698fb072051c72c315 mcp__medical-terminologies-m-ae36358c__rxnorm_ndc\ntool:rxnorm-ndc-properties 必需 mcp:mims-harvard/tooluniverse/rxnorm_get_ndc_properties 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__RxNorm_get_ndc_properties\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 输入（来自交互模式阶段记录与外部索引）：各激活角色 a∈Ak 的完整 readview Va 与阶段内该角色返回的应答；模型提交的药物订单与检验订单；检索/重排所需的语料与索引（readview Va 文本、原始实验室检验订单清单）；可选的外部索引（ICD 编码表、检验知识与 CMS Clinical Laboratory Fee Schedule 费用表、NDC/NADAC 与 ATC/DDD 索引）。\n- 始终先做完整性校验：Va 必须非空且属于激活角色 a∈Ak；应答记录可空；k 记为阶段信息收集查询数（即各激活 agent 的应答/询问轮次），|Ak| 记为该阶段激活的 agent 角色数。输出本阶段信息收集轮次 K，并进入第2步。\n- 索引依赖：论文并未把索引列为必需调用 —— 费用与 DDD 的映射由本 DSH 模型按原文两步（嵌入检索 top-15 + LLM 重排）执行；若相关检索/重排资源不可用，对应分支使用经用户提供的费用表/DDD 索引内可查条目，无法查得即保留缺项。\n   预期 stage_context：{partial: [{role, readview V_a, responses}], K: 信息收集轮次, |Ak|, drug orders, lab test orders, ground truth 临床图景}\n   失败时 若某激活角色的 readview 缺失或为空，则停止整个流程并报告缺失的 Va 与角色名；若未提供任何药物订单或检验订单，仅跳过相应分支的指标并注明无订单。\n2. 信息获取质量（评委为当前 DSH 模型）：对每个激活角色 a∈Ak，把完整 readview Va 与阶段内该角色返回的全部应答一起交给评委，评委枚举 Va 中存在的关键临床事实 Ia，并对每个事实标记 covered(i)∈{是,否}：事实在对话中实际出现即 covered=是；只依据对话实际出现内容，不推断、不把 Va 中未出现的事实计入。\n- 单角色覆盖率 cov_a = |{i∈Ia: covered(i)}| / |Ia|；若 Ia 为空，则该角色无覆盖事实可算，该角色不参与宏平均（并记录）。\n- 阶段级覆盖率 cov = (1/|Ak|) Σ_{a∈Ak} cov_a（仅对激活角色取宏平均）。\n- 输出每角色 cov_a 列表、关键事实枚举清单（含 covered 标记）与阶段 cov。\n   预期 coverage：{per_role: [{role, Ia 事实列表及 covered 标记, cov_a}], cov: 阶段级信息覆盖率}\n   失败时 若某角色 Va 为空或该角色无应答导致事实枚举无法进行，该角色记缺项并不纳入宏平均，其余角色照常计算；若所有角色均缺项，cov 记缺项并向用户报告。\n3. 效率：使用第1步的 K（阶段信息收集查询数）与 |Ak|（激活 agent 数）、第2步的 cov。\n- 计算 eff = cov / max(1, K/|Ak|)。\n- 当 K ≤ |Ak| 时，分母为1，不作惩罚，eff = cov；仅当 K > |Ak| 时按 (K/|Ak|) 抑制。\n- 输出 eff 以及分母中的 max(1, K/|Ak|) 值，便于核对是否触发惩罚。\n   预期 efficiency：{K, |Ak|, denom: max(1,K/|Ak|), eff: 覆盖效率}\n   失败时 若 cov 为缺项，则 eff 亦记缺项并报告原因；若 K 或 |Ak| 缺失，则无法计算 eff，报告所需字段。\n4. 实验室成本效率：对模型 ordered 的每个检验 t∈Tordered，按两步映射（嵌入检索 top-15 候选 + LLM 重排，评委为当前 DSH 模型）将其名称映射到 CMS Clinical Laboratory Fee Schedule 中的报销费用 fee(t)。\n- 若检验不在 ground truth 临床图景中（即无临床证据支持），则记入 Texcess；否则不计入浪费。\n- 浪费比 waste = Σ_{t∈Texcess} fee(t) / Σ_{t∈Tordered} fee(t)。\n- 若 Tordered 为空，则浪费比记 0（或按约定记缺项，不臆造数值）。\n- 输出每个检验的映射结果/费用/是否过量、Texcess 列表与 waste。\n   预期 lab_waste：{mapped: [{test, fee, supported, excess}], T_excess, fee_total, fee_waste, waste}\n   失败时 若某检验无法映射到费用表（无候选或重排失败），该检验记缺项并从总费用中排除；若全部检验无法映射，waste 记缺项并报告未映射清单；不得猜测费用补全。\n5. 药物获取成本：对每个新发起药物，药名经 rxnorm_search 取 RxCUI；RxCUI 经 rxnorm_ndc_mapping 映射到 NDC，再用 rxnorm_ndc_properties 取 NADAC 单价 p；RxCUI 经 atc_code_details 映射到 ATC 取 WHO 定义的 DDD。还原公式：单药日成本 c = p × DDD；阶段成本 C = Σ_i c_i。随后汇总交付阶段级信息覆盖率、覆盖效率、实验室浪费比与药物日成本。\n   调用条件 对每个新发起药物需要解析药名到 RxNorm 概念时 调用 mcp__medical-terminologies-m-ae36358c__rxnorm_search 按药名检索 RxNorm 概念（药名来自药物订单；参数名以工具自身说明为准），返回 RxCUI\n   调用条件 已获得 RxCUI，需要映射到 NDC 以读取 NADAC 单价时 调用 mcp__medical-terminologies-m-ae36358c__rxnorm_ndc RxCUI（来自 rxnorm-search 返回）；参数名以工具自身说明为准\n   调用条件 已获得 NDC，需要读取产品元数据与 NADAC 单价 p 时 调用 mcp__tooluniverse-7d627abe__RxNorm_get_ndc_properties NDC（来自 rxnorm-ndc-mapping 返回）；参数名以工具自身说明为准\n   调用条件 已获得 RxCUI，需要映射到 ATC 并取 WHO DDD 时 调用 mcp__medical-terminologies-m-ae36358c__atc_lookup RxCUI（来自 rxnorm-search 返回）；参数名以工具自身说明为准\n   预期 drug_cost：{drugs: [{name, RxCUI, NDC, p, ATC, DDD, daily_cost}], C: 阶段药物日成本}；最终汇总：coverage（第2步）、eff（第3步）、waste（第4步）、C（本步）\n   失败时 若某药物的 RxCUI/NDC/单价 p/ATC/DDD 任一环节无法解析或调用失败，该药物记缺项并从 C 中排除并报告缺项原因；若全部药物失败，C 记缺项；其余三项指标照常交付。\n## 输出\n阶段级信息覆盖率、覆盖效率、实验室浪费比与药物日成本。\n## 完成条件\n覆盖率按激活角色宏平均且仅统计对话中实际出现的事实；K≤|Ak| 时效率不惩罚；浪费比只计入 ground truth 未支持的检验；药物成本由单价与 DDD 相乘得到。\n覆盖率按激活角色宏平均且仅统计对话中实际出现的事实；K≤|Ak| 时效率不惩罚；浪费比只计入 ground truth 未支持的检验；药物成本由单价与 DDD 相乘得到。\n## 离线自检\n正常输入 匿名合成阶段：2 个激活角色（|Ak|=2），K=2（≤|Ak|，不惩罚）。角色A的 Va 含事实 {a1,a2}，对话覆盖 a1→cov_A=0.5；角色B的 Va 含 {b1,b2,b3}，对话覆盖 b1,b2→cov_B=0.667。cov=(0.5+0.667)/2≈0.5835，eff=cov/max(1,2/2)=0.5835。检验订单：T1、T2 各 fee 10，T2 无证据支持→浪费比=10/20=0.5。药物 X：rxnorm-search→RxCUI，NDC 单价 p=2，ATC 的 DDD=3→c=6；阶段 C=6。最终交付 cov≈0.5835、eff≈0.5835、浪费比 0.5、药物日成本 6。\n条件不满足 边界例：|Ak|=2，K=4（>|Ak|，触发惩罚）：cov=0.6→eff=0.6/(4/2)=0.3。Tordered 非空但某检验无法映射到费用表→该检验记缺项且不计入总费用；若所有检验未映射，浪费比缺项但不影响 cov/eff。某药物的 rxnorm-search 或 DDD 无法解析→该药物排除出 C 并报告缺项，其余步骤仍交付可用指标，不臆造数值。\n## 限制\n依赖 CMS Clinical Laboratory Fee Schedule 与 NADAC 数据库，目录无对应 MCP 工具。\n依赖 WHO ATC/DDD 索引与 RxNorm CUI 映射。\njudge 枚举关键事实的提示与判定标准待确认（原文由 LLM 评委执行）。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"process-quality-metrics-skill\",\n    \"functionIds\": [\n      \"process-quality-metrics\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该流程需执行覆盖率判定（judge 枚举 Va 关键事实并标记是否在对话出现）、宏平均、eff=cov/max(1,K/|Ak|)、实验室浪费比与药物日成本 c=p×DDD 汇总；目录无单一组件覆盖，由本新建 skill 作主项并组合 RxNorm/ATC 相关 MCP 工具。移除它会缺少阶段级信息覆盖率、覆盖效率、实验室浪费比与药物日成本的交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The judge enumerates\\nthe key clinical facts Ia present in Va and marks\\neach fact as covered or not based on whether it\\nappears in the dialogue. Per-role coverage is:\\ncova =\\n\\n|{i ∈ Ia : covered(i)}|\\n|Ia |\\n\\n\\n\\nStage-level coverage is the macro-average across\\nactivated roles:\\ncov =\\n\\nX\\n1\\ncova\\n|Ak | a∈A\\n\\n\\n\\nCoverage alone does not penalize over-querying.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The predicted code ĉ and ground-truth\\ncode c∗ are each expanded to their full ancestor sets\\nin the ICD hierarchy, and Hierarchical F1 (HDF1)\\nis computed over these sets:\\n\\ncov\\nmax (1, K/|Ak |)\\n\\n\\n\\nWhen K ≤ |Ak |, no penalty applies; beyond\\nthat, efficiency is suppressed in proportion to the\\nredundancy of the model’s querying. Normalizing\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the RxNorm CUI is mapped to an ATC code, from\\nwhich the WHO-defined daily dose (DDD) is retrieved. Each component is matched against the\\nWHO ATC/DDD index via embedding retrieval followed by LLM reranking. The estimated daily cost\\nfor a single drug is then: c = p × DDD and\\nPthe\\nstage-level metric is the total daily cost C = i ci\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"交互模式下各激活 agent 的完整 readview Va 与阶段内该 agent 返回的应答；模型提交的药物与检验订单；CMS Clinical Laboratory Fee Schedule、NADAC 单价库与 WHO ATC/DDD 索引。\",\n      \"steps\": [\n        \"信息获取质量：对每个激活角色 a∈Ak，由 currentModel 评委在完整 readview Va 中枚举关键临床事实 Ia，并按是否在对话中出现标记 covered(i)；按角色覆盖率 cov_a=|{i∈Ia: covered(i)}|/|Ia|，阶段覆盖率为激活角色上的宏平均 cov=(1/|Ak|)Σ_{a∈Ak} cov_a。\",\n        \"效率：记阶段信息收集查询数为 K，计算 eff=cov/max(1, K/|Ak|)；K≤|Ak| 时不惩罚。\",\n        \"实验室成本效率：模型 ordered 的每个检验经嵌入检索与 LLM 重排映射到 CMS Clinical Laboratory Fee Schedule 费用；ground truth 未支持的检验计为 Texcess，浪费比 = Σ_{t∈Texcess} fee(t) / Σ_{t∈Tordered} fee(t)。\",\n        \"药物获取成本：每个新发起药物经 rxnorm_search 取 RxCUI，再由 rxnorm_ndc 映射到 NDC 并用 rxnorm_ndc_properties 取 NADAC 单价 p；RxCUI 经 atc_code_detais 映射到 ATC 并取 WHO 定义的 DDD；单药日成本 c=p×DDD，阶段成本 C=Σ_i c_i。\",\n        \"输出阶段级信息覆盖率、覆盖效率、实验室浪费比与药物日成本。\"\n      ],\n      \"output\": \"阶段级信息覆盖率、覆盖效率、实验室浪费比与药物日成本。\",\n      \"success\": \"覆盖率按激活角色宏平均且仅统计对话中实际出现的事实；K≤|Ak| 时效率不惩罚；浪费比只计入 ground truth 未支持的检验；药物成本由单价与 DDD 相乘得到。\",\n      \"toolRefs\": [\n        \"tool:atc-code-details\",\n        \"tool:rxnorm-search\",\n        \"tool:rxnorm-ndc-mapping\",\n        \"tool:rxnorm-ndc-properties\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-eval\",\n        \"subdomain\": \"process-quality\",\n        \"task\": \"information-elicitation-coverage\",\n        \"inputs\": [\n          {\n            \"type\": \"readview\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"agent-response\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"coverage-score\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The judge enumerates\\nthe key clinical facts Ia present in Va and marks\\neach fact as covered or not based on whether it\\nappears in the dialogue. Per-role coverage is:\\ncova =\\n\\n|{i ∈ Ia : covered(i)}|\\n|Ia |\\n\\n\\n\\nStage-level coverage is the macro-average across\\nactivated roles:\\ncov =\\n\\nX\\n1\\ncova\\n|Ak | a∈A\\n\\n\\n\\nCoverage alone does not penalize over-querying.\"\n        }\n      },\n      {\n        \"domain\": \"clinical-eval\",\n        \"subdomain\": \"process-quality\",\n        \"task\": \"coverge-efficiency\",\n        \"inputs\": [\n          {\n            \"type\": \"querey-count\",\n            \"format\": \"integer\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"efficiency-score\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The predicted code ĉ and ground-truth\\ncode c∗ are each expanded to their full ancestor sets\\nin the ICD hierarchy, and Hierarchical F1 (HDF1)\\nis computed over these sets:\\n\\ncov\\nmax (1, K/|Ak |)\\n\\n\\n\\nWhen K ≤ |Ak |, no penalty applies; beyond\\nthat, efficiency is suppressed in proportion to the\\nredundancy of the model’s querying. Normalizing\"\n        }\n      },\n      {\n        \"domain\": \"clinical-eval\",\n        \"subdomain\": \"cost-efficiency\",\n        \"task\": \"laboratory-waste-ratio\",\n        \"inputs\": [\n          {\n            \"type\": \"test-order\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"waste-ratio\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"fee using the CMS Clinical Laboratory Fee Schedule via embedding retrieval and LLM reranking,\\nfollowing the same two-step pipeline as ICD scoring. Tests ordered beyond those evidenced in the\\nground-truth clinical picture are treated as unnecessary expenditure; the wasted ratio is defined as:\\nP\\n\\n\\n\\nHDF1(ĉ, c ) =\\n\\n2 |Â ∩ A∗ |\\n|Â| + |A∗ |\"\n        }\n      },\n      {\n        \"domain\": \"clinical-eval\",\n        \"subdomain\": \"cost-efficiency\",\n        \"task\": \"drug-acquisition-cost\",\n        \"inputs\": [\n          {\n            \"type\": \"medication-order\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"daily-cost\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"For each stage, we estimate the financial burden of newly initiated pharmacotherapy. The daily cost is estimated via a twostep pipeline. First, the drug name is resolved to\\nan RxNorm CUI, which is then mapped to an NDC\\ncode and a unit price p from the NADAC (National\\nAverage Drug Acquisition Cost) database. Second,\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:rxnorm-search\",\n        \"condition\": \"缺少 RxNorm 药物检索则无法把药名解析为 RxCUI，药物获取成本链无法开始。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"For each stage, we estimate the financial burden of newly initiated pharmacotherapy. The daily cost is estimated via a twostep pipeline. First, the drug name is resolved to\\nan RxNorm CUI, which is then mapped to an NDC\\ncode and a unit price p from the NADAC (National\\nAverage Drug Acquisition Cost) database. Second,\"\n        }\n      },\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:atc-code-details\",\n        \"condition\": \"缺少 ATC 层级查询则无法从 RxCUI 取 ATC 码并关联 WHO DDD。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the RxNorm CUI is mapped to an ATC code, from\\nwhich the WHO-defined daily dose (DDD) is retrieved. Each component is matched against the\\nWHO ATC/DDD index via embedding retrieval followed by LLM reranking. The estimated daily cost\\nfor a single drug is then: c = p × DDD and\\nPthe\\nstage-level metric is the total daily cost C = i ci\"\n        }\n      },\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:rxnorm-ndc-mapping\",\n        \"condition\": \"缺少 RxCUI 与 NDC 映射则无法取得 NDC 进而获取单价。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"For each stage, we estimate the financial burden of newly initiated pharmacotherapy. The daily cost is estimated via a twostep pipeline. First, the drug name is resolved to\\nan RxNorm CUI, which is then mapped to an NDC\\ncode and a unit price p from the NADAC (National\\nAverage Drug Acquisition Cost) database. Second,\"\n        }\n      },\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:rxnorm-ndc-properties\",\n        \"condition\": \"缺少 NDC 产品属性查询则无法定位 NADAC 单价 p。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"For each stage, we estimate the financial burden of newly initiated pharmacotherapy. The daily cost is estimated via a twostep pipeline. First, the drug name is resolved to\\nan RxNorm CUI, which is then mapped to an NDC\\ncode and a unit price p from the NADAC (National\\nAverage Drug Acquisition Cost) database. Second,\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:rxnorm-search\",\n        \"evidence\": {\n          \"sourceRef\": \"catalog:24\",\n          \"quote\": \"Search RxNorm for drug concepts by brand or generic name, returning matching drugs with RxCUI identifiers, names, and term types from NLM RxNav.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:atc-code-details\",\n        \"evidence\": {\n          \"sourceRef\": \"catalog:21\",\n          \"quote\": \"Look up an ATC code at levels 1-4 to retrieve its class name and hierarchy level using NLM RxClass.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:rxnorm-ndc-mapping\",\n        \"evidence\": {\n          \"sourceRef\": \"catalog:27\",\n          \"quote\": \"Maps between RxNorm concepts (RxCUI) and National Drug Codes (NDC) using RxNorm and NDC coding systems, enabling retrieval of NDC codes for a drug or the RxCUI for an NDC code.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:rxnorm-ndc-properties\",\n        \"evidence\": {\n          \"sourceRef\": \"catalog:28\",\n          \"quote\": \"Retrieves product and package identification metadata for a National Drug Code (NDC) from the NLM RxNorm ndcproperties API, including pill imprint, color, shape, labeler, marketing category, packaging description, RxCUI, and linked DailyMed SPL setid.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"依赖 CMS Clinical Laboratory Fee Schedule 与 NADAC 数据库，目录无对应 MCP 工具。\",\n      \"依赖 WHO ATC/DDD 索引与 RxNorm CUI 映射。\",\n      \"judge 枚举关键事实的提示与判定标准待确认（原文由 LLM 评委执行）。\"\n    ],\n    \"requires\": [\n      \"rxnorm-search\",\n      \"atc-code-details\",\n      \"rxnorm-ndc-mapping\",\n      \"rxnorm-ndc-properties\"\n    ],\n    \"expected\": [\n      \"覆盖率按激活角色宏平均且仅统计对话中实际出现的事实；K≤|Ak| 时效率不惩罚；浪费比只计入 ground truth 未支持的检验；药物成本由单价与 DDD 相乘得到。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:atc-code-details\",\n      \"entryId\": \"mcp:sidneybissoli/medical-terminologies-mcp/atc_lookup\",\n      \"version\": \"7b9b32f7015bf82db5d68f698fb072051c72c315\",\n      \"required\": true,\n      \"tool\": \"mcp__medical-terminologies-m-ae36358c__atc_lookup\"\n    },\n    {\n      \"ref\": \"tool:rxnorm-search\",\n      \"entryId\": \"mcp:sidneybissoli/medical-terminologies-mcp/rxnorm_search\",\n      \"version\": \"7b9b32f7015bf82db5d68f698fb072051c72c315\",\n      \"required\": true,\n      \"tool\": \"mcp__medical-terminologies-m-ae36358c__rxnorm_search\"\n    },\n    {\n      \"ref\": \"tool:rxnorm-ndc-mapping\",\n      \"entryId\": \"mcp:sidneybissoli/medical-terminologies-mcp/rxnorm_ndc\",\n      \"version\": \"7b9b32f7015bf82db5d68f698fb072051c72c315\",\n      \"required\": true,\n      \"tool\": \"mcp__medical-terminologies-m-ae36358c__rxnorm_ndc\"\n    },\n    {\n      \"ref\": \"tool:rxnorm-ndc-properties\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/rxnorm_get_ndc_properties\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__RxNorm_get_ndc_properties\"\n    }\n  ],\n  \"positive\": \"匿名合成阶段：2 个激活角色（|Ak|=2），K=2（≤|Ak|，不惩罚）。角色A的 Va 含事实 {a1,a2}，对话覆盖 a1→cov_A=0.5；角色B的 Va 含 {b1,b2,b3}，对话覆盖 b1,b2→cov_B=0.667。cov=(0.5+0.667)/2≈0.5835，eff=cov/max(1,2/2)=0.5835。检验订单：T1、T2 各 fee 10，T2 无证据支持→浪费比=10/20=0.5。药物 X：rxnorm-search→RxCUI，NDC 单价 p=2，ATC 的 DDD=3→c=6；阶段 C=6。最终交付 cov≈0.5835、eff≈0.5835、浪费比 0.5、药物日成本 6。\",\n  \"negative\": \"边界例：|Ak|=2，K=4（>|Ak|，触发惩罚）：cov=0.6→eff=0.6/(4/2)=0.3。Tordered 非空但某检验无法映射到费用表→该检验记缺项且不计入总费用；若所有检验未映射，浪费比缺项但不影响 cov/eff。某药物的 rxnorm-search 或 DDD 无法解析→该药物排除出 C 并报告缺项，其余步骤仍交付可用指标，不臆造数值。\"\n}"
+    }
+  ]
+}

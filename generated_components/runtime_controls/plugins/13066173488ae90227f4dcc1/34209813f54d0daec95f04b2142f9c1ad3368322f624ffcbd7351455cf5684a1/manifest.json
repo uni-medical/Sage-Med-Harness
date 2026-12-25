@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/13066173488ae90227f4dcc1",
+  "entryVersion": "34209813f54d0daec95f04b2142f9c1ad3368322f624ffcbd7351455cf5684a1",
+  "description": "本插件以 permissions 角色在 DSH 工具执行前安装同步守卫，对配置的复核出队工具实施每仿真 tick 至多 1 次复核的容量门控，不改变复核判断、队列排序或既有策略。容量模式可按插件配置或运行时配置工具设为 capped/unlimited；未配置时默认不启用即 unlim。capped 时，守卫同步读取 exec.name 与 exec.arguments：仅当被控工具名匹配时生效，从参数读取非负整数 tick；若 tick 与上次不同则重置本 tick 计数，计数已达 1 则拒绝本次出队并返回带 audit-one-review-cap 前缀的原因，未达 1 则放行并计数加一；缺少 tick、非法参数或非法容量模式按拒绝处理。unlimited 时直接放行。配置工具 audit-one-review-cap-configure 接收 capacityMode 与可选 reviewToolName，按会话更新开关，模式或工具名实际变化时清空该会话当前 tick 计数。状态按 exec.agent.session.id 隔离，裸 ctx.tools.execute 调用使用独立默认状态。被控工具默认名 audit-review-dequeue，可由 reviewToolName 覆盖；调用方须在复核出队工具参数中提供 tick。拦截发生在工具执行前，因此抽象待审决定不会被本次出队或复核。插件不维护或重排队列，不做临床判断，不读取个人记录。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "17c452fc12e622b4ab4abc4ebe9a08f7dfb8009ec168d3b0dd024a9ecd6a7797"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e7eef633f90397078dcc5d4463110c48c1ad6a6d88659a4c55ebe5ab616dfd17"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "4f4e6ff4e6b3ac490d916507b5964d7e15eae9bfd4d1eaa415747a644d013d3c"
+    }
+  ]
+}

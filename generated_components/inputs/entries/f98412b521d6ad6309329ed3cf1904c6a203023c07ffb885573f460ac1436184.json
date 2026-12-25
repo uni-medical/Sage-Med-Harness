@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:27acc08e6c5d72505e49dacb2d9dd2b4af9d73170d08fc2c0af1a6e664af6819",
+    "type": "skill",
+    "name": "fhir-answer-judge",
+    "description": "FHIR-AgentBench 二值奖励评委：输入预测最终答案、标准答案与可选格式要求，先检查格式，再由当前模型判断答案一致性，输出 r(τ)∈{0,1}。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原评委为 Qwen2.5-72B-Instruct（OpenRouter fp8 或本地 fp16）；本项改用当前 DSH 模型，评审行为可能不同，与人工标注的一致率需另行测量，不声称复现 96.2%/96.7%/97.4%。",
+      "待确认：答案格式要求的具体定义与评委提示模板（原文引用 Lee et al. 的协议）。",
+      "原文另有评委与人工标注的一致性测量（424 验证样本上 96.2%），如需复现需独立人工标注，本项未包含。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "fhir",
+      "subdomain": "answer-evaluation",
+      "task": "binary-reward-judgment",
+      "inputs": [
+        {
+          "type": "predicted-answer",
+          "format": "natural-language"
+        },
+        {
+          "type": "ground-truth-answer",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "bainary-reward",
+          "format": "number"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: fhir-answer-judge\ndescription: \"FHIR-AgentBench 二值奖励评委：输入预测最终答案、标准答案与可选格式要求，先检查格式，再由当前模型判断答案一致性，输出 r(τ)∈{0,1}。\"\n---\n\n# fhir-answer-judge\n## 输入\n一个 FHIR 问题的代理最终答案、该问题的标准答案（ground-truth）及可选的答案格式要求。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 仅做确定性格式检查：读取预测最终答案 y、标准答案 g，以及可选的答案格式要求 f。若未提供 f，则视为格式符合，进入正确答案判定，并在产物 format_check 中记 not_required。若提供了 f 且 y 为空，或缺少 f 所要求的任一元素，或与 f 明确规定的表达形式不符，则格式不符：输出 format_check=ok=false、reason 为不符说明、reward=0，并停止后续判定，不调用第 2 步的评审。若提供了 f 且 y 满足全部要求，则格式符合：format_check=ok=true，并进入第 2 步。f 的具体定义与评委提示模板沿用 Lee et al. 的协议，原文未列出细节；f 只采用用户实际给出的内容，不得自行补造格式规则。\n   预期 格式检查产出一项：{format_check:{ok:true|false, reason:字符串或 not_required}, y, g, f}；若 ok=false，则判定已确定为 r(τ)=0。\n   失败时 缺少预测最终答案 y 或标准答案 g 时停止，不评分，并报告缺失字段。未提供 f 不视为失败，按未要求格式处理。\n2. 仅在格式检查 ok=true 时，以 g 为参照，判断 y 是否给出了与 g 一致的答案。证据范围是 g 中明确写出的答案；g 没有写出的标准不得补充。判定：y 与 g 的答案相同（数值答案的精度和单位差异不影响一致时视为一致），得 correct=true；则进入第 3 步。与 g 冲突、缺少必要内容，或无法判断是否一致时，得 correct=false，并在 reason 中写明冲突或不足。仅当用户提供的 f 包含可执行评分判据时，可用它作为补充判据；f 不含判据时不得临时编造。\n   预期 产出 judge:{correct:true|false, reason:简短判据，引用 y 与 g 的对应关系}。\n   失败时 若 y 在格式上符合，但内容无法与 g 比较（如引用缺失的标准答案），则停止，不给出分数，并报告缺项；不得猜测为正确或错误。\n3. 计算最终二值奖励：若第 1 步 format_check.ok=false，则 r(τ)=0；若格式为 ok=true，且第 2 步 judge.correct=true，则 r(τ)=1；若格式为 ok=true，但 judge.correct=false，则 r(τ)=0。输出判分记录 {reward:r, format_check, judge, reason}。该评委由当前模型（DSH，如 DeepSeek）直接完成，而原研究的评委为 Qwen2.5-72B-Instruct；对同一答案的重判应保持上述规则一致，与人工标注的一致率需另行测量，不声称复现原研究的 96.2% 一致率或精确率/召回率。\n   预期 交付 r(τ)∈{0,1} 及理由字段：{reward, format_check, judge, reason}。\n   失败时 若前置步骤未产生有效产物（格式检查缺 y/g，或判定无法比较），停止，不输出 reward，并报告对应缺项。\n## 输出\n每条轨迹的奖励 r(τ) ∈ {0,1}。\n## 完成条件\n对同一答案重复评判结果稳定；二值奖励与格式要求、标准答案判定一致。\n对同一答案重复评判结果稳定；与人工标注的一致率可被测量（原文报告 96.2% 一致率、precision 96.7%、recall 97.4%）。\n## 离线自检\n正常输入 合成输入：y=“患者患者编号 P-001 的最近一次体重为 72 kg”，g=“最近体重 72 kg（患者 P-001）”，f=“答案须含患者编号与数值”。第 1 步：含患者编号与数值，format_check.ok=true。第 2 步：y 与 g 均指出患者 P-001 的最近一次体重为 72 kg，judge.correct=true。第 3 步：ok=true 且 correct=true，得 r(τ)=1。\n条件不满足 合成输入 A：y=“体重约 72”，g=“最近体重 72 kg”，f=“答案须含患者编号与数值”。第 1 步：缺患者编号，format_check.ok=false，直接得 r(τ)=0，不再进入第 2 步。合成输入 B：y=“患者 P-001 的体重为 80 kg”，g=“最近体重 72 kg（患者 P-001）”，f 未给出。第 1 步：未要求格式，ok=true；第 2 步：数值冲突，judge.correct=false；第 3 步：得 r(τ)=0，并给出冲突理由。\n## 限制\n原评委为 Qwen2.5-72B-Instruct（OpenRouter fp8 或本地 fp16）；本项改用当前 DSH 模型，评审行为可能不同，与人工标注的一致率需另行测量，不声称复现 96.2%/96.7%/97.4%。\n待确认：答案格式要求的具体定义与评委提示模板（原文引用 Lee et al. 的协议）。\n原文另有评委与人工标注的一致性测量（424 验证样本上 96.2%），如需复现需独立人工标注，本项未包含。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"fhir-answer-judge\",\n    \"functionIds\": [\n      \"fhir-answer-judge\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按 FHIR-AgentBench 评测协议与提示方案，先检查输出是否符合要求的答案格式，再判断预测答案与标准答案是否一致，输出二值奖励 r(τ)∈{0,1}。纯靠当前模型处理给定输入与量表即可完成，无需外部工具。移除它，就没有二值奖励供训练与评测汇总。原用 Qwen2.5-72B-Instruct 或本地 fp16 评委，现由当前模型评审，可能改变分数，不声称复现原 96.2% 一致率。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We use Qwen2.5-72B-Instruct as an automatic judge, following the evaluation protocol and prompting scheme of Lee et al. \\n\\nThe trajectory receives\\nr(τ ) = 1 if the output matches the required answer format and the predicted answer is judged correct; otherwise\\nr(τ ) = 0.\\n\\nFHIR server. We deploy a B LAZE FHIR server (The\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Annotations cover the 424 validation samples from the base-GRPO run (setup 1) at step 3000.\\nThe resulting agreement is 96.2% (precision = 96.7%, recall = 97.4%), in line with the 97% reported by Lee et al.\\n\\n\\nGRPO baseline with symmetric clipping (ϵlow =\\nϵhigh = 0.2) and token-mean normalization.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一个 FHIR 问题的代理最终答案、该问题的标准答案（ground-truth）及可选的答案格式要求。\",\n      \"steps\": [\n        \"检查最终答案是否符合要求的答案格式（若有）；格式不符直接得 0。\",\n        \"以标准答案为参照，按 FHIR-AgentBench 评测协议与提示方案判断预测答案是否一致。\",\n        \"输出二值奖励 r(τ)=1（格式符合且答案判为正确）或 r(τ)=0（否则）。\"\n      ],\n      \"output\": \"每条轨迹的奖励 r(τ) ∈ {0,1}。\",\n      \"success\": \"对同一答案重复评判结果稳定；二值奖励与格式要求、标准答案判定一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"fhir\",\n        \"subdomain\": \"answer-evaluation\",\n        \"task\": \"binary-reward-judgment\",\n        \"inputs\": [\n          {\n            \"type\": \"predicted-answer\",\n            \"format\": \"natural-language\"\n          },\n          {\n            \"type\": \"ground-truth-answer\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"bainary-reward\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We use Qwen2.5-72B-Instruct as an automatic judge, following the evaluation protocol and prompting scheme of Lee et al. \\n\\nThe trajectory receives\\nr(τ ) = 1 if the output matches the required answer format and the predicted answer is judged correct; otherwise\\nr(τ ) = 0.\\n\\nFHIR server. We deploy a B LAZE FHIR server (The\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原评委为 Qwen2.5-72B-Instruct（OpenRouter fp8 或本地 fp16）；本项改用当前 DSH 模型，评审行为可能不同，与人工标注的一致率需另行测量，不声称复现 96.2%/96.7%/97.4%。\",\n      \"待确认：答案格式要求的具体定义与评委提示模板（原文引用 Lee et al. 的协议）。\",\n      \"原文另有评委与人工标注的一致性测量（424 验证样本上 96.2%），如需复现需独立人工标注，本项未包含。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对同一答案重复评判结果稳定；与人工标注的一致率可被测量（原文报告 96.2% 一致率、precision 96.7%、recall 97.4%）。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：y=“患者患者编号 P-001 的最近一次体重为 72 kg”，g=“最近体重 72 kg（患者 P-001）”，f=“答案须含患者编号与数值”。第 1 步：含患者编号与数值，format_check.ok=true。第 2 步：y 与 g 均指出患者 P-001 的最近一次体重为 72 kg，judge.correct=true。第 3 步：ok=true 且 correct=true，得 r(τ)=1。\",\n  \"negative\": \"合成输入 A：y=“体重约 72”，g=“最近体重 72 kg”，f=“答案须含患者编号与数值”。第 1 步：缺患者编号，format_check.ok=false，直接得 r(τ)=0，不再进入第 2 步。合成输入 B：y=“患者 P-001 的体重为 80 kg”，g=“最近体重 72 kg（患者 P-001）”，f 未给出。第 1 步：未要求格式，ok=true；第 2 步：数值冲突，judge.correct=false；第 3 步：得 r(τ)=0，并给出冲突理由。\"\n}"
+    }
+  ]
+}

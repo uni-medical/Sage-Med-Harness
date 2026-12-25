@@ -1,0 +1,84 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:afa738ab4c06d9f719e15714fe5891deacee6a5a12d96aa076b2103ee46421b9",
+    "type": "skill",
+    "name": "failure-artifact-ledger",
+    "description": "从多次模拟运行的日志与产物清单中，逐条整理失败事件与产物，附运行归属、检测方式与解决方式，并建立与日志原句的逐条对应索引；适用于交付完整失败与产物台账时。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "台账的最终格式与字段列未在原文逐字规定，仅依据 Table S5“complete ledger of every failure and artifact … together with how each was detected and resolved”的表述整理，需由使用者确认。",
+      "原文示例中的日志文件名（campaign_status.json、campaign.log、orchestrator.log）仅作说明，实际运行目录命名可能不同；缺少用户提供本次运行日志与产物。",
+      "检测方式与解决方式需从日志原句确认，原文未给出时标注“未记录”而非推断。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "bioinformatics-workflow-simulation",
+      "subdomain": "failure-and-artifact-ledger",
+      "task": "build-failure-artifact-ledger",
+      "inputs": [
+        {
+          "type": "simulation-run-log",
+          "format": "text"
+        },
+        {
+          "type": "campaign-status-file",
+          "format": "json"
+        },
+        {
+          "type": "orchestrator-log",
+          "format": "text"
+        },
+        {
+          "type": "run-artifact",
+          "format": "directory"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "failure-artifact-ledger",
+          "format": "markdown"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "bioinformatics-workflow-simulation",
+      "subdomain": "failure-and-artifact-ledger",
+      "task": "map-ledger-to-log-evidence",
+      "inputs": [
+        {
+          "type": "simulation-run-log",
+          "format": "text"
+        },
+        {
+          "type": "failure-artifact-ledger",
+          "format": "markdown"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ledger-cross-index",
+          "format": "jsonl"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: failure-artifact-ledger\ndescription: \"从多次模拟运行的日志与产物清单中，逐条整理失败事件与产物，附运行归属、检测方式与解决方式，并建立与日志原句的逐条对应索引；适用于交付完整失败与产物台账时。\"\n---\n\n# failure-artifact-ledger\n## 输入\n多次模拟运行产生的日志文件与产物（如 campaign_status.json、campaign.log、orchestrator.log、可复现性报告等）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从用户提供的日志与产物清单（如 campaign_status.json、campaign.log、orchestrator.log、可复现性报告等，实际文件名以用户提供的为准）列出全部运行目录或运行标识（campaign/run 名、时间戳、路径），为每次运行建立一行对应表，列出归属到该运行的日志文件与产物路径。归属依据：文件出现在某运行目录下，或其内容/头部标明该运行。若某文件未显示归属且日志中无原句可确认归属，则标注“归属未记录”，不得猜测。若用户未提供任何日志或产物清单，停止并报告缺失项“日志与产物清单”。输出：运行—日志—产物对应表（列：运行标识、日志路径、产物路径、归属依据原句或“归属未记录”）。\n   预期 运行—日志—产物对应表，每行含运行标识、日志路径、产物路径与归属依据。\n   失败时 用户未提供任何日志或产物清单时停止，报告缺失输入“日志与产物清单”及所处运行目录或文件名，不生成台账。\n2. 在已建立对应表的日志与产物中逐条找出失败事件，检索依据为异常（exception、error、traceback）、报错（报错/failed/FAILURE）、重试（retry/重试/重跑）等出现，并把指向同一失败的多处记录合并为一条，保留全部证据行。每条失败记录：发生阶段（如 runnner/runner、编排 orchestration、分析 analysis 等，以日志原句为准；无原句则“未记录”）、涉及产物（路径）、原文证据（文件路径+行号+原句）。检测方式按日志原句判定：例如运行器日志中的异常记录、运行器跟踪（runner trace）、runner 日志中的 urllib 异常、Agent 对分析 provenance（溯源/来源信息）的检查等；若原句只显示“报错”未说明检测来源，写“未记录”。解决方式按日志原句判定：例如重试/重跑、修订后重跑、声明为限制（如记为已知限制）、Agent 修正等；原句未载解决动作的写“未记录”，不得推断为“已解决”。输出：失败条目表（编号、运行标识、阶段、涉及产物、证据行、检测方式、解决方式；每项无法确认处写“未记录”）。\n   预期 失败条目表，每条含编号、运行标识、阶段、涉及产物、证据行、检测方式与解决方式（或“未记录”）。\n   失败时 若对应表中所有日志均无失败相关原句，则失败条目表为空，并在台账中写明“未检出失败事件”；若日志不可读或格式无法解析，记录该文件为缺项并继续处理其余可读文件，不得补造失败条目。\n3. 按对应表逐次运行逐条列出产物，每条记录：产物路径与名称、来源运行标识、所属阶段（以日志中该产物生成/登记的原句为准，无原句则“未记录”）、对应日志原句（文件路径+行号+原句）。产物清单以最终产物与中间产物分开标记：由后续产物引用为输入或前置步骤输出的标的为中间产物，其余为最终产物；无法判断时按“未记录”标注，不猜测。同一路径在不同运行中出现时按运行分别列条。输出：产物条目表（编号、运行标识、产物、阶段、类型、证据行）。\n   预期 产物条目表，每条含编号、运行标识、产物路径、阶段、类型与证据行。\n   失败时 某产物在对应表中无任何阶段或生成记录时，保留该条目且阶段与类型写“未记录”；若产物清单整体缺失，产物条目表为空并在台账中声明缺项。\n4. 把失败条目表与产物条目表合并为完整台账：失败条目仍保留检测方式与解决方式字段（或“未记录”），产物条目保留阶段与类型字段（或“未记录”），每条均附运行标识与证据行（文件路径+行号+原句）。再为台账逐条建立对应索引：台账编号→运行标识→日志文件路径:行号→原句摘录，保证台账中每一条都有一条或多条日志原句支撑。台账字段列未在原文逐字规定，本字段列为本次约定，交付时标注“字段列约定，供使用者确认”。输出：完整台账与其逐条对应索引。\n   预期 完整失败与产物台账及逐条对应索引，台账每条附运行标识、检测方式、解决方式（或“未记录”）与证据行。\n   失败时 若某条台账无法绑定证据行，不得写入正式台账，改列入“证据不足条目”清单并说明原因；其余有据条目照常交付。\n5. 对台账做自检：逐条核对运行归属可回溯到日志或状态文件中出现的原句；逐条核对失败条目与日志原句对应（原句确含异常/报错/重试含义）；逐条核对产物与日志原句对应；将全部“未记录”项集中单列并在台账与索引中保持同一标注；核对索引编号与台账编号一一对应、无遗漏重复。发现无法对应或标注冲突时返回第2/3/4步修正，不凭猜测补齐。自检通过后按 plan.output 交付完整台账与逐条对应索引，并附“未记录项清单”与“证据不足条目清单（如有）”。输出：完整失败与产物台账、逐条对应索引、自检记录与未记录项清单。\n   预期 最终交付：完整失败与产物台账（含检测方式、解决方式或未记录）、逐条对应索引、未记录项清单与自检记录。\n   失败时 自检发现台账条目无法回溯到日志原句时，剔除该条并入证据不足清单，报告缺失原文；自检通过前不得以台账形式交付未核实条目。\n## 输出\n完整的失败与产物台账（每条失败/产物附检测方式与解决方式或“未记录”标注，并附与运行日志的逐条对应索引）\n## 完成条件\n台账中每条失败与产物都附有检测方式与解决方式（无法确认的标注为未记录），且与运行日志中的记录一一对应\n台账中每条失败与产物都附有检测方式与解决方式，且与运行日志中的记录一一对应\n## 离线自检\n正常输入 合成正常输入：运行 C1 含 campaign_status.json 与 campaign.log，日志记“Step2 urllib timeout，异常已捕获”（检测方式为运行器日志异常记录；解决方式未记录）、“重试后 Step2 通过”（解决方式为重试）；C1 产物列有 step1.pdb、analysis.csv，其中 analysis.csv 的原句显示其输入为 step1.pdb（step1.pdb 为中间产物）。运行 C2 含 orchestrator.log，记“provenance check failed：脚本未记录输出路径”，解决行“Agent 补记输出来源后重跑”（检测方式为 Agent 对分析 provenance 的检查，解决方式为修正后重跑）；产物 report_M2.json 由 orchestrator.log 原句登记。按步骤得：对应表 2 行，失败条目表 2 条（C1 一条检测方式有原句、解决方式未记录；C2 两条均有原句），产物条目表 3 条，合并台账 5 条均附证据行与对应索引编号，自检通过，未记录项单列 C1 第一条的解决方式。\n条件不满足 边界合成输入：单次运行 C3 的日志含“WARN deprecation warning in module X”（不属异常/报错/重试，不构成失败事件），另有一条“FAIL 阶段名略”无阶段与处理原句；输出文件 out.dat 仅列为文件，日志中无任何原句提及。按步骤：C3 失败条目 1 条，阶段写“未记录”、涉及产物“未记录”、检测方式“未记录”、解决方式“未记录”；产物条目 out.dat 阶段与类型均“未记录”，若该文件也无法在状态文件中回溯归属则该条仍以日志清单来源保留但标注“归属未记录”；未记录项清单列出该失败条目的三个未记录字段与 out.dat 的两项；合并步若 out.dat 无任何证据行则移入“证据不足条目”并在交付时报告缺失原文，其余条目照常交付。\n## 限制\n台账的最终格式与字段列未在原文逐字规定，仅依据 Table S5“complete ledger of every failure and artifact … together with how each was detected and resolved”的表述整理，需由使用者确认。\n原文示例中的日志文件名（campaign_status.json、campaign.log、orchestrator.log）仅作说明，实际运行目录命名可能不同；缺少用户提供本次运行日志与产物。\n检测方式与解决方式需从日志原句确认，原文未给出时标注“未记录”而非推断。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"failure-artifact-ledger\",\n    \"functionIds\": [\n      \"failure-and-artifact-ledger\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"台账生成可由当前模型直接完成：输入为各次运行的日志与产物（如 campaign_status.json、campaign.log、orchestrator.log 等），按原文要求逐条记录失败与产物及各自的检测方式与解决方式，属文本提取、归纳与结构化整理，无需外部工具或专用权重；无现成目录 skill 完整覆盖该规程，故新建 workflow。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"All runs are stable and reproduce the expected reference behavior described in the\\nResults.\\n\\n\\n\\nTable S4 reports the instrumented wall-clock cost of each pipeline stage; Table S5\\nis a complete ledger of every failure and artifact logged across the five campaigns, together with how each\\nwas detected and resolved.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Source data: p_l/tyk2/summary/campaign_status.json and campaign.log.\\n\\n\\n\\nRunner\\ntrace\\n\\n\\n\\nurllib exception in\\nrunner log\\n\\n\\n\\nAgent inspection of\\nthe analysis provenance\\n\\n\\n\\nSource data: p_l/tyk2/summary/campaign.log, p53_R248_md/orchestrator.log, and the M2 reproducibility report.\\n\\n\\n\\nNemotron’s $637 breaks down as $361 of cache\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"多次模拟运行产生的日志文件与产物（如 campaign_status.json、campaign.log、orchestrator.log、可复现性报告等）\",\n      \"steps\": [\n        \"读取每次运行的日志文件与产物清单，按运行标识（campaign/run）分组，建立“运行—日志—产物”的对应表。\",\n        \"逐条提取日志中出现的失败事件（异常、报错、重试等），记录其发生阶段、原文证据行与涉及产物；对每条失败判定其检测方式（如运行器日志中的异常记录、Agent 对 provenance 的检查等）与解决方式（如重跑、修订、声明为限制），无法从日志确认的项标注“未记录”。\",\n        \"逐条列出各次运行的产物，并标注每个产物的来源运行与阶段。\",\n        \"按原文要求汇总为完整台账：每条失败与产物均附检测方式与解决方式（或“未记录”），并与运行日志中的记录一一对应；输出台账文本与逐条对应索引。\",\n        \"对台账做自检：每个产物的运行归属可回溯到日志或状态文件中出现的原句；失败条目与日志原句对应；未记录项单列。\"\n      ],\n      \"output\": \"完整的失败与产物台账（每条失败/产物附检测方式与解决方式或“未记录”标注，并附与运行日志的逐条对应索引）\",\n      \"success\": \"台账中每条失败与产物都附有检测方式与解决方式（无法确认的标注为未记录），且与运行日志中的记录一一对应\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"bioinformatics-workflow-simulation\",\n        \"subdomain\": \"failure-and-artifact-ledger\",\n        \"task\": \"build-failure-artifact-ledger\",\n        \"inputs\": [\n          {\n            \"type\": \"simulation-run-log\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"campaign-status-file\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"orchestrator-log\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"run-artifact\",\n            \"format\": \"directory\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"failure-artifact-ledger\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"All runs are stable and reproduce the expected reference behavior described in the\\nResults.\\n\\n\\n\\nTable S4 reports the instrumented wall-clock cost of each pipeline stage; Table S5\\nis a complete ledger of every failure and artifact logged across the five campaigns, together with how each\\nwas detected and resolved.\"\n        }\n      },\n      {\n        \"domain\": \"bioinformatics-workflow-simulation\",\n        \"subdomain\": \"failure-and-artifact-ledger\",\n        \"task\": \"map-ledger-to-log-evidence\",\n        \"inputs\": [\n          {\n            \"type\": \"simulation-run-log\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"failure-artifact-ledger\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"ledger-cross-index\",\n            \"format\": \"jsonl\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Source data: p_l/tyk2/summary/campaign_status.json and campaign.log.\\n\\n\\n\\nRunner\\ntrace\\n\\n\\n\\nurllib exception in\\nrunner log\\n\\n\\n\\nAgent inspection of\\nthe analysis provenance\\n\\n\\n\\nSource data: p_l/tyk2/summary/campaign.log, p53_R248_md/orchestrator.log, and the M2 reproducibility report.\\n\\n\\n\\nNemotron’s $637 breaks down as $361 of cache\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"台账的最终格式与字段列未在原文逐字规定，仅依据 Table S5“complete ledger of every failure and artifact … together with how each was detected and resolved”的表述整理，需由使用者确认。\",\n      \"原文示例中的日志文件名（campaign_status.json、campaign.log、orchestrator.log）仅作说明，实际运行目录命名可能不同；缺少用户提供本次运行日志与产物。\",\n      \"检测方式与解决方式需从日志原句确认，原文未给出时标注“未记录”而非推断。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"台账中每条失败与产物都附有检测方式与解决方式，且与运行日志中的记录一一对应\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：运行 C1 含 campaign_status.json 与 campaign.log，日志记“Step2 urllib timeout，异常已捕获”（检测方式为运行器日志异常记录；解决方式未记录）、“重试后 Step2 通过”（解决方式为重试）；C1 产物列有 step1.pdb、analysis.csv，其中 analysis.csv 的原句显示其输入为 step1.pdb（step1.pdb 为中间产物）。运行 C2 含 orchestrator.log，记“provenance check failed：脚本未记录输出路径”，解决行“Agent 补记输出来源后重跑”（检测方式为 Agent 对分析 provenance 的检查，解决方式为修正后重跑）；产物 report_M2.json 由 orchestrator.log 原句登记。按步骤得：对应表 2 行，失败条目表 2 条（C1 一条检测方式有原句、解决方式未记录；C2 两条均有原句），产物条目表 3 条，合并台账 5 条均附证据行与对应索引编号，自检通过，未记录项单列 C1 第一条的解决方式。\",\n  \"negative\": \"边界合成输入：单次运行 C3 的日志含“WARN deprecation warning in module X”（不属异常/报错/重试，不构成失败事件），另有一条“FAIL 阶段名略”无阶段与处理原句；输出文件 out.dat 仅列为文件，日志中无任何原句提及。按步骤：C3 失败条目 1 条，阶段写“未记录”、涉及产物“未记录”、检测方式“未记录”、解决方式“未记录”；产物条目 out.dat 阶段与类型均“未记录”，若该文件也无法在状态文件中回溯归属则该条仍以日志清单来源保留但标注“归属未记录”；未记录项清单列出该失败条目的三个未记录字段与 out.dat 的两项；合并步若 out.dat 无任何证据行则移入“证据不足条目”并在交付时报告缺失原文，其余条目照常交付。\"\n}"
+    }
+  ]
+}

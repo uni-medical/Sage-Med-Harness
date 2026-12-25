@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c7b6457e758a07a49833bc7e3e32eb56e9dfcbc251c7216023e1b0198dcc8125",
+    "type": "skill",
+    "name": "retriever-module-workflow",
+    "description": "在创建初始计划前，根据研究问题从大量可用工具/环境说明中检索出一个相关工具子集，并列出不相关或不可用项，供 planner 制定计划时使用。输入为研究问题、工具清单（含名称、描述、参数及可选可用性）和可选域样例。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未给 retriever 检索方式与提示词细节，需补齐",
+      "该步骤是 agent 循环内一次性工具筛选，需由外部 agent 编排在初始计划前调用；本流程不自动接入运行环境"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "agentic-systems",
+      "subdomain": "tool-retrieval",
+      "task": "select-relevant-tools-for-plan",
+      "inputs": [
+        {
+          "type": "research-question",
+          "format": "text"
+        },
+        {
+          "type": "tool-catalog",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "tool-subset",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: retriever-module-workflow\ndescription: \"在创建初始计划前，根据研究问题从大量可用工具/环境说明中检索出一个相关工具子集，并列出不相关或不可用项，供 planner 制定计划时使用。输入为研究问题、工具清单（含名称、描述、参数及可选可用性）和可选域样例。\"\n---\n\n# retriever-module-workflow\n## 输入\nagent 收到的研究问题与可用工具/环境集合（名称、描述、参数）；可选域样例\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取研究问题，书面抽取三类要素：涉及的数据类型（如序列、表达量、结构、表格）、所需分析步骤（如预处理、统计检验、建模、可视化）、所属领域；若研究问题未提及某要素，记为“未提及”，不臆测。\n- 逐条读取可用工具/环境清单（名称、描述、参数，以及可选的可用/不可用标注）；描述缺失或仅有名称的工具，只能按名称中出现的词判断，并在输出中注明“描述不足，相关度不确定”。\n- 若用户提供了域样例，仅用于理解术语同义（如“差异表达”与“差异基因表达分析”），不得把样例中未在本任务出现的工具当成相关。输出“任务要素摘要”供第3步使用。\n   预期 任务要素摘要：{数据类型列表, 分析步骤列表, 领域或“未提及”, 术语说明(如有)}。\n   失败时 若研究问题为空或无法识别任何数据/步骤/领域要素，停止整个流程，报告缺少研究问题；若工具清单为空，停止并报告缺少可用工具集合。\n2. - 将工具清单整理为统一条目：每条含名称、描述、参数、可用性标注（有则记为“可用/不可用/未知”，无标注则记为“未知”，不得默认可用）。\n- 去重：名称与描述完全相同者合并为一条并记录合并数；同名但描述不同者保留并在名称后加序号，保留原始名称。\n- 统计总条目数，作为第3步筛选与第5步汇总的基数。\n   预期 规范化工具清单：总条目数及各条目 {名称, 描述, 参数, 可用性}。\n   失败时 若某条工具记录缺少名称，跳过该条并在最终报告的“无法识别项”中列出；若全部条目均无名称，停止流程并报告工具清单格式不合格。\n3. - 按与任务的相关性逐条判定，基础为第2步规范化清单与第1步任务要素摘要（按第2步条目原样，不引用第1步的清单副本）。每条判定使用以下互斥分支：\n  a) 工具描述（或名称词）明确覆盖任务所需的至少一类数据、步骤或领域，且可用性不为“不可用”：判为“相关”，进入工具子集。\n  b) 工具描述明确覆盖任务要素但标注“不可用”：判为“不可用项”，不进入子集。\n  c) 工具描述与任务要素完全无交集：判为“不相关工具”，不进入子集。\n  d) 描述缺失/不足或可用性为“未知”：任务明确属于该工具名称所示领域时判为“相关但可用性未知”，进入子集并标注“需确认可用性”；否则判为“不确定，暂不纳入”，不进入子集并说明原因。\n- 仅按上述规则筛选，不设数量上限，不按名称排序、不提权、不自动补选“最可能”的工具；无任何工具满足 a 或 d 时，输出空子集并明示“未能检索到相关工具”。\n- 若解除了可用性不足项，相关子集仍包含所有明确匹配的工具。\n   预期 相关工具子集（条目含名称、描述、参数、可用性标注）；“不可用项”清单；“不相关工具”清单；“不确定，暂不纳入”清单及原因。\n   失败时 若第2步清单或第1步摘要缺失，停止流程并报告缺失的输入；若筛选结果为空的子集，不伪造工具，照常输出空子集与三类排除清单。\n4. - 对相关工具子集中的每条“需确认可用性”条目，仅依据第2步清单给出的参数与描述检查：是否存在必需参数未声明、是否有明显缺失的外部依赖说明；不自行补造参数值或依赖。\n- 明确可用或可用性未知但未发现问题的条目，保留在子集中并标注对应状态；发现必需参数缺失且无说明的条目，移入“不可用项”并写明缺失的必需参数。\n- 不相关与不确定条目不做此检查，保持原分类。\n   预期 经可用性整理的相关工具子集；“不可用项”清单新增的缺失参数条目。\n   失败时 若参数信息整体缺失，无法进行该检查时，保留子集及条目的原始“可用性未知”标注并在报告中说明未完成检查；其余分类照常输出。\n5. - 输出最终交付：供 planner 使用的“相关工具子集”（含每条的名称、描述、参数、可用性状态），以及“不可用项”“不相关工具”“不确定，暂不纳入”三类排除清单与原始工具总数、纳入数。\n- 在输出中声明本结果由基于研究问题与工具说明的文本相关性筛选得出，属于初始计划创建前的一次性中间步骤，应由外部编排在初始计划前调用；筛选方式与提示词为本次补齐（原文未给出具体检索方式与提示词）。\n- 若相关工具子集为空，明示“未检索到与任务匹配的工具”，不推荐替代工具。\n   预期 交付物：相关工具子集（供 planner 制定初始计划使用）及排除清单、统计数与使用说明。\n   失败时 若任一前置步骤失败导致相关工具子集无法形成，不输出不完整的子集；报告流程在何步停止及缺失项，已完成的要素摘要与分类清单可附上供排查。\n## 输出\n与任务相关的工具子集，供 planner 制定计划使用\n## 完成条件\nretriever 在初始计划创建前输出工具子集；输出仅含与任务匹配的工具，不含无关工具\nretriever 在初始计划创建前输出工具子集；禁用 retriever 时 agent 无法选出合适工具集，启用时能选出与任务匹配的工具\n## 离线自检\n正常输入 合成输入：研究问题为“分析单细胞RNA测序数据，找出差异表达基因并做聚类可视化”；工具清单含：sc_qc（描述：单细胞RNA测序质控、标准化，参数 input,min_genes，可用性可用）、de_test（描述：差异表达检验，参数 data,group_col，可用）、cluster_plot（描述：聚类与聚类图，参数 data，可用）、blast_seq（描述：序列比对，可用）。第1步抽取要素：数据类型单细胞RNA表达矩阵、步骤质控/标准化/差异表达/聚类/可视化、领域单细胞组学。第2步规范化4条。第3步：sc_qc/de_test/cluster_plot 均匹配a进入子集；blast_seq 与要素无交集，判为不相关工具。第4步无可确认可用性条目。第5步交付子集{sc_qc,de_test,cluster_plot}，排除清单{blast_seq}，总数4、纳入3。\n条件不满足 边界输入：研究问题同上；工具清单含 de_test（描述：差异表达检验，参数 data，可用性可用）、deprecated_tool（描述：差异表达检验，标注不可用）、seq_tool（描述：序列比对，无可用性标注）、bare_tool（仅名称含“基因名列表转换”，无描述无可用性）。第1步抽取同一要素。第2步规范化4条，可用性分别为可用/不可用/未知/未知。第3步：de_test 判a入子集；deprecated_tool 匹配要素但不可用，判b入不可用项；seq_tool 与要素无交集，判c入不相关；bare_tool 名称词“基因”与要素部分相关且可用性未知，按d判“相关但可用性未知”入子集并标“需确认可用性”。第4步 bare_tool 描述缺失未发现必需参数问题，保留并保留未知标注。第5步交付子集{de_test(可用),bare_tool(可用性未知需确认)}，不可用项{deprecated_tool}，不相关{seq_tool}，总数4、纳入2；若清单中再去除 de_test，则子集仅含 bare_tool；若所有条目不满足a/d，则子集为空并明示未检索到相关工具。\n## 限制\n原文未给 retriever 检索方式与提示词细节，需补齐\n该步骤是 agent 循环内一次性工具筛选，需由外部 agent 编排在初始计划前调用；本流程不自动接入运行环境\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"retriever-module-workflow\",\n    \"functionIds\": [\n      \"retriever-module\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能是在创建初始计划前由 LLM 从可用工具/环境集合中检索与任务相关的工具子集，属纯文本推理，currentModel 读取研究问题与工具清单即可输出子集，无外部入口。移除它将缺少供 planner 使用工具子集。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This intermediate step avoids overwhelming Correctness scores are averaged across three inthe planner with the extensive set of tools avail- dependent agent runs. \\n\\nimportance of a retriever, we focus on weaker\\nopen model agents and sc-H EUREKA B ENCHCorrectness [1-5]\\nTU, where the agent requires access to domainAgent\\nWith retriever No retriever\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"specific tools to provide a well-formed answer.\\nGPT-OSS-120B\\n2.15 ± 0.09\\n1.56 ± 0.22\\nIn Table 4, we provide the results with the reQwen3-235B-THINKING\\n1.92 ± 0.13\\n1.80 ± 0.07\\ntriever module disabled, averaged across three\\nindependent agent runs.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Although the correctness scores could vary due to the small size of the sc-H EUREKA B ENCH-TU (12 OEQs), we observe\\na significant drop in correctness for both models across multiple agent runs, indicating that without\\nthe retriever, the agent is unable to choose the proper set of tools and submits a suboptimal response.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"agent 收到的研究问题与可用工具/环境集合（名称、描述、参数）；可选域样例\",\n      \"steps\": [\n        \"读取研究问题，抽取任务涉及的数据类型、分析步骤与领域\",\n        \"读取可用工具/环境集合的清单与描述（如生物信息学包）\",\n        \"按与任务的相关性筛选工具子集，避免把大量无关工具传给 planner\",\n        \"输出相关工具子集，供 planner 制定初始计划使用；标注不相关工具或不可用项\",\n        \"注意：禁用 retriever 时 agent 需自行从全量工具选择，本流程只负责输出子集\"\n      ],\n      \"output\": \"与任务相关的工具子集，供 planner 制定计划使用\",\n      \"success\": \"retriever 在初始计划创建前输出工具子集；输出仅含与任务匹配的工具，不含无关工具\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"agentic-systems\",\n        \"subdomain\": \"tool-retrieval\",\n        \"task\": \"select-relevant-tools-for-plan\",\n        \"inputs\": [\n          {\n            \"type\": \"research-question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"tool-catalog\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"tool-subset\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"This intermediate step avoids overwhelming Correctness scores are averaged across three inthe planner with the extensive set of tools avail- dependent agent runs. \\n\\nimportance of a retriever, we focus on weaker\\nopen model agents and sc-H EUREKA B ENCHCorrectness [1-5]\\nTU, where the agent requires access to domainAgent\\nWith retriever No retriever\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未给 retriever 检索方式与提示词细节，需补齐\",\n      \"该步骤是 agent 循环内一次性工具筛选，需由外部 agent 编排在初始计划前调用；本流程不自动接入运行环境\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"retriever 在初始计划创建前输出工具子集；禁用 retriever 时 agent 无法选出合适工具集，启用时能选出与任务匹配的工具\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：研究问题为“分析单细胞RNA测序数据，找出差异表达基因并做聚类可视化”；工具清单含：sc_qc（描述：单细胞RNA测序质控、标准化，参数 input,min_genes，可用性可用）、de_test（描述：差异表达检验，参数 data,group_col，可用）、cluster_plot（描述：聚类与聚类图，参数 data，可用）、blast_seq（描述：序列比对，可用）。第1步抽取要素：数据类型单细胞RNA表达矩阵、步骤质控/标准化/差异表达/聚类/可视化、领域单细胞组学。第2步规范化4条。第3步：sc_qc/de_test/cluster_plot 均匹配a进入子集；blast_seq 与要素无交集，判为不相关工具。第4步无可确认可用性条目。第5步交付子集{sc_qc,de_test,cluster_plot}，排除清单{blast_seq}，总数4、纳入3。\",\n  \"negative\": \"边界输入：研究问题同上；工具清单含 de_test（描述：差异表达检验，参数 data，可用性可用）、deprecated_tool（描述：差异表达检验，标注不可用）、seq_tool（描述：序列比对，无可用性标注）、bare_tool（仅名称含“基因名列表转换”，无描述无可用性）。第1步抽取同一要素。第2步规范化4条，可用性分别为可用/不可用/未知/未知。第3步：de_test 判a入子集；deprecated_tool 匹配要素但不可用，判b入不可用项；seq_tool 与要素无交集，判c入不相关；bare_tool 名称词“基因”与要素部分相关且可用性未知，按d判“相关但可用性未知”入子集并标“需确认可用性”。第4步 bare_tool 描述缺失未发现必需参数问题，保留并保留未知标注。第5步交付子集{de_test(可用),bare_tool(可用性未知需确认)}，不可用项{deprecated_tool}，不相关{seq_tool}，总数4、纳入2；若清单中再去除 de_test，则子集仅含 bare_tool；若所有条目不满足a/d，则子集为空并明示未检索到相关工具。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/4842cbc2fc7f98d18b93fffe",
+  "entryVersion": "1c9f1ace90adac85f2e6a6a5e59bccf7d4c54ef90078cd5f7d0c33d2d527a547",
+  "description": "本插件为 Cordis 运行时提供健康转介保护层，插件名为 pds-safety-gate，通过工具执行前的拦截在 DSH 会话中生效。插件注册三个工具：pds_safety_gate_load_policy 用于写入高风险判定规则、保守症状响应策略、临床转介话术和免责声明；pds_safety_gate_verify 用于在拦截前核对措辞是否含必需的免责文本；pds_safety_gate_status 用于查询当前策略是否已加载、已加载的规则数量以及每个会话的拦截与转介计数。每次工具执行都经过同一批处理管线，并绑定一个由会话 ID 索引的 gate 对象以便区分会话。策略未加载时，任何调用与高风险规则无关的工具都不会被拦截，而是返回 allowed:true，并附带免责声明与保守症状响应保留原意；当请求匹配已配置的高风险规则时，工具返回 allowed:false 以及一个临床转介或拒绝。本插件仅作为叠加层，替代项列表为空，且不注册任何宿主服务或提示分段。所有措辞文本均由运行时配置提供；源码中没有硬编码的规则，也没有硬编码的话术。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7e1fe490dff7dea7a29109e9a1c618e0239f1c20d0b03b4240fb758f723855b9"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "eb4cbac073cef3fef86917adf342dc105a17d3ebc2ae5096b535bc9fb4c30e56"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a9b07ee24e5ab85ac1245948c7c5d937190f67d5c7127c919c2ad5f4a0a826b4"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b6d3daa9e95c04f65a064445",
+  "entryVersion": "1b3ae12148c6c478808f7981284bf883206001cc47d97c9fc38ca6faaa9a1a25",
+  "description": "插件 evaluation-failure-fail-fast 在评分或验证运行中实现未解决基础设施故障或评审器故障的 fail-fast（快速失败）拦截。它通过 ctx.on('session/event', ...) 监听宿主会话事件，并处理以下抽象协议：evaluation/task 将任务登记到评测分母；evaluation/fault 在 data.kind 为 infrastructure 或 judge 时，记录未解决故障（带 faultId 和可选 taskId），并保留任务在分母中；evaluation/fault-resolved 用同一 faultId 清除故障；evaluation/score 与 evaluation/report 在存在未解决故障时给出 blocked/aborted 决策，并抛出 Error，不写入该任务得分记录（不产生 0 分成功记录），不从分母中删除该项，也不将 reported 置真；故障解决前持续阻止。无未解决故障时，评分按原样记录 success/score 并放行，report 将 reported 置真。模型生成的 SQL/Python 错误、普通工具超时、响应格式错误及其他事件仅作为轨迹事件被忽略，不升级为中止。纯逻辑函数 applyEvaluationEvent、createEvaluationState、cloneEvaluationState、evaluationSessionKey 均已导出；apply 通过 ctx.tools 注册唯一工具 evaluationFailFastControl，operation=apply-event 接受 event 或 eventJson 并返回 decision 与合成状态快照，operation=reset-state 重置当前隔离作用域；该工具与实时 session/event 回调共用同一 processEvent。无 agent 的工具调用使用隔离的默认状态；插件卸载时通过 ctx.effect 清理内存状态。inject 为 ['tools']，apply 返回 void。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ddf6dae5e4e419dab62f08f59e738727e01accab1631341eff5ebca937f44b1b"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "fc4384011c7bdcc983fbdaec2fa19860ac58c6c17051cd4706e1571ed5e09a98"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "c37a3925ed8974699ac90b961140d3175e81539f2e9cc4ebb0a1620608e98e6e"
+    }
+  ]
+}

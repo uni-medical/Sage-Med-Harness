@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:dfbb08f8cfa3c75b0a84681c92747ef18d140e29872bb9de613ffbb00efdbcb3",
+    "type": "skill",
+    "name": "clinical-symptom-classification",
+    "description": "依据提示 P、标准操作流程 S 与一条临床记录 x 判定目标症状是否存在，由当前模型直接生成二分类值 ŷ∈{0,1}；适用于对新的临床记录执行 Pythia 循环中的分类器评估。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：标准操作流程 S 的具体内容与输出格式约定。",
+      "论文实验使用 Llama 3.1 70B 与 temperature=0.0；由 currentModel 代替时分类结果可能不同，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "symptom-detection",
+      "task": "binary-classification",
+      "inputs": [
+        {
+          "type": "prompt-text",
+          "format": "natural-language"
+        },
+        {
+          "type": "clinical-note",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "binary-label",
+          "format": "integer"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: clinical-symptom-classification\ndescription: \"依据提示 P、标准操作流程 S 与一条临床记录 x 判定目标症状是否存在，由当前模型直接生成二分类值 ŷ∈{0,1}；适用于对新的临床记录执行 Pythia 循环中的分类器评估。\"\n---\n\n# clinical-symptom-classification\n## 输入\n已优化或给定的提示 P、标准操作流程 S、一条临床记录文本 x。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取输入：提示 P（含目标症状及判定标准）、标准操作流程 S、一条临床记录文本 x。\n- 按 P 中写明的判定标准逐条对照 x 的描述：P 明确要求的目标症状表现或关键指征在 x 中被明确描述为存在，则判为阳性；x 明确否定该表现或未描述任何符合 P 标准的指征，则判为阴性。S 若规定输出格式或阅读顺序，按 S 执行；S 未规定的部分不自行增设阈值或中间评分。\n- 仅在 x 信息自相矛盾或缺失使标准无法落地（如关键症状状态不明且 P 无兜底规则）时判为信息不足，输出 S 约定的不足标记，不猜阳性或阴性。\n- 同一提示、同一记录重复运行应得相同结果；本步骤只用 P、S、x 中的文字信息，不引入外部数据。\n   预期 classification_result：包含 prediction（取值 0 或 1；信息不足时为 S 约定的不足标记）、依据（x 中支持该判定的原句或“未描述相关指征”）。\n   失败时 输入 P、S 或 x 任一缺失时停止并报告缺失项；x 为空或无法解析时按信息不足处理并报告；判定标准无法落地且无 S 兜底规则时报告缺规则，不输出猜测的分类值。\n2. - 对分类结果 classification_result 做格式归一与核验：prediction 必须落在 {0,1}（或已约定的信息不足标记），否则回到判定依据复核；输出仅包含二分类值与简短依据，不附加未规定的中间评分。\n- 将结果交付为阳性/阴性二分类 ŷ=fP(x)∈{0,1}：1 表示 P 判定目标症状存在，0 表示不存在；信息不足时如实标注而非补值。\n- 确认同一记录在同一提示下重复运行的结果一致；若不一致，报告为不稳定并保留两次输出及差异依据，不择一为准。\n- 注明该方法结果随所用模型与提示而变，不承诺复现特定实验分数。\n   预期 最终分类输出：{symptom: P 的目标症状、prediction: 0|1（或信息不足标记）、依据摘要}，可直接供灵敏度/特异度等评估使用。\n   失败时 prediction 无法归一到 {0,1} 且未约定不足标记时，停止并报告格式或判定依据缺陷；重复运行结果不一致时报告不稳定而不给单一结论。\n## 输出\n该临床记录的二分类结果（阳性/阴性）。\n## 完成条件\n对任意新临床记录输出一个 {0,1} 分类值，且同一记录在同一提示下重复运行得到一致结果。\n对任意新临床记录，输出一个 {0,1} 分类值，且同一记录在相同提示下重复运行得到一致结果。\n## 离线自检\n正常输入 合成输入：P 规定目标症状为“呼吸困难”，判定标准为“记录中出现呼吸短促、需用力呼吸或气促的明确描述”；S 要求输出 0/1；x 为“患者诉爬两层楼即气促，需停下用力呼吸”。步骤 1 对照标准，x 明确描述气促与用力呼吸，判 1；步骤 2 归并为 ŷ=1，附依据“爬楼气促，需停下用力呼吸”，并可重复一致。\n条件不满足 合成输入：P 同上，x 为“患者今晨胸闷，未诉气促或呼吸费力”。步骤 1 检查标准，x 未描述任何符合 P 标准的指征且明确未诉气促，判 0；步骤 2 归并为 ŷ=0，依据为“未描述相关指征”。若 x 改为“患者诉呼吸不适，未说明是否气促或呼吸费力”，信息不足，输出 S 约定的不足标记并报告关键状态不明，不猜测 0 或 1。\n## 限制\n待确认：标准操作流程 S 的具体内容与输出格式约定。\n论文实验使用 Llama 3.1 70B 与 temperature=0.0；由 currentModel 代替时分类结果可能不同，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"clinical-symptom-classification\",\n    \"functionIds\": [\n      \"clinical-symptom-classification\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"Specialist Agent 依据提示 P 与标准操作流程 S 对临床记录 x 输出如ŷ∈{0,1}，是纯文本二分类，可由 currentModel 直接完成；这是其余三个优化的每轮评估入口，移除它整个循环缺少分类结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The Specialist Agent serves as the classifier within the\\noptimization loop. Given prompt P ∈ P, standard operating procedure S, and clinical note x ∈ X , the agent\\ngenerates a binary classification ŷ = fP (x) ∈ {0, 1}.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The agent’s minimal design enables unbiased performance evaluation and clearly separates the optimization objective from the optimization mechanism. Performance metrics are computed by comparing predictions {ŷi }ni=1 against ground truth labels {yi }ni=1 ,\\nyielding sensitivity σ = TP/(TP + FN) and specificity\\nτ = TN/(TN + FP).\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"已优化或给定的提示 P、标准操作流程 S、一条临床记录文本 x。\",\n      \"steps\": [\n        \"读取提示 P、标准操作流程 S 与记录文本 x，按 P 中判定标准对照 x 的描述判断目标症状是否存在。\",\n        \"输出二分类值 ŷ∈{0,1}，不输出论文未规定的中间评分。\"\n      ],\n      \"output\": \"该临床记录的二分类结果（阳性/阴性）。\",\n      \"success\": \"对任意新临床记录输出一个 {0,1} 分类值，且同一记录在同一提示下重复运行得到一致结果。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"symptom-detection\",\n        \"task\": \"binary-classification\",\n        \"inputs\": [\n          {\n            \"type\": \"prompt-text\",\n            \"format\": \"natural-language\"\n          },\n          {\n            \"type\": \"clinical-note\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"binary-label\",\n            \"format\": \"integer\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The Specialist Agent serves as the classifier within the\\noptimization loop. Given prompt P ∈ P, standard operating procedure S, and clinical note x ∈ X , the agent\\ngenerates a binary classification ŷ = fP (x) ∈ {0, 1}.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：标准操作流程 S 的具体内容与输出格式约定。\",\n      \"论文实验使用 Llama 3.1 70B 与 temperature=0.0；由 currentModel 代替时分类结果可能不同，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新临床记录，输出一个 {0,1} 分类值，且同一记录在相同提示下重复运行得到一致结果。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：P 规定目标症状为“呼吸困难”，判定标准为“记录中出现呼吸短促、需用力呼吸或气促的明确描述”；S 要求输出 0/1；x 为“患者诉爬两层楼即气促，需停下用力呼吸”。步骤 1 对照标准，x 明确描述气促与用力呼吸，判 1；步骤 2 归并为 ŷ=1，附依据“爬楼气促，需停下用力呼吸”，并可重复一致。\",\n  \"negative\": \"合成输入：P 同上，x 为“患者今晨胸闷，未诉气促或呼吸费力”。步骤 1 检查标准，x 未描述任何符合 P 标准的指征且明确未诉气促，判 0；步骤 2 归并为 ŷ=0，依据为“未描述相关指征”。若 x 改为“患者诉呼吸不适，未说明是否气促或呼吸费力”，信息不足，输出 S 约定的不足标记并报告关键状态不明，不猜测 0 或 1。\"\n}"
+    }
+  ]
+}

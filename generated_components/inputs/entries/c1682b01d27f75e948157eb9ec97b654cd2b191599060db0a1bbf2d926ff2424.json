@@ -1,0 +1,88 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:d254f4751c5cadd9b2a7567b7c6c0e184186a38359448a024887b6f2de671108",
+    "name": "py-coarse-candidate-retrieval-e22b29946b96",
+    "source": {
+      "repository": "https://github.com/bryanwong17/BEACON",
+      "revision": "a5e8774c183c25224634280d89be5dd5eb9f8a4e"
+    },
+    "description": "py-coarse-candidate-retrieval-e22b29946b96 --json <JSON 对象> · def coarse_candidate_retrieval(\n    vlm_encoder,\n    query: str,\n    unqueried_patch_names: List[str],\n    feature_cache: Dict[str, np.ndarray],\n    top_m: int,\n) -> List[str]: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "coarse_candidate_retrieval",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "vlm_encoder"
+          },
+          {
+            "type": "str",
+            "format": "query"
+          },
+          {
+            "type": "List[str]",
+            "format": "unqueried_patch_names"
+          },
+          {
+            "type": "Dict[str, np.ndarray]",
+            "format": "feature_cache"
+          },
+          {
+            "type": "int",
+            "format": "top_m"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "List[str]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "retrieval",
+      "task": "coarse-candidate-retrieval",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "str"
+        },
+        {
+          "type": "patch-list",
+          "format": "list-str"
+        },
+        {
+          "type": "embedding-cache",
+          "format": "dict"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "patch-list",
+          "format": "list-str"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/bryanwong17/BEACON\",\n  \"revision\": \"a5e8774c183c25224634280d89be5dd5eb9f8a4e\",\n  \"directory\": \"\",\n  \"bin\": \"py-coarse-candidate-retrieval-e22b29946b96\",\n  \"python\": {\n    \"path\": \"pipeline/retrieval.py\",\n    \"sha256\": \"fd68967b5726e4bc75c62ca2366634bcf5ab2707370841bdb0563d505e88f57b\",\n    \"name\": \"coarse_candidate_retrieval\",\n    \"signature\": \"def coarse_candidate_retrieval(\\n    vlm_encoder,\\n    query: str,\\n    unqueried_patch_names: List[str],\\n    feature_cache: Dict[str, np.ndarray],\\n    top_m: int,\\n) -> List[str]:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"vlm_encoder\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"query\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"unqueried_patch_names\",\n        \"annotation\": \"List[str]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"feature_cache\",\n        \"annotation\": \"Dict[str, np.ndarray]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"top_m\",\n        \"annotation\": \"int\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"List[str]\"\n  },\n  \"project\": {\n    \"entry\": \"pipeline/retrieval.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"pipeline/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"pipeline/retrieval.py\",\n        \"sha256\": \"fd68967b5726e4bc75c62ca2366634bcf5ab2707370841bdb0563d505e88f57b\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

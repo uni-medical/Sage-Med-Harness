@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/91c901c531395661ca5ee7f1",
+  "entryVersion": "a408eeebc0cacd431836b79a6814271e1c154212c6b48c446588f66de57ad3b2",
+  "description": "本插件在 DSH/Cordis 中以默认叠加权限拦截器实现交互式 SQL/Python 执行的轮次预算控制：按会话累计已提交执行尝试（上限固定 50 轮），同一交互轮仅放行首次受控执行，拒绝同轮第二次尝试，满 50 轮后拒绝任何新执行并拒绝后续新轮次入口。放行时返回 undefined，由宿主原有权限与沙箱策略继续执行并回传工具反馈；拒绝时返回带 interactionTurnBudgetCap 标记的原因字符串，不执行工具。状态按会话 id 隔离，无会话调用使用隔离默认状态；监听宿主 session/event 的助手消息以及 step、turn、request 起点来重置本轮标记，并提供带唯一前缀的服务 interactionTurnBudgetCap 的 startTurn、getState、release，作为同一状态路径的显式轮次输入与清理接口。可选 config.toolNames 显式限定受控工具名；未提供时按工具名及参数识别 SQL/Python/执行类工具。导出纯逻辑函数 evaluateExecutionAttempt、beginNewTurn、isExecutionTool 与 MAX_TURNS、SERVICE_NAME 供测试复用。本插件不是 replaces 插件，不提供或覆盖 sandboxPolicy；不访问数据库、不处理患者信息、不做临床判断。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a6691eee4100b21a0ff365bca0086b350ca6a455a0a41d9add9b91b41d2c34ba"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "03ab86889d30d32a3bee4904f92412833d729c6bba83dad01b5f3e46a7d6d591"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "89316e108272410f1d40729964b5df7e1a99fa23eaa2aecb74e1b6a36e487eaf"
+    }
+  ]
+}

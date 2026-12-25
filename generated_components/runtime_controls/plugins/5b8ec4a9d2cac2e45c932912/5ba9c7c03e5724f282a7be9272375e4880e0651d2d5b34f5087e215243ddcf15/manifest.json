@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5b8ec4a9d2cac2e45c932912",
+  "entryVersion": "5ba9c7c03e5724f282a7be9272375e4880e0651d2d5b34f5087e215243ddcf15",
+  "description": "本插件实现 ETHOS 最终评审步骤前的 contextMemory 角色行为：通过 Cordis 的 systemPrompt section 将运行期累积 findings 与按病例检索到的指南段落注入评审提示。宿主通过注册工具 ethosCtxMemoryRecordFinding 追加外部检查产生的结构化 finding（本插件不检测、不生成 finding），通过 ethosCtxMemoryPrepareReview 在评审步骤开始时提供当前病例与可选草案作为检索定位；插件读取该会话作用域的完整 finding 集合，并对 config.guidelines 预载的指南段落进行本地确定性哈希 n-gram 密集向量余弦检索，组装为带标题的上下文片段；状态更新后，await ctx.systemPrompt.assemble({}) 立刻可见。未触发评审（未调用 PrepareReview 或状态未激活）或 config.disabled=true 时 section 返回空串，不改变基线提示。状态按 exec.agent.session id 隔离；无会话调用使用独立默认作用域；ethosCtxMemoryClear 工具与 ctx.effect 卸载清理释放状态。插件不维护评审轮次计数，不执行阻断、退回、抑制或发布裁定，不调用外部网络、模型或文件。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "4ae5545ca9c3f95574ed6bba89675e8c1c31796bac1ae0ca6447596f037babe0"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "7d6cf14265360993a5bb86a4bbe89f39af74d9a815bc842592667ad9e9f3b684"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "441bfea613227bf7cb13290f8dbf38cd30f1c72ec0cd6332691967fc4cd4234b"
+    }
+  ]
+}

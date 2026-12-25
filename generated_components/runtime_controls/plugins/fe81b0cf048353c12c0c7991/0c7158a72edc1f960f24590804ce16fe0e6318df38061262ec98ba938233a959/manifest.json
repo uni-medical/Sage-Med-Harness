@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/fe81b0cf048353c12c0c7991",
+  "entryVersion": "0c7158a72edc1f960f24590804ce16fe0e6318df38061262ec98ba938233a959",
+  "description": "本插件实现 CT-Flow 原文中“观察不足时继续探测，而不是直接结束”的可独立启停编排控制（默认叠加，不替换原生服务）。插件通过 Cordis 内置 ctx.on 监听 agent/created 与 session/event：agent/created 用于登记会话对应的真实 Agent；session/event 从事件载荷中读取合成观察事件，要求存在 observation、query、reasoningState 与布尔充分性标记 sufficiency（兼容常见别名），并按 config.observationEventType 可选过滤事件类型。每个会话独立维护控制开关、查询、轨迹 (s,a,o)、探测次数与暂停标记。当控制启用且 sufficiency 为 false 时，插件依据更新后的 reasoningState 构造 proberCallRequest：若调用方提供 nextProbe，则先经 ctx.tools.definitions(agent) 校验该工具已注册，再用 ctx.tools.execute 发起真实工具调用；若未提供 nextProbe 但已有真实 Agent，则调用 agent.followup 促使下一轮针对性探测；若二者皆无则返回 blocked 并报告缺失，不编造工具。充分观察时返回 answer 并放行最终答案；控制关闭时返回 end，不触发后续探测；连续探测次数受 config.maxProbes（默认 8）限制，达到上限返回 stop。所有处理在 apply 内通过共享的 processObservation 逻辑执行，并向宿主提供带前缀的自有服务 ctFlowReprobe，方法包括 processObservation(sessionId, input, options)、setControlEnabled(sessionId, boolean)、getSessionState(sessionId)、resetSession(sessionId)。插件不进行临床判断、不接入真实影像或患者系统、不写持久状态；runtimeCheck 使用真实注册服务与真实 Agent 验证触发与不触发的宿主差异，完整多回合调用序列由独立 integrationCheck 验证。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a33c5628a60fb979bbb74f00366119168383b3e29f8ea5650d47424081cc2a5c"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f5e03359c2a478623511f7a368c49fbc67dca6ebdb86d8f1b8ca53c20d13f09c"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "0ad5dc7f2431cc1f106214a892fa8e6c7c19f10919061c0127a300e08c60899d"
+    }
+  ]
+}

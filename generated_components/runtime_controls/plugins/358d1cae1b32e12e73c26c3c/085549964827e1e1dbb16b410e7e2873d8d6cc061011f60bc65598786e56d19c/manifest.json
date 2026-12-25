@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/358d1cae1b32e12e73c26c3c",
+  "entryVersion": "085549964827e1e1dbb16b410e7e2873d8d6cc061011f60bc65598786e56d19c",
+  "description": "本插件实现原文 GCAC 的工具失败遏制与回退策略：在 session/event 层捕获工具失败/服务不可用事件，按显式序列「预算内重试 → 已批准回退 → 转交具名负责人 → 停止」处理，失败不记为成功；无家庭照护者可用时路由专业路径并保留可见未解决义务；并接入 agents 服务实际执行重试/回退。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "70a7defa748443a81e961f1b490c3cabecd8a5a0c35473ce67270894d4174a20"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "47bd8b94ae1960582ad203b3db512c1a3e0b038210b0cc3dbd3ed06c7c9cb30e"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "7a2519330e807bfa91083e7b0bbfbf315eb5b17e46a922015d1376c5b6eb0f85"
+    }
+  ]
+}

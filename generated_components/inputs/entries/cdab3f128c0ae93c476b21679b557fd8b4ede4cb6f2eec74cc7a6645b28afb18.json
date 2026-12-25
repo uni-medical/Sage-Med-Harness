@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:4f85c01c0ee880e125d8f1f6c3509ad7c7383da34dc8ae33b607fb3110fe28db",
+    "type": "skill",
+    "name": "zeroshot-clinical-eval",
+    "description": "零样本临床信息抽取评测：输入带金标准标注的临床文本语料（实体跨度、断言状态、数值/单位、解剖位置、日期及金标准锚点）与若干待评系统的输出记录；按短语级精确跨度与跨度-属性联合精确匹配、ISO 日期吻合与锚点一致规则计算 precision、recall、F1，仅对能产出对应输出的系统报告分数",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：金标准标注的格式与评测脚本接口。",
+      "需由使用方提供金标准标注语料与待评系统输出；本项为静态算分，不在标注测试集上训练。",
+      "论文中参与对比较的系统（如 cTAKES、MetaMap、Clinical-MobileBERT 等）由使用方提供其输出，本项不调用这些系统。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-nlp",
+      "subdomain": "evaluation",
+      "task": "zero-shot-clinical-eval",
+      "inputs": [
+        {
+          "type": "gold-annotations",
+          "format": "json"
+        },
+        {
+          "type": "system-outputs",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evaluation-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: zeroshot-clinical-eval\ndescription: \"零样本临床信息抽取评测：输入带金标准标注的临床文本语料（实体跨度、断言状态、数值/单位、解剖位置、日期及金标准锚点）与若干待评系统的输出记录；按短语级精确跨度与跨度-属性联合精确匹配、ISO 日期吻合与锚点一致规则计算 precision、recall、F1，仅对能产出对应输出的系统报告分数\"\n---\n\n# zeroshot-clinical-eval\n## 输入\n带金标准标注的临床文本语料（实体跨度、断言状态、数值与单位、日期标注及格标准锚点），以及一个或多个待评系统的输出记录。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取输入：金标准评标语料与一个或多个待评系统的输出记录；金标准至少含实体跨度、断言状态、数值/单位、解剖位置、日期及日期金标准锚点，系统记录须标明是否有该语料的输出。\n- 按语料标识、文档标识对齐金标准与各系统记录；每条记录按句子级文本范围定位，短语级精确跨度即该短语在记录中的起止字符范围与文本一致（不含首尾空白差异）。\n- 若金标准格式或字段接口无法与系统输出对齐，不编造标注，记入缺项报告。\n   预期 对齐记录集：每语料-文档的记录对（金标准跨度列表、各系统对应输出区间或缺失标志）；合并注入缺项清单（如格式无法对齐）。\n   失败时 输入缺金标准标注或系统输出无法按文档标识对齐时停止并报告缺项；仅部分文档缺系统输出的，只为有输出的语料-系统组合计分，并在缺项清单注明。\n2. - 实体检测（短语级精确跨度匹配）：系统有本体实体输出时，把每条预测实体跨度与同文档金标准实体跨度逐 span 比对；预测跨度与某金标准跨度 span 完全一致计 1 真正例（多词短语按完整短语比较，不做部分重叠或子串匹配），不做归一化。\n- 计 TP=命中跨度数，FP=预测中不匹配金标准跨度数，FN=金标准中未被命中跨度数；precision=TP/(TP+FP)，recall=TP/(TP+FN)，F1=2TP/(2TP+FP+FN)。全文档汇总计数后再算分。\n- 系统不产出实体时，entity_precision、entity_recall、entity_f1 均记 null（不记 0）。\n   预期 实体检测评分：每语料-系统组合的 entity TP/FP/FN 与 entity_precision、entity_recall、entity_f1（不四舍；系统不产出实体时三项为 null）。\n   失败时 系统实体输出中有无法对应金标准跨度的条目，仍按不匹配计入 FP 并在缺项清单备注；本步不产出实体时按 null 规则继续，不得中止其余任务。\n3. - 属性抽取（跨度与属性联合精确匹配）：目标为解剖位置（body_location）、断言状态（assertion）、数值/单位（value/unit）。对每个属性任务，仅当系统产出该属性时：预测项的跨度与某金标准条目的跨度及该属性值同时完全一致才计真正例 TP；跨度正确但属性不符计 FP 与 FN（不算命中）；汇总 TP/FP/FN。\n- precision=TP/(TP+FP)，recall=TP/(TP+FN)，F1=2TP/(2TP+FP+FN)。断言任务输出 assert_on_f1，数值/单位任务输出 value_unit_f1，解剖位置任务输出 body_location_f1。\n- 每个输出独立判断：系统不产出某属性时，该字段记 null（不记 0），但不影响其能产出的其他属性任务报分。\n   预期 属性评分：每语料-系统组合的 assert_on_f1、value_unit_f1、body_location_f1 及其 TP/FP/FN 计数（各字段不产出时独立为 null）。\n   失败时 某属性为系统未产出则仅该字段为 null；属性值无法解析或对照时记为未命中并列入缺项，其他属性与实体任务照常计算。\n4. - 日期抽取与归一化：若系统产出日期，将预测起止日期归一化为 ISO 日期（YYYY-MM-DD），与金标准 ISO 起止日期逐字段比对；起、止日期均一致（按原文“起止日期联合正确性”）才计真正例 TP；任一不一致计 FP 与 FN。\n- 相对日期：按该日期所在文档的金标准锚点把相对表述解析为绝对日期，解析出的绝对日期与金标准锚点一致时判对；锚点缺失或无法判定时，不为该日期判分而标记为未比对，并列入缺项。\n- 汇总 date TP/FP/FN，date_f1=2TP/(2TP+FP+FN)，而 precision/recall 由上述 TP/FP/FN 得。系统不产出日期时 date_f1 记 null（不记 0）。\n   预期 日期评分：每语料-系统组合的日期 TP/FP/FN、precision/recall 与 date_f1；相对日期正确/错误/未比对标记。\n   失败时 系统不产日期则 date_f1=null；若某日期缺金标准锚点无法判定，该日期记未比对并保留到缺项清单，其余可判定日期照常汇总，不猜测锚点。\n5. - 检查每个系统实际产出的任务集合（实体、断言、数值/单位、解剖位置、日期）；仅对同时产出相应任务的系统之间比较端到端结构化、归一化、属性抽取与日期处理分数。\n- 对于不具备这些输出的系统（如仅做 NER 的编码器、或只产断言的规则系统），只报告其产出的任务分数，缺失任务记 null，不列出不存在的任务分数用于横向比较。\n   预期 可比集合记录：各系统的产出任务清单，以及可在其间直接比较的评分字段范围。\n   失败时 若所有系统均未产出某任务，该任务不进入横向比较并列入缺项清单；不得据此填充 0 分。\n6. - 按语料与任务汇总所有系统结果：实体（precision、recall、F1）、断言状态（assert_on_f1）、数值/单位（value_unit_f1）、解剖位置（body_location_f1）、日期（date_f1）。\n- 汇总表须保留完整精度（不提前四舍）与 null 语义；每项标明来源系统、语料、任务及是否缺项。最终输出为各任务在给定语料上的评分汇总。\n   预期 汇总评分表：语料-系统-任务行的 precision/recall/F1 与 TP/FP/FN 计数（可按需附日期的 precision/recall），缺失记为 null，附缺项清单。\n   失败时 任何语料-任务汇总不完整时，保留已有分数，明确标注缺项；不编造缺失值，不将 null 转为 0。\n## 输出\n各任务（实体、断言状态、数值/单位、日期）在给定语料上的 precision、recall、F1 评分。\n## 完成条件\n评分按短语级精确跨度匹配与跨度-属性联合精确匹配规则计算；仅对能产出对应输出的系统报告相应任务分数；相对日期以解析出的绝对日期与金标准锚点一致为判对标准；精度、recall、F1 计算一致且汇总表可读。\n评分按上述匹配规则计算；仅对能产出对应输出的系统报告相应任务分数；相对日期以解析出的绝对日期与金标准锚点一致为判对标准。\n## 离线自检\n正常输入 合成语料（匿名合成）：文档 D1，金标准实体跨度“胸痛”（字符 5–7）、“高血压”（20–23）；断言状态金标准两条，属性“asserted/absent”；数值单位金标准“143/90 mmHg”；日期金标准 ISO 起 2024-03-12、止 2024-03-12，锚点 2024-03-12；系统 S1 预测实体跨度与金标准完全一致两条，断言两条跨度匹配且属性一致，数值单位一条一致，日期起止均为 2024-03-12，另将相对表述“昨日”解析为 2024-03-11。按步骤：实体 TP=2、FP=0、FN=0 -> precision=1、recall=1、F1=1；assert_on_f1=1；value_unit_f1=1；日期起止一致 TP=1、FP=0、FN=0、相对日期与锚点不一致记 FP/FN -> date_f1=2/(2+1+1)=0.5；S1 各任务可比；汇总表给出上述全精度分数，null 不出现。\n条件不满足 同一语料换系统 S2：仅产出实体与断言，无数值单位、解剖位置、日期输出。按步骤：实体跨度“胸痛”正确、“头痛”多出（FP=1），金标准“高血压”漏掉（FN=1） -> TP=1、precision=1/2=0.5、recall=1/2=0.5、F1=0.5；断言一条跨度正确但属性记成“absent”而金标准为“asserted”，判不命中（TP=0、FP=1、FN=2 -> assert_on_f1=0）；value_unit_f1、body_location_f1 因未产出记 null（不记 0）；date_f1 因未产出记 null；S2 不参与数值/单位、解剖位置、日期横向比较。另一边界：若 S3 的日期为相对日期而文档金标准缺锚点，该日期标记未比对并列入缺项，不猜测锚点，其余可判定日期照常汇总。\n## 限制\n待确认：金标准标注的格式与评测脚本接口。\n需由使用方提供金标准标注语料与待评系统输出；本项为静态算分，不在标注测试集上训练。\n论文中参与对比较的系统（如 cTAKES、MetaMap、Clinical-MobileBERT 等）由使用方提供其输出，本项不调用这些系统。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"zeroshot-clinical-eval\",\n    \"functionIds\": [\n      \"zero-shot-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"在带金标准标注的语料上对临床抽取系统做零样本评测：实体按短语级精确跨度匹配、属性按跨度与属性联合精确匹配、日期按与金标准 ISO 日期吻合判定，汇总 precision/recall/F1。上述均为规则明确的文本比对与算分，可由当前模型直接完成，目录无匹配候选，故以新建 workflow skill 交付；仅对能产出对应输出的系统报告相应任务分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"In the zero-shot setting (no training on the annotated test sets), we evaluated:\\nentity detection (phrase-level precision, recall, F1 with exact-span match); attribute extraction (joint exact match of span and attribute for body location, assertion status, value/unit); date extraction and normalization (agreement with gold\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"ISO dates; relative dates correct if the resolved absolute date matches the gold\\nanchor). For Clinical-MobileBERT/Clinical-DistilBERT we report only NER;\\nfor cTAKES and MetaMap we report concept identification and assertion where\\navailable. End-to-end structuring, normalization, attribute extraction, and date\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"带金标准标注的临床文本语料（实体跨度、断言状态、数值与单位、日期标注及格标准锚点），以及一个或多个待评系统的输出记录。\",\n      \"steps\": [\n        \"读取金标准标注与待评系统输出，按语料与文档标识对齐记录集合。\",\n        \"对实体抽取按短语级精确跨度逐一比对金标准跨度与预测跨度，计真正例数、假正例数与假负例数并计算 precision、recall、F1。\",\n        \"对能产出属性输出的系统，按跨度与属性（解剖位置、断言状态、数值与单位）联合精确匹配计分并计算 precision、recall、F1；不产出该输出的系统不报告该任务分数。\",\n        \"对能产出日期输出的系统，将预测起止日期归一化为 ISO 日期与金标准日期比对吻合度；相对日期按其解析出的绝对日期是否与金标准锚点一致判对；无法判定时标记而未比对。\",\n        \"对能产出归一化或端到端结构化输出的系统，仅在同时产出该输出的系统之间比较相应任务分数。\",\n        \"按任务与语料汇总各项 precision、recall、F1。\"\n      ],\n      \"output\": \"各任务（实体、断言状态、数值/单位、日期）在给定语料上的 precision、recall、F1 评分。\",\n      \"success\": \"评分按短语级精确跨度匹配与跨度-属性联合精确匹配规则计算；仅对能产出对应输出的系统报告相应任务分数；相对日期以解析出的绝对日期与金标准锚点一致为判对标准；精度、recall、F1 计算一致且汇总表可读。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-nlp\",\n        \"subdomain\": \"evaluation\",\n        \"task\": \"zero-shot-clinical-eval\",\n        \"inputs\": [\n          {\n            \"type\": \"gold-annotations\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"system-outputs\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evaluation-metrics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"In the zero-shot setting (no training on the annotated test sets), we evaluated:\\nentity detection (phrase-level precision, recall, F1 with exact-span match); attribute extraction (joint exact match of span and attribute for body location, assertion status, value/unit); date extraction and normalization (agreement with gold\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：金标准标注的格式与评测脚本接口。\",\n      \"需由使用方提供金标准标注语料与待评系统输出；本项为静态算分，不在标注测试集上训练。\",\n      \"论文中参与对比较的系统（如 cTAKES、MetaMap、Clinical-MobileBERT 等）由使用方提供其输出，本项不调用这些系统。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"评分按上述匹配规则计算；仅对能产出对应输出的系统报告相应任务分数；相对日期以解析出的绝对日期与金标准锚点一致为判对标准。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成语料（匿名合成）：文档 D1，金标准实体跨度“胸痛”（字符 5–7）、“高血压”（20–23）；断言状态金标准两条，属性“asserted/absent”；数值单位金标准“143/90 mmHg”；日期金标准 ISO 起 2024-03-12、止 2024-03-12，锚点 2024-03-12；系统 S1 预测实体跨度与金标准完全一致两条，断言两条跨度匹配且属性一致，数值单位一条一致，日期起止均为 2024-03-12，另将相对表述“昨日”解析为 2024-03-11。按步骤：实体 TP=2、FP=0、FN=0 -> precision=1、recall=1、F1=1；assert_on_f1=1；value_unit_f1=1；日期起止一致 TP=1、FP=0、FN=0、相对日期与锚点不一致记 FP/FN -> date_f1=2/(2+1+1)=0.5；S1 各任务可比；汇总表给出上述全精度分数，null 不出现。\",\n  \"negative\": \"同一语料换系统 S2：仅产出实体与断言，无数值单位、解剖位置、日期输出。按步骤：实体跨度“胸痛”正确、“头痛”多出（FP=1），金标准“高血压”漏掉（FN=1） -> TP=1、precision=1/2=0.5、recall=1/2=0.5、F1=0.5；断言一条跨度正确但属性记成“absent”而金标准为“asserted”，判不命中（TP=0、FP=1、FN=2 -> assert_on_f1=0）；value_unit_f1、body_location_f1 因未产出记 null（不记 0）；date_f1 因未产出记 null；S2 不参与数值/单位、解剖位置、日期横向比较。另一边界：若 S3 的日期为相对日期而文档金标准缺锚点，该日期标记未比对并列入缺项，不猜测锚点，其余可判定日期照常汇总。\"\n}"
+    }
+  ]
+}

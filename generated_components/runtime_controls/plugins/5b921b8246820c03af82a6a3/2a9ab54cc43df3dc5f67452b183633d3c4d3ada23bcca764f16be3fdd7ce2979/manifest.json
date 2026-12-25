@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5b921b8246820c03af82a6a3",
+  "entryVersion": "2a9ab54cc43df3dc5f67452b183633d3c4d3ada23bcca764f16be3fdd7ce2979",
+  "description": "openfda-vector-fallback 是只实现“向量库未命中后转调 OpenFDA 标签查询工具”这一 orchestration 控制的 DSH 插件。apply 只注入 tools 服务，注册全局 session/event 监听，并提供自有的 openfdaVectorFallback 服务。服务接口包括：configure(sessionId,{fallbackEnabled,openfdaToolName}) 设置会话开关与已注册 OpenFDA 工具名；reportVectorResult(sessionId,vectorResult) 接收 kind 或 type 为 vector-query-result、含 query 与布尔 hasRelevantInfo 的合成结果；readState 与 clear 用于读取或清理会话状态。只有当向量结果显式表明不含相关信息、会话 fallback 开关启用、已配置的 OpenFDA 工具在执行时可见且 query 非空时，才通过 ctx.tools.execute 真实调用该宿主工具，并返回 invoked、path、callId、isError 等结果；其他情况不调用并返回原因。apply 配置与按会话配置均默认关闭、不预设工具名。session/event 监听对原生事件只读不写，识别嵌套的 vector-query-result 合成负载后走同一处理函数。纯判定、解析与事件提取函数均导出供本地单元测试。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "cf746af0355d8f4d37729ab131e76f30e8d59ca561cf47fc24cf6f1aecf55e17"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f1e0045e0220e59bb2c80cce30ed5ad5dc2e073d014bec46aab7fc25364dc444"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a24283c6fbe5d6821c115ed5285417d43d73c25bb9e25d84bccb1ea8f48e47e3"
+    }
+  ]
+}

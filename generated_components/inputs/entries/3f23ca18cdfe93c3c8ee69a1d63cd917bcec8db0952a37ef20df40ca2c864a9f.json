@@ -1,0 +1,213 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ffb1b26c123c2d13a654d7cc9cf92077f57c7d33f0f9f8732ac2918af6a34c31",
+    "type": "skill",
+    "name": "grounding-aware-reward-scoring",
+    "description": "根据完整工具轨迹、参考答案与时间真值计算复合奖励 R=Racc+Rformat+Revidence：由当前 DSH 模型按调用者判据给 Racc 三档分，确定性校验轨迹格式给 Rformat，并按最后一次 crop_video/get_frame 调用及区间或帧监督公式计算证据奖励；无工具调用时 Revidence=0。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未指定 Racc 的 LLM 评委模型与提示词，也未给出 partially correct 的具体判据和 overlong 的长度阈值；本 Skill 以当前 DSH 模型作评委并要求调用者提供判定规则，更换评委或规则会改变分数，不声称复现论文原实验分数。",
+      "原文未公开 α、η、h0、Δ、w 的原实验取值；运行时按监督分支和实际工具调用由调用者提供，缺失或 Δ、w 非正时报缺参，不设默认值。",
+      "原文称两工具并存时用“last tool call”作为主要 grounding 信号，但 Algorithm 1 与 Eq.(13) 明确分别取最后一次 crop_video 和最后一次 get_frame 并相加；实现遵循后者的显式求和定义及本次修订需求，原文表述存在张力。",
+      "FORMATOK 只规定各标签的存在与顺序，未规定标签嵌套、空白与工具调用参数语法的严格校验；本 Skill 默认只按原文的存在与顺序检查，调用者提供并确认更严格细则后才追加。",
+      "原方法段使用 <tool call>/<tool response> 标签，图示示例中出现 <Response> 等写法；校验器采用方法段标签名，其他拼写或大小写变体是否属于 FORMATOK 未说明。",
+      "同时提供区间与帧真值时，原文仅说明在只有帧监督 gf 时使用帧分支；本 Skill 默认区间监督，若需帧监督须由调用者明确指定。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-video-reasoning",
+      "subdomain": "reward-scoring",
+      "task": "grounding-aware-composite-reward",
+      "inputs": [
+        {
+          "type": "trajectory",
+          "format": "text"
+        },
+        {
+          "type": "tool-call-log",
+          "format": "json"
+        },
+        {
+          "type": "ground-truth-window",
+          "format": "json"
+        },
+        {
+          "type": "reference-answer",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "composite-reward",
+          "format": "json"
+        },
+        {
+          "type": "reward-components",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-video-reasoning",
+      "subdomain": "reward-scoring",
+      "task": "answer-correctness-judgment",
+      "inputs": [
+        {
+          "type": "model-prediction",
+          "format": "text"
+        },
+        {
+          "type": "reference-answer",
+          "format": "text"
+        },
+        {
+          "type": "judging-rules",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "correctness-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-video-reasoning",
+      "subdomain": "reward-scoring",
+      "task": "format-compliance-check",
+      "inputs": [
+        {
+          "type": "structured-trajectory",
+          "format": "text"
+        },
+        {
+          "type": "format-policy",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "format-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-video-reasoning",
+      "subdomain": "reward-scoring",
+      "task": "temporal-overlap-reward",
+      "inputs": [
+        {
+          "type": "tool-call-log",
+          "format": "json"
+        },
+        {
+          "type": "ground-truth-window",
+          "format": "json"
+        },
+        {
+          "type": "reward-config",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evidence-reward",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-video-reasoning",
+      "subdomain": "reward-scoring",
+      "task": "temporal-coverage-reward",
+      "inputs": [
+        {
+          "type": "tool-call-log",
+          "format": "json"
+        },
+        {
+          "type": "ground-truth-timestamp",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evidence-reward",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-video-reasoning",
+      "subdomain": "reward-scoring",
+      "task": "timestamp-alignment-reward",
+      "inputs": [
+        {
+          "type": "tool-call-log",
+          "format": "json"
+        },
+        {
+          "type": "ground-truth-window",
+          "format": "json"
+        },
+        {
+          "type": "ground-truth-timestamp",
+          "format": "json"
+        },
+        {
+          "type": "tolerance-config",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evidence-reward",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-video-reasoning",
+      "subdomain": "reward-scoring",
+      "task": "evidence-reward-summation",
+      "inputs": [
+        {
+          "type": "evidence-reward",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evidence-reward",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: grounding-aware-reward-scoring\ndescription: \"根据完整工具轨迹、参考答案与时间真值计算复合奖励 R=Racc+Rformat+Revidence：由当前 DSH 模型按调用者判据给 Racc 三档分，确定性校验轨迹格式给 Rformat，并按最后一次 crop_video/get_frame 调用及区间或帧监督公式计算证据奖励；无工具调用时 Revidence=0。\"\n---\n\n# grounding-aware-reward-scoring\n## 输入\n输入为一个 JSON 对象：trajectory（含 <think>/<tool call>/<tool response>/<answer> 的完整轨迹文本）、final_answer（最终答案 y，须与终末 <answer> 一致）、tool_calls（按执行顺序排列的调用数组，每项含 name 与 arguments；crop_video 参数为 start_time/end_time（秒），get_frame 参数为 timestamp（秒））、reference_answer（用于 Racc 的参考答案）、question（可选原问题）、temporal_supervision（时间窗 [gs,ge] 或时间戳 gf（秒），也可两者均给出）、racc_judging_rules（调用者给定的 partially correct 判据与 overlong 判定规则或长度阈值）、grounding_params（区间监督且存在 crop_video 时须给 h0、Δ、α、η，均为无量纲；帧监督且存在 get_frame 时须给 w，单位为秒）、format_policy（可选，调用者确认的标签嵌套、空白、工具参数语法严格规则）。时间单位为秒；IoU 与奖励幅度无量纲。若同时给区间与帧真值而未指定分支，按原文仅帧监督才使用 gf 的措辞采用区间监督，并在结果中记录。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取输入 JSON：trajectory、final_answer、tool_calls、reference_answer、question、temporal_supervision、racc_judging_rules、grounding_params、format_policy。校验 trajectory 含终末 <answer>，提取其中答案 y 并与 final_answer 逐字核对，不一致则报输入错误。按原顺序保留 tool_calls 的 name 与 arguments：crop_video 须含数值 start_time、end_time（0≤start_time≤end_time）；get_frame 须含数值 timestamp≥0；否则报参数非法。统计调用中是否存在 crop_video 与 get_frame。两者均不存在时（含 tool_calls 为空或只有其他工具），令 supervision=none，不要求 temporal_supervision 与 grounding_params，继续计算 Racc、Rformat，Revidence 固定为 0。至少存在其一时，必须提供 temporal_supervision：仅有区间 [gs,ge]（数值且 gs<ge）时用区间监督；仅有 gf（数值且 gf≥0）或调用者明确指定帧监督时用帧监督；同时给出而未指定时采用区间监督并记录。再按实际工具与分支校验：区间监督且存在 crop_video 须给 h0、Δ、α、η（数值，Δ>0）；帧监督且存在 get_frame 须给 w（数值且 w>0，单位秒）。无论有无工具，Racc 均须由 racc_judging_rules 给出 partially correct 判据与 overlong 规则或长度阈值。缺少必需配置时报告具体字段，不计算受影响分项与 total，不填默认值。\n   预期 产出 input_check 对象：final_answer 与终末 <answer> 是否一致、提取的 y、按顺序的 tool_calls、crop_video 是否存在、get_frame 是否存在、supervision 分支（interval/frame/none）、gs/ge 或 gf、h0/Δ/α/η/w、Racc 判分规则、格式附加规则及校验结论。\n   失败时 trajectory 无终末 <answer>、final_answer 不一致、调用参数非法、存在证据工具却缺 temporal_supervision，或缺少对应分支 grounding_params 时，停止受影响分项计算且不输出 total，报告中指明具体缺失或非法字段；Racc 缺判分规则时不计算 Racc 与 total。tool_calls 为空不属缺参，不得因此中止。\n2. 由当前 DSH 模型（DeepSeek）充当 LLM 评委，将第 1 步的最终答案 y、reference_answer 以及提供时的 question 比较，按调用者给出的 partially correct 判据和 overlong 规则执行三档评分：正确得 1；部分正确得 0.5；错误或 overlong 得 0。overlong 优先判 0。记录被评答案、所用判据与档位，输出 Racc 对象。评委为当前模型而非论文原评委，更换评委或判据可能改变分数，本结果不声称复现论文原实验分数。\n   预期 Racc 对象：score（1/0.5/0）、label（correct/partially correct/incorrect or overlong）、criterion（实际采用的 partially correct 与 overlong 规则）、answer_evaluated（y）、judge（当前 DSH 模型）、limitations（评委与判据差异说明）。\n   失败时 若第 1 步发现缺少 Racc 必需判分规则，不计算 Racc，也不输出 total，并报告缺失规则；若答案或参考答案缺失或非法，同样停止该分项并报告，不得猜测分数。\n3. 用确定性校验器扫描 trajectory 中的字面标签 <think>、<tool call>、<tool response>、<answer>，检查存在与顺序：至少一个 <think>；存在且唯一的终末结构化块为 <answer>，其后不得再有上述结构化块；所有 <think> 与工具块均在 <answer> 之前；存在工具块时首个 <think> 位于首个工具块之前。若 tool_calls 非空，必须存在 <tool call> 与 <tool response>；若 tool_calls 为空，<tool call> 与 <tool response> 可省略。每个 <tool response> 必须有前置 <tool call>，调用先于对应响应且响应先于 <answer>，不得出现孤立工具响应。若 format_policy 经调用者明确给出，再追加其中已确认的标签嵌套、空白或工具参数语法检查；否则不得按原文未规定的严格细则判违规。记录全部违规项，无违规 Rformat=1，否则为 0。\n   预期 Rformat 对象：score（0 或 1）、violations（空数组或逐条列出缺失、乱序、终末块后残留、孤立响应及调用者附加规则违规）。\n   失败时 若 trajectory 无法扫描或缺少必要结构导致校验不能完成，报告输入错误并停止 Rformat 与 total；部分标签违规属于校验结果而非中止，仍输出 violations 与 Rformat=0。\n4. 设 rc=0、rf=0、crop_found=false、frame_found=false。遍历第 1 步的 tool_calls：若存在 crop_video，取最后一次 crop_video 的 start_time、end_time 为 (ps,pe)，置 crop_found=true；若存在 get_frame，取最后一次 get_frame 的 timestamp 为 t，置 frame_found=true。两类工具各自独立取最后一次，不因另一工具更晚出现而覆盖或省略；不存在时对应 found 保持 false、参数为 null、奖励保持 0。\n   预期 evidence_state 对象：crop_found、last_crop{start_time,end_time}、frame_found、last_frame{timestamp}、rc=0、rf=0 及对应参数取值。\n   失败时 若 tool_calls 中存在无法解析的 crop_video 或 get_frame 参数，停止证据奖励计算，保留已读取的其他状态，报告非法调用与位置，不计算 Revidence 与 total。\n5. 仅当 crop_found=true 且 supervision=interval 时计算 rc。对最后一次 crop_video 区间 [ps,pe] 与真值 [gs,ge]，计算交集长度 inter=max(0,min(pe,ge)-max(ps,gs))，并集长度 union=(pe-ps)+(ge-gs)-inter，IoU=inter/union。若 IoU=0，rc=0；若 IoU>0，rc=α·sign(IoU-h0)+η·(IoU-h0)/Δ，其中 sign(x) 在 x<0 时为 -1、x=0 时为 0、x>0 时为 +1，Δ>0，按公式原样计算不额外截断。记录 inter、union、IoU 与代入值。不满足条件时保持第 4 步的 rc 不变。\n   预期 interval_crop 结果：是否执行、最后区间 [ps,pe]、inter、union、IoU、sign 值及 rc；未执行时 rc 保持原值并说明跳过原因。\n   失败时 若 ps、pe 或 gs、ge 非法，或 union≤0，报告参数错误，不计算 rc、Revidence 与 total；不得以默认阈值或默认奖励代替。\n6. 仅当 crop_found=true 且 supervision=frame 时计算 rc：令 rc=1[ps≤gf≤pe]，含端点，满足覆盖取 1，否则取 0。记录最后 crop_video 区间、gf 与覆盖判定。其他情况保持 rc 不变并记录跳过原因。\n   预期 frame_crop 结果：是否执行、最后区间 [ps,pe]、gf、覆盖布尔值及 rc；未执行时 rc 保持原值。\n   失败时 若 ps、pe、gf 缺失或非法，报告参数错误，不计算 rc、Revidence 与 total。\n7. 仅当 frame_found=true 且 supervision=interval 时计算 rf：令 rf=1[gs≤t≤ge]，时间戳落入闭区间取 1，否则取 0。记录最后 get_frame 的 timestamp、真值区间与落入判定。其他情况保持 rf 不变并记录跳过原因。\n   预期 interval_frame 结果：是否执行、最后时间戳 t、[gs,ge]、落入布尔值及 rf；未执行时 rf 保持原值。\n   失败时 若 t、gs、ge 缺失或非法，报告参数错误，不计算 rf、Revidence 与 total。\n8. 仅当 frame_found=true 且 supervision=frame 时计算 rf：令 rf=max(0,1-|t-gf|/w)，w 为调用者给定的时间容差且 w>0；t=gf 时 rf=1，|t-gf|≥w 时 rf=0。记录 |t-gf|、w 与代入值。其他情况保持 rf 不变并记录跳过原因。\n   预期 frame_frame 结果：是否执行、最后时间戳 t、gf、|t-gf|、w、原值及 rf；未执行时 rf 保持原值。\n   失败时 若 t、gf、w 缺失或非法或 w≤0，报告参数错误，不计算 rf、Revidence 与 total；不得使用默认容差。\n9. 汇总第 2 至 8 步：Revidence=1[crop_found]·rc+1[frame_found]·rf；无 crop_video 与 get_frame 时两项均为 0，故 Revidence=0；两工具并存时两项分别计算并相加。total=Racc.score+Rformat.score+Revidence，仅三项均已计算时给出。输出单个 JSON：total、Racc{score,label,criterion,answer_evaluated,judge,limitations}、Rformat{score,violations}、Revidence{score,crop{present,rc,last_call,match},frame{present,rf,last_call,match}}、supervision 与 notes。supervision=none 时 notes 说明未要求时间真值且无证据工具；同时给两类真值时记录采用区间监督的选择。\n   预期 最终 JSON 对象：total、Racc、Rformat、Revidence（含 crop 与 frame 的 present、rc/rf、last_call、match）、supervision、notes；所有分项可独立核对。\n   失败时 若任一分项因必需配置、判分规则或输入非法未计算，不输出臆造的 total；保留已完成分项与具体失败原因，向用户报告缺失字段或非法位置。\n## 输出\n单个 JSON 对象，包含 total、Racc{score,label,criterion,judge,limitations}、Rformat{score,violations}、Revidence{score,crop{present,rc,last_call,match},frame{present,rf,last_call,match}}、supervision 与计算说明；缺少必需配置或判分规则时返回明确的缺参错误对象，不给出臆造总分。\n## 完成条件\n对任意符合输入约定的新轨迹，均给出 Racc∈{0,0.5,1}、Rformat∈{0,1}、Revidence 与 R=三项之和；无工具调用时 Revidence=0；crop_video 与 get_frame 同时存在时分别取各自最后一次调用并相加；区间监督时 crop 按 IoU 公式（含 h0、Δ、α、η）且 frame 按落段指示；帧监督时 crop 按覆盖指示且 frame 按 max(0,1−|t−gf|/w)；缺少所需参数或判分规则时明确报缺参，不填默认值；Racc 保留当前模型评委依据与差异说明。\n对任意新的完整轨迹、参考答案和时间真值，均输出 Racc∈{0,0.5,1}、Rformat∈{0,1}、Revidence 及 R=三项之和。无工具调用时 Revidence=0；crop_video 与 get_frame 同时存在时，两个分支均计算并计入 Revidence。区间真值下 Rcrop 按最后一次 crop_video 的 IoU 及 h0、Δ、α、η 计分，Rframe 按最后一次 get_frame 是否落入 [gs,ge] 计分；帧真值下 Rcrop 由最后一次 crop 区间是否覆盖 gf 判定，Rframe 按最后一次 get_frame 与 gf 的距离和 w 计分。\n## 离线自检\n正常输入 合成正常输入：trajectory 合规排列 <think>、<tool call>、<tool response>、终末 <answer>，final_answer 与终末答案一致；tool_calls 先有 crop_video(0,5)，后有 crop_video(12,18) 和 get_frame(5)、get_frame(15)；参考答案与答案一致，racc_judging_rules 给出部分正确判据与 overlong 规则；temporal_supervision 给区间 [10,20]；grounding_params 给 h0=0.5、Δ=0.2、α=0.1、η=0.4。第 1 步判定区间监督且无缺参。第 2 步 Racc=1。第 3 步标签齐全有序，Rformat=1。第 4 步取最后 crop [12,18] 与最后 frame t=15。第 5 步 inter=6、union=10、IoU=0.6，sign(0.1)=1，rc=0.1+0.4×0.1/0.2=0.3。第 7 步 10≤15≤20，rf=1。第 9 步 Revidence=0.3+1=1.3，total=1+1+1.3=3.3。\n条件不满足 缺参反例：trajectory 含合规标签且 final_answer 一致，tool_calls 存在 crop_video(10,15)；temporal_supervision 给区间 [10,20]；grounding_params 仅给 h0=0.5、α=0.1、η=0.4 而缺 Δ；racc_judging_rules 齐备。第 1 步按区间监督且存在 crop_video 核对，发现 Δ 缺失，报告 grounding_params.Δ 缺参；第 5 步不计算 rc，第 9 步不计算 Revidence 与 total。即使 Racc 与 Rformat 可独立得出，也不得填入默认 Δ 或输出完整 total，仅保留并报告已取得的输入检查与缺项。\n## 限制\n原文未指定 Racc 的 LLM 评委模型与提示词，也未给出 partially correct 的具体判据和 overlong 的长度阈值；本 Skill 以当前 DSH 模型作评委并要求调用者提供判定规则，更换评委或规则会改变分数，不声称复现论文原实验分数。\n原文未公开 α、η、h0、Δ、w 的原实验取值；运行时按监督分支和实际工具调用由调用者提供，缺失或 Δ、w 非正时报缺参，不设默认值。\n原文称两工具并存时用“last tool call”作为主要 grounding 信号，但 Algorithm 1 与 Eq.(13) 明确分别取最后一次 crop_video 和最后一次 get_frame 并相加；实现遵循后者的显式求和定义及本次修订需求，原文表述存在张力。\nFORMATOK 只规定各标签的存在与顺序，未规定标签嵌套、空白与工具调用参数语法的严格校验；本 Skill 默认只按原文的存在与顺序检查，调用者提供并确认更严格细则后才追加。\n原方法段使用 <tool call>/<tool response> 标签，图示示例中出现 <Response> 等写法；校验器采用方法段标签名，其他拼写或大小写变体是否属于 FORMATOK 未说明。\n同时提供区间与帧真值时，原文仅说明在只有帧监督 gf 时使用帧分支；本 Skill 默认区间监督，若需帧监督须由调用者明确指定。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"grounding-aware-reward-scoring\",\n    \"functionIds\": [\n      \"grounding-aware-reward-scoring\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"唯一目标；论文给出复合奖励 R=Racc+Rformat+Revidence、三档 LLM 评委、二值接口校验、区间 IoU/覆盖与时间戳/容差公式及两工具分别求和的可执行定义，可由当前 DSH 模型作评委并确定性计算；没有现成目录组件或仓库命令可交付该复合奖励及分项，移除本项将缺少该评分结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:2\",\n        \"quote\": \"B.2. GA-GRPO Reward Details\\nComposite reward.\\ncomposite reward\\n\\nFor each rollout trajectory τ with terminal prediction y and tool-call trace T , we define a dense\\nR(τ ) = Racc (y) + Rformat (τ ) + Revidence (T ).\\n\\n(8)\\n\\nHere Racc measures answer correctness, Rformat enforces the structured interface, and Revidence evaluates tool-grounding\"\n      },\n      {\n        \"sourceRef\": \"paper:2\",\n        \"quote\": \"quality based on the last tool call.\\nAnswer reward Racc . We use an LLM-as-a-judge to score the final answer with a three-level grading scheme to reduce\\nreward sparsity:\\n\\n\\ncorrect,\\n1,\\nRacc (y) = 0.5, partially correct,\\n(9)\\n\\n\\n0,\\nincorrect or overlong.\\nFormat reward Rformat . We apply a deterministic validator for the required trajectory interface.\"\n      },\n      {\n        \"sourceRef\": \"paper:2\",\n        \"quote\": \"The format reward is\\nbinary:\\n \\n \\nRformat (τ ) = 1 F ORMAT OK(τ ) ,\\n(10)\\nwhere F ORMAT OK checks the presence and ordering constraints of <think>, <tool call> (optional),\\n<tool response> (if a tool is called), and <answer>.\\nTool-grounding reward Revidence . We compute Revidence from the last tool call in T , aligning the reward with the native\"\n      },\n      {\n        \"sourceRef\": \"paper:2\",\n        \"quote\": \"Let the last crop video call predict an interval [ps , pe ]. When interval supervision [gs , ge ]\\ns ,pe ]∩[gs ,ge ]|\\nis available, we compute the temporal intersection-over-union IoU([ps , pe ], [gs , ge ]) = |[p\\n|[ps ,pe ]∪[gs ,ge ]| and map it to a\\n(\\n \\n \\n0\\nα · sign(IoU − h0 ) + η IoU−h\\n, IoU > 0,\\n∆\\nmonotonic bonus schedule Rcrop =\"\n      },\n      {\n        \"sourceRef\": \"paper:2\",\n        \"quote\": \"[gs , ge ], we use an in-segment indicator:\\n \\n \\nRframe = 1 gs ≤ t ≤ ge .\\n(11)\\nUnder frame supervision gf , we use a tolerance-based proximity score:\\n \\n \\n|t − gf |\\n,\\nRframe = max 0, 1 −\\nw\\nwhere w is a tolerance window controlling how quickly the reward decays as the query moves away from gf .\\nFinal grounding term.\\n\\n(12)\"\n      },\n      {\n        \"sourceRef\": \"paper:2\",\n        \"quote\": \"The tool-grounding reward sums the interval- and timestamp-level components:\\n\\nRevidence (T ) = 1[∃ crop video ∈ T ] · Rcrop + 1[∃ get frame ∈ T ] · Rframe ,\\n15\\n\\n(13)\\n\\n\\nMedScope: Incentivizing “Think with Videos” for Clinical Reasoning via Coarse-to-Fine Tool Calling\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"输入为一个 JSON 对象：trajectory（含 <think>/<tool call>/<tool response>/<answer> 的完整轨迹文本）、final_answer（最终答案 y，须与终末 <answer> 一致）、tool_calls（按执行顺序排列的调用数组，每项含 name 与 arguments；crop_video 参数为 start_time/end_time（秒），get_frame 参数为 timestamp（秒））、reference_answer（用于 Racc 的参考答案）、question（可选原问题）、temporal_supervision（时间窗 [gs,ge] 或时间戳 gf（秒），也可两者均给出）、racc_judging_rules（调用者给定的 partially correct 判据与 overlong 判定规则或长度阈值）、grounding_params（区间监督且存在 crop_video 时须给 h0、Δ、α、η，均为无量纲；帧监督且存在 get_frame 时须给 w，单位为秒）、format_policy（可选，调用者确认的标签嵌套、空白、工具参数语法严格规则）。时间单位为秒；IoU 与奖励幅度无量纲。若同时给区间与帧真值而未指定分支，按原文仅帧监督才使用 gf 的措辞采用区间监督，并在结果中记录。\",\n      \"steps\": [\n        \"解析并校验输入：从 trajectory 取得结构化轨迹与终末 <answer> 内容 y（并与 final_answer 核对）、按原顺序读取 tool_calls 序列 T；读取参考答案、可选问题、时间真值、调用者配置。确定监督分支：有区间 [gs,ge] 时采用区间监督；仅在只有 gf 或调用者明确指定帧监督时采用帧监督；若同时提供两者且未指定，按原文“only frame supervision gf”采用区间监督并记录。按实际出现的工具检查参数：区间监督且存在 crop_video 时必须提供 h0、Δ、α、η（Δ>0）；帧监督且存在 get_frame 时必须提供 w（w>0）；Racc 必须提供 partially correct 判据与 overlong 判定规则。校验时间窗合法。若缺少必需配置、判分规则或输入非法，报告缺参或错误，不计算受影响的分项和总分，不填默认值。\",\n        \"计算 Racc：以当前 DSH 模型（DeepSeek）作为 LLM 评委，将最终答案 y 与参考答案（及可选原问题，若提供）比较，按调用者给出的 partially correct 判据和 overlong 规则执行原文三档评分：正确=1，部分正确=0.5，错误或 overlong=0；输出分数、档位、判据和被评答案。记录评委模型及“更换评委可能改变分数、不声称复现论文原实验分数”的局限说明。\",\n        \"计算 Rformat：用确定性校验器扫描 τ 中的字面标签 <think>、<tool call>、<tool response>、<answer>。按原文检查存在与顺序：至少有一个 <think> 和一个作为终末块的 <answer>；<answer> 之后不得再有上述结构化块；所有 <think> 和工具块位于 <answer> 之前；存在工具块时首个 <think> 位于首个工具块之前；若 T 非空，必须存在 <tool call> 与 <tool response>，且工具调用先于其响应、响应先于 <answer>，不得出现无前置调用块的孤立工具响应；若 T 为空，<tool call> 可省略且不需要 <tool response>。若调用者提供了经确认的嵌套、空白或工具参数语法细则，再按该规则追加检查；否则不把原文未规定的严格细则判为违规。记录违规项；无违规则 Rformat=1，否则为 0。\",\n        \"提取证据工具调用：设 rc=0、rf=0、crop_found=false、frame_found=false。若 T 中存在 crop_video，取最后一次 crop_video 的 (start_time,end_time) 为 (ps,pe)，置 crop_found=true；若存在 get_frame，取最后一次 get_frame 的 timestamp 为 t，置 frame_found=true。两者各自独立选取，不因另一工具更晚出现而覆盖或省略；若 T 无上述工具，保持两项为 0。记录最后调用参数。\",\n        \"区间监督的 crop_video 分项：仅当 crop_found 且为区间监督时，对最后一次区间 [ps,pe] 与真值 [gs,ge] 计算 IoU=|[ps,pe]∩[gs,ge]|/|[ps,pe]∪[gs,ge]|（连续时间长度）。若 IoU=0，rc=0；若 IoU>0，rc=α·sign(IoU−h0)+η·(IoU−h0)/Δ，其中 sign(x)=−1（x<0）、0（x=0）、+1（x>0）；按原式不额外截断。记录交集、并集和代入值。\",\n        \"帧监督的 crop_video 分项：仅当 crop_found 且为帧监督时，令 rc=1[ps≤gf≤pe]；满足覆盖为 1，否则为 0，并记录覆盖率判定。\",\n        \"区间监督的 get_frame 分项：仅当 frame_found 且为区间监督时，令 rf=1[gs≤t≤ge]；时间戳落入闭合区间为 1，否则为 0，并记录区间归属。\",\n        \"帧监督的 get_frame 分项：仅当 frame_found 且为帧监督时，按 Rframe=max(0,1−|t−gf|/w) 计算 rf，其中 w 为调用者给定的时间容差（秒，w>0）；等于 gf 时为 1，距离达到或超过 w 时为 0。记录 |t−gf|、w 和代入值。\",\n        \"汇总并输出 JSON：Revidence=1[crop_found]·rc+1[frame_found]·rf（无工具时两项均为 0，故 Revidence=0；两工具并存时两项均计入），total=Racc+Rformat+Revidence。输出 total、Racc（score、档位、判据、评委与局限说明）、Rformat（score、违规项）、Revidence（总分值及 crop、frame 各自 rc 或 rf、是否出现、最后调用参数和匹配说明）、监督分支与计算说明。\"\n      ],\n      \"output\": \"单个 JSON 对象，包含 total、Racc{score,label,criterion,judge,limitations}、Rformat{score,violations}、Revidence{score,crop{present,rc,last_call,match},frame{present,rf,last_call,match}}、supervision 与计算说明；缺少必需配置或判分规则时返回明确的缺参错误对象，不给出臆造总分。\",\n      \"success\": \"对任意符合输入约定的新轨迹，均给出 Racc∈{0,0.5,1}、Rformat∈{0,1}、Revidence 与 R=三项之和；无工具调用时 Revidence=0；crop_video 与 get_frame 同时存在时分别取各自最后一次调用并相加；区间监督时 crop 按 IoU 公式（含 h0、Δ、α、η）且 frame 按落段指示；帧监督时 crop 按覆盖指示且 frame 按 max(0,1−|t−gf|/w)；缺少所需参数或判分规则时明确报缺参，不填默认值；Racc 保留当前模型评委依据与差异说明。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-video-reasoning\",\n        \"subdomain\": \"reward-scoring\",\n        \"task\": \"grounding-aware-composite-reward\",\n        \"inputs\": [\n          {\n            \"type\": \"trajectory\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"tool-call-log\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"ground-truth-window\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"reference-answer\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"composite-reward\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"reward-components\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:2\",\n          \"quote\": \"B.2. GA-GRPO Reward Details\\nComposite reward.\\ncomposite reward\\n\\nFor each rollout trajectory τ with terminal prediction y and tool-call trace T , we define a dense\\nR(τ ) = Racc (y) + Rformat (τ ) + Revidence (T ).\\n\\n(8)\\n\\nHere Racc measures answer correctness, Rformat enforces the structured interface, and Revidence evaluates tool-grounding\"\n        }\n      },\n      {\n        \"domain\": \"clinical-video-reasoning\",\n        \"subdomain\": \"reward-scoring\",\n        \"task\": \"answer-correctness-judgment\",\n        \"inputs\": [\n          {\n            \"type\": \"model-prediction\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"reference-answer\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"judging-rules\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"correctness-score\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:2\",\n          \"quote\": \"quality based on the last tool call.\\nAnswer reward Racc . We use an LLM-as-a-judge to score the final answer with a three-level grading scheme to reduce\\nreward sparsity:\\n\\n\\ncorrect,\\n1,\\nRacc (y) = 0.5, partially correct,\\n(9)\\n\\n\\n0,\\nincorrect or overlong.\\nFormat reward Rformat . We apply a deterministic validator for the required trajectory interface.\"\n        }\n      },\n      {\n        \"domain\": \"clinical-video-reasoning\",\n        \"subdomain\": \"reward-scoring\",\n        \"task\": \"format-compliance-check\",\n        \"inputs\": [\n          {\n            \"type\": \"structured-trajectory\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"format-policy\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"format-score\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:2\",\n          \"quote\": \"The format reward is\\nbinary:\\n \\n \\nRformat (τ ) = 1 F ORMAT OK(τ ) ,\\n(10)\\nwhere F ORMAT OK checks the presence and ordering constraints of <think>, <tool call> (optional),\\n<tool response> (if a tool is called), and <answer>.\\nTool-grounding reward Revidence . We compute Revidence from the last tool call in T , aligning the reward with the native\"\n        }\n      },\n      {\n        \"domain\": \"clinical-video-reasoning\",\n        \"subdomain\": \"reward-scoring\",\n        \"task\": \"temporal-overlap-reward\",\n        \"inputs\": [\n          {\n            \"type\": \"tool-call-log\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"ground-truth-window\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"reward-config\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evidence-reward\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:2\",\n          \"quote\": \"Let the last crop video call predict an interval [ps , pe ]. When interval supervision [gs , ge ]\\ns ,pe ]∩[gs ,ge ]|\\nis available, we compute the temporal intersection-over-union IoU([ps , pe ], [gs , ge ]) = |[p\\n|[ps ,pe ]∪[gs ,ge ]| and map it to a\\n(\\n \\n \\n0\\nα · sign(IoU − h0 ) + η IoU−h\\n, IoU > 0,\\n∆\\nmonotonic bonus schedule Rcrop =\"\n        }\n      },\n      {\n        \"domain\": \"clinical-video-reasoning\",\n        \"subdomain\": \"reward-scoring\",\n        \"task\": \"temporal-coverage-reward\",\n        \"inputs\": [\n          {\n            \"type\": \"tool-call-log\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"ground-truth-timestamp\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evidence-reward\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:2\",\n          \"quote\": \"where h0 is a base overlap threshold,\\n0,\\nIoU = 0,\\n∆ is the step size, and α, η control the base and incremental bonus magnitudes. When only frame supervision gf is provided,\\nwe instead use a coverage indicator Rcrop = 1[ps ≤ gf ≤ pe ].\\nget frame: interval or frame supervision. Let the last get frame call query timestamp t. Under interval supervision\"\n        }\n      },\n      {\n        \"domain\": \"clinical-video-reasoning\",\n        \"subdomain\": \"reward-scoring\",\n        \"task\": \"timestamp-alignment-reward\",\n        \"inputs\": [\n          {\n            \"type\": \"tool-call-log\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"ground-truth-window\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"ground-truth-timestamp\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"tolerance-config\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evidence-reward\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:2\",\n          \"quote\": \"[gs , ge ], we use an in-segment indicator:\\n \\n \\nRframe = 1 gs ≤ t ≤ ge .\\n(11)\\nUnder frame supervision gf , we use a tolerance-based proximity score:\\n \\n \\n|t − gf |\\n,\\nRframe = max 0, 1 −\\nw\\nwhere w is a tolerance window controlling how quickly the reward decays as the query moves away from gf .\\nFinal grounding term.\\n\\n(12)\"\n        }\n      },\n      {\n        \"domain\": \"clinical-video-reasoning\",\n        \"subdomain\": \"reward-scoring\",\n        \"task\": \"evidence-reward-summation\",\n        \"inputs\": [\n          {\n            \"type\": \"evidence-reward\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evidence-reward\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:2\",\n          \"quote\": \"The tool-grounding reward sums the interval- and timestamp-level components:\\n\\nRevidence (T ) = 1[∃ crop video ∈ T ] · Rcrop + 1[∃ get frame ∈ T ] · Rframe ,\\n15\\n\\n(13)\\n\\n\\nMedScope: Incentivizing “Think with Videos” for Clinical Reasoning via Coarse-to-Fine Tool Calling\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未指定 Racc 的 LLM 评委模型与提示词，也未给出 partially correct 的具体判据和 overlong 的长度阈值；本 Skill 以当前 DSH 模型作评委并要求调用者提供判定规则，更换评委或规则会改变分数，不声称复现论文原实验分数。\",\n      \"原文未公开 α、η、h0、Δ、w 的原实验取值；运行时按监督分支和实际工具调用由调用者提供，缺失或 Δ、w 非正时报缺参，不设默认值。\",\n      \"原文称两工具并存时用“last tool call”作为主要 grounding 信号，但 Algorithm 1 与 Eq.(13) 明确分别取最后一次 crop_video 和最后一次 get_frame 并相加；实现遵循后者的显式求和定义及本次修订需求，原文表述存在张力。\",\n      \"FORMATOK 只规定各标签的存在与顺序，未规定标签嵌套、空白与工具调用参数语法的严格校验；本 Skill 默认只按原文的存在与顺序检查，调用者提供并确认更严格细则后才追加。\",\n      \"原方法段使用 <tool call>/<tool response> 标签，图示示例中出现 <Response> 等写法；校验器采用方法段标签名，其他拼写或大小写变体是否属于 FORMATOK 未说明。\",\n      \"同时提供区间与帧真值时，原文仅说明在只有帧监督 gf 时使用帧分支；本 Skill 默认区间监督，若需帧监督须由调用者明确指定。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新的完整轨迹、参考答案和时间真值，均输出 Racc∈{0,0.5,1}、Rformat∈{0,1}、Revidence 及 R=三项之和。无工具调用时 Revidence=0；crop_video 与 get_frame 同时存在时，两个分支均计算并计入 Revidence。区间真值下 Rcrop 按最后一次 crop_video 的 IoU 及 h0、Δ、α、η 计分，Rframe 按最后一次 get_frame 是否落入 [gs,ge] 计分；帧真值下 Rcrop 由最后一次 crop 区间是否覆盖 gf 判定，Rframe 按最后一次 get_frame 与 gf 的距离和 w 计分。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：trajectory 合规排列 <think>、<tool call>、<tool response>、终末 <answer>，final_answer 与终末答案一致；tool_calls 先有 crop_video(0,5)，后有 crop_video(12,18) 和 get_frame(5)、get_frame(15)；参考答案与答案一致，racc_judging_rules 给出部分正确判据与 overlong 规则；temporal_supervision 给区间 [10,20]；grounding_params 给 h0=0.5、Δ=0.2、α=0.1、η=0.4。第 1 步判定区间监督且无缺参。第 2 步 Racc=1。第 3 步标签齐全有序，Rformat=1。第 4 步取最后 crop [12,18] 与最后 frame t=15。第 5 步 inter=6、union=10、IoU=0.6，sign(0.1)=1，rc=0.1+0.4×0.1/0.2=0.3。第 7 步 10≤15≤20，rf=1。第 9 步 Revidence=0.3+1=1.3，total=1+1+1.3=3.3。\",\n  \"negative\": \"缺参反例：trajectory 含合规标签且 final_answer 一致，tool_calls 存在 crop_video(10,15)；temporal_supervision 给区间 [10,20]；grounding_params 仅给 h0=0.5、α=0.1、η=0.4 而缺 Δ；racc_judging_rules 齐备。第 1 步按区间监督且存在 crop_video 核对，发现 Δ 缺失，报告 grounding_params.Δ 缺参；第 5 步不计算 rc，第 9 步不计算 Revidence 与 total。即使 Racc 与 Rformat 可独立得出，也不得填入默认 Δ 或输出完整 total，仅保留并报告已取得的输入检查与缺项。\"\n}"
+    }
+  ]
+}

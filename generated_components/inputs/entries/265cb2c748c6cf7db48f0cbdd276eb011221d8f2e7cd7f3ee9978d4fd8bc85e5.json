@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:b4bd94b9da1e9b5e542fecb4b47276ac2b868403d2875491468fcb93d41cec1a",
+    "type": "skill",
+    "name": "command-handoff-guard",
+    "description": "在执行 TPM-only 下游命令或自动 log 转换前，按命令特定规则检查证据类型与矩阵转换状态：拒绝原始 FASTQ 或目录输入交给 TPM-only 下游命令，阻止对已转换矩阵再次自动应用 log 转换，并对合法交接放行。适用于上游流程发起下游命令调用、需防止不当前交接时。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：各下游命令的输入类型约束清单（哪些命令为 TPM-only）。",
+      "待确认：矩阵是否已转换的状态记录方式。",
+      "守卫判定由当前模型依据规程直接完成，不代实际运行下游命令。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "workflow",
+      "subdomain": "command-handoff",
+      "task": "guard",
+      "inputs": [
+        {
+          "type": "command-call",
+          "format": "plain"
+        },
+        {
+          "type": "evidence-list",
+          "format": "plain"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "decision",
+          "format": "plain"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: command-handoff-guard\ndescription: \"在执行 TPM-only 下游命令或自动 log 转换前，按命令特定规则检查证据类型与矩阵转换状态：拒绝原始 FASTQ 或目录输入交给 TPM-only 下游命令，阻止对已转换矩阵再次自动应用 log 转换，并对合法交接放行。适用于上游流程发起下游命令调用、需防止不当前交接时。\"\n---\n\n# command-handoff-guard\n## 输入\n用户或上游流程发起的下游命令调用，以及当前证据清单和矩阵转换状态（如是否已转换）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从上游调用中读取：目标下游命令名、随调用携带的输入类型（raw_fastq 原始 FASTQ 文件、directory 目录、tpm 转换后的 TPM 矩阵、其他）与输入路径、请求的自动变换标志（是否要对输入矩阵自动再应用 log 变换）、调用方提供的矩阵转换状态记录（已转换/未转换/未提供）。缺失的先记为未知，不据未知值推断合法。本步只读入，不做判定；输出交接审计上下文。\n   预期 交接审计上下文：目标命令名、输入类型、输入路径、自动 log 变换请求标志、上游提供的矩阵转换状态（已转换/未转换/未提供）。\n   失败时 若缺少目标命令名或输入类型无法确定，记为未知并继续，由后续步骤按保守规则拦截并报告缺口；若调用链路本身未提供任何上下文，则停止并报告缺少调用字段。\n2. 取交接审计上下文中的目标下游命令名与输入类型，逐一核对 TPM-only 命令清单中的规则：若目标命令属于仅接受 TPM 矩阵的下游命令，且输入类型为 raw_fastq 或 directory（含目录路径形式），判定为不当交接，拦截至此（不执行命令），给出拦截原因（目标命令仅接受 TPM，实际输入为原始 FASTQ 或目录）。该清单为本规程待确认项：只使用调用流程显式提供或已确认的 TPM-only 命令名单，规程内不预设任何命令；名单未提供或目标命令不在已确认名单时，该条不触发。\n   预期 命令适配结论：拦截（附目标命令、输入类型、命中原因）或放行（附核对依据：命中／未命中 TPM-only 清单、清单来源）。\n   失败时 若 TPM-only 命令清单未提供，视为规则缺口：不得推测该命令是否仅接受 TPM，应为该条报告待确认缺口；若无法保守判定则暂缓放行并向用户说明需回退提供清单或确认，不得把缺口说成缺少工具。\n3. 以上一步的放行结论为前提，仅当未拦截至此后进入本步。核对矩阵 log 转换状态规则：若请求了自动再应用 log 变换，且记录表明输入为已转换矩阵（已转换状态，或待确认的转换状态记录方式显式标为已转换），阻止该自动变换并说明原因（矩阵已转换，再自动应用会导致重复变换），移交放行但不带该自动变换。若输入为未转换矩阵，或未请求自动变换，则该条不触发、交接照常。若转换状态未提供且请求了自动变换，无法确认是否已转换：记录为状态未知、不自动应用 log 变换，并请用户确认转换状态。未命中任何拦截规则的合法输入与未转换矩阵继续放行至下一步。\n   预期 log 变换结论：阻止自动 log 变换（已转换，附原因）、允许（未转换或未请求）、或状态未知不自动应用并待用户确认；以及当前交接状态为拦截至此处或继续。\n   失败时 若变换状态记录方式未确认（如不明确哪个字段或标记表示已转换），标为待确认，按不自动应用并报告处理；若调用链路出现状态与证据文件名相互矛盾，以显式状态记录为准并报告矛盾供复查。\n4. 汇总前步结论：凡命中任一拦截规则者，输出被拦截的不当交接（命令不执行，并逐条写明拦截原因：目标命令、输入类型与命中规则）；凡全部放行者，输出允许的合法交接继续执行并附放行依据。不代实际运行下游命令，结论只标明该移交被拦截至此或放行。\n   预期 最终守卫结论：被拦截至此的不当交接清单（含原因）或允许继续的交接清单（含目标命令、输入类型、转换状态、放行依据）。\n   失败时 若前几步存在未确认项（清单缺失、状态记录未知）导致无法得出确定结论，输出中保留待确认项与所采取的保守处理（暂缓放行），不得用推测值补全。\n## 输出\n被拦截的不当交接（命令不执行并给出拦截原因），以及被允许的合法交接继续执行。\n## 完成条件\n对原始 FASTQ 或目录输入调用 TPM-only 下游命令时被拒绝；对已转换矩阵再次自动应用 log 转换时被阻止；合法输入与未转换矩阵的调用正常通过。\n对原始 FASTQ 或目录输入调用 TPM-only 下游命令时被拒绝；对已转换矩阵再次自动应用 log 转换时被阻止；合法输入与未转换矩阵的调用正常通过。\n## 离线自检\n正常输入 合成调用：目标命令非 TPM-only 名单中的下游命令，输入类型为 tpm，已提供转换状态=未转换，自动 log 变换=true。步骤1 读取上下文；步骤2 目标命令不在已确认 TPM-only 名单且输入非 raw_fastq/directory，放行；步骤3 状态为未转换，允许自动 log 变换；步骤4 输出放行，附目标命令、tpm 输入、未转换状态与放行依据。\n条件不满足 合成调用一：目标命令在已确认 TPM-only 名单中，输入类型=raw_fastq（另例 directory）。步骤2 命中拦截，输出拒绝原因且命令不执行，流程止。合成调用二：目标命令放行，输入已转换矩阵且自动 log 变换=true。步骤3 阻止并说明重复变换原因，不自动应用，移交放行。合成调用三：转换状态未提供且请求自动变换，步骤3 记状态未知，不自动应用并请用户确认。\n## 限制\n待确认：各下游命令的输入类型约束清单（哪些命令为 TPM-only）。\n待确认：矩阵是否已转换的状态记录方式。\n守卫判定由当前模型依据规程直接完成，不代实际运行下游命令。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"command-handoff-guard\",\n    \"functionIds\": [\n      \"command-handoff-guard\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除该项则缺少按命令特定规则拦截不当交接（原始 FASTQ 或目录输入交给 TPM-only 下游命令、对已转换矩阵再次自动应用 log 转换）并给出拦截原因的独立运行行为；目录与仓库无对应入口，只能由当前模型按规程完成。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"It then scans the user-specified directory, classifies detected evidence by workflow stage and renders a\\ngrouped checklist that retains both completed and missing items. \\n\\nCommand-specific rules prevent inappropriate handoffs,\\nincluding raw FASTQ or directory inputs to TPM-only downstream commands and automatic reapplication of log\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"transformation to an already transformed matrix.\\n\\n\\nIt first builds an evidence\\ninventory, classifies candidate files by provenance and records their detected role, source class, decisive\\nevidence and confidence. \\n\\nAccess is controlled by the\\noriginal data providers and may require application, approval and a data-use agreement; individual-level\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户或上游流程发起的下游命令调用，以及当前证据清单和矩阵转换状态（如是否已转换）。\",\n      \"steps\": [\n        \"读取下游命令调用所携带的输入类型与目标命令。\",\n        \"核对命令特定规则：目标命令是否为 TPM-only 而输入为原始 FASTQ 或目录；若命中则拦截，不执行命令并给出拦截原因。\",\n        \"核对矩阵转换状态：若输入为已转换矩阵且要求自动再应用 log 转换，则阻止并给出原因。\",\n        \"对未命中拦截规则的合法输入与未转换矩阵，允许交接继续执行。\"\n      ],\n      \"output\": \"被拦截的不当交接（命令不执行并给出拦截原因），以及被允许的合法交接继续执行。\",\n      \"success\": \"对原始 FASTQ 或目录输入调用 TPM-only 下游命令时被拒绝；对已转换矩阵再次自动应用 log 转换时被阻止；合法输入与未转换矩阵的调用正常通过。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"workflow\",\n        \"subdomain\": \"command-handoff\",\n        \"task\": \"guard\",\n        \"inputs\": [\n          {\n            \"type\": \"command-call\",\n            \"format\": \"plain\"\n          },\n          {\n            \"type\": \"evidence-list\",\n            \"format\": \"plain\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"decision\",\n            \"format\": \"plain\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"It then scans the user-specified directory, classifies detected evidence by workflow stage and renders a\\ngrouped checklist that retains both completed and missing items. \\n\\nCommand-specific rules prevent inappropriate handoffs,\\nincluding raw FASTQ or directory inputs to TPM-only downstream commands and automatic reapplication of log\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：各下游命令的输入类型约束清单（哪些命令为 TPM-only）。\",\n      \"待确认：矩阵是否已转换的状态记录方式。\",\n      \"守卫判定由当前模型依据规程直接完成，不代实际运行下游命令。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对原始 FASTQ 或目录输入调用 TPM-only 下游命令时被拒绝；对已转换矩阵再次自动应用 log 转换时被阻止；合法输入与未转换矩阵的调用正常通过。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成调用：目标命令非 TPM-only 名单中的下游命令，输入类型为 tpm，已提供转换状态=未转换，自动 log 变换=true。步骤1 读取上下文；步骤2 目标命令不在已确认 TPM-only 名单且输入非 raw_fastq/directory，放行；步骤3 状态为未转换，允许自动 log 变换；步骤4 输出放行，附目标命令、tpm 输入、未转换状态与放行依据。\",\n  \"negative\": \"合成调用一：目标命令在已确认 TPM-only 名单中，输入类型=raw_fastq（另例 directory）。步骤2 命中拦截，输出拒绝原因且命令不执行，流程止。合成调用二：目标命令放行，输入已转换矩阵且自动 log 变换=true。步骤3 阻止并说明重复变换原因，不自动应用，移交放行。合成调用三：转换状态未提供且请求自动变换，步骤3 记状态未知，不自动应用并请用户确认。\"\n}"
+    }
+  ]
+}

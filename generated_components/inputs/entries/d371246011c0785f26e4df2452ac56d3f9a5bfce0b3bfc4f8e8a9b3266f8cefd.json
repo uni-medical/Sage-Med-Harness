@@ -1,0 +1,108 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:f529dccab726994916eb7ca2c7526547ce45d326a619ac5e304af130b8c5a49a",
+    "name": "py-rdmasupervisor-extract-entities-with-conte-d58c1dcbf78d",
+    "source": {
+      "repository": "https://github.com/jhnwu3/RDMA",
+      "revision": "469be6121832a35e19cc5c5ef407a200f0e49da1"
+    },
+    "description": "py-rdmasupervisor-extract-entities-with-conte-d58c1dcbf78d --json {\"init\":{...},\"args\":{...}} ·     def extract_entities_with_context(\n        self, predictions_data: Dict, ground_truth_data: Dict, evaluation_data: Dict\n    ) -> Dict[str, List[Dict]]: Extract entities and their contexts categorized as false negatives, false positives, and true positives.\n\nArgs:\n    predictions_data: Dictionary containing prediction results\n    ground_truth_data: Dictionary containing ground truth data\n  ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Extract entities and their contexts categorized as false negatives, false positives, and true positives.\n\nArgs:\n    predictions_data: Dictionary containing prediction results\n    ground_truth_data: Dictionary containing ground truth data\n  ",
+        "inputs": [
+          {
+            "type": "LocalLLMClient",
+            "format": "init/llm_client"
+          },
+          {
+            "type": "EmbeddingsManager",
+            "format": "init/embedding_manager"
+          },
+          {
+            "type": "List[Dict]",
+            "format": "init/embedded_documents"
+          },
+          {
+            "type": "str",
+            "format": "init/system_prompt"
+          },
+          {
+            "type": "Optional[str]",
+            "format": "init/abbreviations_file"
+          },
+          {
+            "type": "bool",
+            "format": "init/use_abbreviations"
+          },
+          {
+            "type": "int",
+            "format": "init/top_k"
+          },
+          {
+            "type": "bool",
+            "format": "init/debug"
+          },
+          {
+            "type": "Dict",
+            "format": "args/predictions_data"
+          },
+          {
+            "type": "Dict",
+            "format": "args/ground_truth_data"
+          },
+          {
+            "type": "Dict",
+            "format": "args/evaluation_data"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, List[Dict]]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-nlp",
+      "subdomain": "dataset-supervision",
+      "task": "annotation-discrepancy-flagging",
+      "inputs": [
+        {
+          "type": "annotation-set",
+          "format": "json"
+        },
+        {
+          "type": "prior-annotation-set",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "flagged-entity-list",
+          "format": "csv"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/jhnwu3/RDMA\",\n  \"revision\": \"469be6121832a35e19cc5c5ef407a200f0e49da1\",\n  \"directory\": \"\",\n  \"bin\": \"py-rdmasupervisor-extract-entities-with-conte-d58c1dcbf78d\",\n  \"python\": {\n    \"path\": \"rdma/rd/supervisor.py\",\n    \"sha256\": \"01ce2018c208cc87c5b0e2d98cc3785149480c92ca97bda349bdac7dd2782588\",\n    \"name\": \"RDMASupervisor.extract_entities_with_context\",\n    \"signature\": \"    def extract_entities_with_context(\\n        self, predictions_data: Dict, ground_truth_data: Dict, evaluation_data: Dict\\n    ) -> Dict[str, List[Dict]]:\",\n    \"description\": \"Extract entities and their contexts categorized as false negatives, false positives, and true positives.\\n\\nArgs:\\n    predictions_data: Dictionary containing prediction results\\n    ground_truth_data: Dictionary containing ground truth data\\n  \",\n    \"parameters\": [\n      {\n        \"name\": \"predictions_data\",\n        \"annotation\": \"Dict\",\n        \"required\": true\n      },\n      {\n        \"name\": \"ground_truth_data\",\n        \"annotation\": \"Dict\",\n        \"required\": true\n      },\n      {\n        \"name\": \"evaluation_data\",\n        \"annotation\": \"Dict\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"Dict[str, List[Dict]]\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(\\n        self,\\n        llm_client: LocalLLMClient,\\n        embedding_manager: EmbeddingsManager,\\n        embedded_documents: List[Dict],\\n        system_prompt: str = \\\"You are a medical expert specializing in rare diseases with extensive knowledge of Orphanet classifications.\\\",\\n        abbreviations_file: Optional[str] = None,\\n        use_abbreviations: bool = True,\\n        top_k: int = 5,\\n        debug: bool = False,\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"llm_client\",\n          \"annotation\": \"LocalLLMClient\",\n          \"required\": true\n        },\n        {\n          \"name\": \"embedding_manager\",\n          \"annotation\": \"EmbeddingsManager\",\n          \"required\": true\n        },\n        {\n          \"name\": \"embedded_documents\",\n          \"annotation\": \"List[Dict]\",\n          \"required\": true\n        },\n        {\n          \"name\": \"system_prompt\",\n          \"annotation\": \"str\",\n          \"required\": false\n        },\n        {\n          \"name\": \"abbreviations_file\",\n          \"annotation\": \"Optional[str]\",\n          \"required\": false\n        },\n        {\n          \"name\": \"use_abbreviations\",\n          \"annotation\": \"bool\",\n          \"required\": false\n        },\n        {\n          \"name\": \"top_k\",\n          \"annotation\": \"int\",\n          \"required\": false\n        },\n        {\n          \"name\": \"debug\",\n          \"annotation\": \"bool\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"rdma/rd/supervisor.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"rdma/__init__.py\",\n        \"sha256\": \"592c729edeae61095a4158c13ce5b764b9f438e3e83cb513d52b859417cf9cf3\"\n      },\n      {\n        \"path\": \"rdma/rd/__init__.py\",\n        \"sha256\": \"4252ae21eb3d9c1cd96462e508e648e0f2f2139a9c748464377800b89273c2c9\"\n      },\n      {\n        \"path\": \"rdma/rd/supervisor.py\",\n        \"sha256\": \"01ce2018c208cc87c5b0e2d98cc3785149480c92ca97bda349bdac7dd2782588\"\n      },\n      {\n        \"path\": \"rdma/rdrag/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"rdma/rdrag/verify.py\",\n        \"sha256\": \"ac917ba6b5c7556c63be8f49ce293a9db410730c0a847ac9dd95caafd3043a69\"\n      },\n      {\n        \"path\": \"rdma/utils/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"rdma/utils/api_keys.py\",\n        \"sha256\": \"9b65ffffa04d4c9db4bea89e7ef2f507872964b1c2195d48d985e34d9c6fd4d2\"\n      },\n      {\n        \"path\": \"rdma/utils/embedding.py\",\n        \"sha256\": \"fdaed140a1a143f6848433edc0ee330faf282250f421000dd5f11143a624d5f2\"\n      },\n      {\n        \"path\": \"rdma/utils/llm.py\",\n        \"sha256\": \"9c3b26f6c1d5f2e751a51a32b414f96f929cf882da22aa9aa7131bb7a9227b80\"\n      },\n      {\n        \"path\": \"rdma/utils/llm_client.py\",\n        \"sha256\": \"b562400d086b43d958737d2178420090e34474396e19091705d66ad113bfe951\"\n      },\n      {\n        \"path\": \"rdma/utils/qwen_pipeline.py\",\n        \"sha256\": \"4857c99a864e46b177c4a953ba72fed284340754bdb81f69a7e8991cef1d0645\"\n      },\n      {\n        \"path\": \"rdma/utils/search_tools.py\",\n        \"sha256\": \"22e467c361e4fa58383ef5dbf68065146c211e03bb061ef0fa5fe864cfbe7c58\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"dotenv\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"faiss\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"fastembed\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"fastembed>=0.6\"\n        }\n      },\n      {\n        \"module\": \"fuzzywuzzy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"fuzzywuzzy>=0.18\"\n        }\n      },\n      {\n        \"module\": \"groq\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"groq>=0.24\"\n        }\n      },\n      {\n        \"module\": \"huggingface_hub\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"huggingface_hub>=0.23\"\n        }\n      },\n      {\n        \"module\": \"langchain_openai\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"langchain-openai>=0.1\"\n        }\n      },\n      {\n        \"module\": \"llama_cpp\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"numpy>=1.26\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"openai>=1.0\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"pandas>=2.0\"\n        }\n      },\n      {\n        \"module\": \"ratelimit\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"ratelimit>=2.2\"\n        }\n      },\n      {\n        \"module\": \"sentence_transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"sentence-transformers>=3.0\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"torch>=2.0\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"transformers>=4.40\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

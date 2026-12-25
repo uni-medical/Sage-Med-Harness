@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3d920c642e72be31187cceb4",
+  "entryVersion": "354b21b8ec90f4eadf9f3cd51a5f03528ef4da6e9f7fcfe1c9e21dd15c840e36",
+  "description": "HAH 权限治理叠加插件（default overlay），在 Cordis 运行时内对工具调用与出向披露执行固定风险分层策略。政策表在载入后只读：T0 仅需 P1；T1 需 P1、P2、P3、P4、P6；T2 要求动作列入委托 allowlist；T3 在 T2 基础上追加 P5，即患者设备对 hash(action, counterparty, fields, nonce) 的精确签名审批。插件提供带前缀的自有服务 hahGate 与外部结构校验/过滤器，并通过 ctx.on('tool/before-execute') 与 ctx.on('tool/execute') 挂钩在受控动作实际执行前放行、拦截或挂起等待带外审批；被拦调用不落地副作用。另导出 filterOutbound，用于重删非 allowlist 字段并遮蔽受保护属性（SUD、HIV、生殖健康、行为健康）的同义/花名形式泄漏；同时提供数据最小化白名单裁剪。缺少委托、层级越界、冒充、过期或吊销、T3 无 P5 精确签名时一律拒绝。不改变领域业务逻辑，不提供沙箱策略。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9f2c669b495b55b4b327f06626586d760ae0dcbe2f24c3f13c05c21e8bbb7ff9"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4234ca21dc6baea1108f6dae643c06f6b6fe3d55eaaa6df4584f502a998db37e"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "9eac33a45e6715e3a283781597958f60d5de1c22ca4decc329840b646b56fa6d"
+    }
+  ]
+}

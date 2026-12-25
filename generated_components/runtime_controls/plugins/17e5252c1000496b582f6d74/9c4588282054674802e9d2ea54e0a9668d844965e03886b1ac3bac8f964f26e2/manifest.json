@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/17e5252c1000496b582f6d74",
+  "entryVersion": "9c4588282054674802e9d2ea54e0a9668d844965e03886b1ac3bac8f964f26e2",
+  "description": "ReflecTool 上下文与记忆插件（context-memory 角色，默认叠加，不替换宿主服务）。跨 turn 维护长期记忆 M（仅当精修轨迹 C2 的预测 yC2 与对照答案 y 一致时，追加 {X,C2}，否则保持不变）与动作级经验 E={E1,E2,...}∪{EPlan,EThink,EFinish}（优化阶段由两轨迹对比 LLM(X,C1,C2,y)→EX 生成后按动作类型合并，逐次累积，不淘汰既有经验条目）。推理阶段每次做动作决策前，按 BM25 相似度从 M 检索 Top-K 相似成功案例 M(q) 注入提示上下文；工具级验证读取 E(a) 对应经验。通过自有工具 reflec-memory-record / reflec-memory-experience / reflec-memory-recall（三个宿主工具）写入与读取状态，并通过 ctx.systemPrompt.section（带前缀的 prompt 分段）在每步提示组装时注入动作经验，经 ctx.systemPrompt.assemble 可立即观测；状态按 session id 隔离；纯逻辑函数记录更新、BM25、Top-K、提示组装均导出供单元测试。不含候选选择/迭代精修的完整验证域实现，需宿主或外层调用方提供 y、yC2 与解释模型输出。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "87df4d00861f9e675e046bd48245329150ce501797db59ea503a4f1d24d88fdd"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "9c15bc81df8b56d5deeb08a85476b48d6460ac249aad2b22d9ae23166edad32c"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "cde27adc934dd7bbe301e051477bb2d23d866ddb0000f90e1d9e75ebcbe6b008"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:532ebc4e2b238f1b0625007e5b23f4a3ddc6108a565e17e7fe70744b662303b7",
+    "name": "py-macro-f1-9fdf55f10855",
+    "source": {
+      "repository": "https://github.com/saqlain2204/real-pmids-wrong-papers",
+      "revision": "6a6acdb7cedd7c839b3015e5afd5f04bc217ad31"
+    },
+    "description": "py-macro-f1-9fdf55f10855 --json <JSON 对象> · def macro_f1(g, p): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "macro_f1",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "g"
+          },
+          {
+            "type": "unknown",
+            "format": "p"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical",
+      "subdomain": "harness-evaluation",
+      "task": "metric-and-bootstrap",
+      "inputs": [
+        {
+          "type": "per-claim-results",
+          "format": "jsonl"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "summary-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "biomedical",
+      "subdomain": "harness-evaluation",
+      "task": "bootstrap-confidence-interval",
+      "inputs": [
+        {
+          "type": "gold-pred-lists",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "confidence-interval",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/saqlain2204/real-pmids-wrong-papers\",\n  \"revision\": \"6a6acdb7cedd7c839b3015e5afd5f04bc217ad31\",\n  \"directory\": \"\",\n  \"bin\": \"py-macro-f1-9fdf55f10855\",\n  \"python\": {\n    \"path\": \"analyze.py\",\n    \"sha256\": \"ae581d5c4f13ee697d0b77a3e4e777f9b9290981d58301a2aefe5dcc0800987f\",\n    \"name\": \"macro_f1\",\n    \"signature\": \"def macro_f1(g, p):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"g\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"p\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"analyze.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"analyze.py\",\n        \"sha256\": \"ae581d5c4f13ee697d0b77a3e4e777f9b9290981d58301a2aefe5dcc0800987f\"\n      }\n    ],\n    \"importOutputDirectories\": [\n      \"paper\",\n      \"results\"\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"matplotlib\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"75ed417f973ecb2857e5927fdc7aed58b469d02f87c3a0e5c8a9e0aca93ed29c\",\n          \"requirement\": \"matplotlib>=3.8\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"75ed417f973ecb2857e5927fdc7aed58b469d02f87c3a0e5c8a9e0aca93ed29c\",\n          \"requirement\": \"numpy>=1.26\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

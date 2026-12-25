@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7cdb065ba7bd6bbcf84a5729",
+  "entryVersion": "0ae247a2a6273521d2baeaf5a187a6eb56696afdb2773e5bec3e7bb7a35e804f",
+  "description": "selective-retry-runtime-controller 是一个独立的 DSH 运行期编排控制服务，只消费抽象的 Evaluator 合成结果与合成状态，并按所给原文 Algorithm 1 的分支顺序控制校验-重试循环。服务名为 selectiveRetryRuntimeController，可通过 ctx.reflect.get 取得；也可由宿主发布 session/event 类型 selective-retry-runtime-controller/validation，在 event.data、event.payload 或 event.value 中传入同一合成事件。事件支持 isFollowed/is_followed、isCorrect/is_correct、isComplete/is_complete，以及 D、S、T、missing、relatedTools、feedback、results、ragCtx/rag_ctx、eventId。行为顺序严格保持：is_followed=false 时不调用响应生成，只调用宿主注册的 rerouteSelection，退回工具选择与排序阶段，可用 relatedTools 限定重试范围；随后当 is_correct 且 is_complete 时调用 generateResponse 生成最终响应并终止；否则若 missing=[]，调用 generateResponse 一次生成当前响应（带原文无可用工具提示）并终止，D 保持不变；missing 非空时不实现追加或补调工具，只返回 delegate-missing-append 并交还既有 CLI。重试计数按会话保存，达到显式配置的 retryLimit 后调用可选 stopLoop 并停止，不写死上限。通过 configure 注入 retryLimit，通过 register 注入真实主机回调 rerouteSelection、generateResponse、stopLoop；缺回调或配置时明确报告，不伪造动作。支持 setActive 独立启停，停用后不调用任何回调、不改变状态。终止或达到上限后清理会话状态，插件卸载时清空状态。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "4165a1f9a2afdd26bff1c397a3526e670d469170c432486f05c37ea356cc8693"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1ad631e18b4790de54ad51d6130dba6bb32a2d291077df105e29ec1da24d474f"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "4a68aaa70815052ffe3b9fdcd0d699978fd5bf65378f7c49b2ffa0183513faa6"
+    }
+  ]
+}

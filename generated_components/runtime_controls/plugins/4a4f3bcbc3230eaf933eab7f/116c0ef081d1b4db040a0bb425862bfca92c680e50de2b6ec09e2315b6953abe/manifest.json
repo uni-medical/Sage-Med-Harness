@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/4a4f3bcbc3230eaf933eab7f",
+  "entryVersion": "116c0ef081d1b4db040a0bb425862bfca92c680e50de2b6ec09e2315b6953abe",
+  "description": "插件 med-wall-timeout-artifact-eval（注册工具 medWallTimeoutArtifactEval）在 DSH Cordis 中实现原文可见的超时运行控制：通过 ctx.on('session/event', { global: true }) 与插件定时器，按任务显式配置的 wallTimeLimitMs 监测每个会话的墙钟；当运行尚未成功提交且达到上限时，调用宿主 agent.cancel() 终止运行。超时后的评测状态只纳入 writtenAtMs<=terminatedAtMs 的已上报工作区产物，并按 expectedOutputs 中缺失的 caseId 生成 zeroCases 与 caseScores 零值；时间戳晚于截止时间的产物进入 excludedArtifacts，不参与缺失判定。成功提交（submitted）或未达上限时不触发超时截断，也不执行超时规则对应的缺失归零（timeBoundaryApplied=false）。start 动作必须显式提供正整数墙钟上限、非空 expectedOutputs（caseId/path）和 terminalPriority（timeout 或 submission），无默认值；缺失或非法即拒绝。纯函数 validateRunConfig、createRunState、mergeArtifacts、markSubmitted、checkTimeout、evaluateState、snapshotState 均导出供独立测试。状态按 session.id 隔离，卸载时清理定时器和内存状态，不替换任何原生服务。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7d760fbb8ab63ee027a48bb5d73e7f808f24bf366d4a07a1bd10e7de050a365f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "26ca9b6437d2c5f145c5f914adbce99c3c24c8a43d55f895cd457c6af0f35782"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "822acd89195a3f3de1063041bc8d0e1db75378323daeab3d9c8220b350854294"
+    }
+  ]
+}

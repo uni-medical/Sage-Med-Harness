@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/779036d84dc518ba5c298aae",
+  "entryVersion": "bdaf901dab6c19ff1151e7a16f901e181bf2c41f45658865694b24727f5332f0",
+  "description": "本插件实现原文提出的已保存合成聊天历史恢复控制，并限定在 targetSpec 指定的 contextMemory 角色。它通过 Cordis 的 session/event 监听和单一宿主工具入口，按宿主显式提供的问题标识，把合成聊天历史保存在同一历史状态路径（会话内插件记录加同作用域内存）；当恢复控制启用且同一抽象问题再次到访时，从该路径取回历史并注入 systemPrompt 动态分段，使当前模型据此重建各角色初始评论后继续讨论。没有保存历史、问题标识缺失或控制关闭时，不读取历史、不注入、不重建；保存动作本身也不注入。插件导出纯判定、存储、格式化与记录提取函数供本地单元测试，并在真实宿主中通过工具和 systemPrompt.assemble 核验可观察的提示变化。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "709f23d4c7c8b451b8281674b0d5914fa3ba289cf84f61267c3b707327ea89c4"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "a57944c54d1cdfdae30caf87b58f89c09882afacfa91f40a257596253f74a15f"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "84f9adcc3c6a9d5127893b393421521d2987b23b8fe7815f9736aa0978711586"
+    }
+  ]
+}

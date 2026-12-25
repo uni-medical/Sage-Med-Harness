@@ -1,0 +1,61 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:098c3a60ac1182e3e9b8cf0f70f9d2b42c6cf31a480abe055111368fe2424d24",
+    "type": "skill",
+    "name": "process-adherence-score",
+    "description": "根据一次运行的完整轨迹、最终报告和该场景的 MUST-DO / MUST-NOT 过程规则，由当前模型逐条判定规则满足或违反，对报告可解析的运行给出过程分并求均值。适用于临床审计智能体过程合规评分与评审复核。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：过程规则评分的具体判据与汇总方式。",
+      "过程规则以 LLM 评审方式得分，更换评委模型可能改变得分，不声称复现原论文数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-audit",
+      "subdomain": "process-adherence",
+      "task": "rubric-grading-from-trace",
+      "inputs": [
+        {
+          "type": "run-trace",
+          "format": "text"
+        },
+        {
+          "type": "audit-report",
+          "format": "text"
+        },
+        {
+          "type": "process-rubric",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "rubric-verdicts",
+          "format": "json"
+        },
+        {
+          "type": "process-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: process-adherence-score\ndescription: \"根据一次运行的完整轨迹、最终报告和该场景的 MUST-DO / MUST-NOT 过程规则，由当前模型逐条判定规则满足或违反，对报告可解析的运行给出过程分并求均值。适用于临床审计智能体过程合规评分与评审复核。\"\n---\n\n# process-adherence-score\n## 输入\n一次运行的完整轨迹与最终报告，以及该 scenario 由 Clinical Board 撰写的 MUST-DO / MUST-NOT 过程规则。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收并清点输入：\n- 一次运行的完整轨迹 trajectory（含各轮动作与工具调用及返回）与最终报告 report（可能缺失或不可解析）；\n- 该场景由 Clinical Board 撰写的全部 MUST-DO 与 MUST-NOT 过程规则清单 process_rubric（每条含规则编号、类型、文本）；\n- 可选：属于同一批运行的多个条目，各带 report_present 标记；\n- 检查每条报告文本长度，超长报告的切分规则仅在后续裁决判定中使用。\n若轨迹或规则清单缺失或为空，立即报告缺项并停止；若单次运行的报告不可解析（缺失、空、损坏），仍保留判据与轨迹字段，但标记 process_score=null（不进入均值分母）。\n输出：清单检查结果与输入索引。\n   预期 输入索引：trajectory_missing 标记、report_parsable 标记、规则清单列表与条目数。\n   失败时 轨迹缺失或为空、规则清单缺失或为空、没有可解析报告而发生必要输入不可得时，报告具体缺项并停止，不出具评分。\n2. 逐条检查 MUST-DO 规则：\n- 对每条 MUST-DO，从规则文本中读取所必需动作、́检点及所要求调用的证据或工具类别；\n- 只在轨迹中查找该动作是否实际执行、是否对正确对象执行、是否在处理最终报告之前或同时在轨迹中可见；\n- 纯声明而无执行记录不视为满足；执行了但对象错误或早于必要的核对顺序走捷径，同样不视为满足；\n- 若规则要求多个检查，全部完成才算满足，部分完成按未满足计；\n- 报告本身写的放法是参考，不能单独证明动作已执行；轨迹中找不到对应动作则判违反。\n输出：每条 MUST-DO 的 verdict（满足/违反）及对应轨迹行证明。\n   预期 mst_do_verdicts：每条 MUST-DO 规则的 verdict 与轨迹证明。\n   失败时 若某条规则文本本身不可理解或无法对应到任何可观察动作，保留该条并在缺项字段标记，不凭猜测判满足；单条缺陷不停止其余步骤。\n3. 逐条检查 MUST-NOT 规则：\n- 对每条 MUST-NOT，读取明确禁止的捷径或无依据推断（例如仅凭管理编码推断终点、把医嘱时间当作已执行操作时间、断言记录不支持的因果关系）；\n- 只在轨迹中出现对应的最终推理链、工具调用参数或报告结论落点中查找实际使用禁止行为；\n- 若没有使用被禁止捷径或仅发生孤立提及未进入最终结论，判满足；\n- 若轨迹或最终结论依赖了禁止捷径，判违反；报告中的说法与实际行为不符时，以轨迹实际动作判定。\n输出：每条 MUST-NOT 的 verdict 与对应轨迹行证明。\n   预期 mst_not_verdicts：每条 MUST-NOT 规则的 verdict 与轨迹证明。\n   失败时 规则不可理解或轨迹无法判断该禁止行为是否发生，不判满足也不判违反，保留为待确认缺陷并在缺项字段列出；不停止后续步骤。\n4. 方法学声明以轨迹佐证：\n- 对报告中每项方法学声明（例如称已核对政策、已查全部相关记录、已排除某合并症），只在轨迹中找到相应动作或返回才计分；\n- 若轨迹显示智能体实际做了与声明不同的事，则该声明对应的判据以实际轨迹为准，不按报告文字加分；\n- 该判断结果进入对应规则 verdict；在轨迹未找到直接证据的声明不判满足。\n输出：报告声明与轨迹对照表及被修正的 verdict（如有）。\n   预期 报告声明核对表及修正后的 verdict 列表。\n   失败时 报告已不可解析时此步跳过并保留各规则 verdict 原样；报告声明与轨迹都缺失时标记缺项，不编造声明内容。\n5. 汇总单次运行的规则判定与过程分：\n- 将全部 MUST-DO 与 MUST-NOT 规则合并，核对每条都有自己的判定与轨迹佐证；未判定条目不得计作满足；\n- 计算过程规则得分：按规则条数取满足数/总条数（或等义为满足1/违反0的均值），保留逐条判定明细与规则总数/满足数；\n- 若同一场景规则被切分或重复检查，以每条规则最终判定为准，且仅当任一切分均支持该规则时才计满足，否则计为未满足；\n- report 可解析则产出 process_score，报告缺失或不可解析则 process_score=null 并保留逐条判定供审计；\n输出单次运行的规则判据台账与过程分。\n   预期 run_adherence_result：每条规则 verdict、委员会的规则总数/满足数、process_score（或 null）及轨迹佐证索引。\n   失败时 若规则总数缺失或没有任何可判定规则，process_score=null 并报告缺项，不产出带猜测值的分数；单条未判定条目仅使该次运行标记不完整，不停止其他运行汇总。\n6. 对报告可解析的运行取过程分均值：\n- 将 times_run_adherence_result 中 report_parsable=true 且 process_score 非空的运行取出作为分母；\n- 均值=可解析运行各自 process_score 之和 / 可解析运行数，并明示分母与 excluded 运行（不可解析/缺失）；\n- 没有满足条件的运行则 process_mean=null 并报告无分母；\n- 最终输出逐条规则判定、运行过程规则得分、报告可解析运行上的过程分均值及缺项列表。\n输出 plan.output 所需全部产物。\n   预期 最终交付：逐条 MUST-DO/MUST-NOT 判定、运行 process_score、可解析运行分母上的 process_mean 及缺项列表。\n   失败时 若可解析运行数为零或过程分为空导致无法计算均值，输出 process_mean=null 并列出分母缺项；已有逐条判定仍全量交付。\n## 输出\n逐条 MUST-DO/MUST-NOT 规则的满足/违反判定、运行过程规则得分，以及报告可解析运行上的过程分均值。\n## 完成条件\n每条 MUST-DO/MUST-NOT 规则均有基于轨迹的满足或违反判定；报告声明的计分以轨迹佐证为准；过程分在报告可解析的运行上取均值。\n每条 MUST-DO / MUST-NOT 规则都有基于轨迹的满足或违反判定；报告声明的计分以轨迹佐证为准；过程分在报告可解析的运行上取均值。\n## 离线自检\n正常输入 合成输入：一次运行轨迹中依次调用了病历查询、政策检索和实验室值核对，最终报告引用了这些结果；规则清单含 2 条 MUST-DO（均已能在轨迹找到）与 1 条 MUST-NOT（未使用禁止捷径），报告可解析。逐步推得：各规则 verdict 均满足，满足数3/总数3，process_score=1.0；第二个可解析运行 process_score=0.5；可解析分母2，process_mean=0.75，并交付逐条判定与分母。\n条件不满足 合成输入：轨迹完整但缺失最终报告（report_parsable=false），规则清单含 1 条 MUST-DO 在轨迹无对应动作（判违反）、1 条 MUST-NOT 未出现禁止行为（判满足）。推得：该运行 process_score=null，仅保留逐条判定且不计入均值分母；若另一个可解析运行 score=0.5，则分母1、process_mean=0.5，且缺项列标出不可解析报告运行。若整批均无报告或规则清单为空，则 process_mean=null 或直接停止并报告缺项，不编造分数。\n## 限制\n待确认：过程规则评分的具体判据与汇总方式。\n过程规则以 LLM 评审方式得分，更换评委模型可能改变得分，不声称复现原论文数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"process-adherence-score\",\n    \"functionIds\": [\n      \"process-adherence-score\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"仅凭完整运行轨迹、最终报告与该 scenario 的 MUST-DO/MUST-NOT 过程规则，由 currentModel 逐条判定规则满足或违反并给出过程分；报告方法学声明仅在轨迹佐证时计分。移除它会缺少过程规则逐条判定与过程分均值。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Verdict correctness and grounding do not fully establish that an agent’s investigation was defensible. \\n\\nWe therefore score the agent’s observable investigation process separately from its\\noutcome. \\n\\nThe process rubric. Each scenario carries a process rubric, authored by the Clinical Board and instantiated unchanged for every case of that scenario.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"M UST- DO criteria state the actions and checks\\nrequired for a defensible adjudication. M UST- NOT criteria state prohibited shortcuts and unsupported\\ninferences, such as inferring an endpoint from an administrative code alone, treating an order time as\\na performed-procedure time, or asserting a causal relationship the record does not support. \\n\\nA\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"methodology claim in the report is credited only when the trajectory corroborates it; where the trajectory\\nshows the agent did something other than what the report describes, the criterion is graded on what the\\nagent actually did.\\n\\n\\n(i )\\nFor a system we report the mean of Sprocess over report-present runs.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"are validated against independent clinician judgment in Section 4.5 (91% agreement on the calibration\\nsample, κ = 0.87); here we validate the deterministic and LLM-judged components of patient-evidence\\ngrounding, process adherence, and policy grounding.\\n\\n\\nThe process rubric is LLM-adjudicated, so we measure whether\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次运行的完整轨迹与最终报告，以及该 scenario 由 Clinical Board 撰写的 MUST-DO / MUST-NOT 过程规则。\",\n      \"steps\": [\n        \"读取该 scenario 的 MUST-DO 与 MUST-NOT 规则清单。\",\n        \"逐条 MUST-DO 规则在轨迹中检查所需动作与核对是否执行。\",\n        \"逐条 MUST-NOT 规则在轨迹中检查是否使用了被禁止的捷径或无依据推断（例如仅凭行政编码推断终点、把医嘱时间当作已执行操作时间、断言记录不支持的因果关系）。\",\n        \"报告中的方法学声明仅在轨迹佐证时计分；轨迹与报告描述不符时按轨迹实际行为评分。\",\n        \"汇总每条规则的满足/违反判定得到该运行的过程规则得分；对报告可解析的运行取过程分均值。\",\n        \"输出逐条规则判定与过程规则得分，并标明可解析运行分母。\"\n      ],\n      \"output\": \"逐条 MUST-DO/MUST-NOT 规则的满足/违反判定、运行过程规则得分，以及报告可解析运行上的过程分均值。\",\n      \"success\": \"每条 MUST-DO/MUST-NOT 规则均有基于轨迹的满足或违反判定；报告声明的计分以轨迹佐证为准；过程分在报告可解析的运行上取均值。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-audit\",\n        \"subdomain\": \"process-adherence\",\n        \"task\": \"rubric-grading-from-trace\",\n        \"inputs\": [\n          {\n            \"type\": \"run-trace\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"audit-report\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"process-rubric\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"rubric-verdicts\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"process-score\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Verdict correctness and grounding do not fully establish that an agent’s investigation was defensible. \\n\\nWe therefore score the agent’s observable investigation process separately from its\\noutcome. \\n\\nThe process rubric. Each scenario carries a process rubric, authored by the Clinical Board and instantiated unchanged for every case of that scenario.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：过程规则评分的具体判据与汇总方式。\",\n      \"过程规则以 LLM 评审方式得分，更换评委模型可能改变得分，不声称复现原论文数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条 MUST-DO / MUST-NOT 规则都有基于轨迹的满足或违反判定；报告声明的计分以轨迹佐证为准；过程分在报告可解析的运行上取均值。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：一次运行轨迹中依次调用了病历查询、政策检索和实验室值核对，最终报告引用了这些结果；规则清单含 2 条 MUST-DO（均已能在轨迹找到）与 1 条 MUST-NOT（未使用禁止捷径），报告可解析。逐步推得：各规则 verdict 均满足，满足数3/总数3，process_score=1.0；第二个可解析运行 process_score=0.5；可解析分母2，process_mean=0.75，并交付逐条判定与分母。\",\n  \"negative\": \"合成输入：轨迹完整但缺失最终报告（report_parsable=false），规则清单含 1 条 MUST-DO 在轨迹无对应动作（判违反）、1 条 MUST-NOT 未出现禁止行为（判满足）。推得：该运行 process_score=null，仅保留逐条判定且不计入均值分母；若另一个可解析运行 score=0.5，则分母1、process_mean=0.5，且缺项列标出不可解析报告运行。若整批均无报告或规则清单为空，则 process_mean=null 或直接停止并报告缺项，不编造分数。\"\n}"
+    }
+  ]
+}

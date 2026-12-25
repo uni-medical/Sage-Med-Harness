@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/1257a67e89b5b79c033560a6",
+  "entryVersion": "a5a401d5db7e6d0a051e8fcfac85abb13fb27f3c23467f6dd33b5ea9b369be3e",
+  "description": "本插件实现 evaluationFeedback 机制（Agentic-J QA agent 原文 2.3 节）：在项目结束步骤（session/event 的 step/tool 完成且无挂起工具调用）或用户经插件工具显式请求时，以只读方式对项目根目录内登记或扫描到的产物（脚本、文档、表格、图件）逐项按固定检表评级 pass/partial/fail 并附说明，在项目根生成 QA Checklist Report.md，文末附按严重性排序的待办清单（关键失败/建议改进/理想增强），并把结构化摘要写回插件服务与目标当轮最终提示（systemPrompt 组装阶段），使后续表述包含关键失败修正要求。检表在插件加载时载入、运行期不更新；被审产物清单与评级状态只存在于内存，跨项目不共享；不修改任何被审产物、不阻断流程、不写会话审计记录。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8485b46bd966f675b2c2d2398b1ea3abef59cb63e624b032ad68995b95589b45"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "27cf2823c00b29ef72d0dcc0891054e304cec2d5896e5b2b563b9fd8a44506df"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "3b7a93e93907e76c403d14b44ef7e6b5eebf1fd0903095c5a64c8bea45a634a0"
+    }
+  ]
+}

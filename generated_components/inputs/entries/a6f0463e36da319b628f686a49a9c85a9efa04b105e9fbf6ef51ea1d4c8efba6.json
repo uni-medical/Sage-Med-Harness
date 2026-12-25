@@ -1,0 +1,56 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:43edffa4577ff12448be5efc7a2c425bdd06b3f16a7ab4de5df9e99fb3b37738",
+    "type": "skill",
+    "name": "nonbinding-reasoning-critique",
+    "description": "对单病例已验证证据做两项非约束性产出：解释性推理（哪些证据支持、削弱或使任务资格未解决）与医学合理性批判（病灶–胰腺不一致、无支持的病灶缺失、不完整病灶子区域、矛盾）。只读取已验证产物与任务配置，不生成新证据，不参与路由或策略，不改变最终动作。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：语言模型组件的具体配置与提示词；由 currentModel 替代论文实验所用 Ollama/Devstral 接口，模型差异可能导致解释文本不同，但推理与批判为非约束性，不影响确定性决策。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging-curation",
+      "subdomain": "explanatory-side-branch",
+      "task": "nonbinding-reasoning-critique",
+      "inputs": [
+        {
+          "type": "validated-evidence",
+          "format": "json"
+        },
+        {
+          "type": "task-profile",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "reasoning-artifact",
+          "format": "json"
+        },
+        {
+          "type": "critique-artifact",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: nonbinding-reasoning-critique\ndescription: \"对单病例已验证证据做两项非约束性产出：解释性推理（哪些证据支持、削弱或使任务资格未解决）与医学合理性批判（病灶–胰腺不一致、无支持的病灶缺失、不完整病灶子区域、矛盾）。只读取已验证产物与任务配置，不生成新证据，不参与路由或策略，不改变最终动作。\"\n---\n\n# nonbinding-reasoning-critique\n## 输入\n一个病例的已验证证据 Ei,τ、任务配置 τ 与目标状态（期望 Xτ 与观测 Oi,τ），以及已验证产物（确定性证据、比较产物）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取第1步给出的病例已验证证据Ei,τ、任务配置τ、目标状态（期望Xτ与观测Oi,τ）及已验证产物（确定性证据、比较产物）。\n- 只读不改：不重新生成、不修改任何证据，不执行确定性检查，不计算新的测量值。\n- 清点证据域：列出Ei,τ中实际存在的每个证据域（如资源可读性、清单与模式有效性、图像–掩码几何、目标存在或有支持的缺失、解剖定位、视野、元数据完整性、校准比较、矛盾发现、τ特有的硬性要求），以及每条证据的来源标识（如文件、掩码、元数据、比较产物）。\n- 若某证据域缺失或记为未解决，保留该状态，不得补值或猜测。\n- 可选的解析配置未指定时，不引入任何额外阈值、权重或默认优先级。\n   预期 推理批判输入清单：Ei,τ证据域列表及来源、τ要求字段、Xτ/Oi,τ、已验证确定性证据与比较产物引用；缺失域显式标为缺失。\n   失败时 若任一输入（Ei,τ、τ、Xτ/Oi,τ、已验证产物）缺失或不可读，停止本组件并报告缺失项与病例；不产出任何推理或批判内容。\n2. 产出每病例一份解释性推理产物（非约束性）。\n- 对清点出的每个证据域逐条判断Xτ期望与Oi,τ观测是否一致：一致且满足τ要求者归为“支持”；不一致但未使τ要求落空者，以及部分证据或校准敏感性使资格变弱而未定论者，归为“削弱”；证据缺失、未解决或相互矛盾无法定论者，归为“未解决资格”。\n- 逐条给出所依据的证据域与来源标识；无法从现有证据域定论时如实写“未解决”，不得推出新阈值或新证据。\n- 覆盖全部证据域（包括缺失域写明“缺失/未解决”）；不参与路由或策略决策，不改变任何最终动作，不输出路由或行动指令。\n   预期 推理产物（每病例一份）：逐证据域的“支持/削弱/未解决”判断、依据来源、缺失说明，并注明其为非约束性说明。\n   失败时 某证据域无法判断归属时记为“未解决资格”并报告该域，不阻断其余域；输入缺失按第1步停止。\n3. 产出每病例一份医学合理性批判产物（非约束性，仅作建议）。\n- 基于第1步读取的同一批已验证产物，只检查四类：病灶–胰腺不一致（病灶证据与胰腺可见或定位证据相冲突）、无支持的病灶缺失（宣称病灶不存在但缺少有支持的缺失证据）、不完整病灶子区域（子区域掩码或范围不完整或与可见范围不符）、矛盾（确定性证据与比较产物或元数据之间相互冲突）。\n- 每类标明是否存在、所依据的已验证产物与来源；无该问题者标“未见”。\n- 不重新生成证据，不新增测量；批判仅作建议，不覆盖任务要求、不覆盖确定性决策、不触发或阻止路由。\n   预期 医学合理性批判产物（每病例一份）：四类问题的存在与否、依据与来源，并注明其为仅作建议。\n   失败时 某类无法从现有产物判断时记为“无法判断”并报告该切面，不阻断其余类；输入缺失按第1步停止。\n4. 交付并核验非约束性。\n- 分别交付第2步的推理产物与第3步的批判产物（每病例各一份），沿用同一病例标识；覆盖每病例的全部证据域与批判切面。\n- 核验两条推理与批判产物未改变任何路由状态或最终动作，未覆盖任务要求或确定性决策；若文本含路由指令或行动修改建议，删除该项后重新交付。\n- 明确标注两项产物为非约束性说明与仅作建议。\n   预期 完成的每病例推理产物与医学合理性批判产物各一份，含全部证据域/批判切面、依据来源与非约束性标注，且路由与最终动作与输入一致、未被修改。\n   失败时 若某病例缺少推理或批判产物，或任一产物包含路由/行动改写内容，修复后重新交付；仍失败则向用户报告该病例缺失或违规项，不将猜测内容作为结果交付。\n## 输出\n每病例一份推理产物（支持/削弱/未解决资格的证据说明与依据）与一份医学合理性批判产物（病灶–胰腺不一致、无支持病灶缺失、不完整子区域、矛盾），并注明其为非约束性建议。\n## 完成条件\n每个病例都有推理与批判产物；内容不改变任何路由或最终动作；批判不覆盖任务要求或确定性决策。\n每个病例都有推理与批判产物；其内容不改变任何路由或最终动作；批判不覆盖任务要求或确定性决策。\n## 离线自检\n正常输入 合成单病例A：Ei,τ含资源可读=真、图–掩几何一致、胰腺可见满足τ可见胰腺要求（Oi,τ与Xτ一致）、病灶声明存在且证据支持、子区域完整、元数据完整，无矛盾与校准敏感项。第1步清点全部证据域；第2步推理产物对全部域标“支持”并附来源，无缺失；第3步批判产物四类均标“未见”；第4步交付两产物各一份，带非约束性标注，路由与最终动作未改。\n条件不满足 合成单病例B：Ei,τ含病灶证据声称存在但胰腺可见证据不足（无支持）、子区域仅覆盖部分病灶、元数据缺失、两比较产物互相矛盾；病灶缺失证据缺失且期望Xτ要求病灶存在。第1步清点并标出缺失域与矛盾来源；第2步推理对缺失域标“未解决资格”、对矛盾与不足标“削弱/未解决”并附来源；第3步批判产物标出病灶–胰腺不一致与矛盾为“存在”，其余依据所给产物标“无法判断/未见”；第4步交付两产物，均不改变路由与最终动作，仅作建议。若输入缺Ei,τ或τ，第1步即停止并报告缺项。\n## 限制\n待确认：语言模型组件的具体配置与提示词；由 currentModel 替代论文实验所用 Ollama/Devstral 接口，模型差异可能导致解释文本不同，但推理与批判为非约束性，不影响确定性决策。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"nonbinding-reasoning-critique\",\n    \"functionIds\": [\n      \"nonbinding-reasoning-critique\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能对已验证证据做解释性推理总结与医学合理性批判，不生成新证据、不参与路由或策略；可由当前模型直接对给定证据与任务配置完成，无外部工具需求。移除它将缺少对每病例的解释性推理产物与医学合理性批判产物。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Reasoning explains which evidence supports, weakens, or leaves task eligibility unresolved, but neither generates new evidence nor participates in routing\\nor policy decisions. The medical-plausibility critique examines the same validated artifacts for lesion–pancreas inconsistencies, unsupported lesion absence,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"incomplete lesion subregions, and contradictions. Its output is advisory only and\\ncannot override requirements or deterministic decisions. This design supports\\ntransparent uncertainty communication [4] while preserving deterministic decision authority. Ollama/Devstral [8] provides the natural-language interface by\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一个病例的已验证证据 Ei,τ、任务配置 τ 与目标状态（期望 Xτ 与观测 Oi,τ），以及已验证产物（确定性证据、比较产物）。\",\n      \"steps\": [\n        \"读取已验证证据 Ei,τ、任务配置 τ 与目标状态 Xτ/Oi,τ；不重新生成或修改任何证据。\",\n        \"推理：说明哪些证据支持、削弱或使任务资格未解决，覆盖病例全部证据域并标注依据来源；不参与路由或策略决策。\",\n        \"医学合理性批判：检查同一批已验证产物中的病灶–胰腺不一致、无支持的病灶缺失、不完整病灶子区域与矛盾；输出仅作建议，不覆盖任务要求或确定性决策。\",\n        \"确认输出内容未改变任何路由或最终动作，分别产出推理产物与批判产物（每病例一份）。\"\n      ],\n      \"output\": \"每病例一份推理产物（支持/削弱/未解决资格的证据说明与依据）与一份医学合理性批判产物（病灶–胰腺不一致、无支持病灶缺失、不完整子区域、矛盾），并注明其为非约束性建议。\",\n      \"success\": \"每个病例都有推理与批判产物；内容不改变任何路由或最终动作；批判不覆盖任务要求或确定性决策。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-imaging-curation\",\n        \"subdomain\": \"explanatory-side-branch\",\n        \"task\": \"nonbinding-reasoning-critique\",\n        \"inputs\": [\n          {\n            \"type\": \"validated-evidence\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"task-profile\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"reasoning-artifact\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"critique-artifact\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Reasoning explains which evidence supports, weakens, or leaves task eligibility unresolved, but neither generates new evidence nor participates in routing\\nor policy decisions. The medical-plausibility critique examines the same validated artifacts for lesion–pancreas inconsistencies, unsupported lesion absence,\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：语言模型组件的具体配置与提示词；由 currentModel 替代论文实验所用 Ollama/Devstral 接口，模型差异可能导致解释文本不同，但推理与批判为非约束性，不影响确定性决策。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个病例都有推理与批判产物；其内容不改变任何路由或最终动作；批判不覆盖任务要求或确定性决策。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成单病例A：Ei,τ含资源可读=真、图–掩几何一致、胰腺可见满足τ可见胰腺要求（Oi,τ与Xτ一致）、病灶声明存在且证据支持、子区域完整、元数据完整，无矛盾与校准敏感项。第1步清点全部证据域；第2步推理产物对全部域标“支持”并附来源，无缺失；第3步批判产物四类均标“未见”；第4步交付两产物各一份，带非约束性标注，路由与最终动作未改。\",\n  \"negative\": \"合成单病例B：Ei,τ含病灶证据声称存在但胰腺可见证据不足（无支持）、子区域仅覆盖部分病灶、元数据缺失、两比较产物互相矛盾；病灶缺失证据缺失且期望Xτ要求病灶存在。第1步清点并标出缺失域与矛盾来源；第2步推理对缺失域标“未解决资格”、对矛盾与不足标“削弱/未解决”并附来源；第3步批判产物标出病灶–胰腺不一致与矛盾为“存在”，其余依据所给产物标“无法判断/未见”；第4步交付两产物，均不改变路由与最终动作，仅作建议。若输入缺Ei,τ或τ，第1步即停止并报告缺项。\"\n}"
+    }
+  ]
+}

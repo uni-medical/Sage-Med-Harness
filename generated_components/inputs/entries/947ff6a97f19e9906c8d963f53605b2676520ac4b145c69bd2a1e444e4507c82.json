@@ -1,0 +1,48 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:50cbfc937efd545a1ac5b7ff82ff787ca6a9571f2b6b1c728ca740df57a7f1a5",
+    "type": "skill",
+    "name": "evidence-consensus-validation",
+    "description": "接收各分析模块产出的证据及来源信息，逐条标注来源并成对判定一致、冲突或无法比较，记录判定依据、汇总校验结果并作为论证支撑证据输出；适用于需要事实一致性检验与证据不足时弃答的分析流程。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：证据一致性校验的判定规则与冲突处理方式。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "research-evidense",
+      "subdomain": "evidense-consensus",
+      "task": "cross-source-evidense-consistency-chek",
+      "inputs": [
+        {
+          "type": "evidense-items",
+          "format": "markdown"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "consensity-result",
+          "format": "markdown"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: evidence-consensus-validation\ndescription: \"接收各分析模块产出的证据及来源信息，逐条标注来源并成对判定一致、冲突或无法比较，记录判定依据、汇总校验结果并作为论证支撑证据输出；适用于需要事实一致性检验与证据不足时弃答的分析流程。\"\n---\n\n# evidence-consensus-validation\n## 输入\n各分析模块产出的证据及其来源信息（文献证据、数据来源与验证结果）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 本步由当前模型直接完成，不调用外部工具。\n- 逐条读取各分析模块已产出的证据，每条至少包含：evidence_id（来源模块自行编号，缺失时由本步按输入顺序临时编号）、source（来源信息，如文献标识、数据库或验证结果名）、statement（证据陈述）。\n- 未附来源信息的证据标记 provenance=missing，不丢弃但不得进入后续一致/冲突比较；缺少陈述或来源无法辨识的证据同样标记 provenance=missing，并记录原因。\n- 逐条记录 provenance=identified 或 missing，形成 evidence_list。\n   预期 evidence_list（证据清单）：每条证据含 evidence_id、source、statement、provenance 标记（identified 或 missing）及缺失原因，来源信息保持原样不补造。\n   失败时 若输入中没有任何可供核验的证据或来源字段全部缺失，停止后续步骤并向用户报告缺少证据及来源信息，不得编造证据或来源。\n2. 本步由当前模型直接完成。仅对 provenance=identified 的证据，按 problem（所回答的同一问题或同一主张）分组，在同一组内两两成对比较。\n- 判断每对为：相互支持（两证据对同一主张的方向或结论一致且不矛盾）、相互冲突（两证据对同一主张的方向或结论相反或数值结论不可同真）、无法比较（所涉问题、对象、时间范围、口径或定义不同而不足以确定支持或冲突）。\n- 只对可比的对给出支持或冲突判定；条件不足以确定时填无法比较并写明原因。不自行设定支持/冲突的证据数量阈值，不臆造权重。\n   预期 pairs（成对比较清单）：每条记录包含 pair_id、problem、evidence_a、evidence_b、verdict（支持/冲突/无法比较）及理由要点。\n   失败时 若同一 problem 下只有一条已标注来源的证据，则无可比较的对，pairs 中记录该问题无可比较对；不影响后续对已有对结果的记录。\n3. 本步由当前模型直接完成。为每条证据记录一致或冲突判定及依据，冲突时同时列出双方证据。\n- 对每个 pair_id，inelude 判定（相互支持、相互冲突或无法比较）及一条简短理由；判定为冲突时，同时列出 evidence_a 与 evidence_b 的 evidence_id、来源与关键陈述。\n- 为每条已标注来源的证据汇总其参与的所有对：若任一对其被判定为冲突，标记 conflict_flag=true 并列出对应冲突对；否则若存在支持对且无冲突，标记 conflict_flag=false 并注明支持对；仅有无法比较对或无任何对时，标记 conflict_flag=unknown，不得推断为一致。\n- provenance=missing 的证据不进入冲突统计，单列 provenance=missing 列表。\n   预期 validation_records（校验记录）：每条证据含 evidence_id、来源、conflict_flag（true/false/unknown）及依据；conflict_flag=true 的记录附冲突双方证据。\n   失败时 若某对证据的问题、来源或陈述信息缺失到无法作出判定，该对记为无法比较并写明缺项，不计为冲突或支持；其余记录照常输出。\n4. 本步由当前模型直接完成。将前一步的 validation_records 汇总为证据一致性校验结果，作为论证支撑证据输出。\n- 内容包括：逐条证据来源标注表（含 provenance 标记）、成对比较汇总（支持/冲突/无法比较各多少对及 pair_id 列表）、冲突清单（每项附双方证据与理由）、provenance=missing 证据清单。\n- 逐条给出结论：明确记录为支持或冲突的才算已判定；仅有无法比较或来源缺失的，标注为证据不足，不得表述为一致。\n- 本结果只表达证据之间的一致/冲突情况与未知项，不替代分析模块原有输出，也不因汇总而升级为确定结论。\n   预期 evidence_consensus_result（证据一致性校验结果）：含各证据来源、成对比较判定汇总、冲突双方证据、未知/缺项清单，可直接作为论证支撑证据输出。\n   失败时 若 conflict_flag 或 pairs 中仍有待决项未给出理由，先补齐无法比较或理由说明再输出；若无法补齐，将该对记为无法比较并注明缺项，交付其余已判定的汇总结果。\n## 输出\n证据一致性校验结果，标明各证据间的一致或冲突情况及各自来源。\n## 完成条件\n每条证据都附有来源信息，且校验结果对证据间的一致或冲突给出明确判定。\n每条证据都附有来源信息，且校验结果对证据间的一致或冲突给出明确判定。\n## 离线自检\n正常输入 合成输入：某问题 Q 下两模块产出证据 E1（来源 Literature-A，陈述“方法 X 在合成基准上准确率为 80%”）与 E2（来源 Data-B，陈述“方法 X 在合成基准上准确率约 80%”）。按第1步两者均标记 provenance=identified；第2步按同一问题 Q 成对比较，方向一致且不矛盾，判定为相互支持；第3步 validation_records 中两者 conflict_flag=false 并附支持对；第4步汇总为支持 1 对、冲突 0 对，输出已判定一致。\n条件不满足 合成输入：同一问题 Q 下证据 E1（来源 Literature-A，陈述“方法 X 表现优于基线”）与 E2（来源 Data-B，陈述“方法 X 与基线无差异”），另有一证据 E3 未附来源信息。第1步 E3 标记 provenance=missing，不进入比较；第2步 E1 与 E2 方向相反，判定为相互冲突；第3步两证据 conflict_flag=true，记录中同时列出 E1 与 E2 双方证据及理由；第4步输出冲突 1 对及冲突清单、未知/缺项清单列 E3，结论为证据间存在冲突且 E3 来源不足，不表述为一致。\n## 限制\n待确认：证据一致性校验的判定规则与冲突处理方式。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"evidence-consensus-validation\",\n    \"functionIds\": [\n      \"evidence-consensus-validation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"证据来源标注与跨来源一致/冲突判定由当前模型对已给证据完成；移除它将缺少证据一致性校验结果，逐步事实一致性与弃答判定失去依据。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"In contrast,\\nM EDEA maintains factual consistency at each step of the analysis, can abstain when evidence is\\ninsufficient, and completes analyses that require multi-step reasoning over long horizons, which\\ncorrespond to higher accuracy and lower failure rates on the benchmark.\\n\\n\\n\\nData Provenance\\nVerification\\n\\n\\n\\nEvidence consensus\\nvalidation\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"own task-specific prompting schemas and memory modules for short-term trajectory tracking and\\nlong-term observation retrieval. \\n\\nThis approach mirrors established methodologies for research claim\\nverification, where the models must discern whether the evidence supports or refutes a hypothesis [159].\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"各分析模块产出的证据及其来源信息（文献证据、数据来源与验证结果）。\",\n      \"steps\": [\n        \"逐条提取证据内容并标注其来源信息。\",\n        \"成对比较同一问题上的不同来源证据，判断为相互支持、相互冲突或无法比较。\",\n        \"为每条证据记录一致或冲突判定及依据，冲突时同时列出双方证据。\",\n        \"汇总校验结果作为论证支撑证据输出。\"\n      ],\n      \"output\": \"证据一致性校验结果，标明各证据间的一致或冲突情况及各自来源。\",\n      \"success\": \"每条证据都附有来源信息，且校验结果对证据间的一致或冲突给出明确判定。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"research-evidense\",\n        \"subdomain\": \"evidense-consensus\",\n        \"task\": \"cross-source-evidense-consistency-chek\",\n        \"inputs\": [\n          {\n            \"type\": \"evidense-items\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"consensity-result\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"In contrast,\\nM EDEA maintains factual consistency at each step of the analysis, can abstain when evidence is\\ninsufficient, and completes analyses that require multi-step reasoning over long horizons, which\\ncorrespond to higher accuracy and lower failure rates on the benchmark.\\n\\n\\n\\nData Provenance\\nVerification\\n\\n\\n\\nEvidence consensus\\nvalidation\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：证据一致性校验的判定规则与冲突处理方式。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条证据都附有来源信息，且校验结果对证据间的一致或冲突给出明确判定。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：某问题 Q 下两模块产出证据 E1（来源 Literature-A，陈述“方法 X 在合成基准上准确率为 80%”）与 E2（来源 Data-B，陈述“方法 X 在合成基准上准确率约 80%”）。按第1步两者均标记 provenance=identified；第2步按同一问题 Q 成对比较，方向一致且不矛盾，判定为相互支持；第3步 validation_records 中两者 conflict_flag=false 并附支持对；第4步汇总为支持 1 对、冲突 0 对，输出已判定一致。\",\n  \"negative\": \"合成输入：同一问题 Q 下证据 E1（来源 Literature-A，陈述“方法 X 表现优于基线”）与 E2（来源 Data-B，陈述“方法 X 与基线无差异”），另有一证据 E3 未附来源信息。第1步 E3 标记 provenance=missing，不进入比较；第2步 E1 与 E2 方向相反，判定为相互冲突；第3步两证据 conflict_flag=true，记录中同时列出 E1 与 E2 双方证据及理由；第4步输出冲突 1 对及冲突清单、未知/缺项清单列 E3，结论为证据间存在冲突且 E3 来源不足，不表述为一致。\"\n}"
+    }
+  ]
+}

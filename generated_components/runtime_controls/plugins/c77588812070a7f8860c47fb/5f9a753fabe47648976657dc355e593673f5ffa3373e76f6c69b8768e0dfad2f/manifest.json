@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c77588812070a7f8860c47fb",
+  "entryVersion": "5f9a753fabe47648976657dc355e593673f5ffa3373e76f6c69b8768e0dfad2f",
+  "description": "本插件实现运行级检索结果日期过滤门，用于在外部论文或试验证据检索结果进入后续推理前，按运行者设定的留出窗口起点剔除窗口起点及之后（>=）的来源，只保留严格早于起点（<）的来源。插件导出纯函数 filterSources、evaluateAcceptance，注册带插件前缀的工具 source-date-cutoff-gate-filter 与 source-date-cutoff-gate-accept，并安装 ctx.tools.guard 守卫。filter 工具接收合成来源列表和运行策略（enabled 布尔开关、windowStartDate 窗口起点），开启且提供有效窗口时返回过滤后的来源及排除计数；关闭、未提供窗口时原样放行。来源日期取 publishedDate 与 updatedDate 中较晚者，缺少或无效日期在过滤开启时按不能证明早于窗口保守剔除。accept 工具代表进入后续推理的接收动作；守卫在开启且存在不早于窗口的来源时同步拒绝并返回原因，在放行时允许接收，从而提供真实宿主放行/拦截差异。窗口起点由调用方按每次运行传入，不硬编码原文的 2022 年。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "77cc45cd6ed8cc73a793e42cc19dcdc4ca9b59211d78e3fb6a5ba06202b3112d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5c7763b955ce081d73a37b2bffe8db8b7fa83f61382c43c4b3f156e23cb811a3"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "fa08e8c66197fd21b69eaa062a46c348d2dfb7ccfdc13a62498a2867376d5a03"
+    }
+  ]
+}

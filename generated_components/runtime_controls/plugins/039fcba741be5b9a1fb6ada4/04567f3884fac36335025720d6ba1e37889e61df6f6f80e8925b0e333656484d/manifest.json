@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/039fcba741be5b9a1fb6ada4",
+  "entryVersion": "04567f3884fac36335025720d6ba1e37889e61df6f6f80e8925b0e333656484d",
+  "description": "本插件是面向医学图像解读的可复用评价反馈机制（VERA 思路，非临床验证），负责 answer 提交后的质量校验与纠偏反馈。它通过 sesson/event 监听宿主事件：从 tool/call 与 tool/result 关联工具名，采集视图覆盖（view/scan/montage/triplanar 的 cell、coverage、resolution、region、vertices）与测量读回（measure/read_hu/read_intensity/read_shape 的 numeric）；从助手消息的 answer_submit 或文本中提取候选与报告数值。维护逐会话状态：每个空间 cell 的残余未检发现估计 M_res（初值 λ·Vc，按 m=(1-q(rt)·fc) 衰减）与容差 τ；每个候选的后验概率 p_j（先验 p0，按 LR=(ρs+(1-ρ)/2)/(ρ(1-s)+(1-ρ)/2) 的几率比更新）及未决标志；报告数值与测量读回是否链到对应输出。在答案提交事件上比较 M_res 与 τ、检查候选是否仍未决、核对数值溯源；任一不达标时把需重检区域、待验证候选、未链数值作为反馈注入下一步指令（带前缀的 systemPrompt section，要求追加检查/测量后再提交，禁止“已完成”终止），并写入只允许答案提交类工具的后续工具门控（通过 ctx.tools.register 的自有工具 medFbSubmitGate 暴露，不覆盖原生服务）；两者都达标或达到最大验证轮数后放行并记录“通过”。关闭本机制（config.enabled=false）时不产生任何拦截或反馈，首次答案直接放行。无 replaces，不提供 sandboxPolicy、不设 AgentFactory、不重挂 AgentLoop。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "aa36bdad812c8b9eeb71a4f10fc85cba98e74975fab9ebee73ae6bd32e5c9d25"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5ceafcb0308d9651053faf0b896114d85628975fadfdcc68956c661369c1951e"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "7c44ec1c5d55f2c39ed53de2fc0705a74a539fc504bbbec788e210a38eafa993"
+    }
+  ]
+}

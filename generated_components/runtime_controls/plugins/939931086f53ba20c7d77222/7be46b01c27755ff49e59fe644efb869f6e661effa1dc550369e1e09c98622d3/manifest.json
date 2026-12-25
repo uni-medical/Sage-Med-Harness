@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/939931086f53ba20c7d77222",
+  "entryVersion": "7be46b01c27755ff49e59fe644efb869f6e661effa1dc550369e1e09c98622d3",
+  "description": "本插件实现执行编排（orchestration）的步骤边界重规划环。它以自建服务 medOrchestration 与工具 med_orchestration_step 暴露步骤边界：读取当前剩余计划、已完成步骤、最近一次工具返回以及上游 LLM 的显式信号；完成当前步骤后缩减计划，按 additionalSteps 追加新步骤，按 rebuiltPlan 或 rebuild 触发的完整计划替换剩余计划，并把 parameterName 指定的中间工具输出写入下一目标工具调用的实参。若 LLM 显式请求用户补充信息，则清除下一次工具调用并返回暂停信号与 userRequest.question；若为 exit 或 loop-exit 则结束编排；计划耗尽或要求重建但未给新计划时回到计划生成。工具默认通过 ctx.tools.execute 触发下一目标工具调用，服务 submitStep 同路径；同时通过 session/event 的 step/tool 结束事件把匹配当前计划的返回送入同一纯函数 replan。插件不解释业务数据、不判定权限、不做长期记忆或质量评分，不引入重试次数或步数阈值。计划步骤与输出元数据由调用方以显式字段给出。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "895691a5d54570591364202e088d27dce37d1cfa04d3974935401e1b4c3d932a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "3f5d6283430cfac924461aa9a32d86f543fdc524f4c73d62969294c6102697ea"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "df49740d2e4a2fb972fc739faeebcff8bf490a75fd54d37a3e9cc4a29f2d1959"
+    }
+  ]
+}

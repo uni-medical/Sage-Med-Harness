@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:e2f49b8d45464386cd1156e8d4898d85cfd365e2d3e344540d6ec420517cb1dd",
+    "name": "py-run-audit-8aa0c2eecd0c",
+    "source": {
+      "repository": "https://github.com/dengzhe-hou/CogEEGAgent",
+      "revision": "e26c029e2f48cab7ea92af66b01a95aa0ecc7166"
+    },
+    "description": "py-run-audit-8aa0c2eecd0c --json <JSON 对象> · def run_audit(manifest_path: Path = DEFAULT_MANIFEST, data_root: Path | None = None) -> dict[str, Any]: Audit all and only the manifest's runs; return a deterministic JSON-ready result.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Audit all and only the manifest's runs; return a deterministic JSON-ready result.",
+        "inputs": [
+          {
+            "type": "Path",
+            "format": "manifest_path"
+          },
+          {
+            "type": "Path | None",
+            "format": "data_root"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "dict[str, Any]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "cognitive-eeg",
+      "subdomain": "audit",
+      "task": "canonical-reproduction-audit",
+      "inputs": [
+        {
+          "type": "manifes",
+          "format": "json"
+        },
+        {
+          "type": "data-root",
+          "format": "markdown"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "audit-result",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/dengzhe-hou/CogEEGAgent\",\n  \"revision\": \"e26c029e2f48cab7ea92af66b01a95aa0ecc7166\",\n  \"directory\": \"\",\n  \"bin\": \"py-run-audit-8aa0c2eecd0c\",\n  \"python\": {\n    \"path\": \"scripts/canonical_reproduction_audit.py\",\n    \"sha256\": \"562184d824008b48161021305720324e055577b35290bec0ad2b206f4dd61cea\",\n    \"name\": \"run_audit\",\n    \"signature\": \"def run_audit(manifest_path: Path = DEFAULT_MANIFEST, data_root: Path | None = None) -> dict[str, Any]:\",\n    \"description\": \"Audit all and only the manifest's runs; return a deterministic JSON-ready result.\",\n    \"parameters\": [\n      {\n        \"name\": \"manifest_path\",\n        \"annotation\": \"Path\",\n        \"required\": false\n      },\n      {\n        \"name\": \"data_root\",\n        \"annotation\": \"Path | None\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"dict[str, Any]\"\n  }\n}"
+    }
+  ]
+}

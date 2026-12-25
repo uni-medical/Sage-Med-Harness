@@ -1,0 +1,68 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:00340eeb10f4a50faebfe2224133a07322e0e4f4ade2341c34632b0ff112443d",
+    "name": "py-create-custom-attention-mask-b14131975640",
+    "source": {
+      "repository": "https://github.com/ChantalMP/EHR2Path",
+      "revision": "1031e66e1a469967bd9b4d837b6942b0307e576c"
+    },
+    "description": "py-create-custom-attention-mask-b14131975640 --json <JSON 对象> · def create_custom_attention_mask(input_len, sum_len, output_len): Creates a custom attention mask for the input, summary, and output tokens.\n\nParameters:\n- input_len: Number of input tokens\n- sum_len: Number of summery tokens\n- output_len: Number of output tokens\n\nReturns:\n- mask: 4D torch tensor of shape",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Creates a custom attention mask for the input, summary, and output tokens.\n\nParameters:\n- input_len: Number of input tokens\n- sum_len: Number of summery tokens\n- output_len: Number of output tokens\n\nReturns:\n- mask: 4D torch tensor of shape",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "input_len"
+          },
+          {
+            "type": "unknown",
+            "format": "sum_len"
+          },
+          {
+            "type": "unknown",
+            "format": "output_len"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "electronic-health-record",
+      "subdomain": "summary-bottleneck",
+      "task": "attention-mask-embedding",
+      "inputs": [
+        {
+          "type": "token-siquence",
+          "format": "token-ids"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "attention-mask",
+          "format": "4d-tensor"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ChantalMP/EHR2Path\",\n  \"revision\": \"1031e66e1a469967bd9b4d837b6942b0307e576c\",\n  \"directory\": \"\",\n  \"bin\": \"py-create-custom-attention-mask-b14131975640\",\n  \"python\": {\n    \"path\": \"patient_model/dataset.py\",\n    \"sha256\": \"6062c84675108eed10c6bcd8caf71ded40b2a6adde0197aa0b1cea6b098dbf55\",\n    \"name\": \"create_custom_attention_mask\",\n    \"signature\": \"def create_custom_attention_mask(input_len, sum_len, output_len):\",\n    \"description\": \"Creates a custom attention mask for the input, summary, and output tokens.\\n\\nParameters:\\n- input_len: Number of input tokens\\n- sum_len: Number of summery tokens\\n- output_len: Number of output tokens\\n\\nReturns:\\n- mask: 4D torch tensor of shape\",\n    \"parameters\": [\n      {\n        \"name\": \"input_len\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"sum_len\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"output_len\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"patient_model/dataset.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"mimic_iv_extraction/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"mimic_iv_extraction/extract_patient_data.py\",\n        \"sha256\": \"9520ccb7124a7d16e423314043765bc2f1650d7cd157d1f8340928587aa221ae\"\n      },\n      {\n        \"path\": \"mimic_iv_extraction/mappings/service_mapping.py\",\n        \"sha256\": \"63da4c34494ac701a2942b85ff0bb0306f3611ec0bbe88580befb353fa9e96d1\"\n      },\n      {\n        \"path\": \"mimic_iv_extraction/paths.py\",\n        \"sha256\": \"d9d108b0325b75be02cf9c72b3291b82c848af99da919f031117cc221d9a5a97\"\n      },\n      {\n        \"path\": \"mimic_iv_extraction/utils.py\",\n        \"sha256\": \"026b3c7cd1f5e2e38303bb76858a94013d8a3d9d5c4bf6523f2fd1a7ffd4c966\"\n      },\n      {\n        \"path\": \"patient_model/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"patient_model/dataset.py\",\n        \"sha256\": \"6062c84675108eed10c6bcd8caf71ded40b2a6adde0197aa0b1cea6b098dbf55\"\n      },\n      {\n        \"path\": \"patient_model/retrieve_patient_model.py\",\n        \"sha256\": \"9fdfe7689e0d98115e322e75bdc1f71f6488d6a1911c1d43abcd5f054740f171\"\n      },\n      {\n        \"path\": \"patient_model/utils.py\",\n        \"sha256\": \"5bfcbe5596372a1f9eb46df69521e8a333c7f49d1ef71e162fb5513150d0fade\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"convert_column\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"dask\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"840b3dda633343c746b822851a5ce57fb25e8cf13ac2876f51e04ab8c85bda3c\",\n          \"requirement\": \"dask==2024.8.1\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"840b3dda633343c746b822851a5ce57fb25e8cf13ac2876f51e04ab8c85bda3c\",\n          \"requirement\": \"numpy==1.26.4\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"840b3dda633343c746b822851a5ce57fb25e8cf13ac2876f51e04ab8c85bda3c\",\n          \"requirement\": \"pandas==2.2.2\"\n        }\n      },\n      {\n        \"module\": \"psutil\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"840b3dda633343c746b822851a5ce57fb25e8cf13ac2876f51e04ab8c85bda3c\",\n          \"requirement\": \"tqdm\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"840b3dda633343c746b822851a5ce57fb25e8cf13ac2876f51e04ab8c85bda3c\",\n          \"requirement\": \"transformers==4.43.3\"\n        }\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

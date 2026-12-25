@@ -1,0 +1,88 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:dd9c12302e1b49a6f89a9ae9d587ecafe700e2b1c5f56a1e52ada135c5e9f7a5",
+    "name": "py-build-items-for-case-bbfe129170cd",
+    "source": {
+      "repository": "https://github.com/zhihuanglab/Pathology-CoT",
+      "revision": "5ae3d0499e1c4d694ab1682236277118e8b6bf25"
+    },
+    "description": "py-build-items-for-case-bbfe129170cd --json <JSON 对象> · def build_items_for_case(source_root, case_dir, impression, reasons_by_roi_list, roi_texts, use_absolute=True, data_prefix='data'): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "build_items_for_case",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "source_root"
+          },
+          {
+            "type": "unknown",
+            "format": "case_dir"
+          },
+          {
+            "type": "unknown",
+            "format": "impression"
+          },
+          {
+            "type": "unknown",
+            "format": "reasons_by_roi_list"
+          },
+          {
+            "type": "unknown",
+            "format": "roi_texts"
+          },
+          {
+            "type": "unknown",
+            "format": "use_absolute"
+          },
+          {
+            "type": "unknown",
+            "format": "data_prefix"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology-data-engineering",
+      "subdomain": "cot-dataset-assembly",
+      "task": "build-case-items",
+      "inputs": [
+        {
+          "type": "roi-reasons",
+          "format": "list"
+        },
+        {
+          "type": "roi-images",
+          "format": "file-list"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "manifest",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/zhihuanglab/Pathology-CoT\",\n  \"revision\": \"5ae3d0499e1c4d694ab1682236277118e8b6bf25\",\n  \"directory\": \"\",\n  \"bin\": \"py-build-items-for-case-bbfe129170cd\",\n  \"python\": {\n    \"path\": \"pathology-cot/GUI_validate/scripts/generate_manifest.py\",\n    \"sha256\": \"ac668ee51c83c613b465eee47666618ffc3577c24ff9536e6fc564ded3f0c62c\",\n    \"name\": \"build_items_for_case\",\n    \"signature\": \"def build_items_for_case(source_root, case_dir, impression, reasons_by_roi_list, roi_texts, use_absolute=True, data_prefix='data'):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"source_root\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"case_dir\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"impression\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"reasons_by_roi_list\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"roi_texts\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"use_absolute\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"data_prefix\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/46c7318dbfa8ce9577a1bcd2",
+  "entryVersion": "72e075d20309e870da3b671ab4b0940a77d6f9440e590a5ebf0a920f578ea0fa",
+  "description": "本插件实现原文提出的轻量任务状态记忆回注机制：注册宿主工具 `scratchMemoryWrite`，智能体可在任一步提交非空字符串形式的合成任务信息（如检索值、中间决定、阶段进度）；插件将该信息按会话 ID 隔离保存到插件实例内的持久 scratch 空间，并通过带本插件前缀的 `systemPrompt.section` 动态段在后续组装提示时读回。系统不自动代写，无写入时动态段为空，停用插件后不回注。会话 ID 优先从 `exec.agent.session` 或组装上下文读取，无会话的独立调用使用隔离的默认作用域；同一会话跨步骤可读回，其他会话不可见。仅处理抽象合成状态，不做临床判断、不接入真实业务系统、不处理个人记录。接口名、字段与文本格式为插件实现选择，不冒充原文规定。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5c9d7ee91227706d02c14c575412603fe224b5fe33f0d3806ca1e555dd6b479d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "457be017e13646182b2b860cffa8539e262826804827f421267814e8d0668e5b"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ee210f5ac4f71f525a4b323dc20aa62811152a9578feed69aef32e27f6921a23"
+    }
+  ]
+}

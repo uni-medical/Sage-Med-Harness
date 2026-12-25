@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:6c8fb5623c69d83720f99b643cfad94f09059f605a0c64aeda29140cade3a394",
+    "type": "skill",
+    "name": "rare-disease-diagnosis-eval",
+    "description": "对带真实诊断标签的罕见病病例集（RareBench-Public 格式）和对应的 top-k 诊断预测列表，计算鉴别诊断的两个主要指标：top-k 召回 Hit@1、Hit@3、Hit@10（真实诊断是否在 top-k 预测中）以及中位排名 MR（正确诊断在预测列表中的排名中位数）。用于评测任意新病例集上的诊断输出或诊断流程结果。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "依赖带真实诊断标签的病例集（RareBench-Public 格式），新输入数据集的获取方式待确认。",
+      "预测列表需由用户提供或由前序诊断流程产出，本项不生成诊断结果。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "rare-disease",
+      "task": "diagnosis-evaluation",
+      "inputs": [
+        {
+          "type": "labeled-case-set",
+          "format": "rarebench-public"
+        },
+        {
+          "type": "ranked-diagnosis-list",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metric-summary",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: rare-disease-diagnosis-eval\ndescription: \"对带真实诊断标签的罕见病病例集（RareBench-Public 格式）和对应的 top-k 诊断预测列表，计算鉴别诊断的两个主要指标：top-k 召回 Hit@1、Hit@3、Hit@10（真实诊断是否在 top-k 预测中）以及中位排名 MR（正确诊断在预测列表中的排名中位数）。用于评测任意新病例集上的诊断输出或诊断流程结果。\"\n---\n\n# rare-disease-diagnosis-eval\n## 输入\n一批带真实诊断标签的罕见病病例（RareBench-Public 格式，含症状编码与对应诊断）以及待评测的诊断输出（top-k 预测列表，如 top-10）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 第1步：逐病例计算 top-k 命中（k=1,3,10）。\n- 输入：病例集 C（每条含病例 ID 与真实诊断标签 y），以及与之对应的预测表 P（每条含同一病例 ID 与一个有序候选诊断列表，通常为 top-10；若长度不足 10，则只使用已有的候选）。\n- 对齐：按病例 ID 将 C 与 P 配对；对 P 中缺失的病例不得凭空生成预测；对 P 中有、C 中无的病例不能确定真实诊断。两类情况都记入未配对清单，不纳入本步计数。\n- 比对规则：判断真实诊断 y 是否与候选诊断一致（诊断名称或编码按完整字符串比较，去除首尾空白并忽略大小写；不把同义词、上下位或部分子串视为同一个诊断）。候选列表中同一诊断多次出现时取其首次出现的位置作为该诊断的排名；不自行重排或去重。\n- 判定：对 k∈{1,3,10}，若 y 出现在列表前 k 个位置（即首次出现位置 r ≤ k），则 case_hit[k]=1，否则（r>k 或 y 不在列表中）case_hit[k]=0。\n- 单病例记录：每个已配对病例输出 {case_id, 首次命中位置 r（r 为正整数；未出现在列表中记 null）, hit@1, hit@3, hit@10}。\n- 若没有任何已配对病例，本步停止，报告“无有效病例-预测对”，不得输出任何指标。\n   预期 逐病例命中记录表，每条含 case_id、首次命中位置 r（正整数或 null）、hit@1、hit@3、hit@10（取 0 或 1）；另附未配对病例清单。\n   失败时 若病例集为空、预测列表为空或两者无任何病例 ID 可配对，则停止整个流程并报告“输入缺失或无有效病例-预测对”；若仅部分病例未配对，则仅跳过这些病例并在最终报告中列出，其余病例照常计算。若病例没有任何症状编码或诊断标签缺失，则对该病例报告标签缺失、不纳入统计。\n2. 第2步：逐病例确定正确诊断在预测列表中的排名位置，并汇总中位排名 MR。\n- 排名定义：对第1步每个已配对病例，正确诊断 y 在预测列表中的排名 r 为其首次出现位置（从 1 开始计数；若 y 不在列表任何位置，则为未命中）。有效排名集合 R = {r_i | y_i 出现在列表中的病例 i}。\n- MR 计算：对有效排名集合 R 取中位数（按数值升序排列；样本数 n 为奇数时取第 (n+1)/2 个，偶数时取第 n/2 与第 n/2+1 个的算术平均）。MR 越低表示正确诊断在候选列表中的位置越靠前，诊断排序能力越好。\n- 记录数量：同时报告纳入 MR 的病例数 |R| 与总已配对病例数 N；若 |R|=0（正确诊断在任何病例都未出现于预测列表），则 MR 不可计算，记为“无有效排名”，不得填 0 或无穷大冒充数值。\n- 保留每个病例的排名明细，以便复核。\n   预期 逐病例排名表（case_id、排名 r 或“未命中”）与 MR 汇总值（中位排名，或“不可计算”），并注明有效排名病例数 |R| 与总病例数 N。\n   失败时 若第1步无有效病例，停止并报告；若有效排名集合为空，只将 MR 标为“不可计算/无有效排名”，不中断其余指标（Hit@k）的汇总。若排名值非正整数或来自缺失标签的病例，剔除该病例并记入异常清单。\n3. 第3步：汇总全部病例的 Hit@1、Hit@3、Hit@10 与 MR，形成评测结果。\n- Hit@k（k=1,3,10）汇总：Hit@k = （已配对病例中 case_hit[k]=1 的病例数）/ N，其中 N 为已配对病例总数；以小数（0–1）表示并附百分比。三个 k 各自独立汇总，不得由 Hit@1 推导 Hit@3/Hit@10。\n- MR 汇总：直接采用第2步求得的中位排名数值（若不可计算则注明）。\n- 输出结构：评测结果对象包含 { N（已配对病例数）, MR（数值或“不可计算”）, MR_valid_n（|R|）, Hit@1, Hit@3, Hit@10, 未配对/异常病例清单 }。\n- 所有指标必须来自第1、2步的逐病例记录，不得使用外部先验值或默认值补齐；若 N=0，报告无有效评测对象，不输出各项指标。\n   预期 完整评测结果汇总对象：Hit@1、Hit@3、Hit@10（0–1 小数及百分比）、MR（中位排名数值或“不可计算”）、N 与 MR_valid_n，以及未配对/异常病例清单。\n   失败时 若第1步已无可配对病例，报告“无有效评测对象”并停止；若部分病例未配对或标签缺失，则在结果中列出受限病例数并基于剩余已配对病例照常输出四项指标，不得用猜测值补齐缺失病例。自检说明：positive 与 negative 中的数值均来自匿名合成病例，仅用于离线验证步骤可推得性。\n## 输出\nHit@1、Hit@3、Hit@10 与 MR 的汇总评测结果。\n## 完成条件\n对任意新病例集与对应预测输出，能计算出 Hit@1/3/10 与 MR 四个指标，且指标定义与原文一致（Hit@k 为真实诊断是否在 top-k 内，MR 为正确诊断的中位排名）。\n对任意新病例集与对应预测输出，能计算出 Hit@1/3/10 与 MR 四个指标，且指标定义与原文一致（Hit@k 为真实诊断是否在 top-k 内，MR 为正确诊断的中位排名）。\n## 离线自检\n正常输入 合成正常输入：4 个匿名病例（C1–C4，真实诊断分别为 D1、D2、D3、D4），预测列表分别为：C1:[D1,D2,D3]（r=1）；C2:[Da,D2,Db]（r=2，命中 top3 未命中 top1）；C3:[Dx,Dy,Dz,D3]（r=4，命中前10未命中前3）；C4:[Dq,Dr,D4]（r=3，命中 top3 未命中 top1）。第1步：case_hit@1 = 1,0,0,0；case_hit@3 = 1,1,0,1；case_hit@10 = 全为 1（均出现在前 10 内）。第2步：排名集合 {1,2,4,3}，升序为 1,2,3,4，中位数=(2+3)/2=2.5。第3步汇总（N=4）：Hit@1=1/4=0.25，Hit@3=3/4=0.75，Hit@10=4/4=1.0，MR=2.5，MR_valid_n=4。\n条件不满足 合成异常/边界输入：病例集含 3 个病例（C1–C3，真实诊断为 D1、D2、D3），预测表只覆盖 C1、C2，且 C1:[Da,Db]（真实 D1 不在列表，未命中）、C2:[Dx,Dy,Dz]（D2 也不在列表）；C3 在预测表中缺失，另预测表中有一个 C9 不在病例集中。第1步：仅 C1、C2 为已配对病例；C1 未命中（r=null，hit@1=0，hit@3=0，hit@10=0），C2 未命中（r=null，hit@1=0，hit@3=0，hit@10=0）；C3 与 C9 记入未配对清单，不纳入计数。第2步：有效排名集合为空（|R|=0），MR 记为“不可计算/无有效排名”。第3步：N=2，Hit@1=0/2=0，Hit@3=0/2=0，Hit@10=0/2=0，MR=“不可计算”，MR_valid_n=0，并报告未配对病例清单（含 C3 与 C9）。若输入中无任何可配对病例（例如预测表为空），则第1步即停止并报告“无有效病例-预测对”，不输出指标。\n## 限制\n依赖带真实诊断标签的病例集（RareBench-Public 格式），新输入数据集的获取方式待确认。\n预测列表需由用户提供或由前序诊断流程产出，本项不生成诊断结果。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"rare-disease-diagnosis-eval\",\n    \"functionIds\": [\n      \"rare-disease-diagnosis-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"Hit@1/3/10 与中位排名 MR 的计算规则在原文与 needs 中明确，输入为用户提供的带标签病例集与预测列表，可由当前模型直接完成统计，无外部入口需求，故新建规程 Skill。移除它会缺少鉴别诊断评测汇总结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"A = LLM(R, DR, MR, T R).\\n\\nExperimental Setup and Main Results\\nEvaluation Metrics\\nDifferential Diagnosis The diagnostic task is evaluated\\nusing two primary metrics: top-k recall (Hit@k, where k=1,\\n3, 10) and median rank (MR). Hit@k measures diagnostic\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"accuracy by checking if the actual disease is among the topk predictions, while MR represents the median position of\\nthe correct diagnosis across all cases.\\nMedication Recommendation The therapeutic task is\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一批带真实诊断标签的罕见病病例（RareBench-Public 格式，含症状编码与对应诊断）以及待评测的诊断输出（top-k 预测列表，如 top-10）。\",\n      \"steps\": [\n        \"对每个病例检查真实诊断是否出现在 top-k 预测中（k=1,3,10），分别计算 Hit@1、Hit@3、Hit@10。\",\n        \"对每个病例确定正确诊断在预测列表中的排名位置，汇总所有病例取中位排名 MR。\",\n        \"汇总所有病例的 Hit@1、Hit@3、Hit@10 与 MR，形成评测结果。\"\n      ],\n      \"output\": \"Hit@1、Hit@3、Hit@10 与 MR 的汇总评测结果。\",\n      \"success\": \"对任意新病例集与对应预测输出，能计算出 Hit@1/3/10 与 MR 四个指标，且指标定义与原文一致（Hit@k 为真实诊断是否在 top-k 内，MR 为正确诊断的中位排名）。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"rare-disease\",\n        \"task\": \"diagnosis-evaluation\",\n        \"inputs\": [\n          {\n            \"type\": \"labeled-case-set\",\n            \"format\": \"rarebench-public\"\n          },\n          {\n            \"type\": \"ranked-diagnosis-list\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"metric-summary\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"A = LLM(R, DR, MR, T R).\\n\\nExperimental Setup and Main Results\\nEvaluation Metrics\\nDifferential Diagnosis The diagnostic task is evaluated\\nusing two primary metrics: top-k recall (Hit@k, where k=1,\\n3, 10) and median rank (MR). Hit@k measures diagnostic\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"依赖带真实诊断标签的病例集（RareBench-Public 格式），新输入数据集的获取方式待确认。\",\n      \"预测列表需由用户提供或由前序诊断流程产出，本项不生成诊断结果。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新病例集与对应预测输出，能计算出 Hit@1/3/10 与 MR 四个指标，且指标定义与原文一致（Hit@k 为真实诊断是否在 top-k 内，MR 为正确诊断的中位排名）。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：4 个匿名病例（C1–C4，真实诊断分别为 D1、D2、D3、D4），预测列表分别为：C1:[D1,D2,D3]（r=1）；C2:[Da,D2,Db]（r=2，命中 top3 未命中 top1）；C3:[Dx,Dy,Dz,D3]（r=4，命中前10未命中前3）；C4:[Dq,Dr,D4]（r=3，命中 top3 未命中 top1）。第1步：case_hit@1 = 1,0,0,0；case_hit@3 = 1,1,0,1；case_hit@10 = 全为 1（均出现在前 10 内）。第2步：排名集合 {1,2,4,3}，升序为 1,2,3,4，中位数=(2+3)/2=2.5。第3步汇总（N=4）：Hit@1=1/4=0.25，Hit@3=3/4=0.75，Hit@10=4/4=1.0，MR=2.5，MR_valid_n=4。\",\n  \"negative\": \"合成异常/边界输入：病例集含 3 个病例（C1–C3，真实诊断为 D1、D2、D3），预测表只覆盖 C1、C2，且 C1:[Da,Db]（真实 D1 不在列表，未命中）、C2:[Dx,Dy,Dz]（D2 也不在列表）；C3 在预测表中缺失，另预测表中有一个 C9 不在病例集中。第1步：仅 C1、C2 为已配对病例；C1 未命中（r=null，hit@1=0，hit@3=0，hit@10=0），C2 未命中（r=null，hit@1=0，hit@3=0，hit@10=0）；C3 与 C9 记入未配对清单，不纳入计数。第2步：有效排名集合为空（|R|=0），MR 记为“不可计算/无有效排名”。第3步：N=2，Hit@1=0/2=0，Hit@3=0/2=0，Hit@10=0/2=0，MR=“不可计算”，MR_valid_n=0，并报告未配对病例清单（含 C3 与 C9）。若输入中无任何可配对病例（例如预测表为空），则第1步即停止并报告“无有效病例-预测对”，不输出指标。\"\n}"
+    }
+  ]
+}

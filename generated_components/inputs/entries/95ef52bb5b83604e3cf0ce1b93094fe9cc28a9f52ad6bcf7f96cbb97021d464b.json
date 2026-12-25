@@ -1,0 +1,76 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:878e1ab80edf675fa504435eef5cf2ec5209e3572702bc1063f676ea3b2a7c1c",
+    "type": "skill",
+    "name": "rubric-response-scoring",
+    "description": "对给定医疗回答按结构化 rubric（判据、评估轴、[-10,10] 整数权重）由当前模型直接逐条判 0/1 并加权求分；成对比较时交换顺序做 N 次试验求平均分差、多数投票判定与 Win Rate、μΔ、AUROC。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文评委为 GPT-4.1（T=0.0，N=3 次试验、交换顺序 6 次运行、多数投票），改用当前 DSH 模型评审会改变分数，不声称复现原论文数值",
+      "待确认：平局（ΔV=0 或多数组运行各占一半）在多数投票中的具体处理规则，配方只给出 Win/Loss 由 ΔV 符号定义；本实现将平局显式记为 Tie，不强行回退为 Win/Loss",
+      "当前模型单次判读替代 N=3 次独立试验，多数投票按 6 次顺序交换运行中 ΔV 符号一致性结算，与原文三次评分一律采用相同评委的区别在此"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "llm-evaluation",
+      "task": "rubric-weighted-scoring",
+      "inputs": [
+        {
+          "type": "medical-response",
+          "format": "text"
+        },
+        {
+          "type": "structured-rubric",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "rubric-score",
+          "format": "json"
+        },
+        {
+          "type": "pairwise-judgment",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical",
+      "subdomain": "llm-evaluation",
+      "task": "order-swapped-pair-comparison",
+      "inputs": [
+        {
+          "type": "response-pair",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "win-rate",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: rubric-response-scoring\ndescription: \"对给定医疗回答按结构化 rubric（判据、评估轴、[-10,10] 整数权重）由当前模型直接逐条判 0/1 并加权求分；成对比较时交换顺序做 N 次试验求平均分差、多数投票判定与 Win Rate、μΔ、AUROC。\"\n---\n\n# rubric-response-scoring\n## 输入\n一份待评估的医疗回答 X（或成对比较时的参考回答 Xref 与候选回答 Xcand），以及结构化 rubric R={(cj,aj,wj)}，其中 cj 为判据、aj 为评估轴、wj 为整数临床权重（取值 [-10,10]）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取 rubric R 的全部条目 (cj, aj, wj) 与每条判据的 0/1 判定 yj；对每项核对 wj 必须是 [-10,10] 内的整数（含负权重，负权重照常计入）。任一权重越界或非整数即报错并停止，不得擅自修改或裁剪权重。\n   预期 validated_rubric：已核对的 (cj, aj, wj) 列表，权重均在 [-10,10]。\n   失败时 权重越界、非整数或 rubric 条目缺失时停止整个流程，报告具体违规项，不得猜测权重；单份回答缺少 yj 无法求和时同样停止并报告缺项。\n2. 对每条判据 cj，直接阅读回答 X 文本独立判断是否满足，给出 y(X,cj)∈{0,1}：满足且无关键遗漏或矛盾取 1，不满足、未提及关键内容或存在实质错误取 0；不得因回答措辞冗长或与此判据无关而改判。逐条给出简短理由。判断由当前模型直接完成，属评审动作而非读取任何外部系统状态。\n   预期 criteria_judgments：每条判据的 (cj, aj, wj, yj∈{0,1}, 简短理由)。\n   失败时 若某判据表述含糊以致无法判定满足与否，该条不得强行给 0 或 1，记为未判定并在报告中明示；若全部判据均未判定则停止并报告缺项。\n3. 按 V(X)=Σ_j y(X,cj)·wj 累加得到评分 V(X)，负权重同样计入；再按评估轴 aj 分别汇总 Σ_{j∈aj} yj·wj。总分必须依赖每条判据的 0/1 值，不得脱离判据单独打分，也不得用平均、归一化替代原始加权和。单份回答流程到此交付 V(X) 与逐条 0/1 判定即结束。\n   预期 scored_response：V(X) 数值、按轴汇总分与每条判据的 0/1 判定及理由。\n   失败时 存在未判定判据时不得将其默认为 0 凑出总分，报告缺项而不输出 V(X)；出现计算不一致（评价值与逐条乘积累加不符）时停止并复查。\n4. 若输入含多条回答 R 候选，本轮需逐条分别评分：对每条回答按其自身文本对同一 rubric 的每条判据重做 0/1 判断（不同回答允许不同判定），并各自加权求和 V(X)。判据 0/1 值必须由当次回答文本决定，不因回答顺序变化而沿用上一次结果。若只有单条回答，不做多回答重判。\n   预期 scored_responses：每条回答（含参考 Xref 与候选 Xcand）的 V(X) 与逐条判据 0/1 判定。\n   失败时 某条回答缺少文本或 rubric 使某条判据无法判定时，该条记未判定并报告，不影响其他可判定回答的评分；若某条完全缺失则停止报告缺项。\n5. 成对比较时（同时给出 Xref 与 Xcand），按固定规则进行 N 次试验（原文 N=3）：每次分别对第一位置与第二位置提交回答评同一 rubric 判据，第一位置=提交在前的回答：计算 V_k(Xref|一) - V_k(Xcand|二) 与 V_k(Xref|二) - V_k(Xcand|一) 两个分差。每项 V 仍为 Σ_j y·wj。若只评单条回答则跳过此步。\n   预期 trials_deltas：每个 k=1..N 的两项分差 D_k^A=V_k(Xref|一)-V_k(Xcand|二)、D_k^B=V_k(Xref|二)-V_k(Xcand|一)，共 2N 次运行与各自判据 0/1 值。\n   失败时 缺少 Xref 或 Xcand 任一条时不能构成对，停止并报告缺项；某次运行某条判据未判定时该次运行无效，不得以猜测值计入分差。\n6. 计算平均分差 ΔV=(1/(2N))·Σ_{k=1}^{N}[V_k(Xref|一)-V_k(Xcand|二)+V_k(Xref|二)-V_k(Xcand|一)]，即所有 2N 个分差的平均；判别方向：ΔV>0 表示 Xref 更优，ΔV<0 表示 Xcand 更优，ΔV=0 表示两者打平。负分数、负分差照常保留符号，不取绝对值。\n   预期 pier_delta：每个成对样本的 ΔV 数值与方向（正/负/零）。\n   失败时 任一次试验运行无效导致 2N 个分差不全时，不输出 ΔV，报告该样本比较失败；不得用部分运行的平均冒充分数。\n7. 由分差确定该ζ样本的最终判定 D∈{Win,Tie,Loss}：多数投票取所有 2N 次运行分差符号的多数，Win 表示多数分差为正（Xref 更优），Loss 为多数分差为负（Xcand 更优），Tie 为平局。ΔV=0 或正负各半（等票）时显式记为 Tie，不强行回退为 Win 或 Loss。百分点阈值与等票规则原文未给出细化定义，若有争议分数则记录原始票数以待人工复核。\n   预期 pier_decision：每对的投票票数分布（正/负/零）与最终 D∈{Win,Tie,Loss}。\n   失败时 无法得到完整 2N 张票时该对 D 记为未判定不上报，从而 Win Rate 缺该项；不得以单个分差符号替代多数投票。\n8. 在 M 个成对样本上汇总：Win Rate 为判定为 Win 的样本比例（0 到 1）；平均分差 μΔ=(1/M)·Σ_i ΔV_i，数值越大表达区分幅度越大；AUROC=P(ΔV>0 | Xref 事实上优于 Xcand)，即仅在参考确实优于候选的成对样本中 ΔV>0 的经验比例。注意严格大于零，等于零不计入阳性。最后一并交付 rubric 评分 V(X) 与逐条 0/1 判定，以及成对比较的 D、Win Rate、μΔ、AUROC；未做成对比较时这批比较量不做。\n   预期 final_output：scored_response 的 V(X) 与逐判据 0/1 判定；若成对，另含每对 ΔV 与 D、Win Rate、μΔ、AUROC（无成对时不含或明示不适用）。\n   失败时 M=0 或某对缺少真值标注（Xref≻Xcand 真值）时 AUROC 为缺项不强行回退计算；任意样本 H或 D 未判定时 Win Rate 或 μΔ 标缺项并报告，其余可算输出照常交付。\n## 输出\n回答 X 的 rubric 评分 V(X) 及逐条判据的 0/1 判定；成对比较时额外输出 Win/Tie/Loss 判定、Win Rate、μΔ 与 AUROC。\n## 完成条件\n每条判据给出 0/1 判定并计入加权总分（负权重同样计入）；成对比较时报告交换顺序后的平均分差与多数投票结果；评分可从 rubric 权重复算且与之一致。\n每条判据给出 0/1 判定并计入加权总分；成对比较时报告交换顺序后的平均分差与多数投票结果；评分可复算且与 rubric 权重一致。\n## 离线自检\n正常输入 合成输入：rubric 三条判据（c1 轴A 权重+5，c2 轴A 权重-3，c3 轴B 权重+7）；Xref 令 c1 满足(1)、c2 不满足(0)、c3 满足(1)，V=5-0+7=12；Xcand 令 c1 不满足(0)、c2 满足(1)、c3 不满足(0)，V=0-3+0=-3；N=3 两次试验分差恒为 12-(-3)=15，ΔV=15>0，多数票全正，D=Win。单对 M=1、真值为 Xref 优于 Xcand、ΔV>0：Win Rate=1，μΔ=15，AUROC=1。单条回答情形仅输出 V(X) 与逐条 0/1。\n条件不满足 边界反例：同一 rubric 下 Xcand 亦逐条满足与 Xref 相同（V 均为12），六次运行分差全 0，ΔV=0，多数票全零，按显式规则记 Tie（不强行回退为 Win/Loss）；Win Rate=0（0/1，0 是 Win 比例），μΔ=0，AUROC 因 ΔV>0 为假计 0。若某权重为 11 或 -11 或非整数，第一步即报错停止（不得擅自裁剪为 10）；若某对某次运行某判据未判定，则 ΔV 不出、该对 D 记未判定，Win Rate 与 μΔ 标缺项不补猜。\n## 限制\n原文评委为 GPT-4.1（T=0.0，N=3 次试验、交换顺序 6 次运行、多数投票），改用当前 DSH 模型评审会改变分数，不声称复现原论文数值\n待确认：平局（ΔV=0 或多数组运行各占一半）在多数投票中的具体处理规则，配方只给出 Win/Loss 由 ΔV 符号定义；本实现将平局显式记为 Tie，不强行回退为 Win/Loss\n当前模型单次判读替代 N=3 次独立试验，多数投票按 6 次顺序交换运行中 ΔV 符号一致性结算，与原文三次评分一律采用相同评委的区别在此\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"rubric-response-scoring\",\n    \"functionIds\": [\n      \"score-response-with-rubric\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按 rubric 逐条判据 y(X,cj)∈{0,1}、加权求和 V(X)、交换顺序 N 次试验取平均分差 ΔV、多数投票得 Win/Tie/Loss 及 Win Rate、μΔ、AUROC，均为给定 rubric R 与回答 X 文本即可完成的 LLM-as-judge 判读与算分，当前 DSH 模型可直接执行（toolRefs=[]）；移除它会缺少回答 X 的 rubric 评分与成对比较判定。说明：原文评委为 GPT-4.1（T=0.0，N=3 次试验、交换顺序共 6 次运行、多数投票），换用当前模型会改变分数，不复现原论文数值。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"clinical coverage and discriminative sensitivity.\\n4.4.1 Scoring and Bias Mitigation\\nEach generated rubric R induces a scoring function\\nV (X) =\\n\\n\\n\\nwhere y(X, cj ) ∈ {0, 1} is a binary indicator function determining if response X satisfies criterion\\ncj . The weights wj are integers ∈ [−10, 10] which\\nare assigned by the Rubric Synthesis Agent based\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"on clinical severity tiers (shown in Table 18).\\nLLM judges have been found to exhibit position\\nbias, meaning their judgments can depend on the\\norder in which options are presented rather than\\njust response quality (Shi et al., 2025). To eliminate\\nthis, we calculate the Average Score Delta ∆V over\\nN trials with order swapping:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Tie,\\nLoss}\\nX\\n \\n1\\n∆V =\\nVk (Xref | 1st) − Vk (Xcand | 2nd) on the sign of ∆V , where \\\"Win\\\" indicates the\\n2N\\nk=1\\nreference Xref scored higher than the candidate\\n i\\nXcand .\\nWe report the empirical probability\\n+ Vk (Xref | 2nd) − Vk (Xcand | 1st)\\nP (D = Win), as the Win Rate, which serves as\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"where V (X|pos) denotes the score assigned to re- the model’s discriminative accuracy.\\nsponse X when it appears at position ‘pos’ in trial\\nMean Score Delta (µ∆ ). \\n\\nquantifies the magnitude of the quality separation.\\nIt is calculated as the average\\nscore difference\\n4.4.2 Clinical Intent Alignment (CIA)\\n1 P\\nacross all pairs: µ∆ = M\\n∆V i .\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We decompose the expert-authored gold rubrics\\ncalculate the AUROC over score deltas ∆V to estiinto a set of indivisible, self-contained atomic\\nmate the probability that the rubric correctly ranks\\n|G|\\nconstraints, G = {gi }i=1 , using gpt-oss-120b, Xref above Xcand :\\nwhich is instructed only to split existing gold criAUROC = P (∆V > 0 | Xref ≻ Xcand ).\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一份待评估的医疗回答 X（或成对比较时的参考回答 Xref 与候选回答 Xcand），以及结构化 rubric R={(cj,aj,wj)}，其中 cj 为判据、aj 为评估轴、wj 为整数临床权重（取值 [-10,10]）。\",\n      \"steps\": [\n        \"读取 rubric R 的全部判据 cj、评估轴 aj 与整数权重 wj，核对权重在 [-10,10] 内，否则报错而非擅自改动。\",\n        \"对每条判据 cj，当前模型据回答 X 文本判断是否满足，给出二元指示 y(X,cj)∈{0,1} 并附简短理由。\",\n        \"按 V(X)=Σ_j y(X,cj)·wj 加权求和得到回答 X 的 rubric 评分 V(X)，并汇总每个评估轴的得分。\",\n        \"若仅单份回答，输出 V(X) 与每条判据的 0/1 判定，流程结束。\",\n        \"若为成对比较，进行 N=3 次试验，每次交换位置分别计算 Vk(Xref|1st)−Vk(Xcand|2nd) 与 Vk(Xref|2nd)−Vk(Xcand|1st)，共 6 次运行。\",\n        \"计算平均分差 ΔV=(1/2N)·Σ_k[Vk(Xref|1st)−Vk(Xcand|2nd)+Vk(Xref|2nd)−Vk(Xcand|1st)]。\",\n        \"按多数投票得到最终判定 D∈{Win,Tie,Loss}：ΔV 的符号为正记 Win，负记 Loss，零或平局按下方缺口所载处理规则记录。\",\n        \"在 M 对数据上汇总 Win Rate=P(D=Win)、平均分差 μΔ=(1/M)·ΣΔV 与 AUROC=P(ΔV>0|Xref≻Xcand)。\"\n      ],\n      \"output\": \"回答 X 的 rubric 评分 V(X) 及逐条判据的 0/1 判定；成对比较时额外输出 Win/Tie/Loss 判定、Win Rate、μΔ 与 AUROC。\",\n      \"success\": \"每条判据给出 0/1 判定并计入加权总分（负权重同样计入）；成对比较时报告交换顺序后的平均分差与多数投票结果；评分可从 rubric 权重复算且与之一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"llm-evaluation\",\n        \"task\": \"rubric-weighted-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-response\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"structured-rubric\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"rubric-score\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"pairwise-judgment\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"clinical coverage and discriminative sensitivity.\\n4.4.1 Scoring and Bias Mitigation\\nEach generated rubric R induces a scoring function\\nV (X) =\\n\\n\\n\\nwhere y(X, cj ) ∈ {0, 1} is a binary indicator function determining if response X satisfies criterion\\ncj . The weights wj are integers ∈ [−10, 10] which\\nare assigned by the Rubric Synthesis Agent based\"\n        }\n      },\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"llm-evaluation\",\n        \"task\": \"order-swapped-pair-comparison\",\n        \"inputs\": [\n          {\n            \"type\": \"response-pair\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"win-rate\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Tie,\\nLoss}\\nX\\n \\n1\\n∆V =\\nVk (Xref | 1st) − Vk (Xcand | 2nd) on the sign of ∆V , where \\\"Win\\\" indicates the\\n2N\\nk=1\\nreference Xref scored higher than the candidate\\n i\\nXcand .\\nWe report the empirical probability\\n+ Vk (Xref | 2nd) − Vk (Xcand | 1st)\\nP (D = Win), as the Win Rate, which serves as\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文评委为 GPT-4.1（T=0.0，N=3 次试验、交换顺序 6 次运行、多数投票），改用当前 DSH 模型评审会改变分数，不声称复现原论文数值\",\n      \"待确认：平局（ΔV=0 或多数组运行各占一半）在多数投票中的具体处理规则，配方只给出 Win/Loss 由 ΔV 符号定义；本实现将平局显式记为 Tie，不强行回退为 Win/Loss\",\n      \"当前模型单次判读替代 N=3 次独立试验，多数投票按 6 次顺序交换运行中 ΔV 符号一致性结算，与原文三次评分一律采用相同评委的区别在此\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条判据给出 0/1 判定并计入加权总分；成对比较时报告交换顺序后的平均分差与多数投票结果；评分可复算且与 rubric 权重一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：rubric 三条判据（c1 轴A 权重+5，c2 轴A 权重-3，c3 轴B 权重+7）；Xref 令 c1 满足(1)、c2 不满足(0)、c3 满足(1)，V=5-0+7=12；Xcand 令 c1 不满足(0)、c2 满足(1)、c3 不满足(0)，V=0-3+0=-3；N=3 两次试验分差恒为 12-(-3)=15，ΔV=15>0，多数票全正，D=Win。单对 M=1、真值为 Xref 优于 Xcand、ΔV>0：Win Rate=1，μΔ=15，AUROC=1。单条回答情形仅输出 V(X) 与逐条 0/1。\",\n  \"negative\": \"边界反例：同一 rubric 下 Xcand 亦逐条满足与 Xref 相同（V 均为12），六次运行分差全 0，ΔV=0，多数票全零，按显式规则记 Tie（不强行回退为 Win/Loss）；Win Rate=0（0/1，0 是 Win 比例），μΔ=0，AUROC 因 ΔV>0 为假计 0。若某权重为 11 或 -11 或非整数，第一步即报错停止（不得擅自裁剪为 10）；若某对某次运行某判据未判定，则 ΔV 不出、该对 D 记未判定，Win Rate 与 μΔ 标缺项不补猜。\"\n}"
+    }
+  ]
+}

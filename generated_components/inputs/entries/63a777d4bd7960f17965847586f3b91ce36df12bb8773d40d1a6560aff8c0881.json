@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:880f9d9ef9f0b2047b6de56b51877bb8c97242c833d57f0177c516160427a40d",
+    "type": "skill",
+    "name": "claim-evidence-grounding-audit",
+    "description": "对系统生成的临床建议文本及其引用的工具测量与指南证据逐条做 claim 级证据接地审计：每例抽取 6 条可核声明，按有依据/缺乏依据/未显式引用三类判定，标出幻觉并汇总。纯由当前模型执行，不依赖外部工具。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：声明抽取与接地判定的具体规则细节（预定义 claim-audit 协议未在仓库中提供）",
+      "由当前模型替代原文评审模型，可能改变分类结果，不复现原比例"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "ophthalmology",
+      "subdomain": "evidence-audit",
+      "task": "claim-grounding-classification",
+      "inputs": [
+        {
+          "type": "recommendation-text",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "claim-audit-result",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: claim-evidence-grounding-audit\ndescription: \"对系统生成的临床建议文本及其引用的工具测量与指南证据逐条做 claim 级证据接地审计：每例抽取 6 条可核声明，按有依据/缺乏依据/未显式引用三类判定，标出幻觉并汇总。纯由当前模型执行，不依赖外部工具。\"\n---\n\n# claim-evidence-grounding-audit\n## 输入\n系统生成的临床建议文本（含其引用的工具衍生定量测量与检索到的指南证据）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 按预定义 claim-audit 协议，从第＋输入每例的临床建议文本中抽取 6 条临床上有意义且可核对的声明。只抽取原文明确写出的、可由文本或所引证据核验的临床声明（推荐动作、理由、疾病活动性/治疗反应/注射间隔等关键管理点）；不得自行编造建议中未出现的声明。若某例可核对的临床声明少于 6 条，照实抽尽并记录缺口与原因，不得用泛泛描述凑数。为每条声明输出：编号、所属病例、抽取的声明原文（保留定量数值、时间或纵横比较表述）、初步归类线索（推荐/理由/量化测量陈述/指南证据陈述）。\n   预期 claims_per_case：每例至多 6 条声明组成的列表，每条含 case_id、claim_id、claim_text、category_hint；另记不足 6 条时的缺口说明。\n   失败时 若某例缺少建议文本或病历/工具输出/检索证据任一输入，则记录缺项并跳过该例的后续验收，其余病例照常处理；若抽取不足 6 条，记录缺口并在汇总中注明未达协议要求。\n2. 对每条声明逐条核查是否被 (A) 工具衍生定量测量（第＋输入所引工具输出中的数值、纵向变化、分期/活动性判断）和/或 (B) 检索到的指南证据（第＋输入中的指南条目、推荐等级、治疗策略）所支撑。逐项检查三个证据源：患者信息（人口学、病史、既往治疗、就诊记录）、工具输出、检索证据。若声明有相应可核对的来源而原文未例外违，视为可支撑；若引用的证据与声明内容相矛盾、数值无来源或指南条款不支持，视为不被支撑。记录被支撑的具体来源标识（工具名称/输出字段或指南条目/编号）以及支撑强度。据此保留或调整声明初归类：推荐/理由/管理动作类声明为核心管理声明，属于优先审计对象。\n   预期 claims_with_support：在 claims_per_case 上兼容地—加支撑字段：supported(bool)、sources(list，每项含 source_type∈{患者信息, 工具输出, 指南证据}、source_id、支撑内容摘要)、contradictions(若存在)。\n   失败时 若某病例缺少可对照提供的工具输出或检索证据，则该病例声明按“证据来源不可得”记录而不是直接判为无支撑；仅在该步医识别出明确矛盾时标 contradiction。\n3. 对每条声明按三个互斥状态逐一归类：- 有依据（grounded）：能被工具衍生定量测量或检索到的指南证据支撑，且原文确引用相应来源；输出必须指出具体工具测量名及数值/字段或指南条目编号。 PROVIDE 具体来源标识不可省略。 - 未显式引用证据（not explicitly referenced）：依据可能存在或可从患者信息推断，但原文未显式引用工具测量或指南出处，不可记为无依据。 - 缺乏适当依据（lacked proper grounding）：既无工具测量/指南证据支撑，或引用的来源不适用/与声明矛盾，或存在未被现有患者信息支撑的临床断言。其中只要声明涉及患者信息、工具输出、检索证据均无法支撑的临床断言，须单独标记 hallucination=true 且 hallucination_reason 写明缺少哪一个源。三类别仍必选其一；对证据来源不可得的声明校级，先标“未显式引用”并注明证据源不可得，不计入幻觉。\n   预期 classified_claims：每声明加 grounding_status（grounded / not_explicitly_referenced / lacking_proper_grounding 三值之一）、grounding_source（为 groundend 时必具具体来源表）、hallucination 布尔与理由。\n   失败时 当一条声明无法向任何一类归入（如文本制作残缺、无法还原所据）时，记录“不可判定/证据不足”而不勉强归类；注明该条不入比例统计。\n4. 对每个病例及全部审计声明，分别汇总计数：各有据/缺乏依据/未显式引用/不可判定条数、hallucination 阳性条数，以及分母（实际抽取并以完成归类的声明条数）。有依据声明需列出依据来源：工具测量或指南条目；若同一条声明有多个来源，均予记录。计算各状态占比为分子/总可归类声明数，并分别给出 Wilson 95% 置信区间。不得沿用任何具体比例作为预期；当前模型替代原文评审者，分类结果可与原文比例不同，不得声称复制原数字。\n   预期 case_summary：逐病例与全体汇总，含各分类计数、hallucination 计数、分母、比例、Wilson 95% CI 与可依据来源列表；注明模型差异。\n   失败时 若某患者病例缺少可归类的声明或审计输入不完整，则在汇总中分别列出已完成与未完成项，报告缺项并保持未完成项不参比例计算。\n5. 整理并输出 claim 级证据接地审计结果，包含：(1) 每条约抽取声明原文、所属病例与声明编号；(2) 每条归类状态（有依据/缺乏依据/未显式引用）及为有依据时对应的具体工具测量或指南证据来源；(3) 缺乏依据中被判定无可用患者信息、工具输出或检索证据支撑的声明标记为 hallucination 并给出理由；(4) 按病例与总体的分类计数、比例与 Wilson 95% 置信区间。输出需引用来源编号而非泛泛“指南支持”。若存在审计协议细则缺口、证据源不可得或归因不确定，明确列出缺项与限制，不以编造补完。\n   预期 claim_audit_report：包含 claims（编号/文本/分类/来源/hallucination）、summary（各分类 N,% 与 Wilson CI）、limitations/缺项列表的最终结果对象。\n   失败时 若输入数据不完整或某条目在归因上不可确定，则在 report 中逐项列出缺项并停止相关汇总，不得默补结论或展示未验证来源。\n## 输出\nclaim 级证据接地审计结果：每条声明抽取文本、接地状态分类与依据来源，幻觉标记\n## 完成条件\n每条抽取的声明都被归入有依据/缺乏依据/未显式引用三类之一；有依据声明指出具体工具测量或指南证据来源；无支撑声明被标记为幻觉\n每条抽取的声明都被归入有依据/缺乏依据/未显式引用三类之一；被判定为有依据的声明能指出具体的工具测量或指南证据来源；无支撑的声明被标记为幻觉。\n## 离线自检\n正常输入 合成匿名病例 1 例，系统建议文本 6 条声明，其中 4 条直接引用工具测量（如计量输出字段及跨期变化）或指南条目编号支撑，1 条为临床陈述但未显式引用证据、可被患者信息支撑，1 条断言患者信息/工具输出/检索证据均无支撑（幻觉）。按步骤：第 1 步抽齐 6 条；第 2 步给 4 条记录工具/指南 source_id、1 条记录患者信息、1 条 supported=false；第 3 步归类为 4 grounded、1 not_explicitly_referenced、1 lack ing_proper_grounding 且 hallucination=true 并记缺源；第 4–5 步汇总 4/6 (66.7%) 有依据，附 Wilson 95% CI，逐项列出依据来源与最终报告。\n条件不满足 合成匿名病例 1 例仅提供 5 条可核声明且缺工具输出。按步骤：第 1 步记录 5 条并注明未达 6 条要求；第 2 步对缺工具输出病例标“证据来源不可得”；第 3 步将可依据指南支持且引用者归 grounded，其余先不记 hallucination；第 4–5 步仅在已归类项上汇总并列出缺项、分母不足与未达协议 6 条要求，不编造第 6 条或补齐证据源。\n## 限制\n待确认：声明抽取与接地判定的具体规则细节（预定义 claim-audit 协议未在仓库中提供）\n由当前模型替代原文评审模型，可能改变分类结果，不复现原比例\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"claim-evidence-grounding-audit\",\n    \"functionIds\": [\n      \"claim-evidence-grounding-audit\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"输入为系统生成的临床建议文本及其引用的工具测量与指南证据，按预定义 claim-audit 协议（每例 6 条、有依据/缺乏依据/未显式引用三类、幻觉标记）抽取并逐条判定；纯靠当前模型即可完成，无需外部工具或专用权重；移除它则该审计无可执行入口。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"addressed in the system’s recommendation. \\n\\nFor each case,\\nsix clinically meaningful and veriﬁable claims were extracted from the\\nsystem’s recommendation according to a predeﬁned claim-audit protocol,\\nyielding 120 claim-level evaluations across all cases. \\n\\nTool use was assessed by whether the clinically required tools were\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"follow-up components such as disease activity status, longitudinal treatment\\nresponse, and next-step planning in this benchmark.\\n\\n\\nAmong 120 evaluated claims (6 per case), 100/120 (83.3%; 95% CI: 75.7–88.9) were\\ngrounded in tool-derived quantitative measurements and/or retrieved\\nguideline evidence, while 5/120 (4.2%) lacked proper grounding, and 15/120\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(12.5%) did not explicitly reference evidence (Fig. \\n\\nImportantly, these\\nungrounded claims were not limited to simple omissions of evidence\\nattribution; some involved clinical statements that were unsupported by the\\navailable patient information, tool outputs, or retrieved evidence, and\\ntherefore represented hallucinations.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"系统生成的临床建议文本（含其引用的工具衍生定量测量与检索到的指南证据）\",\n      \"steps\": [\n        \"按预定义 claim-audit 协议从建议文本中抽取每例 6 条临床可核对的声明\",\n        \"逐条判定该声明是否被工具衍生定量测量和/或检索到的指南证据所支撑\",\n        \"归入有依据/缺乏依据/未显式引用三类之一，并指出有依据声明对应的具体来源\",\n        \"识别无患者信息、工具输出或检索证据支撑的幻觉性声明并标记\",\n        \"汇总各例分类结果与依据来源\"\n      ],\n      \"output\": \"claim 级证据接地审计结果：每条声明抽取文本、接地状态分类与依据来源，幻觉标记\",\n      \"success\": \"每条抽取的声明都被归入有依据/缺乏依据/未显式引用三类之一；有依据声明指出具体工具测量或指南证据来源；无支撑声明被标记为幻觉\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"ophthalmology\",\n        \"subdomain\": \"evidence-audit\",\n        \"task\": \"claim-grounding-classification\",\n        \"inputs\": [\n          {\n            \"type\": \"recommendation-text\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"claim-audit-result\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"addressed in the system’s recommendation. \\n\\nFor each case,\\nsix clinically meaningful and veriﬁable claims were extracted from the\\nsystem’s recommendation according to a predeﬁned claim-audit protocol,\\nyielding 120 claim-level evaluations across all cases. \\n\\nTool use was assessed by whether the clinically required tools were\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：声明抽取与接地判定的具体规则细节（预定义 claim-audit 协议未在仓库中提供）\",\n      \"由当前模型替代原文评审模型，可能改变分类结果，不复现原比例\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条抽取的声明都被归入有依据/缺乏依据/未显式引用三类之一；被判定为有依据的声明能指出具体的工具测量或指南证据来源；无支撑的声明被标记为幻觉。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成匿名病例 1 例，系统建议文本 6 条声明，其中 4 条直接引用工具测量（如计量输出字段及跨期变化）或指南条目编号支撑，1 条为临床陈述但未显式引用证据、可被患者信息支撑，1 条断言患者信息/工具输出/检索证据均无支撑（幻觉）。按步骤：第 1 步抽齐 6 条；第 2 步给 4 条记录工具/指南 source_id、1 条记录患者信息、1 条 supported=false；第 3 步归类为 4 grounded、1 not_explicitly_referenced、1 lack ing_proper_grounding 且 hallucination=true 并记缺源；第 4–5 步汇总 4/6 (66.7%) 有依据，附 Wilson 95% CI，逐项列出依据来源与最终报告。\",\n  \"negative\": \"合成匿名病例 1 例仅提供 5 条可核声明且缺工具输出。按步骤：第 1 步记录 5 条并注明未达 6 条要求；第 2 步对缺工具输出病例标“证据来源不可得”；第 3 步将可依据指南支持且引用者归 grounded，其余先不记 hallucination；第 4–5 步仅在已归类项上汇总并列出缺项、分母不足与未达协议 6 条要求，不编造第 6 条或补齐证据源。\"\n}"
+    }
+  ]
+}

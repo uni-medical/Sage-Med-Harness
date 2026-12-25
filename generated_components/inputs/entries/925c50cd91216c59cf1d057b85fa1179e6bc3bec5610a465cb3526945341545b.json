@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:0f6344b3a0f308044c5ce7b8e317d5cfe89a86ffffb35daa83972d32f62e809d",
+    "name": "py-gpt5nanoevaluator-compute-entropy-40a6a6b1448c",
+    "source": {
+      "repository": "https://github.com/Beren-sds/StoryMI",
+      "revision": "330c9a300e7b31cf4a3cb74e6d4385474ab04ba7"
+    },
+    "description": "py-gpt5nanoevaluator-compute-entropy-40a6a6b1448c --json {\"init\":{...},\"args\":{...}} ·     def compute_entropy(self, responses: List[str]) -> float: Compute normalized entropy of token distribution.\n\nArgs:\n    responses: List of response strings\n    \nReturns:\n    Normalized entropy score (0-1)",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Compute normalized entropy of token distribution.\n\nArgs:\n    responses: List of response strings\n    \nReturns:\n    Normalized entropy score (0-1)",
+        "inputs": [
+          {
+            "type": "List[str]",
+            "format": "args/responses"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "float"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "lexical-metrics",
+      "task": "entropy-computation",
+      "inputs": [
+        {
+          "type": "dialogue-text",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "entropy-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Beren-sds/StoryMI\",\n  \"revision\": \"330c9a300e7b31cf4a3cb74e6d4385474ab04ba7\",\n  \"directory\": \"\",\n  \"bin\": \"py-gpt5nanoevaluator-compute-entropy-40a6a6b1448c\",\n  \"python\": {\n    \"path\": \"src/evaluate/evaluate_gpt5_nano.py\",\n    \"sha256\": \"8cedebed0f86c6fa3a451c66ec2a6f5e6eecbc4a4556d6494e34b100870639fd\",\n    \"name\": \"GPT5NanoEvaluator.compute_entropy\",\n    \"signature\": \"    def compute_entropy(self, responses: List[str]) -> float:\",\n    \"description\": \"Compute normalized entropy of token distribution.\\n\\nArgs:\\n    responses: List of response strings\\n    \\nReturns:\\n    Normalized entropy score (0-1)\",\n    \"parameters\": [\n      {\n        \"name\": \"responses\",\n        \"annotation\": \"List[str]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"float\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self):\",\n      \"constructorParameters\": []\n    }\n  },\n  \"project\": {\n    \"entry\": \"src/evaluate/evaluate_gpt5_nano.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"src/__init__.py\",\n        \"sha256\": \"8fbc5838c5be30fbe6a5abd61ac53b2b92d78ac8ca62f10892cd0c9f406bd9a0\"\n      },\n      {\n        \"path\": \"src/evaluate/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"src/evaluate/evaluate_gpt5_nano.py\",\n        \"sha256\": \"8cedebed0f86c6fa3a451c66ec2a6f5e6eecbc4a4556d6494e34b100870639fd\"\n      },\n      {\n        \"path\": \"src/evaluate/text_process.py\",\n        \"sha256\": \"caa20bea8a0d217e1b7a9d7bea1ad09c79c629ebfcf95a0cfd5c3da8cdb7bf4a\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"evaluate\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"evaluate\"\n        }\n      },\n      {\n        \"module\": \"nltk\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"nltk==3.9.1\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"pandas==2.2.3\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"torch\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"transformers==4.41.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

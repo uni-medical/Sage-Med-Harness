@@ -1,0 +1,94 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:96a4e1897d2ac58af5a358f1374c6ab1fd21f2adf0cd274cf373804b44dcd250",
+    "name": "py-send-get-request-c4d3ddd19a2f",
+    "source": {
+      "repository": "https://github.com/stanfordmlgroup/MedAgentBench",
+      "revision": "99260117137b09f04837a8c18d18a1107efa55ae"
+    },
+    "description": "py-send-get-request-c4d3ddd19a2f --json <JSON 对象> · def send_get_request(url, params=None, headers=None): Sends a GET HTTP request to the given URL.\n\nArgs:\n    url (str): The URL to send the GET request to.\n    params (dict, optional): Query parameters to include in the request. Defaults to None.\n    headers (dict, optional): HTTP headers to in",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Sends a GET HTTP request to the given URL.\n\nArgs:\n    url (str): The URL to send the GET request to.\n    params (dict, optional): Query parameters to include in the request. Defaults to None.\n    headers (dict, optional): HTTP headers to in",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "url"
+          },
+          {
+            "type": "unknown",
+            "format": "params"
+          },
+          {
+            "type": "unknown",
+            "format": "headers"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "healthcare",
+      "subdomain": "ehr-interaction",
+      "task": "fhir-get-request",
+      "inputs": [
+        {
+          "type": "url",
+          "format": "text"
+        },
+        {
+          "type": "query-params",
+          "format": "json"
+        },
+        {
+          "type": "headers",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "fhir-response",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "healthcare",
+      "subdomain": "ehr-interaction",
+      "task": "fhir-server-verify",
+      "inputs": [
+        {
+          "type": "fhir-api-base",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "status",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/stanfordmlgroup/MedAgentBench\",\n  \"revision\": \"99260117137b09f04837a8c18d18a1107efa55ae\",\n  \"directory\": \"\",\n  \"bin\": \"py-send-get-request-c4d3ddd19a2f\",\n  \"python\": {\n    \"path\": \"src/server/tasks/medagentbench/utils.py\",\n    \"sha256\": \"05e539e32ffee34d7bb016bd40edd63c14ec05b02f19b0a188c2bd21d3d78a65\",\n    \"name\": \"send_get_request\",\n    \"signature\": \"def send_get_request(url, params=None, headers=None):\",\n    \"description\": \"Sends a GET HTTP request to the given URL.\\n\\nArgs:\\n    url (str): The URL to send the GET request to.\\n    params (dict, optional): Query parameters to include in the request. Defaults to None.\\n    headers (dict, optional): HTTP headers to in\",\n    \"parameters\": [\n      {\n        \"name\": \"url\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"params\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"headers\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"src/server/tasks/medagentbench/utils.py\",\n    \"root\": \"src/server/tasks/medagentbench\",\n    \"files\": [\n      {\n        \"path\": \"src/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"src/server/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"src/server/task.py\",\n        \"sha256\": \"6d0204ea5dad996981c4721acb1a1d419a62733ac35616899ddfc46f7037564c\"\n      },\n      {\n        \"path\": \"src/server/tasks/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"src/server/tasks/medagentbench/__init__.py\",\n        \"sha256\": \"d31253d5ea40c033d64e1b43599b4a258de55c3512aab79f66c623a488116668\"\n      },\n      {\n        \"path\": \"src/server/tasks/medagentbench/eval.py\",\n        \"sha256\": \"a14ceb5fd3883ec22f3aebb98124a02d9b73e0295b90aad21d7013d8b3e1c3a6\"\n      },\n      {\n        \"path\": \"src/server/tasks/medagentbench/utils.py\",\n        \"sha256\": \"05e539e32ffee34d7bb016bd40edd63c14ec05b02f19b0a188c2bd21d3d78a65\"\n      },\n      {\n        \"path\": \"src/typings/__init__.py\",\n        \"sha256\": \"3377166d8613680a455acce6e15f7a48f07222daef8a33f37a16a16b8bb28564\"\n      },\n      {\n        \"path\": \"src/typings/config.py\",\n        \"sha256\": \"c46152ae312fcd567d1b87005e156a7fdff2856cae9d17aef04aecc8fb90eb4f\"\n      },\n      {\n        \"path\": \"src/typings/exception.py\",\n        \"sha256\": \"f99b91fce39a5169600946be5c69e1435f6c7945f32ec62e2e242d0782ef0696\"\n      },\n      {\n        \"path\": \"src/typings/general.py\",\n        \"sha256\": \"a1ec18ac205f9da8042915c4ea039346d0d2b972002e13b099346c4da611dc13\"\n      },\n      {\n        \"path\": \"src/typings/output.py\",\n        \"sha256\": \"3c5f297535b9d9f6c3e0c198155e254b44a81a2b4b8b6d640a272f1d8b4ded64\"\n      },\n      {\n        \"path\": \"src/typings/request.py\",\n        \"sha256\": \"f928d51f5174bdaca54f717180e2907543c632572f461c39b865e59c6aeadd5d\"\n      },\n      {\n        \"path\": \"src/typings/status.py\",\n        \"sha256\": \"35403b3cc640b3fb8dd3f4ad44187fdbc49e1c768c5927e0a91f4fa8343678bb\"\n      },\n      {\n        \"path\": \"src/utils/__init__.py\",\n        \"sha256\": \"b17c5fe6cb6146ca1fd87278ad38bd50574ffa13186a74c1b28f2faf27292acd\"\n      },\n      {\n        \"path\": \"src/utils/max_flow.py\",\n        \"sha256\": \"87aa9acf5edc11f5ccca3a41dc0b959e5f26fd506014e194eb04788ac33e6b40\"\n      },\n      {\n        \"path\": \"src/utils/others.py\",\n        \"sha256\": \"a2ed6ae73d2964b0bd14fe2f5d37b601d8996d6fe9ee5beadb958d585d1badd7\"\n      },\n      {\n        \"path\": \"src/utils/rules.py\",\n        \"sha256\": \"39c9385ef89b4345edfe7400513b04991fbd09406ebf9285d02b20a9e9140d54\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"14ed10134375cb9b3874feaf92bfd665d5668280fe4c17072f0e7d3aa2c64a69\",\n          \"requirement\": \"numpy~=1.23.5\"\n        }\n      },\n      {\n        \"module\": \"pydantic\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"14ed10134375cb9b3874feaf92bfd665d5668280fe4c17072f0e7d3aa2c64a69\",\n          \"requirement\": \"pydantic~=1.10.12\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"14ed10134375cb9b3874feaf92bfd665d5668280fe4c17072f0e7d3aa2c64a69\",\n          \"requirement\": \"requests~=2.28.1\"\n        }\n      }\n    ],\n    \"supportRoots\": [\n      \"src\"\n    ]\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0f4f9bd24bf577ca16499761",
+  "entryVersion": "f22f576a1a6a0c33afc99110cf50e8b13134ffaf9c28b0275be1c50abed95f15",
+  "description": "本插件实现 DSH/Cordis 运行时中的定位候选冲突路由控制（orchestration），只处理抽象候选与合成状态，不自产定位候选，也不重新计算基础定位结果。插件读取同一运行中已产出的原始输入 x、两份候选 s1/s2、各自推理链 r1/r2 与置信分 c1/c2（c∈[0,1]）：当 s1=s2 时，不调用仲裁，直接采用一致候选；当 s1≠s2 且路由门控启用时，仅发起一次宿主提供的定位仲裁回调，传入 input、candidateSets、traces、confidenceScores，并以仲裁回调返回的候选作为最终定位结果。若缺少仲裁回调，返回 blocked/missing-arbitrate；仲裁返回非法候选或抛错时返回 blocked；门控停用时，冲突路径返回 disabled 且 result=null，不以默认值替代。插件导出 name、inject、apply 与纯函数 routeLocationCandidates，注册自有服务 locConflictRoute（stage、resolve、getOutcome、clear、setArbiter）以及工具 locConflictRoute 与 locConflictRouteOutcome。在带 agent 会话的工具调用中，插件暂存候选，等 session/event 的 turn/end 到达后再路由；在无会话的裸调中，立即返回隔离结果。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "bef39ab1eb79f6f3402c8d12251de8c3416663e05c16b036f5183c61b3c44e60"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "84c78c43ddc29d3bad04491fbad7d275c5df3399ece52152eff6f716322c9a88"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ed0ffe52b97343644a8bef40e05e6d8a96c0c78be32e506503ef8e761a4e55ae"
+    }
+  ]
+}

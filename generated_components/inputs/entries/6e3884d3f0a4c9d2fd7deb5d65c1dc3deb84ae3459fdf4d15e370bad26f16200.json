@@ -1,0 +1,78 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:35898c08e1cc13837f3ef84918819a37802a66c7857d7834b863d7cd431730fc",
+    "name": "py-parse-scores-09ae6e03f727",
+    "source": {
+      "repository": "https://github.com/SNOWTEAM2023/Cognivia",
+      "revision": "1000743bdad72529488933fff78156347fe1c14e"
+    },
+    "description": "py-parse-scores-09ae6e03f727 --json <JSON 对象> · def parse_scores(output): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "parse_scores",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "output"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health",
+      "subdomain": "response-evaluation",
+      "task": "cogevall-llm-judge-scoring",
+      "inputs": [
+        {
+          "type": "response-text",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cogevall-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "mental-health",
+      "subdomain": "response-evaluation",
+      "task": "batch-score-spreadsheet",
+      "inputs": [
+        {
+          "type": "response-sheet",
+          "format": "xlsx"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cogevall-score-table",
+          "format": "xlsx"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/SNOWTEAM2023/Cognivia\",\n  \"revision\": \"1000743bdad72529488933fff78156347fe1c14e\",\n  \"directory\": \"\",\n  \"bin\": \"py-parse-scores-09ae6e03f727\",\n  \"python\": {\n    \"path\": \"src/evaluation_with_CogEval_criteria.py\",\n    \"sha256\": \"92e12fb6c06e714a62b4ccd62d583b7fca3ec4fcf96ac4fd600a1f4fbd1b59e0\",\n    \"name\": \"parse_scores\",\n    \"signature\": \"def parse_scores(output):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"output\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"src/evaluation_with_CogEval_criteria.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/evaluation_with_CogEval_criteria.py\",\n        \"sha256\": \"92e12fb6c06e714a62b4ccd62d583b7fca3ec4fcf96ac4fd600a1f4fbd1b59e0\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4a7afc2b2662b4e7278bed66375c6589d4b115ce5796d71a6dadd836256afb0a\",\n          \"requirement\": \"numpy>=1.21\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4a7afc2b2662b4e7278bed66375c6589d4b115ce5796d71a6dadd836256afb0a\",\n          \"requirement\": \"openai>=1.0.0\"\n        }\n      },\n      {\n        \"module\": \"openpyxl\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4a7afc2b2662b4e7278bed66375c6589d4b115ce5796d71a6dadd836256afb0a\",\n          \"requirement\": \"openpyxl>=3.0\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4a7afc2b2662b4e7278bed66375c6589d4b115ce5796d71a6dadd836256afb0a\",\n          \"requirement\": \"pandas>=1.3\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

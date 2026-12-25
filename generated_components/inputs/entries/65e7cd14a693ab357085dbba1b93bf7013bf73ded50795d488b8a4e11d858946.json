@@ -1,0 +1,56 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:afdfdfef207b674dc597308ac96f5f7c06ddd4fce8bd5001c30ed46f758ceb54",
+    "type": "skill",
+    "name": "discovery-order-precision-signal",
+    "description": "适用于一次或多次 agentic ICD 编码运行：输入每个最终提交编码的首次发现轮次、所在会话总轮次、最终提交结果与金标准。以首次发现轮次除以会话总轮次计算相对发现位置，按最终提交且正确（TP）与最终提交且错误（FP）分组，交付两组中位数、Mann–Whitney U 及双侧 p 值、Cliff's δ，用于评估发现顺序是否为相对精度信号。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "会话长度归一化的具体定义待确认（例如以总轮次、总发现数以还是工具调用数为分母）。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "icd-coding-signal",
+      "task": "discovery-order-precision-signal",
+      "inputs": [
+        {
+          "type": "discovry-sequence",
+          "format": "list"
+        },
+        {
+          "type": "gold-code-set",
+          "format": "list"
+        },
+        {
+          "type": "predicted-code-set",
+          "format": "list"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "discovery-order-test-result",
+          "format": "table"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: discovery-order-precision-signal\ndescription: \"适用于一次或多次 agentic ICD 编码运行：输入每个最终提交编码的首次发现轮次、所在会话总轮次、最终提交结果与金标准。以首次发现轮次除以会话总轮次计算相对发现位置，按最终提交且正确（TP）与最终提交且错误（FP）分组，交付两组中位数、Mann–Whitney U 及双侧 p 值、Cliff's δ，用于评估发现顺序是否为相对精度信号。\"\n---\n\n# discovery-order-precision-signal\n## 输入\n一次或多次 agentic 运行的编码发现序列（含每编码首次发现的轮次）与最终提交结果及金标准。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 对每次运行中的每个最终提交编码，读取该编码首次被发现的轮次 t 和该次运行的会话总轮次 L（即 session_length；分母必须是会话总轮次，不得改用会话内发现的编码总数或工具调用次数）。计算相对发现位置 r=t/L，保留完整精度，不预先舍入、不取整。正常输入满足 0≤t≤L 且 L>0，此时 r∈[0,1]。若任一最终提交编码缺少 t 或 L，或 L≤0，或 t<0 或 t>L，不得插补或猜测，记录“输入缺失/越界”的运行与编码并停止依赖这些位置的统计计算；若没有任何最终提交编码，输出空的归一化表，后续按空组规则处理。输出 normalized_discovery 表：每条含 run_id、code、first_turn、session_length、relative_position，并附 invalid_items 清单。\n   预期 normalized_discovery 表，字段为 run_id、code、first_turn、session_length、relative_position，以及 invalid_items 清单；每个有效最终提交编码得到唯一且未舍入的归一化相对发现位置。\n   失败时 缺少首次发现轮次、会话总轮次，或会话总轮次非正、首次发现轮次越出 [0,L] 时，停止归一化并在 invalid_items 报告具体运行与编码，要求补充或更正输入，不产生替代位置；无最终提交编码时返回空表并继续按空组规则处理。\n2. 依据第1步 normalized_discovery 以及最终提交结果和金标准，对每个运行-编码条目独立分组：最终提交且编码属于金标准者为正确组 Gc（TP）；最终提交且编码不属于金标准者为错误组 Gi（FP）。仅被发现但未最终提交的编码排除在两组之外，不得计入错误组。以各条目的 relative_position 作为观测值。分别计算每组中位数：将该组相对发现位置升序排列，奇数个取中央值，偶数个取中间两值的算术平均；全程保留完整精度，不预先舍入。两组各自独立判断：Gc 为空时 median_relative_discovery_correct=null，否则为该组中位数；Gi 为空时 median_relative_discovery_incorrect=null，否则为该组中位数。输出 group_result，含 correct_positions、incorrect_positions、n_correct、n_incorrect、median_relative_discovery_correct、median_relative_discovery_incorrect。\n   预期 group_result：正确组与错误组的相对发现位置列表、样本数 n_correct、n_incorrect，以及两个独立判定的中位数 median_relative_discovery_correct 与 median_relative_discovery_incorrect；无组时对应中位数为 null，均不舍入。\n   失败时 若最终提交结果或金标准缺失、无法判定某条目的正确性，停止分组并报告缺失的输入与条目，不猜测组别；若仅有一组或两组为空，不当作失败，按空组规则将该组中位数置 null 并继续。\n3. 使用第2步 group_result 的归一化位置计算统计量。\n- 若 n_correct=0 或 n_incorrect=0：按定义令 mann_whitney_u=null、mann_whitney_p=null、cliffs_delta=null，跳过以下公式，不将空组当零参与。\n- 若两组均非空：U=Σ_{c∈Gc}Σ_{i∈Gi}[1(r_c>r_i)+0.5×1(r_c=r_i)]，正确组为第一样本，允许半整数，不取整。\n- Cliff's δ=[Σ1(r_c<r_i)−Σ1(r_c>r_i)]/(n_correct×n_incorrect)，并列计0，正值表示正确编码更早，保留完整精度，不预先舍入。\n- p 值按 U 的精确置换双侧检验：在两组分布无差异的零假设下，将 n_correct 个“正确”标签在全部 N=n_correct+n_incorrect 个观测位置（保持各自数值）上的所有等可能分配枚举；对每个分配按同一 U 公式（正确标签与错误标签比较，并列计0.5）计算 U*。令 p_low=P(U*≤U_obs)、p_high=P(U*≥U_obs)，mann_whitney_p=min(1, 2×min(p_low,p_high))；结果在 [0,1]。不得按 10^-13 截断，不输出不等式代替数值，不预先舍入。\n输出 stats_result，含 mann_whitney_u、mann_whitney_p、cliffs_delta。\n   预期 stats_result：mann_whitney_u（可为半整数）、mann_whitney_p（[0,1] 内的精确双侧值）、cliffs_delta（[-1,1]）；任一组为空时三项均为 null。\n   失败时 若两组均非空但所需位置列表缺失或非数值，停止统计并报告缺失条目，不插补；若某组为空，按空组规则将 U、p、δ 置 null 并继续，不属于失败；不得把 p 报告为截断值或不等式。\n4. 基于第2步 group_result 和第3步 stats_result 生成分布对比，不新增阈值或显著性结论。对正确组与错误组分别列出：样本数、按升序列出的相对发现位置、该组中位数（直接使用第2步已算值）。若某组为空，明确标记“该组无观测”，其位置列表为空、中位数为 null；不得用0、最小值或其他值填充，也不得将其并入另一组。分布描述只负责展示两组归一化相对发现位置；检验结论仅来自第3步。输出 distribution_comparison，含 correct_positions_sorted、incorrect_positions_sorted、n_correct、n_incorrect、median_relative_discovery_correct、median_relative_discovery_incorrect。\n   预期 distribution_comparison：正确与错误两组的有序相对发现位置分布、样本数和各自中位数；空组显示无观测且中位数为 null。\n   失败时 若第2步或第3步产物缺失，停止输出分布对比并报告缺失字段，不补造分布；某组为空时仍输出空组标记与 null 中位数，不视为失败。\n5. 汇总第2至4步结果，按五个固定字段逐项独立给出最终值并核对：\n- median_relative_discovery_correct：n_correct>0 时为第2步中位数，否则 null；\n- median_relative_discovery_incorrect：n_incorrect>0 时为第2步中位数，否则 null；\n- mann_whitney_u、mann_whitney_p、cliffs_delta：仅当 n_correct>0 且 n_incorrect>0 时取第3步数值，否则均为 null。\n不得因另一项存在而推断某项也存在，不得舍入或以猜测值补齐。输出 final_result，包含上述五个字段与第4步 distribution_comparison；并明确展示 U 值、双侧 p 值、Cliff's δ及两组中位数。若此前出现输入缺失或越界，不输出伪造的统计量，改为报告缺失项与受影响字段。\n   预期 final_result：第4步分布对比，以及五个固定结果字段 median_relative_discovery_correct、median_relative_discovery_incorrect、mann_whitney_u、mann_whitney_p、cliffs_delta；U、p、δ 与中位数均未舍入，空组按规则为 null。\n   失败时 若第2至4步任一必需产物缺失，或因输入缺失/越界导致无法可靠计算，停止汇总并报告缺失输入及受影响字段，不用默认值或猜测补齐；若只是组为空，正常交付 null 字段并注明空组，不视为失败。\n## 输出\n正确与错误编码的相对发现位置分布对比及统计检验结果。\n## 完成条件\n给出两组分布对比与检验统计量（U 值、p 值、Cliff's δ），且计算基于归一化后的发现位置。\n给出两组分布对比与检验统计量（U 值、p 值、Cliff's δ），且计算基于归一化后的发现位置。\n## 离线自检\n正常输入 合成正常输入：单次运行会话总轮次 L=10；最终提交4个编码：C1 首次发现轮次2、金标准命中；C2 轮次4、金标准命中；I1 轮次6、最终提交但不命中金标准；I2 轮次8、最终提交但不命中金标准。第1步归一化：r(C1)=2/10=0.2，r(C2)=4/10=0.4，r(I1)=6/10=0.6，r(I2)=8/10=0.8。第2步分组：正确组{0.2,0.4}，错误组{0.6,0.8}；中位数分别为(0.2+0.4)/2=0.3和(0.6+0.8)/2=0.7；n_correct=n_incorrect=2。第3步：四对中正确位置均小于错误位置，故 U=0，δ=(4−0)/(2×2)=1；精确置换中 U* 在6种标签分配中取0与4各1种，p_low=1/6、p_high=1，双侧 p=2×1/6=1/3，不舍入。第4、5步交付分布对比与五个字段：median_relative_discovery_correct=0.3、median_relative_discovery_incorrect=0.7、mann_whitney_u=0、mann_whitney_p=1/3、cliffs_delta=1。\n条件不满足 合成边界输入：单次运行会话总轮次 L=10；最终提交仅2个编码：C1 首次发现轮次2、金标准命中；C2 轮次4、金标准命中；另有一个被发现的编码X（轮次6、金标准命中）但未最终提交。第1步 r(C1)=0.2、r(C2)=0.4；未提交编码X不进入提交结果判定。第2步：正确组{0.2,0.4}，n_correct=2，中位数0.3；无最终提交且不命中金标准的编码，错误组为空，n_incorrect=0，median_relative_discovery_incorrect=null；X仅发现未提交，排除在两组之外。第3步因任一组为空，mann_whitney_u=null、mann_whitney_p=null、cliffs_delta=null，不执行 U/p/δ 公式。第4、5步输出分布对比：正确组位置[0.2,0.4]、中位数0.3，错误组“无观测”、中位数null；final_result 保持空组字段为 null，不视为整体失败，也不以0填补。\n## 限制\n会话长度归一化的具体定义待确认（例如以总轮次、总发现数以还是工具调用数为分母）。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"discovery-order-precision-signal\",\n    \"functionIds\": [\n      \"discovery-order-precision-signal\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"对每个编码计算按会话长度归一化的相对发现位置，比较正确与错误编码两组分布，做 Mann–Whitney U 与 Cliff's δ 检验。输入为发现序列与提交结果，直接可由当前模型计算，属独立规程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Correct codes are discovered earlier than incorrect\\nones across models when discovery turn is normalised by session length (Figure 2). The gap\\nis robust (Mann–Whitney U , p < 10−13 for all\\nmodels; Cliff’s δ ∈ [0.20, 0.30]; Appendix E),\\nsuggesting discovery order is a reliable signal\\nfor post-hoc precision improvement.\\nSelection is harder than verification.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次或多次 agentic 运行的编码发现序列（含每编码首次发现的轮次）与最终提交结果及金标准。\",\n      \"steps\": [\n        \"对每个编码以其发现轮次除以会话长度，得到相对发现位置。\",\n        \"按最终提交结果与金标准判定正确编码与错误编码，得到两组相对发现位置分布。\",\n        \"用 Mann–Whitney U 检验比较两组分布，并计算 Cliff's δ。\",\n        \"输出正确与错误编码的相对发现位置分布对比及检验统计量。\",\n        \"给出 U 值、p 值与 Cliff's δ。\"\n      ],\n      \"output\": \"正确与错误编码的相对发现位置分布对比及统计检验结果。\",\n      \"success\": \"给出两组分布对比与检验统计量（U 值、p 值、Cliff's δ），且计算基于归一化后的发现位置。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evaluation\",\n        \"subdomain\": \"icd-coding-signal\",\n        \"task\": \"discovery-order-precision-signal\",\n        \"inputs\": [\n          {\n            \"type\": \"discovry-sequence\",\n            \"format\": \"list\"\n          },\n          {\n            \"type\": \"gold-code-set\",\n            \"format\": \"list\"\n          },\n          {\n            \"type\": \"predicted-code-set\",\n            \"format\": \"list\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"discovery-order-test-result\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Correct codes are discovered earlier than incorrect\\nones across models when discovery turn is normalised by session length (Figure 2). The gap\\nis robust (Mann–Whitney U , p < 10−13 for all\\nmodels; Cliff’s δ ∈ [0.20, 0.30]; Appendix E),\\nsuggesting discovery order is a reliable signal\\nfor post-hoc precision improvement.\\nSelection is harder than verification.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"会话长度归一化的具体定义待确认（例如以总轮次、总发现数以还是工具调用数为分母）。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"给出两组分布对比与检验统计量（U 值、p 值、Cliff's δ），且计算基于归一化后的发现位置。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：单次运行会话总轮次 L=10；最终提交4个编码：C1 首次发现轮次2、金标准命中；C2 轮次4、金标准命中；I1 轮次6、最终提交但不命中金标准；I2 轮次8、最终提交但不命中金标准。第1步归一化：r(C1)=2/10=0.2，r(C2)=4/10=0.4，r(I1)=6/10=0.6，r(I2)=8/10=0.8。第2步分组：正确组{0.2,0.4}，错误组{0.6,0.8}；中位数分别为(0.2+0.4)/2=0.3和(0.6+0.8)/2=0.7；n_correct=n_incorrect=2。第3步：四对中正确位置均小于错误位置，故 U=0，δ=(4−0)/(2×2)=1；精确置换中 U* 在6种标签分配中取0与4各1种，p_low=1/6、p_high=1，双侧 p=2×1/6=1/3，不舍入。第4、5步交付分布对比与五个字段：median_relative_discovery_correct=0.3、median_relative_discovery_incorrect=0.7、mann_whitney_u=0、mann_whitney_p=1/3、cliffs_delta=1。\",\n  \"negative\": \"合成边界输入：单次运行会话总轮次 L=10；最终提交仅2个编码：C1 首次发现轮次2、金标准命中；C2 轮次4、金标准命中；另有一个被发现的编码X（轮次6、金标准命中）但未最终提交。第1步 r(C1)=0.2、r(C2)=0.4；未提交编码X不进入提交结果判定。第2步：正确组{0.2,0.4}，n_correct=2，中位数0.3；无最终提交且不命中金标准的编码，错误组为空，n_incorrect=0，median_relative_discovery_incorrect=null；X仅发现未提交，排除在两组之外。第3步因任一组为空，mann_whitney_u=null、mann_whitney_p=null、cliffs_delta=null，不执行 U/p/δ 公式。第4、5步输出分布对比：正确组位置[0.2,0.4]、中位数0.3，错误组“无观测”、中位数null；final_result 保持空组字段为 null，不视为整体失败，也不以0填补。\"\n}"
+    }
+  ]
+}

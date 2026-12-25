@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d895e03678e927f087a9a152",
+  "entryVersion": "f4c0cf5405f8b07109081ec5b79d8abc0973a59d058fa84452ddbad8a399dae6",
+  "description": "本插件在 DSH 工具调用前挂载同步权限守卫，按调用参数携带的事件身份或幂等键（默认键名顺序：idempotencyKey、idempotency_key、idempotency、eventId、event_id），以工具名加键为作用域，从调用前的内存执行记录中查找同一键。首次投递被放行并登记准入记录；同一工具再次收到相同键时，在工具执行前返回原因字符串拦截，工具本身不再被调用。没有携带可识别键的工具调用不被本守卫干预，以保留宿主其他工具行为。插件提供合成探针工具 deduplicate-event-execution-probe，仅累计 execute 的真实执行次数并可由 inspect 读取，不接入真实业务、不处理个人记录。宿主可通过 config.keyFields 显式覆盖键名列表；配置为空缺省时使用默认列表，非法配置抛出错误。守卫放行返回 undefined，拒绝或判定异常返回原因字符串，属于 fail-closed 同步判定，不修改 exec.arguments。守卫通过 ctx.effect 在插件卸载时释放并清空记录。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0b7236428263e2d4b5877a8e059cec58da8b0a5ede287de06b8b310cb506a34a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d57b7a6d9742c2fa07e53c838b95f7d856a02f14a02e40b405d08c9ab8dbaa58"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ced1b6eecd47c0e05096e0aa0a90d7ae71fe29a98109d215bf3cb1e72ff3fc1d"
+    }
+  ]
+}

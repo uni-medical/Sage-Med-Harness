@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9b776e55664a7b82ee5e7b27",
+  "entryVersion": "1f9a9030ed0e51174457f4fa7154cf6bf090e843cc26ac0fcda8ddc24f0e5ef8",
+  "description": "执行编排机制插件（默认叠加模式，replaces 为空）。机制来源：BioMedAgent 的 IE 算法在 execution 阶段规定“当单元测试失败时，执行代理收集详细错误信息并转发给编码代理组，由其从语法、参数、逻辑、格式等维度识别主因并提出修正动作”，并将局部问题广播给上下游代理。本插件不重造代理或 AgentLoop，而是监听宿主 `session/event` 的 `turn/end`：经纯逻辑函数 evaluateTurn 读取当前任务的失败计数与配置阈值（`maxAttempts`，默认 3，非论文规定，可由 config 覆盖），在检测到失败（`event.data.ok === false` 或 `turn/end` 后由命令行测量工具观测到非零退出码）时，向托管代理 `agent.followup(...)` 注入带局部错误信息与进度上下文的修正提示，触发一次重试回合；同一任务连续失败达到阈值时停止自动重试并记录终止状态（`failed`）。上下步顺序由托管代理自身的同步回合循环维护；重试次数按任务键 `__prefix__:kind:payload` 计数，成功即清零。`inject` 仅含 `loader`（用于 `ctx.loader.import('@deepseek-ai/dsh-session')` 追加可忽略的审计记录 `plugin:orchestration-retry/audit`）。原文未提及 DSH/Cordis，仅将执行代理/Programmer 组映射为宿主 turn 钩子与托管代理。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b7bcfa2436e130786f19199cc0be352f4375132460d24dc71bfe9285fc10c54d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d75fecbe6aa359c272e933f2066b06fec7417e97d007c2a14854b76ceb008a73"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ac53509a7e21f764f05134e22a57a95586677de90da9491602f0a1b593dceb83"
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:1c403e2b8ab71d0826499992fa9b5f81792b7b96fd2ed726ef9c3f692d5be808",
+    "name": "py-gazereader-visualize-attention-contour-72d00cb709c6",
+    "source": {
+      "repository": "https://github.com/zhihuanglab/PathCowork",
+      "revision": "593ac648700433e66ad62902d512d2da03e73a38"
+    },
+    "description": "py-gazereader-visualize-attention-contour-72d00cb709c6 --json {\"init\":{...},\"args\":{...}} ·     def visualize_attention_contour(\n        self,\n        *,\n        points: list[tuple[float, float]] | None = None,\n        bbox: dict[str, float] | None = None,\n        max_points: int = 5000,\n        grid_size: int = 256,\n        attention_tier: str | None = None,\n        gaussian_sigma: float | None = None,\n        threshold_quantile: float | None = None,\n        show_points: bool = True,\n        figsize: tuple[int, int] = (8, 6), ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "GazeReader.visualize_attention_contour",
+        "inputs": [
+          {
+            "type": "str | Path",
+            "format": "init/path"
+          },
+          {
+            "type": "list[tuple[float, float]] | None",
+            "format": "args/points"
+          },
+          {
+            "type": "dict[str, float] | None",
+            "format": "args/bbox"
+          },
+          {
+            "type": "int",
+            "format": "args/max_points"
+          },
+          {
+            "type": "int",
+            "format": "args/grid_size"
+          },
+          {
+            "type": "str | None",
+            "format": "args/attention_tier"
+          },
+          {
+            "type": "float | None",
+            "format": "args/gaussian_sigma"
+          },
+          {
+            "type": "float | None",
+            "format": "args/threshold_quantile"
+          },
+          {
+            "type": "bool",
+            "format": "args/show_points"
+          },
+          {
+            "type": "tuple[int, int]",
+            "format": "args/figsize"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "gaze-processing",
+      "task": "render-attention-contour",
+      "inputs": [
+        {
+          "type": "gaze-points",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "attention-contour",
+          "format": "png"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/zhihuanglab/PathCowork\",\n  \"revision\": \"593ac648700433e66ad62902d512d2da03e73a38\",\n  \"directory\": \"\",\n  \"bin\": \"py-gazereader-visualize-attention-contour-72d00cb709c6\",\n  \"python\": {\n    \"path\": \"processors/modality_readers.py\",\n    \"sha256\": \"1f97cfbd6f7045a5ffb8d7d943638a72ed38b22d83d1f86a46499e492f27c354\",\n    \"name\": \"GazeReader.visualize_attention_contour\",\n    \"signature\": \"    def visualize_attention_contour(\\n        self,\\n        *,\\n        points: list[tuple[float, float]] | None = None,\\n        bbox: dict[str, float] | None = None,\\n        max_points: int = 5000,\\n        grid_size: int = 256,\\n        attention_tier: str | None = None,\\n        gaussian_sigma: float | None = None,\\n        threshold_quantile: float | None = None,\\n        show_points: bool = True,\\n        figsize: tuple[int, int] = (8, 6),\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"points\",\n        \"annotation\": \"list[tuple[float, float]] | None\",\n        \"required\": false\n      },\n      {\n        \"name\": \"bbox\",\n        \"annotation\": \"dict[str, float] | None\",\n        \"required\": false\n      },\n      {\n        \"name\": \"max_points\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"grid_size\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"attention_tier\",\n        \"annotation\": \"str | None\",\n        \"required\": false\n      },\n      {\n        \"name\": \"gaussian_sigma\",\n        \"annotation\": \"float | None\",\n        \"required\": false\n      },\n      {\n        \"name\": \"threshold_quantile\",\n        \"annotation\": \"float | None\",\n        \"required\": false\n      },\n      {\n        \"name\": \"show_points\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"figsize\",\n        \"annotation\": \"tuple[int, int]\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, path: str | Path):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"path\",\n          \"annotation\": \"str | Path\",\n          \"required\": true\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"processors/modality_readers.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"final_outputs/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"final_outputs/gaze_attention.py\",\n        \"sha256\": \"0428e8bc3cfc037aa19136ac16dfa11b1fc76b69dec399e85aa755acb502b28e\"\n      },\n      {\n        \"path\": \"processors/modality_readers.py\",\n        \"sha256\": \"1f97cfbd6f7045a5ffb8d7d943638a72ed38b22d83d1f86a46499e492f27c354\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"matplotlib\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"52a7fcb94fc2e4a8b741980cd6900beb7539dab57c1c0978e8ce4cc3d70b67d6\",\n          \"requirement\": \"matplotlib==3.10.5\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"52a7fcb94fc2e4a8b741980cd6900beb7539dab57c1c0978e8ce4cc3d70b67d6\",\n          \"requirement\": \"numpy==2.2.6\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

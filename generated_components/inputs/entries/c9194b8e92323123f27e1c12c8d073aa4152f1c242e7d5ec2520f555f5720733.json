@@ -1,0 +1,68 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:dee9ad14eade2d37414bbf9cd75147eb8f4a186a9eac2229b74fa2b66ca03745",
+    "name": "py-calculate-bleu-ae70ca93081c",
+    "source": {
+      "repository": "https://github.com/weixun2018/MoPHES",
+      "revision": "ef2c94f523ecec17e532acc95d6770f4f1fa17b8"
+    },
+    "description": "py-calculate-bleu-ae70ca93081c --json <JSON 对象> · def calculate_bleu(prediction, reference): 计算BLEU和ROUGE分数",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "计算BLEU和ROUGE分数",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "prediction"
+          },
+          {
+            "type": "unknown",
+            "format": "reference"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health",
+      "subdomain": "counseling-dialogue",
+      "task": "compute-bleu-rouge-scores",
+      "inputs": [
+        {
+          "type": "generated-response",
+          "format": "plain-text"
+        },
+        {
+          "type": "reference-response",
+          "format": "plain-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metric-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/weixun2018/MoPHES\",\n  \"revision\": \"ef2c94f523ecec17e532acc95d6770f4f1fa17b8\",\n  \"directory\": \"\",\n  \"bin\": \"py-calculate-bleu-ae70ca93081c\",\n  \"python\": {\n    \"path\": \"dialogue_model/evaluation/auto_eval/response_history_with_label.py\",\n    \"sha256\": \"11f2add4586e4e0b837db0385887f4fcc5d7fead49492d88f50760b4a5978345\",\n    \"name\": \"calculate_bleu\",\n    \"signature\": \"def calculate_bleu(prediction, reference):\",\n    \"description\": \"计算BLEU和ROUGE分数\",\n    \"parameters\": [\n      {\n        \"name\": \"prediction\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"reference\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"dialogue_model/evaluation/auto_eval/response_history_with_label.py\",\n    \"root\": \"dialogue_model/evaluation/auto_eval\",\n    \"files\": [\n      {\n        \"path\": \"dialogue_model/evaluation/auto_eval/response_history_with_label.py\",\n        \"sha256\": \"11f2add4586e4e0b837db0385887f4fcc5d7fead49492d88f50760b4a5978345\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"jieba\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"nltk\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"peft\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"24b5c331890b2783a8a81363972d424a7d986aac226c47aa6b0559add1ce5e8f\",\n          \"requirement\": \"peft==0.6.2\"\n        }\n      },\n      {\n        \"module\": \"rouge\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"24b5c331890b2783a8a81363972d424a7d986aac226c47aa6b0559add1ce5e8f\",\n          \"requirement\": \"torch==2.5.1\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"24b5c331890b2783a8a81363972d424a7d986aac226c47aa6b0559add1ce5e8f\",\n          \"requirement\": \"transformers==4.50\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

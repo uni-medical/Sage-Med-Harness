@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/431ea0056cd22e3fe3b30c25",
+  "entryVersion": "ea4fd6505b85b5e1fedec14c8b35c6fb69ac6400637c6c96ad8a26671c431626",
+  "description": "本插件实现面向抽象访问事件的阶段目录权限门控，对应 MMedAgentBench 式阶段化信息访问控制的通用软件运行控制部分，仅处理合成事件与合成状态。插件注册带专属前缀的服务 medStageScopeGate，供调用方配置当前阶段索引、当前阶段检查/患者目录、既往历史集合 H_{i-1}、可选的初始已选集合 Xi 及启用标志，并读取状态快照。注册两个真实宿主工具 med-stage-scope-gate-pick 与 med-stage-scope-gate-retrieve，并在宿主工具权限守卫中同步拦截其执行：启用时 pick(c) 仅放行属于当前阶段检查目录或患者目录的条目，retrieve(h) 仅放行属于 H_{i-1} 的条目，未来阶段或非历史条目由守卫拒绝且不进入状态；放行的 pick 并入当前阶段唯一集合 Xi，仅当条目不重复且属于当前阶段检查目录时返回 feeMarked=true；重复 pick、患者目录 pick 以及任何 retrieve 的 feeMarked 均为 false，retrieve 不改变 Xi 并标记 historical。停用后（enabled=false）放行未来阶段条目，用于独立启停对照。状态按 session.id 隔离，无会话工具调用使用隔离的默认键。不计算价格、成本比或诊断/治疗指标，不接入真实业务系统，不处理患者记录或作临床判断。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "996ff276bc14f1218c56c625ab7cdec791ccb122d5d427dde330a0ad0afd98f7"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "67d112ee5ffa5d1e5db05cdca5ebf5cf655295d2ff720af533956335264b41ff"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "aaeb8261a9ebb1fa1b2590794c2723c114cee7abadd3b256bfb0d584e5a180d0"
+    }
+  ]
+}

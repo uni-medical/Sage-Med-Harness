@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:8d1cdedc783ebf03778515c69c7d1af8fc6cdbb02b04d525e1b072379a62bab1",
+    "type": "skill",
+    "name": "self-containment-audit",
+    "description": "对用户提供的改写后开放问题（可带所属 corpus track）进行自包含审计：由当前 DSH 模型仅依据问题文本本身逐条判为自包含/不自包含，按 track 汇总自包含比例并注明评委模型差异。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：LLM 评委模型与抽样规模。",
+      "原文报告 85.4% 自包含（retrieval-verified 95%，expert-consensus 75%）由原文所用评委得出；当前模型更换评委可能改变判定，不复现该数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "benchmark-evaluation",
+      "subdomain": "question-quality",
+      "task": "self-containment-audit",
+      "inputs": [
+        {
+          "type": "refined-question",
+          "format": "text"
+        },
+        {
+          "type": "corpus-track",
+          "format": "label"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "self-containment-verdict",
+          "format": "binary-label"
+        },
+        {
+          "type": "self-containment-rate",
+          "format": "agregated-ratio"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: self-containment-audit\ndescription: \"对用户提供的改写后开放问题（可带所属 corpus track）进行自包含审计：由当前 DSH 模型仅依据问题文本本身逐条判为自包含/不自包含，按 track 汇总自包含比例并注明评委模型差异。\"\n---\n\n# self-containment-audit\n## 输入\n一条改写后的开放问题文本；以及一批问题的 corpus track 归属（retrieval-verified / expert-consensus）以便分 track 汇总。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 清洗输入，但不改问题内容：\n- 输入为用户提供的问题列表，每条含字段 id（原始序号）与 question（清洗后的改写问题文本）；所属 track 可选，取值限于 retrieval-verified、expert-consensus（拼写以用户输入为准）。\n- 清洗只做机械规范化：统一 Unicode 正规化、去除首尾空白、合并连续空白与换行；不得删改词句、不得补入来源文档内容或常识解释、不得自行重写问题。\n- 若某条缺 id，按列表顺序分配序号；问题文本为空或缺失则标记为无效，不进入后续判定并计入缺失清单。\n- 若用户同时给出了待审计问题总数、目标抽样规模（原文 n=500，可低于 500 时无需抽样）或指定评委模型名称，原样记录，不在本步补齐。\n- 若用户提供了来源文档或改写前原句，不读取、不用于后续判定。\n本步由当前 DSH 模型直接完成，无外部调用。\n   预期 cleaned_questions：列表，每条含 id、question（清洗后文本，原词句不变）、track（有则保留，无则标 unknown）、status（valid 或 invalid）；missing_ids 为无效条目编号清单；metadata 记录用户是否给出抽样规模与指定评委模型。\n   失败时 若整个问题列表为空或一条有效问题都没有，停止流程并报告“缺少可审计的问题文本”。若部分条目为无效，仅跳过这些条目，在最终报告中列出其编号，其余照常完成。\n2. 对 cleaned_questions 中每条 status=valid 的问题独立判定自包含，由当前 DSH 模型直接作为 LLM 评委完成。\n- 评委输入仅含该条问题的 question 文本；不得查看来源文档、同批其他问题、其他条目的判定结果或 track 标签。\n- 判定问题（二元，无第三档，不给概率）：仅凭这段问题文字，读者能否理解所问的对象、范围与条件，而无需回到某篇未给出的来源文档即可阅读并回答/检索？\n  - 自包含 = 是：所问对象、范围、条件都已在问题文字中出现或可指认，脱离来源文档仍可读。\n  - 自包含 = 否：所问对象依赖未在文字中出现的来源文档信息，例如未指明方向的前指表述（“this paper”“the authors”“该研究”等指代）、只以“上述/该结果/其”引向未给出指代的指代、或问题只有在某文档语境下才能确定所问对象或范围。\n- 判据仅限问题文本本身能否脱离来源文档独立阅读；不以是否已包含明确答案、是否带术语表或是否便于作答为条件。\n- 改写过的问题若已展开未给出的来源指代，即可判为“是”；若仍保留指代或悬空对象，判为“否”。\n- 边界处理：仅在字面确定时判“是”；存在依赖未给出文档指代的明确证据时判“否”；判断悬而未决时按“否”并标注“存疑”，不得赋概率或默认折中。\n本步无外部调用；不声称复现任何已知比例。\n   预期 judgments：列表，每条含 id、self_contained（是/否）、ground（引用问题文字中的具体字面依据或指代片段）、doubtful（存疑时为是，其余为否）；按 id 顺序覆盖全部 valid 问题。\n   失败时 若某条问题的判据悬而未决，仍按是/否给出二元判定并标 doubtful=是，不中止其余条目。若模型无法给出任何字面依据，标记该条“缺判据”，在最终报告列出并视为未判定，不进入比例分子或分母，不停止其他条目。\n3. 归一化判定并核对完整性，由当前 DSH 模型直接完成。\n- 将 self_contained 规范为二元值：1=是（自包含），0=否（不自包含）；doubtful 仅作附注，不改变二元值。\n- 核对每个 valid 问题的 id 在 judgments 中恰好出现一次，且各条 ground 非空；漏条或 ground 为空者按“缺判据”列清单，不计入统计。\n- 统计口径：每条进入统计的问题按 id 唯一计一次，二元判定占一；不做近似、不推断未列条目。\n- 原样记录本批问题总数、参与统计条数、有效判定条数、缺判据条数。对照两种 track 标签（retrieval-verified 与 expert-consensus）原样统计各自条数；未标 track 的归入 unknown。\n- 原文报告样本 n=500、开放题为全部 refined questions 的自包含比例；本步不补齐未提供样本，也不对缺失条目做插补。\n   预期 judgment_table：每条含 id、self_contained(1/0)、doubtful、ground、track；counts：total、valid、judged、undetermined、各 track 条数。\n   失败时 若存在 id 重复、缺失或 ground 为空，仅将这些条目标为缺判据并报告编号，不进入后续比例计算。若全部条目标为缺判据，停止比例计算并报告无可用判定。\n4. 汇总自包含比例，由当前 DSH 模型直接完成。\n- 整体自包含比例 = 判为“是”的条数 ÷ 参与统计的有效判定条数；分母为每一天判款条目的总数，不是总问题条数。\n- 分 track 比例：对每个 track 分桶分别计算 该桶“是”条数 ÷ 该桶有效判定条数；若某桶分母为 0，写“该桶无有效判定，不计算”，不得用整体比例代填。\n- 输出同时给出各桶分子、分母，不作四舍五入损失记录值。不声称复现原文数值；原文报告 85.4% 整体、retrieval verified 95%、expert consensus 75% 是原文所用评委所得，换评委可能改变判定，本方法不复现该数。\n- track 拼写按用户输入保留（如 retrival-verified / retrieval-verified），报告中说明原样拼写。\n- 抽样口径：原文在 n=500 上审计；若用户未给抽样规模，以本批全部有效且有效判定的问题为统计对象并注明“本批未指定抽样规模，原文口径为 n=500”。\n   预期 overall_rate：{numerator, denominator, proportion}；per_track_rates：各 track 的 {numerator, denominator, proportion 或“不计算”}；undetermined_count；judge_note 注明本步评委为当前 DSH 模型（非原文所用评委，可能改变判定）及抽样口径说明。\n   失败时 若参与统计的有效判定条数为 0，不计算整体比例，直接报告“无有效判定可汇总”。若某 track 的桶为空，仅该桶写作“不计算”，整体与其他桶照常完成。\n5. 汇总交付最终输出，由当前 DSH 模型直接完成。\n- 第一部分：逐条判定表，每条给出 id、question 原文（清洗后）、track（或 unknown）、self_contained（自包含/不自包含，附对应 1/0）、ground 字面依据、doubtful（如为是则标“存疑”）。\n- 第二部分：整体自包含比例及分子、分母；分 track 比例及各自分子、分母。\n- 第三部分：评委模型注记——本审计由当前 DSH 产品模型（本会话为 DeepSeek 类模型）作为 LLM 评委完成，不是原文所用评委；更换评委可能改变判定，因此不声称复现原文的 85.4% 等数值。\n- 第四部分：口径说明——统计对象为本批用户提供且有效判定的问题；用户未指定抽样规模时注明原文口径为 n=500；列出无效或“缺判据”的问题编号。\n- 若用户指定了其他评委模型而该模型无法在本环境调用，不得用角色扮演模拟该模型，按当前模型执行并在注记中写明实际评委与指定模型的差异。\n   预期 最终报告，包含逐条判定表、整体与分 track 自包含比例、评委模型注记、口径说明与缺失清单。\n   失败时 若前面步骤得到“无有效判定可汇总”，最终报告仍给出逐条表与缺失清单，并将比例字段写作“未计算（缺项）”，明确报告缺少有效判定。\n## 输出\n每条改写问题的自包含/不自包含判定与整体自包含比例（含分 track 比例与评委模型注记）。\n## 完成条件\n每条问题都有自包含/不自包含判定，判定只依据问题文本本身是否可独立理解。\n每条问题都有自包含/不自包含判定，判定只依据问题文本本身是否可独立理解。\n## 离线自检\n正常输入 合成输入：4 条改写问题，id=1 track=retrieval-verified “对于 X 型不可切除肝肿瘤，Y 疗法在 III 期随机对照试验中的长期生存率是否高于标准护理？”（对象、范围、条件俱在文本内）；id=2 track=retrieval-verified “What was the most common knee arthroplasty approach in the authors’ cohort?”（“the authors”指向未给出的来源文档）；id=3 track=expert-consensus “阿司匹林在二级预防中的推荐剂量是否需要按肾功调整？”；id=4 track=unknown “该研究采用的随访时长是多少？”（“该研究”指向未给出）。\n按步骤推得：清洗后 4 条均 valid。逐条由当前模型判定：id1=是（文本已给出对象、范围、条件），id2=否（“the authors’ cohort”依赖来源文档），id3=是，id4=否（“该研究”悬空）。\n汇总：整体 2/4=50%；retrieval-verified 为 1/2=50%；expert-consensus 为 1/1=100%；unknown 为 0/1=0%。判定表附各条字面依据与评委注记（当前 DSH 模型，非原文评委，不复现原文 85.4% 等数值）。\n条件不满足 合成输入：2 条问题，id=1 track=retrieval-verified “结合该研究的随访方案，A 药在 II 期试验中的应答率是否高于对照？”（依赖“该研究”也未给出指代方案，悬而未决）；id=2 question 文本为空白。\n按步骤推得：id2 为空，标 invalid 并列入缺失清单，不进判定。id1 为 valid，依边界规则仅字面确定时判“是”，此处存在依赖未给出文档的指代，判 self_contained=0 并标 doubtful=是（存疑）。\n汇总：参与统计条数 1，整体 0/1=0%；retrieval-verified 桶 0/1=0%；expert-consensus 与 unknown 桶分母为 0，写作“该桶无有效判定，不计算”。最终报告比例附评委注记与缺失清单（id2 为无效）。若某输入整体无有效条目或有效判定为 0，则停止比例计算，输出“无有效判定可汇总（缺项）”而不以猜测值代填。\n## 限制\n待确认：LLM 评委模型与抽样规模。\n原文报告 85.4% 自包含（retrieval-verified 95%，expert-consensus 75%）由原文所用评委得出；当前模型更换评委可能改变判定，不复现该数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"self-containment-audit\",\n    \"functionIds\": [\n      \"question-self-containment-audit\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"问题自包含审计为纯文本判读：当前模型仅依据问题文本本身判断其能否脱离来源文档独立阅读，并汇总自包含比例。无需外部工具或专用权重，目录无对应 MCP/CLI/插件，故新建 skill，toolRefs 为空。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Europe PMC (Europe PMC 2026); and expand draws on\\nCochrane (Cochrane 2026) research-gap literature.\\n\\n\\n\\nA question is only useful in isolation if it reads without its source document—the PSVD\\nrewrite is exactly that move—so I audit it directly:\\nan LLM-judge check (n=500) finds 85.4% of refined\\nquestions self-contained (retrieval verified 95%,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"expert consensus 75%). \\n\\n2020) cosine ≥ 0.90 screen over\\nquestion text, which keeps distinct questions extracted from\\nthe same source paper (audit detail in Appendix A).\\nRetrieval-grounded openness. Openness is judged from\\nreal follow-up evidence, not from a model’s memory of how\\nits source framed the problem—and the distinction is not\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"from correctness against a reference to grounding and acknowledged uncertainty (§4).\\n\\n\\n\\n2026): I adopt its agentic extract-then-refine\\npipeline, its LLM-judge self-containment audit (OpenBioRQ attains 85.4% self-contained—95% on the retrievalverified track, 75% on expert-consensus; Appendix A), its\\nMiniLM-L6 near-duplicate removal at cosine 0.90, and its\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一条改写后的开放问题文本；以及一批问题的 corpus track 归属（retrieval-verified / expert-consensus）以便分 track 汇总。\",\n      \"steps\": [\n        \"清洗问题文本（完整保留改写后的文字，不补入来源文档内容）。\",\n        \"对每条问题，仅依据问题文本本身评判其是否可脱离来源文档独立阅读：不依赖来源文档上下文即可理解所问对象、范围与条件即判为自包含（self-contained），否则判为不自包含。\",\n        \"记录每条问题的自包含判定（二元）；按原文判据，不以是否包含明确的答案或术语表为条件。\",\n        \"按原文的抽样口径（n=500）并可分 track（retrieval-verified、expert-consensus）汇总自包含比例，并注明判定所用评委模型。\",\n        \"输出每条问题的自包含判定与整体自包含比例（及分 track 比例）。\"\n      ],\n      \"output\": \"每条改写问题的自包含/不自包含判定与整体自包含比例（含分 track 比例与评委模型注记）。\",\n      \"success\": \"每条问题都有自包含/不自包含判定，判定只依据问题文本本身是否可独立理解。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"benchmark-evaluation\",\n        \"subdomain\": \"question-quality\",\n        \"task\": \"self-containment-audit\",\n        \"inputs\": [\n          {\n            \"type\": \"refined-question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"corpus-track\",\n            \"format\": \"label\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"self-containment-verdict\",\n            \"format\": \"binary-label\"\n          },\n          {\n            \"type\": \"self-containment-rate\",\n            \"format\": \"agregated-ratio\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Europe PMC (Europe PMC 2026); and expand draws on\\nCochrane (Cochrane 2026) research-gap literature.\\n\\n\\n\\nA question is only useful in isolation if it reads without its source document—the PSVD\\nrewrite is exactly that move—so I audit it directly:\\nan LLM-judge check (n=500) finds 85.4% of refined\\nquestions self-contained (retrieval verified 95%,\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：LLM 评委模型与抽样规模。\",\n      \"原文报告 85.4% 自包含（retrieval-verified 95%，expert-consensus 75%）由原文所用评委得出；当前模型更换评委可能改变判定，不复现该数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条问题都有自包含/不自包含判定，判定只依据问题文本本身是否可独立理解。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：4 条改写问题，id=1 track=retrieval-verified “对于 X 型不可切除肝肿瘤，Y 疗法在 III 期随机对照试验中的长期生存率是否高于标准护理？”（对象、范围、条件俱在文本内）；id=2 track=retrieval-verified “What was the most common knee arthroplasty approach in the authors’ cohort?”（“the authors”指向未给出的来源文档）；id=3 track=expert-consensus “阿司匹林在二级预防中的推荐剂量是否需要按肾功调整？”；id=4 track=unknown “该研究采用的随访时长是多少？”（“该研究”指向未给出）。\\n按步骤推得：清洗后 4 条均 valid。逐条由当前模型判定：id1=是（文本已给出对象、范围、条件），id2=否（“the authors’ cohort”依赖来源文档），id3=是，id4=否（“该研究”悬空）。\\n汇总：整体 2/4=50%；retrieval-verified 为 1/2=50%；expert-consensus 为 1/1=100%；unknown 为 0/1=0%。判定表附各条字面依据与评委注记（当前 DSH 模型，非原文评委，不复现原文 85.4% 等数值）。\",\n  \"negative\": \"合成输入：2 条问题，id=1 track=retrieval-verified “结合该研究的随访方案，A 药在 II 期试验中的应答率是否高于对照？”（依赖“该研究”也未给出指代方案，悬而未决）；id=2 question 文本为空白。\\n按步骤推得：id2 为空，标 invalid 并列入缺失清单，不进判定。id1 为 valid，依边界规则仅字面确定时判“是”，此处存在依赖未给出文档的指代，判 self_contained=0 并标 doubtful=是（存疑）。\\n汇总：参与统计条数 1，整体 0/1=0%；retrieval-verified 桶 0/1=0%；expert-consensus 与 unknown 桶分母为 0，写作“该桶无有效判定，不计算”。最终报告比例附评委注记与缺失清单（id2 为无效）。若某输入整体无有效条目或有效判定为 0，则停止比例计算，输出“无有效判定可汇总（缺项）”而不以猜测值代填。\"\n}"
+    }
+  ]
+}

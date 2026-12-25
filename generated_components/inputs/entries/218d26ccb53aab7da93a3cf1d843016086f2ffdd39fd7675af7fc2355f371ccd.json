@@ -1,0 +1,131 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:0d70cf50b985928dbf91881d11c75056342c84ff27511d54a44c73861be0fa36",
+    "type": "skill",
+    "name": "graph-conditioned-retrieval-answer",
+    "description": "面向医学问题（多选或开放）的 AMG-RAG 图条件检索与作答技能：当前模型从问题抽取医学术语，调用已绑定的本体术语检索工具映射概念并补充证据，在 Neo4j 医学知识图谱（MK G）中按置信度阈值 τ 过滤关系并做正反双向多跳遍历，累计置信度直到达到 τ 或文档上限 M，再结合检索文本与遍历子图经 CoT 逐步推理给出答案、推理链及带置信度分数的引用节点和关系。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "置信度阈值 τ 与文档上限 M 的具体数值原文未给出，需在部署时配置",
+      "需已构建的 MKG 与 Neo4j 图查询引擎作为检索依据；因 build-confidence-scored-mkg 被跳过，当前无 MKG 构建与写入入口",
+      "使用当前模型替代原论文 LLM 后端，不复现原实验所述准确率/F1 数值",
+      "三个本体术语检索 MCP 均可互换，联合使用可覆盖更多本体，实际调用按可用性择一或择多"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "knowledge-graph",
+      "task": "graph-conditioned-retrieval-answer",
+      "inputs": [
+        {
+          "type": "medical-question",
+          "format": "text"
+        },
+        {
+          "type": "mkq-relations",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "medical-answer",
+          "format": "text-with-reasoning-chain"
+        },
+        {
+          "type": "filtered-subgraph",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "neo4j"
+      ]
+    },
+    {
+      "domain": "medical",
+      "subdomain": "terminology",
+      "task": "ontology-term-mapping",
+      "inputs": [
+        {
+          "type": "medical-term",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ontology-terms",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/bioportal_search_ontology_terms",
+      "condition": "问题解析得到医学术语后，需跨 900+ 生物医学本体检索概念映射与定义时调用",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "explicit\nreasoning trace:\n\nIn scenarios requiring domain expertise, such as\nmedical or scientific QA, traditional methods often fail due to their inability to capture intricate\ndomain-specific relationships or handle ambiguous\nqueries. \n\nThe suggested AMG-RAG framework dynamically creates a MKG and incorporates sophisticated\nreasoning abilities, overcoming the shortcomings\nof traditional methods. Our system utilizes structured medical knowledge and reasoning, ensuring\nflexibility to accommodate new data.\nThe AMG-RAG pipeline begins with question\nparsing, where an LLM agent extracts medical\nterms {n1 , n2 , . \n\n, dk } = Retriever(q; D),\nc = G(q, {d1 , . \n\nThis step-by-step approach enhances reasoning and\ninterpretability, leading to improved accuracy in\nmulti-hop reasoning tasks.\n\n\nThe RAGs’s performance can\nimproved further by incorporating additional related documents retrieved from external sources,\nsuch as the internet, through a search tool. This\nvariant integrates external search capabilities into\nthe retrieval process. For a query q, the retriever’s\nresults are combined with those from ext",
+        "quote": "Our system utilizes structured medical knowledge and reasoning, ensuring\nflexibility to accommodate new data.\nThe AMG-RAG pipeline begins with question\nparsing, where an LLM agent extracts medical\nterms {n1 , n2 , . \n\n, dk } = Retriever(q; D),\nc = G(q, {d1 , . \n\nThis step-by-step approach enhances reasoning and"
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:monarch-initiative/dismech/search_all_ontologies",
+      "condition": "需要以查询术语和可选本体过滤在所有本体中检索匹配术语信息时调用",
+      "target": {
+        "source": {
+          "repository": "https://github.com/monarch-initiative/dismech",
+          "revision": "d5f9baddec88d0020275614c6f2ae4570ecfb5da"
+        },
+        "componentId": "monarch-initiative/dismech:mcp:python:ols-mcp"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "explicit\nreasoning trace:\n\nIn scenarios requiring domain expertise, such as\nmedical or scientific QA, traditional methods often fail due to their inability to capture intricate\ndomain-specific relationships or handle ambiguous\nqueries. \n\nThe suggested AMG-RAG framework dynamically creates a MKG and incorporates sophisticated\nreasoning abilities, overcoming the shortcomings\nof traditional methods. Our system utilizes structured medical knowledge and reasoning, ensuring\nflexibility to accommodate new data.\nThe AMG-RAG pipeline begins with question\nparsing, where an LLM agent extracts medical\nterms {n1 , n2 , . \n\n, dk } = Retriever(q; D),\nc = G(q, {d1 , . \n\nThis step-by-step approach enhances reasoning and\ninterpretability, leading to improved accuracy in\nmulti-hop reasoning tasks.\n\n\nThe RAGs’s performance can\nimproved further by incorporating additional related documents retrieved from external sources,\nsuch as the internet, through a search tool. This\nvariant integrates external search capabilities into\nthe retrieval process. For a query q, the retriever’s\nresults are combined with those from ext",
+        "quote": "Our system utilizes structured medical knowledge and reasoning, ensuring\nflexibility to accommodate new data.\nThe AMG-RAG pipeline begins with question\nparsing, where an LLM agent extracts medical\nterms {n1 , n2 , . \n\n, dk } = Retriever(q; D),\nc = G(q, {d1 , . \n\nThis step-by-step approach enhances reasoning and"
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/ols_search_terms",
+      "condition": "需要按关键词查询在本体查询服务中检索术语记录时调用（与另两项为备选术语检索，按可用入口择一或联合使用）",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "explicit\nreasoning trace:\n\nIn scenarios requiring domain expertise, such as\nmedical or scientific QA, traditional methods often fail due to their inability to capture intricate\ndomain-specific relationships or handle ambiguous\nqueries. \n\nThe suggested AMG-RAG framework dynamically creates a MKG and incorporates sophisticated\nreasoning abilities, overcoming the shortcomings\nof traditional methods. Our system utilizes structured medical knowledge and reasoning, ensuring\nflexibility to accommodate new data.\nThe AMG-RAG pipeline begins with question\nparsing, where an LLM agent extracts medical\nterms {n1 , n2 , . \n\n, dk } = Retriever(q; D),\nc = G(q, {d1 , . \n\nThis step-by-step approach enhances reasoning and\ninterpretability, leading to improved accuracy in\nmulti-hop reasoning tasks.\n\n\nThe RAGs’s performance can\nimproved further by incorporating additional related documents retrieved from external sources,\nsuch as the internet, through a search tool. This\nvariant integrates external search capabilities into\nthe retrieval process. For a query q, the retriever’s\nresults are combined with those from ext",
+        "quote": "Our system utilizes structured medical knowledge and reasoning, ensuring\nflexibility to accommodate new data.\nThe AMG-RAG pipeline begins with question\nparsing, where an LLM agent extracts medical\nterms {n1 , n2 , . \n\n, dk } = Retriever(q; D),\nc = G(q, {d1 , . \n\nThis step-by-step approach enhances reasoning and"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: graph-conditioned-retrieval-answer\ndescription: \"面向医学问题（多选或开放）的 AMG-RAG 图条件检索与作答技能：当前模型从问题抽取医学术语，调用已绑定的本体术语检索工具映射概念并补充证据，在 Neo4j 医学知识图谱（MK G）中按置信度阈值 τ 过滤关系并做正反双向多跳遍历，累计置信度直到达到 τ 或文档上限 M，再结合检索文本与遍历子图经 CoT 逐步推理给出答案、推理链及带置信度分数的引用节点和关系。\"\n---\n\n# graph-conditioned-retrieval-answer\n## 输入\n一个医学问题（含多选答案或开放问题）及已构建的 MKG 图查询接口（Neo4j，带置信度分数的关系）\n## 固定工具映射\ntool:bp-ontology-search 可选 mcp:mims-harvard/tooluniverse/bioportal_search_ontology_terms 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__BioPortal_search_ontology_terms\ntool:ols-all-ontologies-search 可选 mcp:monarch-initiative/dismech/search_all_ontologies d5f9baddec88d0020275614c6f2ae4570ecfb5da mcp__ols-mcp-35789bfb__search_all_ontologies\ntool:ols-search-terms 可选 mcp:mims-harvard/tooluniverse/ols_search_terms 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__ols_search_terms\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 读取输入：医学问题 q（多选或开放均可）；可选传入置信度阈值 τ 与文档上限 M。若 q 为空或只有空白，直接终止并向用户报告缺少医学问题，不得继续。\n- 若 τ、M 未给出：原文未规定具体数值，不得臆造默认值。此时按“待确认参数”继续，检索与遍历照常产出子图和证据，但累计置信度是否达标的判定写为“未判定（τ 未配置）”，文档上限停止条件写为“未启用（M 未配置）”，不得声称已满足停止条件。\n- 由当前模型解析 q，抽取其中的医学术语作为查询基础节点集合 {n1, n2, ..., nk}：抽取疾病/综合征、药物、检查、解剖结构、生理过程、基因/标志物等医学名词短语，保留问题中的否定与限定词并与所属术语一起记录，去掉疑问词与泛化词。\n- 若抽不出任何医学名词，输出术语集为空并在这步终止，说明问题中无可用于图检索的医学术语，不进入后续检索与遍历。\n- 输出 query_terms 列表，每项含 term（原文短语）、normalized（朝原理化写法，便于后续本体检索）。\n   预期 query_terms：医学问题解析结果，列表元素含 term 与 normalized 两个字段，来自第1步；另记录参数状态（τ 已配置或未配置、M 已配置或未配置）。\n   失败时 q 为空或无法抽出任何医学名词时，流程终止，向用户报告缺少医学问题或未识别到医学术语；τ、M 未配置不终止流程，但判定字段标为未判定/未启用。\n2. - 对 query_terms 中每个术语，依次调用已绑定的本体术语检索工具，获取该术语到生物医学本体概念的映射记录、标签、本体 ID、定义与同义词；三个工具可互换使用，实际按可用性择一或择多，某工具不可用或返回空时记录该缺项并继续用其余可用工具，不得伪造返回。\n- 调用参数：用术语的 normalized 形式作为检索关键词，按工具自身说明传入；参数名以工具自身说明为准。\n- 整理返回记录为证据集合：每个术语保留命中概念（标签、本体 ID、定义、同义词）及来源工具名。\n- 若三个工具对该术语均无命中或均不可用，该术语保留原始 term 作为图检索节点，并记录“本体映射缺失”，不终止流程。\n   调用条件 对每个术语始终优先尝试；返回记录用于概念映射与标签/定义/同义词证据。 调用 mcp__tooluniverse-7d627abe__BioPortal_search_ontology_terms 检索关键词取该术语的 normalized 字段（来自第1步 query_terms），并附加本体/记录范围等可选过滤（若有）；参数名以工具自身说明为准\n   调用条件 术语较多或需要跨本体补充记录时调用，与其余本体工具结果合并去重。 调用 mcp__ols-mcp-35789bfb__search_all_ontologies 检索关键词取该术语的 normalized 字段（来自第1步 query_terms）；参数名以工具自身说明为准\n   调用条件 需要按关键词在指定或全部本体中获取术语记录时调用，作为互补或替代来源。 调用 mcp__tooluniverse-7d627abe__ols_search_terms 检索关键词取该术语的 normalized 字段（来自第1步 query_terms），可选附加本体过滤（若工具支持）；参数名以工具自身说明为准\n   预期 ontology_evidence：每个术语的本体映射记录列表（工具名、命中概念标签、本体 ID、定义、同义词）及缺失标记，来自第2步；与查询节点列表合并为图查询基础节点。\n   失败时 单个工具不可用、超时或返回空/异常时，仅记录该工具的缺项并继续其余工具；三个工具均不可用时，流程不终止但本体证据标注为缺失，节点使用原始术语，并在最终输出中向用户报告本体证据缺口。\n3. - 对每个查询基础节点 ni，在 Neo4j 医学知识图谱中查询与它直接相连的关系（其入边与出边）。\n- 对每条返回关系按置信度分数 s 判定：若 s >= τ，保留该关系并进入过滤子图；若 s < τ，降权剔除，不写入过滤子图。τ 未配置时不做剔除、保留全部返回关系并把阈值状态标为未配置。\n- 每条被过滤的关系还必须能在 MKG 中查到且带有置信度分数；无置信度分数的关系不进入过滤子图，并记为数据异常。\n- 输出 filtered_subgraph：保留的节点与关系，每条关系带源节点、目标节点、关系类型、方向（正向或反向）、置信度分数。\n- 若某查询节点在 MKG 中无关系，记录该节点孤立，不影响其他节点的过滤结果。\n   预期 filtered_subgraph：经 τ 过滤的节点与关系集合，每条关系附置信度分数与方向；以及孤立节点与无分数关系的异常记录，来自第3步。\n   失败时 若 MKG 图查询接口不可用或查询异常，流程终止并报告无法访问医学知识图谱；若全部关系均低于 τ 或节点均孤立，过滤子图为空，记录原因并继续后续输出中的空结论分支。\n4. - 在过滤子图上从各查询基础节点出发做多跳遍历，每一跳同时沿正向关系（出边）与反向关系（入边）扩展，使路径能够跨多个概念做多跳推理。\n- 遍历时每条被纳入的边必须满足置信度 s >= τ（τ 未配置时保留全部边并标注）；低于 τ 的边不得进入路径，也不得作为扩展跳点。\n- 对每条新纳入的子图关系查询或读取其在 MKG 中的置信度分数，与第3步保留关系共享同一节点的使用情况；对已访问节点与已选边去重，避免循环。\n- 从每个查询节点到任一新纳入节点形成路径时，记录该路径为正向、反向或正反混合，路径中每条边的置信度分数一并保留。\n- 记录每条路径的累计置信度（路径上各边置信度之和，或按边记录的汇总方式，需与关系分数一致地计算并写明）。\n- 若某节点没有满足阈值的任一方向邻边，路径列表对该节点为空，如实输出空路径。\n   预期 traversal_paths：从查询基础节点出发的正向、反向及混合多跳路径列表，每条路径含节点序列、边类型、方向、各边置信度与累计置信度；以及 filtered_subgraph 是否更新新的节点/边，来自第4步。\n   失败时 若遍历执行异常或路径中混入低于置信度阈值的关系，该路径作废并报告数据不一致；若所有方向均无满足阈值路径，输出空路径集并说明该查询节点在 MKG 中缺乏达到阈值的双向关联。\n5. - 在每轮遍历扩展后累计已纳入关系的置信度总分 cum，并统计已纳入的文档/证据条数 docs（含第2步本体证据与 MKG 关系的文本注释/摘要）。\n- 停止判定按互斥分支：\n  - 若 τ 已配置且 cum >= τ，满足累计置信度停止条件，终止探索，判定“累计置信度达标的”；\n  - 若 M 已配置且 docs >= M，满足文档上限停止条件，终止探索，判定“达到文档上限”；\n  - 若两个条件同时满足，终止探索，判定两条件均达标的；\n  - 若两者均未满足，继续按第4步扩展关系并累加，直到任一条满足或图不再有新节点/边可扩展；此时在 exhausted 标记下停止，累计置信度是否达标的记为“未达标的（探索结束）”。\n- τ 未配置时，累计置信度字段保留计算值但判定为“未判定”；M 未配置时不启用文档上限停止条件。\n- 任一轮达到停止条件后，不得继续纳入新的关系与文档进入最终证据集合。\n   预期 exploration_status：终态记录，含 cum（累计置信度）、judged（累计置信度是否达标的）、docs（证据条数）、stop_reason（达到累计置信度/达到文档上限/两者同时/探索穷尽/τ 未配置），以及终止后的 filtered_subgraph 与 traversal_paths（来自第3、4步）。\n   失败时 若无法取得边置信度导致累计值不可计算，标记累计置信度缺项并说明，不臆造分值；若停止条件、阈值参数均未配置且图可穷尽，则按穷尽终止并如实标注判定未达标的或未判定。\n6. - 将第6步确定的 filtered_subgraph、traversal_paths、exploration_status 与第2步 ontology_evidence 合并为证据上下文。\n- 由当前模型用逐步推理（CoT）方式生成答案：先列出问题中的医学要点与推断步骤，再逐句引用证据；选择答案时（多选）须说明依据哪条路径/证据排除与支持各选项，开放问题给出明确结论。\n- 推理链中引用的每个节点与关系必须能在 MKG 中查到且带有置信度分数；输出中不得包含低于阈值 τ 的关系，也不得引用未纳入终态子图的节点关系。\n- 输出结构：conclusion（明确结论）；reasoning_chain（有序推理步骤，每步注明所用证据）；cited_graph（被引用的节点：节点名与对应本体映射；被引用的关系：源节点、关系类型、方向、置信度分数）；evidence（本体定义与文本摘要）；exploration_summary（累计置信度与是否达标的判定、docs 与停止原因）。\n- 若 filtered_subgraph 与 traversal_paths 为空或证据不足：conclusion 写为“证据不足，无法得出结论”，说明缺哪些关联，不编造节点或关系。\n- 对三个本体工具联合覆盖范围、τ 与 M 待配置项、当前模型替代原论文 LLM 后端等限制，在输出中如实列出，不声称复现原论文准确率/F1 数值。\n   预期 最终交付：医学问题答案与推理链、引用的节点/关系及置信度分数、经置信度过滤的子图与证据集合、累计置信度是否达标的判定、双向多跳子图遍历结果，来自第6步与第2步。\n   失败时 若最终推理无法给出有证据支撑的结论，输出证据不足结论并列出缺失项；任何低于阈值关系或无法在 MKG 查到的引用均须剔除并报告一致性问题，其余已核实结果照常交付。\n## 输出\n带证据支撑的医学问题答案，附推理链及引用的图节点/关系与置信度分数；经过置信度过滤的子图与证据集合及累计置信度是否达标的判定；双向多跳子图遍历结果\n## 完成条件\n答案给出明确结论，推理链引用的节点与关系可在 MKG 中查到且带置信度分数；输出中不含低于阈值 τ 的关系；正向与反向关系路径上的关系均满足阈值；累计置信度或文档数达到停止条件（τ 或 M）时终止探索\n答案给出明确结论，且推理链中引用的节点与关系可在 MKG 中查到并带有置信度分数\n输出中不包含低于阈值的关系，且累计置信度或文档数达到停止条件时终止探索\n遍历结果包含正向与反向关系路径，且每条路径上的关系均满足置信度阈值\n## 离线自检\n正常输入 合成输入：q=“某匿名药物是否与某匿名酶相关？”并给出 τ=2.5、M=3。第1步抽得两个术语；第2步以替身返回值仅用于离线自检获取各自本体记录；第3步 MKG 返回四条关系分数 0.9、0.6、0.4、0.3，剔除后两条保留；第4步沿正向与反向扩展得到一条正向路径与一条反向路径，边分数 0.9、0.8、0.6、0.92 均 >= τ 量级；第5步累计置信度达到 τ 后终止判定达标的；第6步生成明确结论与按证据标注的推理链，引用节点关系附分数，不引用被剔除的低分关系，并列出待配置项与模型差异说明。\n条件不满足 合成输入：同一类匿名问题但 τ 未配置，MK G 返回三条关系分数的其中一条为 0.2 且其余可达关系稀疏，M 配置为 2。第3步因 τ 未配置不做剔除并标注阈值状态；第4步两条方向路径中仅一条有邻边，另一查询节点无满足阈值的路径；第5步 M 未到但无新边可扩展，探索穷尽，累计置信度是否达标的记为未判定；第6步对证据不足的节点输出“证据不足，无法得出结论”并列出缺失关联与未配置参数，不编造节点，其余已核实结果照常交付；若 MKG 接口不可用则流程在第3步终止并报告无法访问知识图谱。\n## 限制\n置信度阈值 τ 与文档上限 M 的具体数值原文未给出，需在部署时配置\n需已构建的 MKG 与 Neo4j 图查询引擎作为检索依据；因 build-confidence-scored-mkg 被跳过，当前无 MKG 构建与写入入口\n使用当前模型替代原论文 LLM 后端，不复现原实验所述准确率/F1 数值\n三个本体术语检索 MCP 均可互换，联合使用可覆盖更多本体，实际调用按可用性择一或择多\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"graph-conditioned-retrieval-answer\",\n    \"functionIds\": [\n      \"graph-conditioned-retrieval-answer\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"当前模型可完成问题解析提取医学术语节点、按置信度阈值过滤关系并沿正反双向关系遍历子图、结合检索文本与子图经 CoT 逐步推理生成带推理链与引用节点/关系的答案；本体术语映射由已复用的 OLS 类检索 MCP 工具承担。该新建 Skill 需要调用本批选中的三个 MCP 检索目标以获取术语与证据，故在其上声明外部工具绑定与依赖边。答案生成由当前模型执行，与原论文 LLM 后端存在差异，不复现原实验数值。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"results are combined with those from external\\nsearch engines, providing more comprehensive evidence for the LLM to generate a response:\\n\\n\\n\\nDuring node exploration, the system queries the\\nKG for each term ni , applying a confidence threshold that filters relationships based on their reliability scores. \\n\\nFigure 2: Model Schema.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"of continuously updating the knowledge graph. Furthermore, we extended this evaluation by providing additional examples\\nretrieved by our system using recent publications in Table 11. \\n\\nThe exploration continues until either cumulative\\nconfidence meets threshold τ or document limit\\nM is reached, ensuring comprehensive yet focused\\ninformation gathering.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"on computational resources and search tools during\\nthe test phase.\\n\\n\\nBidirectional Relationships: The graph includes both forward and reverse relationships\\nbetween nodes to allow flexible traversal and\\ncomprehensive context understanding.\\n\\n\\nConfidence-Based Relevance Scoring: Each\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"relationship is enriched with textual annotations and a quantitative confidence score\\nthat measures the reliability of the connection. This confidence score enables the system\\nto down-rank or filter out uncertain associations, thereby mitigating the effects of noisy\\nretrievals.\\n\\n\\n\\nSummarization with Reliability Indicators:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Our system utilizes structured medical knowledge and reasoning, ensuring\\nflexibility to accommodate new data.\\nThe AMG-RAG pipeline begins with question\\nparsing, where an LLM agent extracts medical\\nterms {n1 , n2 , . \\n\\n, dk } = Retriever(q; D),\\nc = G(q, {d1 , . \\n\\nThis step-by-step approach enhances reasoning and\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一个医学问题（含多选答案或开放问题）及已构建的 MKG 图查询接口（Neo4j，带置信度分数的关系）\",\n      \"steps\": [\n        \"由当前模型解析医学问题 q，抽取医学术语作为查询基础节点 {n1, n2, ...}\",\n        \"对每个术语节点调用已绑定的本体术语检索 MCP 工具（BioPortal ontology term search、Search all ontologies、OLS Search Terms）映射到本体概念并补充证据，结果与检索到的文本段落一并纳入证据集合\",\n        \"对每个节点 ni 查询 MKG 关系，按置信度阈值 τ 过滤关系，对低置信度关联降权或剔除，仅保留达到阈值的关系\",\n        \"在图中同时沿正向关系与反向关系遍历多跳子图，累积每条关系的置信度分数\",\n        \"持续探索直至累计置信度达到阈值 τ 或文档上限 M 达到，任一条件满足即停止，输出累计置信度是否达标的判定\",\n        \"将检索文本段落与遍历子图合并，由当前模型经 CoT 逐步推理生成答案与推理链，并在输出中列出所引用的图节点与关系及其置信度分数\"\n      ],\n      \"output\": \"带证据支撑的医学问题答案，附推理链及引用的图节点/关系与置信度分数；经过置信度过滤的子图与证据集合及累计置信度是否达标的判定；双向多跳子图遍历结果\",\n      \"success\": \"答案给出明确结论，推理链引用的节点与关系可在 MKG 中查到且带置信度分数；输出中不含低于阈值 τ 的关系；正向与反向关系路径上的关系均满足阈值；累计置信度或文档数达到停止条件（τ 或 M）时终止探索\",\n      \"toolRefs\": [\n        \"tool:bp-ontology-search\",\n        \"tool:ols-all-ontologies-search\",\n        \"tool:ols-search-terms\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"knowledge-graph\",\n        \"task\": \"graph-conditioned-retrieval-answer\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"mkq-relations\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"medical-answer\",\n            \"format\": \"text-with-reasoning-chain\"\n          },\n          {\n            \"type\": \"filtered-subgraph\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [\n          \"neo4j\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"results are combined with those from external\\nsearch engines, providing more comprehensive evidence for the LLM to generate a response:\\n\\n\\n\\nDuring node exploration, the system queries the\\nKG for each term ni , applying a confidence threshold that filters relationships based on their reliability scores. \\n\\nFigure 2: Model Schema.\"\n        }\n      },\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"terminology\",\n        \"task\": \"ontology-term-mapping\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-term\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"ontology-terms\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Our system utilizes structured medical knowledge and reasoning, ensuring\\nflexibility to accommodate new data.\\nThe AMG-RAG pipeline begins with question\\nparsing, where an LLM agent extracts medical\\nterms {n1 , n2 , . \\n\\n, dk } = Retriever(q; D),\\nc = G(q, {d1 , . \\n\\nThis step-by-step approach enhances reasoning and\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:bp-ontology-search\",\n        \"condition\": \"问题解析得到医学术语后，需跨 900+ 生物医学本体检索概念映射与定义时调用\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Our system utilizes structured medical knowledge and reasoning, ensuring\\nflexibility to accommodate new data.\\nThe AMG-RAG pipeline begins with question\\nparsing, where an LLM agent extracts medical\\nterms {n1 , n2 , . \\n\\n, dk } = Retriever(q; D),\\nc = G(q, {d1 , . \\n\\nThis step-by-step approach enhances reasoning and\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:ols-all-ontologies-search\",\n        \"condition\": \"需要以查询术语和可选本体过滤在所有本体中检索匹配术语信息时调用\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Our system utilizes structured medical knowledge and reasoning, ensuring\\nflexibility to accommodate new data.\\nThe AMG-RAG pipeline begins with question\\nparsing, where an LLM agent extracts medical\\nterms {n1 , n2 , . \\n\\n, dk } = Retriever(q; D),\\nc = G(q, {d1 , . \\n\\nThis step-by-step approach enhances reasoning and\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:ols-search-terms\",\n        \"condition\": \"需要按关键词查询在本体查询服务中检索术语记录时调用（与另两项为备选术语检索，按可用入口择一或联合使用）\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Our system utilizes structured medical knowledge and reasoning, ensuring\\nflexibility to accommodate new data.\\nThe AMG-RAG pipeline begins with question\\nparsing, where an LLM agent extracts medical\\nterms {n1 , n2 , . \\n\\n, dk } = Retriever(q; D),\\nc = G(q, {d1 , . \\n\\nThis step-by-step approach enhances reasoning and\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:bp-ontology-search\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Our system utilizes structured medical knowledge and reasoning, ensuring\\nflexibility to accommodate new data.\\nThe AMG-RAG pipeline begins with question\\nparsing, where an LLM agent extracts medical\\nterms {n1 , n2 , . \\n\\n, dk } = Retriever(q; D),\\nc = G(q, {d1 , . \\n\\nThis step-by-step approach enhances reasoning and\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:ols-all-ontologies-search\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Our system utilizes structured medical knowledge and reasoning, ensuring\\nflexibility to accommodate new data.\\nThe AMG-RAG pipeline begins with question\\nparsing, where an LLM agent extracts medical\\nterms {n1 , n2 , . \\n\\n, dk } = Retriever(q; D),\\nc = G(q, {d1 , . \\n\\nThis step-by-step approach enhances reasoning and\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:ols-search-terms\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Our system utilizes structured medical knowledge and reasoning, ensuring\\nflexibility to accommodate new data.\\nThe AMG-RAG pipeline begins with question\\nparsing, where an LLM agent extracts medical\\nterms {n1 , n2 , . \\n\\n, dk } = Retriever(q; D),\\nc = G(q, {d1 , . \\n\\nThis step-by-step approach enhances reasoning and\"\n        }\n      },\n      {\n        \"kind\": \"read-file\",\n        \"resourceRef\": \"item:build-confidence-scored-mkg\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"powerful graph query engine for efficient retrieval and analysis during inference.\\n\\n\\nAdditional complete examples with retrieved papers are provided in Table 11.\\nThis MKG forms the core knowledge source for\\nthe AMG-RAG inference pipeline.\\nAs discussed in Appendix B, extensive validation was conducted through both human and machine evaluators.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"置信度阈值 τ 与文档上限 M 的具体数值原文未给出，需在部署时配置\",\n      \"需已构建的 MKG 与 Neo4j 图查询引擎作为检索依据；因 build-confidence-scored-mkg 被跳过，当前无 MKG 构建与写入入口\",\n      \"使用当前模型替代原论文 LLM 后端，不复现原实验所述准确率/F1 数值\",\n      \"三个本体术语检索 MCP 均可互换，联合使用可覆盖更多本体，实际调用按可用性择一或择多\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"答案给出明确结论，且推理链中引用的节点与关系可在 MKG 中查到并带有置信度分数\\n输出中不包含低于阈值的关系，且累计置信度或文档数达到停止条件时终止探索\\n遍历结果包含正向与反向关系路径，且每条路径上的关系均满足置信度阈值\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:bp-ontology-search\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/bioportal_search_ontology_terms\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__BioPortal_search_ontology_terms\"\n    },\n    {\n      \"ref\": \"tool:ols-all-ontologies-search\",\n      \"entryId\": \"mcp:monarch-initiative/dismech/search_all_ontologies\",\n      \"version\": \"d5f9baddec88d0020275614c6f2ae4570ecfb5da\",\n      \"required\": false,\n      \"tool\": \"mcp__ols-mcp-35789bfb__search_all_ontologies\"\n    },\n    {\n      \"ref\": \"tool:ols-search-terms\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/ols_search_terms\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__ols_search_terms\"\n    }\n  ],\n  \"positive\": \"合成输入：q=“某匿名药物是否与某匿名酶相关？”并给出 τ=2.5、M=3。第1步抽得两个术语；第2步以替身返回值仅用于离线自检获取各自本体记录；第3步 MKG 返回四条关系分数 0.9、0.6、0.4、0.3，剔除后两条保留；第4步沿正向与反向扩展得到一条正向路径与一条反向路径，边分数 0.9、0.8、0.6、0.92 均 >= τ 量级；第5步累计置信度达到 τ 后终止判定达标的；第6步生成明确结论与按证据标注的推理链，引用节点关系附分数，不引用被剔除的低分关系，并列出待配置项与模型差异说明。\",\n  \"negative\": \"合成输入：同一类匿名问题但 τ 未配置，MK G 返回三条关系分数的其中一条为 0.2 且其余可达关系稀疏，M 配置为 2。第3步因 τ 未配置不做剔除并标注阈值状态；第4步两条方向路径中仅一条有邻边，另一查询节点无满足阈值的路径；第5步 M 未到但无新边可扩展，探索穷尽，累计置信度是否达标的记为未判定；第6步对证据不足的节点输出“证据不足，无法得出结论”并列出缺失关联与未配置参数，不编造节点，其余已核实结果照常交付；若 MKG 接口不可用则流程在第3步终止并报告无法访问知识图谱。\"\n}"
+    }
+  ]
+}

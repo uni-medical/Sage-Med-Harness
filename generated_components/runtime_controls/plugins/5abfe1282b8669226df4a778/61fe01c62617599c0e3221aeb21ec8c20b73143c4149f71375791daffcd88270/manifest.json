@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5abfe1282b8669226df4a778",
+  "entryVersion": "61fe01c62617599c0e3221aeb21ec8c20b73143c4149f71375791daffcd88270",
+  "description": "tool-only-data-access 是默认叠加的宿主工具执行前门控插件（ESM，仅注入 tools）。插件用同步 ctx.tools.guard 拦截工具调用并读取 exec.name 与 exec.arguments（参数可为对象或 JSON 字符串）。若参数含由 requestField 指定的数据类别字段（默认 dataClass），则按 classTokens 映射出 metadata、aggregate 或 records；默认仅允许 metadata 与 aggregate（与原文受限工具接口一致），records、未知类别、畸形参数或配置错误均拒绝并返回原因字符串，不执行原工具，因此记录内容不会进入工具返回和后续上下文。元数据或聚合统计请求通过类别与可选 capabilityTools 工具名约束后放行，由宿主既定工具执行，其返回即后续可读上下文；无类别字段的普通工具及记录工具名单外调用不受影响。recordTools 可按工具名直接拒绝不携带类别字段的记录工具。停用或卸载时由 ctx.effect 中登记的清理函数释放守卫，宿主原始记录工具即可直接执行。插件无独立数据源，不维护会话副本状态，不修改调用参数或返回值。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "158d75af9b3d0c5e27b9f441d0ff7ea3d5647d5327fc88c8206ab98851e08bc8"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8bfaa314598bab58acc7c06fb4cbc009f3ed2e70bd27d5994df67366caa383c1"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "2cedb8161a7a44823dbd713264134d2f1437eac35b6255617971a6762520a696"
+    }
+  ]
+}

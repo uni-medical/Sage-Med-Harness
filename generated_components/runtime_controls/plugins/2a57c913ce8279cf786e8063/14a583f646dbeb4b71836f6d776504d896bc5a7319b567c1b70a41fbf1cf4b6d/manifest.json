@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/2a57c913ce8279cf786e8063",
+  "entryVersion": "14a583f646dbeb4b71836f6d776504d896bc5a7319b567c1b70a41fbf1cf4b6d",
+  "description": "本插件在 Cordis 的 permissions 角色下实现测量控制异常的失败审查准入拦截。宿主通过单一工具 measurementReviewAdmissionControl 的 action 提供抽象事件：recordControlStatus 记录测量是否存在控制异常；recordDisposition 记录已完成调试、仅建议用途或非空明确局限；failureReviewRequest 请求进入失败审查；readStatus 读取治理状态。插件用 ctx.tools 的同步执行前守卫只拦截 failureReviewRequest：控制状态明确为无异常时按原路径放行；有异常时必须已有任一处置才放行，否则同步拒绝并写入 blocked 准入状态；放行后写入 admitted 准入状态，仅建议用途或明确局限形成可读取的用途限制标记。未记录控制状态按缺信息拒绝。状态按测量标识维护，供 readStatus 读取。插件停用时守卫与工具均不加载，不改变宿主原路径。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "60dc3751c4c652e8abe9e96541d6fc217aea988e13608f25ab9a4af15b904941"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "89bd172b3b0e38214174efd39f1041b3a403ae4d0ccc308ece0d52fe876a32a0"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "39fc1c070ed2a5fb4391f194376fef9819f04e1c791b7291360049f1eea43748"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:6d366259df6fd6ba72e9b6d6e635e322bc24579633908cd62a404aabb677fb67",
+    "type": "skill",
+    "name": "vital-risk-classification",
+    "description": "依据 VITAL 框架，对 agentic AI 用例形成 context-of-use 与风险声明：按有效自主性定基础风险 A，结合使用者判定的可逆性、透明性和患者影响乘数计算 R=A×Mreversibility×Mtransparency×Mpatient，按阈值分级并应用患者下限规则；缺少乘数或 A 无法确定时停止算分并报缺项。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：Mreversibility、Mtransparency、Mpatient 的具体取值需由使用者按原文定义（1.0/1.25/1.5，Mpatient 另含 3）判定，原文未给出自动判定规则。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "vital-validation",
+      "subdomain": "risk-classification",
+      "task": "context-of-use-and-risk-scores",
+      "inputs": [
+        {
+          "type": "use-case-description",
+          "format": "text"
+        },
+        {
+          "type": "multiplier-values",
+          "format": "numeric"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "risk-statement",
+          "format": "structured-text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "vital-validation",
+      "subdomain": "risk-classification",
+      "task": "patient-floor-rule-check",
+      "inputs": [
+        {
+          "type": "risk-scores",
+          "format": "numeric"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "risk-classification",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: vital-risk-classification\ndescription: \"依据 VITAL 框架，对 agentic AI 用例形成 context-of-use 与风险声明：按有效自主性定基础风险 A，结合使用者判定的可逆性、透明性和患者影响乘数计算 R=A×Mreversibility×Mtransparency×Mpatient，按阈值分级并应用患者下限规则；缺少乘数或 A 无法确定时停止算分并报缺项。\"\n---\n\n# vital-risk-classification\n## 输入\nagentic AI 用例说明：预期用户、工作流场景、目标、允许数据源、相邻系统、受影响的决策、禁止动作、升级点、人工监督假设；部署架构中模型、工具、凭据、网络连接与 agent 接口可触及的动作；以及使用者按原文定义判定的 Mreversibility、Mtransparency、Mpatient 取值。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从用户给定的用例说明与部署架构中整理 context-of-use 与风险声明，逐项写出：预期用户、工作流场景、目标、允许数据源、相邻系统、受影响的决策、禁止动作、升级点、人工监督假设。每项只摘录用户已提供的内容；若某项未提供，标记为“未提供（待确认）”，不得推测补全。若用户说明完全缺失，报告缺少用例输入并停止。\n   预期 context-of-use 与风险声明初稿，含十个已列字段及每项的“已提供/未提供”标记\n   失败时 用户未提供任何用例说明时，停止并报告缺少用例输入；个别字段缺失时保留“未提供（待确认）”，不阻断后续步骤。\n2. 按部署架构实际可触及的模型、工具、凭据、网络连接与 agent 接口判定有效自主性，即在可预见控制失效或被攻破时部署架构可能触及的动作，而非仅名义工作流允许的动作。依阶梯给出基础风险 A：1–3 检索/摘要/呈现信号；4 应用规则；5–6 推荐/情境感知推荐；7 有界执行；8–10 目标导向、优化或自适应。跨相邻定义时可赋半步（如 5.5 表示介于 5 与 6 之间）。若用户说明不足以判定架构可触及动作与执行能力，将 A 标为待确认缺项，不得自行编造。\n   预期 基础风险 A（数值、所处阶梯档位及判定依据，或“待确认缺项”）\n   失败时 有效自主性信息缺失或无法定位到阶梯时，记录 A 为待确认缺项，并向用户报告所缺的架构要素，不进入算分。\n3. 读取使用者按原文定义判定的三个乘数，不得自行编造：Mreversibility ∈ {1.0 易逆 / 1.25 部分可逆 / 1.5 难逆}，依据输出或动作被检测、纠正或撤销的难易；Mtransparency ∈ {1.0 透明 / 1.25 部分可解释 / 1.5 低透明难质疑}，依据用户、评审者和审计方理解输出生成方式的程度；Mpatient ∈ {1.0 无可能患者影响 / 1.25 间接患者影响 / 1.5 / 3}（原文未给出 1.5 和 3 的文字定义，仅给出其触发的下限规则）。三项中任一项未由使用者给出或不在允许取值内，即记为待确认缺项并停止算分。\n   预期 Mreversibility、Mtransparency、Mpatient 三乘数取值及其来源（使用者判定），或待确认缺项清单\n   失败时 任一乘数缺失或越出允许取值时，停止算分流程，向用户报告具体缺项并说明原文未提供自动判定规则。\n4. 当 A 与三个乘数均已确定时，按 R = A × Mreversibility × Mtransparency × Mpatient 计算总分 R；逐项保留中间乘数（如 A×Mreversibility、再×Mtransparency、再×Mpatient）以便复算核对。若上一步存在待确认缺项则跳过本步算分，R 记为未计算。\n   预期 总分 R（数值）与逐项中间乘数链，或“R 未计算（缺项）”\n   失败时 前提缺项时跳过计算并保留缺项记录；计算中仅做原文公式的乘法，不引入额外权重。\n5. 按阈值分级：R<5 低；5≤R<10 中；10≤R<20 高；20≤R<35 很高；R≥35 临界。R 未计算时等级记为待定。\n   预期 公式分级结果（低/中/高/很高/临界，或待定）\n   失败时 R 未计算时等级标为待定并说明原因；阈值边界按原文不等号判断，不得自行调整阈值。\n6. 在公式分级基础上应用患者下限规则：若 Mpatient=1.5，等级不低于高；若 Mpatient=3，等级不低于很高；若 Mpatient=3 且 A≥7，判为临界。逐条独立判断是否触发并记录触发情况；多条同时满足时取最高下限。未触发时等级保持公式分级结果。乘数或 A 缺失时不执行该规则判定。\n   预期 最终风险等级、各条下限规则是否触发的记录及最终等级来源（公式分级或哪条下限提升）\n   失败时 Mpatient 或 A 缺失时下限规则记为未判定，最终等级保持待定并向用户报告缺项。\n7. 汇总输出 context-of-use 与风险声明：列出预期用户、工作流场景、目标、允许数据源、相邻系统、受影响的决策、禁止动作、升级点与人工监督假设（含未提供项标记）；列出基础风险 A、Mreversibility、Mtransparency、Mpatient、中间乘数链、总分 R、公式分级、患者下限规则触发情况与最终等级。全部可确定时给出完整声明；存在缺项时交付已确定部分并明示缺项与停止点，不用猜测值补齐。\n   预期 完整的 context-of-use 与风险声明，含 A、三乘数、R、分级、下限规则触发标记与最终等级，或带缺项标注的部分声明\n   失败时 存在缺项时仍交付声明并列出待确认缺项；不得给出未经确定的等级或算分结果。\n## 输出\n一份 context-of-use 与风险声明，含基础风险 A、三个乘数、总分 R、风险等级及患者下限规则是否触发。\n## 完成条件\n给定新用例后，A、三个乘数、R 与等级均可按原文公式与阈值复算一致；若 Mpatient=1.5/3 或 Mpatient=3 且 A≥7，等级不低于对应下限；声明列出预期用户、场景、目标、允许数据源、禁止动作、升级点和人工监督假设。\n给定新用例后，输出中 A、三个乘数、R 和等级均可按原文公式与阈值复算一致；若 Mpatient=1.5/3 或 Mpatient=3 且 A≥7，等级不低于对应下限；声明列出预期用户、场景、目标、允许数据源、禁止动作、升级点和人工监督假设。\n## 离线自检\n正常输入 合成用例：某制药场景，预期用户为临床运营人员，场景为方案检索与摘要，目标为快速呈现匹配段落，允许数据源为内部知识库，相邻系统为文档管理系统，影响决策为人工阅读顺序，禁止动作为修改文件，升级点为置信低时转人工，人工监督假设为逐条复核；部署架构仅含只读检索接口与无写权限凭据，A=2。使用者判定 Mreversibility=1.0、Mtransparency=1.0、Mpatient=1.0。步骤4：中间链 2×1.0=2.0，×1.0=2.0，×1.0=2.0，R=2.0；步骤5：R<5 为低；步骤6：Mpatient=1.0 不触发任何下限；最终等级低。\n条件不满足 合成边界用例：用户给出用例的大部分字段（场景为推荐，部署架构含额度内可执行写动作的 agent 接口，A=7），但未给出 Mpatient，且 Mreversibility=1.0、Mtransparency=1.25。步骤3 记为缺项并停止；步骤4 跳过，R 未计算；步骤5 等级待定；步骤6 下限规则未判定，最终等级待定；步骤7 交付声明并列出 Mpatient 待确认，不编造取值。\n## 限制\n待确认：Mreversibility、Mtransparency、Mpatient 的具体取值需由使用者按原文定义（1.0/1.25/1.5，Mpatient 另含 3）判定，原文未给出自动判定规则。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"vital-risk-classification\",\n    \"functionIds\": [\n      \"vital-context-risk-classification\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按原文形成 context-of-use 与风险声明，按有效自主性确定基础风险 A，并按 R = A × Mreversibility × Mtransparency × Mpatient 计算总分、分级并应用患者下限规则。这些均为文本判读与量表式计算，currentModel 可直接完成；移除它会缺少用例的风险声明与分级结果。三个乘数的取值原文未给自动判定规则，需使用者判定。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The minimum output is a contextof-use and risk statement that defines intended users, workflow setting, objectives, permitted data sources, adjacent\\nsystems, decisions influenced, prohibited actions, escalation points and assumptions about human oversight.\\n\\n\\nBase agentic risk should reflect effective autonomy, i.e., the actions that\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Reversibility adjusts risk according to the ease with which an agentic output or action can be detected, corrected or\\nundone. \\n\\nTransparency adjusts risk according to the extent to which users, reviewers and auditors can understand how an agent\\ngenerated its output. \\n\\nR = A × Mreversibility × Mtransparency × Mpatient\\nWhere:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"1.0 = no plausible patient impact\\n1.25 = indirect patient impact\\n8\\n\\n\\n\\n\\nRisk score interpretation:\\n• Low: R < 5\\n• Moderate: 5 ≤ R < 10\\n• High: 10 ≤ R < 20\\n• Very High: 20 ≤ R < 35\\n• Critical: R ≥ 35\\nPatient floor rule:\\n• If Mpatient = 1.5, then use case should be classified High or above\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"• If Mpatient = 3, then use case should be classified Very High or above\\n• If Mpatient = 3 and A ≥ 7, then classify as Critical\\n2.1.5\\n\\n\\n\\nThe eight requirements\\ncover quality and governance system, data governance and integrity, agent design, verification and validation, traceability,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"agentic AI 用例说明：预期用户、工作流场景、目标、允许数据源、相邻系统、受影响的决策、禁止动作、升级点、人工监督假设；部署架构中模型、工具、凭据、网络连接与 agent 接口可触及的动作；以及使用者按原文定义判定的 Mreversibility、Mtransparency、Mpatient 取值。\",\n      \"steps\": [\n        \"整理 context-of-use 与风险声明：逐项写明预期用户、工作流场景、目标、允许数据源、相邻系统、受影响的决策、禁止动作、升级点与人工监督假设。\",\n        \"按部署架构实际可触及的模型、工具、凭据、网络连接与 agent 接口判定有效自主性，而非名义工作流；依原文阶梯给出基础风险 A（1–3 检索/摘要/呈现信号，4 应用规则，5–6 推荐/情境感知推荐，7 有界执行，8–10 目标导向/优化/自适应；跨相邻定义时可赋半步）。\",\n        \"读取使用者判定的 Mreversibility（1.0 易逆 / 1.25 部分可逆 / 1.5 难逆）、Mtransparency（1.0 透明 / 1.25 部分可解释 / 1.5 低透明难质疑）、Mpatient（1.0 / 1.25 / 1.5 / 3）；若使用者未给出，不得自行编造，记为待确认缺项并停止算分。\",\n        \"计算 R = A × Mreversibility × Mtransparency × Mpatient，并逐项保留中间乘数以便复算核对。\",\n        \"按阈值分级：R<5 低，5≤R<10 中，10≤R<20 高，20≤R<35 很高，R≥35 临界。\",\n        \"应用患者下限规则：Mpatient=1.5 时等级不低于高；Mpatient=3 时等级不低于很高；Mpatient=3 且 A≥7 时判为临界。\",\n        \"输出 context-of-use 与风险声明，含 A、三个乘数、R、等级及下限规则是否触发。\"\n      ],\n      \"output\": \"一份 context-of-use 与风险声明，含基础风险 A、三个乘数、总分 R、风险等级及患者下限规则是否触发。\",\n      \"success\": \"给定新用例后，A、三个乘数、R 与等级均可按原文公式与阈值复算一致；若 Mpatient=1.5/3 或 Mpatient=3 且 A≥7，等级不低于对应下限；声明列出预期用户、场景、目标、允许数据源、禁止动作、升级点和人工监督假设。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"vital-validation\",\n        \"subdomain\": \"risk-classification\",\n        \"task\": \"context-of-use-and-risk-scores\",\n        \"inputs\": [\n          {\n            \"type\": \"use-case-description\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"multiplier-values\",\n            \"format\": \"numeric\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"risk-statement\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The minimum output is a contextof-use and risk statement that defines intended users, workflow setting, objectives, permitted data sources, adjacent\\nsystems, decisions influenced, prohibited actions, escalation points and assumptions about human oversight.\\n\\n\\nBase agentic risk should reflect effective autonomy, i.e., the actions that\"\n        }\n      },\n      {\n        \"domain\": \"vital-validation\",\n        \"subdomain\": \"risk-classification\",\n        \"task\": \"patient-floor-rule-check\",\n        \"inputs\": [\n          {\n            \"type\": \"risk-scores\",\n            \"format\": \"numeric\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"risk-classification\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"• If Mpatient = 3, then use case should be classified Very High or above\\n• If Mpatient = 3 and A ≥ 7, then classify as Critical\\n2.1.5\\n\\n\\n\\nThe eight requirements\\ncover quality and governance system, data governance and integrity, agent design, verification and validation, traceability,\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：Mreversibility、Mtransparency、Mpatient 的具体取值需由使用者按原文定义（1.0/1.25/1.5，Mpatient 另含 3）判定，原文未给出自动判定规则。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"给定新用例后，输出中 A、三个乘数、R 和等级均可按原文公式与阈值复算一致；若 Mpatient=1.5/3 或 Mpatient=3 且 A≥7，等级不低于对应下限；声明列出预期用户、场景、目标、允许数据源、禁止动作、升级点和人工监督假设。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成用例：某制药场景，预期用户为临床运营人员，场景为方案检索与摘要，目标为快速呈现匹配段落，允许数据源为内部知识库，相邻系统为文档管理系统，影响决策为人工阅读顺序，禁止动作为修改文件，升级点为置信低时转人工，人工监督假设为逐条复核；部署架构仅含只读检索接口与无写权限凭据，A=2。使用者判定 Mreversibility=1.0、Mtransparency=1.0、Mpatient=1.0。步骤4：中间链 2×1.0=2.0，×1.0=2.0，×1.0=2.0，R=2.0；步骤5：R<5 为低；步骤6：Mpatient=1.0 不触发任何下限；最终等级低。\",\n  \"negative\": \"合成边界用例：用户给出用例的大部分字段（场景为推荐，部署架构含额度内可执行写动作的 agent 接口，A=7），但未给出 Mpatient，且 Mreversibility=1.0、Mtransparency=1.25。步骤3 记为缺项并停止；步骤4 跳过，R 未计算；步骤5 等级待定；步骤6 下限规则未判定，最终等级待定；步骤7 交付声明并列出 Mpatient 待确认，不编造取值。\"\n}"
+    }
+  ]
+}

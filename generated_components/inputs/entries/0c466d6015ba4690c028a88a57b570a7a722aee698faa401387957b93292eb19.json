@@ -1,0 +1,60 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:f27a001db77e63ecc8795d9ba12f10cf0149950dfb89e2bcc0b93568dddc9765",
+    "name": "py-get-doctor-replics-1a5cb8d1b304",
+    "source": {
+      "repository": "https://github.com/univanxx/3mdbench",
+      "revision": "97cfbd4193dfe404d24d51d0e7dbd333faf95f67"
+    },
+    "description": "py-get-doctor-replics-1a5cb8d1b304 --json <JSON 对象> · def get_doctor_replics(dialogue): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "get_doctor_replics",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "dialogue"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-evaluation",
+      "subdomain": "dialogue-parsing",
+      "task": "extract-doctor-utterances",
+      "inputs": [
+        {
+          "type": "clinical-dialogue",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "docter-utterances",
+          "format": "list"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/univanxx/3mdbench\",\n  \"revision\": \"97cfbd4193dfe404d24d51d0e7dbd333faf95f67\",\n  \"directory\": \"\",\n  \"bin\": \"py-get-doctor-replics-1a5cb8d1b304\",\n  \"python\": {\n    \"path\": \"benchmarking/run_diagnoses_obtaining.py\",\n    \"sha256\": \"b3e9fc3b3746d43bdddb7da0850e39fe20215811da80232a9f153eaf0627ee7e\",\n    \"name\": \"get_doctor_replics\",\n    \"signature\": \"def get_doctor_replics(dialogue):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"dialogue\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"benchmarking/run_diagnoses_obtaining.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"benchmarking/run_diagnoses_obtaining.py\",\n        \"sha256\": \"b3e9fc3b3746d43bdddb7da0850e39fe20215811da80232a9f153eaf0627ee7e\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"datasets\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"c275e6b6d4535dcc7e13792c7bc2f9a65f667e9b185812283a128756a67e377b\",\n          \"requirement\": \"datasets==3.1.0\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"c275e6b6d4535dcc7e13792c7bc2f9a65f667e9b185812283a128756a67e377b\",\n          \"requirement\": \"torch==2.4.0\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"c275e6b6d4535dcc7e13792c7bc2f9a65f667e9b185812283a128756a67e377b\",\n          \"requirement\": \"tqdm==4.67.1\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"c275e6b6d4535dcc7e13792c7bc2f9a65f667e9b185812283a128756a67e377b\",\n          \"requirement\": \"transformers==4.48.3\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

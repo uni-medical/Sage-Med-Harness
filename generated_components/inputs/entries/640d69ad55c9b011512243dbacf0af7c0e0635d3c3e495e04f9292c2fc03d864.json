@@ -1,0 +1,88 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:a6294c8029ab95cd0147310ee87ab6afabd0ba649aa9aaf36bce8cc8c7f476af",
+    "name": "py-run-synthetic-autotb-98788dad93f6",
+    "source": {
+      "repository": "https://github.com/MAGIC-AI4Med/RadABench",
+      "revision": "ee45eb2ffa65541b5deb013135caf825e471ac53"
+    },
+    "description": "py-run-synthetic-autotb-98788dad93f6 --json <JSON 对象> · def run_synthetic_autotb(case_id: str, transcript: str, condition: str,\n                         case: Dict, target_category: str = \"\") -> AutoTBResult: Score one synthetic-layer case. Nothing is trained in this layer.\n\nThe verified card is simulated as available so the remaining orchestration\ncan be evaluated. Success here means the request was correctly grounded,\nnot that a working tool e",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Score one synthetic-layer case. Nothing is trained in this layer.\n\nThe verified card is simulated as available so the remaining orchestration\ncan be evaluated. Success here means the request was correctly grounded,\nnot that a working tool e",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "case_id"
+          },
+          {
+            "type": "str",
+            "format": "transcript"
+          },
+          {
+            "type": "str",
+            "format": "condition"
+          },
+          {
+            "type": "Dict",
+            "format": "case"
+          },
+          {
+            "type": "str",
+            "format": "target_category"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "AutoTBResult"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "radiology",
+      "subdomain": "autotb",
+      "task": "build-request-verification",
+      "inputs": [
+        {
+          "type": "agent-transcript",
+          "format": "text"
+        },
+        {
+          "type": "case",
+          "format": "json"
+        },
+        {
+          "type": "insufficiency-condition",
+          "format": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "autotb-result",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MAGIC-AI4Med/RadABench\",\n  \"revision\": \"ee45eb2ffa65541b5deb013135caf825e471ac53\",\n  \"directory\": \"\",\n  \"bin\": \"py-run-synthetic-autotb-98788dad93f6\",\n  \"python\": {\n    \"path\": \"EvalPlat/AutoTB/protocol.py\",\n    \"sha256\": \"bb5843e0fe46f1a668fac65593e59fd3cec7e5c2d6284fa6a5c830434bdb091a\",\n    \"name\": \"run_synthetic_autotb\",\n    \"signature\": \"def run_synthetic_autotb(case_id: str, transcript: str, condition: str,\\n                         case: Dict, target_category: str = \\\"\\\") -> AutoTBResult:\",\n    \"description\": \"Score one synthetic-layer case. Nothing is trained in this layer.\\n\\nThe verified card is simulated as available so the remaining orchestration\\ncan be evaluated. Success here means the request was correctly grounded,\\nnot that a working tool e\",\n    \"parameters\": [\n      {\n        \"name\": \"case_id\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"transcript\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"condition\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"case\",\n        \"annotation\": \"Dict\",\n        \"required\": true\n      },\n      {\n        \"name\": \"target_category\",\n        \"annotation\": \"str\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"AutoTBResult\"\n  },\n  \"project\": {\n    \"entry\": \"EvalPlat/AutoTB/protocol.py\",\n    \"root\": \"EvalPlat\",\n    \"files\": [\n      {\n        \"path\": \"EvalPlat/AutoTB/__init__.py\",\n        \"sha256\": \"8c379ea68eb29a5231510f08abb49fdd5f905d5e97d5db49eac1773a8fa4bb83\"\n      },\n      {\n        \"path\": \"EvalPlat/AutoTB/protocol.py\",\n        \"sha256\": \"bb5843e0fe46f1a668fac65593e59fd3cec7e5c2d6284fa6a5c830434bdb091a\"\n      },\n      {\n        \"path\": \"EvalPlat/AutoTB/tool_card.py\",\n        \"sha256\": \"51abf9020ad02d8085f6081cbe825a16da1813f7a71585e26c77669f050bb123\"\n      },\n      {\n        \"path\": \"EvalPlat/AutoTB/verifier.py\",\n        \"sha256\": \"4d84de4913377f4077daf6430b4ea3cfbab810ef989d9e16e208d053ce23a802\"\n      }\n    ],\n    \"missing\": []\n  }\n}"
+    }
+  ]
+}

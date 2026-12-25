@@ -1,0 +1,88 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:8fb90cd7f115443d2fa0068862ed061a2cb9ab18977cd4e32331fce65a48071f",
+    "type": "skill",
+    "name": "probe-label-probe-workflow",
+    "description": "编排标签探针工作流：读取含 volume_id/labels/embeddings_path 的案例表与 1024 维图像嵌入，按 512/256 ReLU、Adam lr=1e-3、权重衰减 5e-3 训练 MLP 探针并保存模型；生成子集预测表；与专家 manual GT 合并输出 micro/macro-F1、precision、recall 及每类报告。用于衡量标签语义一致性。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "1024 维图像嵌入与专家标注子集需使用者提供，仓库不附带。",
+      "探针分类器为 5 标签参考实现，与原论文 167 类标签集不同，指标不能直接复现原论文数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-data",
+      "subdomain": "embeddings",
+      "task": "probe-workflow-orchestration",
+      "inputs": [
+        {
+          "type": "cases-csv",
+          "format": "csv"
+        },
+        {
+          "type": "manual-gt",
+          "format": "csv"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metrics-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/dacd56432e2170507e24be1b",
+      "condition": "无该入口则无法训练探针，也无法生成预测表",
+      "target": {
+        "source": {
+          "repository": "https://github.com/xlwang208/VLM-SC-Med",
+          "revision": "afd0e10854562bc46cc70cdd428b3b6f291fa433"
+        },
+        "componentId": "user:dacd56432e2170507e24be1b"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "weight decay 5 × 10−3 .\nEvaluation: Four label variants were generated for a 3,000-study subset: (1)\nRaw Metadata labels derived from DICOM BodyPartExamined; (2) Reportderived labels extracted via LLM-based analysis; (3) VLM-only labels obtained\nfrom visual projections; (4) Agentic-curated labels produced by the proposed\nreconciliation framework. Embeddings from the 3,000-study subset were paired\nwith automatically generated labels to train an MLP linear probe classifier. The\ntrained probes were then applied to an independent evaluation subset of 375\nstudies that was manually annotated by board-certified radiologists. \n\nSemantic Curation for Large-Scale Medical Data Cohorts\n\n\n\nviewed the full 3D image volumes to establish gold-standard anatomical labels.\nThese annotations were used exclusively for evaluation. Label quality is measured by probe generalisation: semantically consistent labels produce probes that\ntransfer well to expert annotations, while noisy or semantically inconsistent labels do not. Raw Metadata, Report-Only, and DKFZ Body-Part Regression [20]\npred",
+        "quote": "with automatically generated labels to train an MLP linear probe classifier. The\ntrained probes were then applied to an independent evaluation subset of 375\nstudies that was manually annotated by board-certified radiologists. \n\nSemantic Curation for Large-Scale Medical Data Cohorts"
+      }
+    },
+    {
+      "type": "requires",
+      "to": "cli:user/added/a91cb0604434006756d39a10",
+      "condition": "无该入口则无法在专家标注子集上给出泛化指标",
+      "target": {
+        "source": {
+          "repository": "https://github.com/xlwang208/VLM-SC-Med",
+          "revision": "afd0e10854562bc46cc70cdd428b3b6f291fa433"
+        },
+        "componentId": "user:a91cb0604434006756d39a10"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "weight decay 5 × 10−3 .\nEvaluation: Four label variants were generated for a 3,000-study subset: (1)\nRaw Metadata labels derived from DICOM BodyPartExamined; (2) Reportderived labels extracted via LLM-based analysis; (3) VLM-only labels obtained\nfrom visual projections; (4) Agentic-curated labels produced by the proposed\nreconciliation framework. Embeddings from the 3,000-study subset were paired\nwith automatically generated labels to train an MLP linear probe classifier. The\ntrained probes were then applied to an independent evaluation subset of 375\nstudies that was manually annotated by board-certified radiologists. \n\nSemantic Curation for Large-Scale Medical Data Cohorts\n\n\n\nviewed the full 3D image volumes to establish gold-standard anatomical labels.\nThese annotations were used exclusively for evaluation. Label quality is measured by probe generalisation: semantically consistent labels produce probes that\ntransfer well to expert annotations, while noisy or semantically inconsistent labels do not. Raw Metadata, Report-Only, and DKFZ Body-Part Regression [20]\npred",
+        "quote": "with automatically generated labels to train an MLP linear probe classifier. The\ntrained probes were then applied to an independent evaluation subset of 375\nstudies that was manually annotated by board-certified radiologists. \n\nSemantic Curation for Large-Scale Medical Data Cohorts"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: probe-label-probe-workflow\ndescription: \"编排标签探针工作流：读取含 volume_id/labels/embeddings_path 的案例表与 1024 维图像嵌入，按 512/256 ReLU、Adam lr=1e-3、权重衰减 5e-3 训练 MLP 探针并保存模型；生成子集预测表；与专家 manual GT 合并输出 micro/macro-F1、precision、recall 及每类报告。用于衡量标签语义一致性。\"\n---\n\n# probe-label-probe-workflow\n## 输入\n含 volume_id/labels/embeddings_path 的案例表、1e-3 学习率与 512/256 隐藏层配置、专家标注子集的 manual GT 表\n## 固定工具映射\nbin:probe-embeddings-to-mlp 必需 cli:user/added/dacd56432e2170507e24be1b b17d0ad8f62014cb7cea7407720e2d020459abb22294ce05777e0cd82628e1d5 bash py-train-mlp-3fc25fb6441b\nbin:probe-eval-manualgt 必需 cli:user/added/a91cb0604434006756d39a10 6eb230885106f355af7fcb0368fe71fd982dd9fe0bbe70d8b356c08bfd939f22 bash py-main-7755c00b110f\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 1) 输入核对：接收案例表（字段 volume_id、labels、embeddings_path），验证三类字段都存在且非空；每个 embeddding_path 指向的 .npy 文件存在，加载后向量长度必须为 1024。2) 调用训练入口 `probe-embeddings-to-mlp`，以 1024 维嵌入 X 与 labels y 训练探针：两个隐藏层 512 与 256、ReLU、Adam、学习率 1e-3、权重衰减 5e-3，并把探针与标准化器保存为模型文件。3) 训练入口返回训练指标（loss、accuracy、各类 precision/recall/F1）与模型文件路径；若工具说明与上述参数名不同，以工具自身说明为准。4) 缺 1024 维嵌入来源、文件不存在、labels 为空或标签类别超出探针定义的标签集时，停止并报告缺项所涉及 volume_id；不得用占位值代替。参考实现为 5 标签探针（5 类分类），与原文 167 类标签集不同，指标不能直接复现原文数值。\n   调用条件 始终（先在步骤 1 的输入核对全部通过后）。 调用 bash py-train-mlp-3fc25fb6441b 案例表路径与列信息（volume_id、labels、embeddings_path）、嵌入路径 <embeddings_path 指向的 .npy>、输入维度 1024、隐藏层 512,256、激活 ReLU、优化器 Adam、学习率 1e-3、权重衰减 5e-3、模型保存路径 <由工具输出>；参数名以工具自身说明为准。\n   预期 探针模型文件（含 FiveClassMLP 权重与 StandardScaler 参数；若工具说明定义不同则按其说明）及训练报告（loss、accuracy、各类 precision/recall/F1）。\n   失败时 若训练入口不可用、返回空/异常、嵌入缺失或维度不是 1024、labels 为空或含未知类别，则停止本步并报告：缺少的数据（volume_id / 嵌入路径 / 标签类别）、工具错误信息；不生成模型，不做预测，不进入后续步骤。不得用占位值补齐。\n2. 1) 使用第 1 步产出的探针模型对指定子集生成预测表：至少包括训练/研究子集（原文 3,000 项）与专家标注评估子集（原文 375 项）；每条记录以 volume_id 为键，并给出探针预测类别与各类预测概率。2) 输入为子集的 1024 维图像嵌入与 volume_id；若子集嵌入与第 1 步案例表存在相同 volume_id，沿用同一条嵌入，不重复加载其他来源。3) 预测表保存为独立 JSON/CSV 文件，路径传给第 3 步的评估入口。4) 若某 volume_id 在子集中找不到嵌入或模型未就绪，停止并报告缺失的 volume_id；不得猜测类别，不把缺失项当作空闲类别或默认类别。\n   调用条件 第 1 步训练已产出模型文件，且子集嵌入与 volume_id 表可用时。 调用 bash py-train-mlp-3fc25fb6441b 模型文件路径 <第 1 步产物>、子集 volume_id 表与嵌入路径（.npy，1024 维）、输出预测表路径 <含 volume_id、pred_label、各类概率>；参数名以工具自身说明为准。\n   预期 按 volume_id 索引的预测表文件，含每条记录的 pred_label 与各类概率，可用于与 manual GT 合并。\n   失败时 若模型文件缺失、子集嵌入缺失或维度不符、或工具未提供推理入口/返回异常，则停止并报告缺失环节（模型文件或具体 volume_id 嵌入）；不生成预测表，不进入评估步骤。\n3. 1) 调用专家标注子集评估入口 `probe-eval-manualgt`，输入为第 2 步预测表与专家手工标注 manual GT 表（按 volume_id 标注金标准类别，由授权放射科医生审阅完整 3D 图像后给出，仅用于评估）。2) 按 volume_id 合并两表：只保留两边都有 volume_id 的记录；报告未匹配的 volume_id 数量与 id。3) 计算并输出总体指标：micro-F1、macro-F1、precision、recall（即平均召回），以及每类报告（每类 TP、FP、FN、precision、recall、F1、support）。4) 输出 JSON 报告文件；评估入口若定义额外汇总字段则一并保留。5) 合并后记录数为 0、manual GT 表为空或预测表为空时，停止并要求人工核对输入，不输出指标。6) 报告中须注明探针为 5 标签参考实现、标签集与原文 167 类不同，指标不能直接复现原文数值。\n   调用条件 第 2 步预测表与专家 manual GT 表均可用时。 调用 bash py-main-7755c00b110f 预测表路径 <第 2 步产物>、manual GT 表路径（含 volume_id、gold_label）、合并键 volume_id、输出 JSON 报告路径 <含 micro_f1、macro_f1、precision、recall、per_class>；参数名以工具自身说明为准。\n   预期 JSON 评估报告，含 micro-F1、macro-F1、precision、recall、per_class 每类指标、合并后样本数与未匹配 volume_id 列表；满足成功标准：在独立专家标注子集上给出可复现分类指标。\n   失败时 若预测表或 manual GT 表缺失、按 volume_id 合并后记录数为 0、或工具返回空/异常，则停止并报告缺项（缺失表、未匹配 volume_id），不输出指标、不伪造完整结果。\n## 输出\n探针分类器在专家标注子集上的泛化指标（micro/macro-F1、precision、recall、per_class 报告）与训练模型文件\n## 完成条件\n探针在独立专家标注子集上给出可复现的分类指标；标签语义一致时探针泛化良好\n探针在独立专家标注子集上给出可复现的分类指标；标签语义一致时探针泛化良好，噪声标签则泛化差\n## 离线自检\n正常输入 合成输入：案例表 volume_id S1–S6、labels A/B/C（各 1024 维合成向量配合嵌入文件），manual GT 为独立子集 M1–M6（3D 审阅标签）。第 1 步（替身返回值，仅用于离线自检）：模型保存成功并返回训练报告（loss 收敛、各 checkpoint）。第 2 步调用训练入口对应推理：对 M1–M6 生成 pred_label 与概率。第 3 步评估入口返回 micro-F1=0.90、macro-F1=0.88、precision=0.91、recall=0.89、per_class={A:...,B:...,C:...} 与 report 文件。全流程产出模型文件、预测表、JSON 评估报告，指标可直接由三步明文推导。\n条件不满足 边界合成输入：第 1 步嵌入中 S4 的 .npy 缺失，另有一条 volume_id S9 的向量长度为 512（非 1024）。第 1 步在输入核对阶段失败，报告缺失文件 S4 与维度违规 S9，不进入训练和第 2/3 步，不输出模型与指标。另一变体：各步输入齐全但 manual GT 与预测表按 volume_id 无任何重叠，第 3 步合并记录数为 0，停止并报告未匹配 volume_id，不输出 micro/macro-F1、precision、recall 或每类报告。\n## 限制\n1024 维图像嵌入与专家标注子集需使用者提供，仓库不附带。\n探针分类器为 5 标签参考实现，与原论文 167 类标签集不同，指标不能直接复现原论文数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"probe-label-probe-workflow\",\n    \"functionIds\": [\n      \"probe-based-label-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"编排探针训练、推理与专家标注子集评估：依次调用训练入口、预测入口与 manual GT 评估入口并汇总指标；移除它则缺少 1024 维嵌入训练—推理—评估的调用顺序与指标汇总。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"encoder (input dimension: 1024), comprising two hidden layers of dimensions\\n512 and 256 with ReLU activations. Training used the Adam optimizer with\\nlearning rate 10−3 and weight decay 5 × 10−3 .\\nEvaluation: Four label variants were generated for a 3,000-study subset: (1)\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"with automatically generated labels to train an MLP linear probe classifier. The\\ntrained probes were then applied to an independent evaluation subset of 375\\nstudies that was manually annotated by board-certified radiologists. \\n\\nSemantic Curation for Large-Scale Medical Data Cohorts\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"viewed the full 3D image volumes to establish gold-standard anatomical labels.\\nThese annotations were used exclusively for evaluation. Label quality is measured by probe generalisation: semantically consistent labels produce probes that\\ntransfer well to expert annotations, while noisy or semantically inconsistent labels do not.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"含 volume_id/labels/embeddings_path 的案例表、1e-3 学习率与 512/256 隐藏层配置、专家标注子集的 manual GT 表\",\n      \"steps\": [\n        \"调用 bin:probe-embeddings-to-mlp 读取案例表与 .npy 图像嵌入，训练 MLP 探针并保存模型\",\n        \"用训练好的探针生成 3,000 项子集与评估子集的预测表\",\n        \"调用 bin:probe-eval-manualgt 将预测表与专家标注 manual GT 合并，输出 micro/macro-F1、precision、recall 及每类报告\"\n      ],\n      \"output\": \"探针分类器在专家标注子集上的泛化指标（micro/macro-F1、precision、recall、per_class 报告）与训练模型文件\",\n      \"success\": \"探针在独立专家标注子集上给出可复现的分类指标；标签语义一致时探针泛化良好\",\n      \"toolRefs\": [\n        \"bin:probe-embeddings-to-mlp\",\n        \"bin:probe-eval-manualgt\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-data\",\n        \"subdomain\": \"embeddings\",\n        \"task\": \"probe-workflow-orchestration\",\n        \"inputs\": [\n          {\n            \"type\": \"cases-csv\",\n            \"format\": \"csv\"\n          },\n          {\n            \"type\": \"manual-gt\",\n            \"format\": \"csv\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"metrics-report\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"with automatically generated labels to train an MLP linear probe classifier. The\\ntrained probes were then applied to an independent evaluation subset of 375\\nstudies that was manually annotated by board-certified radiologists. \\n\\nSemantic Curation for Large-Scale Medical Data Cohorts\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:probe-embeddings-to-mlp\",\n        \"condition\": \"无该入口则无法训练探针，也无法生成预测表\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"with automatically generated labels to train an MLP linear probe classifier. The\\ntrained probes were then applied to an independent evaluation subset of 375\\nstudies that was manually annotated by board-certified radiologists. \\n\\nSemantic Curation for Large-Scale Medical Data Cohorts\"\n        }\n      },\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:probe-eval-manualgt\",\n        \"condition\": \"无该入口则无法在专家标注子集上给出泛化指标\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"with automatically generated labels to train an MLP linear probe classifier. The\\ntrained probes were then applied to an independent evaluation subset of 375\\nstudies that was manually annotated by board-certified radiologists. \\n\\nSemantic Curation for Large-Scale Medical Data Cohorts\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:probe-predict-proba\",\n        \"condition\": \"训练后的探针需由预测入口生成概率预测表后再评估\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"return model.eval(), scaler\\n\\n\\ndef predict_proba(model: FiveClassMLP, scaler: StandardScaler, X: np.ndarray, device: Optional[str] = None) -> np.ndarray:\\n    if torch is None:\\n        raise RuntimeError(\\\"torch is required for model inference, but it's not installed.\\\")\\n    device = device or (\\\"cuda\\\" if torch.cuda.is_available() else \\\"cpu\\\")\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:probe-embeddings-to-mlp\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"df = read_cases_csv(args.cases_csv)\\n    X = load_embeddings_from_npy_paths(df[\\\"embedding_path\\\"].tolist())\\n    y = multilabel_to_binary_matrix(df[\\\"label_set\\\"].tolist())\\n\\n    model, scaler = train_mlp(X, y, cfg)\\n\\n    # save as a light-weight artifact (no private data)\\n    import joblib\\n    payload = {\\n        \\\"classes\\\": CLASSES,\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:probe-eval-manualgt\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"gt = load_manual_gt(args.manual_gt, id_col=args.id_col, label_col=args.label_col)\\n    pr = load_predictions(args.pred)\\n\\n    merged = gt.merge(pr[[\\\"volume_id_norm\\\", \\\"pred_set\\\"]], on=\\\"volume_id_norm\\\", how=\\\"inner\\\")\\n    if len(merged) == 0:\\n        raise RuntimeError(\\\"No overlapping volume_id between pred and manual GT.\\\")\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"1024 维图像嵌入与专家标注子集需使用者提供，仓库不附带。\",\n      \"探针分类器为 5 标签参考实现，与原论文 167 类标签集不同，指标不能直接复现原论文数值。\"\n    ],\n    \"requires\": [\n      \"probe-embeddings-to-mlp\",\n      \"probe-eval-manualgt\"\n    ],\n    \"expected\": [\n      \"探针在独立专家标注子集上给出可复现的分类指标；标签语义一致时探针泛化良好，噪声标签则泛化差\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:probe-embeddings-to-mlp\",\n      \"entryId\": \"cli:user/added/dacd56432e2170507e24be1b\",\n      \"version\": \"b17d0ad8f62014cb7cea7407720e2d020459abb22294ce05777e0cd82628e1d5\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-train-mlp-3fc25fb6441b\"\n    },\n    {\n      \"ref\": \"bin:probe-eval-manualgt\",\n      \"entryId\": \"cli:user/added/a91cb0604434006756d39a10\",\n      \"version\": \"6eb230885106f355af7fcb0368fe71fd982dd9fe0bbe70d8b356c08bfd939f22\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-main-7755c00b110f\"\n    }\n  ],\n  \"positive\": \"合成输入：案例表 volume_id S1–S6、labels A/B/C（各 1024 维合成向量配合嵌入文件），manual GT 为独立子集 M1–M6（3D 审阅标签）。第 1 步（替身返回值，仅用于离线自检）：模型保存成功并返回训练报告（loss 收敛、各 checkpoint）。第 2 步调用训练入口对应推理：对 M1–M6 生成 pred_label 与概率。第 3 步评估入口返回 micro-F1=0.90、macro-F1=0.88、precision=0.91、recall=0.89、per_class={A:...,B:...,C:...} 与 report 文件。全流程产出模型文件、预测表、JSON 评估报告，指标可直接由三步明文推导。\",\n  \"negative\": \"边界合成输入：第 1 步嵌入中 S4 的 .npy 缺失，另有一条 volume_id S9 的向量长度为 512（非 1024）。第 1 步在输入核对阶段失败，报告缺失文件 S4 与维度违规 S9，不进入训练和第 2/3 步，不输出模型与指标。另一变体：各步输入齐全但 manual GT 与预测表按 volume_id 无任何重叠，第 3 步合并记录数为 0，停止并报告未匹配 volume_id，不输出 micro/macro-F1、precision、recall 或每类报告。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:85a9f9c0093ab2a378d0e41660a0a6d7824234fa2d349df9ec80d675925e5615",
+    "name": "py-tamaframework-run-analysis-99e75584861e",
+    "source": {
+      "repository": "https://github.com/Charlie-Yi-SJ/TAMA",
+      "revision": "b5110d8021e80836408b59dcbb58137464f7cd30"
+    },
+    "description": "py-tamaframework-run-analysis-99e75584861e --json {\"init\":{...},\"args\":{...}} ·     def run_analysis(\n        self,\n        transcript: str,\n        session_name: str = None,\n        save_intermediate: bool = True\n    ) -> Dict[str, Any]: Run complete TAMA analysis with iterative refinement.\n\nArgs:\n    transcript: Interview transcript text\n    session_name: Optional name for this analysis session\n    save_intermediate: Whether to save intermediate results\n\nReturns:\n    Dicti",
+    "requiredResources": [
+      {
+        "type": "service",
+        "name": "OpenAI API key for model service",
+        "required": true,
+        "configRef": "OPENAI_API_KEY"
+      }
+    ],
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Run complete TAMA analysis with iterative refinement.\n\nArgs:\n    transcript: Interview transcript text\n    session_name: Optional name for this analysis session\n    save_intermediate: Whether to save intermediate results\n\nReturns:\n    Dicti",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "init/api_key"
+          },
+          {
+            "type": "str",
+            "format": "init/model"
+          },
+          {
+            "type": "int",
+            "format": "init/max_iterations"
+          },
+          {
+            "type": "float",
+            "format": "init/acceptance_threshold"
+          },
+          {
+            "type": "str",
+            "format": "init/output_dir"
+          },
+          {
+            "type": "Optional[Dict[str, str]]",
+            "format": "init/expert_criteria"
+          },
+          {
+            "type": "str",
+            "format": "args/transcript"
+          },
+          {
+            "type": "str",
+            "format": "args/session_name"
+          },
+          {
+            "type": "bool",
+            "format": "args/save_intermediate"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, Any]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-text-analysis",
+      "subdomain": "thematic-analysis",
+      "task": "orchestrate-refinement-loop",
+      "inputs": [
+        {
+          "type": "interview-transcript",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "final-themes",
+          "format": "json"
+        },
+        {
+          "type": "session-results",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/d5131baf7a54fcf49d460f84",
+      "condition": "缺少生成 Agent 则无法对转录切块、编码并生成初始主题",
+      "target": {
+        "source": {
+          "repository": "https://github.com/Charlie-Yi-SJ/TAMA",
+          "revision": "b5110d8021e80836408b59dcbb58137464f7cd30"
+        },
+        "componentId": "user:d5131baf7a54fcf49d460f84"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "\n        os.makedirs(session_dir, exist_ok=True)\n\n        print(\"=\" * 80)\n        print(f\"TAMA FRAMEWORK - Session: {session_name}\")\n        print(\"=\" * 80)\n\n        # Phase 1: Generation\n        print(\"\\n\" + \"=\" * 80)\n        print(\"PHASE 1: GENERATION AGENT\")\n        print(\"=\" * 80)\n\n        generation_path = os.path.join(session_dir, \"01_generation.json\") if save_intermediate else None\n        generation_result = self.generation_agent.run(transcript, save_path=generation_path)\n\n        themes = generation_result[\"themes\"]\n        codes = generation_result[\"codes\"]\n\n        # Phase 2: Iterative Evaluation and Refinement\n        iteration = 0\n        is_acceptable = False\n        refinement_history = []\n\n        while not is_acceptable and iteration < self.max_iterations:\n            iteration += 1\n\n            print(\"\\n\" + \"=\" * 80)\n            print(f\"ITERATION {iteration}/{self.max_iterations}\")\n            print(\"=\" * 80)\n\n            # Evaluation\n            print(\"\\n\" + \"-\" * 80)\n            print(\"PHASE 2: EVALUATION AGENT\")\n            print(\"-\" * 80)\n\n            eval_path = os.path.joi",
+        "quote": "generation_result = self.generation_agent.run(transcript, save_path=generation_path)\n\n        themes = generation_result[\"themes\"]\n        codes = generation_result[\"codes\"]\n\n        # Phase 2: Iterative Evaluation and Refinement\n        iteration = 0\n        is_acceptable = False\n        refinement_history = []"
+      }
+    },
+    {
+      "type": "requires",
+      "to": "cli:user/added/5cc0c32c48b8a90339343985",
+      "condition": "缺少评估 Agent 则无法按四项标准评估主题并产生改进反馈",
+      "target": {
+        "source": {
+          "repository": "https://github.com/Charlie-Yi-SJ/TAMA",
+          "revision": "b5110d8021e80836408b59dcbb58137464f7cd30"
+        },
+        "componentId": "user:5cc0c32c48b8a90339343985"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "s_acceptable = False\n        refinement_history = []\n\n        while not is_acceptable and iteration < self.max_iterations:\n            iteration += 1\n\n            print(\"\\n\" + \"=\" * 80)\n            print(f\"ITERATION {iteration}/{self.max_iterations}\")\n            print(\"=\" * 80)\n\n            # Evaluation\n            print(\"\\n\" + \"-\" * 80)\n            print(\"PHASE 2: EVALUATION AGENT\")\n            print(\"-\" * 80)\n\n            eval_path = os.path.join(\n                session_dir,\n                f\"02_evaluation_iter{iteration}.json\"\n            ) if save_intermediate else None\n\n            evaluation_result = self.evaluation_agent.run(\n                themes=themes,\n                codes=codes,\n                save_path=eval_path\n            )\n\n            print(f\"\\nEvaluation Results:\")\n            print(f\"  Average Score: {evaluation_result['average_score']:.2f}/5.0\")\n            print(f\"  Acceptable: {evaluation_result['is_acceptable']}\")\n            print(f\"  Feedback: {evaluation_result['global_feedback']}\")\n\n            is_acceptable = evaluation_result[\"is_acceptable\"]\n\n            # If acceptable or max iterations",
+        "quote": "print(\"-\" * 80)\n\n            eval_path = os.path.join(\n                session_dir,\n                f\"02_evaluation_iter{iteration}.json\"\n            ) if save_intermediate else None\n\n            evaluation_result = self.evaluation_agent.run(\n                themes=themes,\n                codes=codes,\n                save_path=eval_path"
+      }
+    },
+    {
+      "type": "requires",
+      "to": "cli:user/added/ad1899aaa93a3444cb31bb5d",
+      "condition": "缺少改进 Agent 则无法依据反馈执行 add/split/combine/delete",
+      "target": {
+        "source": {
+          "repository": "https://github.com/Charlie-Yi-SJ/TAMA",
+          "revision": "b5110d8021e80836408b59dcbb58137464f7cd30"
+        },
+        "componentId": "user:ad1899aaa93a3444cb31bb5d"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "rations ({self.max_iterations}) reached.\")\n                print(\"  Proceeding with current themes.\")\n                break\n\n            # Refinement\n            print(\"\\n\" + \"-\" * 80)\n            print(\"PHASE 3: REFINEMENT AGENT\")\n            print(\"-\" * 80)\n\n            refinement_path = os.path.join(\n                session_dir,\n                f\"03_refinement_iter{iteration}.json\"\n            ) if save_intermediate else None\n\n            refinement_result = self.refinement_agent.run(\n                themes=themes,\n                evaluation_results=evaluation_result,\n                codes=codes,\n                save_path=refinement_path\n            )\n\n            # Update themes for next iteration\n            themes = refinement_result[\"refined_themes\"]\n\n            # Track refinement history\n            refinement_history.append({\n                \"iteration\": iteration,\n                \"evaluation\": evaluation_result,\n                \"refinement\": refinement_result\n            })\n\n            print(f\"\\nPreparing for iteration {iteration + 1}...\")\n\n        # Phase 3: Finalize Results\n     ",
+        "quote": ") if save_intermediate else None\n\n            refinement_result = self.refinement_agent.run(\n                themes=themes,\n                evaluation_results=evaluation_result,\n                codes=codes,\n                save_path=refinement_path\n            )\n\n            # Update themes for next iteration"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Charlie-Yi-SJ/TAMA\",\n  \"revision\": \"b5110d8021e80836408b59dcbb58137464f7cd30\",\n  \"directory\": \"\",\n  \"bin\": \"py-tamaframework-run-analysis-99e75584861e\",\n  \"python\": {\n    \"path\": \"src/tama.py\",\n    \"sha256\": \"11ec0218a5fdc7926a7f3c726ddd85fb4ce61f141ad6b6b6b82ac47d49ecf6c8\",\n    \"name\": \"TAMAFramework.run_analysis\",\n    \"signature\": \"    def run_analysis(\\n        self,\\n        transcript: str,\\n        session_name: str = None,\\n        save_intermediate: bool = True\\n    ) -> Dict[str, Any]:\",\n    \"description\": \"Run complete TAMA analysis with iterative refinement.\\n\\nArgs:\\n    transcript: Interview transcript text\\n    session_name: Optional name for this analysis session\\n    save_intermediate: Whether to save intermediate results\\n\\nReturns:\\n    Dicti\",\n    \"parameters\": [\n      {\n        \"name\": \"transcript\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"session_name\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"save_intermediate\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"Dict[str, Any]\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(\\n        self,\\n        api_key: str,\\n        model: str = \\\"gpt-4o\\\",\\n        max_iterations: int = 5,\\n        acceptance_threshold: float = 4.0,\\n        output_dir: str = \\\"outputs\\\",\\n        expert_criteria: Optional[Dict[str, str]] = None\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"api_key\",\n          \"annotation\": \"str\",\n          \"required\": true\n        },\n        {\n          \"name\": \"model\",\n          \"annotation\": \"str\",\n          \"required\": false\n        },\n        {\n          \"name\": \"max_iterations\",\n          \"annotation\": \"int\",\n          \"required\": false\n        },\n        {\n          \"name\": \"acceptance_threshold\",\n          \"annotation\": \"float\",\n          \"required\": false\n        },\n        {\n          \"name\": \"output_dir\",\n          \"annotation\": \"str\",\n          \"required\": false\n        },\n        {\n          \"name\": \"expert_criteria\",\n          \"annotation\": \"Optional[Dict[str, str]]\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"src/tama.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"src/__init__.py\",\n        \"sha256\": \"fbec988facb332d44c36809d30ecf943f0650c7b039e4fde015d01c42307e208\"\n      },\n      {\n        \"path\": \"src/agents/__init__.py\",\n        \"sha256\": \"b8db742d7da5bbe2cc33d71601f6f5ae78557f3c6a4ce45b2a2d4bdd1e38dbc3\"\n      },\n      {\n        \"path\": \"src/agents/evaluation_agent.py\",\n        \"sha256\": \"11c0804bdefdd9b7714b3961eabd6b61df5c71f001f14e8e807e38af0e7bf243\"\n      },\n      {\n        \"path\": \"src/agents/generation_agent.py\",\n        \"sha256\": \"edc43d915dda67690d8446b4f102494c2af1b57abacfdb9eefab0a7c95249008\"\n      },\n      {\n        \"path\": \"src/agents/refinement_agent.py\",\n        \"sha256\": \"5134140d6b08322585d6353bd713bfc490c65a8f6ff55705560afb4555901302\"\n      },\n      {\n        \"path\": \"src/tama.py\",\n        \"sha256\": \"11ec0218a5fdc7926a7f3c726ddd85fb4ce61f141ad6b6b6b82ac47d49ecf6c8\"\n      }\n    ],\n    \"srcRoot\": \"src\",\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"f7ce86f3d52e45331e338b5fe38f5cc7fa66578caefe467d3f74d140a8fa9a1a\",\n          \"requirement\": \"openai>=1.12.0\"\n        }\n      },\n      {\n        \"module\": \"pydantic\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"f7ce86f3d52e45331e338b5fe38f5cc7fa66578caefe467d3f74d140a8fa9a1a\",\n          \"requirement\": \"pydantic>=2.0.0\"\n        }\n      }\n    ]\n  },\n  \"requiredResources\": [\n    {\n      \"type\": \"service\",\n      \"name\": \"OpenAI API key for model service\",\n      \"required\": true,\n      \"configRef\": \"OPENAI_API_KEY\"\n    }\n  ]\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/66d6b6ea87cac5a237f914f5",
+  "entryVersion": "098ca93f1e5221a8198fa084223308c7e912fff2d3a7c7333b2259a23c368127",
+  "description": "HealthFlow 式任务内尝试循环编排插件（DSH Cordis 叠加插件，默认叠加模式，replaces 为空）。纯函数 decideAttempt 按 Algorithm 1 判定：评价器裁决成功或建议停止时结束并进入收尾；可重试且已用尝试数 < Nmax 时继续下一轮规划并携带上次反馈；预算耗尽时以终局失败结束。插件通过 ctx.on('agent/created') 登记托管 Agent，通过 ctx.on('session/event') 监听 turn/end，按 session.id 精确匹配，并调用 agent.followup 自动发起下一回合，注入评价器反馈；同时提供插件前缀工具或chestration-decision 供外部记录裁决并返回当前尝试序号与决策。会话状态按 session id 隔离，超过 Nmax 自动停止，卸载时清理状态。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8b51efc9c089f541429632219518c3bf9b10a54575c0801621d73d9c118e0be2"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0d8fde180cbedabeb73201ea9b2bf79f60337f3a0ccfc5a8a7f62e12c40b3aa3"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "be46ff21395e99999623bdb59f85f1e8d2a1d14480591f53cfcf719d2b854ffb"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:3c4b24dc1deab80b5ea77a2418a587a2daebbecb6f801957bcf120dfa3588598",
+    "name": "py-train-classifier-0fd994058419",
+    "source": {
+      "repository": "https://github.com/PRAISELab-PicusLab/SOLVE-Med",
+      "revision": "34ac2d4af1b152ee5411a231a99cd0d82a5df355"
+    },
+    "description": "py-train-classifier-0fd994058419 --help · __main__ Train a multilabel classifier (Router Agent) for SOLVE-Med.\nRun:\n    python training/scripts/train_classifier.py --cfg training/scripts/cfg/distilbert_multilingual.yaml",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Train a multilabel classifier (Router Agent) for SOLVE-Med.\nRun:\n    python training/scripts/train_classifier.py --cfg training/scripts/cfg/distilbert_multilingual.yaml",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-qa",
+      "subdomain": "router-agent-training",
+      "task": "multilabel-classifier-finetune",
+      "inputs": [
+        {
+          "type": "labelid-questions",
+          "format": "table"
+        },
+        {
+          "type": "training-config",
+          "format": "yaml"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "classifier-checkpoint",
+          "format": "binary"
+        },
+        {
+          "type": "label-mapping",
+          "format": "json"
+        },
+        {
+          "type": "f2-macro-metric",
+          "format": "number"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/PRAISELab-PicusLab/SOLVE-Med\",\n  \"revision\": \"34ac2d4af1b152ee5411a231a99cd0d82a5df355\",\n  \"directory\": \"\",\n  \"bin\": \"py-train-classifier-0fd994058419\",\n  \"python\": {\n    \"path\": \"training/scripts/train_classifier.py\",\n    \"sha256\": \"b1e41470d7da5d99b688d00a60901a320141979853a9296927872820ffdfc13a\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"Train a multilabel classifier (Router Agent) for SOLVE-Med.\\nRun:\\n    python training/scripts/train_classifier.py --cfg training/scripts/cfg/distilbert_multilingual.yaml\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"training/scripts/train_classifier.py\",\n    \"root\": \"training/scripts\",\n    \"files\": [\n      {\n        \"path\": \"training/scripts/data_utils.py\",\n        \"sha256\": \"ff21db6d0513653d2d14c54b4856d345c23041217a0a0fe07fb427ef88d7a28e\"\n      },\n      {\n        \"path\": \"training/scripts/train_classifier.py\",\n        \"sha256\": \"b1e41470d7da5d99b688d00a60901a320141979853a9296927872820ffdfc13a\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"datasets\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

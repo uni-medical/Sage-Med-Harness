@@ -1,0 +1,52 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:090f6fee1a5ee0743c4f572b9e52531dddfa975c0a47876bd6c8c300b73c7e91",
+    "type": "skill",
+    "name": "moma-prompt-engineering",
+    "description": "接收临床任务说明及文本专家、非文本专家、聚合代理的角色定义，按 MoMA 提示词工程方法直接生成三份可分别交给各 LLM 代理的提示词：文本专家提示词引导提取任务相关临床信息并逐项对照给定判据；非文本专家提示词定向寻找相关且互补的非文本数据并简要综述；聚合代理提示词综合各专家摘要，规定自动生成信息不得覆盖已确认临床证据、排除与任务无关的替代病因混杂信息，并形成统一临床摘要。适用于胸部创伤严重度分级、不健康饮酒筛查等任务，无外部工具依赖。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "提示词的具体模板与示例待确认（原文指向 Supplementary Note 3）"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "multimodal-prediction",
+      "task": "prompt-generation",
+      "inputs": [
+        {
+          "type": "task-description",
+          "format": "text"
+        },
+        {
+          "type": "agent-role-definition",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "prompt-set",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: moma-prompt-engineering\ndescription: \"接收临床任务说明及文本专家、非文本专家、聚合代理的角色定义，按 MoMA 提示词工程方法直接生成三份可分别交给各 LLM 代理的提示词：文本专家提示词引导提取任务相关临床信息并逐项对照给定判据；非文本专家提示词定向寻找相关且互补的非文本数据并简要综述；聚合代理提示词综合各专家摘要，规定自动生成信息不得覆盖已确认临床证据、排除与任务无关的替代病因混杂信息，并形成统一临床摘要。适用于胸部创伤严重度分级、不健康饮酒筛查等任务，无外部工具依赖。\"\n---\n\n# moma-prompt-engineering\n## 输入\n任务说明（如胸部创伤严重度分级、不健康饮酒筛查）与各代理角色定义\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收任务说明和文本专家角色定义，从任务说明中解析：任务目标或目标病况、临床文本范围、任务给定的全部判据或阈值，以及输出要求。不得增补任务未给出的阈值。按以下要求生成可直接交给文本专家的提示词，并把任务目标、判据等占位替换为任务说明中的实际内容：\n- 角色与任务：采用给定文本专家角色定义；未给出时采用“具备该任务临床经验的文本专家”。提示词须写明任务目标，并限定只依据所给临床文本作答。\n- 提取任务相关临床信息：要求找出与任务目标相关的症状、诊断、治疗、病史、检查所见及明确阴性发现，每项标注对应文本证据，不臆造内容。\n- 逐项对照给定判据：要求把提取的细节逐项与任务说明中的每条阈值或分类判据比较，写明满足、不满足或无法判断及依据。任务说明未给判据时，提示词明确要求写“任务未提供判据，无法判定是否达标”，禁止自行设定阈值。\n- 证据分层与缺失声明：要求先列确定证据，再列临界或不确定项，最后列混杂因素；区分目标病况证据与其他病况证据；若无直接满足判据的证据，明确声明未发现。\n- 最终结构化综述：要求简要列出已确认证据、部分或缺失发现、相关混杂因素，不输出无证据支持的结论。\n输出完整文本专家提示词。\n   预期 第1步文本专家提示词，包含任务目标与判据清单（来自任务说明）、文本提取指令、逐项判据比较规则、确定/临界/混杂分层、无直接证据声明及结构化综述格式；若任务未给判据，记录“判据缺失”缺项。\n   失败时 任务说明为空或无法识别任务目标/目标病况时，停止并报告缺少任务目标，不生成无目标提示词。仅缺少判据时不停止，按上述规则生成提示词并报告判据缺失。无法取得特定任务示例模板时，按上述通用准则生成可执行模板，标注“具体模板与示例未提供”，不声称复现原示例。\n2. 以任务说明和第1步识别出的任务焦点、目标病况为输入，生成可直接交给非文本专家的提示词。采用给定非文本专家角色定义；未给出时采用“负责非文本临床数据的专家”。提示词必须明确要求：\n- 只定位与任务目标相关、且能与临床文本形成互补证据的非文本数据，如实验室值、生命体征、影像描述或结构化测量；避免重复文本已有内容。\n- 查找与该病况或筛查焦点相关的关键值及可用间接证据；记录实际数值、单位、时间和来源，不臆造缺失值。\n- 对每项发现说明其与任务目标的关系以及与文本证据的互补点；没有可用非文本数据时明确说明并列出缺失项。\n- 用简短清晰的结构化综述优先呈现最相关发现，区分确定发现、间接或不确定发现与缺失项；不自行设定判据或阈值，判据以任务说明为准。\n输出完整非文本专家提示词。\n   预期 第2步非文本专家提示词，包含任务焦点、相关且互补的非文本数据范围、关键值与间接证据查找规则、每项发现与文本的互补说明、简要结构化综述、无数据时的缺失声明及不臆造规则。\n   失败时 若任务说明与第1步结果均无法确定任务焦点或目标病况，停止该步并报告缺少任务焦点。若任务未说明可用非文本模态，仍生成提示词并要求执行时声明无非文本数据可用，不臆造模态或数值。\n3. 以任务说明、第1步文本专家提示词和第2步非文本专家提示词为输入，生成聚合代理提示词并组装最终提示词集合。聚合提示词必须写明：\n- 角色与任务：采用给定聚合代理角色定义；未给出时采用“临床多源信息聚合代理”，并写明任务目标。\n- 收集专家要点：审阅所有专家摘要及临床文本，收集与任务目标相关的临床观察、实验室发现、影像结果等；每项标注来源与缺失；不仅依赖单一专家。\n- 矛盾处理：当自动生成的摘要或报告与已确认的临床记录矛盾时，不得用自动生成信息覆盖已确认的临床证据；并列记录双方，以已确立的临床证据为准；无法消解时标为待解矛盾，不得静默删除。\n- 排除混杂信息：对存在与任务目标无关的替代病因的细节或发现，作为混杂信息排除或标记；例如实验室异常须核对是否由与目标病况无关的原因引起。须写明排除理由，不得无说明丢弃。\n- 生成统一摘要：综合各专家摘要和临床文本，形成面向任务预测的统一临床摘要，保留目标相关证据、判据比较结果、待解矛盾和缺失项，不新增未出现的事实。\n最后将第1步文本专家提示词、第2步非文本专家提示词与本步聚合代理提示词按“文本专家”“非文本专家”“聚合代理”分别标注，形成可独立复制使用的提示词集合，并列出各角色提示词生成状态。\n   预期 最终提示词集合，包含来自第1步的文本专家提示词、来自第2步的非文本专家提示词、本步生成的聚合代理提示词（含收集专家要点、矛盾处理、混杂信息排除、统一摘要规则）以及各角色提示词生成状态清单。\n   失败时 若第1或第2步提示词因缺少任务目标未生成，则在任务目标可得时生成聚合提示词，并明确标记提示词集合不完整及缺失原因；若任务目标不可得，则停止并报告缺项，不得用空泛化文本补齐。最终结果须注明所交为按规则生成的可执行模板，特定任务示例模板未提供。\n## 输出\n可直接输入各 LLM 代理的提示词集合（文本专家、非文本专家、聚合代理）\n## 完成条件\n生成的提示词覆盖各代理角色，且包含任务判据、矛盾处理规则与混杂信息排除规则\n生成的提示词覆盖各代理角色，且包含任务判据、矛盾处理规则与混杂信息排除规则\n## 离线自检\n正常输入 合成输入：任务说明为“不健康饮酒筛查：从临床记录判断是否存在不健康饮酒；女性单日饮酒≥4杯、男性≥5杯为达标判据”；角色定义包含文本专家、非文本专家、聚合代理。按第1步解析出任务目标和4杯/5杯两条判据，文本专家提示词要求逐项比较这两条判据、按确定/临界/混杂分层、无直接证据时明确声明并给出结构化综述。按第2步生成非文本专家提示词，要求寻找与筛查相关且与文本互补的实验室、生命体征等非文本数据并简要综述，无数据须声明。按第3步生成聚合代理提示词，包含汇总各专家摘要、自动生成信息不得覆盖已确认临床证据、排除与饮酒无关替代病因的混杂信息并形成统一摘要。最终交付三份带角色标注的提示词，三份均已生成，判据缺失与示例模板缺失按规则标注。\n条件不满足 合成输入：任务说明为“胸部创伤严重度分级”，未提供任何分级阈值或判据，也未说明可用非文本数据；角色定义仅含文本专家和聚合代理。按第1步生成文本专家提示词，但不编造阈值，提示词明确要求对未提供的判据写“任务未提供判据，无法判定是否达标”，并记录判据缺失。按第2步仍按非文本专家职责生成提示词，要求只找相关且互补数据，无非文本数据时声明缺失，不臆造模态或数值。按第3步聚合提示词正常包含矛盾处理和混杂信息排除规则；因缺少判据，统一摘要中的判据比较标记为无法执行。最终集合仍交付三份提示词，并向用户报告判据缺失与非文本专家角色定义缺失，不以猜测阈值补齐。\n## 限制\n提示词的具体模板与示例待确认（原文指向 Supplementary Note 3）\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"moma-prompt-engineering\",\n    \"functionIds\": [\n      \"prompt-engineering-guidance\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按 MoMA 框架生成文本专家、非文本专家与聚合代理提示词，含任务判据、矛盾处理与混杂信息排除规则，全部可由 currentModel 直接完成，属独立多步规程，无需外部入口；若移除本项将缺少可直接输入各 LLM 代理的提示词集合。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We provide general guidelines for creating prompts tailored to the MoMA\\nframework. Users can input the elements listed below into an LLM to\\nautomatically generate these prompts. Speciﬁcally, prompts should guide\\nthe text specialist agent to extract task-speciﬁc clinical information, instruct\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the non-text specialist agent to identify data that is both relevant to and\\ncomplementary to clinical text, and direct the aggregator agent to synthesize\\nand summarize outputs from all specialist agents. Example prompts for\\nchest trauma severity stratiﬁcation and unhealthy alcohol use screening are\\nprovided in Supplementary Note 3.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Outlined below are the prompting guidelines for the text specialist agent.\\n\\n\\n• Example: “As an experienced trauma physician...summarizing chest\\ntrauma injuries.”\\n2. Apply Speciﬁed Criteria\\n• Compare the details you’ve noted to any stated thresholds (e.g., a\\ncertain number of drinks per day, speciﬁc radiology report\\nﬁndings).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"• Collect all relevant ﬁndings from each summary, such as clinical\\nobservations, lab ﬁndings, or imaging results.\\n• Example: “Review the agent-generated summaries to identify any\\ndetails related to alcohol use, including behavior patterns...”\\n2. Handle Contradicted Information\\n• If the reports are contradictory, do not let automatically generated\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"information overwrite established conﬁrmed evidence.\\n• Example: “Ensure that the LLM-generated radiology reports do not\\noverride clinical notes in cases where they contradict each other...”\\n3. Exclude Confounding Information\\n• Exclude any details if they have an alternative cause not relevant to\\nthe goal.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"任务说明（如胸部创伤严重度分级、不健康饮酒筛查）与各代理角色定义\",\n      \"steps\": [\n        \"生成文本专家提示词：引导其提取任务相关临床信息并对照阈值判据\",\n        \"生成非文本专家提示词：引导其识别与临床文本相关且互补的数据\",\n        \"生成聚合代理提示词：引导其综合各专家输出、处理与原始记录矛盾的专家发现、排除混杂信息并生成统一摘要\"\n      ],\n      \"output\": \"可直接输入各 LLM 代理的提示词集合（文本专家、非文本专家、聚合代理）\",\n      \"success\": \"生成的提示词覆盖各代理角色，且包含任务判据、矛盾处理规则与混杂信息排除规则\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"multimodal-prediction\",\n        \"task\": \"prompt-generation\",\n        \"inputs\": [\n          {\n            \"type\": \"task-description\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"agent-role-definition\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"prompt-set\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We provide general guidelines for creating prompts tailored to the MoMA\\nframework. Users can input the elements listed below into an LLM to\\nautomatically generate these prompts. Speciﬁcally, prompts should guide\\nthe text specialist agent to extract task-speciﬁc clinical information, instruct\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"提示词的具体模板与示例待确认（原文指向 Supplementary Note 3）\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"生成的提示词覆盖各代理角色，且包含任务判据、矛盾处理规则与混杂信息排除规则\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：任务说明为“不健康饮酒筛查：从临床记录判断是否存在不健康饮酒；女性单日饮酒≥4杯、男性≥5杯为达标判据”；角色定义包含文本专家、非文本专家、聚合代理。按第1步解析出任务目标和4杯/5杯两条判据，文本专家提示词要求逐项比较这两条判据、按确定/临界/混杂分层、无直接证据时明确声明并给出结构化综述。按第2步生成非文本专家提示词，要求寻找与筛查相关且与文本互补的实验室、生命体征等非文本数据并简要综述，无数据须声明。按第3步生成聚合代理提示词，包含汇总各专家摘要、自动生成信息不得覆盖已确认临床证据、排除与饮酒无关替代病因的混杂信息并形成统一摘要。最终交付三份带角色标注的提示词，三份均已生成，判据缺失与示例模板缺失按规则标注。\",\n  \"negative\": \"合成输入：任务说明为“胸部创伤严重度分级”，未提供任何分级阈值或判据，也未说明可用非文本数据；角色定义仅含文本专家和聚合代理。按第1步生成文本专家提示词，但不编造阈值，提示词明确要求对未提供的判据写“任务未提供判据，无法判定是否达标”，并记录判据缺失。按第2步仍按非文本专家职责生成提示词，要求只找相关且互补数据，无非文本数据时声明缺失，不臆造模态或数值。按第3步聚合提示词正常包含矛盾处理和混杂信息排除规则；因缺少判据，统一摘要中的判据比较标记为无法执行。最终集合仍交付三份提示词，并向用户报告判据缺失与非文本专家角色定义缺失，不以猜测阈值补齐。\"\n}"
+    }
+  ]
+}

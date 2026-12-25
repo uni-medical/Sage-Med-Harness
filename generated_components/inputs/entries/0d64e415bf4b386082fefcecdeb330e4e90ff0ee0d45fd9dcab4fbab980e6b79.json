@@ -1,0 +1,56 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ca26697ac709d1cba203e43d6c0600b8723bf79e71972c2e3165ad10307e09b4",
+    "type": "skill",
+    "name": "open-answer-evaluation-workflow",
+    "description": "用于开放答案评估：给定同一问题的 agent 提交答案、对应 ground-truth 解答与完整分析 notebook，由当前评审模型直接比对并逐题给出二元正确性评分（一致记 1，否则记 0），最后汇总判定。适用于对已提交答案做正确性核验。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文 judge 为 Claude 3.5 Sonnet；当前模型充当 judge 可能改变二元判定，不声称复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "benchmark",
+      "subdomain": "answer-evaluation",
+      "task": "open-answer-score",
+      "inputs": [
+        {
+          "type": "open-answer",
+          "format": "text"
+        },
+        {
+          "type": "ground-truth",
+          "format": "text"
+        },
+        {
+          "type": "jupyter-notebook",
+          "format": "ipynb"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "binary-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: open-answer-evaluation-workflow\ndescription: \"用于开放答案评估：给定同一问题的 agent 提交答案、对应 ground-truth 解答与完整分析 notebook，由当前评审模型直接比对并逐题给出二元正确性评分（一致记 1，否则记 0），最后汇总判定。适用于对已提交答案做正确性核验。\"\n---\n\n# open-answer-evaluation-workflow\n## 输入\nagent 提交的开放答案、对应问题的 ground-truth 解答，以及 agent 的完整分析 notebook。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取并核验三份输入材料：agent 提交的开放答案、该问题对应的 ground-truth 解答、agent 的完整分析 notebook。\n- 确认三份材料指向同一问题：逐一核对问题编号/题干与问题集合是否对应；若某题只有答案或只有 ground-truth，或 notebook 无法归属到该题，则该题不进入判定。\n- 记录每题可用的字段：question_id、agent_answer（来自提交答案）、ground_truth（来自参考解答）、notebook（来自 agent 完整分析 notebook，可为空但须标注）；notebook 仅作为辅助核对材料，不得替代答案或参考解答本身。\n- 缺失任一份必需材料时，标记该题缺项并继续处理其余题。\n产物：材料清单，含每题的 question_id、agent_answer、ground_truth、notebook 与可用性状态（完整/缺项）。\n   预期 材料清单：每题含 question_id、agent_answer（locator）、ground_truth、notebook 与可用性状态（可用或标注缺项）。\n   失败时 三份材料均未提供或无法对应到任何同一问题时，停止流程并报告缺项；仅个别题缺答案或缺 ground-truth 时，标记该题缺项、不评分，其余题照常进入下一步。\n2. 逐题直接比较 agent 开放答案与 ground-truth 解答，必要时引用该题 notebook 中的分析作为答案认定依据。\n- 比较目标：答案是否与 ground-truth 一致（数值、结论、对象或前提一致即视为一致；表述不同但语义等价仍属一致；答案结论与 ground-truth 明显矛盾、缺关键结论或答非所问则为不一致）。\n- notebook 的使用边界：只在需要澄清 agent 答案实际声称什么时参考；notebook 中的过程代码或中间实验不能单独当作最终答案，答案以提交文本为准。\n- 不得用 notebook 中的额外信息替 ground-truth 补设新判据。\n产物：比对说明，含每个可评题的 question_id、agent_answer、ground_truth、是否引用 notebook 作为依据、依据要点（一致/不一致）。\n   预期 比对说明：每题含 question_id、答案要旨、与 ground-truth 是否一致及对应依据要点（引用 notebook 时标注所引内容）。\n   失败时 某题因答案不可读、语义无法解析或 ground-truth 缺失而无法形成比较时，该题记为缺项、不给出正确性分数，在说明中列明原因；该题不评，其余题继续。\n3. 依据比对说明为每个已评问题给出二元正确性评分，并保留判定理由。\n- 判据：答案与 ground-truth 一致记 1；不一致记 0。\n- 无中间等级，也不给部分分。\n- 缺项题不评分，保留为“缺项”状态，不得臆造 0 或 1。\n产物：问题级评分列表，每题含 question_id、score（1/0）与判定依据。\n   预期 问题级评分列表：每题含 question_id、score（0 或 1）或状态“缺项”及判定依据。\n   失败时 比对说明缺失或某题无法得出依据时，该题输出“缺项”并标明原因，不影响其他题评分；若全部题均缺项则停止并报告缺项汇总。\n4. 汇总各题二元正确性评分并输出最终结果。\n- 汇总字段：可评题数、得 1 的题数、得 0 的题数、缺项题数；如有总体准确率需求，按“得 1 的题数 ÷ 可评题数”计算，缺项题不进入分母。\n- 最终按题输出：每题的 question_id 与 score（1 或 0），缺项题单独列出并附原因。\n- 该汇总为一致性判定统计，不等同复现智能体整体实验分数；不同评审模型可能改变二元判定。\n产物：最终评估结果，含逐题二元评分与汇总统计。\n   预期 最终评估结果：含逐题二元评分列表（question_id、score）、缺项题清单及汇总统计（可评题数、1 分题数、0 分题数、缺项题数、可选准确率）。\n   失败时 无任何可评题时，输出缺项汇总并报告无法形成最终评分；部分题缺项时，其余题照常输出并在汇总中计为缺项。\n## 输出\n每个问题的二元正确性评分（0 或 1）。\n## 完成条件\n对每个问题输出 0 或 1 的判定，且判定依据 agent 答案与 ground-truth 的比较产生。\n对每个问题输出 0 或 1 的判定，且判定由 judge LLM 依据 agent 答案与 ground-truth 的比较产生。\n## 离线自检\n正常输入 合成正常输入：三题，每题的 agent 答案、ground-truth 解答与完整 notebook 均齐全且对应同一问题。题 Q1 答案与 ground-truth 数值结论一致；Q2 表述不同但语义与 ground-truth 等价；Q3 结论与 ground-truth 相反。按步骤推得：第一步材料清单三题均可评；第二步比对说明 Q1 一致、Q2 一致、Q3 不一致；第三步评分 Q1=1、Q2=1、Q3=0；第四步汇总可评 3 题、1 分 2 题、0 分 1 题、缺项 0，准确率 2/3。\n条件不满足 边界输入：两题。Q1 的 agent 答案与 ground-truth 结论矛盾但仍附带完整 notebook；Q2 只给了 agent 答案，缺 ground-truth 解答。按步骤推得：第一步 Q2 标记缺项，Q1 可评；第二步 Q1 比对结论不一致并记录依据；第三步 Q1 记 0，Q2 输出“缺项”不评分；第四步汇总可评 1 题、1 分 0 题、0 分 1 题、缺项 1 题，Q2 单列并附缺 ground-truth 的原因，不臆造 Q2 的分数。\n## 限制\n原文 judge 为 Claude 3.5 Sonnet；当前模型充当 judge 可能改变二元判定，不声称复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"open-answer-evaluation-workflow\",\n    \"functionIds\": [\n      \"open-answer-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"输入为 agent 提交的开放答案、对应 ground-truth 解答及 agent 完整分析 notebook；由当前 DSH 模型直接与 ground-truth 比较并给出二元正确性评分（1 正确 / 0 否则）。原文由 Claude 3.5 Sonnet 作 judge 与 ground-truth 比对，换用当前模型可能改变判定，不声称复现原实验分数。无需外部调用或专用权重，属纯文本比对流程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The final\\nsubmitted answer is then automatically evaluated by a judge\\nLLM (Claude 3.5 Sonnet) by comparing the agent-generated\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"response against a ground-truth solution, with correctness\\nassigned as a binary score (1 if correct, 0 otherwise). \"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"agent 提交的开放答案、对应问题的 ground-truth 解答，以及 agent 的完整分析 notebook。\",\n      \"steps\": [\n        \"读取 agent 提交的开放答案、该问题的 ground-truth 解答与 agent 完整分析 notebook，确认三份材料对应同一问题。\",\n        \"逐问题将 agent 开放答案与 ground-truth 解答直接比较，必要时引用 notebook 中的分析以判断答案是否与 ground-truth 一致。\",\n        \"按二元判据为每个问题给出分数：与 ground-truth 一致记 1，否则记 0。\",\n        \"汇总各问题的二元分数并输出每个问题的评分结果。\"\n      ],\n      \"output\": \"每个问题的二元正确性评分（0 或 1）。\",\n      \"success\": \"对每个问题输出 0 或 1 的判定，且判定依据 agent 答案与 ground-truth 的比较产生。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"benchmark\",\n        \"subdomain\": \"answer-evaluation\",\n        \"task\": \"open-answer-score\",\n        \"inputs\": [\n          {\n            \"type\": \"open-answer\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"ground-truth\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"jupyter-notebook\",\n            \"format\": \"ipynb\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"binary-score\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"questions rather than the more popular MCQ paradigm.\\nDuring the agent analysis trajectory, it is able to call the\\nsubmit answer tool when it is ready to answer the questions, which triggers the end of the trajectory. The final\\nsubmitted answer is then automatically evaluated by a judge\\nLLM (Claude 3.5 Sonnet) by comparing the agent-generated\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文 judge 为 Claude 3.5 Sonnet；当前模型充当 judge 可能改变二元判定，不声称复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每个问题输出 0 或 1 的判定，且判定由 judge LLM 依据 agent 答案与 ground-truth 的比较产生。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：三题，每题的 agent 答案、ground-truth 解答与完整 notebook 均齐全且对应同一问题。题 Q1 答案与 ground-truth 数值结论一致；Q2 表述不同但语义与 ground-truth 等价；Q3 结论与 ground-truth 相反。按步骤推得：第一步材料清单三题均可评；第二步比对说明 Q1 一致、Q2 一致、Q3 不一致；第三步评分 Q1=1、Q2=1、Q3=0；第四步汇总可评 3 题、1 分 2 题、0 分 1 题、缺项 0，准确率 2/3。\",\n  \"negative\": \"边界输入：两题。Q1 的 agent 答案与 ground-truth 结论矛盾但仍附带完整 notebook；Q2 只给了 agent 答案，缺 ground-truth 解答。按步骤推得：第一步 Q2 标记缺项，Q1 可评；第二步 Q1 比对结论不一致并记录依据；第三步 Q1 记 0，Q2 输出“缺项”不评分；第四步汇总可评 1 题、1 分 0 题、0 分 1 题、缺项 1 题，Q2 单列并附缺 ground-truth 的原因，不臆造 Q2 的分数。\"\n}"
+    }
+  ]
+}

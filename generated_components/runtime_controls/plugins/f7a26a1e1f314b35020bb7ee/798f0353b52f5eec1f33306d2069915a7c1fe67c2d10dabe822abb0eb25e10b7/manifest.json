@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f7a26a1e1f314b35020bb7ee",
+  "entryVersion": "798f0353b52f5eec1f33306d2069915a7c1fe67c2d10dabe822abb0eb25e10b7",
+  "description": "本插件落实 C-Agent 置信标签之后的标签分流控制。注册工具 confidenceGateFlagLock，接收抽象节点批次 {nodes:[{id,label}]}，label 仅取原文的 Low credibility、Medium credibility、High credibility；仅 Low credibility 写入按会话隔离的待讨论标记集 flagged，Medium 与 High 写入 locked，不重新评估标签、不作临床判断。待讨论标记集通过 systemPrompt 的 confidence-gate-flag-lock:focus 段直接由同一状态渲染为下一阶段讨论焦点，不另存副本；锁定集由同一状态及工具返回读取。插件同时监听宿主 session/event，从 event.nodes、event.payload(.nodes)、event.data(.nodes)、event.detail(.nodes) 识别抽象节点批次，并与工具共用同一条分流状态路径。config.enabled=false 时停用：不写入状态、不渲染讨论焦点、锁定集不新增。只实现 confidence-gate-flag-lock，不含问题分解、同伴复核或节点重评分等其他动作。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "75f8b282e026dba6702e9105d5dc21c6ab48e768621e0f95230b12a2fea5bccb"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "09a8070fc231407fe599dea0368ad9f389ea52e2148bedaa64b722148150f41b"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "daf626bf6a51ef66c8b2096f52e3c64c32b903d27b69032699a9f7576f528b19"
+    }
+  ]
+}
