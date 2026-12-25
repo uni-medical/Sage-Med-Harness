@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {loadCapabilityRegistry} from '../../dist/core/graph/capability-registry.js'
-import {parseGeneratedComponentsGraph} from '../../dist/core/graph/generated-components-graph.js'
+import {parseGeneratedComponentsGraph, withGeneratedComponents, withoutGeneratedComponents} from '../../dist/core/graph/generated-components-graph.js'
 import {openComponentRelationReader} from '../../dist/core/graph/component-relations-reader.js'
+import {nativeRegistry} from '../../dist/core/catalog/user-inventory.js'
+import {loadSearchSnapshot, prepareSearch} from '../../dist/commands/search/search-cli.js'
 import {decodeAtlas} from '../../integrations/shusheng-qingnang/lib/atlas.js'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -56,4 +58,21 @@ const searchIndex = JSON.parse(readFileSync(resolve(root, 'dist/indexes/search-i
 assert.equal(searchIndex.entries.length, 11369)
 assert.equal(searchIndex.entries.filter(e => e.metadata?.generatedComponent === 'true').length, 1453)
 
-console.log('generated-components graph + atlas + search-index test passed:', graph.counts)
+const projected = withGeneratedComponents(registry, graph)
+assert.equal(projected.implementations.length, registry.implementations.length + 1453)
+assert.equal(projected.capabilities.length, registry.capabilities.length + 1753)
+assert.equal(withoutGeneratedComponents(projected).implementations.length, registry.implementations.length)
+assert.equal(nativeRegistry(projected).implementations.length, registry.implementations.length)
+
+const defaultSnapshot = await loadSearchSnapshot()
+assert.equal(defaultSnapshot.entries.filter(e => e.inventoryOrigin?.route === 'generated-components').length, 0)
+
+const searchSnapshot = await loadSearchSnapshot(undefined, undefined, 'formal', undefined, true)
+const generatedEntries = searchSnapshot.entries.filter(e => e.inventoryOrigin?.route === 'generated-components')
+assert.equal(generatedEntries.length, 1453)
+assert(generatedEntries.every(e => e.readOnly === true && e.availability.installationRoute === 'inspect' && e.sourceEntrySha256 === undefined && e.inventoryOrigin?.kind === 'added'))
+const {response} = prepareSearch(searchSnapshot, 'process-adherence-score', {source: 'added'}, 10)
+assert(response.entries.some(e => e.id === 'skill:user/added/058b27a7b17f8df40dd5545a' && e.inventoryOrigin?.route === 'generated-components' && e.readOnly === true))
+await searchSnapshot.assertCurrent()
+
+console.log('generated-components graph + atlas + search-index + search-cli test passed:', graph.counts)

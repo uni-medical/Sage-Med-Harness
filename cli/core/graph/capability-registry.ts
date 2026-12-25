@@ -29,6 +29,8 @@ export interface CapabilityImplementation {
   harness?: EntryHarness
   /** User-side content binding; a 64-digit local version is never a Git revision. */
   userEntry?: {stableId: string; version: string; paperAdmission?: string}
+  /** Read-only sibling generated_components projection; never a writable user-inventory entry. */
+  generatedEntry?: {snapshotId: string; paperNumber: number; targetId: string; version: string; specFile: string; inputFile: string}
   id: string; semanticId: string; type: CatalogUnitEntry['type']; name: string; description: string; tags: string[]
   source: { repository: string; revision: string }; componentId: string; selection: string | null
   callable: boolean; planned: boolean; capabilities: string[]
@@ -59,6 +61,7 @@ export interface CapabilityRelation {
 export interface CapabilityRegistry {
   runtimeEntries?: {entryIds: string[]; digest: string; baseDigest: string; intakeIds?: string[]}
   userInventory?: {path: string; digest: string; scope?: 'formal' | 'all'; entryIds: string[]; nativeDigest: string; declarations: Array<{id: string; source: string; content: string; sha256: string}>}
+  generatedComponents?: {path: string; digest: string; snapshotId: string; entryIds: string[]; nativeDigest: string}
   /** Local, version-bound discovery policy; never a source or trust assertion. */
   searchExcludedEntryIds?: string[]
   entryEditDigest?: string
@@ -189,14 +192,22 @@ export function parseCapabilityRegistry(raw: unknown): CapabilityRegistry {
     if (typeof u.path !== 'string' || !u.path || ![u.digest, u.nativeDigest].every(value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)) || !Array.isArray(u.entryIds) || u.entryIds.some(id => typeof id !== 'string' || !/^(?:mcp|cli|skill|dsh-plugin):user\/added\/[a-f0-9]{24}$/.test(id)) || new Set(u.entryIds).size !== u.entryIds.length || !Array.isArray(u.declarations)) throw Error('invalid user inventory view binding')
     for (const declaration of u.declarations) if (!declaration || typeof declaration.id !== 'string' || typeof declaration.source !== 'string' || typeof declaration.content !== 'string' || createHash('sha256').update(declaration.content).digest('hex') !== declaration.sha256) throw Error('invalid user declaration content')
   }
+  if (r.generatedComponents) {
+    const g = r.generatedComponents
+    if (typeof g.path !== 'string' || !g.path || typeof g.snapshotId !== 'string' || !g.snapshotId || ![g.digest, g.nativeDigest].every(value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)) || !Array.isArray(g.entryIds) || g.entryIds.some(id => typeof id !== 'string' || !/^(?:mcp|cli|skill|dsh-plugin):user\/added\/[a-f0-9]{24}$/.test(id)) || new Set(g.entryIds).size !== g.entryIds.length) throw Error('invalid generated components view binding')
+  }
   const ids = new Set<string>(), impl = new Set<string>(), caps = new Set<string>()
   for (const i of r.implementations) {
     if (i?.harness !== undefined) parseEntryHarness(i.harness, i.type)
     const pinned = i?.source && /^[a-f0-9]{40}$/.test(i.source.revision) && /^https:\/\/github.com\/[\w.-]+\/[\w.-]+\/?$/.test(i.source.repository)
     const local = i?.userEntry && r.userInventory?.entryIds.includes(i.id) && /^[a-f0-9]{64}$/.test(i.userEntry.version) && i.source?.revision === i.userEntry.version && /^user-inventory:[a-f0-9]{24}$/.test(i.source.repository)
+    const generated = i?.generatedEntry && r.generatedComponents?.entryIds.includes(i.id) && /^[a-f0-9]{64}$/.test(i.generatedEntry.version)
+    const generatedLocal = generated && i.source?.revision === i.generatedEntry!.version && /^user-inventory:[a-f0-9]{24}$/.test(i.source.repository)
     if (i?.userEntry && (!r.userInventory?.entryIds.includes(i.id) || typeof i.userEntry.stableId !== 'string' || !/^[a-f0-9]{64}$/.test(i.userEntry.version))) throw Error('invalid user Entry version binding')
+    if (i?.generatedEntry && (!r.generatedComponents?.entryIds.includes(i.id) || typeof i.generatedEntry.snapshotId !== 'string' || !/^[a-f0-9]{64}$/.test(i.generatedEntry.version))) throw Error('invalid generated component version binding')
+    if (i?.generatedEntry && i?.userEntry) throw Error('generated component cannot also carry userEntry binding')
     if (i?.userEntry?.paperAdmission !== undefined && (!local || i.type !== 'dsh-plugin' || !i.harness || i.harness.role === 'environment' || typeof i.userEntry.paperAdmission !== 'string' || !/^[a-f0-9]{64}$/.test(i.userEntry.paperAdmission))) throw Error('invalid paper mechanism admission binding')
-    if (!i || typeof i.id !== 'string' || !['skill','mcp','cli','dsh-plugin'].includes(i.type) || !i.id.startsWith(`${i.type}:`) || typeof i.semanticId !== 'string' || !(pinned || local) || typeof i.componentId !== 'string' || !Array.isArray(i.tags) || !i.tags.every(x=>typeof x==='string') || !Array.isArray(i.capabilities) || typeof i.description !== 'string' || typeof i.name !== 'string' || typeof i.callable !== 'boolean' || typeof i.planned !== 'boolean') throw new Error('invalid capability implementation')
+    if (!i || typeof i.id !== 'string' || !['skill','mcp','cli','dsh-plugin'].includes(i.type) || !i.id.startsWith(`${i.type}:`) || typeof i.semanticId !== 'string' || !(pinned || local || generatedLocal) || typeof i.componentId !== 'string' || !Array.isArray(i.tags) || !i.tags.every(x=>typeof x==='string') || !Array.isArray(i.capabilities) || typeof i.description !== 'string' || typeof i.name !== 'string' || typeof i.callable !== 'boolean' || typeof i.planned !== 'boolean') throw new Error('invalid capability implementation')
     if (ids.has(i.id)) throw new Error('duplicate registry id'); ids.add(i.id); impl.add(i.id)
   }
   for (const c of r.capabilities) {

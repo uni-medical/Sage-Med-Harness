@@ -22,6 +22,7 @@ import {rankSearchResults} from './search.js'
 import type {ComponentType, SearchResult} from '../../core/catalog/marketplace-types.js'
 import {createSearchRecord, matchesSearchFilters, saveSearchRecord, type SearchRecord} from './search-record.js'
 import {loadUserInventory, userInventoryPath, withUserInventory, userInventoryView} from '../../core/catalog/user-inventory.js'
+import {parseGeneratedComponentsGraph, withGeneratedComponents, type GeneratedComponentsGraph} from '../../core/graph/generated-components-graph.js'
 import {applyUserInstallOverridesToEntry, defaultUserInstallOverridesPath, parseUserInstallOverrides, type UserInstallOverridesPolicy} from '../../core/catalog/user-install-overrides.js'
 import {assessEntryCompatibility, probeLocalEnvironment, type EntryRuntimeCompatibility} from '../../core/installer/runtime/environment-compat.js'
 import {loadRetrievalQuality, type RetrievalQualityState} from './retrieval-quality.js'
@@ -43,6 +44,7 @@ export const searchFullHelp = `${searchHelp}
 
 source 只接受 native（原生）或 added（已登记新增，含论文生成组件）。
 省略 source 时联合搜索两类 Formal Entry，不请求生成服务。
+generated_components/ 快照以只读来源 generated-components 参与 search 检索（不可直接 edit/reuse，需先导入）。
 type 按 Entry 类型筛选。role 按 environment、orchestration、contextMemory、permissions 或 evaluationFeedback 筛选。
 limit 为统一结果的最高数量，1..50，默认 50，按相关度裁剪。
 neighbors 从前 5 个直接命中项扩展一层，合并去重后统一应用 limit；精确 ID 查询保持精确匹配。
@@ -57,7 +59,9 @@ export interface SearchEntry {
   capabilities: Array<Record<string, unknown>>; source: unknown; tags: string[]
   trust: 'formal' | 'candidate' | null; searchable: boolean; planned: boolean
   availability: {installationRoute: string | null; serviceAvailable: boolean | null; runtime: 'not-assessed'}
-  inventoryOrigin?: {kind: 'native' | 'added'; route: 'catalog' | 'intake' | 'user-inventory'}
+  inventoryOrigin?: {kind: 'native' | 'added'; route: 'catalog' | 'intake' | 'user-inventory' | 'generated-components'}
+  readOnly?: true
+  generatedSnapshot?: {snapshotId: string; relationsDigest: string; paperNumber: number; targetId: string; specFile: string; inputFile: string}
   harness?: EntryHarness
   sourceEntryId?: string
   sourceEntrySha256?: string
@@ -223,7 +227,7 @@ export const defaultSearchExportDirectory = (): string => resolve(defaultSearchR
 const sha = (bytes: string | Uint8Array): string => createHash('sha256').update(bytes).digest('hex')
 
 /** 数据：当前产品、能力表及编辑策略；算法：核对所有来源身份后，仅投影展示信息，不重写原索引。 */
-export function projectSearchEntries(products: CatalogUnitEntry[], registry: CapabilityRegistry, policy: EntryEditPolicy, intakeIds: ReadonlySet<string> = new Set()): SearchEntry[] {
+export function projectSearchEntries(products: CatalogUnitEntry[], registry: CapabilityRegistry, policy: EntryEditPolicy, intakeIds: ReadonlySet<string> = new Set(), generatedRelationsDigest?: string): SearchEntry[] {
   assert(products.length === registry.implementations.length, 'search source scope changed; rebuild the capability registry')
   const implementations = new Map(registry.implementations.map(e => [e.id, e])), view = applyRegistryEdits(registry, policy)
   const edited = new Map(view.implementations.map(e => [e.id, e])), excluded = new Set(view.searchExcludedEntryIds ?? [])
@@ -236,26 +240,40 @@ export function projectSearchEntries(products: CatalogUnitEntry[], registry: Cap
     const raw = implementations.get(product.id), entry = edited.get(product.id)
     assert(raw && entry && raw.type === product.type && raw.componentId === product.componentId && raw.source.repository.toLowerCase() === product.source.repository.toLowerCase() && raw.source.revision === product.source.revision && raw.selection === (product.selection ?? null), 'search source identity changed; rebuild capability registry: ' + product.id)
     const claims = capabilities.get(product.id) ?? []
-    const identify = capabilityIdentity(product, claims)
-    for (const c of claims) {
-      const expected = identify(c.task, c.contractDigest)
-      assert(c.id === expected, 'search source tool name or capability identity changed; rebuild capability registry: ' + product.id)
+    if (!raw.generatedEntry) {
+      const identify = capabilityIdentity(product, claims)
+      for (const c of claims) {
+        const expected = identify(c.task, c.contractDigest)
+        assert(c.id === expected, 'search source tool name or capability identity changed; rebuild capability registry: ' + product.id)
+      }
+    }
+    if (raw.generatedEntry) {
+      const g = raw.generatedEntry
+      return {id: product.id, ...(product.harness ? {harness: product.harness} : {}), type: product.type, name: entry.name, description: entry.description,
+        inventoryOrigin: {kind: 'added' as const, route: 'generated-components' as const},
+        readOnly: true as const,
+        generatedSnapshot: {snapshotId: g.snapshotId, relationsDigest: generatedRelationsDigest ?? registry.generatedComponents?.digest ?? '', paperNumber: g.paperNumber, targetId: g.targetId, specFile: g.specFile, inputFile: g.inputFile},
+        capabilities: claims, source: product.source, tags: entry.tags, trust: product.trust, searchable: !excluded.has(product.id) && !entry.planned, planned: entry.planned,
+        availability: {installationRoute: 'inspect', serviceAvailable: null, runtime: 'not-assessed' as const}}
     }
     const route = entryIndexResult(product)
-    return {id: product.id, ...(product.harness ? {harness: product.harness} : {}), type: product.type, name: entry.name, description: entry.description, inventoryOrigin: {kind: raw.userEntry || intakeIds.has(product.id) ? 'added' as const : 'native' as const, route: raw.userEntry ? 'user-inventory' as const : intakeIds.has(product.id) ? 'intake' as const : 'catalog' as const}, ...(raw.userEntry ? {sourceEntryId: raw.userEntry.stableId} : {}), capabilities: capabilities.get(product.id) ?? [], source: product.source, tags: entry.tags, trust: product.trust, searchable: !excluded.has(product.id) && !entry.planned, planned: entry.planned,
+    return {id: product.id, ...(product.harness ? {harness: product.harness} : {}), type: product.type, name: entry.name, description: entry.description, inventoryOrigin: {kind: raw.userEntry || intakeIds.has(product.id) ? 'added' as const : 'native' as const, route: raw.userEntry ? 'user-inventory' as const : intakeIds.has(product.id) ? 'intake' as const : 'catalog' as const}, ...(raw.userEntry ? {sourceEntryId: raw.userEntry.stableId} : {}), capabilities: claims, source: product.source, tags: entry.tags, trust: product.trust, searchable: !excluded.has(product.id) && !entry.planned, planned: entry.planned,
       ...(product.install?.requiredEnvRefs?.length ? {requiredEnvRefs: product.install.requiredEnvRefs} : {}),
       availability: {installationRoute: route.installability, serviceAvailable: null, runtime: 'not-assessed' as const}}
   }).sort((a, b) => a.id.localeCompare(b.id))
 }
 
 /** 数据：当前标准目录与来源摘要；算法：检查完整身份及语义绑定，复用 RRF 数据并绑定当前快照。 */
-export async function loadSearchSnapshot(root = defaultSearchRoot(), policyPath = defaultEntryEditPolicyPath(), scope: 'formal' | 'all' = 'formal', qualityPath = resolve(root, REPO_PATHS.graphRetrievalQuality)): Promise<SearchSnapshot> {
+export async function loadSearchSnapshot(root = defaultSearchRoot(), policyPath = defaultEntryEditPolicyPath(), scope: 'formal' | 'all' = 'formal', qualityPath = resolve(root, REPO_PATHS.graphRetrievalQuality), includeGenerated = false): Promise<SearchSnapshot> {
   const paths = [REPO_PATHS.entryIndex, REPO_PATHS.graphCapabilitiesIndex, REPO_PATHS.semanticsEntriesJsonl, REPO_PATHS.qaPolicy, REPO_PATHS.devOverrides].map(p => resolve(root, p))
   paths.push(resolve(policyPath))
   paths.push(nativeSourcePath(root))
   const overridesIndex = paths.length
   paths.push(defaultUserInstallOverridesPath())
   if (!process.env.DSH_MED_ENTRY_POLICY) paths.push(legacyEntryEditPolicyPath())
+  const generatedIndex = includeGenerated ? paths.length : -1
+  const generatedPath = resolve(root, REPO_PATHS.generatedComponentsRelations)
+  if (includeGenerated) paths.push(generatedPath)
   const statKeys = async () => Promise.all(paths.map(async (p, n) => {
     try {
       const { info: s } = await statDataFile(p)
@@ -269,7 +287,7 @@ export async function loadSearchSnapshot(root = defaultSearchRoot(), policyPath 
   const readBuffers = async () => {
     await assertNoIntakePublication(root)
     await (await import('../../dev-commands/catalog/catalog-maintenance.js')).assertNoCliCatalogPublication(root)
-    return Promise.all(paths.map(async (p, n) => readIntakeFile(p, n >= 3)))
+    return Promise.all(paths.map(async (p, n) => readIntakeFile(p, n >= 3, n === generatedIndex ? 64 * 1024 * 1024 : undefined)))
   }
   const readDigests = async () => (await readBuffers()).map(bytes => bytes ? sha(bytes) : null)
   const beforeStats = await statKeys()
@@ -287,14 +305,39 @@ export async function loadSearchSnapshot(root = defaultSearchRoot(), policyPath 
   // 检索只绑定 Formal 视图。Candidate 的登记或检查不应使无关的正式能力查询失效。
   const readUser = async () => userInventoryView(await loadUserInventory(), scope)
   const user = await readUser(), userDigest = snapshotDigest({locked: user._locked, digest: user.digest})
-  const union = withUserInventory(withNativePluginRegistry(registry, runtime, publishedIntake), user)
+  const baseUnion = withUserInventory(withNativePluginRegistry(registry, runtime, publishedIntake), user)
+  const generatedGraph: GeneratedComponentsGraph | undefined = generatedIndex >= 0 && rawBuffers[generatedIndex]
+    ? parseGeneratedComponentsGraph(JSON.parse(rawBuffers[generatedIndex]!.toString('utf8')))
+    : undefined
+  const union = generatedGraph ? withGeneratedComponents(baseUnion, generatedGraph, generatedPath) : baseUnion
   const quality = await loadRetrievalQuality(union, qualityPath)
   if (union.userInventory) union.userInventory.scope = scope
   const installOverrides: UserInstallOverridesPolicy = rawBuffers[overridesIndex]
     ? parseUserInstallOverrides(JSON.parse(rawBuffers[overridesIndex]!.toString('utf8')))
     : {_locked: false, schemaVersion: 1, kind: 'dsh-med-user-install-overrides', entries: [], history: []}
-  const combinedEntries = [...products.entries, ...runtime, ...user.entries.map(row => row.entry)].map(item => applyUserInstallOverridesToEntry(item, installOverrides))
-  const entries = projectSearchEntries(combinedEntries, union, policy, intakeIds), sources = Object.fromEntries(paths.map((p, n) => [p, before[n]!]))
+  const existingIds = new Set([...products.entries, ...runtime, ...user.entries.map(row => row.entry)].map(item => item.id))
+  const generatedCatalogEntries: CatalogUnitEntry[] = generatedGraph
+    ? generatedGraph.entries.filter(item => !existingIds.has(item.id)).map(item => ({
+      schemaVersion: 1 as const,
+      id: item.id,
+      type: item.type,
+      provider: `${item.type}:user/added`,
+      name: item.name,
+      description: item.description,
+      source: item.source,
+      ...(item.selection ? {selection: item.selection} : {}),
+      evidence: [`generated_components/${item.inputFile}`],
+      categories: item.tags,
+      trust: 'formal' as const,
+      componentId: item.stableId,
+      ...(item.harness ? {harness: item.harness as unknown as EntryHarness} : {}),
+    }))
+    : []
+  const combinedEntries = [
+    ...[...products.entries, ...runtime, ...user.entries.map(row => row.entry)].map(item => applyUserInstallOverridesToEntry(item, installOverrides)),
+    ...generatedCatalogEntries,
+  ]
+  const entries = projectSearchEntries(combinedEntries, union, policy, intakeIds, generatedGraph?.digest), sources = Object.fromEntries(paths.map((p, n) => [p, before[n]!]))
   sources[userInventoryPath() + '#' + scope] = userDigest
   sources['retrieval-quality:prior-v1'] = quality.diagnostics.bindingDigest
   const userRows = new Map(user.entries.map(row => [row.id, row]))
@@ -373,7 +416,7 @@ function searchWithIndex(snapshot: SearchSnapshot, indexFor: (registry: Capabili
 
 /** 数据：查询、类型和来源限制；算法：统一检索 Formal Entry 并保存同一候选集合。 */
 export async function searchCapabilities(query: string, filters: SearchFilters = {}, limit = 50) {
-  const snapshot = await loadSearchSnapshot()
+  const snapshot = await loadSearchSnapshot(undefined, undefined, 'formal', undefined, true)
   const {response, record} = prepareSearch(snapshot, query, filters, limit)
   await snapshot.assertCurrent()
   await saveSearchRecord(record)
@@ -421,7 +464,7 @@ export async function searchCommand(args: string[]): Promise<void> {
     const value=args[++index];assert(value&&!value.startsWith('--'),key+' requires a value');options.set(key,value)
   }
   assert(positional.length===1,'search requires one quoted query or export')
-  if (positional[0]==='export') {assert(!options.size,'search export accepts no options');const result=await exportSearchSnapshot(await loadSearchSnapshot(undefined, undefined, 'all'));process.stdout.write(process.stdout.isTTY ? `已导出 ${result.entries} 个 Entry：${result.directory}\n` : JSON.stringify(result)+'\n');return}
+  if (positional[0]==='export') {assert(!options.size,'search export accepts no options');const result=await exportSearchSnapshot(await loadSearchSnapshot(undefined, undefined, 'all', undefined, true));process.stdout.write(process.stdout.isTTY ? `已导出 ${result.entries} 个 Entry：${result.directory}\n` : JSON.stringify(result)+'\n');return}
   assert(positional[0]!.trim().length>=2&&positional[0]!.length<=1200&&!/[\u0000-\u001f\u007f-\u009f]/.test(positional[0]!),'search requires a query of 2..1200 characters without control characters')
   const source=options.get('--source');assert(source===undefined||source==='native'||source==='added','invalid search source; use native/added or omit for both')
   const role = options.get('--role')
@@ -435,7 +478,7 @@ export async function searchCommand(args: string[]): Promise<void> {
   for(const entry of result.entries){
     const match=entry.match
     lines.push(`${entry.id}  ${entry.name}`,entry.description,
-      `  Inventory：${entry.inventoryOrigin?.kind??'native'}；来源路径：${entry.inventoryOrigin?.route??'catalog'}`,
+      `  Inventory：${entry.inventoryOrigin?.kind??'native'}；来源路径：${entry.inventoryOrigin?.route??'catalog'}${entry.readOnly?'（只读快照，不可直接 edit/reuse，需先导入）':''}`,
       `  类型：${entry.type}；信任：${entry.trust??'未提供'}；安装路线：${entry.availability.installationRoute??'未记录'}；API可用：${entry.availability.serviceAvailable??'未检查'}`,
       `  来源：${JSON.stringify(entry.source)}`,`  匹配分值：${match?.score??0}；能力：${(match?.capabilityIds??[]).join(', ')}`,
       ...(match?.neighborSummary ? [`  关系网关联：上游 ${match.neighborSummary.upstream} 个 / 下游 ${match.neighborSummary.downstream} 个（上下游配套 ${match.neighborSummary.complements} 个）/ 同任务替代 ${match.neighborSummary.alternatives} 个${match.neighborSummary.packageSiblings ? ` / 同服务配套工具 ${match.neighborSummary.packageSiblings} 个` : ''}（可运行 neighbors ${entry.id} --mode complements 展开）`] : []),

@@ -1,6 +1,7 @@
 // LOCKED: false
 import assert from 'node:assert/strict'
-import type {CapabilityRecord, CapabilityRegistry} from './capability-registry.js'
+import {parseCapabilityRegistry, type CapabilityRecord, type CapabilityRegistry} from './capability-registry.js'
+import type {EntryHarness} from '../../commands/create/entry-harness.js'
 import {intakeHash, readIntakeFile} from '../shared/fs-lock.js'
 import {repoPath} from '../shared/paths.js'
 import {snapshotDigest} from '../shared/snapshot-digest.js'
@@ -183,4 +184,73 @@ export async function openGeneratedComponentsGraph(registry: CapabilityRegistry,
       }
     },
   }
+}
+
+/** Project read-only formal generated_components entries into a search registry view without touching userInventory or native digests. */
+export function withGeneratedComponents(registry: CapabilityRegistry, graph: GeneratedComponentsGraph, path = defaultGeneratedComponentsRelationsPath()): CapabilityRegistry {
+  if (!graph.entries.length) return registry
+  assert(!registry.generatedComponents, 'generated components projection already applied')
+  const existing = new Set(registry.implementations.map(row => row.id))
+  const addedEntries = graph.entries.filter(entry => !existing.has(entry.id))
+  if (!addedEntries.length) return registry
+  const addedIds = new Set(addedEntries.map(entry => entry.id))
+  const next = structuredClone(registry)
+  const existingCapIds = new Set(next.capabilities.map(cap => cap.id))
+  const capsByImpl = new Map<string, string[]>()
+  for (const cap of graph.capabilities) {
+    if (!addedIds.has(cap.implementationId)) continue
+    assert(!existingCapIds.has(cap.id), 'generated component capability ID collision')
+    existingCapIds.add(cap.id)
+    next.capabilities.push(structuredClone(cap))
+    const list = capsByImpl.get(cap.implementationId) ?? []
+    list.push(cap.id)
+    capsByImpl.set(cap.implementationId, list)
+  }
+  for (const entry of addedEntries) {
+    next.implementations.push({
+      ...(entry.harness ? {harness: entry.harness as unknown as EntryHarness} : {}),
+      id: entry.id,
+      semanticId: entry.stableId,
+      type: entry.type,
+      name: entry.name,
+      description: entry.description,
+      tags: [...entry.tags],
+      source: {...entry.source},
+      componentId: entry.stableId,
+      selection: entry.selection ?? null,
+      callable: false,
+      planned: false,
+      capabilities: capsByImpl.get(entry.id) ?? [],
+      generatedEntry: {
+        snapshotId: graph.snapshot.id,
+        paperNumber: entry.paperNumber,
+        targetId: entry.targetId,
+        version: entry.version,
+        specFile: `generated_components/${entry.specFile}`,
+        inputFile: `generated_components/${entry.inputFile}`,
+      },
+    })
+  }
+  next.generatedComponents = {
+    path,
+    digest: graph.digest,
+    snapshotId: graph.snapshot.id,
+    entryIds: addedEntries.map(entry => entry.id),
+    nativeDigest: snapshotDigest(registry),
+  }
+  return parseCapabilityRegistry(next)
+}
+
+/** Strip read-only generated_components nodes and verify the underlying registry digest is unchanged. */
+export function withoutGeneratedComponents(registry: CapabilityRegistry): CapabilityRegistry {
+  if (!registry.generatedComponents) return registry
+  const {generatedComponents, ...body} = registry
+  const ids = new Set(generatedComponents.entryIds)
+  const original = {
+    ...body,
+    implementations: body.implementations.filter(row => !ids.has(row.id)),
+    capabilities: body.capabilities.filter(cap => !ids.has(cap.implementationId)),
+  }
+  assert(snapshotDigest(original) === generatedComponents.nativeDigest, 'generated components base registry changed')
+  return original
 }
