@@ -14,7 +14,7 @@ import {callHarnessModelResilient, extractJsonObject, type PaperMaterial} from '
 
 import {pythonMetadataLimit,freezePythonCandidateBatches,type PythonProjects} from './python-project.js'
 import {pythonPaths, type PythonEntry} from './python-entries.js'
-import {detectRepoCliManifest, manifestPaths, readmePaths, repoCommands, safeRepoPath} from './repo-manifests.js'
+import {detectRepoCliManifest, detectRepoComponentKinds, manifestPaths, readmePaths, repoCommands, safeRepoPath, type RepoComponentKinds} from './repo-manifests.js'
 export {detectRepoCliManifest} from './repo-manifests.js'
 
 const api = 'https://www.ebi.ac.uk/europepmc/webservices/rest/'
@@ -171,6 +171,7 @@ export interface GitHubRepoProbe extends ReturnType<typeof detectRepoCliManifest
   owner: string; repo: string; repository: string; revision: string | null; subdirectory: string
   readme: string; manifests: Record<string, string>; samples: Record<string, string>
   reads: Record<string, string>
+  componentKinds?: RepoComponentKinds
   pythonEntries?: PythonEntry[]
   pythonFile?: string
   pythonProjects?: PythonProjects
@@ -365,8 +366,9 @@ export async function probeGitHubRepoReadOnly(owner: string, repo: string, get =
       if (result.content !== undefined) samples[path] = result.content
     }
   }
+  const componentKinds = detectRepoComponentKinds(manifests, tree ? tree.tree.map(r => r.path) : [])
   if (withheldPython) pythonScanIssue=[pythonScanIssue,'已跳过疑似包含凭据的 Python 源文件。请核对上游清理后的固定提交。'].filter(Boolean).join(' ')
-  return {owner, repo, repository, revision, subdirectory, ...detectRepoCliManifest(manifests), readme, manifests, samples, reads,
+  return {owner, repo, repository, revision, subdirectory, ...detectRepoCliManifest(manifests), componentKinds, readme, manifests, samples, reads,
     ...(pythonScan ? {pythonScan} : {}), ...(pythonIndex?{pythonIndex}:{}), ...(pythonProjects ? {pythonProjects} : {}), ...(pin?.pythonPath ? {pythonFile: pin.pythonPath} : {}), ...(pythonEntries.length ? {pythonEntries} : {}), ...(pythonScanIssue ? {pythonScanIssue} : {})}
 }
 

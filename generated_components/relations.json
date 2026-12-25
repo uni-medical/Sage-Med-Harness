@@ -519,6 +519,17 @@
       "task": "numeric-comparison"
     },
     {
+      "contractDigest": "bf25ed97e5a826acb908828abb81ff61e8c7cd8f3fa99520ccdceb500c2a2cd2",
+      "database": [],
+      "domain": "unclassified",
+      "id": "cap:03a877bdce3e7be441d9eb767942c1ad03ba4271",
+      "implementationId": "cli:user/added/67ca9cd49998fbcd5c17519e",
+      "inputs": [],
+      "outputs": [],
+      "subdomain": "unclassified",
+      "task": "pardesline/pardesline CLI (pardesline): pardesline"
+    },
+    {
       "contractDigest": "0a381e591663cd0191222ad08fe17a4721e6f602126158fe757a39c47b94e699",
       "database": [],
       "domain": "clinical-ai",
@@ -4448,6 +4459,17 @@
       "task": "ambiguous-assignment-em"
     },
     {
+      "contractDigest": "6fe0a71a1239eb98fcd808bc019c9779153f09f50abe141051ac7b9a07eb92a3",
+      "database": [],
+      "domain": "medical-ai",
+      "id": "cap:1a8168b8dd67d34bbba2d738e20a0c69b769f73b",
+      "implementationId": "cli:user/added/ce0fbf54a690e64f5f2c6b80",
+      "inputs": [],
+      "outputs": [],
+      "subdomain": "cli",
+      "task": "py-fetch-and-parse-4cdc7f48ef62"
+    },
+    {
       "contractDigest": "b35a4b5c637a9a95d0dd389e1882b6ef0069b897bed9fda781fa2d508c4e28f6",
       "database": [],
       "domain": "data-prep",
@@ -4595,6 +4617,31 @@
       ],
       "subdomain": "longitudinal-parkinsons-assessments",
       "task": "query-plan-and-retrieve"
+    },
+    {
+      "contractDigest": "9eadbba352a39c6302380cfa3e17aafffad6baf1d9098645961bdc0cb2e50ddb",
+      "database": [],
+      "domain": "software-runtime",
+      "id": "cap:1b77dad7cc69d8bdf6c8aeab1762786d6d3a0d8a",
+      "implementationId": "dsh-plugin:user/added/1b8e4e97506b33d4c6cdf848",
+      "inputs": [
+        {
+          "type": "task-step"
+        },
+        {
+          "type": "tool-metadata"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "tool-call-record"
+        },
+        {
+          "type": "action-result-event"
+        }
+      ],
+      "subdomain": "agent-control",
+      "task": "tool-dispatch"
     },
     {
       "contractDigest": "7a5bd8699e025305d57af33de0fa7a881f4d1add48174db31d2db9ac075bfd0c",
@@ -6158,6 +6205,35 @@
       "task": "factual-qa-evaluation"
     },
     {
+      "contractDigest": "e6a9ddf95f938046813ec8cb22198b16434866e3e9a93dc2b269a0cb7c9b3b5b",
+      "database": [],
+      "domain": "runtime-control",
+      "id": "cap:24dcafddad2fc8c00550e3567f878146f2fb052a",
+      "implementationId": "dsh-plugin:user/added/c0c71492ada708e5ef2097b4",
+      "inputs": [
+        {
+          "format": "json",
+          "type": "session-state"
+        },
+        {
+          "format": "json",
+          "type": "plan-object"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "json",
+          "type": "termination-status"
+        },
+        {
+          "format": "json",
+          "type": "exported-plan"
+        }
+      ],
+      "subdomain": "loop-control",
+      "task": "stop-at-ten-and-export-plan"
+    },
+    {
       "contractDigest": "3e0624c1c807d7c1ff8a67efad529fa3a56d955ce3358aae0d11806af2c247c0",
       "database": [],
       "domain": "medical-image",
@@ -6960,6 +7036,35 @@
       ],
       "subdomain": "bpa-uncertainty",
       "task": "posterior-weighting"
+    },
+    {
+      "contractDigest": "c25702a0f3326372e1a46ab4c4a612e344fbf68b4b6704105a9d90503bc83f69",
+      "database": [],
+      "domain": "agent-orchestration",
+      "id": "cap:296176de4ff8391670f8e9a0285fae0813e3ac63",
+      "implementationId": "dsh-plugin:user/added/c15e671041cfba6734e876fc",
+      "inputs": [
+        {
+          "format": "number",
+          "type": "token-estimate"
+        },
+        {
+          "format": "json",
+          "type": "retrieval-phase-state"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "event",
+          "type": "retrieval-halt"
+        },
+        {
+          "format": "event",
+          "type": "answer-synthesis-entry"
+        }
+      ],
+      "subdomain": "retrieval-control",
+      "task": "budget-early-stop"
     },
     {
       "contractDigest": "b8f5755da1740e260f30548c96e20bea1a87f4d1523094c23e041affe6d0572b",
@@ -8730,6 +8835,35 @@
       ],
       "subdomain": "context-grounding",
       "task": "citation-validity-check"
+    },
+    {
+      "contractDigest": "46439655637dd38ef7a5bb4315d719336fb062cb0ab6b67342d4468ecfcbf783",
+      "database": [],
+      "domain": "medical-imaging",
+      "id": "cap:3477d53c98dc85101daac1b3b3d2a6e48a216406",
+      "implementationId": "cli:user/added/8c07e66d01f4fb8449ba53a5",
+      "inputs": [
+        {
+          "format": "nifti",
+          "type": "ct-volume"
+        },
+        {
+          "format": "labelmap",
+          "type": "lesion-mask"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "labelmap",
+          "type": "follow-up-mask"
+        },
+        {
+          "format": "voxel-coordinates",
+          "type": "tracked-point"
+        }
+      ],
+      "subdomain": "longitudinal-ct",
+      "task": "lesion-tracking"
     },
     {
       "contractDigest": "af13a6239c6e50bfb9715eec298c0659459f62e3ec8e9b7b964eac1ce6d25a2a",
@@ -10609,6 +10743,17 @@
       "task": "faithfulness-and-relevancy-scoring"
     },
     {
+      "contractDigest": "711b6c621b749c9b5774496c9795e9c2c3afa7086262b708b705ccfdeb4244a0",
+      "database": [],
+      "domain": "medical-ai",
+      "id": "cap:3e1bdcc5c4da075d14745870289ef062a3b99178",
+      "implementationId": "cli:user/added/22307f0ed8c3fb0d6212968c",
+      "inputs": [],
+      "outputs": [],
+      "subdomain": "cli",
+      "task": "py-citation-chain-56315af3f4c6"
+    },
+    {
       "contractDigest": "a9081b919564ed8f88b70e82497bb17da2aa5a2452ed6ed6b95a892ad2af5b15",
       "database": [],
       "domain": "medical-imaging",
@@ -11538,6 +11683,39 @@
       "task": "tool-invocation"
     },
     {
+      "contractDigest": "30d7e0140d45bc58d73d8410b9b0647de3d3aaa5bb98018ce7319a7bb360f80c",
+      "database": [],
+      "domain": "simulation-quality",
+      "id": "cap:43694bf345796906124bd10a8fe624ce7817c63e",
+      "implementationId": "dsh-plugin:user/added/b1b689fcc2c98bf0f063b36e",
+      "inputs": [
+        {
+          "format": "text",
+          "type": "candidate-response"
+        },
+        {
+          "format": "text",
+          "type": "instruction-rules"
+        },
+        {
+          "format": "text",
+          "type": "conversation-history"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "text",
+          "type": "accepted-response"
+        },
+        {
+          "format": "text",
+          "type": "reflection-explanation"
+        }
+      ],
+      "subdomain": "response-verification",
+      "task": "turn-level-response-gate"
+    },
+    {
       "contractDigest": "54cdf6d6b07e74fab4acb6128c4e81e0fe148578443e339731daeae1c570b8a8",
       "database": [],
       "domain": "runtime-control",
@@ -12411,6 +12589,17 @@
       ],
       "subdomain": "interaction-loop",
       "task": "termination-gating"
+    },
+    {
+      "contractDigest": "233ab6db27a686002bbf44c879601f74b30e2741b443b77430de9f2237f59be6",
+      "database": [],
+      "domain": "medical-ai",
+      "id": "cap:47c783d2a7e33bb9caa5cbdf374ae74fcd333761",
+      "implementationId": "cli:user/added/7b9c6abe9d93f577d49d1f1a",
+      "inputs": [],
+      "outputs": [],
+      "subdomain": "cli",
+      "task": "py-diagnostic-accuracy-9f5f11670617"
     },
     {
       "contractDigest": "0efecdcc087d7f324d26c4e438cf4e7861c7436f2f545e72166001b7c56815cb",
@@ -15242,6 +15431,25 @@
       "task": "report-phase-handoff"
     },
     {
+      "contractDigest": "2576f8523382cb1d1ae917a8121c5d1b3de4f25c66bb0aea0b1fdcc671ed84d0",
+      "database": [],
+      "domain": "harness",
+      "id": "cap:56eefe62f7d282b3d2ee75ce0b4ec58949491f33",
+      "implementationId": "dsh-plugin:user/added/70548ea4043109a47a1570ad",
+      "inputs": [
+        {
+          "type": "host-event"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "host-intervention"
+        }
+      ],
+      "subdomain": "orchestration",
+      "task": "orchestration"
+    },
+    {
       "contractDigest": "4b0e050e1c1685914efb3e2e3fcb9be5193200b902f95a1f46fee518ea55a237",
       "database": [],
       "domain": "clinical-medicine",
@@ -17552,6 +17760,17 @@
       "task": "protocol-parsing-and-signal-extraction"
     },
     {
+      "contractDigest": "417503ab9c13f8a6c568a933223f0693c30db41115b33eae19fd69651debc22b",
+      "database": [],
+      "domain": "medical-ai",
+      "id": "cap:6364c675e62a7dbcb9a02d4aade1f32b6ea1eed6",
+      "implementationId": "cli:user/added/ba30b86a5d2a8e077d2775a7",
+      "inputs": [],
+      "outputs": [],
+      "subdomain": "cli",
+      "task": "py-literature-7266507173cb"
+    },
+    {
       "contractDigest": "2d95b90ebb1b20bba49c19e285e7fee4f06b7f30c55620414da12e2dcfdc9061",
       "database": [],
       "domain": "icu",
@@ -18683,6 +18902,17 @@
       ],
       "subdomain": "rag-planning",
       "task": "safe-plan-parsing"
+    },
+    {
+      "contractDigest": "9338e60cdf8d3b21c9db1fca4c6307cdcc1ab7c002d462de55832447cca463c5",
+      "database": [],
+      "domain": "unclassified",
+      "id": "cap:6b931ffe38caaef45e20eea86c43d3988e5642dc",
+      "implementationId": "cli:user/added/593c780d4ddc93267a60c9cc",
+      "inputs": [],
+      "outputs": [],
+      "subdomain": "unclassified",
+      "task": "nachoeigu/agentic-customer-service-medical-clinic CLI (clinic-seed): clinic-seed"
     },
     {
       "contractDigest": "e88d8bfbb15fc53ea83c44776a2d963b4b1ffe4a8e1d939d61fbd750df9a07f6",
@@ -27011,6 +27241,17 @@
       "task": "indication-dosage-scoring"
     },
     {
+      "contractDigest": "5c526d3cfaf4c49ba5a8dc208947ff37c9cb4f78ae4b05d4956f4fb92aeb945d",
+      "database": [],
+      "domain": "unclassified",
+      "id": "cap:9a2db7905f710870c1220c0f5730890918d08c0f",
+      "implementationId": "cli:user/added/39a83bbf446241851558f823",
+      "inputs": [],
+      "outputs": [],
+      "subdomain": "unclassified",
+      "task": "openags/paper-search-cli CLI (paper-search): paper-search-cli"
+    },
+    {
       "contractDigest": "867eed86df7f9a895a6d483335bf469e4bcacba9182401f6228821e14960388f",
       "database": [
         "guidelines"
@@ -29001,6 +29242,17 @@
       "task": "disease-knowledge-generation"
     },
     {
+      "contractDigest": "0be623ff4b134a8cd90915af500b7e564f816d87aa2a229b4b4510c65728df61",
+      "database": [],
+      "domain": "medical-ai",
+      "id": "cap:a6f09cfea7cc6aa094addc8a5d524c847a019725",
+      "implementationId": "cli:user/added/09b7daf2a9b342df15cdbae9",
+      "inputs": [],
+      "outputs": [],
+      "subdomain": "cli",
+      "task": "py-fetch-pdfs-2aa90ef31326"
+    },
+    {
       "contractDigest": "9c74b9888a96651827ecfe53cc773fbb0e67924b17fb6c39b9635ce378a93aaf",
       "database": [],
       "domain": "pathology",
@@ -30938,6 +31190,17 @@
       ],
       "subdomain": "evaluation-feedback",
       "task": "evaluation-feedback"
+    },
+    {
+      "contractDigest": "4505b6d1c50fa33bf405540a3851f9aaaae52b4748df225fe60dc2d47d1a34d8",
+      "database": [],
+      "domain": "medical-ai",
+      "id": "cap:b2f39979dbcd09e92a80b548fe27ec97a6471e8c",
+      "implementationId": "skill:user/added/eaf349511871bbe4a9a614bf",
+      "inputs": [],
+      "outputs": [],
+      "subdomain": "skill",
+      "task": "literature-review"
     },
     {
       "contractDigest": "deed09156a6cafdaeb3c04e468c9f7225482e49e0bedc8ce9cdc1d4ceef5aa60",
@@ -33525,6 +33788,31 @@
       ],
       "subdomain": "constraint-check",
       "task": "enforce-stage1-hard-constraints"
+    },
+    {
+      "contractDigest": "671cba935c0488ed5745630c5d2bd4be532a8e2c7bb6bd0f40d220adc051059a",
+      "database": [],
+      "domain": "medical-imaging",
+      "id": "cap:c61078d50a67f6491e6e10fb7096c26d36ed07c4",
+      "implementationId": "cli:user/added/8c07e66d01f4fb8449ba53a5",
+      "inputs": [
+        {
+          "format": "nifti",
+          "type": "ct-volume"
+        },
+        {
+          "format": "text",
+          "type": "recist-task"
+        }
+      ],
+      "outputs": [
+        {
+          "format": "markdown",
+          "type": "recist-report"
+        }
+      ],
+      "subdomain": "response-assessment",
+      "task": "longitudinal-ct-response-read"
     },
     {
       "contractDigest": "19f4c38e1835d97a78cdb7236eef87bf4dc833e41f0af40242d821d361e7d741",
@@ -37921,6 +38209,17 @@
       "task": "flag-lock-gating"
     },
     {
+      "contractDigest": "22b3cb529f103d166c0b80ddb6f35e474475fa3b24704de7ebca5b84bc3f84a8",
+      "database": [],
+      "domain": "medical-ai",
+      "id": "cap:db99f31b79bf3c8d160276980194a0c01a4ffaf3",
+      "implementationId": "cli:user/added/b86ead71e1c3b1017195c925",
+      "inputs": [],
+      "outputs": [],
+      "subdomain": "cli",
+      "task": "openresearch-mcp"
+    },
+    {
       "contractDigest": "6543d6309cb369a6d790cfc4abd13980f393117a67ab5a7cc6ac2f1b7b1d9b23",
       "database": [],
       "domain": "clinical-simulation",
@@ -38730,6 +39029,17 @@
       ],
       "subdomain": "permissions",
       "task": "permissions"
+    },
+    {
+      "contractDigest": "c458230a9e564f0d877a41d17a1dea466cf6ff4e9b2f143cbb7dc5c9ca31623f",
+      "database": [],
+      "domain": "unclassified",
+      "id": "cap:e011e635fe306c7312452fa21c828bea96ce2a53",
+      "implementationId": "cli:user/added/200d0da5149db7e6b3f35ca1",
+      "inputs": [],
+      "outputs": [],
+      "subdomain": "unclassified",
+      "task": "sahandtkod-byte/biosuite-ultra CLI (biosuite): biosuite"
     },
     {
       "contractDigest": "fa826e66c4eaa937c946cfd910e1b15dd2f81406ecb2442f27c9b35454e5cee3",
@@ -44561,6 +44871,17 @@
       "task": "context-memory"
     },
     {
+      "contractDigest": "9b4513dfe86830aca3bc2bf6c6015675fa31b7262583285ea5d15e5089331e4c",
+      "database": [],
+      "domain": "medical-ai",
+      "id": "cap:fe23cdc6a5daa17c33795d79727fdc07ef6c9335",
+      "implementationId": "cli:user/added/693b6e017ebaa3d22a3455f7",
+      "inputs": [],
+      "outputs": [],
+      "subdomain": "cli",
+      "task": "py-prepare-bms-dc66b9a3c78d"
+    },
+    {
       "contractDigest": "573122219751e8ae942eb9582dd68d1cfada2e012343129839130ff6c6d8e2b5",
       "database": [],
       "domain": "psychological-counseling",
@@ -44957,19 +45278,19 @@
   ],
   "counts": {
     "alternativeTo": 1,
-    "capabilities": 1753,
-    "composesWith": 73,
-    "entries": 1453,
+    "capabilities": 1772,
+    "composesWith": 81,
+    "entries": 1471,
     "generatedTargetEdges": 103,
     "generatedTargetUniqueEntries": 88,
     "nativeTargets": 1,
-    "officialTargetEdges": 99,
-    "officialTargetUniqueEntries": 58,
-    "provides": 1753,
+    "officialTargetEdges": 107,
+    "officialTargetUniqueEntries": 66,
+    "provides": 1772,
     "requires": 129,
-    "totalRelations": 1956
+    "totalRelations": 1983
   },
-  "digest": "146e783a9ccd632b5683186e8a55dfb0ac5cfd0f7ca91aa24cafd317fbbf6535",
+  "digest": "9fde34dd6ac303025e66fc87ccfbb619ee5aa3a8bf52328171a5c1c408b40ff9",
   "entries": [
     {
       "admissionReportSha256": "dbe8cf2dcd0737d88439b23a9a849722c04716df996942c2b386e77dbc5d4abc",
@@ -45279,6 +45600,34 @@
       "targetId": "lamp-medqa-readability-gate",
       "type": "cli",
       "version": "3b30e2e95f7bc6dab1e86dcada8ed8874b4f19b63f02f903bf92de7852af84af"
+    },
+    {
+      "admissionReportSha256": "b538c275a8303ad3d9794b21628e0030953c0debdb1b04fe35ee6f15995a4d73",
+      "capabilities": [
+        "cap:a6f09cfea7cc6aa094addc8a5d524c847a019725"
+      ],
+      "description": "py-fetch-pdfs-2aa90ef31326 --help · __main__ Acquire original PDFs for the top-K papers in a merged corpus.\n\nReads corpus.json (output of merge_corpus.py) and tries, per paper, the free/legal\nacquisition routes in order, stopping at the first that yields a real PDF:\n\n    1. pdf_url fi",
+      "id": "cli:user/added/09b7daf2a9b342df15cdbae9",
+      "inputFile": "inputs/entries/6e9c662c3dc2253e92ad8d3d2c974086be90178c7ef071b34755f1e6c65da5c4.json",
+      "inputSha256": "e6716b687a5acfb771a22d6ee2d5b261e72ff09d4c39c527a3d631dd0db2d399",
+      "name": "py-fetch-pdfs-2aa90ef31326",
+      "paperNumber": 0,
+      "selection": "py-fetch-pdfs-2aa90ef31326",
+      "source": {
+        "repository": "https://github.com/taewooopark/scholar-megasearch",
+        "revision": "a24fa3e3274afe84f958279f8b34bc3c67a6b0b5"
+      },
+      "specFile": "domain_resources/install/specs/0__cli__py-fetch-pdfs-2aa90ef31326__09b7daf2a9b342df15cdbae9.yml",
+      "specSha256": "39cba3575dcbd9d0d6b60e6f83c7bedf8267c74bbec1fe9d544ad589a7eee88d",
+      "stableId": "paper-python:0e0472dad1a5ed8cddbc0e46afb2a94318bfd5c257355856606f756ab1c371e2",
+      "tags": [
+        "github-radar",
+        "paper2component",
+        "cli"
+      ],
+      "targetId": "py-fetch-pdfs-2aa90ef31326",
+      "type": "cli",
+      "version": "6e9c662c3dc2253e92ad8d3d2c974086be90178c7ef071b34755f1e6c65da5c4"
     },
     {
       "admissionReportSha256": "02f356dc5e552d3ef71cff197bf990f62a06b5ad6ded8530fc2f6163f25d086b",
@@ -46177,6 +46526,34 @@
       "version": "1f1199270d8769ac7e516475fd293425313381838b8badb7dd698898ad4cacb1"
     },
     {
+      "admissionReportSha256": "ed5bec2314384b148f70494b7c3815066a6325f661ecd4c29ba3b3fe5aa2c57f",
+      "capabilities": [
+        "cap:e011e635fe306c7312452fa21c828bea96ce2a53"
+      ],
+      "description": "sahandtkod-byte/biosuite-ultra CLI (biosuite): biosuite",
+      "id": "cli:user/added/200d0da5149db7e6b3f35ca1",
+      "inputFile": "inputs/entries/46f9931876cfea058c40ad2ce37c8ee033ecbc799e4b91ce8b5d1d5f9b9865e5.json",
+      "inputSha256": "2d810a7115ef2418639f7f75ee08e48667496a2b1475eea199e9b2775ee6311c",
+      "name": "biosuite",
+      "paperNumber": 0,
+      "selection": "biosuite",
+      "source": {
+        "repository": "https://github.com/sahandtkod-byte/biosuite-ultra",
+        "revision": "15d2592163a525a2922d2ae51c2c3d890ad7460e"
+      },
+      "specFile": "domain_resources/install/specs/0__cli__biosuite__200d0da5149db7e6b3f35ca1.yml",
+      "specSha256": "507716ba13bee06f8b57e044b65bd842e0aad101c38052f41c02d472deabcd76",
+      "stableId": "paper-cli:a79db9b758291a5955929c9ecc56892c4b5aff9cee1a87714fcfc2b42342ebad",
+      "tags": [
+        "github-radar",
+        "paper2component",
+        "cli"
+      ],
+      "targetId": "biosuite",
+      "type": "cli",
+      "version": "46f9931876cfea058c40ad2ce37c8ee033ecbc799e4b91ce8b5d1d5f9b9865e5"
+    },
+    {
       "admissionReportSha256": "29d6781ec589874a81a2ecdae9f763f66d1f4cc76304ff799354360891bcdd60",
       "capabilities": [
         "cap:f37be3fdb3e2bffd11b6be378341b5f2b4dab573"
@@ -46231,6 +46608,34 @@
       "targetId": "dialogue-history-simulate",
       "type": "cli",
       "version": "2fb56939d65377287c5f253bc10d1a2e9e4ea672e0497d944a5867a0ccb5d4cc"
+    },
+    {
+      "admissionReportSha256": "e2d57dc8fd3d8944a2ad337051d3b9cabd192cb5e4dd48420031b50a87b93c18",
+      "capabilities": [
+        "cap:3e1bdcc5c4da075d14745870289ef062a3b99178"
+      ],
+      "description": "py-citation-chain-56315af3f4c6 --help · __main__ citation_chain.py  ―  codex-refs モード C（芋づる）用の決定論的ツール\n\nキーワード検索（モード A/B）では届かない文献に、引用と著者でたどって届く。\n発想は imozuru（MaryCache/imozuru）と SR の citation searching / snowballing。\nただし出口は必ず PMID に揃え、書誌は pubmed_search.py の efetch で実取得する\n（PMID を記憶・推測で書かない、とい",
+      "id": "cli:user/added/22307f0ed8c3fb0d6212968c",
+      "inputFile": "inputs/entries/4300139ca7ca04633f913780b62c062a0d6585384717933cedd819e0db198825.json",
+      "inputSha256": "2563de70d14633d4e8ae057503c3fbaa0af6407912184f29a6d692bd42bbc4b7",
+      "name": "py-citation-chain-56315af3f4c6",
+      "paperNumber": 0,
+      "selection": "py-citation-chain-56315af3f4c6",
+      "source": {
+        "repository": "https://github.com/matsuikentaro1/codex-refs",
+        "revision": "cc26ed5ebedb22a42a9dab1c8e334ab550b83820"
+      },
+      "specFile": "domain_resources/install/specs/0__cli__py-citation-chain-56315af3f4c6__22307f0ed8c3fb0d6212968c.yml",
+      "specSha256": "d902469af7ba045c24af1697b652b59016feb56cd97b46bfef2ea6a85f36d330",
+      "stableId": "paper-python:cf0cd5ec257e34700aeff674a85ce2a5ec6cd65dec80de9e65b9fcaa6fa3f3c8",
+      "tags": [
+        "github-radar",
+        "paper2component",
+        "cli"
+      ],
+      "targetId": "py-citation-chain-56315af3f4c6",
+      "type": "cli",
+      "version": "4300139ca7ca04633f913780b62c062a0d6585384717933cedd819e0db198825"
     },
     {
       "admissionReportSha256": "0ada87e514881d68a1959739a47abd40b6e15649a0e3b9a728ec348e83c93eda",
@@ -46821,6 +47226,34 @@
       "targetId": "alignment-analysis",
       "type": "cli",
       "version": "fda375a462eb00eda6907d503b905793e50a6db23c1b948a49dcf2c8e6adbdfa"
+    },
+    {
+      "admissionReportSha256": "072174ef5f142f1c51d0d454dd8c221b6fc5b82954c68faf002165747b2fed17",
+      "capabilities": [
+        "cap:9a2db7905f710870c1220c0f5730890918d08c0f"
+      ],
+      "description": "openags/paper-search-cli CLI (paper-search): paper-search-cli",
+      "id": "cli:user/added/39a83bbf446241851558f823",
+      "inputFile": "inputs/entries/22f758dc35a2c2193baf427b0c5c576481b6244cd7e375a2a8383cc4f8d0cbce.json",
+      "inputSha256": "37c64fd2e45478b0aae4502f275d63ec5102f30989cfcd64aee87f83b7a1a89a",
+      "name": "paper-search",
+      "paperNumber": 0,
+      "selection": "paper-search",
+      "source": {
+        "repository": "https://github.com/openags/paper-search-cli",
+        "revision": "bc4ed7403271f48b2fe2f0eed35c8f80bef0b138"
+      },
+      "specFile": "domain_resources/install/specs/0__cli__paper-search__39a83bbf446241851558f823.yml",
+      "specSha256": "8a9d160c93720dc593113e145e13d90eeaf0f7071bb717bf39278cb14180e5b0",
+      "stableId": "paper-cli:dd84e6a707bb840c31557972e0e551c3e36d46f43fbb1d5cac73edab33e50657",
+      "tags": [
+        "github-radar",
+        "paper2component",
+        "cli"
+      ],
+      "targetId": "paper-search",
+      "type": "cli",
+      "version": "22f758dc35a2c2193baf427b0c5c576481b6244cd7e375a2a8383cc4f8d0cbce"
     },
     {
       "admissionReportSha256": "a91f2a7c63172196114f6eaa930538557d2e691111b6e0754f8c2f4a29010e5a",
@@ -48116,6 +48549,34 @@
       "version": "5aba3207a2d6a6430d7b1a962ad118e92975cb0453e4e5656d72a7d4d15adae2"
     },
     {
+      "admissionReportSha256": "8d39078eebaca8e39a6d879415ef3e6222cf2de436bf22a9d32e5d44ebbbb272",
+      "capabilities": [
+        "cap:6b931ffe38caaef45e20eea86c43d3988e5642dc"
+      ],
+      "description": "nachoeigu/agentic-customer-service-medical-clinic CLI (clinic-seed): clinic-seed",
+      "id": "cli:user/added/593c780d4ddc93267a60c9cc",
+      "inputFile": "inputs/entries/bd7d6cf8c372b583fea2252ace7e9c26dd983cb015d1f00feb418736e27abe17.json",
+      "inputSha256": "e443a1005ebcf0232aad9159073fd6bd4db341223dc44176e8af07aa33bbca03",
+      "name": "clinic-seed",
+      "paperNumber": 0,
+      "selection": "clinic-seed",
+      "source": {
+        "repository": "https://github.com/nachoeigu/agentic-customer-service-medical-clinic",
+        "revision": "cfa85c1cfc92d2c34e8ebf9cb429eef98d6d88dc"
+      },
+      "specFile": "domain_resources/install/specs/0__cli__clinic-seed__593c780d4ddc93267a60c9cc.yml",
+      "specSha256": "3145273081c02487e6412e57c022355b22ce1a2120eb9e594896e1ed73c2289d",
+      "stableId": "paper-cli:01ca1e51c602ee9c4741f6ecc50a8408157fa38cf34348c94d0610afe43c0333",
+      "tags": [
+        "github-radar",
+        "paper2component",
+        "cli"
+      ],
+      "targetId": "clinic-seed",
+      "type": "cli",
+      "version": "bd7d6cf8c372b583fea2252ace7e9c26dd983cb015d1f00feb418736e27abe17"
+    },
+    {
       "admissionReportSha256": "d6d8bb3955e4d25ebd3655ecb223da753c054dc4db721ae2415480488cb32989",
       "capabilities": [
         "cap:451acea20255589b2149321ed789fb0ae4fee980"
@@ -48592,6 +49053,34 @@
       "version": "64702dacb5b4b9837bcbeea87cdc5d241d857381a7eff1fb15c7fdb931ab8e99"
     },
     {
+      "admissionReportSha256": "a987673c0f4e3772b0a8233a94cb51e7550558640de85991d8ffd9e9455568bc",
+      "capabilities": [
+        "cap:03a877bdce3e7be441d9eb767942c1ad03ba4271"
+      ],
+      "description": "pardesline/pardesline CLI (pardesline): pardesline",
+      "id": "cli:user/added/67ca9cd49998fbcd5c17519e",
+      "inputFile": "inputs/entries/b50fc13de706e543d03954b3c70d125570b78f678dd1029278ab23a558ee6cc7.json",
+      "inputSha256": "3db01c86c58034f39b72753d6b1246a134af66753c9b09a40fdb76e723c9c2ce",
+      "name": "pardesline",
+      "paperNumber": 0,
+      "selection": "pardesline",
+      "source": {
+        "repository": "https://github.com/pardesline/pardesline",
+        "revision": "cdbb89f1754fd4976cf5cb418449f5249775b6e5"
+      },
+      "specFile": "domain_resources/install/specs/0__cli__pardesline__67ca9cd49998fbcd5c17519e.yml",
+      "specSha256": "279f9d04c747d9b6d75f73f1bc3ada83cc8bf31098f9d6ab891486749b2c64ef",
+      "stableId": "paper-cli:78772b9057e49d31bc4a35ea9cf9ae75db49dd18671c894bd0d379e2cc5bf904",
+      "tags": [
+        "github-radar",
+        "paper2component",
+        "cli"
+      ],
+      "targetId": "pardesline",
+      "type": "cli",
+      "version": "b50fc13de706e543d03954b3c70d125570b78f678dd1029278ab23a558ee6cc7"
+    },
+    {
       "admissionReportSha256": "a8f3df145525d195354e85ef3c38a4c7a2f6368f98da76db7c7069ae93727374",
       "capabilities": [
         "cap:38955dc865b5055708b339dadaf3f053ea38b81e"
@@ -48618,6 +49107,34 @@
       "targetId": "emr-cli-parse-value",
       "type": "cli",
       "version": "8f6150fc04b236d53758885fc8cf5891b53e13a491b94a3a2ff87171085c74df"
+    },
+    {
+      "admissionReportSha256": "ec078248a36dbf9cdb1bf747f8a6d3b1e19f4472ce2f05fd14833ee03ba69d02",
+      "capabilities": [
+        "cap:fe23cdc6a5daa17c33795d79727fdc07ef6c9335"
+      ],
+      "description": "py-prepare-bms-dc66b9a3c78d --help · __main__ Prepare BrainMetShare into the flat BrainMetShare-prepared layout.\n\nSource layout:\n    BrainMetShare/brainmetshare-3/{train,test}/Mets_xxx/*.nii.gz\n\nPrepared layout:\n    BrainMetShare-prepared/Mets_xxx/{bravo,t1_pre,flair,t1_gd,seg}.nii.gz\n",
+      "id": "cli:user/added/693b6e017ebaa3d22a3455f7",
+      "inputFile": "inputs/entries/af4eadaaa938b34e3e570bffdcfcb36cca1ef2588bc0aad06be614fd2e079afc.json",
+      "inputSha256": "36ef2c96e9efd98e08d00408bbeef2061f10c80b827489c4c8fa6b4711cf4113",
+      "name": "py-prepare-bms-dc66b9a3c78d",
+      "paperNumber": 0,
+      "selection": "py-prepare-bms-dc66b9a3c78d",
+      "source": {
+        "repository": "https://github.com/ztrura/seer",
+        "revision": "80efb8e7131bbc80b74b35571d72126bd9cc90b1"
+      },
+      "specFile": "domain_resources/install/specs/0__cli__py-prepare-bms-dc66b9a3c78d__693b6e017ebaa3d22a3455f7.yml",
+      "specSha256": "4d94f7f40ec0d56ef9c8dfb7c11a20437ef82ebb76745e0c44cff8cc21aa9328",
+      "stableId": "paper-python:48ec943bc284c996f747b66ff6aaaa2e5105d4de0452a9415215f6d76d2e9534",
+      "tags": [
+        "github-radar",
+        "paper2component",
+        "cli"
+      ],
+      "targetId": "py-prepare-bms-dc66b9a3c78d",
+      "type": "cli",
+      "version": "af4eadaaa938b34e3e570bffdcfcb36cca1ef2588bc0aad06be614fd2e079afc"
     },
     {
       "admissionReportSha256": "9cdd7ca7c6b04be094decd115c68cdfd5f2d0a3898fc4e630f05eb4514f8aa05",
@@ -49462,6 +49979,34 @@
       "version": "9641a87f002a0bd09810fa4ca3686808ddc46275c5b9551af081027624e35707"
     },
     {
+      "admissionReportSha256": "04dd7ec7a2e50c815458d6f8175a4a70a180e0b636c21821d1392d5cad54fb8c",
+      "capabilities": [
+        "cap:47c783d2a7e33bb9caa5cbdf374ae74fcd333761"
+      ],
+      "description": "py-diagnostic-accuracy-9f5f11670617 --help · __main__ Deterministic diagnostic accuracy analyzer: 2x2 table, Wilson 95% CI, PPV/NPV, LR+/LR-, ROC curve & DeLong 95% CI.\n\nPure Python stdlib; strictly read-only on input CSV. Directly emits results JSON, 2x2 Markdown table,\nand a plot_clinical_sv",
+      "id": "cli:user/added/7b9c6abe9d93f577d49d1f1a",
+      "inputFile": "inputs/entries/aa4c57df92765a6aca494ff9763fff140ff9c8adaadc0f0bbf4c9226c713e856.json",
+      "inputSha256": "832b75a00d7e728013c069c924ffb082b8b82a556d9c2ee578af921beeae2308",
+      "name": "py-diagnostic-accuracy-9f5f11670617",
+      "paperNumber": 0,
+      "selection": "py-diagnostic-accuracy-9f5f11670617",
+      "source": {
+        "repository": "https://github.com/duyunzhoudyz/dyz-med-paper-skills",
+        "revision": "cec748634ff3240552c05751ba99b24476aebc1d"
+      },
+      "specFile": "domain_resources/install/specs/0__cli__py-diagnostic-accuracy-9f5f11670617__7b9c6abe9d93f577d49d1f1a.yml",
+      "specSha256": "2c68b277e3856a87d890ba573edfcd7f6d1445b7c43fd95d78e7ba3bd3a086ea",
+      "stableId": "paper-python:d1f147478a57e5779e8e26a0a8e34bae9febc70d941a665495c1cd47fe066362",
+      "tags": [
+        "github-radar",
+        "paper2component",
+        "cli"
+      ],
+      "targetId": "py-diagnostic-accuracy-9f5f11670617",
+      "type": "cli",
+      "version": "aa4c57df92765a6aca494ff9763fff140ff9c8adaadc0f0bbf4c9226c713e856"
+    },
+    {
       "admissionReportSha256": "ca5f80ab553e009b9d060f8bb5dd291f2649f0bcaf934eb6b5e78981a408f609",
       "capabilities": [
         "cap:f672196705e44c625c686047539ca9a03dce8844"
@@ -50076,6 +50621,31 @@
       "targetId": "rl-policy-training",
       "type": "cli",
       "version": "597f2a48d0ae4331179ae2ac6d64ae7c61ea20ae393c387565deab0e7d8c94fc"
+    },
+    {
+      "admissionReportSha256": "01af976ac45ebfee8290e2e84cbd9d718a7c4171611759ca0707d79e876477c3",
+      "capabilities": [
+        "cap:3477d53c98dc85101daac1b3b3d2a6e48a216406",
+        "cap:c61078d50a67f6491e6e10fb7096c26d36ed07c4"
+      ],
+      "description": "MIC-DKFZ/LesionAgent CLI (lesionagent): 仓库已核实 lesionagent CLI（src/lesionagent/cli.py），lesionagent run 接受 --images/--days/--out/--task 及 --llm/--model/--effort/--llm-url/--api-key-file/--config，调用 read(study, out, task, llm) 完成从 CT 序列到 RECIST 报告、病灶登记表（result/registry.json 与每就诊掩膜）的完整读取；napari 子命令提供临床医生交互入口。同套 18 个工具中的 track_all（uniGradICON + LongiTrack）、segment/refine_lesion（nnInteractive）可在给定一次就诊病灶后于另一就诊检索并分割，对应零样本追踪；DeepLesion 基准评分脚本不在仓库，与另一功能共用此入口时合并为一项。移除它则纵向读取与跨就诊病灶检索都缺少感知、配准、追踪、测量与 RECIST 计算的可执行入口。",
+      "id": "cli:user/added/8c07e66d01f4fb8449ba53a5",
+      "inputFile": "inputs/entries/12f8eac0a0db96270e019c6c8d77102ebf0b5660e4f054bd862469ccf8a6187d.json",
+      "inputSha256": "d11819e4ca7338c52ca189b38dca9481540dacccbe51b4d2ebee7ff17ed7ef2a",
+      "name": "lesionagent",
+      "paperNumber": 1325,
+      "selection": "lesionagent",
+      "source": {
+        "repository": "https://github.com/MIC-DKFZ/LesionAgent",
+        "revision": "beebc60b8ba1bbf73d20f6cdf819b297173b879f"
+      },
+      "specFile": "domain_resources/install/specs/1325__cli__lesionagent-cli__8c07e66d01f4fb8449ba53a5.yml",
+      "specSha256": "ec07bc649c5c0b44d6b536708444994889d050104503a4f6d56584b798dd0d00",
+      "stableId": "paper-cli:eafb21d435b4999075acc8a5bddce78cf469baaaeda46d43cbe7f6e152a2dc99",
+      "tags": [],
+      "targetId": "lesionagent-cli",
+      "type": "cli",
+      "version": "12f8eac0a0db96270e019c6c8d77102ebf0b5660e4f054bd862469ccf8a6187d"
     },
     {
       "admissionReportSha256": "734951330e05fdbf5758b1d3006b5761cd2a1988b8609408ff9107e9225799c9",
@@ -52210,6 +52780,34 @@
       "version": "3859b1e5de566aede0b2866da3b4277824705758ea69477f19f164b2c900f09b"
     },
     {
+      "admissionReportSha256": "8c2f4e0128d3ec6ec659dec82a125d786ba0487cc277826bc6e65b699f643825",
+      "capabilities": [
+        "cap:db99f31b79bf3c8d160276980194a0c01a4ffaf3"
+      ],
+      "description": "olanokhin/openresearch-mcp CLI (openresearch-mcp): openresearch-mcp",
+      "id": "cli:user/added/b86ead71e1c3b1017195c925",
+      "inputFile": "inputs/entries/3735217f142ad4ec3155dd5a0a09a487e46627f6c18aff02ff91de8a75930934.json",
+      "inputSha256": "1d91769d2d8ba0a8c9609b3649834ebb8b27ed96abaf01fe1b92bb979f6ccadb",
+      "name": "openresearch-mcp",
+      "paperNumber": 0,
+      "selection": "openresearch-mcp",
+      "source": {
+        "repository": "https://github.com/olanokhin/openresearch-mcp",
+        "revision": "5205707df41fcaa6d21180415a27808c05cba377"
+      },
+      "specFile": "domain_resources/install/specs/0__cli__openresearch-mcp__b86ead71e1c3b1017195c925.yml",
+      "specSha256": "c58eead6f45a0ef7528231ef883bd1e3984254d949d69d1db8affaae63984e31",
+      "stableId": "paper-cli:38e81177ccba40ef1ba1cf557cf21ceb4dccaa6a8141f37d9925befef4d2cc6f",
+      "tags": [
+        "github-radar",
+        "paper2component",
+        "cli"
+      ],
+      "targetId": "openresearch-mcp",
+      "type": "cli",
+      "version": "3735217f142ad4ec3155dd5a0a09a487e46627f6c18aff02ff91de8a75930934"
+    },
+    {
       "admissionReportSha256": "d8eae4cc094f161af056a18503f1138a5113f44c5246c2c1e1a73d92eee8675c",
       "capabilities": [
         "cap:3cb81523dcbd585e26a27c19550a7c72bcb76a0b"
@@ -52292,6 +52890,34 @@
       "targetId": "evaluate-with-llm-chain",
       "type": "cli",
       "version": "4da450ce2969818ceab14fa95d31839ef00a3a9059a5edce4c9366c649331387"
+    },
+    {
+      "admissionReportSha256": "864196e5895ff842b9120ead793bb33f1af946123fcac29f16e9deb365d4a807",
+      "capabilities": [
+        "cap:6364c675e62a7dbcb9a02d4aade1f32b6ea1eed6"
+      ],
+      "description": "py-literature-7266507173cb --help · __main__ literature.py - Scholar Kit 统一 CLI 入口 (v1.26.0)\n\n模块职责分层:\n  - literature.py     : CLI 参数解析、搜索/下载/引文/核验/导出路由编排\n  - config.py         : 全局 (~/.scholar-kit) 与工作区 (./.scholar-kit) 状态及配置加载\n  - evidence.py       : 会话/课题库、对比矩阵、结论极性/统计核验与外部检索空白实证\n  ",
+      "id": "cli:user/added/ba30b86a5d2a8e077d2775a7",
+      "inputFile": "inputs/entries/2bf8a37e2bf932d6589d0be9ddc731ad96d20e99c4a8a8093d0c81df7664dfa3.json",
+      "inputSha256": "51b0450669dc4f86073d5edacd3cfd298c638b31034b5682799ad83bce68a62b",
+      "name": "py-literature-7266507173cb",
+      "paperNumber": 0,
+      "selection": "py-literature-7266507173cb",
+      "source": {
+        "repository": "https://github.com/lottshin/scholar-kit",
+        "revision": "07fa6cef7ea8bdb6b5d282cb65d51e42c0d6e481"
+      },
+      "specFile": "domain_resources/install/specs/0__cli__py-literature-7266507173cb__ba30b86a5d2a8e077d2775a7.yml",
+      "specSha256": "12dbb56e6a3197dd89aa92dc79cae43b979456a8327c2c13da41b423fe33c8fe",
+      "stableId": "paper-python:c9d58e03401094e225699c564a37fbeb0b740dcf1588782f7cd4ed2cc6c1497b",
+      "tags": [
+        "github-radar",
+        "paper2component",
+        "cli"
+      ],
+      "targetId": "py-literature-7266507173cb",
+      "type": "cli",
+      "version": "2bf8a37e2bf932d6589d0be9ddc731ad96d20e99c4a8a8093d0c81df7664dfa3"
     },
     {
       "admissionReportSha256": "bc40f6b5b1300985332a08eebe81944e245c548f4b7f15b67e2cc83bd31895b0",
@@ -52850,6 +53476,34 @@
       "targetId": "eval-cogevaskill",
       "type": "cli",
       "version": "6e3884d3f0a4c9d2fd7deb5d65c1dc3deb84ae3459fdf4d15e370bad26f16200"
+    },
+    {
+      "admissionReportSha256": "cbc6c069c28d496350dcfdd15b6fd538239a602f7b84c107053e6ddfed3f53ac",
+      "capabilities": [
+        "cap:1a8168b8dd67d34bbba2d738e20a0c69b769f73b"
+      ],
+      "description": "py-fetch-and-parse-4cdc7f48ef62 --help · __main__ Fetch a paper's full text via OA cascade and parse to Markdown.\n\nResolves any of: DOI | arXiv ID | PMID | PMCID | direct URL.\nCascade: arXiv -> PMC -> Unpaywall -> OpenAlex OA -> Semantic Scholar OA\n         -> Crossref TDM link -> DOI land",
+      "id": "cli:user/added/ce0fbf54a690e64f5f2c6b80",
+      "inputFile": "inputs/entries/2ae41b446cb49a7ae5f16c9b75e86a897242d394f629bcdf17819d794bda817a.json",
+      "inputSha256": "0078e0a58a2aed4366e0b9dec3914da9e2dc57509e67784b9f134fdc7629c2d1",
+      "name": "py-fetch-and-parse-4cdc7f48ef62",
+      "paperNumber": 0,
+      "selection": "py-fetch-and-parse-4cdc7f48ef62",
+      "source": {
+        "repository": "https://github.com/marciob/skill-research-papers",
+        "revision": "97131ba7007f62374cc689cf7a85fa8fead8bb2b"
+      },
+      "specFile": "domain_resources/install/specs/0__cli__py-fetch-and-parse-4cdc7f48ef62__ce0fbf54a690e64f5f2c6b80.yml",
+      "specSha256": "23d141f9d2af664c27345dbcb1d84977fb23a24aef28a38c3af1b6009dec284a",
+      "stableId": "paper-python:66325a8fbbb05b0e0a6abe56fc79d9152cae7e250384d45d8429f24529b218ce",
+      "tags": [
+        "github-radar",
+        "paper2component",
+        "cli"
+      ],
+      "targetId": "py-fetch-and-parse-4cdc7f48ef62",
+      "type": "cli",
+      "version": "2ae41b446cb49a7ae5f16c9b75e86a897242d394f629bcdf17819d794bda817a"
     },
     {
       "admissionReportSha256": "0aefecab3e76f7c40ba67546b5bd75e6ac868895c56be83600b011199539f608",
@@ -56400,6 +57054,37 @@
       "targetId": "evaluation-feedback",
       "type": "dsh-plugin",
       "version": "c7db790cc9924905a97feaad365a6d0c7b2205b4fee218b2f5147754554b0bea"
+    },
+    {
+      "admissionReportSha256": "63c0e79f7d3a4b17cf2cc8c386670c60e24f792e38ff3f578018f65a5fa75c45",
+      "capabilities": [
+        "cap:1b77dad7cc69d8bdf6c8aeab1762786d6d3a0d8a"
+      ],
+      "description": "agent-tool-dispatch 是通用的代理工具调度控制插件。它在代理进入行动步骤时（agent/pre-step）读取真实 Agent、当前用户任务步骤与宿主 ctx.tools.definitions(agent) 提供的工具元数据（名称、purpose/metadata.purpose/description、参数），把步骤目标与工具用途规范化后匹配（完全相等，或目标与用途互为包含且长度不短于 3），仅对匹配工具经 ctx.tools.execute 发起带参数的抽象工具调用，未匹配工具不调用；调用记录与执行结果作为观察事件追加到本步后续模型可见的消息中。自动路径每个回合至多派发一次，并受 config.maxAutoTurns 限制；停用时不读取定义、不调用工具。插件同时注册 agent_tool_dispatch 作为显式行动入口，注册 agent_tool_dispatch_control 提供 enable/disable/status 独立启停（config.switchOn 默认 true）。自动步骤可来自用户 JSON {goal, arguments}（或 {step:{goal, arguments}}）或自然语言任务文本；观察消息不会再触发派发。插件监听 agent/created、agent/disposed 维护会话到真实 Agent 的映射，在会话结束与卸载时清理自有状态。导出纯函数 normalizePurpose、parseArguments、metadataFromDefinitions、planDispatch、latestUserTextFromSession、latestUserTextFromMessages、extractStepFromUserText、stepFromUserText 供本地测试。",
+      "harness": {
+        "replaces": [],
+        "role": "orchestration"
+      },
+      "id": "dsh-plugin:user/added/1b8e4e97506b33d4c6cdf848",
+      "inputFile": "inputs/entries/4b73320778058b4c320ef24f5ed6bb85127fa1d3a42597ac2b933f2e04561aa9.json",
+      "inputSha256": "2899b758ffd2d4cfab078b51a2f817159c25777e2ee4639abf90dc0d5035e69b",
+      "name": "agent-tool-dispatch 是通用的代理工具调度控制插件。它在代理进入行动步骤时（agent/pre-step）读取真实 Agent、当前用户任务步骤与宿主 ctx.tools.definitions(agent) 提供的工具元数据（名称、purpose/metadata.purpose/description、参数），把步骤目标与工具用途规范化后匹配（完全相等，或目标与用途互为包含且长度不短于 3），仅对匹配工具经 ctx.tools.execute 发起带参数的抽象工具调用，未匹配工具不调用；调用记录与执行结果作为观察事件追加到本步后续模型可见的消息中。自动路径每个回合至多派发一次，并受 config.maxAutoTurns 限制；停用时不读取定义、不调用工具。插件同时注册 agent_tool_dispatch 作为显式行动入口，注册 agent_tool_dispatch_control 提供 enable/disable/status 独立启停（config.switchOn 默认 true）。自动步骤可来自用户 JSON {goal, arguments}（或",
+      "paperNumber": 2700,
+      "selection": null,
+      "source": {
+        "repository": "user-inventory:1b8e4e97506b33d4c6cdf848",
+        "revision": "4b73320778058b4c320ef24f5ed6bb85127fa1d3a42597ac2b933f2e04561aa9"
+      },
+      "specFile": "domain_resources/install/specs/2700__dsh-plugin__agent-tool-dispatch__1b8e4e97506b33d4c6cdf848.yml",
+      "specSha256": "9e3f15e15720622f17266d074a51c5e8e4f4817e8a635583f9b1cae529ac5b01",
+      "stableId": "paper-plugin:4e1db5d02ee44b4a6ef2964ee764ff309b97a8bd9cc3ac2c55588baab0606b66",
+      "tags": [
+        "paper-derived",
+        "orchestration"
+      ],
+      "targetId": "agent-tool-dispatch",
+      "type": "dsh-plugin",
+      "version": "4b73320778058b4c320ef24f5ed6bb85127fa1d3a42597ac2b933f2e04561aa9"
     },
     {
       "admissionReportSha256": "d5bbe4b5f6c85ff61b675d615e5d3192c8c61583ac8dafb7d40d9c21d4c966c5",
@@ -60450,6 +61135,37 @@
       "version": "70a716653a426e6294cb3fb3295794477701cfc8934c7b612c5c0543dc7d16bf"
     },
     {
+      "admissionReportSha256": "a04ca92d93d08de332d54e7b041d09d8ad4e6db20c4bf3290ed772fc65cf72dc",
+      "capabilities": [
+        "cap:56eefe62f7d282b3d2ee75ce0b4ec58949491f33"
+      ],
+      "description": "作为默认叠加模式的执行编排插件（orchestration）：基于原文虚拟 CSO 的编排机制，为每个会话维护一份可复用的运行状态（用户查询、澄清意图、chief of staff 领域简报、子任务与能力路由表、已回执子结果、科学评审的缺口/未经验证断言条目与迭代轮次）。插件挂载宿主 agent/created 与 session/event（turn/end）钩子，在首次用户回合结束时进入派发：并行调度简报子任务（非阻塞），按能力表将分解子任务路由给对应科学家智能体（由宿主以子 Agent 回执），聚合结果后转交科学评审；若评审返回缺口或未经验证断言，则在迭带上限内携带评审反馈重新派发到相关智能体并在同一次会话内开启新一轮工作，否则进入报告并终止调度。最终报告附带简报引用、路由表、评审记录与精炼轮次，体现与基线（关闭插件或评审通过时）的可观测差异。",
+      "harness": {
+        "replaces": [],
+        "role": "orchestration"
+      },
+      "id": "dsh-plugin:user/added/70548ea4043109a47a1570ad",
+      "inputFile": "inputs/entries/c4e69913974a836e014384085b3b9ac2239a15e966cea844b1172b50e30e9b7b.json",
+      "inputSha256": "b35819ac67e996b231c00b0cdd527a7ae8a8415e522ad4f9dd2474b5a347150c",
+      "name": "作为默认叠加模式的执行编排插件（orchestration）：基于原文虚拟 CSO 的编排机制，为每个会话维护一份可复用的运行状态（用户查询、澄清意图、chief of staff 领域简报、子任务与能力路由表、已回执子结果、科学评审的缺口/未经验证断言条目与迭代轮次）。插件挂载宿主 agent/created 与 session/event（turn/end）钩子，在首次用户回合结束时进入派发：并行调度简报子任务（非阻塞），按能力表将分解子任务路由给对应科学家智能体（由宿主以子 Agent 回执），聚合结果后转交科学评审；若评审返回缺口或未经验证断言，则在迭带上限内携带评审反馈重新派发到相关智能体并在同一次会话内开启新一轮工作，否则进入报告并终止调度。最终报告附带简报引用、路由表、评审记录与精炼轮次，体现与基线（关闭插件或评审通过时）的可观测差异。",
+      "paperNumber": 2131,
+      "selection": null,
+      "source": {
+        "repository": "user-inventory:70548ea4043109a47a1570ad",
+        "revision": "c4e69913974a836e014384085b3b9ac2239a15e966cea844b1172b50e30e9b7b"
+      },
+      "specFile": "domain_resources/install/specs/2131__dsh-plugin__orchestration__70548ea4043109a47a1570ad.yml",
+      "specSha256": "e3e159458cbf922f9e9e16ee75a69629eacc34e9c5a99f76197215e8fe35a72c",
+      "stableId": "paper-plugin:e32aaa72ad4de6eb3bb5ad4dc553b686dbd5cb06e10308588862ff789d775ad2",
+      "tags": [
+        "paper-derived",
+        "orchestration"
+      ],
+      "targetId": "orchestration",
+      "type": "dsh-plugin",
+      "version": "c4e69913974a836e014384085b3b9ac2239a15e966cea844b1172b50e30e9b7b"
+    },
+    {
       "admissionReportSha256": "bc82ab880a996a9e94558088ad5bb57d9ddc4b827d234dc09e8a456ba2ee4593",
       "capabilities": [
         "cap:88882727e2cfab26ff478f4f2e180aec8268b088"
@@ -64059,6 +64775,37 @@
       "version": "779b2b48be4b99e73be7566392a29a140e086586f0245f8d7a0d045549671279"
     },
     {
+      "admissionReportSha256": "3a0511c3fc066cba1de2d7ab3b1020d95f0af392f387876b71a31e3b5d1ebac4",
+      "capabilities": [
+        "cap:43694bf345796906124bd10a8fe624ce7817c63e"
+      ],
+      "description": "本插件以默认叠加方式实现每轮用户模拟候选回复提交前的独立校验与链式反思门控（只对应 targetSpec 的 turn-verifier-reflection-gate，不包含仿真验证器的事后重跑与 previous user mistakes 累积）。插件通过 session/event 监听候选信号并注册同名工具 turn-verifier-reflection-gate，两者共用同一门控逻辑。验证器与反思 LLM 调用不在插件内写死，由宿主显式提供异步回调 verifier、reflection 与正整数 maxReflections（可通过 apply config 或自有服务 turnVerifierGate.configure 配置）；缺参或类型/范围不符时停止校验且不提交，并报告缺失配置名。verifier 输入包含候选文本、指令、规则、历史、temperature: 0.0 和尝试序号，返回 {accepted, reason?}；reflection 输入包含当前被拒文本、指令、规则、历史、拒绝原因、上次说明和尝试序号，返回 {response, explamation}。候选通过时直接接受；被拒时调用反思生成带说明的修订并交 verifier 复评；最多反思 maxReflections 次，只有复评通过才接受修订；耗尽、回调抛错或输出非法时 fail-closed，不提交候选或未通过修订。若存在 exec.agent.session 或事件 session，插件先经宿主 sessionQuery 读取会话历史作为 conversation history，仅在验证通过后把最终接受文本追加为 user/message；无 session 的工具调用只返回判定并标明 submitStatus:'no-session'。事件路径接受 event.type 含 candidate，或 user/message 且 data.pending === true，并要求 event.data 提供 candidateResponse、instruction、rules。插件只处理抽象文本事件与合成状态，不做临床判断，不访问文件、环境变量或网络，也不接管宿主原生服务。",
+      "harness": {
+        "replaces": [],
+        "role": "evaluationFeedback"
+      },
+      "id": "dsh-plugin:user/added/b1b689fcc2c98bf0f063b36e",
+      "inputFile": "inputs/entries/fbc8bd88f2607a04cf523f75ee4421b8d3f2b85560799ec5c2f0d2d5c32201c3.json",
+      "inputSha256": "06bbb7fd33c377abb514fe89d2c2b38e1b107fefc9f10d433ac82fe0c3fafefe",
+      "name": "本插件以默认叠加方式实现每轮用户模拟候选回复提交前的独立校验与链式反思门控（只对应 targetSpec 的 turn-verifier-reflection-gate，不包含仿真验证器的事后重跑与 previous user mistakes 累积）。插件通过 session/event 监听候选信号并注册同名工具 turn-verifier-reflection-gate，两者共用同一门控逻辑。验证器与反思 LLM 调用不在插件内写死，由宿主显式提供异步回调 verifier、reflection 与正整数 maxReflections（可通过 apply config 或自有服务 turnVerifierGate.configure 配置）；缺参或类型/范围不符时停止校验且不提交，并报告缺失配置名。verifier 输入包含候选文本、指令、规则、历史、temperature: 0.0 和尝试序号，返回 {accepted, reason?}；reflection 输入包含当前被拒文本、指令、规则、历史、拒绝原因、上次说明和尝试序号，返回 {response, explamatio",
+      "paperNumber": 1033,
+      "selection": null,
+      "source": {
+        "repository": "user-inventory:b1b689fcc2c98bf0f063b36e",
+        "revision": "fbc8bd88f2607a04cf523f75ee4421b8d3f2b85560799ec5c2f0d2d5c32201c3"
+      },
+      "specFile": "domain_resources/install/specs/1033__dsh-plugin__turn-verifier-reflection-gate__b1b689fcc2c98bf0f063b36e.yml",
+      "specSha256": "e6cbda6084a91a117674692d2ba5f2fcd4b12a160426a7398244096309ff5252",
+      "stableId": "paper-plugin:389fe394e8bff608d1a38ddda33cf276b709bb1eb779066e4924ef58c060fcdb",
+      "tags": [
+        "paper-derived",
+        "evaluationFeedback"
+      ],
+      "targetId": "turn-verifier-reflection-gate",
+      "type": "dsh-plugin",
+      "version": "fbc8bd88f2607a04cf523f75ee4421b8d3f2b85560799ec5c2f0d2d5c32201c3"
+    },
+    {
       "admissionReportSha256": "88a5fb7a81cee0db93ab3afceaa49fa3d04e5ee72d157237fe5fa0aa9c23d7ee",
       "capabilities": [
         "cap:facb20af75f588bf064cb6566996febeee4c9568"
@@ -64776,6 +65523,37 @@
       "version": "66f8edcf927f668a519d19d473040b55c1bf1eb3f19ac7d96fdacc607dcc32c0"
     },
     {
+      "admissionReportSha256": "853e78ed0d13651a1f92138f261b10d70d0dcd54b0a86e06871def8019d34d8f",
+      "capabilities": [
+        "cap:24dcafddad2fc8c00550e3567f878146f2fb052a"
+      ],
+      "description": "本插件实现固定十次迭代的自动调优循环停止与完成计划交接。每个自动调优会话按 session id 独立维护已完成迭代数和最新计划；宿主通过注入的服务 tenIterationStopExport 调用 requestNextRound 派发下一轮时，插件使用同一判断规则：已完成迭代数未达到 10 时，调用 agent.followup 将 host 提供的下一轮提示入队，不构造提示词；完成第 10 次迭代后（由 completeIteration 显式上报，或对经本服务派发并等待回合结束的会话监听 session/event 的 turn/end），状态置为 stopped，后续 requestNextRound 不再调用 agent.followup，从而不发起第 11 轮；第 10 次完成时自动保存导出计划，取第 10 次或此前最近一次由宿主提供或暂存的计划；没有计划时标记 missing-plan，绝不伪造。下游可通过 getExportedPlan 或 completeIteration 的返回值取得 exportedPlan；每会话状态隔离，停止后再次上报不会改变第 10 次导出，clearSession 或插件卸载时清理。README 未规定文件/网络导出，因此不写盘、不联网、不接真实 TPS/剂量系统。",
+      "harness": {
+        "replaces": [],
+        "role": "orchestration"
+      },
+      "id": "dsh-plugin:user/added/c0c71492ada708e5ef2097b4",
+      "inputFile": "inputs/entries/9725a97ea94902773183ac8f427e6d53c14f02eb1407c10032f3eea2f0faf6f5.json",
+      "inputSha256": "024533f8910f497fb70b0f4a280dbf997d66d5a1442c8f6d86c9a99cb8aee34e",
+      "name": "本插件实现固定十次迭代的自动调优循环停止与完成计划交接。每个自动调优会话按 session id 独立维护已完成迭代数和最新计划；宿主通过注入的服务 tenIterationStopExport 调用 requestNextRound 派发下一轮时，插件使用同一判断规则：已完成迭代数未达到 10 时，调用 agent.followup 将 host 提供的下一轮提示入队，不构造提示词；完成第 10 次迭代后（由 completeIteration 显式上报，或对经本服务派发并等待回合结束的会话监听 session/event 的 turn/end），状态置为 stopped，后续 requestNextRound 不再调用 agent.followup，从而不发起第 11 轮；第 10 次完成时自动保存导出计划，取第 10 次或此前最近一次由宿主提供或暂存的计划；没有计划时标记 missing-plan，绝不伪造。下游可通过 getExportedPlan 或 completeIteration 的返回值取得 exportedPlan；每会话状态隔离，停止后再次上报不会改变第 10 次",
+      "paperNumber": 1326,
+      "selection": null,
+      "source": {
+        "repository": "user-inventory:c0c71492ada708e5ef2097b4",
+        "revision": "9725a97ea94902773183ac8f427e6d53c14f02eb1407c10032f3eea2f0faf6f5"
+      },
+      "specFile": "domain_resources/install/specs/1326__dsh-plugin__ten-iteration-stop-export__c0c71492ada708e5ef2097b4.yml",
+      "specSha256": "dba73072e2fd5db947846effc74c63d2d73df440c3fdcdee31d0fcad32e13a99",
+      "stableId": "paper-plugin:30737a4ab0e357f21f86664a158dbafab741be298cbaad9efaf2659906331a96",
+      "tags": [
+        "paper-derived",
+        "orchestration"
+      ],
+      "targetId": "ten-iteration-stop-export",
+      "type": "dsh-plugin",
+      "version": "9725a97ea94902773183ac8f427e6d53c14f02eb1407c10032f3eea2f0faf6f5"
+    },
+    {
       "admissionReportSha256": "30417993065d3fbed2ed2fddd5500fd03b20e453fe76999c23e3be6c10f9ed1b",
       "capabilities": [
         "cap:97fb025596591239752e9a650c29308de4417c97"
@@ -64867,6 +65645,37 @@
       "targetId": "permissions",
       "type": "dsh-plugin",
       "version": "39cb10427e7fd4178bf834f565a5f17fe3172651f160bcc9982c9261408e34d3"
+    },
+    {
+      "admissionReportSha256": "3900bae78ea49bb8b0b735886436bb269dd7bdac5c0458e8c60e7acedeac3259",
+      "capabilities": [
+        "cap:296176de4ff8391670f8e9a0285fae0813e3ac63"
+      ],
+      "description": "实现检索阶段的上下文预算提前终止编排。插件按会话记录累积上下文节点与调用方提供的估算 token 数，按 sectionId 去重；启用且估算严格超过 120,000 时置 halted、phase='answer-synthesis'，返回答案合成入口上下文，并且不再通过宿主工具服务派发新的检索工具调用。该机制通过 ctx.tools.guard 接入真实工具分发路径：在预算未超时放行检索工具；一旦超预算，同一批及后续检索工具调用在 guard 层被拒绝，仅当消息中出现明确的答案合成指令时放行，从而让宿主继续进入答案合成。Stop 工具在超预算时于工具内同步执行答案合成阶段（将 sessionKey 标记为答案合成并派发 host 提供的答案合成上下文任务），不依赖外层模型多一步调用。估算值可按同一会话跨步累计，也可单次覆盖（config.cumulative=false 时按最近一次估算判定）。未超上限时检索继续；config.active=false 时停用预算截断。插件导出纯函数 applyBudget、dedupContextNodes、createBudgetState 供验收，状态按会话隔离并在 turn/end 清理。",
+      "harness": {
+        "replaces": [],
+        "role": "orchestration"
+      },
+      "id": "dsh-plugin:user/added/c15e671041cfba6734e876fc",
+      "inputFile": "inputs/entries/f930cd30ee9de7a3f9e9506d2f7e9483aa5838f5d7ed3f84435d325387f86608.json",
+      "inputSha256": "f442e0f93685084884f3d825037bee2b327c549f0284f7f2b9e280d68e92ecd7",
+      "name": "实现检索阶段的上下文预算提前终止编排。插件按会话记录累积上下文节点与调用方提供的估算 token 数，按 sectionId 去重；启用且估算严格超过 120,000 时置 halted、phase='answer-synthesis'，返回答案合成入口上下文，并且不再通过宿主工具服务派发新的检索工具调用。该机制通过 ctx.tools.guard 接入真实工具分发路径：在预算未超时放行检索工具；一旦超预算，同一批及后续检索工具调用在 guard 层被拒绝，仅当消息中出现明确的答案合成指令时放行，从而让宿主继续进入答案合成。Stop 工具在超预算时于工具内同步执行答案合成阶段（将 sessionKey 标记为答案合成并派发 host 提供的答案合成上下文任务），不依赖外层模型多一步调用。估算值可按同一会话跨步累计，也可单次覆盖（config.cumulative=false 时按最近一次估算判定）。未超上限时检索继续；config.active=false 时停用预算截断。插件导出纯函数 applyBudget、dedupContextNodes、createBudgetState 供",
+      "paperNumber": 724,
+      "selection": null,
+      "source": {
+        "repository": "user-inventory:c15e671041cfba6734e876fc",
+        "revision": "f930cd30ee9de7a3f9e9506d2f7e9483aa5838f5d7ed3f84435d325387f86608"
+      },
+      "specFile": "domain_resources/install/specs/724__dsh-plugin__context-budget-early-stop__c15e671041cfba6734e876fc.yml",
+      "specSha256": "cad466faf3407f8b5c16665752c9f202eed21da8fc1303ad557d69e49454b142",
+      "stableId": "paper-plugin:9607829cff9dfe2f9ca20bbf97c49c6ad81d297f41cb70d96a6e21e1d750cdd8",
+      "tags": [
+        "paper-derived",
+        "orchestration"
+      ],
+      "targetId": "context-budget-early-stop",
+      "type": "dsh-plugin",
+      "version": "f930cd30ee9de7a3f9e9506d2f7e9483aa5838f5d7ed3f84435d325387f86608"
     },
     {
       "admissionReportSha256": "2b91aa627a8c6dfd469ae6ffebd86664c78cafd0cdb5e407d746c9b0285cf232",
@@ -85110,6 +85919,34 @@
       "version": "c04f79c4556e28c1b53aa8c01842b2ddafb80d91f082afd84db8c85f187001f7"
     },
     {
+      "admissionReportSha256": "4590108f624d3022c092ddd3f24d50ec689328f87feacb67d4500ace50d614c0",
+      "capabilities": [
+        "cap:b2f39979dbcd09e92a80b548fe27ec97a6471e8c"
+      ],
+      "description": "Use when the user wants to search or read academic literature across PubMed, OpenAlex, Crossref, Europe PMC, Semantic Scholar, arXiv, bioRxiv/medRxiv, DOAJ, DataCite, HAL, Open Library, Google Books, CORE, Unpaywall, OpenCitations, Google Scholar, Taylor & Francis (incl. Routledge journals & books), Wiley, Brill, Emerald, Scopus, or Web of Science — keyword/advanced search, read full text/PDF, or extract references — via free open APIs and by driving the user's own Chrome. Scopus & Web of Science need institutional login (Scopus via its gateway API; WoS hybrid API+DOM, anti-bot gated → returns \"challenge\"); unimplemented source×op combos return \"unsupported\".",
+      "id": "skill:user/added/eaf349511871bbe4a9a614bf",
+      "inputFile": "inputs/entries/f31ca3f926a8daffb6febcabd15c5192c3b5125046a4407c881274ffb2c23ba5.json",
+      "inputSha256": "e6d6d3b9f8175a7e5d1bbaf9387ae5b43c13dac01a0512dcf51dc4febc2a77eb",
+      "name": "literature-review",
+      "paperNumber": 0,
+      "selection": "literature-review",
+      "source": {
+        "repository": "https://github.com/saidsurucu/literature-review-skills",
+        "revision": "f8525ca19872f38231e47d69ee725bee43577251"
+      },
+      "specFile": "domain_resources/install/specs/0__skill__literature-review__eaf349511871bbe4a9a614bf.yml",
+      "specSha256": "621ef4feff2a0f881c313b1271b4f1c15e4e7115f58fea87b694deb5ac2438c5",
+      "stableId": "paper-skill:fa642b572fd9fdab52e61f7f823bf7069468f6f3f345654739942973244f5e92",
+      "tags": [
+        "github-radar",
+        "paper2component",
+        "skill"
+      ],
+      "targetId": "literature-review",
+      "type": "skill",
+      "version": "f31ca3f926a8daffb6febcabd15c5192c3b5125046a4407c881274ffb2c23ba5"
+    },
+    {
       "admissionReportSha256": "b60b6ed0a906830163689550464a97214de0630cb9e9c990f2f043243d01eb32",
       "capabilities": [
         "cap:466f67e3b2743f9f79ba5eeffaefb704cc8ecb6f"
@@ -88484,6 +89321,29 @@
     },
     {
       "condition": null,
+      "evidenceDigest": "429cf970f25513fe66fe95a76d4f462c9bb9e56eefb2288250d04be039437a4c",
+      "from": "skill:user/added/eaf349511871bbe4a9a614bf",
+      "generatedEvidence": {
+        "admissionReportSha256": "4590108f624d3022c092ddd3f24d50ec689328f87feacb67d4500ace50d614c0",
+        "entryId": "skill:user/added/eaf349511871bbe4a9a614bf",
+        "entryVersion": "f31ca3f926a8daffb6febcabd15c5192c3b5125046a4407c881274ffb2c23ba5",
+        "kind": "declared-dependency",
+        "paperNumber": 0,
+        "quote": "deterministic catalog match (score=6, shared=pubmed,europe,pmc,biorxiv,medrxiv)",
+        "source": "inputs/entries/f31ca3f926a8daffb6febcabd15c5192c3b5125046a4407c881274ffb2c23ba5.json",
+        "targetId": "literature-review",
+        "targetScope": "official-catalog"
+      },
+      "id": "component:0e0de0e829451ec9565359461ce2762a303685bf",
+      "kind": "declared-use",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:9535fbdf75de37d91d502ba9c3ca2961a2679475",
+      "to": "mcp:pascalwhoop/medical-mcps/pubmed_search_preprints",
+      "type": "composes_with"
+    },
+    {
+      "condition": null,
       "evidenceDigest": "137e99d5acb198abc70c9d3c181c66a843d04866c3ae5a9d485281dd6d534f59",
       "from": "skill:user/added/a28a247441099a0ab4464e20",
       "generatedEvidence": {
@@ -90023,6 +90883,29 @@
       "sourceRelationId": "generated:45cb35b202b4f296c97cd5425d9fc53594e3917b",
       "to": "cap:2448b3c4fb6520e13b772c49118a6184aafb06b8",
       "type": "provides"
+    },
+    {
+      "condition": null,
+      "evidenceDigest": "bf58d2c095daf8acf1cc86cdcee7036ebf37c212bee4f2f68c424ba468cb2eaf",
+      "from": "cli:user/added/7b9c6abe9d93f577d49d1f1a",
+      "generatedEvidence": {
+        "admissionReportSha256": "04dd7ec7a2e50c815458d6f8175a4a70a180e0b636c21821d1392d5cad54fb8c",
+        "entryId": "cli:user/added/7b9c6abe9d93f577d49d1f1a",
+        "entryVersion": "aa4c57df92765a6aca494ff9763fff140ff9c8adaadc0f0bbf4c9226c713e856",
+        "kind": "declared-dependency",
+        "paperNumber": 0,
+        "quote": "deterministic catalog match (score=8, shared=diagnostic,accuracy,table,ppv,npv,roc,curve)",
+        "source": "inputs/entries/aa4c57df92765a6aca494ff9763fff140ff9c8adaadc0f0bbf4c9226c713e856.json",
+        "targetId": "py-diagnostic-accuracy-9f5f11670617",
+        "targetScope": "official-catalog"
+      },
+      "id": "component:1886b1d950b4b56b1015a69fd99f3c5b7d76f6cd",
+      "kind": "declared-use",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:53036853a73e1d98e9f2e37cbbd5c7b1a1bdbf6b",
+      "to": "skill:mims-harvard/tooluniverse/mims-harvard-tooluniverse-skills-tooluniverse-diagnostic-test-evaluation-535f3bbc",
+      "type": "composes_with"
     },
     {
       "condition": null,
@@ -91922,6 +92805,26 @@
     },
     {
       "condition": null,
+      "evidenceDigest": "b4e233db3f3221e7a1a9027bb68ac5cc8c7e5d6267ee0a46d48885c65b208d37",
+      "from": "cli:user/added/ce0fbf54a690e64f5f2c6b80",
+      "generatedEvidence": {
+        "admissionReportSha256": "cbc6c069c28d496350dcfdd15b6fd538239a602f7b84c107053e6ddfed3f53ac",
+        "entryId": "cli:user/added/ce0fbf54a690e64f5f2c6b80",
+        "entryVersion": "2ae41b446cb49a7ae5f16c9b75e86a897242d394f629bcdf17819d794bda817a",
+        "kind": "capability-claim",
+        "paperNumber": 0,
+        "source": "inputs/entries/2ae41b446cb49a7ae5f16c9b75e86a897242d394f629bcdf17819d794bda817a.json",
+        "targetId": "py-fetch-and-parse-4cdc7f48ef62"
+      },
+      "id": "component:24a09c837badea62c202a3a01a79e43628d1cf8d",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:64c8f79fdfb4e6d43c2513fb995c6836caa97979",
+      "to": "cap:1a8168b8dd67d34bbba2d738e20a0c69b769f73b",
+      "type": "provides"
+    },
+    {
+      "condition": null,
       "evidenceDigest": "e1ea378537c3060a66ded788ce8edfe930b1ddf7fc95c0c81c32f94a5c25102d",
       "from": "skill:user/added/d33cfd003cb923f12e99b515",
       "generatedEvidence": {
@@ -92982,6 +93885,26 @@
     },
     {
       "condition": null,
+      "evidenceDigest": "e7b8c28025a02a755890be0d97ab2d3bcef5c57268e03acbafe6421050613dae",
+      "from": "cli:user/added/22307f0ed8c3fb0d6212968c",
+      "generatedEvidence": {
+        "admissionReportSha256": "e2d57dc8fd3d8944a2ad337051d3b9cabd192cb5e4dd48420031b50a87b93c18",
+        "entryId": "cli:user/added/22307f0ed8c3fb0d6212968c",
+        "entryVersion": "4300139ca7ca04633f913780b62c062a0d6585384717933cedd819e0db198825",
+        "kind": "capability-claim",
+        "paperNumber": 0,
+        "source": "inputs/entries/4300139ca7ca04633f913780b62c062a0d6585384717933cedd819e0db198825.json",
+        "targetId": "py-citation-chain-56315af3f4c6"
+      },
+      "id": "component:29b5636d1d2fe20240bb68246899696a4ab7cf27",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:35568803a1e84f6b2127d1315b4f90f7a3a63b1b",
+      "to": "cap:3e1bdcc5c4da075d14745870289ef062a3b99178",
+      "type": "provides"
+    },
+    {
+      "condition": null,
       "evidenceDigest": "d5bc2ea0304383b2193acff6c66c0057caaf10fbe9970a6da91bcb060d68b111",
       "from": "cli:user/added/e777608367c5d86d82a34e96",
       "generatedEvidence": {
@@ -92998,6 +93921,26 @@
       "runtimeVerified": false,
       "sourceRelationId": "generated:e67a488a834f1f2fbf1812614ee349930b3f1ee0",
       "to": "cap:fe321d7b4010f81f32acf9b6f14c29ac1144bacc",
+      "type": "provides"
+    },
+    {
+      "condition": null,
+      "evidenceDigest": "433d949f05b8e4d248c86596a985759e69b3d1b8ec44278f9075196e3f5ed702",
+      "from": "cli:user/added/8c07e66d01f4fb8449ba53a5",
+      "generatedEvidence": {
+        "admissionReportSha256": "01af976ac45ebfee8290e2e84cbd9d718a7c4171611759ca0707d79e876477c3",
+        "entryId": "cli:user/added/8c07e66d01f4fb8449ba53a5",
+        "entryVersion": "12f8eac0a0db96270e019c6c8d77102ebf0b5660e4f054bd862469ccf8a6187d",
+        "kind": "capability-claim",
+        "paperNumber": 1325,
+        "source": "inputs/entries/12f8eac0a0db96270e019c6c8d77102ebf0b5660e4f054bd862469ccf8a6187d.json",
+        "targetId": "lesionagent-cli"
+      },
+      "id": "component:29c2834990bd66beaeffaab76af8225ee1783737",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:e87796410888717be61aca4357e8aa5eb23f1884",
+      "to": "cap:c61078d50a67f6491e6e10fb7096c26d36ed07c4",
       "type": "provides"
     },
     {
@@ -93906,6 +94849,26 @@
       "runtimeVerified": false,
       "sourceRelationId": "generated:9efc7a9ed9124186effd37cd8c64369ec0384da1",
       "to": "cap:82823fd0a8d8a4aa90fb3998371b07a4971e6b9c",
+      "type": "provides"
+    },
+    {
+      "condition": null,
+      "evidenceDigest": "1bbd0d043bb036e4d00973fa80c0962f67370bb4a9bff9925a739f85840cd8f6",
+      "from": "cli:user/added/39a83bbf446241851558f823",
+      "generatedEvidence": {
+        "admissionReportSha256": "072174ef5f142f1c51d0d454dd8c221b6fc5b82954c68faf002165747b2fed17",
+        "entryId": "cli:user/added/39a83bbf446241851558f823",
+        "entryVersion": "22f758dc35a2c2193baf427b0c5c576481b6244cd7e375a2a8383cc4f8d0cbce",
+        "kind": "capability-claim",
+        "paperNumber": 0,
+        "source": "inputs/entries/22f758dc35a2c2193baf427b0c5c576481b6244cd7e375a2a8383cc4f8d0cbce.json",
+        "targetId": "paper-search"
+      },
+      "id": "component:2ff3f8cee6ee4ef306445666b3e7731e38d81e98",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:4e973d5e814dcdd9de77cd5d02b7a65b4d4536aa",
+      "to": "cap:9a2db7905f710870c1220c0f5730890918d08c0f",
       "type": "provides"
     },
     {
@@ -95945,6 +96908,29 @@
       "sourceRelationId": "generated:ac9e426d87246df14e98d3a773440f3764570676",
       "to": "cap:930e14b1282cfcec79f1731f44d9edf9381651e9",
       "type": "provides"
+    },
+    {
+      "condition": null,
+      "evidenceDigest": "cc4ce9fc5f5e5016a50c71cf7e0b34bf50caeb4a8990366177b64902d453bbfd",
+      "from": "cli:user/added/7b9c6abe9d93f577d49d1f1a",
+      "generatedEvidence": {
+        "admissionReportSha256": "04dd7ec7a2e50c815458d6f8175a4a70a180e0b636c21821d1392d5cad54fb8c",
+        "entryId": "cli:user/added/7b9c6abe9d93f577d49d1f1a",
+        "entryVersion": "aa4c57df92765a6aca494ff9763fff140ff9c8adaadc0f0bbf4c9226c713e856",
+        "kind": "declared-dependency",
+        "paperNumber": 0,
+        "quote": "deterministic catalog match (score=6, shared=diagnostic,accuracy,table,ppv,npv)",
+        "source": "inputs/entries/aa4c57df92765a6aca494ff9763fff140ff9c8adaadc0f0bbf4c9226c713e856.json",
+        "targetId": "py-diagnostic-accuracy-9f5f11670617",
+        "targetScope": "official-catalog"
+      },
+      "id": "component:3ce2a7e28ad330e8a1639ca596dd7f3e4a93834c",
+      "kind": "declared-use",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:f32a4bb0b272f9395f376d82e63f5d49a2dc6863",
+      "to": "mcp:mims-harvard/tooluniverse/epidemiology_diagnostic",
+      "type": "composes_with"
     },
     {
       "condition": null,
@@ -98362,6 +99348,26 @@
       "runtimeVerified": false,
       "sourceRelationId": "generated:e0ad51c8e0f5e5cf13f611243ea2db1a71854d31",
       "to": "cap:195ac3bdb7deb4e27441c1b59382ab8838b29e3b",
+      "type": "provides"
+    },
+    {
+      "condition": null,
+      "evidenceDigest": "8df3483bf3163b0b9ad61c2e4f0102323b6b8e8f2871c750b96663c4c955c8fc",
+      "from": "dsh-plugin:user/added/b1b689fcc2c98bf0f063b36e",
+      "generatedEvidence": {
+        "admissionReportSha256": "3a0511c3fc066cba1de2d7ab3b1020d95f0af392f387876b71a31e3b5d1ebac4",
+        "entryId": "dsh-plugin:user/added/b1b689fcc2c98bf0f063b36e",
+        "entryVersion": "fbc8bd88f2607a04cf523f75ee4421b8d3f2b85560799ec5c2f0d2d5c32201c3",
+        "kind": "capability-claim",
+        "paperNumber": 1033,
+        "source": "inputs/entries/fbc8bd88f2607a04cf523f75ee4421b8d3f2b85560799ec5c2f0d2d5c32201c3.json",
+        "targetId": "turn-verifier-reflection-gate"
+      },
+      "id": "component:4d8cb09b92be73c88992390e9fabf0ad74a7a687",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:f02e897d9a64291356402ca4bea41765baae16b7",
+      "to": "cap:43694bf345796906124bd10a8fe624ce7817c63e",
       "type": "provides"
     },
     {
@@ -101108,6 +102114,29 @@
     },
     {
       "condition": null,
+      "evidenceDigest": "7160d73d8ddb6c734be32d3eb886f3e764efd854f940354a809efcbe689283fa",
+      "from": "skill:user/added/eaf349511871bbe4a9a614bf",
+      "generatedEvidence": {
+        "admissionReportSha256": "4590108f624d3022c092ddd3f24d50ec689328f87feacb67d4500ace50d614c0",
+        "entryId": "skill:user/added/eaf349511871bbe4a9a614bf",
+        "entryVersion": "f31ca3f926a8daffb6febcabd15c5192c3b5125046a4407c881274ffb2c23ba5",
+        "kind": "declared-dependency",
+        "paperNumber": 0,
+        "quote": "deterministic catalog match (score=8, shared=pubmed,openalex,europe,pmc,semantic,scholar,core)",
+        "source": "inputs/entries/f31ca3f926a8daffb6febcabd15c5192c3b5125046a4407c881274ffb2c23ba5.json",
+        "targetId": "literature-review",
+        "targetScope": "official-catalog"
+      },
+      "id": "component:606d27fda6573783cb7c47c8f3cb364285531362",
+      "kind": "declared-use",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:75383d807c17f3b4e81dbd2d93a2ed2fd18b6730",
+      "to": "skill:u9401066/pubmed-search-mcp/u9401066-pubmed-search-mcp-.claude-skills-pubmed-multi-source-search-fce4dea9",
+      "type": "composes_with"
+    },
+    {
+      "condition": null,
       "evidenceDigest": "31793a37834d34441bfdb49842568b8b01cff7a8d3a5898c6d3b3169999107a6",
       "from": "dsh-plugin:user/added/6063d52ab73615a22eae12ba",
       "generatedEvidence": {
@@ -102236,6 +103265,26 @@
       "runtimeVerified": false,
       "sourceRelationId": "generated:be3cc691fedceef337843119ba89784021b7b495",
       "to": "cap:4e36a287d133ca93bbbd1b93e4aa7749697b1fb4",
+      "type": "provides"
+    },
+    {
+      "condition": null,
+      "evidenceDigest": "af2905783fbb5c3993c87f322fa171f8b3ac32e5f392d7660882a0848ecdacfe",
+      "from": "dsh-plugin:user/added/70548ea4043109a47a1570ad",
+      "generatedEvidence": {
+        "admissionReportSha256": "a04ca92d93d08de332d54e7b041d09d8ad4e6db20c4bf3290ed772fc65cf72dc",
+        "entryId": "dsh-plugin:user/added/70548ea4043109a47a1570ad",
+        "entryVersion": "c4e69913974a836e014384085b3b9ac2239a15e966cea844b1172b50e30e9b7b",
+        "kind": "capability-claim",
+        "paperNumber": 2131,
+        "source": "inputs/entries/c4e69913974a836e014384085b3b9ac2239a15e966cea844b1172b50e30e9b7b.json",
+        "targetId": "orchestration"
+      },
+      "id": "component:67da4902c312512a4ceecb0760a67501fae0952f",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:d3bf97edc5e5a3d663d45f3f47cb9e82f256e9a0",
+      "to": "cap:56eefe62f7d282b3d2ee75ce0b4ec58949491f33",
       "type": "provides"
     },
     {
@@ -104534,6 +105583,26 @@
     },
     {
       "condition": null,
+      "evidenceDigest": "788ecf0724ed7bd2a584fa10f2f893c6f776bc595fc60090d5ec924fac4ddb4f",
+      "from": "dsh-plugin:user/added/1b8e4e97506b33d4c6cdf848",
+      "generatedEvidence": {
+        "admissionReportSha256": "63c0e79f7d3a4b17cf2cc8c386670c60e24f792e38ff3f578018f65a5fa75c45",
+        "entryId": "dsh-plugin:user/added/1b8e4e97506b33d4c6cdf848",
+        "entryVersion": "4b73320778058b4c320ef24f5ed6bb85127fa1d3a42597ac2b933f2e04561aa9",
+        "kind": "capability-claim",
+        "paperNumber": 2700,
+        "source": "inputs/entries/4b73320778058b4c320ef24f5ed6bb85127fa1d3a42597ac2b933f2e04561aa9.json",
+        "targetId": "agent-tool-dispatch"
+      },
+      "id": "component:78c678b4a8cdee8be2113592ea34918bb91a4790",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:ece72340713a5fb64e349ef5a9ce554b605cc2ee",
+      "to": "cap:1b77dad7cc69d8bdf6c8aeab1762786d6d3a0d8a",
+      "type": "provides"
+    },
+    {
+      "condition": null,
       "evidenceDigest": "279c9560ca9386b42e2516277d44734fad417626b12a36f9b14910e32a5965bf",
       "from": "skill:user/added/6c5694c897ab5b7d31699e19",
       "generatedEvidence": {
@@ -105051,6 +106120,29 @@
       "sourceRelationId": "generated:ca2062933a284e975550b62d1f72065f5b08b30a",
       "to": "cap:cbde80a82fdd0fac1e577a0787ef28654a93dc77",
       "type": "provides"
+    },
+    {
+      "condition": null,
+      "evidenceDigest": "dcab545941c7801dbd9efd4e1310b5c63b141abc8732c3a00ffdd050482f2e99",
+      "from": "cli:user/added/ce0fbf54a690e64f5f2c6b80",
+      "generatedEvidence": {
+        "admissionReportSha256": "cbc6c069c28d496350dcfdd15b6fd538239a602f7b84c107053e6ddfed3f53ac",
+        "entryId": "cli:user/added/ce0fbf54a690e64f5f2c6b80",
+        "entryVersion": "2ae41b446cb49a7ae5f16c9b75e86a897242d394f629bcdf17819d794bda817a",
+        "kind": "declared-dependency",
+        "paperNumber": 0,
+        "quote": "deterministic catalog match (score=10, shared=full,text,doi,url,unpaywall,link)",
+        "source": "inputs/entries/2ae41b446cb49a7ae5f16c9b75e86a897242d394f629bcdf17819d794bda817a.json",
+        "targetId": "py-fetch-and-parse-4cdc7f48ef62",
+        "targetScope": "official-catalog"
+      },
+      "id": "component:7c93aab24d23e56813f3b89fdcdf009552eb8ef7",
+      "kind": "declared-use",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:12bbf382f26fdf3997ffbf44977157baa47088ba",
+      "to": "mcp:mims-harvard/tooluniverse/unpaywall_get_full_text_url",
+      "type": "composes_with"
     },
     {
       "condition": null,
@@ -105755,6 +106847,29 @@
       "sourceRelationId": "generated:7d41c732ebb5918bc644e55cb81518ff49af96c3",
       "to": "cli:user/added/e1a9199ff49479ea193bf6e9",
       "type": "requires"
+    },
+    {
+      "condition": null,
+      "evidenceDigest": "d69a41d8834ac4a20989f65293149e0a0a167fb0ad68018d29eefa290f932998",
+      "from": "cli:user/added/ce0fbf54a690e64f5f2c6b80",
+      "generatedEvidence": {
+        "admissionReportSha256": "cbc6c069c28d496350dcfdd15b6fd538239a602f7b84c107053e6ddfed3f53ac",
+        "entryId": "cli:user/added/ce0fbf54a690e64f5f2c6b80",
+        "entryVersion": "2ae41b446cb49a7ae5f16c9b75e86a897242d394f629bcdf17819d794bda817a",
+        "kind": "declared-dependency",
+        "paperNumber": 0,
+        "quote": "deterministic catalog match (score=6, shared=parse,full,text,pmc)",
+        "source": "inputs/entries/2ae41b446cb49a7ae5f16c9b75e86a897242d394f629bcdf17819d794bda817a.json",
+        "targetId": "py-fetch-and-parse-4cdc7f48ef62",
+        "targetScope": "official-catalog"
+      },
+      "id": "component:8263f4092511db0cb356f3d6038c3c080c4cfc5b",
+      "kind": "declared-use",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:8a4d5c63d788e0e01ffbfb1eb42cc7f17b37edf4",
+      "to": "mcp:mims-harvard/tooluniverse/europepmc_get_full_text",
+      "type": "composes_with"
     },
     {
       "condition": null,
@@ -107374,6 +108489,26 @@
     },
     {
       "condition": null,
+      "evidenceDigest": "caa4dbdcdfe04f5fcfc5527ae49a72783fa85bc6012afaad82adbe751f0f6767",
+      "from": "cli:user/added/8c07e66d01f4fb8449ba53a5",
+      "generatedEvidence": {
+        "admissionReportSha256": "01af976ac45ebfee8290e2e84cbd9d718a7c4171611759ca0707d79e876477c3",
+        "entryId": "cli:user/added/8c07e66d01f4fb8449ba53a5",
+        "entryVersion": "12f8eac0a0db96270e019c6c8d77102ebf0b5660e4f054bd862469ccf8a6187d",
+        "kind": "capability-claim",
+        "paperNumber": 1325,
+        "source": "inputs/entries/12f8eac0a0db96270e019c6c8d77102ebf0b5660e4f054bd862469ccf8a6187d.json",
+        "targetId": "lesionagent-cli"
+      },
+      "id": "component:8cd718ee49f945c69931d631a688fed5d2129c11",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:fa45e531ae97570076507438313306a27df0f4ae",
+      "to": "cap:3477d53c98dc85101daac1b3b3d2a6e48a216406",
+      "type": "provides"
+    },
+    {
+      "condition": null,
       "evidenceDigest": "3d47c2272485fe5d0e81876f3122e751e85d9ec7834b8e753c65dcff0254f445",
       "from": "skill:user/added/7241c5a7cdabb91469e9c4e6",
       "generatedEvidence": {
@@ -107451,6 +108586,29 @@
       "sourceRelationId": "generated:d3a0e3242e8f1dee643c194ad398514558f0cd61",
       "to": "cap:22ca6ce97783bb5e4783bfdf22c024175eb878b9",
       "type": "provides"
+    },
+    {
+      "condition": null,
+      "evidenceDigest": "d85efefc8d089a0ce42c11d90d51c1a46cb0147994e5b6864852f22944ef3f64",
+      "from": "cli:user/added/7b9c6abe9d93f577d49d1f1a",
+      "generatedEvidence": {
+        "admissionReportSha256": "04dd7ec7a2e50c815458d6f8175a4a70a180e0b636c21821d1392d5cad54fb8c",
+        "entryId": "cli:user/added/7b9c6abe9d93f577d49d1f1a",
+        "entryVersion": "aa4c57df92765a6aca494ff9763fff140ff9c8adaadc0f0bbf4c9226c713e856",
+        "kind": "declared-dependency",
+        "paperNumber": 0,
+        "quote": "deterministic catalog match (score=6, shared=diagnostic,accuracy,deterministic,roc,csv)",
+        "source": "inputs/entries/aa4c57df92765a6aca494ff9763fff140ff9c8adaadc0f0bbf4c9226c713e856.json",
+        "targetId": "py-diagnostic-accuracy-9f5f11670617",
+        "targetScope": "official-catalog"
+      },
+      "id": "component:8d242172d0b899ba48658a69dc2592e8347686c6",
+      "kind": "declared-use",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:4c28a656e2a6a21bc2bb8a782c961d4f318d4bf7",
+      "to": "mcp:mims-harvard/tooluniverse/roc_analysis",
+      "type": "composes_with"
     },
     {
       "condition": null,
@@ -108358,6 +109516,26 @@
     },
     {
       "condition": null,
+      "evidenceDigest": "0184fc2bb66206778e2dfd10b8a30e69b63d132607e89c72f0d62cb466f0d889",
+      "from": "cli:user/added/09b7daf2a9b342df15cdbae9",
+      "generatedEvidence": {
+        "admissionReportSha256": "b538c275a8303ad3d9794b21628e0030953c0debdb1b04fe35ee6f15995a4d73",
+        "entryId": "cli:user/added/09b7daf2a9b342df15cdbae9",
+        "entryVersion": "6e9c662c3dc2253e92ad8d3d2c974086be90178c7ef071b34755f1e6c65da5c4",
+        "kind": "capability-claim",
+        "paperNumber": 0,
+        "source": "inputs/entries/6e9c662c3dc2253e92ad8d3d2c974086be90178c7ef071b34755f1e6c65da5c4.json",
+        "targetId": "py-fetch-pdfs-2aa90ef31326"
+      },
+      "id": "component:932ad641b5edbe7a67ca900000c9692ab91ffa5b",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:cb9485da33c8f6c59044965b382989dec1179af0",
+      "to": "cap:a6f09cfea7cc6aa094addc8a5d524c847a019725",
+      "type": "provides"
+    },
+    {
+      "condition": null,
       "evidenceDigest": "3d3dbb5a5230c3f47540173617aacc65e96f7e61db507047d2742e212921bfda",
       "from": "cli:user/added/8e0cdf3e5b36e5b589bdf995",
       "generatedEvidence": {
@@ -108583,6 +109761,26 @@
     },
     {
       "condition": null,
+      "evidenceDigest": "356b4928e1284fd10e0f289f27678062e0fe324f93cdc3e21ed693e3e6885ca4",
+      "from": "cli:user/added/200d0da5149db7e6b3f35ca1",
+      "generatedEvidence": {
+        "admissionReportSha256": "ed5bec2314384b148f70494b7c3815066a6325f661ecd4c29ba3b3fe5aa2c57f",
+        "entryId": "cli:user/added/200d0da5149db7e6b3f35ca1",
+        "entryVersion": "46f9931876cfea058c40ad2ce37c8ee033ecbc799e4b91ce8b5d1d5f9b9865e5",
+        "kind": "capability-claim",
+        "paperNumber": 0,
+        "source": "inputs/entries/46f9931876cfea058c40ad2ce37c8ee033ecbc799e4b91ce8b5d1d5f9b9865e5.json",
+        "targetId": "biosuite"
+      },
+      "id": "component:94fc584bd993d6dfad3a727131addd5df0603b1e",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:0c305e39f0e258fe4e495a9f7131fb7b2812507a",
+      "to": "cap:e011e635fe306c7312452fa21c828bea96ce2a53",
+      "type": "provides"
+    },
+    {
+      "condition": null,
       "evidenceDigest": "80ab47737db32601bacef91e6da9e683d704de0cf95f10fa97f23686b662276d",
       "from": "skill:user/added/6e036d27d03292bef752c29a",
       "generatedEvidence": {
@@ -108681,6 +109879,26 @@
       "runtimeVerified": false,
       "sourceRelationId": "generated:d9f86e918dc25ffe14f2c0b2a0f5f6a3b581929a",
       "to": "cap:eb6619bd032106461b10d2d9637229a936b1b2ef",
+      "type": "provides"
+    },
+    {
+      "condition": null,
+      "evidenceDigest": "dc0286bde455896db152dafab91ae6126901c75c50cd2e3c8262a53f9b30b101",
+      "from": "dsh-plugin:user/added/c15e671041cfba6734e876fc",
+      "generatedEvidence": {
+        "admissionReportSha256": "3900bae78ea49bb8b0b735886436bb269dd7bdac5c0458e8c60e7acedeac3259",
+        "entryId": "dsh-plugin:user/added/c15e671041cfba6734e876fc",
+        "entryVersion": "f930cd30ee9de7a3f9e9506d2f7e9483aa5838f5d7ed3f84435d325387f86608",
+        "kind": "capability-claim",
+        "paperNumber": 724,
+        "source": "inputs/entries/f930cd30ee9de7a3f9e9506d2f7e9483aa5838f5d7ed3f84435d325387f86608.json",
+        "targetId": "context-budget-early-stop"
+      },
+      "id": "component:9557ea791f17879fd778b97533aafa9eb880602d",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:7498e60bedbe55b10075413fe88bf873ee8e4622",
+      "to": "cap:296176de4ff8391670f8e9a0285fae0813e3ac63",
       "type": "provides"
     },
     {
@@ -108803,6 +110021,26 @@
       "runtimeVerified": false,
       "sourceRelationId": "generated:3993f18c2ebaf206d756c3f6d0a686a84abcfe6b",
       "to": "cap:f1c6b1add443919a22de567928725fc5194d2b3a",
+      "type": "provides"
+    },
+    {
+      "condition": null,
+      "evidenceDigest": "4abd262961180f56bfc281e2280f2609d1c96991261b60c3b4abffaa9aad62da",
+      "from": "dsh-plugin:user/added/c0c71492ada708e5ef2097b4",
+      "generatedEvidence": {
+        "admissionReportSha256": "853e78ed0d13651a1f92138f261b10d70d0dcd54b0a86e06871def8019d34d8f",
+        "entryId": "dsh-plugin:user/added/c0c71492ada708e5ef2097b4",
+        "entryVersion": "9725a97ea94902773183ac8f427e6d53c14f02eb1407c10032f3eea2f0faf6f5",
+        "kind": "capability-claim",
+        "paperNumber": 1326,
+        "source": "inputs/entries/9725a97ea94902773183ac8f427e6d53c14f02eb1407c10032f3eea2f0faf6f5.json",
+        "targetId": "ten-iteration-stop-export"
+      },
+      "id": "component:96336a19c4e51087b3e8ae217afc5724cb3c9a77",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:09c563faaf8a3991add67624ab39e30825ed74a9",
+      "to": "cap:24dcafddad2fc8c00550e3567f878146f2fb052a",
       "type": "provides"
     },
     {
@@ -109107,6 +110345,26 @@
       "runtimeVerified": false,
       "sourceRelationId": "generated:42c65bbc916eaa0c79ccf22702b177e264e9efec",
       "to": "cap:83d7fb5b0a4a4a85d75d796e8cde9dbf92bebfa2",
+      "type": "provides"
+    },
+    {
+      "condition": null,
+      "evidenceDigest": "7b095e2ba165f6cb5d40e33b895030aeffe4592960193ed119ddaeb83d81e46d",
+      "from": "cli:user/added/693b6e017ebaa3d22a3455f7",
+      "generatedEvidence": {
+        "admissionReportSha256": "ec078248a36dbf9cdb1bf747f8a6d3b1e19f4472ce2f05fd14833ee03ba69d02",
+        "entryId": "cli:user/added/693b6e017ebaa3d22a3455f7",
+        "entryVersion": "af4eadaaa938b34e3e570bffdcfcb36cca1ef2588bc0aad06be614fd2e079afc",
+        "kind": "capability-claim",
+        "paperNumber": 0,
+        "source": "inputs/entries/af4eadaaa938b34e3e570bffdcfcb36cca1ef2588bc0aad06be614fd2e079afc.json",
+        "targetId": "py-prepare-bms-dc66b9a3c78d"
+      },
+      "id": "component:97c311b148e30a29b8325a962fddd796f7a8909a",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:663cb5a327f5afed26733d1010ec3105e83e4c8a",
+      "to": "cap:fe23cdc6a5daa17c33795d79727fdc07ef6c9335",
       "type": "provides"
     },
     {
@@ -109597,6 +110855,26 @@
       "runtimeVerified": false,
       "sourceRelationId": "generated:26af62f5ca91e2382e881cb7f4c1b2419b22a4bc",
       "to": "cap:da2689dea14928bf6fcb529849a78ddfc4fa8a73",
+      "type": "provides"
+    },
+    {
+      "condition": null,
+      "evidenceDigest": "9ae212e843a1efc98abe92d364eaf879206e3b434bf7ddaffa15a8ea91018fed",
+      "from": "skill:user/added/eaf349511871bbe4a9a614bf",
+      "generatedEvidence": {
+        "admissionReportSha256": "4590108f624d3022c092ddd3f24d50ec689328f87feacb67d4500ace50d614c0",
+        "entryId": "skill:user/added/eaf349511871bbe4a9a614bf",
+        "entryVersion": "f31ca3f926a8daffb6febcabd15c5192c3b5125046a4407c881274ffb2c23ba5",
+        "kind": "capability-claim",
+        "paperNumber": 0,
+        "source": "inputs/entries/f31ca3f926a8daffb6febcabd15c5192c3b5125046a4407c881274ffb2c23ba5.json",
+        "targetId": "literature-review"
+      },
+      "id": "component:9a86b3d4d90aa823423e262367ac80f9239eedbb",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:8a19ae3b03dacf2ddeaa91ce21d7bcfa109d191c",
+      "to": "cap:b2f39979dbcd09e92a80b548fe27ec97a6471e8c",
       "type": "provides"
     },
     {
@@ -113553,6 +114831,26 @@
     },
     {
       "condition": null,
+      "evidenceDigest": "56081cc575d9c9fd1ed917c33d343a5df642ce7befdbe66ce49f7b8232d4b03e",
+      "from": "cli:user/added/ba30b86a5d2a8e077d2775a7",
+      "generatedEvidence": {
+        "admissionReportSha256": "864196e5895ff842b9120ead793bb33f1af946123fcac29f16e9deb365d4a807",
+        "entryId": "cli:user/added/ba30b86a5d2a8e077d2775a7",
+        "entryVersion": "2bf8a37e2bf932d6589d0be9ddc731ad96d20e99c4a8a8093d0c81df7664dfa3",
+        "kind": "capability-claim",
+        "paperNumber": 0,
+        "source": "inputs/entries/2bf8a37e2bf932d6589d0be9ddc731ad96d20e99c4a8a8093d0c81df7664dfa3.json",
+        "targetId": "py-literature-7266507173cb"
+      },
+      "id": "component:b5147154f12714f6a05e3f8af091d06d9315cb90",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:90051c3576e073c1074fe13767b1d19e599b76fa",
+      "to": "cap:6364c675e62a7dbcb9a02d4aade1f32b6ea1eed6",
+      "type": "provides"
+    },
+    {
+      "condition": null,
       "evidenceDigest": "a44ee729c94d729d33615c574229cb4501d249f6ccdab3aa076ce25060cfdc83",
       "from": "skill:user/added/144880ff0faeaf6849a32332",
       "generatedEvidence": {
@@ -116364,6 +117662,29 @@
       "type": "provides"
     },
     {
+      "condition": null,
+      "evidenceDigest": "4f1673f26c7ab091f4bacec80319f6ad3d442e6aad785679f1c26a6d3b782e5d",
+      "from": "cli:user/added/ce0fbf54a690e64f5f2c6b80",
+      "generatedEvidence": {
+        "admissionReportSha256": "cbc6c069c28d496350dcfdd15b6fd538239a602f7b84c107053e6ddfed3f53ac",
+        "entryId": "cli:user/added/ce0fbf54a690e64f5f2c6b80",
+        "entryVersion": "2ae41b446cb49a7ae5f16c9b75e86a897242d394f629bcdf17819d794bda817a",
+        "kind": "declared-dependency",
+        "paperNumber": 0,
+        "quote": "deterministic catalog match (score=7, shared=full,text,doi,arxiv,pmid,pmcid,pmc)",
+        "source": "inputs/entries/2ae41b446cb49a7ae5f16c9b75e86a897242d394f629bcdf17819d794bda817a.json",
+        "targetId": "py-fetch-and-parse-4cdc7f48ef62",
+        "targetScope": "official-catalog"
+      },
+      "id": "component:c5bf8f491eff55d2744ed272ada1175abb1e2ffc",
+      "kind": "declared-use",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:1e38f96fffce6da4349601f637085eda6b290931",
+      "to": "mcp:aringadre76/mcp-for-research/paper_analysis",
+      "type": "composes_with"
+    },
+    {
       "condition": "H&E 图像块分类会阻断细胞分支",
       "evidenceDigest": "25a4f7b7febcb0f2495b6f83543741268f623d50755727b81ca041b6cf591d61",
       "from": "skill:user/added/13dc54b7744049b5ec2a4a09",
@@ -118305,6 +119626,26 @@
     },
     {
       "condition": null,
+      "evidenceDigest": "cd6a7b1b3c1c8018fea81cb90de8cfad410e752ed5f9a78eebe16ce572cccda4",
+      "from": "cli:user/added/593c780d4ddc93267a60c9cc",
+      "generatedEvidence": {
+        "admissionReportSha256": "8d39078eebaca8e39a6d879415ef3e6222cf2de436bf22a9d32e5d44ebbbb272",
+        "entryId": "cli:user/added/593c780d4ddc93267a60c9cc",
+        "entryVersion": "bd7d6cf8c372b583fea2252ace7e9c26dd983cb015d1f00feb418736e27abe17",
+        "kind": "capability-claim",
+        "paperNumber": 0,
+        "source": "inputs/entries/bd7d6cf8c372b583fea2252ace7e9c26dd983cb015d1f00feb418736e27abe17.json",
+        "targetId": "clinic-seed"
+      },
+      "id": "component:cf949b042fbc96f07121f1b1142623da285048c9",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:db6d6aa23b31e3caa1ddde1431ed8f8f2ee05945",
+      "to": "cap:6b931ffe38caaef45e20eea86c43d3988e5642dc",
+      "type": "provides"
+    },
+    {
+      "condition": null,
       "evidenceDigest": "b0c4568569fe52fcee1442b3bfa76a13b5394f818449cb22e043e4299cdc0d58",
       "from": "dsh-plugin:user/added/6062d1439bce41d87e96c3f9",
       "generatedEvidence": {
@@ -118504,6 +119845,26 @@
       "sourceRelationId": "generated:4315bc2bea35c1c5e42901a741eb2ecfd6fd7f21",
       "to": "mcp:mims-harvard/tooluniverse/civic_get_evidence_item",
       "type": "requires"
+    },
+    {
+      "condition": null,
+      "evidenceDigest": "14e31c916c0f68971791e6d586877d94b117af31cc4cd92072a08d8c401f1b52",
+      "from": "cli:user/added/b86ead71e1c3b1017195c925",
+      "generatedEvidence": {
+        "admissionReportSha256": "8c2f4e0128d3ec6ec659dec82a125d786ba0487cc277826bc6e65b699f643825",
+        "entryId": "cli:user/added/b86ead71e1c3b1017195c925",
+        "entryVersion": "3735217f142ad4ec3155dd5a0a09a487e46627f6c18aff02ff91de8a75930934",
+        "kind": "capability-claim",
+        "paperNumber": 0,
+        "source": "inputs/entries/3735217f142ad4ec3155dd5a0a09a487e46627f6c18aff02ff91de8a75930934.json",
+        "targetId": "openresearch-mcp"
+      },
+      "id": "component:d12659968ef3ba6fee8d318e94822b68195de5e5",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:5358e1d012eeefc3fb9ebc725d75377cae2e0023",
+      "to": "cap:db99f31b79bf3c8d160276980194a0c01a4ffaf3",
+      "type": "provides"
     },
     {
       "condition": null,
@@ -122707,6 +124068,26 @@
       "type": "provides"
     },
     {
+      "condition": null,
+      "evidenceDigest": "10476bc6fc837876247a8bbd9a69b4b0529985e1db98f4374aa02553fe1bf352",
+      "from": "cli:user/added/67ca9cd49998fbcd5c17519e",
+      "generatedEvidence": {
+        "admissionReportSha256": "a987673c0f4e3772b0a8233a94cb51e7550558640de85991d8ffd9e9455568bc",
+        "entryId": "cli:user/added/67ca9cd49998fbcd5c17519e",
+        "entryVersion": "b50fc13de706e543d03954b3c70d125570b78f678dd1029278ab23a558ee6cc7",
+        "kind": "capability-claim",
+        "paperNumber": 0,
+        "source": "inputs/entries/b50fc13de706e543d03954b3c70d125570b78f678dd1029278ab23a558ee6cc7.json",
+        "targetId": "pardesline"
+      },
+      "id": "component:ec248d9d29bfb2d5d8ad4f3dad24a5940d637a9e",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:a74ee6d9c90e13f4bedbba6d4afc193763ae61ac",
+      "to": "cap:03a877bdce3e7be441d9eb767942c1ad03ba4271",
+      "type": "provides"
+    },
+    {
       "condition": "缺少统计检验工具将无法计算卡方拟合优度统计量；期望计数 <5 时需由主项补充 Monte Carlo 模拟 p 值。",
       "evidenceDigest": "602f16159b877cc52024d21d713a78f6cdaa2f0447a1335cc2d0aff3e30f2a8d",
       "from": "skill:user/added/db690ec69c2ef3309492953e",
@@ -125390,6 +126771,26 @@
     },
     {
       "condition": null,
+      "evidenceDigest": "5b2447e9d7694b1abc5d30c2b3efdf7986c02b7efbf36377a4e5f5b7526670f5",
+      "from": "cli:user/added/7b9c6abe9d93f577d49d1f1a",
+      "generatedEvidence": {
+        "admissionReportSha256": "04dd7ec7a2e50c815458d6f8175a4a70a180e0b636c21821d1392d5cad54fb8c",
+        "entryId": "cli:user/added/7b9c6abe9d93f577d49d1f1a",
+        "entryVersion": "aa4c57df92765a6aca494ff9763fff140ff9c8adaadc0f0bbf4c9226c713e856",
+        "kind": "capability-claim",
+        "paperNumber": 0,
+        "source": "inputs/entries/aa4c57df92765a6aca494ff9763fff140ff9c8adaadc0f0bbf4c9226c713e856.json",
+        "targetId": "py-diagnostic-accuracy-9f5f11670617"
+      },
+      "id": "component:fbdf9681b91d9fd1c3b7871c4084345a2f12de74",
+      "origin": "generated-component-declaration",
+      "runtimeVerified": false,
+      "sourceRelationId": "generated:f0e8be28997a8092aa8ad1261eaa0c28353d442a",
+      "to": "cap:47c783d2a7e33bb9caa5cbdf374ae74fcd333761",
+      "type": "provides"
+    },
+    {
+      "condition": null,
       "evidenceDigest": "f1ac56f79f492d97d000ba5cd4fa367b268a9fcecdb0cb131470fa5c0e919f68",
       "from": "cli:user/added/7399b260dc59673f69e2db84",
       "generatedEvidence": {
@@ -126138,16 +127539,16 @@
   "schemaVersion": 1,
   "snapshot": {
     "byType": {
-      "cli": 351,
-      "dsh-plugin": 424,
-      "skill": 678
+      "cli": 363,
+      "dsh-plugin": 429,
+      "skill": 679
     },
-    "candidateEntries": 484,
-    "formalEntries": 1453,
+    "candidateEntries": 478,
+    "formalEntries": 1471,
     "id": "recovery-20261220T0520Z",
-    "indexSha256": "63068cc9aa65ba463e8a15063adb6c56162feea170c03e5b71bab24ed6fa3b4a",
-    "runtimeControlsCandidate": 81,
-    "runtimeControlsFormal": 424,
-    "totalEntries": 1937
+    "indexSha256": "5ce2e6451371d45f0851ce5f60fc7640aebf6a619945605beb2f6648529a4e3f",
+    "runtimeControlsCandidate": 76,
+    "runtimeControlsFormal": 429,
+    "totalEntries": 1949
   }
 }

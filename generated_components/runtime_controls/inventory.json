@@ -5,20 +5,20 @@
     "kind": "paper-plugin-metadata-export",
     "scope": "local-verification",
     "counting_unit": "generated-entry",
-    "selected_plugins_sha256": "24c5deff63ffb730f2bb8fef59bc52e0fb1f5a4c9a77a422b11a7e0fde2e4c99",
+    "selected_plugins_sha256": "5bc8beaf12a8883cf3ae28a74de58406765fcd9305e3f2983385f3ca341f4e21",
     "projection": "portable-admission-summary"
   },
   "counts": {
     "papers": 272,
-    "entries": 424,
+    "entries": 429,
     "by_type": {
-      "dsh-plugin": 424
+      "dsh-plugin": 429
     },
     "by_role": {
-      "orchestration": 175,
+      "orchestration": 179,
       "contextMemory": 118,
       "permissions": 74,
-      "evaluationFeedback": 57
+      "evaluationFeedback": 58
     }
   },
   "entries": [
@@ -3213,6 +3213,61 @@
       }
     },
     {
+      "id": "dsh-plugin:user/added/c15e671041cfba6734e876fc",
+      "stable_id": "paper-plugin:9607829cff9dfe2f9ca20bbf97c49c6ad81d297f41cb70d96a6e21e1d750cdd8",
+      "entry_version": "f930cd30ee9de7a3f9e9506d2f7e9483aa5838f5d7ed3f84435d325387f86608",
+      "type": "dsh-plugin",
+      "name": "实现检索阶段的上下文预算提前终止编排。插件按会话记录累积上下文节点与调用方提供的估算 token 数，按 sectionId 去重；启用且估算严格超过 120,000 时置 halted、phase='answer-synthesis'，返回答案合成入口上下文，并且不再通过宿主工具服务派发新的检索工具调用。该机制通过 ctx.tools.guard 接入真实工具分发路径：在预算未超时放行检索工具；一旦超预算，同一批及后续检索工具调用在 guard 层被拒绝，仅当消息中出现明确的答案合成指令时放行，从而让宿主继续进入答案合成。Stop 工具在超预算时于工具内同步执行答案合成阶段（将 sessionKey 标记为答案合成并派发 host 提供的答案合成上下文任务），不依赖外层模型多一步调用。估算值可按同一会话跨步累计，也可单次覆盖（config.cumulative=false 时按最近一次估算判定）。未超上限时检索继续；config.active=false 时停用预算截断。插件导出纯函数 applyBudget、dedupContextNodes、createBudgetState 供",
+      "description": "实现检索阶段的上下文预算提前终止编排。插件按会话记录累积上下文节点与调用方提供的估算 token 数，按 sectionId 去重；启用且估算严格超过 120,000 时置 halted、phase='answer-synthesis'，返回答案合成入口上下文，并且不再通过宿主工具服务派发新的检索工具调用。该机制通过 ctx.tools.guard 接入真实工具分发路径：在预算未超时放行检索工具；一旦超预算，同一批及后续检索工具调用在 guard 层被拒绝，仅当消息中出现明确的答案合成指令时放行，从而让宿主继续进入答案合成。Stop 工具在超预算时于工具内同步执行答案合成阶段（将 sessionKey 标记为答案合成并派发 host 提供的答案合成上下文任务），不依赖外层模型多一步调用。估算值可按同一会话跨步累计，也可单次覆盖（config.cumulative=false 时按最近一次估算判定）。未超上限时检索继续；config.active=false 时停用预算截断。插件导出纯函数 applyBudget、dedupContextNodes、createBudgetState 供验收，状态按会话隔离并在 turn/end 清理。",
+      "trust": "formal",
+      "source": {
+        "kind": "literature",
+        "number": 724,
+        "label": "MED-AG-0724",
+        "title": "Onco-Agent",
+        "url": "https://doi.org/10.1038/s41698-026-01733-2",
+        "pdf_sha256": "0133d0c0bdc5696cbe122134c31a4e6165bb18229a40160cc01b538bd693487b",
+        "material_kind": "downloaded_pdf",
+        "source_sha256": "60e6b8e11358728d0e417d75ab74461662205d0345d52f286a5011392cd05ff7",
+        "route": "auto"
+      },
+      "target_id": "context-budget-early-stop",
+      "locator": {
+        "manifest": "plugins/c15e671041cfba6734e876fc/f930cd30ee9de7a3f9e9506d2f7e9483aa5838f5d7ed3f84435d325387f86608/manifest.json",
+        "definition_file": "plugins/c15e671041cfba6734e876fc/f930cd30ee9de7a3f9e9506d2f7e9483aa5838f5d7ed3f84435d325387f86608/index.mjs"
+      },
+      "details": {
+        "harness": {
+          "role": "orchestration",
+          "replaces": []
+        }
+      },
+      "installation": {
+        "kind": "dsh-plugin",
+        "source": "user-plugin:c15e671041cfba6734e876fc@c8ac9dadee1741d24422c87e6cd3ac1fd5bcdb80237d3a68f7602f7b05e3e9e9",
+        "private_artifact": {
+          "path": "artifacts/c15e671041cfba6734e876fc/f930cd30ee9de7a3f9e9506d2f7e9483aa5838f5d7ed3f84435d325387f86608.json",
+          "sha256": "88e78ca0da0f91a326aac9397135a779f324176fd2eb2468644a58a3983c5770"
+        },
+        "artifact_digest": "c8ac9dadee1741d24422c87e6cd3ac1fd5bcdb80237d3a68f7602f7b05e3e9e9",
+        "installability": "ready",
+        "requires_allow_unreviewed": true,
+        "qa_identity": "826fa99a9b68728709fa97b8cefb6081655022e9c85dcefcf5cde713bb221836"
+      },
+      "evidence": {
+        "admission_version": 2,
+        "status": "passed",
+        "checked_at": "2026-12-25T12:35:00.477Z",
+        "report": "checks/c15e671041cfba6734e876fc/2a15bc38-f0ef-472d-9052-7dd2f5c97ce1/result.json",
+        "report_sha256": "1578d4dc061f31e612c76f28db71635d962e3e4ee1bc23587048f43b5eeb54c7",
+        "original_report_sha256": "3900bae78ea49bb8b0b735886436bb269dd7bdac5c0458e8c60e7acedeac3259",
+        "original_receipt_sha256": "f50ba04a3bcf67f5b8715122836b0dfbe3dca58324ec1736fb5c15d081b7db61",
+        "independent_policy": "checks/c15e671041cfba6734e876fc/independent/47f1aaa9-1bdf-4bf8-b926-99212eefc23e.mjs",
+        "independent_policy_sha256": "bfe011dfffb609102e92f6d5097caa48d29e34545ba665227aaa0c864130181e",
+        "native_session_replay": true
+      }
+    },
+    {
       "id": "dsh-plugin:user/added/21fd6507b573abc685c4f0cd",
       "stable_id": "paper-plugin:repair:b575290fa5135c84280987b2f8fc3aaeb0430aa8e29e9730bd8daf5433140a4f",
       "entry_version": "af7e868a98c051b5f77b919069efe80ef8be055ea980caee59ed3bd75ab25689",
@@ -6399,6 +6454,61 @@
         "original_receipt_sha256": "58ba1820f97990277ff6f52c27488a49321ee410a3249362607eb6852dd4f9e1",
         "independent_policy": "checks/fb07c5500b233f9763c31694/independent/6b3e5420-b7d9-4fee-b2a7-7206e42141f9.mjs",
         "independent_policy_sha256": "3d4e7d343c96593b6c52b4726673d6f9baaa3e9b882e23fc675cf893e20fd6ff",
+        "native_session_replay": true
+      }
+    },
+    {
+      "id": "dsh-plugin:user/added/b1b689fcc2c98bf0f063b36e",
+      "stable_id": "paper-plugin:389fe394e8bff608d1a38ddda33cf276b709bb1eb779066e4924ef58c060fcdb",
+      "entry_version": "fbc8bd88f2607a04cf523f75ee4421b8d3f2b85560799ec5c2f0d2d5c32201c3",
+      "type": "dsh-plugin",
+      "name": "本插件以默认叠加方式实现每轮用户模拟候选回复提交前的独立校验与链式反思门控（只对应 targetSpec 的 turn-verifier-reflection-gate，不包含仿真验证器的事后重跑与 previous user mistakes 累积）。插件通过 session/event 监听候选信号并注册同名工具 turn-verifier-reflection-gate，两者共用同一门控逻辑。验证器与反思 LLM 调用不在插件内写死，由宿主显式提供异步回调 verifier、reflection 与正整数 maxReflections（可通过 apply config 或自有服务 turnVerifierGate.configure 配置）；缺参或类型/范围不符时停止校验且不提交，并报告缺失配置名。verifier 输入包含候选文本、指令、规则、历史、temperature: 0.0 和尝试序号，返回 {accepted, reason?}；reflection 输入包含当前被拒文本、指令、规则、历史、拒绝原因、上次说明和尝试序号，返回 {response, explamatio",
+      "description": "本插件以默认叠加方式实现每轮用户模拟候选回复提交前的独立校验与链式反思门控（只对应 targetSpec 的 turn-verifier-reflection-gate，不包含仿真验证器的事后重跑与 previous user mistakes 累积）。插件通过 session/event 监听候选信号并注册同名工具 turn-verifier-reflection-gate，两者共用同一门控逻辑。验证器与反思 LLM 调用不在插件内写死，由宿主显式提供异步回调 verifier、reflection 与正整数 maxReflections（可通过 apply config 或自有服务 turnVerifierGate.configure 配置）；缺参或类型/范围不符时停止校验且不提交，并报告缺失配置名。verifier 输入包含候选文本、指令、规则、历史、temperature: 0.0 和尝试序号，返回 {accepted, reason?}；reflection 输入包含当前被拒文本、指令、规则、历史、拒绝原因、上次说明和尝试序号，返回 {response, explamation}。候选通过时直接接受；被拒时调用反思生成带说明的修订并交 verifier 复评；最多反思 maxReflections 次，只有复评通过才接受修订；耗尽、回调抛错或输出非法时 fail-closed，不提交候选或未通过修订。若存在 exec.agent.session 或事件 session，插件先经宿主 sessionQuery 读取会话历史作为 conversation history，仅在验证通过后把最终接受文本追加为 user/message；无 session 的工具调用只返回判定并标明 submitStatus:'no-session'。事件路径接受 event.type 含 candidate，或 user/message 且 data.pending === true，并要求 event.data 提供 candidateResponse、instruction、rules。插件只处理抽象文本事件与合成状态，不做临床判断，不访问文件、环境变量或网络，也不接管宿主原生服务。",
+      "trust": "formal",
+      "source": {
+        "kind": "literature",
+        "number": 1033,
+        "label": "MED-AG-1033",
+        "title": "EHR-ChatQA",
+        "url": "https://openreview.net/forum?id=hLweUPBz7k",
+        "pdf_sha256": "2f1cea08f8c3adcc281711d5da694e36af3f49b1f15ca45c56c54d9075759162",
+        "material_kind": "downloaded_pdf",
+        "source_sha256": "5f930a787d192cab1d6057555e13db67cd45700b86779a2472ceecdd12b232a3",
+        "route": "auto"
+      },
+      "target_id": "turn-verifier-reflection-gate",
+      "locator": {
+        "manifest": "plugins/b1b689fcc2c98bf0f063b36e/fbc8bd88f2607a04cf523f75ee4421b8d3f2b85560799ec5c2f0d2d5c32201c3/manifest.json",
+        "definition_file": "plugins/b1b689fcc2c98bf0f063b36e/fbc8bd88f2607a04cf523f75ee4421b8d3f2b85560799ec5c2f0d2d5c32201c3/index.mjs"
+      },
+      "details": {
+        "harness": {
+          "role": "evaluationFeedback",
+          "replaces": []
+        }
+      },
+      "installation": {
+        "kind": "dsh-plugin",
+        "source": "user-plugin:b1b689fcc2c98bf0f063b36e@ed22072b620807c609b881ac01432613c3a885053db6278f20718870ba868668",
+        "private_artifact": {
+          "path": "artifacts/b1b689fcc2c98bf0f063b36e/fbc8bd88f2607a04cf523f75ee4421b8d3f2b85560799ec5c2f0d2d5c32201c3.json",
+          "sha256": "643e0e239173c68043d6a6b30b62540bc0ff29870b064eb5c2f05870762cddd0"
+        },
+        "artifact_digest": "ed22072b620807c609b881ac01432613c3a885053db6278f20718870ba868668",
+        "installability": "ready",
+        "requires_allow_unreviewed": true,
+        "qa_identity": "facf87816072f7616e7af721b028d44beefc57fdf033abab664c4171b13c4c39"
+      },
+      "evidence": {
+        "admission_version": 2,
+        "status": "passed",
+        "checked_at": "2026-12-25T13:10:31.454Z",
+        "report": "checks/b1b689fcc2c98bf0f063b36e/560b4542-57a6-4a6b-af59-46eb7a0bacab/result.json",
+        "report_sha256": "a1d496f5ab237778b310041341f1a366612dae4148d9d6b0893c622118544c02",
+        "original_report_sha256": "3a0511c3fc066cba1de2d7ab3b1020d95f0af392f387876b71a31e3b5d1ebac4",
+        "original_receipt_sha256": "7f4b1ab60b97a3db420bd70f61777008956c2a91baeed02a828d1f13bdf9f042",
+        "independent_policy": "checks/b1b689fcc2c98bf0f063b36e/independent/51121ba2-47e4-4e8f-93f7-87d35318e78c.mjs",
+        "independent_policy_sha256": "2d57dc7f07b420914708e6acc77a44937224ef29c21aecda9f0cf360785c7246",
         "native_session_replay": true
       }
     },
@@ -9699,6 +9809,61 @@
         "original_receipt_sha256": "bc1e9e6220a3ac1f41ecfc9669fed1e2937ebb550c1e337c6f9c645b18fd3b87",
         "independent_policy": "checks/0973b45cd49fb0930da82248/independent/d98ee3b7-05a3-4c7e-97e1-43a5bea014da.mjs",
         "independent_policy_sha256": "8b04b4f204f0f73438aec0b57f2d47e47d5075ec06e7ff74060974e55e62aacd",
+        "native_session_replay": true
+      }
+    },
+    {
+      "id": "dsh-plugin:user/added/c0c71492ada708e5ef2097b4",
+      "stable_id": "paper-plugin:30737a4ab0e357f21f86664a158dbafab741be298cbaad9efaf2659906331a96",
+      "entry_version": "9725a97ea94902773183ac8f427e6d53c14f02eb1407c10032f3eea2f0faf6f5",
+      "type": "dsh-plugin",
+      "name": "本插件实现固定十次迭代的自动调优循环停止与完成计划交接。每个自动调优会话按 session id 独立维护已完成迭代数和最新计划；宿主通过注入的服务 tenIterationStopExport 调用 requestNextRound 派发下一轮时，插件使用同一判断规则：已完成迭代数未达到 10 时，调用 agent.followup 将 host 提供的下一轮提示入队，不构造提示词；完成第 10 次迭代后（由 completeIteration 显式上报，或对经本服务派发并等待回合结束的会话监听 session/event 的 turn/end），状态置为 stopped，后续 requestNextRound 不再调用 agent.followup，从而不发起第 11 轮；第 10 次完成时自动保存导出计划，取第 10 次或此前最近一次由宿主提供或暂存的计划；没有计划时标记 missing-plan，绝不伪造。下游可通过 getExportedPlan 或 completeIteration 的返回值取得 exportedPlan；每会话状态隔离，停止后再次上报不会改变第 10 次",
+      "description": "本插件实现固定十次迭代的自动调优循环停止与完成计划交接。每个自动调优会话按 session id 独立维护已完成迭代数和最新计划；宿主通过注入的服务 tenIterationStopExport 调用 requestNextRound 派发下一轮时，插件使用同一判断规则：已完成迭代数未达到 10 时，调用 agent.followup 将 host 提供的下一轮提示入队，不构造提示词；完成第 10 次迭代后（由 completeIteration 显式上报，或对经本服务派发并等待回合结束的会话监听 session/event 的 turn/end），状态置为 stopped，后续 requestNextRound 不再调用 agent.followup，从而不发起第 11 轮；第 10 次完成时自动保存导出计划，取第 10 次或此前最近一次由宿主提供或暂存的计划；没有计划时标记 missing-plan，绝不伪造。下游可通过 getExportedPlan 或 completeIteration 的返回值取得 exportedPlan；每会话状态隔离，停止后再次上报不会改变第 10 次导出，clearSession 或插件卸载时清理。README 未规定文件/网络导出，因此不写盘、不联网、不接真实 TPS/剂量系统。",
+      "trust": "formal",
+      "source": {
+        "kind": "literature",
+        "number": 1326,
+        "label": "MED-AG-1326",
+        "title": "SAGE / DOLA",
+        "url": "https://doi.org/10.1002/mp.70654",
+        "material_sha256": "84191e8ec2c1d83e3acd7203aff2a576ee6abac7c3c8b726382fd9595ec798a0",
+        "material_kind": "downloaded_jats_xml",
+        "source_sha256": "337c5372aa9f5a2c99ce5157458bb16229bb3d04b83e4eff815f1a3bc5063fac",
+        "route": "auto"
+      },
+      "target_id": "ten-iteration-stop-export",
+      "locator": {
+        "manifest": "plugins/c0c71492ada708e5ef2097b4/9725a97ea94902773183ac8f427e6d53c14f02eb1407c10032f3eea2f0faf6f5/manifest.json",
+        "definition_file": "plugins/c0c71492ada708e5ef2097b4/9725a97ea94902773183ac8f427e6d53c14f02eb1407c10032f3eea2f0faf6f5/index.mjs"
+      },
+      "details": {
+        "harness": {
+          "role": "orchestration",
+          "replaces": []
+        }
+      },
+      "installation": {
+        "kind": "dsh-plugin",
+        "source": "user-plugin:c0c71492ada708e5ef2097b4@df00db98a6740dd477ceaea0ba4d20c208859f53c0663f1ba3cdd8923c8e194c",
+        "private_artifact": {
+          "path": "artifacts/c0c71492ada708e5ef2097b4/9725a97ea94902773183ac8f427e6d53c14f02eb1407c10032f3eea2f0faf6f5.json",
+          "sha256": "4900d29991f7fc78970d905fb78bdbfda7b997293e743294889f3544800783cb"
+        },
+        "artifact_digest": "df00db98a6740dd477ceaea0ba4d20c208859f53c0663f1ba3cdd8923c8e194c",
+        "installability": "ready",
+        "requires_allow_unreviewed": true,
+        "qa_identity": "013a52412bdf83051eb6e64867677a458a1ecd2669ca5d1b38b94e58f394150e"
+      },
+      "evidence": {
+        "admission_version": 2,
+        "status": "passed",
+        "checked_at": "2026-12-25T12:34:59.274Z",
+        "report": "checks/c0c71492ada708e5ef2097b4/e0c6d591-a625-4bb3-92c2-3d9e18538651/result.json",
+        "report_sha256": "6b2aad5af9056d3aae841513634ae95c5e08ec736589d200ee0b2c09cf0ab4b1",
+        "original_report_sha256": "853e78ed0d13651a1f92138f261b10d70d0dcd54b0a86e06871def8019d34d8f",
+        "original_receipt_sha256": "697cfba7e592461a1a4107a1fcf808ce21ea3b499540c30559dbd4f7f9487abb",
+        "independent_policy": "checks/c0c71492ada708e5ef2097b4/independent/dbbdcae7-02e8-4305-8f4f-e06d3baf2ebb.mjs",
+        "independent_policy_sha256": "b4f32ca21182f6cda5840ce0e8f514f1dfb2d148e0a5716e503874fa1cedae06",
         "native_session_replay": true
       }
     },
@@ -16578,6 +16743,61 @@
       }
     },
     {
+      "id": "dsh-plugin:user/added/70548ea4043109a47a1570ad",
+      "stable_id": "paper-plugin:e32aaa72ad4de6eb3bb5ad4dc553b686dbd5cb06e10308588862ff789d775ad2",
+      "entry_version": "c4e69913974a836e014384085b3b9ac2239a15e966cea844b1172b50e30e9b7b",
+      "type": "dsh-plugin",
+      "name": "作为默认叠加模式的执行编排插件（orchestration）：基于原文虚拟 CSO 的编排机制，为每个会话维护一份可复用的运行状态（用户查询、澄清意图、chief of staff 领域简报、子任务与能力路由表、已回执子结果、科学评审的缺口/未经验证断言条目与迭代轮次）。插件挂载宿主 agent/created 与 session/event（turn/end）钩子，在首次用户回合结束时进入派发：并行调度简报子任务（非阻塞），按能力表将分解子任务路由给对应科学家智能体（由宿主以子 Agent 回执），聚合结果后转交科学评审；若评审返回缺口或未经验证断言，则在迭带上限内携带评审反馈重新派发到相关智能体并在同一次会话内开启新一轮工作，否则进入报告并终止调度。最终报告附带简报引用、路由表、评审记录与精炼轮次，体现与基线（关闭插件或评审通过时）的可观测差异。",
+      "description": "作为默认叠加模式的执行编排插件（orchestration）：基于原文虚拟 CSO 的编排机制，为每个会话维护一份可复用的运行状态（用户查询、澄清意图、chief of staff 领域简报、子任务与能力路由表、已回执子结果、科学评审的缺口/未经验证断言条目与迭代轮次）。插件挂载宿主 agent/created 与 session/event（turn/end）钩子，在首次用户回合结束时进入派发：并行调度简报子任务（非阻塞），按能力表将分解子任务路由给对应科学家智能体（由宿主以子 Agent 回执），聚合结果后转交科学评审；若评审返回缺口或未经验证断言，则在迭带上限内携带评审反馈重新派发到相关智能体并在同一次会话内开启新一轮工作，否则进入报告并终止调度。最终报告附带简报引用、路由表、评审记录与精炼轮次，体现与基线（关闭插件或评审通过时）的可观测差异。",
+      "trust": "formal",
+      "source": {
+        "kind": "literature",
+        "number": 2131,
+        "label": "MED-AG-2131",
+        "title": "The-Virtual-Biotech",
+        "url": "https://doi.org/10.1126/science.aeg6779",
+        "pdf_sha256": "1143cfb3f546680c66dca2d0767419be502c67426ac0e6ad6e675b384ac089e7",
+        "material_kind": "downloaded_pdf",
+        "source_sha256": "cc38df6ff66557cc62db0b43076ed32ac8d923b73852eeabe84c22dd18e1e0c4",
+        "route": "mechanisms"
+      },
+      "target_id": "orchestration",
+      "locator": {
+        "manifest": "plugins/70548ea4043109a47a1570ad/c4e69913974a836e014384085b3b9ac2239a15e966cea844b1172b50e30e9b7b/manifest.json",
+        "definition_file": "plugins/70548ea4043109a47a1570ad/c4e69913974a836e014384085b3b9ac2239a15e966cea844b1172b50e30e9b7b/index.mjs"
+      },
+      "details": {
+        "harness": {
+          "role": "orchestration",
+          "replaces": []
+        }
+      },
+      "installation": {
+        "kind": "dsh-plugin",
+        "source": "user-plugin:70548ea4043109a47a1570ad@25f0bfd330252afe55330786b3663370e8cb9a511c220a42e6d43d3d30c9d55f",
+        "private_artifact": {
+          "path": "artifacts/70548ea4043109a47a1570ad/c4e69913974a836e014384085b3b9ac2239a15e966cea844b1172b50e30e9b7b.json",
+          "sha256": "d76c9a65165ffb2224a7ea7fe7a838be1b74d1ca39824ee7318103854fa6c13e"
+        },
+        "artifact_digest": "25f0bfd330252afe55330786b3663370e8cb9a511c220a42e6d43d3d30c9d55f",
+        "installability": "ready",
+        "requires_allow_unreviewed": true,
+        "qa_identity": "8d94d0f6ee402c89921402f04fb82b9df923d0a638a8a650c527f16752435ac5"
+      },
+      "evidence": {
+        "admission_version": 2,
+        "status": "passed",
+        "checked_at": "2026-12-25T12:35:01.523Z",
+        "report": "checks/70548ea4043109a47a1570ad/cbe1d34b-0352-4520-93a6-6974cb4af5a5/result.json",
+        "report_sha256": "4f87cad7c168e7b59a6a9454ba7ab4745ba781bf8bb151892667afd36afdaab3",
+        "original_report_sha256": "a04ca92d93d08de332d54e7b041d09d8ad4e6db20c4bf3290ed772fc65cf72dc",
+        "original_receipt_sha256": "173dfb0066ec961fbc404956e1f74057d6f39ef447a1132f0fdb619aa2709988",
+        "independent_policy": "checks/70548ea4043109a47a1570ad/independent/8b31f35f-f7ff-4b36-a9b8-0eaced737175.mjs",
+        "independent_policy_sha256": "10f3e02750c9d0646c2bf29eb1cd504418e32cb8bc6602cb6797f147f9d97917",
+        "native_session_replay": true
+      }
+    },
+    {
       "id": "dsh-plugin:user/added/b794564585405ef12a04bf7f",
       "stable_id": "paper-plugin:repair:3d87b8a217beae16fb73fcbbd7c8c7d1c1ac4521f41b048e169d6b52fd320fb2",
       "entry_version": "2f937f1b5672eacdfb60d7376b9cd26b059d0356f8b3b5bc4033e544899ec4c8",
@@ -20589,6 +20809,61 @@
         "original_receipt_sha256": "9a5773f5ae2b4aa2517ad8ce7b82809f7701c6721dfb29527fd9f72cc25503ca",
         "independent_policy": "checks/013a620469b3903178e8c944/independent/c3954763-be8a-48b0-a8fc-618f8ce551f5.mjs",
         "independent_policy_sha256": "cf1b810c8f193a873964141cb3ea5b34ee42f6844410573ebc4d4c980ad74869",
+        "native_session_replay": true
+      }
+    },
+    {
+      "id": "dsh-plugin:user/added/1b8e4e97506b33d4c6cdf848",
+      "stable_id": "paper-plugin:4e1db5d02ee44b4a6ef2964ee764ff309b97a8bd9cc3ac2c55588baab0606b66",
+      "entry_version": "4b73320778058b4c320ef24f5ed6bb85127fa1d3a42597ac2b933f2e04561aa9",
+      "type": "dsh-plugin",
+      "name": "agent-tool-dispatch 是通用的代理工具调度控制插件。它在代理进入行动步骤时（agent/pre-step）读取真实 Agent、当前用户任务步骤与宿主 ctx.tools.definitions(agent) 提供的工具元数据（名称、purpose/metadata.purpose/description、参数），把步骤目标与工具用途规范化后匹配（完全相等，或目标与用途互为包含且长度不短于 3），仅对匹配工具经 ctx.tools.execute 发起带参数的抽象工具调用，未匹配工具不调用；调用记录与执行结果作为观察事件追加到本步后续模型可见的消息中。自动路径每个回合至多派发一次，并受 config.maxAutoTurns 限制；停用时不读取定义、不调用工具。插件同时注册 agent_tool_dispatch 作为显式行动入口，注册 agent_tool_dispatch_control 提供 enable/disable/status 独立启停（config.switchOn 默认 true）。自动步骤可来自用户 JSON {goal, arguments}（或",
+      "description": "agent-tool-dispatch 是通用的代理工具调度控制插件。它在代理进入行动步骤时（agent/pre-step）读取真实 Agent、当前用户任务步骤与宿主 ctx.tools.definitions(agent) 提供的工具元数据（名称、purpose/metadata.purpose/description、参数），把步骤目标与工具用途规范化后匹配（完全相等，或目标与用途互为包含且长度不短于 3），仅对匹配工具经 ctx.tools.execute 发起带参数的抽象工具调用，未匹配工具不调用；调用记录与执行结果作为观察事件追加到本步后续模型可见的消息中。自动路径每个回合至多派发一次，并受 config.maxAutoTurns 限制；停用时不读取定义、不调用工具。插件同时注册 agent_tool_dispatch 作为显式行动入口，注册 agent_tool_dispatch_control 提供 enable/disable/status 独立启停（config.switchOn 默认 true）。自动步骤可来自用户 JSON {goal, arguments}（或 {step:{goal, arguments}}）或自然语言任务文本；观察消息不会再触发派发。插件监听 agent/created、agent/disposed 维护会话到真实 Agent 的映射，在会话结束与卸载时清理自有状态。导出纯函数 normalizePurpose、parseArguments、metadataFromDefinitions、planDispatch、latestUserTextFromSession、latestUserTextFromMessages、extractStepFromUserText、stepFromUserText 供本地测试。",
+      "trust": "formal",
+      "source": {
+        "kind": "literature",
+        "number": 2700,
+        "label": "MED-AG-2700",
+        "title": "mAIstro",
+        "url": "https://doi.org/10.1016/j.ejrai.2025.100044",
+        "pdf_sha256": "fb53649c3f4ec1b9b68a853ef326a7d1a4747975d5fd98848714b9f7b87a099c",
+        "material_kind": "downloaded_pdf",
+        "source_sha256": "555c44547e9013e2e94cbfac857ba91d481eecd439921e2f14d55a9c18d97e65",
+        "route": "auto"
+      },
+      "target_id": "agent-tool-dispatch",
+      "locator": {
+        "manifest": "plugins/1b8e4e97506b33d4c6cdf848/4b73320778058b4c320ef24f5ed6bb85127fa1d3a42597ac2b933f2e04561aa9/manifest.json",
+        "definition_file": "plugins/1b8e4e97506b33d4c6cdf848/4b73320778058b4c320ef24f5ed6bb85127fa1d3a42597ac2b933f2e04561aa9/index.mjs"
+      },
+      "details": {
+        "harness": {
+          "role": "orchestration",
+          "replaces": []
+        }
+      },
+      "installation": {
+        "kind": "dsh-plugin",
+        "source": "user-plugin:1b8e4e97506b33d4c6cdf848@cf89b6d51d08e3bc78b764fee731bc47a3e9cd758e3da43bf4a9d76e46a15317",
+        "private_artifact": {
+          "path": "artifacts/1b8e4e97506b33d4c6cdf848/4b73320778058b4c320ef24f5ed6bb85127fa1d3a42597ac2b933f2e04561aa9.json",
+          "sha256": "066253caf9e5b83460decdecb6a666e9e621a2a6ba0edab7474c6fb64ea5b397"
+        },
+        "artifact_digest": "cf89b6d51d08e3bc78b764fee731bc47a3e9cd758e3da43bf4a9d76e46a15317",
+        "installability": "ready",
+        "requires_allow_unreviewed": true,
+        "qa_identity": "bab12ad0bbe9c60955783b15b8c238088f1a347693fd560eac5404e62671fb33"
+      },
+      "evidence": {
+        "admission_version": 2,
+        "status": "passed",
+        "checked_at": "2026-12-25T12:49:51.761Z",
+        "report": "checks/1b8e4e97506b33d4c6cdf848/ef2f22f8-b4da-4477-ad87-a7d0b3a90008/result.json",
+        "report_sha256": "6b8628770eef8f513e536f7b134a8e5d1a530282bae162bfecf6a508258ab052",
+        "original_report_sha256": "63c0e79f7d3a4b17cf2cc8c386670c60e24f792e38ff3f578018f65a5fa75c45",
+        "original_receipt_sha256": "b89d9e7a9f0464455c96f68eaebfc621e3236f2b96941104aca0722c82e187ef",
+        "independent_policy": "checks/1b8e4e97506b33d4c6cdf848/independent/d6d562aa-a212-4208-bd65-1624cc45c973.mjs",
+        "independent_policy_sha256": "11556105d19a1bf39193e93179e4197c352c113f5d030c27eee4b62f5946a59b",
         "native_session_replay": true
       }
     },

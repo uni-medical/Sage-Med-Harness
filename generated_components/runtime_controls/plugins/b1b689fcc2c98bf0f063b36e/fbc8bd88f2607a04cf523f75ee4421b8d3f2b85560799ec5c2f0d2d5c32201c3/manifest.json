@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b1b689fcc2c98bf0f063b36e",
+  "entryVersion": "fbc8bd88f2607a04cf523f75ee4421b8d3f2b85560799ec5c2f0d2d5c32201c3",
+  "description": "本插件以默认叠加方式实现每轮用户模拟候选回复提交前的独立校验与链式反思门控（只对应 targetSpec 的 turn-verifier-reflection-gate，不包含仿真验证器的事后重跑与 previous user mistakes 累积）。插件通过 session/event 监听候选信号并注册同名工具 turn-verifier-reflection-gate，两者共用同一门控逻辑。验证器与反思 LLM 调用不在插件内写死，由宿主显式提供异步回调 verifier、reflection 与正整数 maxReflections（可通过 apply config 或自有服务 turnVerifierGate.configure 配置）；缺参或类型/范围不符时停止校验且不提交，并报告缺失配置名。verifier 输入包含候选文本、指令、规则、历史、temperature: 0.0 和尝试序号，返回 {accepted, reason?}；reflection 输入包含当前被拒文本、指令、规则、历史、拒绝原因、上次说明和尝试序号，返回 {response, explamation}。候选通过时直接接受；被拒时调用反思生成带说明的修订并交 verifier 复评；最多反思 maxReflections 次，只有复评通过才接受修订；耗尽、回调抛错或输出非法时 fail-closed，不提交候选或未通过修订。若存在 exec.agent.session 或事件 session，插件先经宿主 sessionQuery 读取会话历史作为 conversation history，仅在验证通过后把最终接受文本追加为 user/message；无 session 的工具调用只返回判定并标明 submitStatus:'no-session'。事件路径接受 event.type 含 candidate，或 user/message 且 data.pending === true，并要求 event.data 提供 candidateResponse、instruction、rules。插件只处理抽象文本事件与合成状态，不做临床判断，不访问文件、环境变量或网络，也不接管宿主原生服务。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "e85644e58e9f8491e790c4e9bdb0d63dbdb2b81f31a2ce72688ae61559e4fa5a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "de1fd421efb2d63c061bfe28b8f7b1b0e34580c590b4ce12c31b3fae365ba837"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d42d1751ba4373b05d3ad2ddf96e14ed8162a35aa9ee7ef3cffd9c9bba13b267"
+    }
+  ]
+}

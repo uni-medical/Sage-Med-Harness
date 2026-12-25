@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/1b8e4e97506b33d4c6cdf848",
+  "entryVersion": "4b73320778058b4c320ef24f5ed6bb85127fa1d3a42597ac2b933f2e04561aa9",
+  "description": "agent-tool-dispatch 是通用的代理工具调度控制插件。它在代理进入行动步骤时（agent/pre-step）读取真实 Agent、当前用户任务步骤与宿主 ctx.tools.definitions(agent) 提供的工具元数据（名称、purpose/metadata.purpose/description、参数），把步骤目标与工具用途规范化后匹配（完全相等，或目标与用途互为包含且长度不短于 3），仅对匹配工具经 ctx.tools.execute 发起带参数的抽象工具调用，未匹配工具不调用；调用记录与执行结果作为观察事件追加到本步后续模型可见的消息中。自动路径每个回合至多派发一次，并受 config.maxAutoTurns 限制；停用时不读取定义、不调用工具。插件同时注册 agent_tool_dispatch 作为显式行动入口，注册 agent_tool_dispatch_control 提供 enable/disable/status 独立启停（config.switchOn 默认 true）。自动步骤可来自用户 JSON {goal, arguments}（或 {step:{goal, arguments}}）或自然语言任务文本；观察消息不会再触发派发。插件监听 agent/created、agent/disposed 维护会话到真实 Agent 的映射，在会话结束与卸载时清理自有状态。导出纯函数 normalizePurpose、parseArguments、metadataFromDefinitions、planDispatch、latestUserTextFromSession、latestUserTextFromMessages、extractStepFromUserText、stepFromUserText 供本地测试。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d2dea1174be167c27ea775277abbccaba28428e3d2fe32bae1bc48f22d7daa72"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "3271460e9d5cb62b6975a2a2de6ea32711496d73c56b33b3131bee8dc0b682a6"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "9d29657b4191f8801ef368972bb5cc0bb82fb5b2228c34cf0339c3efeddee89b"
+    }
+  ]
+}

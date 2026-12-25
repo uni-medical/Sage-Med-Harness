@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c0c71492ada708e5ef2097b4",
+  "entryVersion": "9725a97ea94902773183ac8f427e6d53c14f02eb1407c10032f3eea2f0faf6f5",
+  "description": "本插件实现固定十次迭代的自动调优循环停止与完成计划交接。每个自动调优会话按 session id 独立维护已完成迭代数和最新计划；宿主通过注入的服务 tenIterationStopExport 调用 requestNextRound 派发下一轮时，插件使用同一判断规则：已完成迭代数未达到 10 时，调用 agent.followup 将 host 提供的下一轮提示入队，不构造提示词；完成第 10 次迭代后（由 completeIteration 显式上报，或对经本服务派发并等待回合结束的会话监听 session/event 的 turn/end），状态置为 stopped，后续 requestNextRound 不再调用 agent.followup，从而不发起第 11 轮；第 10 次完成时自动保存导出计划，取第 10 次或此前最近一次由宿主提供或暂存的计划；没有计划时标记 missing-plan，绝不伪造。下游可通过 getExportedPlan 或 completeIteration 的返回值取得 exportedPlan；每会话状态隔离，停止后再次上报不会改变第 10 次导出，clearSession 或插件卸载时清理。README 未规定文件/网络导出，因此不写盘、不联网、不接真实 TPS/剂量系统。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "e31620645d2f16fec7d5415cfbc2dc9d68e367ffa69cb17baf5c3a513b3027eb"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d794f6cf2959e2538784f2fb9e22bebd18dc5635c56cfc6aa31c88897648414e"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "7d68858ba44e9a3d6041bcec2bdb7ee4553a361d8ad1f864d20d5b82423a6f50"
+    }
+  ]
+}

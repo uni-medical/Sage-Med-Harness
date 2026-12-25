@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/70548ea4043109a47a1570ad",
+  "entryVersion": "c4e69913974a836e014384085b3b9ac2239a15e966cea844b1172b50e30e9b7b",
+  "description": "作为默认叠加模式的执行编排插件（orchestration）：基于原文虚拟 CSO 的编排机制，为每个会话维护一份可复用的运行状态（用户查询、澄清意图、chief of staff 领域简报、子任务与能力路由表、已回执子结果、科学评审的缺口/未经验证断言条目与迭代轮次）。插件挂载宿主 agent/created 与 session/event（turn/end）钩子，在首次用户回合结束时进入派发：并行调度简报子任务（非阻塞），按能力表将分解子任务路由给对应科学家智能体（由宿主以子 Agent 回执），聚合结果后转交科学评审；若评审返回缺口或未经验证断言，则在迭带上限内携带评审反馈重新派发到相关智能体并在同一次会话内开启新一轮工作，否则进入报告并终止调度。最终报告附带简报引用、路由表、评审记录与精炼轮次，体现与基线（关闭插件或评审通过时）的可观测差异。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "05bc60d2ef39a9cdb2de7573cb7a30d389f3d57bd91f543e2d14fe257ea61a6c"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0667ec7528e733390ddbb35efcaea228cde46e7627220c440e021dbea6d50d8d"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "f04e7e63b9d4454733cb233d7a2f77100cb62dfdef47077d8901462dabb859af"
+    }
+  ]
+}

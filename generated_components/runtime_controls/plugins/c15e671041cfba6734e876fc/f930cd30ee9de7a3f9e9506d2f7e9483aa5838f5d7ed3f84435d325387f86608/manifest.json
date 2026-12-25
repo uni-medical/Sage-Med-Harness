@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c15e671041cfba6734e876fc",
+  "entryVersion": "f930cd30ee9de7a3f9e9506d2f7e9483aa5838f5d7ed3f84435d325387f86608",
+  "description": "实现检索阶段的上下文预算提前终止编排。插件按会话记录累积上下文节点与调用方提供的估算 token 数，按 sectionId 去重；启用且估算严格超过 120,000 时置 halted、phase='answer-synthesis'，返回答案合成入口上下文，并且不再通过宿主工具服务派发新的检索工具调用。该机制通过 ctx.tools.guard 接入真实工具分发路径：在预算未超时放行检索工具；一旦超预算，同一批及后续检索工具调用在 guard 层被拒绝，仅当消息中出现明确的答案合成指令时放行，从而让宿主继续进入答案合成。Stop 工具在超预算时于工具内同步执行答案合成阶段（将 sessionKey 标记为答案合成并派发 host 提供的答案合成上下文任务），不依赖外层模型多一步调用。估算值可按同一会话跨步累计，也可单次覆盖（config.cumulative=false 时按最近一次估算判定）。未超上限时检索继续；config.active=false 时停用预算截断。插件导出纯函数 applyBudget、dedupContextNodes、createBudgetState 供验收，状态按会话隔离并在 turn/end 清理。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a5fdd5e2d9ee72feab1239e1928078d4a9e294602f7e60b1087af48fc5403d36"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "887d3065ae83c446ec0a3c2215419268c483a3cd8b074ee765020058769d313b"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ec8fce8117939ed006388d05647b003f629bbcc1646b3bb0fd2058030c894e50"
+    }
+  ]
+}

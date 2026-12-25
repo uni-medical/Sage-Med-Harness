@@ -10,7 +10,7 @@ import {intakeHash, readIntakeFile} from '../../core/shared/fs-lock.js'
 import {snapshotDigest} from '../../core/shared/snapshot-digest.js'
 import {resourceFields, type RequiredResource} from '../../core/catalog/required-resources.js'
 import {userEntryId} from '../../core/catalog/user-inventory.js'
-import {readGeneratedSkillManifest} from '../../core/installer/engine/skill-manifest.js'
+import {readGeneratedSkillManifest, normalizeSkillManifest} from '../../core/installer/engine/skill-manifest.js'
 import {redactInstallDiagnostic} from '../../core/installer/engine/install-execution.js'
 import {EditAnchorError,diagnosedLines,pluginFile,repairedModule,requirePluginChange,referenceEditPlan,pluginSourceLines,readCompletePluginProposal} from './paper2plugin/plugin-edits.js'
 import {callDshAuthor, DshTaskInterruption} from './paper2plugin/dsh-session.js'
@@ -18,11 +18,12 @@ import {capturePaper, extractJsonObject, normalizeLimitations, paperPluginPrompt
 import {validatePythonProjects} from './paper2plugin/python-project.js'
 import {probeCommands, validatePythonProbe, pythonArgumentAdapters, pythonInputAnnotation, pythonInputs, pythonInputUse} from './paper2plugin/python-entries.js'
 import {returnsRecords} from './paper2plugin/python-json-types.js'
-import {assertPublicSource} from './paper2plugin/github-snapshot.js'
+import {assertPublicSource, pinnedBlob, repositoryTree} from './paper2plugin/github-snapshot.js'
 import {manifestPaths, selectRepoCommand, safeRepoPath} from './paper2plugin/repo-manifests.js'
 import {parseGithubLocator} from '../../core/installer/engine/github.js'
 import type {SearchEntry} from '../search/search-cli.js'
 import {probeGitHubRepoReadOnly, type GitHubRepoProbe} from './paper2plugin/literature.js'
+import {workflowHttpGet} from '../../core/shared/workflow-http.js'
 import {loadSettings} from '../metaharness/settings.js'
 import {checkExistingEntries} from './entry-add-existing.js'
 import {automaticCompositionReport} from './entry-compose.js'
@@ -210,7 +211,20 @@ async function researchPaperCli(draft: EntryAddDraft, input: PaperInput) {
     }
   }
   const selected = selectRepoCommand(commands, request)
-  if (!selected) return gap(commands.length ? '请明确选择已声明的命令。' + commands.slice(0,48).map(c => c.bin + ' (' + (c.python ? c.python.path+' '+(c.python.name ?? '__main__') : c.kind) + ')').join(', ')+(commands.length>48?'。完整命令见 repo-probe.json。':'') : probe.pythonScanIssue ?? '固定提交未声明可确认的 CLI 命令。')
+  if (!selected) {
+    if (commands.length) {
+      return gap('请明确选择已声明的命令。' + commands.slice(0,48).map(c => c.bin + ' (' + (c.python ? c.python.path+' '+(c.python.name ?? '__main__') : c.kind) + ')').join(', ')+(commands.length>48?'。完整命令见 repo-probe.json。':''))
+    }
+    const kinds = probe.componentKinds
+    if (kinds?.detectedTypes.length) {
+      const hint = kinds.detectedTypes.includes('skill') ? '--type skill'
+        : kinds.detectedTypes.includes('mcp') ? '--type auto'
+        : kinds.detectedTypes.includes('dsh-plugin') ? '--type dsh-plugin'
+        : '--type auto'
+      return gap(`固定提交未声明可确认的 CLI 命令；检测到非 CLI 组件信号：${kinds.detectedTypes.join(', ')}（推荐 ${hint}）。`)
+    }
+    return gap(probe.pythonScanIssue ?? '固定提交未声明可确认的 CLI 命令。')
+  }
   const binName = selected.bin
   const {loadSearchSnapshot} = await import('../search/search-cli.js')
   const snapshot = await loadSearchSnapshot()
@@ -334,10 +348,84 @@ export function pinnedCliReport(draft: EntryAddDraft, input: PaperInput, probe: 
   }
 }
 
+async function tryImportPinnedSkill(draft: EntryAddDraft, input: PaperInput, probe: GitHubRepoProbe | undefined) {
+  if (draft.parentDraftId || draft.feedback.length || !probe?.repository || !probe.revision) return undefined
+  if (input.offline || process.env.DSH_MED_OFFLINE === '1') return undefined
+  const tree = await repositoryTree(probe.repository, probe.revision, workflowHttpGet)
+  const prefix = probe.subdirectory ? probe.subdirectory + '/' : ''
+  const ignored = /(?:^|\/)(?:\.git|node_modules|tests?)\//i
+  const skillBlobs = tree.tree.filter(row =>
+    row.type === 'blob' && ['100644', '100755'].includes(row.mode) && row.sha &&
+    (row.path === 'SKILL.md' || row.path.endsWith('/SKILL.md')) &&
+    (!prefix || row.path === prefix + 'SKILL.md' || row.path.startsWith(prefix)) &&
+    !ignored.test(row.path) && (row.size === undefined || row.size <= 400_000),
+  )
+  if (!skillBlobs.length) return undefined
+  const slug = draft.query.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  const selected = skillBlobs.length === 1
+    ? skillBlobs[0]!
+    : skillBlobs.find(row => {
+        const dir = row.path === 'SKILL.md' ? probe.repo : row.path.slice(0, -'/SKILL.md'.length).split('/').at(-1)!
+        const dirSlug = dir.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+        return dirSlug === slug || (slug.length > 0 && dirSlug === slug.replace(/-skills?$/, ''))
+      })
+  if (!selected) return undefined
+  assert(safeRepoPath(selected.path), 'unsafe SKILL.md path')
+  const skillDir = selected.path === 'SKILL.md' ? '' : selected.path.slice(0, -'/SKILL.md'.length)
+  const dirName = skillDir ? skillDir.split('/').at(-1)! : probe.repo
+  const rawUrl = `https://raw.githubusercontent.com/${probe.owner}/${probe.repo}/${probe.revision}/${selected.path}`
+  const bytes = await pinnedBlob(selected.sha!, async () => {
+    const res = await workflowHttpGet(rawUrl, AbortSignal.timeout(10000))
+    assert(res.status === 200, 'HTTP ' + res.status)
+    return res.bytes
+  })
+  assert(bytes.length <= 400_000, 'SKILL.md exceeds 400 KiB')
+  const rawText = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(bytes)
+  const normalized = normalizeSkillManifest(rawText, dirName)
+  const manifest = readGeneratedSkillManifest(normalized.content)
+  const locator = 'github:' + probe.owner + '/' + probe.repo + (skillDir ? '?path=' + encodeURIComponent(skillDir) : '') + '#' + probe.revision
+  const parsed = parseGithubLocator(locator)
+  assert(parsed && (parsed.subpath ?? '') === skillDir, '现有安装器无法绑定该 Skill 目录。' + (skillDir || '.'))
+  const description = manifest.description.slice(0, 1000)
+  const evidence = {materials: input.materials, targetType: 'skill', importedFrom: selected.path, repository: probe.repository, revision: probe.revision, skillDir, limitations: ['从固定提交导入上游 SKILL.md（未调用生成模型）；安装与独立 checks 验收仍按正式流程执行。']}
+  const files = [{filename: 'SKILL.md', content: normalized.content}, {filename: 'paper.json', content: JSON.stringify(evidence, null, 2)}]
+  const stableId = 'paper-skill:' + snapshotDigest({repository: probe.repository.toLowerCase(), revision: probe.revision, skillDir, name: manifest.name})
+  const entryId = userEntryId('skill', stableId)
+  const componentId = 'user:' + snapshotDigest(stableId).slice(0, 24)
+  return {
+    route: 'paper',
+    summary: `已钉死 ${probe.repository}@${probe.revision.slice(0, 12)} 并导入上游 Skill ${manifest.name}（${selected.path}）。`,
+    sources: [...input.materials.map(m => ({kind: 'paper' as const, title: m.name, url: paperMaterialSource(m)})), {kind: 'repository' as const, title: probe.owner + '/' + probe.repo, url: probe.repository, revision: probe.revision}],
+    missing: [],
+    input: files,
+    usage: null,
+    receipt: {
+      entries: [{
+        schema_version: 1, id: entryId, stable_id: stableId, type: 'skill', provider: 'skill:user/added',
+        name: manifest.name, description, component_id: componentId, source_name: manifest.name, selection: skillDir || manifest.name,
+        source: {repository: probe.repository, revision: probe.revision},
+        evidence: [`Pinned upstream commit: ${probe.revision}`, `Imported upstream manifest: ${selected.path}`],
+        categories: ['paper-derived', 'skill', 'pinned-import'],
+        trust: 'candidate',
+        install: {
+          source: locator,
+          installability: 'ready',
+          verification: 'unverified',
+          requires_allow_unreviewed: true,
+        },
+        limitations: evidence.limitations,
+      }],
+      missing: [],
+    },
+  }
+}
+
 async function researchPaperSkill(draft: EntryAddDraft, input: PaperInput) {
-  const settings = await loadSettings()
   const repoCandidates = extractCandidateGitHubRepos(input.materials)
-  const probe = repoCandidates.length === 1 && repoCandidates[0] ? await frozenRepository(input,repoCandidates[0]) : undefined
+  const probe = repoCandidates.length === 1 && repoCandidates[0] ? await frozenRepository(input,repoCandidates[0],draft.query) : undefined
+  const imported = await tryImportPinnedSkill(draft, input, probe).catch(() => undefined)
+  if (imported) return imported
+  const settings = await loadSettings()
   const repositories = probe?.revision ? [{repository:probe.repository, revision:probe.revision,
     manifestKind:probe.manifestKind, bins:probe.bins}] : []
   const parent = draft.parentDraftId ? await (await import('./entry-add-draft.js')).loadEntryAddDraft(draft.parentDraftId) : undefined
