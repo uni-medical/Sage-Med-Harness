@@ -105,7 +105,7 @@ export async function neighborsCommand(args: string[]): Promise<void> {
     Object.assign(raw, next)
   }
   const action = parseDirectoryAgentAction(raw)
-  const tools = await createDirectoryAgentTools({includeGenerated: true, ...(view ? {view} : {})})
+  const tools = await createDirectoryAgentTools({includeGenerated: true, includeRuntimeControls: true, ...(view ? {view} : {})})
   try {
     const result = collectResults ? await collectNeighborResults(page => tools.act(task, {...action, ...page}), maximum) : await tools.act(task, action)
     process.stdout.write(JSON.stringify(result) + '\n')

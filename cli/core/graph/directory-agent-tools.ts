@@ -18,6 +18,7 @@ import {defaultUserInventoryRoot, loadUserInventory, userInventoryView} from '..
 import {dirname, resolve} from 'node:path'
 import {defaultComponentRelationsPath, openComponentRelationReader} from './component-relations-reader.js'
 import {defaultGeneratedComponentsRelationsPath, loadGeneratedComponentsGraph, withGeneratedComponents} from './generated-components-graph.js'
+import {defaultRuntimeControlsInventoryPath, defaultRuntimeControlsRelationsPath, loadRuntimeControlsGraph, withRuntimeControls} from './runtime-controls-graph.js'
 
 export type DirectoryAgentAction = (
   | {kind: 'search'; query?: string}
@@ -61,6 +62,7 @@ type Options = Parameters<typeof createDirectoryQueryServices>[0] & {
   serviceFactory?: (registry: CapabilityRegistry) => Promise<DirectoryQueryServices>
   view?: 'compact'
   includeGenerated?: boolean
+  includeRuntimeControls?: boolean
 }
 
 function compactText(value: unknown, limit = 240) {
@@ -135,7 +137,9 @@ export async function createDirectoryAgentTools(options: Options = {}) {
   if (Boolean(options.materialManifest) !== Boolean(options.materialRoot)) throw Error('material manifest requires an explicit managed root')
   const baseRegistry = options.registry ?? await loadCapabilityRegistry(options.registryPath)
   const generatedGraph = options.includeGenerated && !options.registry ? await loadGeneratedComponentsGraph() : undefined
-  const registry = freezeDigestSnapshot(structuredClone(generatedGraph ? withGeneratedComponents(baseRegistry, generatedGraph, defaultGeneratedComponentsRelationsPath()) : baseRegistry))
+  const withGenerated = generatedGraph ? withGeneratedComponents(baseRegistry, generatedGraph, defaultGeneratedComponentsRelationsPath()) : baseRegistry
+  const runtimeControlsGraph = options.includeRuntimeControls && !options.registry ? await loadRuntimeControlsGraph() : undefined
+  const registry = freezeDigestSnapshot(structuredClone(runtimeControlsGraph ? withRuntimeControls(withGenerated, runtimeControlsGraph, defaultRuntimeControlsInventoryPath(), defaultRuntimeControlsRelationsPath()) : withGenerated))
   const userBinding = registry.userInventory
   const followsDefaultInventory = !options.registry && resolve(options.registryPath ?? defaultCapabilityRegistryPath()) === defaultCapabilityRegistryPath()
   const userRoot = userBinding ? dirname(userBinding.path) : followsDefaultInventory ? defaultUserInventoryRoot() : undefined
@@ -165,6 +169,7 @@ export async function createDirectoryAgentTools(options: Options = {}) {
     const e = entries.get(id)!
     return {entryId: e.id, name: e.name, type: e.type, callable: e.callable, source: e.source,
       ...(e.generatedEntry ? {readOnly: true, inventoryRoute: 'generated-components' as const} : {}),
+      ...(e.runtimeControlEntry ? {readOnly: true, inventoryRoute: 'runtime-controls' as const, installable: false as const, artifactsIncluded: false as const, paperSource: e.runtimeControlEntry.source, locator: e.runtimeControlEntry.locator} : {}),
       descriptionPreview: Array.from(e.description).slice(0, 200).join(''), descriptionTruncated: Array.from(e.description).length > 200,
       capabilityCount: e.capabilities.length, runtimeBinding: 'not-assessed-in-profile'}
   }
@@ -200,7 +205,7 @@ export async function createDirectoryAgentTools(options: Options = {}) {
           const other = relation.from === entryId ? relation.to : relation.from
           const resourceMember = mode === 'dependencies' && relation.type === 'contains' && relation.from === entryId && relation.targetResource?.id === other
           if (!resourceMember && (!entries.has(other) || entries.get(other)?.planned || task.excludedEntryIds.includes(other))) return false
-          if (mode === 'alternatives') return relation.type === 'alternative_to' && relation.from === entryId
+          if (mode === 'alternatives') return relation.type === 'alternative_to' && (relation.from === entryId || relation.origin === 'paper-plugin-declaration' && relation.to === entryId)
           if (mode === 'complements') return relation.type === 'composes_with'
           if (mode === 'producers') return relation.type === 'composes_with' && relation.kind === 'data-flow' && relation.to === entryId
           if (mode === 'consumers') return relation.type === 'composes_with' && relation.kind === 'data-flow' && relation.from === entryId
@@ -256,7 +261,7 @@ export async function createDirectoryAgentTools(options: Options = {}) {
       } else if (action.kind === 'inspect-entry') {
         const section = action.section ?? 'overview', e = entry(action.entryId, task.excludedEntryIds)
         context.section = section
-        if (section === 'overview') rows = [{...e, ...(e.generatedEntry ? {readOnly: true, inventoryRoute: 'generated-components' as const} : {}), runtimeBinding: 'not-assessed-in-profile', evidenceKind: 'catalog-claim'}]
+        if (section === 'overview') rows = [{...e, ...(e.generatedEntry ? {readOnly: true, inventoryRoute: 'generated-components' as const} : {}), ...(e.runtimeControlEntry ? {readOnly: true, inventoryRoute: 'runtime-controls' as const, installable: false as const, artifactsIncluded: false as const, paperSource: e.runtimeControlEntry.source, locator: e.runtimeControlEntry.locator, evidence: e.runtimeControlEntry.evidence} : {}), runtimeBinding: 'not-assessed-in-profile', evidenceKind: 'catalog-claim'}]
         else if (section === 'capabilities') rows = registry.capabilities.filter(c => c.implementationId === e.id).map(c => ({...c, evidenceKind: 'standardized-catalog-claim', parametersBound: false}))
         else if (section === 'materials') {
           const service = await useBackend(); rows = await service.listMaterials(e.id, task.question)

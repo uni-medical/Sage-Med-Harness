@@ -10,6 +10,7 @@ import {freezeDigestSnapshot, snapshotDigest} from '../shared/snapshot-digest.js
 import {nativeRegistry} from '../catalog/user-inventory.js'
 import {openPaperPluginGraph, type PaperPluginRelation} from './paper-plugin-graph/publication.js'
 import {openGeneratedComponentsGraph, type GeneratedComponentEvidence, type GeneratedComponentRelation} from './generated-components-graph.js'
+import {openRuntimeControlsGraph} from './runtime-controls-graph.js'
 import {assertIntakePath} from '../shared/fs-lock.js'
 import {openPaperModelGraph} from './paper-plugin-graph/model-publication.js'
 import {repoPath} from '../shared/paths.js'
@@ -97,8 +98,12 @@ export async function openComponentRelationReader(registry: CapabilityRegistry, 
     executable: false as const,
     ...(resources.has(relation.to) ? {targetResource: resources.get(relation.to)!} : {}),
   }))
-  const [papers, modeled] = artifactPath === defaultComponentRelationsPath() && registry.userInventory
-    ? await Promise.all([openPaperPluginGraph(registry), openPaperModelGraph(native, registry, artifact.sha256)]) : [undefined, undefined]
+  const papers = artifactPath === defaultComponentRelationsPath() && registry.userInventory
+    ? await openPaperPluginGraph(registry) : undefined
+  const modeled = artifactPath === defaultComponentRelationsPath() && (registry.userInventory || registry.runtimeControls)
+    ? await openPaperModelGraph(native, registry, artifact.sha256) : undefined
+  const runtimeControls = artifactPath === defaultComponentRelationsPath() && registry.runtimeControls
+    ? await openRuntimeControlsGraph() : undefined
   const generated = artifactPath === defaultComponentRelationsPath() ? await openGeneratedComponentsGraph(native) : undefined
   const publishedIds = new Set(relationIds)
   for (const edge of modeled?.relations ?? []) {
@@ -113,6 +118,15 @@ export async function openComponentRelationReader(registry: CapabilityRegistry, 
     publishedIds.add(edge.id)
     values.push({...edge, evidenceNamespace: 'paper-plugin-inventory',
       evidenceStatus: edge.type === 'provides' ? 'paper-source-declaration' : 'source-supported-candidate', executable: false})
+  }
+  for (const edge of runtimeControls?.relations ?? []) {
+    if (edge.type === 'provides' && modeled?.active.has(edge.from)) continue
+    if (edge.from === edge.to || publishedIds.has(edge.id)) continue
+    publishedIds.add(edge.id)
+    const targetCapability = edge.type === 'provides' ? runtimeControls!.capabilities.get(edge.to) : undefined
+    values.push({...edge, evidenceNamespace: 'paper-plugin-inventory',
+      evidenceStatus: edge.type === 'provides' ? 'paper-source-declaration' : 'source-supported-candidate', executable: false,
+      ...(targetCapability ? {targetCapability} : {})})
   }
   for (const edge of generated?.relations ?? []) {
     if (edge.from === edge.to || publishedIds.has(edge.id)) throw Error('generated components relation identity collision')
@@ -134,13 +148,14 @@ export async function openComponentRelationReader(registry: CapabilityRegistry, 
   const expected = [artifact.sha256, activation.sha256, auditFile.sha256]
   return {
     available: true,
-    snapshotId: snapshotDigest({componentRelations: expected, ...(papers?.sha ? {paperPluginGraph: papers.sha} : {}), ...(modeled?.sha ? {paperModelGraph: modeled.sha} : {}), ...(generated?.sha ? {generatedComponentsGraph: generated.sha} : {})}),
+    snapshotId: snapshotDigest({componentRelations: expected, ...(papers?.sha ? {paperPluginGraph: papers.sha} : {}), ...(modeled?.sha ? {paperModelGraph: modeled.sha} : {}), ...(runtimeControls?.sha ? {runtimeControlsGraph: runtimeControls.sha} : {}), ...(generated?.sha ? {generatedComponentsGraph: generated.sha} : {})}),
     relations: entryId => (byEndpoint.get(entryId) ?? []).map(relation => structuredClone(relation)),
     async checkSnapshot() {
       const now = await Promise.all([artifactPath, activationPath, auditPath].map(path => file(path)))
       if (now.some((value, index) => value?.sha256 !== expected[index])) throw Error('component relation publication changed during query')
       await papers?.checkSnapshot()
       await modeled?.checkSnapshot()
+      await runtimeControls?.checkSnapshot()
       await generated?.checkSnapshot()
     },
   }

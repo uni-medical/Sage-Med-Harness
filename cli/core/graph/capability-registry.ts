@@ -31,6 +31,14 @@ export interface CapabilityImplementation {
   userEntry?: {stableId: string; version: string; paperAdmission?: string}
   /** Read-only sibling generated_components projection; never a writable user-inventory entry. */
   generatedEntry?: {snapshotId: string; paperNumber: number; targetId: string; version: string; specFile: string; inputFile: string}
+  /** Read-only runtime_controls paper mechanism snapshot; artifacts/ is absent so it is never installable or editable here. */
+  runtimeControlEntry?: {
+    snapshotId: string; version: string; admissionReportSha256: string
+    source: {kind: 'literature'; number: number; label: string; title: string; url: string; pdf_sha256: string}
+    locator: {definition_file: string; manifest: string}
+    evidence: {admission_version: number; status: string; checked_at: string; report: string; report_sha256: string; independent_policy: string; independent_policy_sha256: string; native_session_replay: boolean}
+    artifactsIncluded: false
+  }
   id: string; semanticId: string; type: CatalogUnitEntry['type']; name: string; description: string; tags: string[]
   source: { repository: string; revision: string }; componentId: string; selection: string | null
   callable: boolean; planned: boolean; capabilities: string[]
@@ -62,6 +70,7 @@ export interface CapabilityRegistry {
   runtimeEntries?: {entryIds: string[]; digest: string; baseDigest: string; intakeIds?: string[]}
   userInventory?: {path: string; digest: string; scope?: 'formal' | 'all'; entryIds: string[]; nativeDigest: string; declarations: Array<{id: string; source: string; content: string; sha256: string}>}
   generatedComponents?: {path: string; digest: string; snapshotId: string; entryIds: string[]; nativeDigest: string}
+  runtimeControls?: {inventoryPath: string; relationsPath: string; inventoryDigest: string; relationsDigest: string; snapshotId: string; entryIds: string[]; nativeDigest: string}
   /** Local, version-bound discovery policy; never a source or trust assertion. */
   searchExcludedEntryIds?: string[]
   entryEditDigest?: string
@@ -196,6 +205,10 @@ export function parseCapabilityRegistry(raw: unknown): CapabilityRegistry {
     const g = r.generatedComponents
     if (typeof g.path !== 'string' || !g.path || typeof g.snapshotId !== 'string' || !g.snapshotId || ![g.digest, g.nativeDigest].every(value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)) || !Array.isArray(g.entryIds) || g.entryIds.some(id => typeof id !== 'string' || !/^(?:mcp|cli|skill|dsh-plugin):user\/added\/[a-f0-9]{24}$/.test(id)) || new Set(g.entryIds).size !== g.entryIds.length) throw Error('invalid generated components view binding')
   }
+  if (r.runtimeControls) {
+    const rc = r.runtimeControls
+    if (typeof rc.inventoryPath !== 'string' || !rc.inventoryPath || typeof rc.relationsPath !== 'string' || !rc.relationsPath || typeof rc.snapshotId !== 'string' || !rc.snapshotId || ![rc.inventoryDigest, rc.relationsDigest, rc.nativeDigest].every(value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)) || !Array.isArray(rc.entryIds) || rc.entryIds.some(id => typeof id !== 'string' || !/^dsh-plugin:user\/added\/[a-f0-9]{24}$/.test(id)) || new Set(rc.entryIds).size !== rc.entryIds.length) throw Error('invalid runtime controls view binding')
+  }
   const ids = new Set<string>(), impl = new Set<string>(), caps = new Set<string>()
   for (const i of r.implementations) {
     if (i?.harness !== undefined) parseEntryHarness(i.harness, i.type)
@@ -203,11 +216,15 @@ export function parseCapabilityRegistry(raw: unknown): CapabilityRegistry {
     const local = i?.userEntry && r.userInventory?.entryIds.includes(i.id) && /^[a-f0-9]{64}$/.test(i.userEntry.version) && i.source?.revision === i.userEntry.version && /^user-inventory:[a-f0-9]{24}$/.test(i.source.repository)
     const generated = i?.generatedEntry && r.generatedComponents?.entryIds.includes(i.id) && /^[a-f0-9]{64}$/.test(i.generatedEntry.version)
     const generatedLocal = generated && i.source?.revision === i.generatedEntry!.version && /^user-inventory:[a-f0-9]{24}$/.test(i.source.repository)
+    const rc = i?.runtimeControlEntry && r.runtimeControls?.entryIds.includes(i.id) && /^[a-f0-9]{64}$/.test(i.runtimeControlEntry.version) && /^[a-f0-9]{64}$/.test(i.runtimeControlEntry.admissionReportSha256) && i.runtimeControlEntry.artifactsIncluded === false
+    const rcLocal = rc && i.source?.revision === i.runtimeControlEntry!.version && /^user-inventory:[a-f0-9]{24}$/.test(i.source.repository)
     if (i?.userEntry && (!r.userInventory?.entryIds.includes(i.id) || typeof i.userEntry.stableId !== 'string' || !/^[a-f0-9]{64}$/.test(i.userEntry.version))) throw Error('invalid user Entry version binding')
     if (i?.generatedEntry && (!r.generatedComponents?.entryIds.includes(i.id) || typeof i.generatedEntry.snapshotId !== 'string' || !/^[a-f0-9]{64}$/.test(i.generatedEntry.version))) throw Error('invalid generated component version binding')
     if (i?.generatedEntry && i?.userEntry) throw Error('generated component cannot also carry userEntry binding')
+    if (i?.runtimeControlEntry && (!r.runtimeControls?.entryIds.includes(i.id) || typeof i.runtimeControlEntry.snapshotId !== 'string' || !/^[a-f0-9]{64}$/.test(i.runtimeControlEntry.version) || i.runtimeControlEntry.artifactsIncluded !== false)) throw Error('invalid runtime control version binding')
+    if (i?.runtimeControlEntry && (i?.userEntry || i?.generatedEntry)) throw Error('runtime control entry cannot also carry userEntry or generatedEntry binding')
     if (i?.userEntry?.paperAdmission !== undefined && (!local || i.type !== 'dsh-plugin' || !i.harness || i.harness.role === 'environment' || typeof i.userEntry.paperAdmission !== 'string' || !/^[a-f0-9]{64}$/.test(i.userEntry.paperAdmission))) throw Error('invalid paper mechanism admission binding')
-    if (!i || typeof i.id !== 'string' || !['skill','mcp','cli','dsh-plugin'].includes(i.type) || !i.id.startsWith(`${i.type}:`) || typeof i.semanticId !== 'string' || !(pinned || local || generatedLocal) || typeof i.componentId !== 'string' || !Array.isArray(i.tags) || !i.tags.every(x=>typeof x==='string') || !Array.isArray(i.capabilities) || typeof i.description !== 'string' || typeof i.name !== 'string' || typeof i.callable !== 'boolean' || typeof i.planned !== 'boolean') throw new Error('invalid capability implementation')
+    if (!i || typeof i.id !== 'string' || !['skill','mcp','cli','dsh-plugin'].includes(i.type) || !i.id.startsWith(`${i.type}:`) || typeof i.semanticId !== 'string' || !(pinned || local || generatedLocal || rcLocal) || typeof i.componentId !== 'string' || !Array.isArray(i.tags) || !i.tags.every(x=>typeof x==='string') || !Array.isArray(i.capabilities) || typeof i.description !== 'string' || typeof i.name !== 'string' || typeof i.callable !== 'boolean' || typeof i.planned !== 'boolean') throw new Error('invalid capability implementation')
     if (ids.has(i.id)) throw new Error('duplicate registry id'); ids.add(i.id); impl.add(i.id)
   }
   for (const c of r.capabilities) {

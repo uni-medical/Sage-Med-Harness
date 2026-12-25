@@ -74,7 +74,9 @@ export async function openPaperModelGraph(base: CapabilityRegistry, current: Cap
   const byEntry = new Map(current.implementations.map(row => [row.id, row]))
   const active = new Set(graph?.entries.filter(binding => {
     const row = byEntry.get(binding.entryId)
-    return !excluded.has(binding.entryId) && row?.userEntry?.version === binding.entryVersion && row.userEntry.paperAdmission === binding.admissionReportSha256
+    const userMatch = row?.userEntry?.version === binding.entryVersion && row.userEntry.paperAdmission === binding.admissionReportSha256
+    const rcMatch = row?.runtimeControlEntry?.version === binding.entryVersion && row.runtimeControlEntry.admissionReportSha256 === binding.admissionReportSha256
+    return !excluded.has(binding.entryId) && (userMatch || rcMatch)
   }).map(row => row.entryId))
   const known = new Set(graph?.entries.map(row => row.entryId))
   const caps = new Map(graph?.delta.capabilities.map(row => [row.id, row]))

@@ -1,6 +1,7 @@
 // LOCKED: false
 import {withoutNativePluginRegistry} from './dsh-native-entries.js'
 import {withoutGeneratedComponents} from '../graph/generated-components-graph.js'
+import {withoutRuntimeControls} from '../graph/runtime-controls-graph.js'
 import {parseEntryHarness, type EntryHarness} from '../../commands/create/entry-harness.js'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
@@ -409,7 +410,7 @@ export function withUserInventory(native: CapabilityRegistry, inventory: UserInv
 }
 /** 数据：联合视图；算法：恢复完全相同的原生图供旧证据校验，不把用户声明混进原审核摘要。 */
 export function nativeRegistry(registry: CapabilityRegistry): CapabilityRegistry {
-  registry = withoutGeneratedComponents(registry)
+  registry = withoutGeneratedComponents(withoutRuntimeControls(registry))
   if (!registry.userInventory) return withoutNativePluginRegistry(registry)
   const {userInventory, ...body} = registry, ids = new Set(userInventory.entryIds)
   const capabilities = body.capabilities.filter(row => !ids.has(row.implementationId)), capIds = new Set(capabilities.map(row => row.id))
