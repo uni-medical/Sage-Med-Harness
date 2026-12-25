@@ -1,0 +1,82 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:62d59e5436d65d7917601348f31ee89e7283986ca733503c43cc02333dd7c809",
+    "name": "py-get-class-members-b097e5394075",
+    "source": {
+      "repository": "https://github.com/hongyuchen1/OMOP_Codelists_Finder",
+      "revision": "b6b4853f40a8c80f30f9bd9a5307aa8660d3ed09"
+    },
+    "description": "py-get-class-members-b097e5394075 --json <JSON 对象> · def get_class_members(\n    class_id: str,\n    rela_source: Optional[str] = None,\n    rela: Optional[str] = None,\n    trans: Optional[str] = None,\n    ttys: Optional[List[str]] = None,\n) -> Dict[str, Any]: Drugs (RxCUIs) in a class, asked of the source(s) that define its class type.\n\nWithout rela_source the class type is looked up first and MEMBER_SOURCES picks the\n(source, relation) pairs; rela, if given, replaces their relation (e.g. DISEAS",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Drugs (RxCUIs) in a class, asked of the source(s) that define its class type.\n\nWithout rela_source the class type is looked up first and MEMBER_SOURCES picks the\n(source, relation) pairs; rela, if given, replaces their relation (e.g. DISEAS",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "class_id"
+          },
+          {
+            "type": "Optional[str]",
+            "format": "rela_source"
+          },
+          {
+            "type": "Optional[str]",
+            "format": "rela"
+          },
+          {
+            "type": "Optional[str]",
+            "format": "trans"
+          },
+          {
+            "type": "Optional[List[str]]",
+            "format": "ttys"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, Any]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-informatics",
+      "subdomain": "ontology-extension",
+      "task": "disease-hierarchy",
+      "inputs": [
+        {
+          "type": "disease-term",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "disease-hierarchy",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "disease-ontology"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/hongyuchen1/OMOP_Codelists_Finder\",\n  \"revision\": \"b6b4853f40a8c80f30f9bd9a5307aa8660d3ed09\",\n  \"directory\": \"\",\n  \"bin\": \"py-get-class-members-b097e5394075\",\n  \"python\": {\n    \"path\": \"server/rxclass_tool.py\",\n    \"sha256\": \"42a1f9957ed1f5f3dd34648c72f1f2103591cd24daf624734f2619330d828622\",\n    \"name\": \"get_class_members\",\n    \"signature\": \"def get_class_members(\\n    class_id: str,\\n    rela_source: Optional[str] = None,\\n    rela: Optional[str] = None,\\n    trans: Optional[str] = None,\\n    ttys: Optional[List[str]] = None,\\n) -> Dict[str, Any]:\",\n    \"description\": \"Drugs (RxCUIs) in a class, asked of the source(s) that define its class type.\\n\\nWithout rela_source the class type is looked up first and MEMBER_SOURCES picks the\\n(source, relation) pairs; rela, if given, replaces their relation (e.g. DISEAS\",\n    \"parameters\": [\n      {\n        \"name\": \"class_id\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"rela_source\",\n        \"annotation\": \"Optional[str]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"rela\",\n        \"annotation\": \"Optional[str]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"trans\",\n        \"annotation\": \"Optional[str]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"ttys\",\n        \"annotation\": \"Optional[List[str]]\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"Dict[str, Any]\"\n  },\n  \"project\": {\n    \"entry\": \"server/rxclass_tool.py\",\n    \"root\": \"server\",\n    \"files\": [\n      {\n        \"path\": \"server/rxclass_tool.py\",\n        \"sha256\": \"42a1f9957ed1f5f3dd34648c72f1f2103591cd24daf624734f2619330d828622\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

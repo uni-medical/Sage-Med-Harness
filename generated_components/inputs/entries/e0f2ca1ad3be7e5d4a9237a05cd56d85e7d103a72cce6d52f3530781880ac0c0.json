@@ -1,0 +1,79 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e6d698f61904ebfb14994eddfa04bb7ec4606471965e8e9fe07e706fb07f716f",
+    "type": "skill",
+    "name": "client-profile-generation",
+    "description": "适用已有 D4 来访者画像、真实咨询对话与 Professional Diagnosis 摘要时，由当前模型生成式构建 Client Personal Profile（近期阶段、人格、外貌、爱好、梦想、日常习惯、Lrecent、成长环境与 Lpast）及 Client Social Profile（各阶段社交网络 R(c)）；用于生成两份完整画像，不用于临床诊断。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：画像生成所用 LLM 的提示配置；本次以当前模型替代原论文模型，可能改变画像内容，不复现原研究结果。",
+      "需要用户提供 D4 中文对话数据（含真实来访者数据与抑郁诊断）作为输入。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "psychological-counseling",
+      "subdomain": "client-profile",
+      "task": "generate-profile",
+      "inputs": [
+        {
+          "type": "client-portrait",
+          "format": "json"
+        },
+        {
+          "type": "counseling-dialogue",
+          "format": "text"
+        },
+        {
+          "type": "professional-diagnosis",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "client-personal-profile",
+          "format": "json"
+        },
+        {
+          "type": "client-social-profile",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "psychological-counseling",
+      "subdomain": "client-profile",
+      "task": "generate-social-network",
+      "inputs": [
+        {
+          "type": "client-personal-profile",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "client-social-profile",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: client-profile-generation\ndescription: \"适用已有 D4 来访者画像、真实咨询对话与 Professional Diagnosis 摘要时，由当前模型生成式构建 Client Personal Profile（近期阶段、人格、外貌、爱好、梦想、日常习惯、Lrecent、成长环境与 Lpast）及 Client Social Profile（各阶段社交网络 R(c)）；用于生成两份完整画像，不用于临床诊断。\"\n---\n\n# client-profile-generation\n## 输入\nD4 来访者画像（portrait）、来访者—咨询师真实对话记录及 Professional Diagnosis 摘要。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收并整理三类输入：D4 来访者画像（基础信息与成长线索）、来访者—咨询师真实对话、Professional Diagnosis 摘要。分别标注来源与用途：画像作为基础信息，真实对话作为画像生成情境，Professional Diagnosis 摘要仅作为来访者当前状态描述，不得据此替代或改写个人史、成长环境与社交史。按人物、时间、地点、事件、关系、情绪与当前状态抽取可用线索，形成生成输入。若画像或真实对话缺失，停止，不生成画像，报告缺少哪类原始输入；若仅诊断摘要缺失，保留流程继续，但标注“无诊断摘要，当前状态仅依据画像与对话”，不得补写临床诊断或症状。\n   预期 第1步输入包：画像全文与线索、真实对话全文与线索、当前状态描述（来自诊断摘要；缺失时注明）、缺失项标记。\n   失败时 画像或真实对话缺失时停止全部流程，向用户报告缺失输入并终止，不以诊断摘要或角色扮演替代；仅诊断摘要缺失时继续并在产物中注明。\n2. 基于第1步输入包生成 Client Personal Profile 的近期部分，必须包含：近期阶段、人格、外貌、爱好、梦想、日常习惯与近期经历 Lrecent。允许当前模型以画像和对话为事实锚点作生成式扩展与模拟：输入未逐字提及的合理细节可生成或模拟，不要求每项都能在原文直接找到，也不得仅因未明说就标“信息不足”；生成内容须与画像、对话及当前状态描述不矛盾。Lrecent 按时间顺序排列，每条写明发生时点、涉及人物或场所、事件内容与情绪反应；每条以画像或对话线索为锚点，具体情节可合理补全。若某字段与输入冲突，以画像和对话为准修正。\n   预期 第2步产物：Client Personal Profile 近期部分，含近期阶段、人格、外貌、爱好、梦想、日常习惯、按时间排序的 Lrecent（每条含时点、人物/场所、事件、情绪反应）。\n   失败时 若第1步未提供画像或对话，不执行本步；若生成字段与输入矛盾且无法按输入修正，停止并报告冲突字段与来源。\n3. 在第1步输入包和第2步近期画像基础上，回溯来访者成长环境并总结过去经历 Lpast，构建连贯心理轨迹：说明成长环境中的家庭、学校/同伴、重要生活条件等如何影响人格、行为与情绪状态，按童年、青春期、青年、中年等适用阶段组织过去经历，写出各阶段关键经历、关系与情绪行为模式，使个人画像的过去与近期部分以及当前状态相互衔接。允许以画像和对话为锚点作生成式模拟，不要求父母、童年同伴、早期亲密关系等在输入中直接出现；未直接提及的合理成长环境与经历应依据人设生成，不得仅因未明说而省略或标缺项，也不得与第2步产物及输入冲突。若画像未给出具体年龄，不编造精确年龄数字，只按人设与经历可支持的相对阶段描述。\n   预期 第3步产物：成长环境描述与 Lpast（按适用阶段列关键经历、关系、情绪行为模式）；合入 Client Personal Profile，含近期部分、成长环境与 Lpast 的完整心理轨迹。\n   失败时 第1步或第2步产物缺失时停止；若生成的历史与第2步近期画像或输入存在无法消除的矛盾，停止并报告矛盾点。\n4. 依据第3步完整个人画像与第1步真实对话，模拟 Client Social Profile：对过去与近期各适用阶段分别生成社交网络 R(c)，阶段按个人画像的实际生命历程确定（如童年、青春期、青年、中年，加上近期阶段；画像显示的年龄不支持的阶段不强行添加）。每个阶段 r_i 记录：该阶段关系网络（人物/角色、关系类型、连接数量及其估计依据）、熟悉度/亲密度（用定性描述与变化趋势表达，不规定固定数值刻度）、互动模式（频率、方式、支持或冲突特征），并标明随时间关系数量与熟悉度的演变，以及社交环境如何触发或维持抑郁症状。可按个人画像与对话模拟输入未明确列出但与人设一致的亲属、同伴、朋友、伴侣或同事等关系，不得以“只基于已确认人物或事件”限制为只复述原文。各阶段社交关系须与个人画像、对话在人格、行为、情绪和生活史上保持一致。\n   预期 第4步产物：Client Social Profile，含过去与近期各适用阶段的 R(c)：关系网络、连接数量、熟悉度定性描述与变化、互动模式、对抑郁症状的触发或维持作用。\n   失败时 第3步画像缺失时不执行；若某阶段是否适用无明确依据，按个人画像已描述的生命阶段处理并注明依据，不虚构精确年龄；若社交模拟与个人画像冲突且无法修正，停止并报告。\n5. 核对第2、3步 Client Personal Profile 与第4步 Client Social Profile：逐项检查两份画像在人格、行为、情绪状态、成长环境、生活史时间线、各阶段关系角色与互动模式上是否相互一致，并检查字段齐全：个人画像含近期阶段、人格、外貌、爱好、梦想、日常习惯、Lrecent、成长环境、Lpast；社交画像含各适用阶段 R(c)。若生成内容之间不一致，以画像和真实对话中的锚点为准修正较弱生成内容；若字段缺失，用与已有画像一致的生成式模拟补全，不以“信息不足”替代正常补全。若输入本身存在无法调和的矛盾，保留双方原始表述并标注冲突来源，不臆造裁决。\n   预期 第5步产物：核对后的完整 Client Personal Profile 与 Client Social Profile，及一致性核对记录（已修正项、冲突项；无冲突则记无）。\n   失败时 任一画像字段缺失且无法依据已有画像作一致补全时，仅停止受影响字段并报告缺口；输入本身存在不可调和矛盾时保留冲突标注并继续交付其余内容，不编造事实。\n6. 输出最终交付物：完整的 Client Personal Profile 与 Client Social Profile，构成该来访者的 Client Profile。个人画像须含近期阶段、人格、外貌、爱好、梦想、日常习惯、Lrecent（时间顺序、每条含时点、人物/场所、事件、情绪反应）、成长环境与 Lpast；社交画像须含过去与近期各适用阶段的 R(c)（关系网络与互动模式、连接数量与熟悉度变化、对抑郁症状的触发或维持）。在产物开头注明：由当前模型基于给定画像与真实对话生成式模拟，并非来访者亲历事实的逐字记录，不用于临床诊断；当前模型替代原论文模型可能改变内容，不复现原研究结果。诊断摘要只作为当前状态描述。若第5步存在冲突项，在对应字段旁保留标注。\n   预期 最终交付：完整 Client Personal Profile（含 Lrecent、Lpast、成长环境）与 Client Social Profile（含各阶段 R(c)），以及生成说明与任何已标注冲突。\n   失败时 第5步未产出完整且一致的画像时，不冒充完整交付；输出已完成的画像并明确列出缺失或冲突字段，停止后续使用。\n## 输出\n该来访者的 Client Personal Profile（含 Lrecent、Lpast）与 Client Social Profile（含各阶段 R(c)），构成完整 Client Profile。\n## 完成条件\n两份画像字段齐全；个人画像含近期与过去经历；社交画像含各阶段关系网络；两者在人格、行为、情绪与生活史描述上相互一致。\n两份画像均生成且字段齐全；个人画像含近期与过去经历，社交画像含各阶段关系网络；两者在人格、行为、情绪与生活史描述上相互一致。\n## 离线自检\n正常输入 匿名合成输入：画像仅写“28岁，内向，近期与母亲频繁冲突，情绪低落”；真实对话仅围绕与母亲冲突及低落情绪；Professional Diagnosis 摘要描述当前抑郁低落状态。按步骤：第1步整理三类输入，诊断仅作当前状态；第2步生成近期阶段、人格、外貌、爱好、梦想、日常习惯和按时间排列的 Lrecent，未直接写出的细节（如独处习惯、业余爱好）按内向人设生成，Lrecent 每条含时点、人物/场所、事件、情绪；第3步生成与内向人格和亲子冲突一致的成长环境与 Lpast，回溯童年、青春期、青年经历；第4步为童年、青春期、青年、近期分别生成 R(c)，模拟父亲、童年同伴、早期亲密关系等未明说关系，记录关系数量、熟悉度定性变化与互动模式，并体现家庭冲突和社交退缩如何触发或维持低落；第5步核对人格、行为、情绪与生活史一致并补齐字段；第6步交付两份完整画像及生成说明。预期不因父亲、童年同伴、早期亲密关系未直接出现而标“信息不足”或留空。\n条件不满足 匿名合成输入仅有 Professional Diagnosis 摘要“当前情绪低落、兴趣减退”，无 D4 画像，无来访者—咨询师真实对话。按步骤：第1步发现生成所必需的画像与真实对话缺失，诊断摘要按规则只可作当前状态描述，不能替代基础信息与生活史、社交史来源；流程立即停止，不进入第2至6步，不生成或补造 Client Personal Profile 与 Client Social Profile，不把摘要扩写成成长环境、Lpast 或 R(c)。向用户报告缺少来访者画像和真实对话两类输入，并说明需提供后才能生成；不输出临床诊断。\n## 限制\n待确认：画像生成所用 LLM 的提示配置；本次以当前模型替代原论文模型，可能改变画像内容，不复现原研究结果。\n需要用户提供 D4 中文对话数据（含真实来访者数据与抑郁诊断）作为输入。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"client-profile-generation\",\n    \"functionIds\": [\n      \"client-profile-generation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"现有 bin 仅完成 D4 原始数据初始化、去重命名与画像合并，没有以画像和咨询对话为输入生成 Client Personal Profile 与 Client Social Profile 的入口；由当前模型按原文规则生成近期/过去经历与各阶段社交网络，并核对两者一致性，移除它将缺少两份画像的独立交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"description of the Client Agent’s current status.\\n\\nSIMulate Embodied Memory\\nClient Profile Generation Using real data extracted from\\nD4 , the Client Agent’s profile is generated in two parts:\\n\\n\\nClient Personal Profile (see Figure 2) and Client Social Profile (see Figure 3), ensuring a high degree of consistency\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the Client Agent’s basic information such as name, personality, and appearance, along with background and past experiences to form a complete psychological trajectory.\\nPart 1, ECAs utilize the extracted portrait of the client\\nand counseling dialogue as inputs to generate the Client\\nPersonal Profile via LLMs. This profile encompasses the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Client Agent’s recent stage, personality, appearance, hobbies, dreams, daily habits, and recent experience Lrecent .\\nAdditionally, it backtracks the client’s growth environment\\nand summarizes past experiences Lpast , constructing a coherent psychological trajectory, and aligning personality, behavior, and emotional states with life history for accurate\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Using Client Personal Profile and Client Social Profile, we first generate recent-stage\\ncore beliefs Bc and intermediate beliefs Bi , with Bc guiding memory simulation. Then, by backtracking through descriptions of past stages, environments, and the Client Social\\nProfile, we derive Bi for each past stage. Each intermediate\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"D4 来访者画像（portrait）、来访者—咨询师真实对话记录及 Professional Diagnosis 摘要。\",\n      \"steps\": [\n        \"将 D4 画像、真实咨询对话与 Professional Diagnosis 摘要整理为生成输入，Professional Diagnosis 仅作为来访者当前状态描述。\",\n        \"生成 Client Personal Profile 的近期部分：近期阶段、人格、外貌、爱好、梦想、日常习惯与近期经历 Lrecent。\",\n        \"回溯成长环境并总结过去经历 Lpast，构建连贯心理轨迹，使人格、行为与情绪状态与生活史一致。\",\n        \"在与个人画像一致的前提下模拟来访者跨过去与近期阶段的社交网络 R(c)，形成 Client Social Profile，反映各阶段关系数量与熟悉度变化。\",\n        \"核对两份画像在人格、行为、情绪与生活史描述上的一致性，字段不全时补全。\",\n        \"输出完整的 Client Personal Profile 与 Client Social Profile。\"\n      ],\n      \"output\": \"该来访者的 Client Personal Profile（含 Lrecent、Lpast）与 Client Social Profile（含各阶段 R(c)），构成完整 Client Profile。\",\n      \"success\": \"两份画像字段齐全；个人画像含近期与过去经历；社交画像含各阶段关系网络；两者在人格、行为、情绪与生活史描述上相互一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"psychological-counseling\",\n        \"subdomain\": \"client-profile\",\n        \"task\": \"generate-profile\",\n        \"inputs\": [\n          {\n            \"type\": \"client-portrait\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"counseling-dialogue\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"professional-diagnosis\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"client-personal-profile\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"client-social-profile\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the Client Agent’s basic information such as name, personality, and appearance, along with background and past experiences to form a complete psychological trajectory.\\nPart 1, ECAs utilize the extracted portrait of the client\\nand counseling dialogue as inputs to generate the Client\\nPersonal Profile via LLMs. This profile encompasses the\"\n        }\n      },\n      {\n        \"domain\": \"psychological-counseling\",\n        \"subdomain\": \"client-profile\",\n        \"task\": \"generate-social-network\",\n        \"inputs\": [\n          {\n            \"type\": \"client-personal-profile\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"client-social-profile\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"simulations of client’s emotions and behaviors. Part 2, to\\nalign with Part 1, ECAs simulate the Client Agent’s social\\nnetworks R(c) across past and recent stages based on the\\n\\nClient Embodied Memory Generation To address the\\nlack of task-specific information in data generated by LLMs,\\nwe designed a 4-phase LLM-based generation paradigm (see\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：画像生成所用 LLM 的提示配置；本次以当前模型替代原论文模型，可能改变画像内容，不复现原研究结果。\",\n      \"需要用户提供 D4 中文对话数据（含真实来访者数据与抑郁诊断）作为输入。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"两份画像均生成且字段齐全；个人画像含近期与过去经历，社交画像含各阶段关系网络；两者在人格、行为、情绪与生活史描述上相互一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：画像仅写“28岁，内向，近期与母亲频繁冲突，情绪低落”；真实对话仅围绕与母亲冲突及低落情绪；Professional Diagnosis 摘要描述当前抑郁低落状态。按步骤：第1步整理三类输入，诊断仅作当前状态；第2步生成近期阶段、人格、外貌、爱好、梦想、日常习惯和按时间排列的 Lrecent，未直接写出的细节（如独处习惯、业余爱好）按内向人设生成，Lrecent 每条含时点、人物/场所、事件、情绪；第3步生成与内向人格和亲子冲突一致的成长环境与 Lpast，回溯童年、青春期、青年经历；第4步为童年、青春期、青年、近期分别生成 R(c)，模拟父亲、童年同伴、早期亲密关系等未明说关系，记录关系数量、熟悉度定性变化与互动模式，并体现家庭冲突和社交退缩如何触发或维持低落；第5步核对人格、行为、情绪与生活史一致并补齐字段；第6步交付两份完整画像及生成说明。预期不因父亲、童年同伴、早期亲密关系未直接出现而标“信息不足”或留空。\",\n  \"negative\": \"匿名合成输入仅有 Professional Diagnosis 摘要“当前情绪低落、兴趣减退”，无 D4 画像，无来访者—咨询师真实对话。按步骤：第1步发现生成所必需的画像与真实对话缺失，诊断摘要按规则只可作当前状态描述，不能替代基础信息与生活史、社交史来源；流程立即停止，不进入第2至6步，不生成或补造 Client Personal Profile 与 Client Social Profile，不把摘要扩写成成长环境、Lpast 或 R(c)。向用户报告缺少来访者画像和真实对话两类输入，并说明需提供后才能生成；不输出临床诊断。\"\n}"
+    }
+  ]
+}

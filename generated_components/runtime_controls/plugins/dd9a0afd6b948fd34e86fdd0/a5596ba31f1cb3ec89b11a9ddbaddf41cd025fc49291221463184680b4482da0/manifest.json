@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/dd9a0afd6b948fd34e86fdd0",
+  "entryVersion": "a5596ba31f1cb3ec89b11a9ddbaddf41cd025fc49291221463184680b4482da0",
+  "description": "本插件在 DSH Cordis 运行时中实现 AIRG 的上下文字符不对称控制。它注册带专属前缀的 systemPrompt 动态分段（airg-access-split-role-view）与控制工具 airg-access-split-control，按独立会话 ID 维护角色状态：rubric-generator 与 evaluated-model。会话通过工具 bind 提供合成病例摘要；生成器可获合成参考决策与宿主声明的 web/PubMed 检索工具清单，被评模型仅获摘要与流水线资源，绑定 evaluated-model 时自动丢弃参考决策和检索工具字段。通过 set-reference-access 切换参考授予开关：生成器开启时渲染摘要、参考决策、检索依据要求和生成任务；关闭时仅渲染摘要与仅依据摘要生成的指示；被评模型视图不受开关影响。systemPrompt.section 在每次组装时按当前会话 ID 动态渲染，未知或未绑定会话返回空串。release-session 清理会话状态，config.referenceAccessEnabled 默认 true（对应原文参考开启配置）且运行时可切换。插件不生成 rubrics、不执行检索、不作临床判断，只处理合成状态；检索工具授权与模型执行由宿主运行时负责。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "857acfb55996289444da8dbd4db20a141ea3d889b82f84edb511c0ace1329e67"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c5117eb3cc054cb6394aa0ea74359057e6bc8bdea5e69a6d93410ba8d9e78d07"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "8aa5b2025622ed3e6b1791cd849879f6c67ebad40475f774338f84f97226a2ad"
+    }
+  ]
+}

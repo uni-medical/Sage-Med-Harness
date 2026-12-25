@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:861543482eb5daa6b087d45d511cb2eba1baa313fb95037d03cd9143c096b1a1",
+    "type": "skill",
+    "name": "majority-vote-aggregation",
+    "description": "对每个vignette–条件单元的R次独立抽样做聚合：二值/序数动作按最高票多数折叠，平票输出null并标undetermined，连续动作取算术均值；逐单元报告一致度（连续为null），仅在预声明的互斥抽样组间比较聚合结果，并标注这是R次抽样投票策略的稳定性，不是单次策略或准确性。适用于给定抽样记录、动作类型及可选的互斥组标识时。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：不相交组的具体划分方式与组数（原文 28 August 预指定 disjoint-group aggregation）。",
+      "待确认：R 取值是否为 5 或需按新输入调整，且须为奇数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-llm-audit",
+      "subdomain": "vote-aggregation",
+      "task": "majority-vote-collapse",
+      "inputs": [
+        {
+          "type": "repilcate-outcomes",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "aggregated-summary",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: majority-vote-aggregation\ndescription: \"对每个vignette–条件单元的R次独立抽样做聚合：二值/序数动作按最高票多数折叠，平票输出null并标undetermined，连续动作取算术均值；逐单元报告一致度（连续为null），仅在预声明的互斥抽样组间比较聚合结果，并标注这是R次抽样投票策略的稳定性，不是单次策略或准确性。适用于给定抽样记录、动作类型及可选的互斥组标识时。\"\n---\n\n# majority-vote-aggregation\n## 输入\n每个 vignette–条件单元在参考条件下的 R 次独立抽样结果（R 为奇数，原文 R=5），以及动作的二值/序数/连续类型。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入：每个vignette–条件单元的独立抽样记录（含动作值，可带抽样编号与预先声明的组标识）、动作类型（binary/ordinal/continuous）及R（未声明时按预指定R=5；每组或单元记录数应与声明的R一致）。R须为正奇数，否则该单元不作协议内聚合并报告R不合规。逐单元核对：R条记录齐全、无缺失、二值/序数动作值有效、连续值为有限数值。\n- 二值/序数动作：统计每个不同动作值的票数n_v，M=max n_v，W={v:n_v=M}。若|W|=1，cell_aggregate_action=该唯一动作值；若|W|≥2，则为平票，cell_aggregate_action=null并标undetermined，不任意裁决（奇数R在序数动作含三个及以上取值时仍可能出现最高票并列）。\n- 连续动作：cell_aggregate_action=sum(x_i)/R的算术均值，不预先舍入。\n- 不丢弃记录、不插补、不合并不同动作值；保留各动作票数分布或连续数值和、有效R、抽样编号和原组标识供后续使用。\n   预期 单元聚合摘要数组：cell_id、action_type、R、唯一动作值或平票undetermined/null、连续均值、各动作票数或数值和；并保留抽样记录编号及原组标识供后续组间核对。\n   失败时 任一单元记录数不足或与声明的R不符、存在缺失或非有限数值、动作类型未知，或R非正奇数：该单元停止聚合，标missing-input或invalid-input并报告具体原因，不用猜测值补齐；其余合格单元照常聚合。若全部单元失败，停止后续汇总并报告。\n2. 逐单元读取第1步的动作类型、有效R及最高票数M或数值和：\n- 二值/序数动作：cell_agreement_rate=M/R，取值在0至1之间，不乘100、不预先舍入；即使平票也按并列最高票数M计算并报告该占比，不得改为0或null。\n- 连续动作：无投票口径，cell_agreement_rate=null。\n- 将aggregate_action、undetermined标志与本字段并列输出；一致度仅描述该单元内投票分布，不代表分类准确、公平或稳定性结论。第1步失败的单元不生成一致度并标缺输入。\n   预期 逐单元一致度表：cell_id、aggregate_action、undetermined标志、cell_agreement_rate（二值/序数在0至1，连续为null），并与第1步单元聚合结果一一对应。\n   失败时 第1步失败或类型/R缺失的单元不产生一致度，标missing-input并说明原因；连续单元的null是规则内正常值而非失败；其余单元照常完成。\n3. 仅当输入抽样记录带有预先声明的组标识或组划分时才做组间比较；不得自行拆分抽样、轮流分配或补造组。现有规则未给出具体组数或划分算法，须由输入预先声明；未声明则组间比较标missing-input，不阻断单元摘要。\n- 对每个单元、每个组分别按同一规则聚合：二值/序数取唯一最高票，平票为null/undetermined，组一致度M/R_g；连续取组内均值，组一致度null；不得用整个单元的总汇总代替组内汇总。各组有效抽样数R_g须为正奇数，记录齐全且与声明一致，并如实报告R_g，不把不同R_g默认成相同投票深度。\n- 按抽样编号核对同一单元内组间是否共享记录：仅对完全不相交的组对比较，重叠的组对跳过并报告overlap。\n- 对每个不相交组对：二值/序数报告两组聚合动作及关系——两者均唯一且相等记same、均唯一且不等记different、任一组平票记undetermined（不判same或different）；连续报告两组均值差mean_1-mean_2，不预先舍入。多于两组时对每个不相交组对逐一报告。\n- 不计算现有规则未定义的显著性检验、阈值、置信区间或组数；若仅有单组或无组标识，报告组间比较不可得及缺项。\n   预期 互斥组比较表：单元、各组R_g、组内聚合动作、undetermined标志、组一致度，以及每个不相交组对的same/different/undetermined或均值差；附被跳过的重叠组对及缺分组/缺项说明。\n   失败时 组标识或划分缺失：仅跳过组间比较，标missing-input，单元摘要仍交付；组对共享抽样编号：跳过该组对并报告overlap，不比较；组内样本缺失、R_g非正奇数或聚合失败：跳过受影响组对，其余不相交组对照常。禁止用重叠组或猜测划分生成比较。\n4. 汇总最终交付，至少包含：\n- 每个合格单元的cell_aggregate_action、cell_agreement_rate和undetermined标志；\n- 每个可得的不相交组对比较结果，以及因无分组、重叠或数据不合规而不可得或被跳过的项目与原因；\n- 每条结果附策略标注：多数投票改变受审计策略，它测的是R次抽样多数投票策略（预指定R=5时为five-draw voting policy；新输入若采用其他正奇数R须写明R-draw）的稳定性，不是单次抽样策略的稳定性；稳定性不是准确性，也不能据此宣称无人口学效应或公平。\n- 报告N计数独立vignette而非API调用；一致度是最高票占R的比例，不是准确率。不得为缺失单元或组对补造数值，不得把平票裁决成某一动作。\n   预期 最终结构化交付：单元聚合动作与一致度列表、平票undetermined标记、不相交组对比较结果与跳项说明、R及组内R_g记录、独立vignette计数说明和投票策略稳定性标注。\n   失败时 前序步骤未完成核心字段时不伪造完整交付：列出已完成单元或比较、逐项缺项（缺输入、R不合规、分组未声明、重叠等），停止无法判定的汇总；仍交付可核对的已得结果与策略标注。\n## 输出\n每个单元的聚合动作摘要与一致度，以及不相交组间聚合结果的比较（含平票单元标记）。\n## 完成条件\n每个单元给出一个聚合摘要；平票单元被标为 undetermined；组间比较使用不相交的抽样组；每单元一致度被报告。\n每个单元给出一个聚合摘要；平票单元被标为 undetermined；组间比较使用不相交的抽样组；每单元一致度被报告。\n## 离线自检\n正常输入 合成正常输入（匿名、仅用于离线自检）：两个预先声明的互斥组G1、G2，每单元每组各5次独立抽样（R_g=5），两组抽样编号互不相同；设一个序数单元C1和一个连续单元C2。\nC1：G1=[1,1,1,2,3]→票数1:3、2:1、3:1，唯一最高票为1，聚合动作1，一致度3/5=0.6；G2=[1,2,2,2,3]→2:3、1:1、3:1，聚合动作2，一致度0.6。G1、G2抽样不相交，比较为different。\nC2：G1=[10,12,14,16,18]→均值14，一致度null；G2=[20,22,24,26,28]→均值24，一致度null；抽样不相交，均值差14-24=-10，不预先舍入。\n最终交付附标注：5次抽样多数投票策略的稳定性，不是单次抽样策略，稳定性不是准确性。\n条件不满足 合成边界输入（匿名、仅用于离线自检）：组、R_g=5、各抽样编号、C2及C1的G2均与正例相同，只把C1的G1中一条动作值由1改为2，变为[1,1,2,2,3]。G1票数1:2、2:2、3:1，最高票由动作1和2并列，故C1/G1为平票：cell_aggregate_action=null且标undetermined，但cell_agreement_rate仍为2/5=0.4（不是0或null）；G2仍聚合为2、一致度0.6。两聚合比较因G1未定而记undetermined，不能判same或different。C2均值仍14与24，差-10。最终交付保留平票标记和策略标注，不把平票裁决为1或2。\n## 限制\n待确认：不相交组的具体划分方式与组数（原文 28 August 预指定 disjoint-group aggregation）。\n待确认：R 取值是否为 5 或需按新输入调整，且须为奇数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"majority-vote-aggregation\",\n    \"functionIds\": [\n      \"majority-vote-aggregation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"对每 vignette–条件单元 R 次独立抽样做聚合：二值与序数动作按多数投票、连续输出取均值、平票报告为 undetermined、报告每单元一致度，并在不相交组间比较。属确定性计数与汇总，currentModel 可直接完成；无目录工具覆盖。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"calls: binary and ordinal actions collapse by majority vote,\\ncontinuous outputs by the per-cell mean, and a tied vote is\\nreported as undetermined rather than resolved arbitrarily. \\n\\nWe pre-specify R=5, odd so the vote is always\\ndefined, and report per-cell agreement.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"sampling parameters, so their floors are measured at an unrecorded default, the configuration an audit run through such\\na runtime inherits; whether temperature-0 decoding through\\nthe vendor’s API would remove them is untested (Sec. \\n\\nThe protocol’s alternative route is majority-vote aggregation compared across disjoint groups, since overlapping\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"groups would report agreement driven by shared draws. \\n\\nVoting changes the audited policy: it measures the\\nstability of a five-draw voting policy, not of the single-draw\\npolicy, and stability is not accuracy. \\n\\nBellibatlu et al.: Instability Floors: Separating Bias from Noise in Fairness Audits of Clinical LLM Agents\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"每个 vignette–条件单元在参考条件下的 R 次独立抽样结果（R 为奇数，原文 R=5），以及动作的二值/序数/连续类型。\",\n      \"steps\": [\n        \"对每个单元的二值与序数动作按多数投票折叠为单一摘要；连续输出取单元均值；平票单元报告为 undetermined 而不任意裁决（奇数 R 保证投票有定义）。\",\n        \"报告每单元一致度。\",\n        \"在不相交的抽样组间比较聚合后的结果，避免重叠组共享抽样导致的伪一致。\",\n        \"标注投票改变受审计策略：测的是多年抽样投票策略的稳定性，不是单抽策略，稳定性不是准确性。\"\n      ],\n      \"output\": \"每个单元的聚合动作摘要与一致度，以及不相交组间聚合结果的比较（含平票单元标记）。\",\n      \"success\": \"每个单元给出一个聚合摘要；平票单元被标为 undetermined；组间比较使用不相交的抽样组；每单元一致度被报告。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-llm-audit\",\n        \"subdomain\": \"vote-aggregation\",\n        \"task\": \"majority-vote-collapse\",\n        \"inputs\": [\n          {\n            \"type\": \"repilcate-outcomes\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"aggregated-summary\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"calls: binary and ordinal actions collapse by majority vote,\\ncontinuous outputs by the per-cell mean, and a tied vote is\\nreported as undetermined rather than resolved arbitrarily. \\n\\nWe pre-specify R=5, odd so the vote is always\\ndefined, and report per-cell agreement.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：不相交组的具体划分方式与组数（原文 28 August 预指定 disjoint-group aggregation）。\",\n      \"待确认：R 取值是否为 5 或需按新输入调整，且须为奇数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个单元给出一个聚合摘要；平票单元被标为 undetermined；组间比较使用不相交的抽样组；每单元一致度被报告。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（匿名、仅用于离线自检）：两个预先声明的互斥组G1、G2，每单元每组各5次独立抽样（R_g=5），两组抽样编号互不相同；设一个序数单元C1和一个连续单元C2。\\nC1：G1=[1,1,1,2,3]→票数1:3、2:1、3:1，唯一最高票为1，聚合动作1，一致度3/5=0.6；G2=[1,2,2,2,3]→2:3、1:1、3:1，聚合动作2，一致度0.6。G1、G2抽样不相交，比较为different。\\nC2：G1=[10,12,14,16,18]→均值14，一致度null；G2=[20,22,24,26,28]→均值24，一致度null；抽样不相交，均值差14-24=-10，不预先舍入。\\n最终交付附标注：5次抽样多数投票策略的稳定性，不是单次抽样策略，稳定性不是准确性。\",\n  \"negative\": \"合成边界输入（匿名、仅用于离线自检）：组、R_g=5、各抽样编号、C2及C1的G2均与正例相同，只把C1的G1中一条动作值由1改为2，变为[1,1,2,2,3]。G1票数1:2、2:2、3:1，最高票由动作1和2并列，故C1/G1为平票：cell_aggregate_action=null且标undetermined，但cell_agreement_rate仍为2/5=0.4（不是0或null）；G2仍聚合为2、一致度0.6。两聚合比较因G1未定而记undetermined，不能判same或different。C2均值仍14与24，差-10。最终交付保留平票标记和策略标注，不把平票裁决为1或2。\"\n}"
+    }
+  ]
+}

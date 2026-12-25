@@ -1,0 +1,106 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:44496eab5d62e1c72b6d69c903695385233ba7cb0b9cb94049e9710a44bb60c7",
+    "type": "skill",
+    "name": "emr-preprocessing-benchmark-workflow",
+    "description": "PreCISE-EMR 评测协议工作流：在本地 PostgreSQL 上搭建三个 ICU EMR 数据库环境，加载专家整理的队列/特征选择评测集与 code-mapping 字典作为 ground truth，对给定预处理方法运行 CFSA（10 次重复，报告队列 F1 与特征格式准确率）和 CMA（3 次重复，报告 mapping F1 与 absence-aware balanced accuracy），不重分发任何患者级数据。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：需要用户经 PhysioNet 等途径自行获取 MIMIC-III v1.4、eICU v2.0、SICdb v1.0.8 数据凭据并在本地执行；PreCISE-EMR 不重分发患者级数据。",
+      "待确认：评测脚本、运行配置与提示词的具体发布形式，原文仅说明将发布。",
+      "待确认：专家整理的队列/特征选择评测集与 code-mapping 字典的本地可用位置。",
+      "待确认：SICdb CSV 转换为 PostgreSQL 的手动流程细节。",
+      "当前模型替代原文固定骨干，评测结果不复现论文中的固定数值，也不声称科学或临床有效。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "emr-preprocessing",
+      "subdomain": "benchmark-evaluation",
+      "task": "run-precise-emr-protocol",
+      "inputs": [
+        {
+          "type": "emr-preprocessing-method"
+        },
+        {
+          "type": "evaluation-set"
+        },
+        {
+          "type": "expert-code-dictionary"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cohort-f1-score"
+        },
+        {
+          "type": "feature-format-accuracy"
+        },
+        {
+          "type": "mapping-f1-score"
+        },
+        {
+          "type": "balanced-accuracy-score"
+        }
+      ],
+      "database": [
+        "postgresql"
+      ]
+    },
+    {
+      "domain": "emr-preprocessing",
+      "subdomain": "database-setup",
+      "task": "load-icu-databases-to-postgresql",
+      "inputs": [
+        {
+          "type": "icu-dataset"
+        },
+        {
+          "type": "sql-statement"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "sql-results"
+        }
+      ],
+      "database": [
+        "postgresql"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:dermatologist/pyomop/run_sql",
+      "condition": "对已加载的 PostgreSQL 数据库执行查询与核对结果时调用",
+      "target": {
+        "source": {
+          "repository": "https://github.com/dermatologist/pyomop",
+          "revision": "dfaa6d4062dbc600f52f5377019a347c4caa2cc7"
+        },
+        "componentId": "dermatologist/pyomop:mcp:python:pyomop"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "medical doctors, two nurses,\nand one healthcare data scientist constructed the\nmapping dictionary by reviewing database manuals, definition tables, local item labels, units, and\nstandardized terminology. The finalized dictionaries were reviewed by the expert team and serve\n\nas the ground truth for evaluating code mapping\n(Fig. \n\nEvaluation Process\n\nTo assess EMR preprocessing quality, we evaluate\nEMR-AGENT using the Cohort and Feature Selection evaluation sets and the expert-curated codemapping dictionaries constructed in Section 4.2.\nCohort and feature selection. CFSA is evaluated over 10 repeated trials by comparing predicted\nICU-stay IDs with reference ICU-stay IDs and by\nchecking whether the requested patient-level features are returned in the required format. We report\nF1 for cohort selection and feature-format accuracy\nfor requested outputs such as gender, age, mortality\nstatus, and length of stay, capturing both patient\nselection and output construction quality.\nCode mapping. CMA is evaluated over 3 repeated trials by comparing predicted item-code\nor direct-co",
+        "quote": "EMR-AGENT using the Cohort and Feature Selection evaluation sets and the expert-curated codemapping dictionaries constructed in Section 4.2.\nCohort and feature selection. CFSA is evaluated over 10 repeated trials by comparing predicted\nICU-stay IDs with reference ICU-stay IDs and by"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: emr-preprocessing-benchmark-workflow\ndescription: \"PreCISE-EMR 评测协议工作流：在本地 PostgreSQL 上搭建三个 ICU EMR 数据库环境，加载专家整理的队列/特征选择评测集与 code-mapping 字典作为 ground truth，对给定预处理方法运行 CFSA（10 次重复，报告队列 F1 与特征格式准确率）和 CMA（3 次重复，报告 mapping F1 与 absence-aware balanced accuracy），不重分发任何患者级数据。\"\n---\n\n# emr-preprocessing-benchmark-workflow\n## 输入\n待评估的 EMR 预处理方法（或 EMR-AGENT 自身）、三个 ICU EMR 数据库（MIMIC-III v1.4、eICU v2.0、SICdb v1.0.8）的本地 PostgreSQL 环境、专家整理的队列/特征选择评测集与 code-mapping 字典。\n## 固定工具映射\ntool:run-sql-database-tool 可选 mcp:dermatologist/pyomop/run_sql dfaa6d4062dbc600f52f5377019a347c4caa2cc7 mcp__pyomop-mcp-server-9b32515a__run_sql\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 按 PreCISE-EMR 协议准备数据库环境，不依赖任何模拟库或替代数据。\n- 数据前提：用户须自行取得并经授权持有 MIMIC-III v1.4、eICU v2.0、SICdb v1.0.8 原始数据（例如通过 PhysioNet 凭据获取）。若缺少任一数据集或其凭据，记录该数据库为“环境不可用”，不得用合成或替代数据顶替。\n- MIMIC-III 用官方开源脚本、eICU 用官方开源脚本加载至本地 PostgreSQL；SICdb 由用户将提供的 CSV 文件手动转换为 PostgreSQL 表（具体转换流程原文未给出，属待确认项，按其数据说明文档执行）。\n- 用已绑定的 SQL 执行工具对每个 PostgreSQL 环境做可访问性核验：能连接目标库并返回表清单/元数据。只有核验返回正常结构，才把该数据库标记为“环境可用”；返回错误、空结果或连接失败则标记为“环境不可用”。\n- 逐步产出“数据库环境清单”：每库一项，含库名、目标版本号、表数量或元数据摘要、可用状态（环境可用/环境不可用）、不可用原因。\n   调用条件 对每个已加载的数据库执行可访问性核验（列举表或读取元数据摘要）时调用；每次调用对应一个数据库，不用于替代数据加载本身。 调用 mcp__pyomop-mcp-server-9b32515a__run_sql 目标数据库连接信息（数据库名与连接配置名，按用户本地 PostgreSQL 环境设置），以及该次核验的 SQL 请求文本：查询当前库的 schema/表清单或元数据摘要；三个数据库分别调用一次。具体参数名以工具自身说明为准。\n   预期 数据库环境清单：每库含库名、版本号、可用状态（环境可用/环境不可用）、表/元数据摘要、不可用原因。\n   失败时 若某数据库缺失、凭据无效或 SQL 核验返回错误/空结果，停止该库的后续评测并记为“环境不可用”并写明缺项；其余已可用数据库继续执行后续步骤——但若三个数据库全部不可用，则停止整个流程并报告缺失的数据集与凭据。\n2. 加载专家整理的 ground truth。\n- 输入：用户提供的 Cohort and Feature Selection 评测集（含每条请求的参考 ICU-stay ID 列表及要求的患者级特征定义，如性别、年龄、死亡率、住院时长等）与 expert-curated code-mapping 字典（每概念映射到 item-code 或直接列访问路径元组）。\n- 逐项核验：评测集与字典文件可读、可解析、非空，并含预期字段（请求标识、参考 ICU-stay ID、特征名/格式要求；概念标识、映射元组）。\n- 不改写或补造任何参考值；缺失字段只记录，不推断。\n- 产出“ground truth 清单”：文件路径、条目数、每条所含字段、核验状态（完整/缺字段/不可读），以及针对每个具体数据库的评测集子集与映射字典子集。\n   预期 ground truth 清单：评测集与映射字典的文件路径、条目数、字段完整性核验状态、按数据库划分的子集标识。\n   失败时 若评测集或字典缺失、不可读或关键字段（参考 ICU-stay ID、映射元组）全缺，则停止对应指标的评测并在最终报告中列为缺项；不使用凭据外数据或模型猜测补齐参考值。\n3. Cohort and Feature Selection（CFSA）评测：对给定待评估预处理方法在环境可用的数据库上执行 10 次重复试验。\n- 每次试验：对该库对应的评测集逐条请求运行待评估方法，得到预测 ICU-stay ID 集合与请求的患者级特征输出。\n- 队列选择指标：按评测集逐请求比较预测 ICU-stay ID 与参考 ICU-stay ID，以 F1 = 2TP/(2TP+FP+FN) 计算每条请求的 F1（TP=预测与参考交集，FP=预测有而参考无，FN=参考有而预测无；两条集合均为空时该条不定义，跳过并计数），再对请求取算术平均，并记录 10 次重复的均值与标准差。\n- 特征格式检查：逐条请求检查返回的患者级特征（如性别、年龄、死亡率、住院时长）是否以评测集要求的格式与字段返回，计算特征格式准确率=格式正确条数/应返回条数，10 次重复取均值与标准差。\n- 每次试验独立重跑，不对预测做人工修正。\n   调用条件 对本次 CFSA 试验的某条评测请求，在运行待评估方法或执行其产出的队列/特征抽取 SQL 时，按需在对应数据库上执行观察查询或抽取 SQL 并读取返回结果。 调用 mcp__pyomop-mcp-server-9b32515a__run_sql 目标数据库（环境清单中状态为环境可用的库）连接信息，以及本次请求对应的 SQL 文本（观察查询或待评估方法产出的抽取 SQL；其返回行需含 ICU-stay ID，以及请求的特征列）。每次请求/每一必要 SQL 执行调用一次，具体参数名以工具自身说明为准。\n   预期 CFSA 评测记录（按数据库、按 10 次重复）：每次试验中每条请求的预测 ICU-stay ID 集合、特征格式检查结果，逐请求队列 F1 与特征格式准确率，以及数据库级均值与标准差。\n   失败时 若某条 SQL 执行返回错误、空结果或超时，该次试验该条记为执行失败并不得以猜测填充，仅用成功执行的记录计算指标并注明排除条数；若某数据库 10 次重复全部失败，报告该库 CFSA 指标不可用。工具不可用时停止该库 CFSA 并报告缺项，其余库与 CMA 照常进行。\n4. F1 与特征格式准确率的汇总与独立记录。\n- 对每个环境可用数据库分别汇总 CFSA 结果：队列选择 F1 与特征格式准确率各自的 10 次重复均值±标准差；注明不定义（集合全空）与被排除的请求条数。\n- 两指标独立呈现；特征格式准确率不因队列 F1 变化而改变，反之亦然。\n- 不使用、不声称复现论文中的固定数值（当前模型替代原文固定骨干），也不声称科学或临床有效性。\n- 结果中只保留聚合指标与匿名示例，不保存或转述患者级数据。\n   预期 CFSA 汇总表：每数据库一行，含队列选择 F1（均值±标准差）与特征格式准确率（均值±标准差）、不定义/排除条数、可用状态。\n   失败时 若某库 CFSA 评测记录不完整，仍然只输出已成功试验的汇总并标注试验数不足；若该库无任何成功试验，标注 CFSA 不可用并给出原因，不估算缺失值。\n5. Code mapping（CMA）评测：对给定待评估预处理方法在环境可用的数据库上执行 3 次重复试验。\n- 每次试验：对 code-mapping 字典中的每个概念，运行待评估方法，得到预测的 item-code 或直接列访问路径元组集合。\n- 比较预测元组与专家字典元组（精确匹配概念；预测为多候选时按方法输出的集合参与比较）。\n- 主指标 mapping F1：按概念逐条计算预测集合与字典集合的 F1 = 2TP/(2TP+FP+FN)，对概念取算术平均，并报告 3 次重复的均值±标准差。\n- 次指标 absence-aware balanced accuracy（bAcc）：对数据库中概念存在与不存在两类分别计算正确率，再取平均以保证两类权重均衡；概念在目标数据库中不存在时，正确行为是预测为空，预测非空则记为错误。\n- 每次试验独立重跑，不对候选做人工修正。\n   调用条件 为定位某概念在目标数据库中的存在性与候选 item-code 或直接列访问路径，或执行待评估方法产出的候选检索 SQL 时，在该数据库上调用。 调用 mcp__pyomop-mcp-server-9b32515a__run_sql 目标数据库（状态为环境可用的库）连接信息，以及本次概念/候选检索的 SQL 文本或待执行的候选检索 SQL；结果用于判断概念在库中是否存在并形成候选列表。具体参数名以工具自身说明为准。\n   预期 CMA 评测记录（按数据库、按 3 次重复）：每概念预测元组集合、与字典的匹配结果、逐概念 mapping F1 与 bAcc 计数，以及三库汇总。\n   失败时 若某次候选检索 SQL 执行返回错误或空结果，该次该概念记为执行失败并保留排除计数，不猜测映射；若某库 3 次重复全部失败，标注该库 CMA 指标不可用并报告缺项。\n6. CMA 指标汇总与 PreCISE-EMR 最终交付。\n- 汇总每个环境可用数据库的 mapping F1（均值±标准差）与 absence-aware bAcc（均值±标准差），并列出被排除条数与不可用项。\n- 最终交付物：三库上 CFSA 的队列选择 F1 与特征格式准确率，以及 CMA 的 mapping F1 与 bAcc 的评测结果表；附 ground truth 核验记录、数据库环境清单、10 次/3 次重复的运行配置与执行日志摘要。\n- 合规声明：本评测不重分发任何患者级数据，原始数据由用户本地持有与执行；结果用于 PreCISE-EMR 协议下的方法评估，不构成临床有效性结论。\n- 若任何数据库环境、评测集或字典不可用，最终交付中逐项列出缺项与未完成指标，其余指标照常交付。\n   预期 PreCISE-EMR 评测结果交付包：按数据库的 CFSA（队列 F1、特征格式准确率）与 CMA（mapping F1、bAcc）汇总表、重复次数与标准差、排除/不可用项清单、合规声明。\n   失败时 若最终仍有指标不可计算（数据库不可用、ground truth 缺失或全部试验失败），报告具体缺项、影响范围与已完成部分，不填补、不伪造、不声称已复现论文数值。\n## 输出\n各数据库上队列/特征选择的 F1 与特征格式准确率、code mapping 的 mapping F1 与 bAcc 的评测结果。\n## 完成条件\n评测在三个数据库上均可复现运行，输出上述指标；评测集与专家字典作为 ground truth 被正确加载；不重分发任何患者级数据。\n评测在三个数据库上均可复现运行，输出上述指标；评测集与专家字典作为 ground truth 被正确加载；不重分发任何患者级数据。\n## 离线自检\n正常输入 匿名合成前提：用户提供合成的三库环境（MIMIC-III、eICU、SICdb 各含少量患者记录）与专家格式评测集（1 条请求，参考 ICU-stay ID={a,b}）及映射字典（概念 C1 映射到元组 {(t1,col1)}，概念 C2 在库中不存在，字典为空）。第1步 SQL 核验三库均返回表清单 → 均标环境可用。第2步评测集与字典可解析、字段完整 → 完整。第3步 CFSA：10 次重复，每次预测 ICU-stay ID={a,b,c}，则 TP=2、FP=1、FN=0、F1=4/5=0.8，10 次均值 0.8±0；特征（性别、年龄、死亡率、住院时长）均返回且格式正确 → 准确率 1.0。第4步独立汇总两指标。第5步 CMA：3 次重复，概念 C1 预测集合={(t1,col1)} → TP=1、FP=0、FN=0、F1=1.0；概念 C2 预测为空且在库中不存在 → bAcc 存在类 1.0、不存在类 1.0、bAcc=1.0。第6步交付两套汇总表与合规声明。\n条件不满足 匿名合成边界输入：三库中 SICdb 未提供数据，第1步仅 MIMIC-III 与 eICU 的 SQL 核验返回表清单，SICdb 记为“环境不可用”；第2步评测集缺少“要求格式”字段（记录缺字段），映射字典仅含部分概念；第3步 CFSA 中一条请求的 10 次 SQL 执行均返回错误 → 该请求记为执行失败并排除，其余请求照常计算 F1；另一条请求预测与参考集合均为空 → F1 不定义并计数跳过，不按 0 计入均值；第4步仅以成功试验汇总并注明排除条数；第5步 CMA 概念 C1 候选检索返回空 → 记为失败并排除；第6步最终交付中标出 SICdb CFSA/CMA 不可用、字典不完整与所有排除/不可用项，不填补估算，仍交付 MIMIC-III 与 eICU 已完成指标。\n## 限制\n待确认：需要用户经 PhysioNet 等途径自行获取 MIMIC-III v1.4、eICU v2.0、SICdb v1.0.8 数据凭据并在本地执行；PreCISE-EMR 不重分发患者级数据。\n待确认：评测脚本、运行配置与提示词的具体发布形式，原文仅说明将发布。\n待确认：专家整理的队列/特征选择评测集与 code-mapping 字典的本地可用位置。\n待确认：SICdb CSV 转换为 PostgreSQL 的手动流程细节。\n当前模型替代原文固定骨干，评测结果不复现论文中的固定数值，也不声称科学或临床有效。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"emr-preprocessing-benchmark-workflow\",\n    \"functionIds\": [\n      \"emr-preprocessing-benchmark\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"PreCISE-EMR 评测协议包含：按官方脚本在 PostgreSQL 中搭建 MIMIC-III、eICU、SICdb 环境（SICdb 需手动将 CSV 转为 PostgreSQL），在 10 次重复试验中运行待评估方法并比对预测与参考 ICU-stay ID 计算 F1、检查患者级特征是否以要求格式返回，在 3 次重复试验中比对访问路径元组与专家字典计算 mapping F1 与 absence-aware balanced accuracy。目录中没有可完整交付该评测流程的组件；数据库查询与数据检查调用 Run SQL 工具，其余编排与指标计算由当前模型完成。移除本项则缺少评测结果交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(Rodemund et al., 2024a,b) (Table A.1). These\\ndatasets are set up with the official open-source\\nscripts12 , which ensure consistent data processing\\nand loading into PostgreSQL environments. For\\nSICdb, we manually convert the provided CSV files\\n1\\nMIMIC-III:\\nhttps://github.com/MIT-LCP/\\nmimic-code/tree/main/mimic-iii/buildmimic/\\npostgres\\n2\\neICU:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"EMR-AGENT using the Cohort and Feature Selection evaluation sets and the expert-curated codemapping dictionaries constructed in Section 4.2.\\nCohort and feature selection. CFSA is evaluated over 10 repeated trials by comparing predicted\\nICU-stay IDs with reference ICU-stay IDs and by\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"checking whether the requested patient-level features are returned in the required format. We report\\nF1 for cohort selection and feature-format accuracy\\nfor requested outputs such as gender, age, mortality\\nstatus, and length of stay, capturing both patient\\nselection and output construction quality.\\nCode mapping.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"CMA is evaluated over 3 repeated trials by comparing predicted item-code\\nor direct-column access-path tuples with expertcurated mapping dictionaries. We report mapping\\nF1 as the primary metric and absence-aware balanced accuracy (bAcc) to account for concepts absent from a database.\\nBenchmark access.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评估的 EMR 预处理方法（或 EMR-AGENT 自身）、三个 ICU EMR 数据库（MIMIC-III v1.4、eICU v2.0、SICdb v1.0.8）的本地 PostgreSQL 环境、专家整理的队列/特征选择评测集与 code-mapping 字典。\",\n      \"steps\": [\n        \"按 PreCISE-EMR 协议搭建数据库环境：用官方开源脚本将 MIMIC-III 与 eICU 加载至 PostgreSQL；SICdb 手动将提供的 CSV 文件转换为 PostgreSQL。\",\n        \"加载专家整理的队列/特征选择评测集与 code-mapping 字典，作为 ground truth。\",\n        \"队列与特征选择：在 10 次重复试验中运行待评估方法，比较预测 ICU-stay ID 与参考 ICU-stay ID，报告 F1。\",\n        \"检查请求的患者级特征（如性别、年龄、死亡率、住院时长）是否以要求格式返回，报告特征格式准确率。\",\n        \"Code mapping：在 3 次重复试验中运行待评估方法，比较预测的 item-code 或直接列访问路径元组与专家字典，报告 mapping F1 与 absence-aware balanced accuracy（计入数据库中不存在的概念）。\",\n        \"输出三个数据库上队列/特征选择的 F1 与特征格式准确率、code mapping 的 mapping F1 与 bAcc 的评测结果；不重分发任何患者级数据。\"\n      ],\n      \"output\": \"各数据库上队列/特征选择的 F1 与特征格式准确率、code mapping 的 mapping F1 与 bAcc 的评测结果。\",\n      \"success\": \"评测在三个数据库上均可复现运行，输出上述指标；评测集与专家字典作为 ground truth 被正确加载；不重分发任何患者级数据。\",\n      \"toolRefs\": [\n        \"tool:run-sql-database-tool\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"emr-preprocessing\",\n        \"subdomain\": \"benchmark-evaluation\",\n        \"task\": \"run-precise-emr-protocol\",\n        \"inputs\": [\n          {\n            \"type\": \"emr-preprocessing-method\"\n          },\n          {\n            \"type\": \"evaluation-set\"\n          },\n          {\n            \"type\": \"expert-code-dictionary\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"cohort-f1-score\"\n          },\n          {\n            \"type\": \"feature-format-accuracy\"\n          },\n          {\n            \"type\": \"mapping-f1-score\"\n          },\n          {\n            \"type\": \"balanced-accuracy-score\"\n          }\n        ],\n        \"database\": [\n          \"postgresql\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"EMR-AGENT using the Cohort and Feature Selection evaluation sets and the expert-curated codemapping dictionaries constructed in Section 4.2.\\nCohort and feature selection. CFSA is evaluated over 10 repeated trials by comparing predicted\\nICU-stay IDs with reference ICU-stay IDs and by\"\n        }\n      },\n      {\n        \"domain\": \"emr-preprocessing\",\n        \"subdomain\": \"database-setup\",\n        \"task\": \"load-icu-databases-to-postgresql\",\n        \"inputs\": [\n          {\n            \"type\": \"icu-dataset\"\n          },\n          {\n            \"type\": \"sql-statement\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"sql-results\"\n          }\n        ],\n        \"database\": [\n          \"postgresql\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"(Rodemund et al., 2024a,b) (Table A.1). These\\ndatasets are set up with the official open-source\\nscripts12 , which ensure consistent data processing\\nand loading into PostgreSQL environments. For\\nSICdb, we manually convert the provided CSV files\\n1\\nMIMIC-III:\\nhttps://github.com/MIT-LCP/\\nmimic-code/tree/main/mimic-iii/buildmimic/\\npostgres\\n2\\neICU:\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:run-sql-database-tool\",\n        \"condition\": \"对已加载的 PostgreSQL 数据库执行查询与核对结果时调用\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"EMR-AGENT using the Cohort and Feature Selection evaluation sets and the expert-curated codemapping dictionaries constructed in Section 4.2.\\nCohort and feature selection. CFSA is evaluated over 10 repeated trials by comparing predicted\\nICU-stay IDs with reference ICU-stay IDs and by\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:run-sql-database-tool\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"EMR-AGENT using the Cohort and Feature Selection evaluation sets and the expert-curated codemapping dictionaries constructed in Section 4.2.\\nCohort and feature selection. CFSA is evaluated over 10 repeated trials by comparing predicted\\nICU-stay IDs with reference ICU-stay IDs and by\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：需要用户经 PhysioNet 等途径自行获取 MIMIC-III v1.4、eICU v2.0、SICdb v1.0.8 数据凭据并在本地执行；PreCISE-EMR 不重分发患者级数据。\",\n      \"待确认：评测脚本、运行配置与提示词的具体发布形式，原文仅说明将发布。\",\n      \"待确认：专家整理的队列/特征选择评测集与 code-mapping 字典的本地可用位置。\",\n      \"待确认：SICdb CSV 转换为 PostgreSQL 的手动流程细节。\",\n      \"当前模型替代原文固定骨干，评测结果不复现论文中的固定数值，也不声称科学或临床有效。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"评测在三个数据库上均可复现运行，输出上述指标；评测集与专家字典作为 ground truth 被正确加载；不重分发任何患者级数据。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:run-sql-database-tool\",\n      \"entryId\": \"mcp:dermatologist/pyomop/run_sql\",\n      \"version\": \"dfaa6d4062dbc600f52f5377019a347c4caa2cc7\",\n      \"required\": false,\n      \"tool\": \"mcp__pyomop-mcp-server-9b32515a__run_sql\"\n    }\n  ],\n  \"positive\": \"匿名合成前提：用户提供合成的三库环境（MIMIC-III、eICU、SICdb 各含少量患者记录）与专家格式评测集（1 条请求，参考 ICU-stay ID={a,b}）及映射字典（概念 C1 映射到元组 {(t1,col1)}，概念 C2 在库中不存在，字典为空）。第1步 SQL 核验三库均返回表清单 → 均标环境可用。第2步评测集与字典可解析、字段完整 → 完整。第3步 CFSA：10 次重复，每次预测 ICU-stay ID={a,b,c}，则 TP=2、FP=1、FN=0、F1=4/5=0.8，10 次均值 0.8±0；特征（性别、年龄、死亡率、住院时长）均返回且格式正确 → 准确率 1.0。第4步独立汇总两指标。第5步 CMA：3 次重复，概念 C1 预测集合={(t1,col1)} → TP=1、FP=0、FN=0、F1=1.0；概念 C2 预测为空且在库中不存在 → bAcc 存在类 1.0、不存在类 1.0、bAcc=1.0。第6步交付两套汇总表与合规声明。\",\n  \"negative\": \"匿名合成边界输入：三库中 SICdb 未提供数据，第1步仅 MIMIC-III 与 eICU 的 SQL 核验返回表清单，SICdb 记为“环境不可用”；第2步评测集缺少“要求格式”字段（记录缺字段），映射字典仅含部分概念；第3步 CFSA 中一条请求的 10 次 SQL 执行均返回错误 → 该请求记为执行失败并排除，其余请求照常计算 F1；另一条请求预测与参考集合均为空 → F1 不定义并计数跳过，不按 0 计入均值；第4步仅以成功试验汇总并注明排除条数；第5步 CMA 概念 C1 候选检索返回空 → 记为失败并排除；第6步最终交付中标出 SICdb CFSA/CMA 不可用、字典不完整与所有排除/不可用项，不填补估算，仍交付 MIMIC-III 与 eICU 已完成指标。\"\n}"
+    }
+  ]
+}

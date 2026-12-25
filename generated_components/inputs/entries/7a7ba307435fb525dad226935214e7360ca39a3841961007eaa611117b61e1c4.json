@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:f1819ce18a42aebb2e321eb910172681a07aef9e311fd49623fd23f9bfd37636",
+    "type": "skill",
+    "name": "drugagent-topk-submission",
+    "description": "依据候选方案的验证集得分排序并取前 k 个提交（Top1 k=1，Top3 k=3）；Top3 时比较三者测试集结果并报告最佳，附并列与不足 k 的缺项处理。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "验证集与测试集的划分方式原文未给出，需使用者提供。",
+      "k 的取值需由使用者指定（原文使用 1 和 3），默认不固定。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "drugagent",
+      "subdomain": "submission-selection",
+      "task": "topk-ranking",
+      "inputs": [
+        {
+          "type": "candidate-solutions",
+          "format": "json"
+        },
+        {
+          "type": "validation-results",
+          "format": "json"
+        },
+        {
+          "type": "test-results",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "topk-submissions",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: drugagent-topk-submission\ndescription: \"依据候选方案的验证集得分排序并取前 k 个提交（Top1 k=1，Top3 k=3）；Top3 时比较三者测试集结果并报告最佳，附并列与不足 k 的缺项处理。\"\n---\n\n# drugagent-topk-submission\n## 输入\n候选解决方案集合及其在验证集上的验证结果（用于排序的指标分数），以及每个候选在测试集上的表现记录；k 取值（Top1 取 k=1，Top3 取 k=3）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取候选方案集合：每个候选须含唯一标识 id、验证集指标得分 validation_score（原文使用 ROC-AUC，数值越大越好）及测试集表现记录 test_score。\n- 逐项校验：缺 validation_score 或 test_score 的候选记入 invalid_candidates，不参与排序与选取，并在报告中写明缺失字段。\n- 读取使用者指定的 k（正整数）；Top1 取 k=1，Top3 取 k=3。未给出 k 或 k 非正整数时停止，向用户索取值，不得默认。\n- 验证集与测试集如何划分原文未给出，只需记录使用者提供的两列得分，不自行划分。\n   预期 候选校验清单：valid_candidates（id、validation_score、test_score）、invalid_candidates（含缺失字段说明）、k 取值及质数状态。\n   失败时 候选集合为空、k 未给出或非正整数时停止流程，报告缺失项，不输出选取结果；个别候选缺字段时仅将其列入 invalid_candidates，其余候选继续。\n2. - 对 valid_candidates 按 validation_score 降序排列；得分相同者保持原输入顺序（稳定排序），并给同分候选标注 tie 及其并列组号。\n- 排序结果记为 ranked_candidates，附原始名次 index（从 1 开始）。\n- 仅在采用 ROC-AUC 类“越大越好”指标时降序；若使用者声明的指标方向不同，按其方向排序并注明。\n   预期 ranked_candidates：每条含 id、validation_score、test_score、rank、tie 标记。\n   失败时 valid_candidates 为空时停止，报告所有候选校验失败及缺项。\n3. - 取 ranked_candidates 的前 k 个作为 selected（Top1 为 1 个，Top3 为 3 个），保留其 rank、validation_score、test_score。\n- 若候选总数 n < k：仍提交全部 n 个有效候选，并在 shortfall 字段写明“候选不足 k 个，实际 n 个”，不得补足或重复顶替。\n- 若第 k 名与第 k+1 名同分（并列跨越截断位），保留现排序选取并在 tie_at_cutoff 标注并列情况与涉及候选，不得自行追加或替换。\n   预期 selected 清单（含验证得分、测试得分、rank、tie）及 shortfall、tie_at_cutoff 标注。\n   失败时 n < k 时不停止，输出不足说明与全部有效候选；若 selected 为空（无有效候选），停止并报告缺项。\n4. - 将候选按验证得分降序排列，取排序后前 k 个（k=1 为 Top1，k=3 为 Top3）；若有效候选数少于 k，报告实际候选数并注明不足。\n- 在选出的候选中比较各自测试集结果，取测试集得分最高者作为 test_best 报告，附其 id、对应验证名次及数值。测试集同分时保留验证名次靠前者并说明并列，不得改用验证得分代替测试得分判优。\n   预期 test_best 记录（id、test_score、validation_score、validation_rank、并列说明）。\n   失败时 selected 非空但测试得分均为空或非数值时，test_best 输出为缺项并报告原因，不猜测补值；其余选取结果照常交付。\n5. - 汇总交付：ranked_candidates 清单、selected 前 k 个候选及其验证得分、各自测试集表现、shortfall/tie 标注，以及 top3/h 场景下的 test_best；K>1 时输出 best_test_result 与来源 id。\n- 不修改任何候选方案本身；仅报告选出的方案与表现。\n- 核对提交数量是否与所选变体一致（Top1 为 1、Top3 为 3，或按不足说明处理）。\n   预期 最终提交包：ranked_candidates、selected、test_best、shortfall/tie 标注、候选原始方案未改动确认。\n   失败时 若汇总阶段发现提交数与 k 不一致且非不足所致（如过滤规则误删缺字段候选或重复项），停止交付并报告不一致项与来源步骤。\n## 输出\n按验证结果排序选出的前 k 个候选方案及其验证得分、各候选的测试集表现，以及 Top3 情形下三者中最好的测试集结果。\n## 完成条件\n提交方案数与所选变体一致（Top1 为 1 个、Top3 为 3 个），且全部严格按验证结果排序选出；Top3 时明确报告三者中最好的测试集结果来源与数值。\n提交的方案数量与所选变体一致（Top1 为 1 个、Top3 为 3 个），且均按验证结果排序选出；Top3 时报告的是三者中最好的测试集结果。\n## 离线自检\n正常输入 合成输入：5 个候选，validated 得分分别为 A:0.82(测试0.78)、B:0.85(测试0.80)、C:0.81(测试0.74)、D:0.86(测试0.83)、E:0.80(测试0.79)，k=3。步骤1：全部有效，k=3 合法。步骤2：降序为 D(0.86,1)、B(0.85,2)、A(0.82,3)、C(0.81,4)、E(0.80,5)。步骤3：selected=D、B、A，无 shortfall。步骤4：三者测试得分 0.83/0.80/0.78，test_best=D(0.83)。步骤5：提交3个，与 Top3 一致，test_best=D(0.83)。\n条件不满足 合成输入1（不足）：仅2个候选 X(0.75,0.70)、Y(0.75,0.71)，k=3。步骤1合法，步骤2稳定排序得 X、Y 且均标 tie；步骤3 selected=2个并写 shortfall，不补足；步骤4测试最高为 Y(0.71)，仍按实际报告；步骤5注明提交数2<3并保留不足说明。合成输入2（缺k）：候选齐全但未提供k -> 步骤1停止，报告需使用者指定k；合成输入3（单候选缺test_score）：该候选列入invalid_candidates，其余按验证得分正常选取，test_best仅在可计算者中判定或报缺项，不补值。\n## 限制\n验证集与测试集的划分方式原文未给出，需使用者提供。\nk 的取值需由使用者指定（原文使用 1 和 3），默认不固定。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"drugagent-topk-submission\",\n    \"functionIds\": [\n      \"drugagent-topk-submission\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文规定 DrugAgent@Top1 依据验证结果选最佳解、DrugAgent@Top3 选前三并报告其中最好的测试集结果。该步骤的输入是上一环节已得到的多个候选方案及其验证结果，处理规则（按验证分数排序取前 k、比较测试表现）完全明确且不访问外部对象或改变外部状态，可由当前模型直接完成，因此新建 Skill 承担交付，并作为下游校验的前置步骤。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"baseline relies on model choices reported as effective in the literature and selected by experts, with\\ndetails provided in Appendix E.\\nThese baselines are compared with two variants of DrugAgent: DrugAgent@Top1, where the\\nagent selects the best solution based on validation\\nresults, and DrugAgent@Top3, where the agent\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"submits the top three solutions based on validation\\nresults, and reports the best test set outcome. The\\ndetailed experimental settings for all agent frameworks are provided in Appendix F.\\n\\n\\n\\nA submission\\nis considered valid if (1) the generated code is free\\nof bugs and, when executed, produces a submission\\nfile, (2) the submission file adheres to our format\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"候选解决方案集合及其在验证集上的验证结果（用于排序的指标分数），以及每个候选在测试集上的表现记录；k 取值（Top1 取 k=1，Top3 取 k=3）。\",\n      \"steps\": [\n        \"读取每个候选方案在验证集上的验证结果与指标得分，确认每个候选均有对应测试集表现记录。\",\n        \"按验证集指标得分对候选方案降序排列；得分相同者保留原始稳定顺序并标注并列。\",\n        \"按指定 k 取排序后的前 k 个候选（k=1 为 Top1，k=3 为 Top3）；若候选数少于 k 则报告不足 k 个并写明实际候选数。\",\n        \"在选出的 k 个候选中比较各自测试集结果，报告其中最好的一个作为测试集突出表现，并注明是哪一个候选。\",\n        \"输出排序后的前 k 候选清单、其验证得分、各测试集表现及被报告的最佳测试结果；不修改任何候选方案本身。\"\n      ],\n      \"output\": \"按验证结果排序选出的前 k 个候选方案及其验证得分、各候选的测试集表现，以及 Top3 情形下三者中最好的测试集结果。\",\n      \"success\": \"提交方案数与所选变体一致（Top1 为 1 个、Top3 为 3 个），且全部严格按验证结果排序选出；Top3 时明确报告三者中最好的测试集结果来源与数值。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"drugagent\",\n        \"subdomain\": \"submission-selection\",\n        \"task\": \"topk-ranking\",\n        \"inputs\": [\n          {\n            \"type\": \"candidate-solutions\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"validation-results\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"test-results\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"topk-submissions\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"submits the top three solutions based on validation\\nresults, and reports the best test set outcome. The\\ndetailed experimental settings for all agent frameworks are provided in Appendix F.\\n\\n\\n\\nA submission\\nis considered valid if (1) the generated code is free\\nof bugs and, when executed, produces a submission\\nfile, (2) the submission file adheres to our format\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"验证集与测试集的划分方式原文未给出，需使用者提供。\",\n      \"k 的取值需由使用者指定（原文使用 1 和 3），默认不固定。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"提交的方案数量与所选变体一致（Top1 为 1 个、Top3 为 3 个），且均按验证结果排序选出；Top3 时报告的是三者中最好的测试集结果。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：5 个候选，validated 得分分别为 A:0.82(测试0.78)、B:0.85(测试0.80)、C:0.81(测试0.74)、D:0.86(测试0.83)、E:0.80(测试0.79)，k=3。步骤1：全部有效，k=3 合法。步骤2：降序为 D(0.86,1)、B(0.85,2)、A(0.82,3)、C(0.81,4)、E(0.80,5)。步骤3：selected=D、B、A，无 shortfall。步骤4：三者测试得分 0.83/0.80/0.78，test_best=D(0.83)。步骤5：提交3个，与 Top3 一致，test_best=D(0.83)。\",\n  \"negative\": \"合成输入1（不足）：仅2个候选 X(0.75,0.70)、Y(0.75,0.71)，k=3。步骤1合法，步骤2稳定排序得 X、Y 且均标 tie；步骤3 selected=2个并写 shortfall，不补足；步骤4测试最高为 Y(0.71)，仍按实际报告；步骤5注明提交数2<3并保留不足说明。合成输入2（缺k）：候选齐全但未提供k -> 步骤1停止，报告需使用者指定k；合成输入3（单候选缺test_score）：该候选列入invalid_candidates，其余按验证得分正常选取，test_best仅在可计算者中判定或报缺项，不补值。\"\n}"
+    }
+  ]
+}

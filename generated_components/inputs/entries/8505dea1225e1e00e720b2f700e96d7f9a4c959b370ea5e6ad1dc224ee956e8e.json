@@ -1,0 +1,78 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:386cf008cc258754377c178e3654dcae199b8138a01002ecfa9448f2e1ba6b21",
+    "type": "skill",
+    "name": "generate-sdt-profiles",
+    "description": "卒中后居家康复场景下，按 SDT 模式把已生成 SDT 补全为四类字段档案，并生成每 SDT 1 个月 10 次分阶段的用户话语脚本；对共享问题的 SDT 做期望关键词冲突裁决与属性级事实矛盾核对，输出字段计数、对话进度计数、冲突删除记录及保留 SDT 集合。适用于康复 ECA 前期、无真实患者、以合成 SDT 驱动的离线评估。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：SDT 模式与 seed 生成提示词的具体字段定义（needs.constraints）",
+      "待确认：生成式 AI 的调用入口与模型配置；本项由当前 DSH 模型代替原文生成式 AI，模型差异可能改变输出，不声称复现原文 SDT 样本",
+      "待确认：冲突 SDT 删除与属性级事实核对的规则细则与结构化患者档案字段定义，原文仅给出原则性判据"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "rehabilitation",
+      "subdomain": "stroke-home-rehabilitation",
+      "task": "generate-sdt-profiles",
+      "inputs": [
+        {
+          "type": "sdt-set",
+          "format": "json"
+        },
+        {
+          "type": "clinical-profile",
+          "format": "structured"
+        },
+        {
+          "type": "rehabilitation-goal",
+          "format": "text"
+        },
+        {
+          "type": "guideline-terminology",
+          "format": "text"
+        },
+        {
+          "type": "issue-consern-list",
+          "format": "text"
+        },
+        {
+          "type": "seed-prompt",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "sdt-profile",
+          "format": "json"
+        },
+        {
+          "type": "session-utterance-script",
+          "format": "text"
+        },
+        {
+          "type": "conflict-record",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: generate-sdt-profiles\ndescription: \"卒中后居家康复场景下，按 SDT 模式把已生成 SDT 补全为四类字段档案，并生成每 SDT 1 个月 10 次分阶段的用户话语脚本；对共享问题的 SDT 做期望关键词冲突裁决与属性级事实矛盾核对，输出字段计数、对话进度计数、冲突删除记录及保留 SDT 集合。适用于康复 ECA 前期、无真实患者、以合成 SDT 驱动的离线评估。\"\n---\n\n# generate-sdt-profiles\n## 输入\n已生成的 SDT 集合（含问题/关切与期望关键词或短语列表，以及静态个人与临床档案）、康复场景的临床与个人资料、康复目标、卒中康复指南术语（World Stroke Organization、National Institute for Health and Care Excellence、American Stroke Association、Mayo Clinic 卒中康复协议、Taking Charge After Stroke 方案等）、问题/关切清单、SDT 模式（静态个人与临床档案、动态行为模型：对话提示/任务启发式/脱落阈值、实时指标：完成任务数/错误/交互时间、自适应状态：挫败/参与度/脱落概率）与 seed 生成提示词\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：已生成 SDT 集合、康复场景资料、康复目标、卒中康复指南术语、问题/关切清单、SDT 模式与 seed 提示词。均来自用户输入。\n- 四类字段：静态个人与临床档案、动态行为模型（对话提示、任务启发式、脱落阈值）、实时模拟指标（完成任务数、错误、交互时间）、自适应状态（挫败、参与度、脱落概率）。\n- SDT 总数 S：按唯一 SDT ID 计数；仅 ID 不同但内容相同不合并。\n- 对每份 SDT 核查上述四类字段的键是否存在：四类全部存在，计入 sdt_four_section_complete_count；缺任一类则标记为“不完整”。\n- 缺值统一规则：字段键存在但取值为空、null 或“未定”，均视为结构存在，计入四类完整；不得为补空值编造内容。字段键完全缺失，则视为该类不完整。\n- 记为“未定”的取值，第 5 步照常保留原样；第 6 步据此生成会话时，须在对应会话字段标注“未定”，不得虚构实测数值。\n- 输出 SDT 原始清单及四类完备性标记。\n   预期 SDT 四类字段完备性清单：包含各 SDT ID、四类字段存在性、不完整标记及 sdt_total_count；第 2 步删除后，该清单会保留删除项以供追溯。\n   失败时 若 SDT 集合为空或缺少唯一 ID，则停止并报告输入缺项；单份 SDT 缺某类别时只将其标记为不完整并照常纳入后续步骤，不以 0 或猜测值补齐。\n2. - 对第 1 步清单中的全部 SDT，只要存在同一“问题/关切”且期望关键词/短语方向相反，即视为冲突：例如一方要求某项康复训练，另一方要求不做或不进行；或一方期待某个疗效肯定答案，另一方否认该答案。\n- 方向判定：正负反义词、否定式或对立短语视为相反。方向的词表未在原文给出；当前模型须给出判定依据并记录方向标签。若无法确定方向，则置为“未定”。\n- 冲突裁决（以共享问题为单位）：先收集有冲突的 SDT；若其中存在仅与部分项冲突的 SDT，则保留不冲突的多数方；若所有冲突项两两方向相反或无法确定，则删除方向判定为非事实的一方；无法确定方向且无法判定哪方为非事实时，该问题下所有冲突 SDT 一并删除，并记为“无法判定删除”。\n- 关键要求：任何冲突均至少删除一方，不得同时保留两条；单向冲突只删除冲突方；每删除一条，记录被删 SDT、冲突 SDT 及冲突关键词/短语。\n- 计数：removed_sdt_count 为以上因共享问题冲突而删除的唯一 SDT 数（含被级联删项）；保留集合为未被删除者；保留集合中共享同一问题且关键词方向相反的对数须为 0，记 conflict_retained_sdt_count；若方向判定无法完成而无法确定，记 null。\n- 无冲突的 SDT 全部保留。本步只做关键词方向冲突，不做档案事实矛盾（第 3 步）。\n   预期 冲突裁决记录（被删 SDT、与其冲突的 SDT、冲突关键词、删除取向）及冲突后保留 SDT 集合，含 removed_sdt_count。\n   失败时 若某组 SDT 无法确定方向，则该组全删并记“无法判定删除”，conflict_retained_sdt_count 记 null；其余组照常处理并报告缺项。\n3. - 对第 2 步保留的每个 SDT，逐属性核对生成响应/期望关键词与结构化患者档案：年龄、性别、卒中侧别/类型、言语障碍、活动能力、用药、康复目标等。\n- 核对规则：数值或事实不一致即判矛盾；档案未提供的属性记为“不可核对”，不算矛盾也不算通过。\n- 不得因同一短语出现在不同 SDT 或档案之外就判矛盾；仅当两处对同一属性给出不能同时成立的值时才算矛盾，且记录属性名与档案字段值。\n- 存在事实矛盾的 SDT 予以删除并加入 removed_sdt_count，记录其属性、档案值与矛盾说明；无矛盾者保留。\n- 若无矛盾删除项，removed_sdt_count 可为 0 或 null（无删除需报告时记 0，无法核对任一项时记 null）。\n   预期 事实矛盾记录（SDT、属性、档案值、矛盾说明）及最终保留 SDT 集合；删除项已加入 removed_sdt_count。\n   失败时 若档案缺少某属性，则在记录中写“不可核对”，不算矛盾；若无法获得任何档案字段，则全部标记不可核对并报告输入缺失。\n4. - 对最终保留的每个 SDT，沿用第 1 步已标记的四类字段；若第 1 步为“未定”或空值，不作补造，保留显式“未定”。\n- 缺类者：仅当第 1 步已判不完整时，本步仍保持不完整，不计入 sdt_four_section_complete_count；不得在缺类处新增空缺类别来伪装完整。\n- 仅对四类完整的 SDT，用 seed 提示词/模式将模式类别对应到：静态个人与临床档案（含个人与临床事实）、动态行为模型（对话提示、任务启发式、脱落阈值）、实时模拟指标（完成任务数、错误、交互时间）、自适应状态（挫败、参与度、脱落概率）。\n- “未定”字段原样保留，不写编造数字；不得以默认值填充。输出为按 SDT 的加密字段档案。\n   预期 每 SDT 的加密四类字段档案，结构计数沿用第 1 步四类完备性；未定值原样保留。\n   失败时 四类不完整或 seed 模式缺失时该 SDT 仅保留显式缺口并不计完备，不阻断其余 SDT；报告缺项清单。\n5. - 对最终保留的每份 SDT，在四类档案基础上新增或登记五类动态状态字段：情绪、沟通、活动、疲劳、进展历史。\n- 加入康复目标词（如改善言语、恢复信心、重返工作）及卒中康复指南术语（卒中康复指南、神经可塑性、任务重复训练、居家康复剂量等）；无法与输入资料对应时不得编造术语依据。\n- 五类动态状态字段全部存在的 SDT 计入 dynamic_state_fields_present_count；缺任一类不计入，并记缺口。\n- 未定值不改，不因新增字段重新判四类完备。\n   预期 含五类动态状态字段及各 SDT 康复目标词、指南术语的丰富档案清单，并含 dynamic_state_fields_present_count。\n   失败时 若指南术语或康复目标输入缺失，标记“依据缺失”并不计入 field_grounding；动态状态缺项记缺口。\n6. - 对最终保留的每份 SDT，使用与康复目标、指南术语一致的种子话语，生成恰好 10 次会话脚本（1 个月内），每次字段含会话号、时间点、用户话语、情绪、沟通、活动、疲劳、进展历史及对话提示。\n- 首次话语强调疲劳或言语困难（如“是不是需要做任务？”“我有点疲劳，今天言语比较困难”）；后续随会话号体现逐步康复进展（成功、信心增加、活动改善）；不得生成 11 次或 9 次。\n- 仅当存在完整 10 次为真（会话数为 10）才计入 sdt_ten_session_script_count；不足或超出不计入。\n- 需按“未定”字段登记时该会话状态照常写“未定”，不据以生成不存在的实测值。时间进展只按会话次序呈现，不要求真实时间戳。\n   预期 每 SDT 的 10 次用户话语会话脚本（含五类动态状态字段），及 sdt_ten_session_script_count。\n   失败时 会话数不足或超出 10 次时不计入该计数，输出脚本并报告缺次；缺动态状态内容的会话记为“未定”，不虚构。\n7. - 逐 SDT 生成计数的判据固定如下：\n  - session_temporal_progression_count：10 次会话均存在，且前段会话明显含疲劳/言语困难、后段明显含康复进展或成功；无变化或反向（ worsening）不计入。\n  - field_grounding_count：档案字段与话语可在输入的康复目标、临床术语、卒中康复指南中找到依据；存在无依据项不计入。\n- 四类完整、10 次、时间进展、话语依据均按 SDT 独立判定，不得由 A 推 B。\n- 对已删除的 SDT 也保留其原始记录不计入这些计数。\n   预期 每 SDT 的 session_temporal_progression_count 与 field_grounding_count；对应计数口径为唯一 SDT ID。\n   失败时 任一项无法由输入找到依据则记“无依据”并报告，不纳入计数；不编造依据。\n8. - 复核最终保留集合：对任一共享问题，期望关键词方向仍冲突的对数应为 0；若因方向无法判定而无法确认，则 conflict_retained_sdt_count 记 null。\n- 汇总全部固定字段：sdt_total_count、sdt_four_section_complete_count、sdt_ten_session_script_count、session_temporal_progression_count、field_grounding_count、dynamic_state_fields_present_count、removed_sdt_count、conflict_retained_sdt_count。\n- 交付保留集合（含删除记录、冲突记录、事实矛盾记录）、每 SDT 四类档案及 10 次会话脚本、固定字段汇总；确认每个被删除 SDT 附有冲突 SDT 与冲突关键词/短语。\n   预期 最终交付：保留 SDT 集合及冲突/矛盾/删除记录、SDT 档案与 10 次会话脚本、全部固定字段计数。\n   失败时 若任一固定字段无法确定（如方向未定导致冲突保留数无法判定），该字段记 null 并在报告中列出无法判定项；其余结果照常交付。\n## 输出\n一组 SDT 档案及其 1 个月 10 次会话的用户话语脚本（含动态状态字段：情绪、沟通、活动、疲劳、进展历史）；保留的 SDT 集合与冲突/矛盾记录（被删除的 SDT 及原因）\n## 完成条件\n每个 SDT 均含静态档案、动态行为模型、实时指标与自适应状态四类字段；每个 SDT 生成 10 次会话话语且内容随时间体现从困难到进展的变化；字段与话语均可在输入指南与目标中找到依据；每个被删除的 SDT 都附有与其冲突的 SDT 及冲突的关键词/短语；保留的 SDT 之间不存在相同问题下的期望关键词冲突\n每个 SDT 均含静态档案、动态行为模型、实时指标与自适应状态四类字段；每个 SDT 生成 10 次会话话语，且会话内容随时间体现从困难到进展的变化；字段与话语均可在输入指南与目标中找到依据\n每个被删除的 SDT 都附有与其冲突的 SDT 及冲突的关键词/短语；保留的 SDT 之间不存在相同问题下的期望关键词冲突\n## 离线自检\n正常输入 合成输入：2 份 SDT，问题均为“每天是否完成康复训练”。S1 期望关键词“发音练习（支持）”，S2 期望“无需任何康复训练（反对）”；档案：S1 言语障碍、目标改善言语；S2 无言语障碍、目标重返工作。seed 模式四类字段与五类动态状态均给出取值。按步：第1步 sdt_total_count=2、四类均完整；第2步方向相反且同问题，无多数方，S2 方向为否定/非事实，保留 S1、删 S2，removed_sdt_count=1、保留冲突对数0；第3步 S1 与档案一致；第4-5步四类与五类字段保留；第6步 S1 生成10次会话，sdt_ten_session_script_count=1；第7步前段疲劳/言语困难、后段进展，session_temporal_progression_count=1；话语含康复目标/指南术语，field_grounding_count=1、dynamic_state_fields_present_count=1；第8步 conflict_retained_sdt_count=0。\n条件不满足 边界/缺输入：2 份 SDT，均未提供 seed 取值，仅提供四类与五类的字段键（值为空），且系统标记为“未定”。第1步按字段键存在性计入四类完备，sdt_four_section_complete_count=2；第2步方向判定因双方均无“未定”关键词方向判为空或无法判定时，按规则将该组一律删除，removed_sdt_count=2，保留集合为空；第6/7步无保留 SDT，不生成会话脚本，sdt_ten_session_script_count=0、session_temporal_progression_count=0、field_grounding_count=0；第8步 conflict_retained_sdt_count=null，并报告缺项。若两 SDT 方向明确不冲突，则保留，但会话状态字段为“未定”，脚本仍生成 10 次并计入结构计数；不编造内容。\n## 限制\n待确认：SDT 模式与 seed 生成提示词的具体字段定义（needs.constraints）\n待确认：生成式 AI 的调用入口与模型配置；本项由当前 DSH 模型代替原文生成式 AI，模型差异可能改变输出，不声称复现原文 SDT 样本\n待确认：冲突 SDT 删除与属性级事实核对的规则细则与结构化患者档案字段定义，原文仅给出原则性判据\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"generate-sdt-profiles\",\n    \"functionIds\": [\n      \"generate-sdt-profiles\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它就没有任何流程产出 SDT 档案（静态个人与临床档案、动态行为模型、实时指标、自适应状态）及 1 个月 10 次会话话语脚本，也没有对共享问题的 SDT 做期望关键词/短语冲突比对、删除冲突项并按属性级规则核对响应与档案矛盾。原文 Phase 3 的全部生成与核对由生成式 AI 完成，可由当前模型按 seed 提示词直接完成，无需外部入口。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"During Phase 3, genAI is instructed to create SDTs using ground truth data that include static personal and clinical profiles, dynamic behavioral models (dialog prompts, task heuristics, dropout thresholds), live simulation metrics (tasks completed, errors, interaction time), and adaptive states (frustration, engagement, dropout probability).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The result findings in Phase 3, are the development of seed data generation prompt how to instruct genAI to create SDTs for post-stroke patients, and a script generator that produces 10 user-utterance sessions per SDT over a 1-month period, designed to reflect gradual rehabilitation improvement.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Next, the remaining SDTs had been checked for hallucinations (Mündler et al., 2023) by comparing expected keyword lists for shared issues, i.e., if two different SDTs share the same questions however their expected keyword/phrase lists conflict, at least one of the conflicting responses must be non-factual and need to be dropped.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"In the next refinement, we added the recovery goals, such as improving speech, regaining confidence, and returning to work, and enriched the patterns with clinical terminology and lexical richness grounded in stroke rehabilitation guidelines from World Stroke Organization resources\\n4\\n, National institute for Health and Care Excellence Guidelines\\n5\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \", American Stroke Association\\n6\\n, Mayo Clinic Stroke Rehab Protocols\\n7\\n, The Taking Charge After Stroke protocol (Fu et al., 2020), etc.\\nTo enable tracking of patient status, dynamic state fields, such as mood, communication, mobility, fatigue, and progress history, were formalized.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"By mapping between SDT categories and seeds utterances, the script generates 10 sessions per SDT over a 1-month period, reflecting gradual improvement, i.e., early sessions emphasize fatigue or speech difficulties, while later sessions show more successful outcomes.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"已生成的 SDT 集合（含问题/关切与期望关键词或短语列表，以及静态个人与临床档案）、康复场景的临床与个人资料、康复目标、卒中康复指南术语（World Stroke Organization、National Institute for Health and Care Excellence、American Stroke Association、Mayo Clinic 卒中康复协议、Taking Charge After Stroke 方案等）、问题/关切清单、SDT 模式（静态个人与临床档案、动态行为模型：对话提示/任务启发式/脱落阈值、实时指标：完成任务数/错误/交互时间、自适应状态：挫败/参与度/脱落概率）与 seed 生成提示词\",\n      \"steps\": [\n        \"接收已生成的 SDT 集合与康复场景资料、康复目标、指南术语、问题/关切清单、SDT 模式与 seed 提示词；确认每份 SDT 是否具备静态个人与临床档案、动态行为模型、实时指标、自适应状态四类字段\",\n        \"对共享同一问题的 SDT 比较其期望关键词/短语列表；若两个 SDT 含相同问题但期望关键词/短语冲突，则至少一个响应为非事实，删除冲突的 SDT 并记录被删除的 SDT、与之冲突的 SDT 及冲突的关键词/短语\",\n        \"按属性级规则核对生成响应与结构化患者档案之间的事实矛盾，逐条记录具体属性与档案字段\",\n        \"按 SDT 模式用 seed 提示词生成合成数字孪生：静态个人与临床档案、动态行为模型（对话提示、任务启发式、脱落阈值）、实时指标（完成任务数、错误、交互时间）、自适应状态（挫败、参与度、脱落概率）\",\n        \"加入康复目标（如改善言语、恢复信心、重返工作）、临床术语与卒中康复指南词汇；形式化动态状态字段（情绪、沟通、活动、疲劳、进展历史）\",\n        \"按 SDT 类别与种子话语映射生成脚本，为每个 SDT 生成 1 个月内 10 次用户话语会话：早期会话强调疲劳或言语困难，后期会话体现康复进展\",\n        \"核查每个 SDT 四类字段齐全、每个 SDT 有 10 次会话话语且随时间体现从困难到进展的变化、字段与话语可在输入指南与目标中找到依据\",\n        \"核查保留的 SDT 之间不存在相同问题下的期望关键词冲突，并输出保留的 SDT 集合与冲突/矛盾记录\"\n      ],\n      \"output\": \"一组 SDT 档案及其 1 个月 10 次会话的用户话语脚本（含动态状态字段：情绪、沟通、活动、疲劳、进展历史）；保留的 SDT 集合与冲突/矛盾记录（被删除的 SDT 及原因）\",\n      \"success\": \"每个 SDT 均含静态档案、动态行为模型、实时指标与自适应状态四类字段；每个 SDT 生成 10 次会话话语且内容随时间体现从困难到进展的变化；字段与话语均可在输入指南与目标中找到依据；每个被删除的 SDT 都附有与其冲突的 SDT 及冲突的关键词/短语；保留的 SDT 之间不存在相同问题下的期望关键词冲突\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"rehabilitation\",\n        \"subdomain\": \"stroke-home-rehabilitation\",\n        \"task\": \"generate-sdt-profiles\",\n        \"inputs\": [\n          {\n            \"type\": \"sdt-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"clinical-profile\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"rehabilitation-goal\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"guideline-terminology\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"issue-consern-list\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"seed-prompt\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"sdt-profile\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"session-utterance-script\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"conflict-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"During Phase 3, genAI is instructed to create SDTs using ground truth data that include static personal and clinical profiles, dynamic behavioral models (dialog prompts, task heuristics, dropout thresholds), live simulation metrics (tasks completed, errors, interaction time), and adaptive states (frustration, engagement, dropout probability).\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：SDT 模式与 seed 生成提示词的具体字段定义（needs.constraints）\",\n      \"待确认：生成式 AI 的调用入口与模型配置；本项由当前 DSH 模型代替原文生成式 AI，模型差异可能改变输出，不声称复现原文 SDT 样本\",\n      \"待确认：冲突 SDT 删除与属性级事实核对的规则细则与结构化患者档案字段定义，原文仅给出原则性判据\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个 SDT 均含静态档案、动态行为模型、实时指标与自适应状态四类字段；每个 SDT 生成 10 次会话话语，且会话内容随时间体现从困难到进展的变化；字段与话语均可在输入指南与目标中找到依据\\n每个被删除的 SDT 都附有与其冲突的 SDT 及冲突的关键词/短语；保留的 SDT 之间不存在相同问题下的期望关键词冲突\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：2 份 SDT，问题均为“每天是否完成康复训练”。S1 期望关键词“发音练习（支持）”，S2 期望“无需任何康复训练（反对）”；档案：S1 言语障碍、目标改善言语；S2 无言语障碍、目标重返工作。seed 模式四类字段与五类动态状态均给出取值。按步：第1步 sdt_total_count=2、四类均完整；第2步方向相反且同问题，无多数方，S2 方向为否定/非事实，保留 S1、删 S2，removed_sdt_count=1、保留冲突对数0；第3步 S1 与档案一致；第4-5步四类与五类字段保留；第6步 S1 生成10次会话，sdt_ten_session_script_count=1；第7步前段疲劳/言语困难、后段进展，session_temporal_progression_count=1；话语含康复目标/指南术语，field_grounding_count=1、dynamic_state_fields_present_count=1；第8步 conflict_retained_sdt_count=0。\",\n  \"negative\": \"边界/缺输入：2 份 SDT，均未提供 seed 取值，仅提供四类与五类的字段键（值为空），且系统标记为“未定”。第1步按字段键存在性计入四类完备，sdt_four_section_complete_count=2；第2步方向判定因双方均无“未定”关键词方向判为空或无法判定时，按规则将该组一律删除，removed_sdt_count=2，保留集合为空；第6/7步无保留 SDT，不生成会话脚本，sdt_ten_session_script_count=0、session_temporal_progression_count=0、field_grounding_count=0；第8步 conflict_retained_sdt_count=null，并报告缺项。若两 SDT 方向明确不冲突，则保留，但会话状态字段为“未定”，脚本仍生成 10 次并计入结构计数；不编造内容。\"\n}"
+    }
+  ]
+}

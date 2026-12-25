@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b4344ce5f6f9dd05412c12b5",
+  "entryVersion": "6887ba92adc4a6eed59bf0f5799502d5ed300fb23d1082164b7834bf4d8d95d9",
+  "description": "本插件是运行执行链上的 ROI 依赖权限门控，不进行临床判断，也不生成视觉证据。插件注册三个以 medRoi 为前缀的工具：medRoiGroundingRecord 用于把某个计划位置的 ROI grounding 结果（有效 ROI 或 grounding 失败）记录到按 sessionId+runId 隔离的证据 metadata 链；medRoiRegionalAnalysis 是 regional analysis 的调用入口，由同步工具守卫拦截，只有同一 run 中存在 planIndex 严格小于当前动作、status 为 valid 且 ROI 非空的 grounding 记录时才放行，否则守卫拒绝并跳过该动作，同时追加 status=dependency_skipped、dependencySkipped=true、spatialScope=unavailable 且保留 failure 的 metadata；medRoiEvidenceRead 供后续审查读取完整 metadata 链，以区分 localized 与 unavailable 证据。放行时，regional 工具会追加 executed 记录并返回 executed:true，但不编造观察。配置项 enforceDependency 默认 true（仅有效 ROI 才执行，符合原文约束）；显式设为 false 时停用依赖强制，即使 ROI 失败也放行，并在记录中标注原因，仅作启停负对照。证据链由同一纯状态机维护，不修改计划或其它工具。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "34b6c9dce6388584256b909b2c017e067697916467c8a6374f8ecae109b9bd2c"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f329d20429ac00d614ef3d2826f6274223c40421ce7fe1b239ebcb3863c76cfa"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "2202133fdde8c0ea7d261def7143116eab0b20eba5b6478aea93598d5d8fdbd3"
+    }
+  ]
+}

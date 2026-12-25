@@ -1,0 +1,76 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:d7b34d93dcbaff94af0d4a20c4d262dbcec3ac45f1a78428f671f0ffae546024",
+    "name": "py-treesearchmanager-expand-and-replace-665b3d0207c8",
+    "source": {
+      "repository": "https://github.com/Quark-Medical/ATPO",
+      "revision": "25af83688c06917f94245a4db06be7d0924c090c"
+    },
+    "description": "py-treesearchmanager-expand-and-replace-665b3d0207c8 --json {\"init\":{...},\"args\":{...}} ·     def expand_and_replace(self, expansions: List[Tuple[List[BaseMessage], List[BaseMessage]]]): Replaces the current active trajectories with their new expansions.\nThis is the core of the BFS level transition.\n\nArgs:\n    expansions (List[Tuple[List[BaseMessage], List[BaseMessage]]]): A list where each\n        tuple contains (original_",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Replaces the current active trajectories with their new expansions.\nThis is the core of the BFS level transition.\n\nArgs:\n    expansions (List[Tuple[List[BaseMessage], List[BaseMessage]]]): A list where each\n        tuple contains (original_",
+        "inputs": [
+          {
+            "type": "List[BaseMessage]",
+            "format": "init/initial_messages"
+          },
+          {
+            "type": "int",
+            "format": "init/M"
+          },
+          {
+            "type": "List[Tuple[List[BaseMessage], List[BaseMessage]]]",
+            "format": "args/expansions"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "rl-training",
+      "subdomain": "dialogue-rollout",
+      "task": "tree-expansion",
+      "inputs": [
+        {
+          "type": "messages",
+          "format": "text"
+        },
+        {
+          "type": "candidate-actions",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "trajectories",
+          "format": "text"
+        },
+        {
+          "type": "advantages",
+          "format": "number"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Quark-Medical/ATPO\",\n  \"revision\": \"25af83688c06917f94245a4db06be7d0924c090c\",\n  \"directory\": \"\",\n  \"bin\": \"py-treesearchmanager-expand-and-replace-665b3d0207c8\",\n  \"python\": {\n    \"path\": \"codes/recipe/atpo/tree_search_manager.py\",\n    \"sha256\": \"a5eba3a42faef003621b7987dc9807321c6bd0dda2686bfaac46acda52ec76d8\",\n    \"name\": \"TreeSearchManager.expand_and_replace\",\n    \"signature\": \"    def expand_and_replace(self, expansions: List[Tuple[List[BaseMessage], List[BaseMessage]]]):\",\n    \"description\": \"Replaces the current active trajectories with their new expansions.\\nThis is the core of the BFS level transition.\\n\\nArgs:\\n    expansions (List[Tuple[List[BaseMessage], List[BaseMessage]]]): A list where each\\n        tuple contains (original_\",\n    \"parameters\": [\n      {\n        \"name\": \"expansions\",\n        \"annotation\": \"List[Tuple[List[BaseMessage], List[BaseMessage]]]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, initial_messages: List[BaseMessage], M: int):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"initial_messages\",\n          \"annotation\": \"List[BaseMessage]\",\n          \"required\": true\n        },\n        {\n          \"name\": \"M\",\n          \"annotation\": \"int\",\n          \"required\": true\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"codes/recipe/atpo/tree_search_manager.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"codes/recipe/atpo/tree_search_manager.py\",\n        \"sha256\": \"a5eba3a42faef003621b7987dc9807321c6bd0dda2686bfaac46acda52ec76d8\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"langchain_core\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

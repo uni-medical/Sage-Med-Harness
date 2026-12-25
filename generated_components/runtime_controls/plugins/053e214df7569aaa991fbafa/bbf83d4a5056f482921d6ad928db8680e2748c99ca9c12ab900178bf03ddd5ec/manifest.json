@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/053e214df7569aaa991fbafa",
+  "entryVersion": "bbf83d4a5056f482921d6ad928db8680e2748c99ca9c12ab900178bf03ddd5ec",
+  "description": "本插件实现预检放行后的受约束技能路由与抽象技能调用（orchestration 角色）。它注册宿主工具 pcr_route_skill，接收有界任务 task（含 dataRegime）、合成预检结果 precheck（passed、受试者级匹配源/目标扫描可用性、是否要求受试者级对应关系、是否少样本/有限数据、训练数据可用性）和合成技能注册表 registry。插件先校验输入及 precheck.passed；再按各技能的 supportedDataRegimes、requiresSubjectMatchedSourceTarget、requiresSubjectLevelCorrespondence、requiresTrainingData 与预检状态过滤候选：不支持任务数据范式、要求受试者级匹配而匹配扫描不可用、任务要求受试者级对应关系而技能不支持、少样本/有限数据场景仍依赖训练数据、训练数据不可用却依赖训练数据的技能均被排除。唯一合格时生成 skill-route，并通过宿主 ctx.tools.execute 调用其 toolName 指向的已注册技能工具，传入 {task, precheck}，将技能返回值封装为 structured-observation 返回。无合格技能、候选歧义或预检未通过时不调用技能并返回结构化诊断；技能调用失败返回 route 与诊断，不伪造观察。config.enabled=false 时不注册工具。不包含真实 harmonization、规划前预检或失败后计划修订。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "1e5d9f307aefec875dcfd6a7552bb516c4a45e3534581f0c102344915606fd7c"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "7b97888fcf5a3e2516c7bf5d935776d97ac7e64de515b2a9ff54079cc0f83506"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "6e5db0e3f7f4821e5cc70e03748581c0f5a87ec3ef5f6061b6929ae87ebad8ee"
+    }
+  ]
+}

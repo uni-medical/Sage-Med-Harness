@@ -1,0 +1,88 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:57631990736fe9fc6cd654b22aa2522d3690c265e737b87c43e9df6764c2a244",
+    "name": "py-performance-eval-0fa4f33f32c1",
+    "source": {
+      "repository": "https://github.com/zh-jia/DDO",
+      "revision": "da272565bf3d14ba2071f216de2be943ebbd1788"
+    },
+    "description": "py-performance-eval-0fa4f33f32c1 --json <JSON 对象> · def performance_eval(llm_name, dataset_name, exp_name, stage, timestep, eval_envs, policy, settings={}):  # 验证和测试时仍采用多环境设置 ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "performance_eval",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "llm_name"
+          },
+          {
+            "type": "unknown",
+            "format": "dataset_name"
+          },
+          {
+            "type": "unknown",
+            "format": "exp_name"
+          },
+          {
+            "type": "unknown",
+            "format": "stage"
+          },
+          {
+            "type": "unknown",
+            "format": "timestep"
+          },
+          {
+            "type": "unknown",
+            "format": "eval_envs"
+          },
+          {
+            "type": "unknown",
+            "format": "policy"
+          },
+          {
+            "type": "unknown",
+            "format": "settings"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "consultation",
+      "task": "diagnostic-eval",
+      "inputs": [
+        {
+          "type": "mcr-dataset",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "eval-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/zh-jia/DDO\",\n  \"revision\": \"da272565bf3d14ba2071f216de2be943ebbd1788\",\n  \"directory\": \"\",\n  \"bin\": \"py-performance-eval-0fa4f33f32c1\",\n  \"python\": {\n    \"path\": \"evaluate_utils.py\",\n    \"sha256\": \"7b06bd8d69885b644fc634c25c7c624e3e11955170852b5646ab0703fa9ce0a9\",\n    \"name\": \"performance_eval\",\n    \"signature\": \"def performance_eval(llm_name, dataset_name, exp_name, stage, timestep, eval_envs, policy, settings={}):  # 验证和测试时仍采用多环境设置\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"llm_name\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"dataset_name\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"exp_name\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"stage\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"timestep\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"eval_envs\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"policy\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"settings\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"evaluate_utils.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"data_preprocess.py\",\n        \"sha256\": \"d7cd2628c771990252d43e5387f273f265eb95fef22d3c29c7525514dca78f49\"\n      },\n      {\n        \"path\": \"evaluate_utils.py\",\n        \"sha256\": \"7b06bd8d69885b644fc634c25c7c624e3e11955170852b5646ab0703fa9ce0a9\"\n      },\n      {\n        \"path\": \"global_utils.py\",\n        \"sha256\": \"4ce49a05b776ab06cdef9ab8b7ecbe9eb46a0d4ad94d42b6a74817785c11f705\"\n      },\n      {\n        \"path\": \"llm_utils.py\",\n        \"sha256\": \"da936d27e6b217c25f1004ab978a828dd375a0af50b9c63bbd09e417c5fd3433\"\n      },\n      {\n        \"path\": \"policy.py\",\n        \"sha256\": \"737e1bb45b5038cd763785b5279963c135bd86959ce1ed075ba1f777937e1f03\"\n      },\n      {\n        \"path\": \"prompt_templates.py\",\n        \"sha256\": \"8533e569cf3bad90a724d13f183a5d94b1db8a843891ea95918148baacfcc994\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"gymnasium\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6ef7334400bed11618abf7795cadc1bab6718c5c3df07419f2d750c0cc4f9240\",\n          \"requirement\": \"gymnasium==1.0.0\"\n        }\n      },\n      {\n        \"module\": \"matplotlib\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6ef7334400bed11618abf7795cadc1bab6718c5c3df07419f2d750c0cc4f9240\",\n          \"requirement\": \"matplotlib==3.8.2\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"peft\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6ef7334400bed11618abf7795cadc1bab6718c5c3df07419f2d750c0cc4f9240\",\n          \"requirement\": \"peft==0.6.2\"\n        }\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6ef7334400bed11618abf7795cadc1bab6718c5c3df07419f2d750c0cc4f9240\",\n          \"requirement\": \"scipy==1.11.4\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"stable_baselines3\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6ef7334400bed11618abf7795cadc1bab6718c5c3df07419f2d750c0cc4f9240\",\n          \"requirement\": \"stable_baselines3==2.4.0\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6ef7334400bed11618abf7795cadc1bab6718c5c3df07419f2d750c0cc4f9240\",\n          \"requirement\": \"torch==2.0.1\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6ef7334400bed11618abf7795cadc1bab6718c5c3df07419f2d750c0cc4f9240\",\n          \"requirement\": \"tqdm==4.66.1\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6ef7334400bed11618abf7795cadc1bab6718c5c3df07419f2d750c0cc4f9240\",\n          \"requirement\": \"transformers==4.40.2\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

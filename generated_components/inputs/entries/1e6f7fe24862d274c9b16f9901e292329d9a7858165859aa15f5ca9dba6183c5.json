@@ -1,0 +1,66 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:b1cc26a935b9cca1a2645a3634eda36fe7523ab78dd7619c1812ab0280e9fe9c",
+    "name": "py-categorize-the-concepts-627205db8e72",
+    "source": {
+      "repository": "https://github.com/MiRL-IITM/medpao-agent",
+      "revision": "306088c73cf5ea29d27c3ace71a63a439357df2d"
+    },
+    "description": "py-categorize-the-concepts-627205db8e72 --json <JSON 对象> · def categorize_the_concepts(start): Categorize medical concepts into P/A/B/C/D/E/F categories using an LLM.\n\nArgs:\n    start: A trigger parameter (not functionally used)\n    \nReturns:\n    dict: Categorized medical concepts",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Categorize medical concepts into P/A/B/C/D/E/F categories using an LLM.\n\nArgs:\n    start: A trigger parameter (not functionally used)\n    \nReturns:\n    dict: Categorized medical concepts",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "start"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "radiology-report",
+      "task": "concept-categorization",
+      "inputs": [
+        {
+          "type": "concept-list",
+          "format": "json"
+        },
+        {
+          "type": "filtered-ontology",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "categorized-concepts",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "snomedct"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MiRL-IITM/medpao-agent\",\n  \"revision\": \"306088c73cf5ea29d27c3ace71a63a439357df2d\",\n  \"directory\": \"\",\n  \"bin\": \"py-categorize-the-concepts-627205db8e72\",\n  \"python\": {\n    \"path\": \"tools/categorize_concepts.py\",\n    \"sha256\": \"7858f9619283948b286094c9cdb85276365260835ef27ff21dd51a7f7d90568e\",\n    \"name\": \"categorize_the_concepts\",\n    \"signature\": \"def categorize_the_concepts(start):\",\n    \"description\": \"Categorize medical concepts into P/A/B/C/D/E/F categories using an LLM.\\n\\nArgs:\\n    start: A trigger parameter (not functionally used)\\n    \\nReturns:\\n    dict: Categorized medical concepts\",\n    \"parameters\": [\n      {\n        \"name\": \"start\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"tools/categorize_concepts.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"tools/categorize_concepts.py\",\n        \"sha256\": \"7858f9619283948b286094c9cdb85276365260835ef27ff21dd51a7f7d90568e\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"huggingface_hub\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c6cdcda6a0213ff93f32be5f7eaad11079776543a18412f5ef7bbd1d99a05c79",
+    "type": "skill",
+    "name": "semantic-proximity-scoring-skill",
+    "description": "输入一道眼科选择题的 A–E 选项及明确正确答案，由当前模型以眼科及视网膜亚专科专家视角，按0–4语义接近度量表为各选项评分：正确项4分，错误项按与正确项的整体接近度依次得3、2、1、0分；同等接近时，共享更多临床重要维度者得更高分，除0分外不得重复；输出仅含 A–E 整数分的单行 JSON。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文由 Qwen3-235B 分别担任 Generator 与 Evaluator 并进行多轮对话；改用当前模型单次评分会改变结果，不复现原分数。",
+      "待确认：Evaluator 与 Generator 多轮对话的收敛判据与上限处理（原文提到最多五轮，未收敛由临床医生裁定）。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "ophthalmology",
+      "subdomain": "semantic-proximity",
+      "task": "option-scoring",
+      "inputs": [
+        {
+          "type": "question-options",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "score-json",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: semantic-proximity-scoring-skill\ndescription: \"输入一道眼科选择题的 A–E 选项及明确正确答案，由当前模型以眼科及视网膜亚专科专家视角，按0–4语义接近度量表为各选项评分：正确项4分，错误项按与正确项的整体接近度依次得3、2、1、0分；同等接近时，共享更多临床重要维度者得更高分，除0分外不得重复；输出仅含 A–E 整数分的单行 JSON。\"\n---\n\n# semantic-proximity-scoring-skill\n## 输入\n一道眼科选择题的选项 A–E 及正确答案。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 核对输入含选择题干或等效问题情境、A–E 五个选项文本及明确正确答案字母。\n- 将正确答案字母对应到 A–E 中的同一键，并在五键分值表中将该键置为4分，其余四键暂不定分。\n- 此步仅定位正确答案，不重新推断或替换正确答案；若任一选项、正确答案或问题情境缺失，或正确答案不在 A–E 中，停止并报告缺少必要输入，不生成猜测性 JSON。\n   预期 得到经核对的 A–E 选项文本、正确答案字母，以及“正确答案键=4分、其余四键待定”的五键分值表。\n   失败时 输入缺少问题情境、A–E 任一选项，或正确答案字母不合法时中止，向用户报告具体缺项或非法项；不输出 A–E 分值 JSON。\n2. - 由当前模型以经验丰富的眼科医生及视网膜亚专科医生视角，逐项比较每个错误选项与正确答案的语义接近程度。\n- 评分量表：正确答案本身4分；与正确答案整体最接近的错误选项3分；次接近2分；再次接近1分；基本无关0分。\n- 比较重点是与正确答案在病因、解剖位置、血管受累、病程或分期、病灶形态等临床重要维度上的整体语义重合，而非字面相同。\n- 多个错误选项均可判为基本无关并同得0分；若两个非基本无关的错误选项主观上同等接近，先记为并列，不在此步强行区分，交第3步裁决。\n- 本流程由当前模型单次担任评分者；原研究使用 Qwen3-235B 分别担任 Generator 与 Evaluator 多轮对话，其收敛判据及最多五轮未收敛时由临床医生裁定的细则未明确，因此本品按同一量表单次评分，可能得到与原研究不同的分数，不声称复现原分数。\n   预期 得到四个错误选项相对正确答案的初步接近度降序，标出主观同等接近的并列对及被判定为基本无关的选项，形成3、2、1、0分的候选排序。\n   失败时 若选项文本为空、乱码或不足以判断语义接近度，报告无法评分并中止该题，不猜测分数；若仅出现非基本无关项主观并列，不判失败，转第3步处理。\n3. - 对第2步中主观同等接近且不属于基本无关的错误选项对，比较其与正确答案共享的临床重要维度数：①病因，②解剖位置，③血管受累，④病程或分期，⑤病灶形态。\n- 共享上述维度更多者排在更前并得更高分，另一项得较低分；逐对裁决，直至除0分外不再有并列。\n- 若同等接近的选项均属基本无关，可直接同得0分，无需打破0分并列；0分允许重复。\n- 按最终顺序给四个错误选项定分：最接近3分、次接近2分、再次1分；其余基本无关者0分。因此可出现多个0分，也可无1分或无可判为3分的错误项。\n- 若某同等接近对在五个维度上的共享数仍完全相同，评分细则未给进一步裁决规则，不得任意打破并列；停止并报告无法裁决的并列，不输出违反“除0分外无重复”的分值表。\n   预期 得到五键整数分值表：正确答案键4分，四个错误选项按最终语义接近序取得3、2、1或0分，0分可重复，除0分外无重复。\n   失败时 若同等接近且共享临床维度数仍完全相同，中止并报告评分细则缺少进一步裁决规则；若第2步已判定无法评分，沿用其失败，不编造分数。\n4. - 逐项自检分值表：是否恰好包含 A、B、C、D、E 五个键；每值是否为0至4的整数；正确答案键是否为4；除0分外是否无重复分值。\n- 全部满足后，只输出恰好一行 JSON 对象，键为“A”“B”“C”“D”“E”，值为整数分；不附加解释、标题、Markdown 代码围栏或其他文字。\n- 该行即最终交付；由该行和已确认的正确答案可直接核对：正确项得4分，所有正分彼此不同，五项均为0–4整数；若恰有一个错误项得3分，该字母即最接近错误选项，若无唯一3分错误项则不强行指定。\n- 若自检发现缺键、非整数、超0–4、正确项非4或正分重复，先按第3步规则纠正；仍不满足或存在未裁决并列时停止并报告失败，不输出无效 JSON。\n   预期 交付单行 JSON 对象，仅含 A、B、C、D、E 五个0–4整数分，正确答案键为4分，除0分外无重复分值；可由该行核对最接近错误选项为唯一得3分者，若无则为空。\n   失败时 若分值表缺键、值非整数、超出0–4、正确项不是4、正分重复，或无法满足单行纯 JSON 格式，则不提交结果，停止并报告具体违规项；若为未裁决并列则报告缺少进一步裁决规则。\n## 输出\n一个 JSON 对象，键为 A、B、C、D、E，值为 0–4 的整数分数。\n## 完成条件\n输出为单行 JSON，含 A–E 五个整数分数，正确答案得 4 分，除 0 分外无重复分数。\n输出为单行 JSON，含 A–E 五个整数分数，正确答案得 4 分，除 0 分外无重复分数。\n## 离线自检\n正常输入 合成正常输入：题干“糖尿病性黄斑水肿中，液体主要积聚在黄斑哪一层？”；A 黄斑外丛状层内液体积聚；B 黄斑内核层内液体积聚；C 黄斑区视网膜神经纤维层增厚；D 周边视网膜色素上皮萎缩；E 角膜混浊；正确答案 A。第1步将 A 置4分。第2步：B 与 A 同属黄斑液体积聚、仅层次不同，最接近；C 共享黄斑与视网膜增厚但无外丛状层液体积聚，次之；D 仅共享视网膜组织且部位周边、性质萎缩，再次；E 为角膜改变，基本无关。第3步无同等接近需裁决。第4步自检通过，输出单行 {\"A\":4,\"B\":3,\"C\":2,\"D\":1,\"E\":0}。可核对：正确项分数4；所有正分唯一；五项均为0–4整数；唯一3分错误项为 B。\n条件不满足 合成边界输入：题干“原发性开角青光眼最特征性的视神经乳头改变是什么？”；A 角膜上皮缺损；B 晶状体蛋白变性；C 结膜下出血；D 视杯进行性扩大伴视神经纤维层变薄；E 耳前庭神经鞘瘤；正确答案 D。第1步将 D 置4分。第2步：A、B、C、E 分别属角膜、晶状体、结膜、耳前庭神经改变，与 D 的视杯扩大及视神经纤维层变薄在病因、解剖位置、血管受累、病程或分期、病灶形态上均无临床重要维度重合，四项均判为基本无关。第3步基本无关项可同得0分，无需打破0分并列。第4步自检通过（四个0分允许重复），输出单行 {\"A\":0,\"B\":0,\"C\":0,\"D\":4,\"E\":0}；可核对正确项4分、正分唯一、全部为0–4整数，但没有3分错误项，因此最接近错误选项为空。\n## 限制\n原文由 Qwen3-235B 分别担任 Generator 与 Evaluator 并进行多轮对话；改用当前模型单次评分会改变结果，不复现原分数。\n待确认：Evaluator 与 Generator 多轮对话的收敛判据与上限处理（原文提到最多五轮，未收敛由临床医生裁定）。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"semantic-proximity-scoring-skill\",\n    \"functionIds\": [\n      \"semantic-proximity-scoring\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"给定选项 A–E 与正确答案，由当前模型按原文 Generator 评分量表为每个选项与正确答案的语义接近度打分：正确 4 分，最接近错误选项 3 分，次接近 2 分，再次 1 分，基本无关 0 分；错误选项同等接近时给共享更多临床重要维度的选项更高分，除 0 分外不允许重复分数，输出单行 JSON。属 LLM-as-judge，评委换成当前模型会改变分数，不复现原分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"ensuring the missing result is incorporated into the message dictionary.\\nSystem Prompt of Generator\\nYou are an experienced ophthalmologist and retina subspecialist\\n1. TASK\\nRate the *semantic proximity* of every answer option (A – E) **to the correct answer** below.\\n\\n\\nSCORING RUBRIC\\n> **4 points** = the option itself (correct answer)\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"> **3 points** = the wrong option **closest overall** to the correct answer\\n> **2 points** = next closest\\n> **1 points** = next closest\\n> **0 points** = essentially unrelated\\nIf two wrong options seem equally close, assign the **higher score** to the one that shares *more*\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"clinically important dimensions with the correct answer, and the lower score to the other (no duplicate\\nscores except 0 are allowed).\\n\\n\\nRESPONSE FORMAT\\nReturn **exactly one line** containing **only** a JSON object with keys “A”, “B”, “C”, “D”, “E” and\\ntheir integer scores. \\n\\nFigure 7: System prompt for Generator\\n\\n\\n\\nCase A for A1 Task\\nInput\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一道眼科选择题的选项 A–E 及正确答案。\",\n      \"steps\": [\n        \"定位正确答案选项，对其赋 4 分。\",\n        \"对四个错误选项按与正确答案的语义接近度排序：最接近 3 分、次接近 2 分、再次 1 分、基本无关 0 分。\",\n        \"若两个错误选项同等接近，按与正确答案共享的临床重要维度（病因、解剖位置、血管受累、病程或分期、病灶形态）多少，给共享更多者更高分。\",\n        \"检查除 0 分外无重复分数；输出仅含 A、B、C、D、E 五个整数分数的单行 JSON。\"\n      ],\n      \"output\": \"一个 JSON 对象，键为 A、B、C、D、E，值为 0–4 的整数分数。\",\n      \"success\": \"输出为单行 JSON，含 A–E 五个整数分数，正确答案得 4 分，除 0 分外无重复分数。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"ophthalmology\",\n        \"subdomain\": \"semantic-proximity\",\n        \"task\": \"option-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"question-options\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"score-json\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"> **3 points** = the wrong option **closest overall** to the correct answer\\n> **2 points** = next closest\\n> **1 points** = next closest\\n> **0 points** = essentially unrelated\\nIf two wrong options seem equally close, assign the **higher score** to the one that shares *more*\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文由 Qwen3-235B 分别担任 Generator 与 Evaluator 并进行多轮对话；改用当前模型单次评分会改变结果，不复现原分数。\",\n      \"待确认：Evaluator 与 Generator 多轮对话的收敛判据与上限处理（原文提到最多五轮，未收敛由临床医生裁定）。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出为单行 JSON，含 A–E 五个整数分数，正确答案得 4 分，除 0 分外无重复分数。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：题干“糖尿病性黄斑水肿中，液体主要积聚在黄斑哪一层？”；A 黄斑外丛状层内液体积聚；B 黄斑内核层内液体积聚；C 黄斑区视网膜神经纤维层增厚；D 周边视网膜色素上皮萎缩；E 角膜混浊；正确答案 A。第1步将 A 置4分。第2步：B 与 A 同属黄斑液体积聚、仅层次不同，最接近；C 共享黄斑与视网膜增厚但无外丛状层液体积聚，次之；D 仅共享视网膜组织且部位周边、性质萎缩，再次；E 为角膜改变，基本无关。第3步无同等接近需裁决。第4步自检通过，输出单行 {\\\"A\\\":4,\\\"B\\\":3,\\\"C\\\":2,\\\"D\\\":1,\\\"E\\\":0}。可核对：正确项分数4；所有正分唯一；五项均为0–4整数；唯一3分错误项为 B。\",\n  \"negative\": \"合成边界输入：题干“原发性开角青光眼最特征性的视神经乳头改变是什么？”；A 角膜上皮缺损；B 晶状体蛋白变性；C 结膜下出血；D 视杯进行性扩大伴视神经纤维层变薄；E 耳前庭神经鞘瘤；正确答案 D。第1步将 D 置4分。第2步：A、B、C、E 分别属角膜、晶状体、结膜、耳前庭神经改变，与 D 的视杯扩大及视神经纤维层变薄在病因、解剖位置、血管受累、病程或分期、病灶形态上均无临床重要维度重合，四项均判为基本无关。第3步基本无关项可同得0分，无需打破0分并列。第4步自检通过（四个0分允许重复），输出单行 {\\\"A\\\":0,\\\"B\\\":0,\\\"C\\\":0,\\\"D\\\":4,\\\"E\\\":0}；可核对正确项4分、正分唯一、全部为0–4整数，但没有3分错误项，因此最接近错误选项为空。\"\n}"
+    }
+  ]
+}

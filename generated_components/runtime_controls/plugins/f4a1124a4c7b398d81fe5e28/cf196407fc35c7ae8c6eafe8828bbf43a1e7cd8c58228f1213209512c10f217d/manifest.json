@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f4a1124a4c7b398d81fe5e28",
+  "entryVersion": "cf196407fc35c7ae8c6eafe8828bbf43a1e7cd8c58228f1213209512c10f217d",
+  "description": "本插件在默认叠加模式（replaces 为空）下实现 evaluationFeedback 的运行时机制：通过 session/event 监听工具调用和结果，识别由 evaluationTools 配置的规则检查器或 reviewTools 配置的评审器返回的质量与一致性核验结果；也支持检查器用结构化 JSON 回报，其中可以包含 passed、pass、verdict 判定、feedback、issues、candidateId 等字段。未配置工具名时，按工具名中的 review、check 等关键字识别，这仅作为宿主适配的默认做法。核验失败或带有改进意见时，插件按当前会话状态生成修订反馈，并调用 session.append('user/message', ...) 写入真实会话，使下一轮 LLM 生成据此修改当前候选产品并再次接受核验；通过且无反馈时，清空待反馈状态且不注入。状态按会话隔离，记录当前候选标识、修订计数、待反馈文本和最近通过标志；候选变化时修订计数重置，每次注入递增，不设原文未给出的最大重试阈值。另注册 evaluation-feedback-submit 工具，接受评价对象或序列化的 JSON 或纯反馈字符串，与事件路径共用同一状态转换和反馈生成逻辑，返回统一结果对象，其中包含 candidateId、injected、redo、passed、revision、feedbackMessage、deliveredToSession、deliveryError。边界：不实现具体领域检查规则、统计或文本生成、阶段推进或论文汇编、执行前权限判断，也不生成医疗决策、实验、数据操作、真实外部调用或权限绕过；对编排角色的交付仅为评价结果和重做信号，由其他角色决定阶段是否结束及下一阶段是否开始。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "e480f91ad30ed77871a01369ac5eac03375e1c8fad25d34f3d2c8342508d8f50"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e302eb1c6106fa0dc11300807f8f2782b90473ae9b275429841cec00705b6534"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "83f07e891a0d53a9584f8e7375f9f8e357deafe5c593dd3cbfadb6ed0c2f1f38"
+    }
+  ]
+}

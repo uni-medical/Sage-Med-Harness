@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/bba8208757f4e9ffe6148b55",
+  "entryVersion": "61bf7e60bb060c8a135e78306791eb38a6d0877cb931c55494de2a565b506368",
+  "description": "SDC-to-MCP 网关的 dry-run 权限门控叠加插件（permissions 角色，replaces 为空，不接管原生服务）。材料规定：网关在配置载入层拒绝 write-enabled 模式，SDC consumer 仅暴露 discovery/snapshot 读取，工具策略与结果模型要求 dry-run 非执行语义，并以 Set Service/ActivateOperation 计数验证零执行边界。本插件在 DSH 中通过工具拦截实现：证据引用的主机工具为 sdc.adapter.setOperation（统一记录 Set Service 与 ActivateOperation 尝试，仅在策略放行时递增执行计数）。apply 时载入静态策略（仅允许 discovery/snapshot 读取；writeEnabled 配置直接拒绝门控，对本体及子孙工具一律拒绝），并以 ctx.tools.define 叠加同名工具、全部转交下一层 handler，覆盖其 execute：允许时调用下游，拒绝时或策略异常或门控未载入时 fail-closed 返回拒绝对象且不调用下游、不执行任何设备写操作。另注册带前缀 medGate.sdc（策略载入/reserved 状态与计数、audit 审计，audit 不含就医或临床判断）与探测工具 medGate.sdc.dryRun（返回 dry-run 校验结果，从不触发真实执行）。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c7a27709086a8920f2027ceb0c1b7d5297c5c63df85d05f29a1ff46e35726964"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "94b4e8c3403e222b37df5810d79984bbbc15c7fe7031460295ef3602482801ca"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "5e0e08189258ad5b304655a4274ada7665a986eccbefd656a91691cb5528ddbb"
+    }
+  ]
+}

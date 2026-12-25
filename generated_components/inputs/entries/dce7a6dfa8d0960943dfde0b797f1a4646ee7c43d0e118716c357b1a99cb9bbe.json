@@ -1,0 +1,71 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:8408e861c24af7d98a0498da81bd6279c3ca085755e4ee76e7dc36a9ad785929",
+    "type": "skill",
+    "name": "analze-prompt-patterns",
+    "description": "适用于已提供各工具初始与迭代提示及其代码评审结果的场景。按会话对齐提示与评审，提取长度、示例用法、情境上下文、技术细节及迭代提示与上一输出的距离，区分成功、失败与规格冲突，归纳提示特征与AI成功/失败模式的对应关系并附评审证据。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未给出各提示特征的量化阈值与模式分类细则，需按评审证据做定性对照，不编造评分。",
+      "本项依赖 ai-code-review 产出的评审结果；若评审未完成则无法给出证据对应。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "prompt-analysis",
+      "subdomain": "pattern-correlation",
+      "task": "correlate-prompt-feature-with-review",
+      "inputs": [
+        {
+          "type": "prompt-text",
+          "format": "text"
+        },
+        {
+          "type": "code-review-result",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pattern-analysis",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "skill:user/added/8a5a4d529820d89f5911c41f",
+      "condition": "缺少代码评审结果则无法对照提示特征与 AI 成功/失败模式。",
+      "target": {
+        "source": {
+          "repository": "user-inventory:8a5a4d529820d89f5911c41f",
+          "revision": "bb6e014b039a5dd9e5acc6d39d05c9fa4bfe2c4375a93f95200f2f57404b6a9d"
+        },
+        "componentId": "user:8a5a4d529820d89f5911c41f"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": " along with the earlier established spec-driven\nguidance to facilitate the AI code review for a tool’s remaining\nCopilot sessions. To account for model diversity, we use Claude\nSonnet 4.6 for these AI code reviews: Claude is not used by default in Copilot’s generation, and our tools use Gemini when a\nvision-language model is needed.\nFinally, we analyze both initial and iterative prompts alongside\nthe results of code reviews to identify patterns underlying AI successes and failures in tool creation, with the goal of informing future\nstructural supports that better enable BLV end users to author bespoke camera-based assistive technologies. \n\n[101], including general features such as length, presence of example usage,\nprovision of situational context, specification of technical detail,\nand, in the case of iteration prompts, distance from previous output\nto desired new output. \n\nOur research questions seek to understand what BLV people would\ncreate if barriers to bespoke visual AT were lessened, why they are\nmotivated to create bespoke camera-based AT, and what supports\nare necessary to realize those tools thro",
+        "quote": "the results of code reviews to identify patterns underlying AI successes and failures in tool creation, with the goal of informing future\nstructural supports that better enable BLV end users to author bespoke camera-based assistive technologies. \n\n[101], including general features such as length, presence of example usage,"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: analze-prompt-patterns\ndescription: \"适用于已提供各工具初始与迭代提示及其代码评审结果的场景。按会话对齐提示与评审，提取长度、示例用法、情境上下文、技术细节及迭代提示与上一输出的距离，区分成功、失败与规格冲突，归纳提示特征与AI成功/失败模式的对应关系并附评审证据。\"\n---\n\n# analze-prompt-patterns\n## 输入\n工具的初始提示与迭代提示原文（含用户请求、补充说明及对应迭代上下文），以及 ai-code-review 产出的代码评审结果。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入为工具初始提示、迭代提示（含用户请求、补充说明及迭代上下文）和代码评审结果。先按工具ID、会话ID对齐，再按步骤ID对齐：初始提示对应首次产出，第k条迭代提示对应对上一产出的第k次后续产出。评审明确到具体步骤时归入该提示；评审只覆盖整个会话而未标明步骤时，只对齐到会话层级并标“步骤未定”，不得把同一发现重复归给多条提示。保留提示顺序与原文、评审位置或条目摘录。若同一提示匹配多个互斥评审、顺序或身份矛盾，列入“对齐未定”，不得猜测。缺失评审的提示保留并标“无评审证据”，不推断结果。\n   预期 第1步产物《对齐清单》，每条含工具ID、会话ID、步骤序号、提示类型（初始/迭代）、提示正文、迭代上下文、评审对齐层级（步骤/会话）、评审位置与发现摘录、对齐状态（已对齐/步骤未定/对齐未定/无评审证据）及冲突说明。\n   失败时 缺少全部提示或全部代码评审结果时停止并报告所缺输入；仅部分缺失、步骤未定或对齐未定时，继续处理其余已对齐条目，在清单和最终报告中列明缺口，不对无法归属的评审证据归纳结果。\n2. 对《对齐清单》中每条提示提取特征并保留原句依据。1）长度：提示正文按Unicode字符计数（去除首尾空白，正文内空格和换行计入），记录整数，不设长短等级阈值。2）示例用法：有/无/无法判断；出现具体示例输入及期望输出、示例图像或场景的期望处理，或明确“例如”的具体用法演示记“有”，仅泛述功能不算，文本截断无法核对记“无法判断”。3）情境上下文：有/无/无法判断；说明真实使用环境、用户任务流程、发生场合或前后事件以约束期望行为记“有”。4）技术细节：有/无/无法判断；给出实现层面的模型、API、库、数据格式、代码结构、算法步骤、参数阈值或平台限制记“有”，仅功能愿望不算。三项各附原句，互不替代。对迭代提示再判断与上一输出的距离：依据本条提示明确要求改动的内容、迭代上下文及上一产出对应评审发现，记“近（仅局部修正，不改整体目标和主流程）”“中（保留整体目标，调整或新增若干相关行为或流程）”“远（改变核心目标、主要流程或大幅重做多处）”“混合（同时要求不同范围改动且无法确定主导范围）”或“无法判断（证据不足）”；无量化阈值，不凭字数猜距离，证据不足不得默认“近”。\n   预期 第2步产物《提示特征表》，每条含第1步工具/会话/步骤ID、长度整数、示例用法、情境上下文、技术细节（各含判断与原句）、迭代提示距离及判断依据；初始提示的距离记“不适用”。\n   失败时 提示文本缺失或无法读取时，该条相关特征记“无法判断”并报告，不得猜测补齐；仅有单条初始提示或缺少距离所需证据时，其他特征照常提取，距离分别记“不适用”或“无法判断”，不停止整体分析。\n3. 逐条读取第1步对齐的评审，按会话和可归属步骤把发现归为事件并保留评审引用。成功事件：评审确认代码和/或文档反映某项用户规格。失败事件：评审指出遗漏、误读、违背或未实现某项用户规格。规格冲突事件：评审指出两项用户规格无法共存；不单独归为AI成功或失败，除非另有独立遗漏或误读证据。若只指出代码与文档不一致但未指向规格违背，记“实现/文档一致性观察”，不直接判成功或失败。无法归属到具体步骤的发现只进入会话记录，不用于逐提示模式配对。会话结论：有至少一项可归属失败事件记“失败”；无失败事件、无仅冲突阻断且至少一项可归属成功事件记“成功”；唯一阻断是规格冲突且无独立失败事件记“规格冲突/不可归因”；证据不足记“未判定”。成功与失败事件可并存，会话记失败时仍保留成功事件。\n   预期 第3步产物《结果与证据表》，每条含工具/会话/步骤ID、归属层级（步骤/会话）、会话结论、成功事件、失败事件、规格冲突事件、实现/文档一致性观察、各事件评审位置与摘录及证据不足标记。\n   失败时 评审缺失、为占位内容或无法定位到具体发现时，相关条目记“未判定”，不得以无投诉推定成功或失败；继续处理其他会话。若全部会话均未判定，后续只报告无法识别模式及原因。\n4. 把第2步特征表与第3步结果表按工具/会话/步骤拼接，形成“提示特征—结果”事件矩阵；仅纳入评审发现可归属到该提示所产生产出的事件。对同一结果类型（成功或失败），比较事件间共有的提示特征值或组合、初始或迭代场景、长度、示例用法、情境上下文、技术细节及迭代距离，归纳模式。每个模式须写明结果类型、适用提示类型、全部相关特征的取值（无法判断也须记录）、至少一条证据完整的事件及评审引用；与相反结果并存的事件列为反例。没有固定模式清单和最低样本数阈值，禁止预设“有示例就会成功”等结论；单例只能标“单例观察/待验证模式”，不得表述为稳定规律。检查同特征下的相反结果、同会话多次迭代的多特征同时变化、规格冲突及评审可见性等替代解释；只写关联，不写因果。某结果类型找不到共同特征时，记“未识别出模式”，不得强行归类。\n   预期 第4步产物《模式—特征—证据映射表》，每个模式含编号、成功/失败类型、单例或跨例标记、适用提示类型、长度、示例用法、情境上下文、技术细节、迭代距离（初始为不适用）、支持事件及评审证据、反例、替代解释和证据限制；无模式时给“未识别出模式”及已核查事件。\n   失败时 若不存在可复核的“特征—结果”配对，输出“无法归纳模式”并列明缺失的评审或提示，不得生成无证据模式；部分事件证据不足时仅跳过这些事件并登记，其余照常归纳。\n5. 汇总第1至4步产物，形成最终分析报告。报告须含：1）输入覆盖与限制：工具或会话数、已对齐/步骤未定/对齐未定/无评审条数、所依据的评审证据；说明结果由当前模型作定性文本分析得出，受提示完整度与评审发现限制，不声称复现既有分数、统计显著性、因果效应或固定阈值。2）成功模式：逐条列出第4步的成功模式，含提示特征取值、支持会话或步骤、评审证据摘录、反例和限制；无模式则明示。3）失败模式：同样列出失败模式及证据、反例和限制；规格冲突、实现/文档一致性观察单独列出，不混作失败模式。4）未判定、步骤未定与不可对齐项：列明缺口，不用猜测补充。每条模式须同时有提示特征和评审证据，否则降为缺项说明。模式只有单例或存在反例时保留该标记。\n   预期 第5步产物即最终交付《提示特征与AI成功/失败模式对应分析》，包含覆盖与限制、成功模式、失败模式、规格冲突单列、未判定或不可对齐项，每条模式附对应提示特征与评审证据。\n   失败时 若输入或对齐完全不足、无法形成任何可核验模式，仍交付报告并明确列出缺失项与“未识别出模式”，不编造模式或证据；发现前后表不一致时，仅基于原始提示和评审复核该条，无法消解则标“未判定”并继续其余部分。\n## 输出\n提示特征与 AI 成功/失败模式之间的对应分析结果，每个模式附对应提示特征与代码评审证据。\n## 完成条件\n分析结果对每个识别出的模式给出对应的提示特征与代码评审证据。\n分析结果对每个识别出的模式给出对应的提示特征与代码评审证据。\n## 离线自检\n正常输入 合成输入：T1初始提示含示例、厨房单手服药情境，无技术细节；评审确认识别朗读可用，但界面需双手操作，违背单手规格，含成功与失败事件，会话为失败。T1迭代提示改为按住任意位置拍照、松开朗读、暗光提示，并指定CameraX ImageAnalysis和可配置亮度阈值；距上一输出为中，评审确认修复且文档一致，会话为成功。T2初始提示含OK或停止手势示例、嘈杂会议室情境、Gemini视觉模型和JSON gesture字段要求；评审确认完全符合，会话为成功。T2迭代提示要求实时视频识别十种手势且同时只识别两种；距上一输出为远，评审只发现两规格无法共存，无独立遗漏，会话为规格冲突/不可归因。按步骤推得：初始与迭代提示均完成特征提取，单条评审均按步骤对齐；成功模式为“技术细节与情境上下文共现于成功事件”（T1迭代、T2初始，待验证关联，存在迭代改动等替代解释，本批无含技术细节的失败反例）；失败仅T1初始单例观察，归因为交互约束遗漏；T2迭代冲突单列不归为失败；最终报告保留单例标记、反例检查与限制。\n条件不满足 合成输入：T3初始提示为“做个识别衣服颜色的工具”，无示例、情境或技术细节；对应评审仅写“代码看起来基本正常”，未指明是否反映规格、无位置。T3迭代提示为“再准一点”，无对应评审，也无上一输出范围证据。按步骤推得：初始提示可对齐评审，但评审无具体规格发现，会话记未判定；迭代提示记无评审证据，距离记无法判断；无可复核的“特征—结果”配对，第4步输出“无法归纳模式”；第5步仍交付报告，列明未判定、无评审证据和距离无法判断等缺口，并记“未识别出模式”，不得推定成功、失败或补造模式。\n## 限制\n原文未给出各提示特征的量化阈值与模式分类细则，需按评审证据做定性对照，不编造评分。\n本项依赖 ai-code-review 产出的评审结果；若评审未完成则无法给出证据对应。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"analze-prompt-patterns\",\n    \"functionIds\": [\n      \"analyze-prompt-patterns\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"输入为工具的初始与迭代提示以及 ai-code-review 产出的代码评审结果。原文要求对照分析提示特征（长度、是否含示例用法、情境上下文、技术细节、迭代提示与上一输出的距离）与 AI 成功/失败模式的对应关系。本项由 currentModel 直接完成文本提取、特征归类与对照分析，不需要外部工具或专用权重。移除本项将缺少提示特征与成功/失败模式的对应分析结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the results of code reviews to identify patterns underlying AI successes and failures in tool creation, with the goal of informing future\\nstructural supports that better enable BLV end users to author bespoke camera-based assistive technologies. \\n\\n[101], including general features such as length, presence of example usage,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"provision of situational context, specification of technical detail,\\nand, in the case of iteration prompts, distance from previous output\\nto desired new output. \\n\\nOur research questions seek to understand what BLV people would\\ncreate if barriers to bespoke visual AT were lessened, why they are\\nmotivated to create bespoke camera-based AT, and what supports\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"highlighted by D4 and D1, but also highlights the relevance of\\ninput modality in surfacing these strategies.\\nAcross creation strategies, co-designers placed strong emphasis\\non testing and iteration as core parts of their tool-building process,\\nrepeatedly trying tools in real-world contexts and using those experiences to guide refinements.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"工具的初始提示与迭代提示原文（含用户请求、补充说明及对应迭代上下文），以及 ai-code-review 产出的代码评审结果。\",\n      \"steps\": [\n        \"按工具与会话整理初始提示和迭代提示，并与对应代码评审结果按会话对齐。\",\n        \"提取每条提示的特征：长度、是否包含示例用法、是否提供情境上下文、是否给出技术细节；对迭代提示另计算或判断其与上一输出的距离（范围从小到大）。\",\n        \"对照代码评审结果区分 AI 的成功与失败表现，按会话记录对应依据。\",\n        \"对识别出的每个成功或失败模式，给出与其对应的提示特征及代码评审证据，形成模式与特征的对应关系。\",\n        \"输出提示特征与 AI 成功/失败模式之间的对应分析结果。\"\n      ],\n      \"output\": \"提示特征与 AI 成功/失败模式之间的对应分析结果，每个模式附对应提示特征与代码评审证据。\",\n      \"success\": \"分析结果对每个识别出的模式给出对应的提示特征与代码评审证据。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"prompt-analysis\",\n        \"subdomain\": \"pattern-correlation\",\n        \"task\": \"correlate-prompt-feature-with-review\",\n        \"inputs\": [\n          {\n            \"type\": \"prompt-text\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"code-review-result\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"pattern-analysis\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the results of code reviews to identify patterns underlying AI successes and failures in tool creation, with the goal of informing future\\nstructural supports that better enable BLV end users to author bespoke camera-based assistive technologies. \\n\\n[101], including general features such as length, presence of example usage,\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:ai-code-review\",\n        \"condition\": \"缺少代码评审结果则无法对照提示特征与 AI 成功/失败模式。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the results of code reviews to identify patterns underlying AI successes and failures in tool creation, with the goal of informing future\\nstructural supports that better enable BLV end users to author bespoke camera-based assistive technologies. \\n\\n[101], including general features such as length, presence of example usage,\"\n        }\n      }\n    ],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未给出各提示特征的量化阈值与模式分类细则，需按评审证据做定性对照，不编造评分。\",\n      \"本项依赖 ai-code-review 产出的评审结果；若评审未完成则无法给出证据对应。\"\n    ],\n    \"requires\": [\n      \"ai-code-review\"\n    ],\n    \"expected\": [\n      \"分析结果对每个识别出的模式给出对应的提示特征与代码评审证据。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：T1初始提示含示例、厨房单手服药情境，无技术细节；评审确认识别朗读可用，但界面需双手操作，违背单手规格，含成功与失败事件，会话为失败。T1迭代提示改为按住任意位置拍照、松开朗读、暗光提示，并指定CameraX ImageAnalysis和可配置亮度阈值；距上一输出为中，评审确认修复且文档一致，会话为成功。T2初始提示含OK或停止手势示例、嘈杂会议室情境、Gemini视觉模型和JSON gesture字段要求；评审确认完全符合，会话为成功。T2迭代提示要求实时视频识别十种手势且同时只识别两种；距上一输出为远，评审只发现两规格无法共存，无独立遗漏，会话为规格冲突/不可归因。按步骤推得：初始与迭代提示均完成特征提取，单条评审均按步骤对齐；成功模式为“技术细节与情境上下文共现于成功事件”（T1迭代、T2初始，待验证关联，存在迭代改动等替代解释，本批无含技术细节的失败反例）；失败仅T1初始单例观察，归因为交互约束遗漏；T2迭代冲突单列不归为失败；最终报告保留单例标记、反例检查与限制。\",\n  \"negative\": \"合成输入：T3初始提示为“做个识别衣服颜色的工具”，无示例、情境或技术细节；对应评审仅写“代码看起来基本正常”，未指明是否反映规格、无位置。T3迭代提示为“再准一点”，无对应评审，也无上一输出范围证据。按步骤推得：初始提示可对齐评审，但评审无具体规格发现，会话记未判定；迭代提示记无评审证据，距离记无法判断；无可复核的“特征—结果”配对，第4步输出“无法归纳模式”；第5步仍交付报告，列明未判定、无评审证据和距离无法判断等缺口，并记“未识别出模式”，不得推定成功、失败或补造模式。\"\n}"
+    }
+  ]
+}

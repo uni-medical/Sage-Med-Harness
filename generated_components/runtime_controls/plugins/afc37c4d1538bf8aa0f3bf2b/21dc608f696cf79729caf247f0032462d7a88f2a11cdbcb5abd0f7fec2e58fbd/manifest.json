@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/afc37c4d1538bf8aa0f3bf2b",
+  "entryVersion": "21dc608f696cf79729caf247f0032462d7a88f2a11cdbcb5abd0f7fec2e58fbd",
+  "description": "本插件实现原文片段中的假阳性候选窗口门控（permissions 角色）。仅维护数字化的合成窗口状态：通过带插件前缀的 fpWindowGateManage 工具配置启停、登记候选窗口（windowId、frames、boxes、masks 标注引用）、记录外部 auto-filter 或 human-review 给出的 false-positive/pass 判定并读取累计与最终数据集；通过 fpWindowGateStage 与 fpWindowGateDataset 两个受控工具代表进入下一处理阶段与写入最终数据集的实际动作。插件挂载宿主工具执行前守卫，同步读取启停与判定状态：启停时，false-positive 窗口及其帧、框、掩码标注在进入后续阶段及最终数据集前被拦截，不进入累计与最终数据集；pass 窗口及其标注完整放行；缺失判定或未登记窗口按缺少必要信息拒绝并返回原因；停用时包括 false-positive 在内的全部已登记窗口放行。判定只消费外部输入，不由插件生成或按默认值补全；false-positive 渐进不可逆并优先，后续 pass 不能恢复已淘汰窗口，pass 可被后来的 false-positive 覆盖。状态在插件生命周期内共享，卸载时清理；支持 config.active（默认 true）与 manage 的 configure 动作显式启停。不调用网络、子进程或真实模型，不作临床判断，不接入真实业务系统。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "3301615e4fa2cd3a7cc568aff08b038cdf4d657a18f7542b1e241a464cd000e5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "172f99d55d46c566c1bcbd744b4d9c311e0e2e1fc83e0c4a2ca1bca1ff102b3f"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "9bae2f66dc2409606027bed1c3ea5ccccd6d9cbee3943816bbaeec6d23064eb0"
+    }
+  ]
+}

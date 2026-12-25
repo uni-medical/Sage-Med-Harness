@@ -1,0 +1,90 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:cb20a7a4d6430428bd539303b0e417cdb10e9228dea4950db79d3213406cedd9",
+    "type": "skill",
+    "name": "criteria-to-measurement-compilation",
+    "description": "面向专家 ECG 诊断标准集合 C、编译指令 λcmp、验证子集 Vc 以及至少一例真实 ECG 和对照病例，将标准形式化并编译为确定性测量函数，在 Vc 上实际验证，核对重复输出、Python API 与 CLI 结果一致性以及禁用依赖，迭代修正后交付测量函数库 G 与验证报告，并标明限制和缺口。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：编译指令 λcmp 的具体内容与验证子集 Vc 的选取规则。",
+      "待确认：对照病例行为检查的具体判据。",
+      "原文默认 DeepSee-V4-Pro 为离线编译代理，替代 Qwen3.5-27B；本次由当前模型直接完成编译，模型差异可能改变生成函数，不复现原文实验分数。",
+      "原文仅要求至少一个真实 ECG 病例与对照病例，未在本材料中给出具体病例与 Vc；使用者须在调用时提供。",
+      "原文说明这些检查建立执行一致性与可追溯性，而非临床测量准确性；不可靠项在用于失效审查前须调试、仅作建议或显式限制。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "ecg-analysis",
+      "subdomain": "measurement-compilation",
+      "task": "compile-validated-deterministic-measurement-functions",
+      "inputs": [
+        {
+          "type": "ecg-diagnostic-criteria",
+          "format": "structured-specification"
+        },
+        {
+          "type": "compilation-instruction",
+          "format": "text"
+        },
+        {
+          "type": "ecg-validation-subset",
+          "format": "ecg-recording"
+        },
+        {
+          "type": "ecg-raw-waveform",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "measurement-function-library",
+          "format": "python"
+        },
+        {
+          "type": "measurement-validation-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "ecg-analysis",
+      "subdomain": "measurement-validation",
+      "task": "verify-api-cli-execution-consistency",
+      "inputs": [
+        {
+          "type": "measurement-function-library",
+          "format": "python"
+        },
+        {
+          "type": "ecg-raw-waveform",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "measurement-validation-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: criteria-to-measurement-compilation\ndescription: \"面向专家 ECG 诊断标准集合 C、编译指令 λcmp、验证子集 Vc 以及至少一例真实 ECG 和对照病例，将标准形式化并编译为确定性测量函数，在 Vc 上实际验证，核对重复输出、Python API 与 CLI 结果一致性以及禁用依赖，迭代修正后交付测量函数库 G 与验证报告，并标明限制和缺口。\"\n---\n\n# criteria-to-measurement-compilation\n## 输入\n专家定义的 ECG 诊断标准集合 C（每条形式化为 c=(d,m,τ)，含诊断概念、目标测量与解释条件）；编译指令 λcmp；覆盖相关标签与标准条件的验证子集 Vc；至少一个真实 ECG 病例与对照病例；测量接口契约（完整输入/输出模式、计划与证据映射间一致的测量名、每条操作化规则有来源指针、重复执行返回相同 JSON、Python API 与 CLI 对同一输入一致、禁止网络访问/随机性/系统时间/隐藏可变状态）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 从用户输入读取专家 ECG 诊断标准集合 C；每条标准至少包含诊断概念 d、目标测量 m、解释条件 τ 与可定位来源。\n- 逐条形式化为 c=(d,m,τ)，并附唯一 id、测量计划名（须与证据映射名完全一致）、m 的单位与值类型、τ 中的比较符号、阈值及适用条件；严格保留输入中的比较符号、阈值和条件，不得把 > 改为 >= 或增删条件。\n- 来源指针须非空并可定位到对应证据；若某条缺少 d、m、τ、关键阈值/符号或来源，不臆造，记入规则缺项清单且该条不进入后续编译；其余完整标准继续。\n   预期 形式化标准集 C_form，含每条标准的 id、d、m、τ、measurement_name、unit、value_type 与 source_pointer，以及规则缺项清单 gaps_rules。\n   失败时 若 C 为空，或全部标准均缺少关键定义，停止并报告缺少专家标准或规则，不生成任何函数；若仅单条缺项，则跳过该条、保留缺口记录，其余标准照常形式化。\n2. - 对 C_form 中每条标准按用户提供的编译指令 λcmp 生成测量函数 gc，使目标测量 m 对应明确、可复现的计算过程，并同时产出 Python API 入口与 CLI 包装入口；由当前模型直接完成离线编译，不调用未绑定服务。\n- 每个 gc 必须具有机器可解析且无缺项的输入/输出模式：输入声明全部被消费字段的名称、类型、必填性及必要单位；输出声明测量名、类型、单位、值和有效性标记。\n- 核对测量名在编译计划与证据映射之间完全一致，无缺项、错配或异名；每条操作化规则及对应测量项都必须附非空且可定位到 c 来源的来源指针。\n- 强制不得使用网络访问、随机性、系统时间或隐藏可变状态；Python API 与 CLI 包装须调用同一实现。\n- 若 λcmp 缺少具体模板，只采用接口契约中已明示的要求并记录编译指令缺口，不补造未给出的规则或阈值；无法确定编译的标准标记为编译失败并排除。\n   预期 待验证函数清单 G_raw，每项含可执行源码/计算过程、完整可解析输入输出模式、测量名、规则到来源映射表、Python API 入口、CLI 包装入口及依赖审计记录。\n   失败时 单条无法由标准确定地编译、输入类型不受支持、缺少完整模式，或含禁用依赖且无法消除时，标记该函数编译失败并记缺口，不影响其他函数；若全部失败或缺少 λcmp，停止并报告缺口。\n3. - 在用户提供的验证子集 Vc 上实际执行 G_raw 中每个 gc，不得只声明通过；先核对 Vc 是否覆盖该标准的相关标签与标准条件，覆盖不足时标记为未验证/覆盖缺口。\n- 执行正确性检查：函数正常返回且无异常，输出满足输入/输出模式及类型、单位要求，测量名一致，来源指针非空，且运行中无禁用依赖。\n- 测量可靠性检查：对 Vc 中带标签或标准条件的病例，将实际提取的 m 按 τ 的判断条件判断结果与该病例给定标签/标准条件比较；缺少标签、标准真值或所需条件时列为不可判定，不得判为通过。\n- 每条函数记录实际运行输出、核对结果及失败/不可判定原因，形成反馈 ηc(0)：是否通过、失败项、观测值与预期/真值差异；未通过函数进入修正环节。\n   预期 Vc 实际执行记录与反馈集 η(0)={ηc(0)}，逐函数含真实运行输出、执行正确性、可靠性核对、通过/失败/不可判定状态及原因。\n   失败时 Vc 缺失、为空或不足以覆盖某标准条件时，报告验证子集缺口，相关函数记为未通过验证，不得宣称通过；单函数执行异常或可靠性不符只使该函数未通过并进入修正，其余函数继续。\n4. - 对每个 gc 用同一 ECG 输入至少重复执行两次，并按固定键序和固定数值表达规则规范化 JSON（只统一格式，不改测量值）；各次规范化 JSON 必须完全相同。\n- 对同一 ECG 输入分别调用该函数的 Python API 与 CLI 包装，规范化后的测量 JSON 必须完全一致。\n- 审计实现是否存在网络访问、随机性、系统时间或隐藏可变状态（包括跨调用持久化的全局/模块可变状态）；如存在相应库调用或不可复现状态，即判不合规。\n- 逐函数记录 repeat_json_identical、api_cli_identical、forbidden_dependency_free 三项结果及差异证据，并写入对应反馈 ηc。\n   预期 一致性与依赖审计表，逐函数含 repeat_json_identical、api_cli_identical、forbidden_dependency_free 的布尔结果，以及规范化 JSON 和差异定位。\n   失败时 任一重复输出不一致、Python API 与 CLI 结果不一致、缺少任一端点或发现禁用依赖时，该函数判未通过并记录差异；其余函数继续，不得通过忽略差异、重排数值或声明代替实际核对。\n5. - 汇总步骤3与步骤4的预定义测试结果：只有执行正确、测量可靠性通过、重复 JSON 一致、Python API 与 CLI 一致且无禁用依赖的函数可进入通过集。\n- 对任一未通过函数，将当前函数 gc(t)、原标准 c、反馈 ηc(t) 与编译指令 λcmp 一起重新编译修正：gc(t+1)=A(c,gc(t),ηc(t);λcmp)。只修正未通过项，保留原有输入输出契约、验收标准、能力范围、引用来源与依赖约束。\n- 在相同 Vc 上重新实际执行，并重做重复性、Python API/CLI 一致性与禁用依赖检查，得到 ηc(t+1)；重复直到满足全部验证要求。\n- 记录每轮版本、反馈、修改内容与最终状态；若仍无法满足，保留未解决缺口并停止该函数迭代，不设置无依据的通过阈值或伪造通过。\n   预期 迭代修正记录与最终验证状态表：逐函数含版本号、各轮反馈 ηc(t)、修正说明、最终通过/未通过状态及遗留缺口。\n   失败时 修正后仍失败、无法再编译或反馈不足以确定修改时，停止该函数迭代并排除于测量库，报告未通过原因；不影响其他已通过函数。\n6. - 在至少一例真实 ECG 病例与至少一例对照病例上实际运行通过验证的函数，记录提取值、有效性及与各自标准解释条件的一致性；对照病例的预期行为判据若未由输入约定，不补造，记录实测行为并将判据列为待确认缺口。此类检查只建立执行一致性与可追溯性，不宣称临床测量准确性。\n- 对对照病例中出现的任何异常测量或发现（异常对照项），在用于失效审查前必须显式标注“需调试”“仅作建议”或“显式限制”之一。\n- 限制报告覆盖规则：令适用项集合 A 为当前测量库/数据中实际存在的下列项目之并集：时间分辨率敏感项（QTc、T波不一致、100 Hz 病理 Q 启发式）；仅当数据为 Georgia 时存在的不可靠 P 波启发式与面积法电轴启发式；全部异常对照项。对 A 中时间分辨率敏感项标明其时间分辨率敏感性；对 Georgia 数据中的不可靠 P 波与面积法电轴启发式，以及每个异常对照项，给出“需调试/仅作建议/显式限制”之一。某项在当前测量库或数据中不适用或不存在时不属于 A，报告可注明不适用，但不得仅因未写不适用依据而判未完成；A 为空且无异常对照项时覆盖要求视为满足。\n- 计算 limtation_report_complete：当且仅当 A 中全部适用项均已按要求标注时置 true；任一适用项未标注或任一异常对照项未作三选一处置时置 false。\n   预期 病例运行记录（真实病例与对照病例）、对照异常处置表、时间分辨率与 Georgia 启发式限制表、适用项集合 A、limtation_report_complete 布尔值及缺口清单。\n   失败时 缺少真实 ECG 或对照病例时，报告输入缺口并停止该步完成，不能宣称完整验证；任一适用项未标注或异常对照项未作三选一处置时，limtation_report_complete 置 false 并列出缺项；其余函数与结果照常保留，不用猜测值补齐。\n7. - 汇总所有满足步骤3至步骤5验证要求、且已完成步骤6实际病例运行与限制记录的测量函数，形成 G={gc | c∈C 且验证通过}；未通过或无运行记录的项不纳入正常库或单列为未验证。\n- 每个入库函数附计算规则、完整输入输出模式、一致的测量名、每条操作化规则及测量项的非空来源指针、Python API/CLI 入口、依赖审计与迭代历史。\n- 生成测量验证报告：执行一致性结论（重复 JSON、Python API 与 CLI）、可追溯性结论（模式完整、名称一致、来源指针）、Vc 实际验证结果、真实病例与对照病例行为、限制清单（时间分辨率敏感项、Georgia 不可靠 P 波与面积法电轴启发式、异常对照三选一处置）、limtation_report_complete 值，以及所有缺口（编译指令细节、验证子集选取规则、对照判据、缺失病例）。注明这些检查只建立执行一致性与可追溯性，不表示临床测量准确性，且不作为自主诊断或临床部署依据。\n- 在报告中记入模型差异说明：由当前模型离线完成编译，生成函数可能与既有实验不同，不声称复现原实验分数。\n   预期 最终交付测量函数库 G（含计算规则、输入输出模式、测量名、来源指针、Python API/CLI 入口）与测量验证报告（执行一致性、可追溯性、Vc 实际结果、病例行为、限制清单、limtation_report_complete 及缺口）。\n   失败时 若无任何函数通过验证，或必需报告项缺失，返回明确的未完成/部分结果并列出未验证函数与缺口，不得把未通过项写成通过或宣称整体成功。\n## 输出\n经功能验证的确定性测量函数库 G（每个函数含计算规则与来源指针），以及测量验证报告：标明执行一致性与可追溯性结论，列出需调试、仅作建议或需显式限制的测量项。\n## 完成条件\n对同一 ECG 输入重复执行返回完全一致的 JSON 输出；每个函数有完整输入/输出模式、一致的测量名和来源指针；在 Vc 上通过执行正确性与可靠性检查；API 与 CLI 结果一致；无禁止依赖；不可靠项被显式标注限制。\n对同一 ECG 输入重复执行返回完全一致的测量输出；每个函数有完整输入/输出模式、一致的测量名和来源指针；在 Vc 上通过执行正确性与可靠性检查。\n重复执行返回相同 JSON 输出；API 与 CLI 结果一致；无禁止依赖；每个测量项有来源指针；不可靠项被显式标注限制。\n## 离线自检\n正常输入 匿名合成离线自检（不包含真实患者隐私数据；以匿名合成记录代表已去标识真实 ECG 与对照病例的接口，实际调用时须提供真实病例）：输入 C 仅含带来源指针的 c=(一度房室传导阻滞, PR 间期 ms, PR>200 ms)，λcmp 与接口契约齐备，Vc 含两例匿名合成 ECG（PR=220 ms 标阳性，PR=160 ms 标阴性）。步骤1得完整 c；步骤2编译 gc 并产 Python API/CLI，模式完整、测量名在计划与证据映射间一致、规则有来源指针、无禁用依赖；步骤3实际执行两例均正确，PR 分别满足/不满足 >200 ms，η(0)通过；步骤4重复两次 JSON 相同、API/CLI 相同、依赖审计通过；步骤5无修正；步骤6对照无异常，当前库/数据不含 QTc、T波不一致或 100 Hz 病理 Q 启发式，且非 Georgia，故适用项集合 A 为空；即使未另写不适用依据，limtation_report_complete=true；步骤7 G 含 gc，报告给出执行一致性与可追溯性结论，并记录无适用限制项和无异常对照。\n条件不满足 匿名合成边界自检：输入 C 含带来源的 PR 间期标准与 QTc 标准（QTc>440 ms），Vc 覆盖两标准，两函数在步骤3至步骤4均实际通过（执行正确、可靠性符合、重复 JSON 相同、API/CLI 相同、无禁用依赖），步骤5无修正；步骤6提供真实病例与对照，数据采样为 100 Hz 且当前测量库包含 QTc，因此适用项集合 A 至少含 QTc；对照无异常，但限制报告未标注 QTc 的时间分辨率敏感性。按步骤6规则，A 中该适用时间分辨率项未标注，limtation_report_complete=false，并列出 QTc 未标注；步骤7保留已验证函数但报告该限制项缺失，返回报告未完成/部分结果，不宣称整体成功。与正例的唯一关键差别是存在适用的 100 Hz QTc 且未标注：正例 A 为空而为 true，负例因此为 false。\n## 限制\n待确认：编译指令 λcmp 的具体内容与验证子集 Vc 的选取规则。\n待确认：对照病例行为检查的具体判据。\n原文默认 DeepSee-V4-Pro 为离线编译代理，替代 Qwen3.5-27B；本次由当前模型直接完成编译，模型差异可能改变生成函数，不复现原文实验分数。\n原文仅要求至少一个真实 ECG 病例与对照病例，未在本材料中给出具体病例与 Vc；使用者须在调用时提供。\n原文说明这些检查建立执行一致性与可追溯性，而非临床测量准确性；不可靠项在用于失效审查前须调试、仅作建议或显式限制。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"criteria-to-measurement-compilation\",\n    \"functionIds\": [\n      \"criteria-to-measurement-compilation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"仓库目录 cli 为空且无已核实 bin，目录 skill 不覆盖该流程；本标准形式化、编译指令生成测量函数、Vc 迭代验证与反馈修正由当前模型直接完成，不依赖外部权重或服务。移除本项将缺少测量库 G 与验证报告的交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"clinically grounded evidence, RecursiveECG introduces Criteria-toMeasurement Compilation, which converts expert-defined ECG diagnostic criteria into functionally validated executable measurement\\nfunctions. The resulting measurement inventory and validation\\ncontract are summarized in Tab. \\n\\nEach criterion is formalized as a structured specification\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This formalization specifies which clinically meaningful property\\nshould be extracted and how its value should be interpreted, providing a computable specification for subsequent function compilation.\\nMeasurement Function Compilation and Validation. Given\\na formalized criterion 𝑐, the LLM agent generates an executable\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"measurement function under the compilation instruction 𝜌 cmp :\\n \\n𝑔𝑐(0) = A𝜙 𝑐; 𝜌 cmp .\\nThe compilation instructions for 𝜌 cmp are summarized in Sec. \\n\\nwhere z𝑖,𝑐 = 𝑔𝑐 (𝑋𝑖 ) denotes the structured measurements extracted\\nfrom ECG recording 𝑋𝑖 , and 𝑘𝑐 is the number of values produced\\nfor criterion 𝑐.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Although the function is generated by an LLM, its execution is deterministic: the same ECG input produces the same measurements.\\nThe compiled function therefore operationalizes the clinical criterion as an explicit and reproducible computational procedure rather\\nthan an implicit latent representation. RecursiveECG validates each\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"function on a representative validation subset V𝑐 covering relevant\\nlabels and criterion conditions. The validation process examines\\nexecution correctness and the reliability of the extracted ECG measurements. At iteration 𝑡, the resulting feedback is represented as\\n𝜂𝑐(𝑡 ) . When a function fails the predefined tests, the feedback is\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"As executable development-time evidence, the measurement interface requires a complete input/output schema, consistent measurement names across the plan and evidence map, and a source pointer\\nper operationalized rule. Repeated execution must return identical\\nJSON outputs; the Python API and CLI wrapper must agree on the\\nsame input.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"专家定义的 ECG 诊断标准集合 C（每条形式化为 c=(d,m,τ)，含诊断概念、目标测量与解释条件）；编译指令 λcmp；覆盖相关标签与标准条件的验证子集 Vc；至少一个真实 ECG 病例与对照病例；测量接口契约（完整输入/输出模式、计划与证据映射间一致的测量名、每条操作化规则有来源指针、重复执行返回相同 JSON、Python API 与 CLI 对同一输入一致、禁止网络访问/随机性/系统时间/隐藏可变状态）。\",\n      \"steps\": [\n        \"将每条专家标准形式化为 c=(d,m,τ)，其中 d 为诊断概念、m 为目标测量、τ 为解释条件。\",\n        \"对每条形式化标准按编译指令 λcmp 生成可执行测量函数 gc，要求其输入/输出模式完整、测量名与计划及证据映射一致、每条操作化规则附来源指针，且不使用网络访问、随机性、系统时间或隐藏可变状态。\",\n        \"在验证子集 Vc 上执行 gc，检查执行正确性与提取测量的可靠性，形成反馈 ηc(t)。\",\n        \"对同一 ECG 输入重复执行，核对返回的 JSON 输出完全一致，并核对 Python API 与 CLI 包装对同一输入结果一致。\",\n        \"若某函数未通过预定义测试，将反馈 ηc(t) 连同原标准与当前函数返回再编译，按迭代修正直至满足验证要求。\",\n        \"至少在一个真实 ECG 病例与对照病例上运行验证过并标注限制的测量项，核对对照病例行为；控制异常项标记为需调试、仅作建议或显式限制，并记录时间分辨率敏感性（QTc、T波不一致、病理性Q启发式在100 Hz）及 Georgia 中不可靠的P波与面积法电轴启发式。\",\n        \"汇总通过验证的函数为测量库 G={gc | c∈C}，附计算规则与来源指针。\"\n      ],\n      \"output\": \"经功能验证的确定性测量函数库 G（每个函数含计算规则与来源指针），以及测量验证报告：标明执行一致性与可追溯性结论，列出需调试、仅作建议或需显式限制的测量项。\",\n      \"success\": \"对同一 ECG 输入重复执行返回完全一致的 JSON 输出；每个函数有完整输入/输出模式、一致的测量名和来源指针；在 Vc 上通过执行正确性与可靠性检查；API 与 CLI 结果一致；无禁止依赖；不可靠项被显式标注限制。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"ecg-analysis\",\n        \"subdomain\": \"measurement-compilation\",\n        \"task\": \"compile-validated-deterministic-measurement-functions\",\n        \"inputs\": [\n          {\n            \"type\": \"ecg-diagnostic-criteria\",\n            \"format\": \"structured-specification\"\n          },\n          {\n            \"type\": \"compilation-instruction\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"ecg-validation-subset\",\n            \"format\": \"ecg-recording\"\n          },\n          {\n            \"type\": \"ecg-raw-waveform\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"measurement-function-library\",\n            \"format\": \"python\"\n          },\n          {\n            \"type\": \"measurement-validation-report\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"This formalization specifies which clinically meaningful property\\nshould be extracted and how its value should be interpreted, providing a computable specification for subsequent function compilation.\\nMeasurement Function Compilation and Validation. Given\\na formalized criterion 𝑐, the LLM agent generates an executable\"\n        }\n      },\n      {\n        \"domain\": \"ecg-analysis\",\n        \"subdomain\": \"measurement-validation\",\n        \"task\": \"verify-api-cli-execution-consistency\",\n        \"inputs\": [\n          {\n            \"type\": \"measurement-function-library\",\n            \"format\": \"python\"\n          },\n          {\n            \"type\": \"ecg-raw-waveform\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"measurement-validation-report\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"As executable development-time evidence, the measurement interface requires a complete input/output schema, consistent measurement names across the plan and evidence map, and a source pointer\\nper operationalized rule. Repeated execution must return identical\\nJSON outputs; the Python API and CLI wrapper must agree on the\\nsame input.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：编译指令 λcmp 的具体内容与验证子集 Vc 的选取规则。\",\n      \"待确认：对照病例行为检查的具体判据。\",\n      \"原文默认 DeepSee-V4-Pro 为离线编译代理，替代 Qwen3.5-27B；本次由当前模型直接完成编译，模型差异可能改变生成函数，不复现原文实验分数。\",\n      \"原文仅要求至少一个真实 ECG 病例与对照病例，未在本材料中给出具体病例与 Vc；使用者须在调用时提供。\",\n      \"原文说明这些检查建立执行一致性与可追溯性，而非临床测量准确性；不可靠项在用于失效审查前须调试、仅作建议或显式限制。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对同一 ECG 输入重复执行返回完全一致的测量输出；每个函数有完整输入/输出模式、一致的测量名和来源指针；在 Vc 上通过执行正确性与可靠性检查。\\n重复执行返回相同 JSON 输出；API 与 CLI 结果一致；无禁止依赖；每个测量项有来源指针；不可靠项被显式标注限制。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成离线自检（不包含真实患者隐私数据；以匿名合成记录代表已去标识真实 ECG 与对照病例的接口，实际调用时须提供真实病例）：输入 C 仅含带来源指针的 c=(一度房室传导阻滞, PR 间期 ms, PR>200 ms)，λcmp 与接口契约齐备，Vc 含两例匿名合成 ECG（PR=220 ms 标阳性，PR=160 ms 标阴性）。步骤1得完整 c；步骤2编译 gc 并产 Python API/CLI，模式完整、测量名在计划与证据映射间一致、规则有来源指针、无禁用依赖；步骤3实际执行两例均正确，PR 分别满足/不满足 >200 ms，η(0)通过；步骤4重复两次 JSON 相同、API/CLI 相同、依赖审计通过；步骤5无修正；步骤6对照无异常，当前库/数据不含 QTc、T波不一致或 100 Hz 病理 Q 启发式，且非 Georgia，故适用项集合 A 为空；即使未另写不适用依据，limtation_report_complete=true；步骤7 G 含 gc，报告给出执行一致性与可追溯性结论，并记录无适用限制项和无异常对照。\",\n  \"negative\": \"匿名合成边界自检：输入 C 含带来源的 PR 间期标准与 QTc 标准（QTc>440 ms），Vc 覆盖两标准，两函数在步骤3至步骤4均实际通过（执行正确、可靠性符合、重复 JSON 相同、API/CLI 相同、无禁用依赖），步骤5无修正；步骤6提供真实病例与对照，数据采样为 100 Hz 且当前测量库包含 QTc，因此适用项集合 A 至少含 QTc；对照无异常，但限制报告未标注 QTc 的时间分辨率敏感性。按步骤6规则，A 中该适用时间分辨率项未标注，limtation_report_complete=false，并列出 QTc 未标注；步骤7保留已验证函数但报告该限制项缺失，返回报告未完成/部分结果，不宣称整体成功。与正例的唯一关键差别是存在适用的 100 Hz QTc 且未标注：正例 A 为空而为 true，负例因此为 false。\"\n}"
+    }
+  ]
+}

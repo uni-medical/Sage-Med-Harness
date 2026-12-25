@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3f11a475f7a9d0a66d9626a74a355cd8c243845b1c20e0c0d8cea141d916ab8e",
+    "type": "skill",
+    "name": "retrieval-stability-check",
+    "description": "对一组 DTI 查询对重复运行检索流程，按检索通道计算引文 Jaccard 稳定性，并统计来源级 RAG 标签完全一致与至少二比三一致的比例。适用于在给定检索出口上对任意新查询集做重复运行稳定性验收。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：重复运行次数与稳定性指标的判定阈值，原文未给出。",
+      "重复运行需外部检索入口；本次 choices 中无可用行命令或匹配 MCP 工具可绑定，规程中须先行确认实际检索出口。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "drug-target-interaction",
+      "subdomain": "retrieval-stability",
+      "task": "retrieval-stability-check",
+      "inputs": [
+        {
+          "type": "dti-query-pairs",
+          "format": "json"
+        },
+        {
+          "type": "repeat-run-config",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "quote-stability-metrics",
+          "format": "json"
+        },
+        {
+          "type": "rag-label-agreement",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: retrieval-stability-check\ndescription: \"对一组 DTI 查询对重复运行检索流程，按检索通道计算引文 Jaccard 稳定性，并统计来源级 RAG 标签完全一致与至少二比三一致的比例。适用于在给定检索出口上对任意新查询集做重复运行稳定性验收。\"\n---\n\n# retrieval-stability-check\n## 输入\n一组 DTI 查询对（如激酶对）及重复运行配置（每对查询的检索次数）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收输入：一组 DTI 查询对（如激酶对）的列表，以及重复运行配置（每对查询的检索次数）。\n- 对列表中每一对查询，按配置次数 n 重复调用同一检索流程，取得该次运行的检索证据引文与来源级 RAG 标签。\n- 检索流程需外部检索入口。若未绑定可用入口，或入口不可用、返回空/异常，或配置次数 n 未给出：记录入口缺口与缺失项，停止后续计算，不得用模拟结果或猜测值替代。\n- 待确认项：重复运行次数 n 与稳定性判定阈值均未给出，须在交付中注明为待确认状态。\n   预期 每次运行的结果清单：每对查询、每次运行编号，包含各检索通道返回的证据引文与来源级 RAG 标签；并附重复运行次数与阈值的待确认状态。\n   失败时 无可用检索入口、入口返回空/异常、或重复运行次数缺失：停止流程，向用户报告入口缺口或缺项，不产出稳定性与一致性指标。\n2. 收集每次运行各检索通道返回的证据引文与来源级 RAG 标签，整理为按查询对、检索通道分组的结构：\n- 每个查询对、每个检索通道下，记录每次运行返回的引文集合（原始引文条目）。\n- 每个查询对下，记录每次运行的来源级 RAG 标签。\n- 同一查询通道某次运行未返回引文时，记为缺失并保留记录，不删除该次运行。\n   预期 按查询对与检索通道分组的引文集合，以及按查询对分组的来源级 RAG 标签序列。\n   失败时 某次运行缺少引文或 RAG 标签时，保留缺失标记并在后续指标中注明受影响样本；仅当全部样本都缺失时停止并报告。\n3. 对同一查询对、同一检索通道的重复运行引文计算 Jaccard 相似度：对每次运行两两比较，J = |A ∩ B| / |A ∪ B|；两集合均为空时该比较记为 1（待确认）。取该通道各次比较的平均值作为该通道稳定性指标，并按检索通道汇总平均值。\n- 计算基于引文集合作相等匹配；未得到稳定性判定阈值的，仅报告数值并标注阈值为待确认，不自行设定分段判定。\n   预期 各检索通道的证据引文稳定性指标（每对查询每通道的平均 Jaccard 及跨查询均值），并注明重复运行次数与阈值的待确认状态。\n   失败时 某查询通道运行数不足无法比较时，标记该通道该查询为缺项并跳过，其余照常计算；全部缺少时停止并报告。\n4. 对同一查询对的来源级 RAG 标签计算一致性：\n- 完全一致：n 次运行的 RAG 标签完全相同。\n- 至少二比三一致：至少 2 次运行的 RAG 标签与其余多数相同（n=3 时即任一标签出现至少 2 次）；对一般 n，以出现次数最多的标签计数 ≥ ceil(2n/3) 判定为一致。\n- 比例 = 满足条件的查询对数 / 有完整标签记录的查询对总数。分别输出完全一致比例与至少二比三一致比例。\n- 阈值与 n 未确认处注明待确认状态。\n   预期 来源级 RAG 标签的完全一致比例与至少二比三一致比例，以及参与统计的查询对数。\n   失败时 某查询对 RAG 标签记录不完整时，不纳入比例统计并注明缺失；全部不完整时停止并报告。\n5. 汇总输出：各检索通道引文稳定性指标（含每对查询每通道 Jaccard 与跨查询均值）及来源级 RAG 标签完全一致比例与至少二比三一致比例。\n- 明确写出重复运行次数与稳定性判定阈值的待确认状态，不加入未由输入得到的阈值结论。\n- 对任意新查询集均按此流程输出。\n   预期 最终交付：各检索通道证据引文稳定性指标与来源级 RAG 标签完全一致/至少二比三一致比例，附重复运行次数与阈值待确认说明。\n   失败时 任一步骤缺项都应在交付中列明受影响项，不得以猜测值补齐；若入口缺口导致无法运行，报告缺口并停止。\n## 输出\n各检索通道证据引文的稳定性指标（如 Jaccard 相似度）与 RAG 标签完全一致/至少二比三一致比例。\n## 完成条件\n对任意新查询集，输出各检索通道的引文稳定性指标与 RAG 标签完全一致/至少二比三一致比例。\n对任意新查询集，能输出各检索通道的引文稳定性指标与 RAG 标签完全一致/至少二比三一致的比例。\n## 离线自检\n正常输入 合成输入：2 对查询（Q1、Q2），每对重复 3 次，检索通道 RAG 与 KG 各返回引文；Q1 RAG 三次均返回 {q1}，Q2 RAG 三次均返回 {q2}；KG 对每对三次均返回相同引文。RAG 标签：Q1 三次均为 M，Q2 三次分别为 M、M、S。按步骤推得：各通道每次两两 Jaccard=1，均值 1.000；RAG 完全一致比例：Q1 一致，Q2 不一致，为 1/2=50%；至少二比三一致：Q1 是，Q2 中 M 出现 2 次满足，为 2/2=100%。标注运行次数 3 与阈值为待确认。\n条件不满足 合成输入：1 对查询，重复 3 次，但未提供检索入口/入口不可用，或某通道一次运行未返回引文、某查询 RAG 标签记录不完整。按步骤推得：入口不可用或次数缺失时停止并报告入口缺口，不产出指标；局部缺失时保留缺失标记，该查询对不纳入相应比例，其余照常计算，最终交付列明受影响项，不以猜测值补齐。\n## 限制\n待确认：重复运行次数与稳定性指标的判定阈值，原文未给出。\n重复运行需外部检索入口；本次 choices 中无可用行命令或匹配 MCP 工具可绑定，规程中须先行确认实际检索出口。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"retrieval-stability-check\",\n    \"functionIds\": [\n      \"retrieval-stability-check\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能需对同一组 DTI 查询重复运行检索流程，比较各检索通道引文的稳定性（如 Jaccard 相似度）与来源级 RAG 标签一致性。重复运行与引文 Jaccard、RAG 标签一致比例计算由当前模型在给定检索出口上完成；移除该项则无人产出引文稳定性与 RAG 标签一致性统计。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"In a repeated-run analysis of 100 kinase pairs, retrieved evidence quotes were fully stable across runs (mean Jaccard =\\n1.000 across retrieval channels), while source-level RAG labels were identical in 70% of pairs and showed at least two-of-three\\nagreement in 98% (Supplementary Section 1.3).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"demonstrate that the integration process is both label-stable and reasoning-consistent, supporting the reproducibility of the\\nframework.\\n\\n\\nFigure 3 shows different aspects of label-level distribution\\nafter multi-source evidence integration. \\n\\nRAG evidence was more\\nevenly distributed, with a slight shift toward Weak and Moderate labels.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一组 DTI 查询对（如激酶对）及重复运行配置（每对查询的检索次数）。\",\n      \"steps\": [\n        \"对组内每个查询对，按配置次数重复调用同一检索流程获取引文与 RAG 标签；无可用检索入口时记录入口缺口。\",\n        \"收集每次运行各检索通道返回的证据引文与来源级 RAG 标签。\",\n        \"对同一查询同一通道的重复运行引文计算 Jaccard 相似度等稳定性指标。\",\n        \"对同一查询的来源级 RAG 标签计算完全一致比例与至少二比三一致比例。\",\n        \"输出各检索通道引文稳定性指标与 RAG 标签一致性统计，并注明重复运行次数与阈值的待确认状态。\"\n      ],\n      \"output\": \"各检索通道证据引文的稳定性指标（如 Jaccard 相似度）与 RAG 标签完全一致/至少二比三一致比例。\",\n      \"success\": \"对任意新查询集，输出各检索通道的引文稳定性指标与 RAG 标签完全一致/至少二比三一致比例。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"drug-target-interaction\",\n        \"subdomain\": \"retrieval-stability\",\n        \"task\": \"retrieval-stability-check\",\n        \"inputs\": [\n          {\n            \"type\": \"dti-query-pairs\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"repeat-run-config\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"quote-stability-metrics\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"rag-label-agreement\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"In a repeated-run analysis of 100 kinase pairs, retrieved evidence quotes were fully stable across runs (mean Jaccard =\\n1.000 across retrieval channels), while source-level RAG labels were identical in 70% of pairs and showed at least two-of-three\\nagreement in 98% (Supplementary Section 1.3).\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：重复运行次数与稳定性指标的判定阈值，原文未给出。\",\n      \"重复运行需外部检索入口；本次 choices 中无可用行命令或匹配 MCP 工具可绑定，规程中须先行确认实际检索出口。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新查询集，能输出各检索通道的引文稳定性指标与 RAG 标签完全一致/至少二比三一致的比例。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：2 对查询（Q1、Q2），每对重复 3 次，检索通道 RAG 与 KG 各返回引文；Q1 RAG 三次均返回 {q1}，Q2 RAG 三次均返回 {q2}；KG 对每对三次均返回相同引文。RAG 标签：Q1 三次均为 M，Q2 三次分别为 M、M、S。按步骤推得：各通道每次两两 Jaccard=1，均值 1.000；RAG 完全一致比例：Q1 一致，Q2 不一致，为 1/2=50%；至少二比三一致：Q1 是，Q2 中 M 出现 2 次满足，为 2/2=100%。标注运行次数 3 与阈值为待确认。\",\n  \"negative\": \"合成输入：1 对查询，重复 3 次，但未提供检索入口/入口不可用，或某通道一次运行未返回引文、某查询 RAG 标签记录不完整。按步骤推得：入口不可用或次数缺失时停止并报告入口缺口，不产出指标；局部缺失时保留缺失标记，该查询对不纳入相应比例，其余照常计算，最终交付列明受影响项，不以猜测值补齐。\"\n}"
+    }
+  ]
+}

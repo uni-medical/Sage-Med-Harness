@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/76949ef2d7daa98bb99f24a9",
+  "entryVersion": "b9bc607f5e4ea81d7a54ede57164e22c252e0b303952449a713672162b955537",
+  "description": "本插件实现原文文献综述流程中按工具调用次数停止检索并切换到报告写作阶段的运行控制，只处理抽象事件与合成计数。以 'literature-search-stop-control' 挂载，向宿主提供编排服务 'literatureSearchStopControl'（用 ctx.reflect.get('literatureSearchStopControl') 读取），并全局监听 session/event 上的抽象工具调用（tool/call、tool/start）；只对已调用 startSearch 的会话计数，按 sessionId 隔离。接口：startSearch(sessionId, kMin) 显式建立检索预算，kMin 必须由调用方提供且为 >=1 的安全整数，无默认值；nextAction(sessionId) 在准备下一检索调用前返回控制分支（allowedNextCall、action、phase、toolCalls、kMin、stopReason）；recordToolCall(sessionId) 记录一次合成工具调用；getState(sessionId) 读取累计计数与阶段；setEnabled(boolean) 独立启停本控制；clear(sessionId) 清理会话状态。规则：累计计数 < kMin 时 action='continue'、allowedNextCall=true、phase='literature-search'，保持 ReAct 继续选择推理或检索；计数达到 kMin 时，该次调用记录后 action='stop'、allowedNextCall=false、phase='report-writing'、stopReason='tool-call-threshold'，后续 recordToolCall 不再计数（recorded=false）并维持停止/阶段，nextAction 也不再放行；重新启用时对已达阈值的进行中检索立即停止并切换阶段。停用（setEnabled(false) 或 config.enabled=false）时，同一达到或超过 kMin 的计数不会触发停止或阶段切换，nextAction 仍返回 continue。本插件不接入真实检索/报告系统、不调用 LLM、不生成报告内容，只发出抽象停止与阶段切换控制。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0d84ac15e53b994fd7069a7cacf82815a625245c2b5701f99e4aa5fafdf97d4b"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "74e2541043d83f221d374b219fd3ecdd3c7e753629a9f442202c7d04ac82341b"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "f9f3602e8fd57dcb1374f53e6977f06c5c1678f8dd583f87183b6afc5fafd482"
+    }
+  ]
+}

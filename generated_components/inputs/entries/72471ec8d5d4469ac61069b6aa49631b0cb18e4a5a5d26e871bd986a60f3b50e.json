@@ -1,0 +1,104 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:a8b831116cf47081609c3f0f57b4428d6a75515009672db1a7cbd8febade7ed9",
+    "name": "py-score-candidates-e07a9a0e89d3",
+    "source": {
+      "repository": "https://github.com/bryanwong17/BEACON",
+      "revision": "a5e8774c183c25224634280d89be5dd5eb9f8a4e"
+    },
+    "description": "py-score-candidates-e07a9a0e89d3 --json <JSON 对象> · def score_candidates(\n    model,\n    tokenizer,\n    runtime: dict,\n    candidate_patch_names: List[str],\n    descriptions: Dict[str, str],\n    question: str,\n    choices: List[str],\n    batch_size: int = 8,\n) -> Dict[str, Dict[str, float]]: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "score_candidates",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "model"
+          },
+          {
+            "type": "unknown",
+            "format": "tokenizer"
+          },
+          {
+            "type": "dict",
+            "format": "runtime"
+          },
+          {
+            "type": "List[str]",
+            "format": "candidate_patch_names"
+          },
+          {
+            "type": "Dict[str, str]",
+            "format": "descriptions"
+          },
+          {
+            "type": "str",
+            "format": "question"
+          },
+          {
+            "type": "List[str]",
+            "format": "choices"
+          },
+          {
+            "type": "int",
+            "format": "batch_size"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, Dict[str, float]]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "reranker",
+      "task": "score-candidates",
+      "inputs": [
+        {
+          "type": "patch-list",
+          "format": "list-str"
+        },
+        {
+          "type": "descriptions",
+          "format": "dict"
+        },
+        {
+          "type": "text",
+          "format": "str"
+        },
+        {
+          "type": "choices",
+          "format": "list-str"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "support-scores",
+          "format": "dict"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/bryanwong17/BEACON\",\n  \"revision\": \"a5e8774c183c25224634280d89be5dd5eb9f8a4e\",\n  \"directory\": \"\",\n  \"bin\": \"py-score-candidates-e07a9a0e89d3\",\n  \"python\": {\n    \"path\": \"models/reranker.py\",\n    \"sha256\": \"84fc019b9ff74c406ad958835728e950773f4b697f3ea4fe3610649b3832943d\",\n    \"name\": \"score_candidates\",\n    \"signature\": \"def score_candidates(\\n    model,\\n    tokenizer,\\n    runtime: dict,\\n    candidate_patch_names: List[str],\\n    descriptions: Dict[str, str],\\n    question: str,\\n    choices: List[str],\\n    batch_size: int = 8,\\n) -> Dict[str, Dict[str, float]]:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"model\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"tokenizer\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"runtime\",\n        \"annotation\": \"dict\",\n        \"required\": true\n      },\n      {\n        \"name\": \"candidate_patch_names\",\n        \"annotation\": \"List[str]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"descriptions\",\n        \"annotation\": \"Dict[str, str]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"question\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"choices\",\n        \"annotation\": \"List[str]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"batch_size\",\n        \"annotation\": \"int\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"Dict[str, Dict[str, float]]\"\n  },\n  \"project\": {\n    \"entry\": \"models/reranker.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"models/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"models/reranker.py\",\n        \"sha256\": \"84fc019b9ff74c406ad958835728e950773f4b697f3ea4fe3610649b3832943d\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

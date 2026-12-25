@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8fed734d84b3c75198d92e56",
+  "entryVersion": "06bc606794b72f32c9cff8f3e793c5cdcba7108a3d259c416525fd47a44f6f64",
+  "description": "本插件（permissions 角色，默认叠加）在 DSH 中按会话赛道控制动作暴露与调用准入。它注册 ctx.tools.guard，在受控动作执行前同步判定：缺少赛道一律拒绝；动作未定义一律拒绝；viewer-native 赛道只放行显式定义为 viewer-native 的动作并拒绝 advanced 动作；main-systems 赛道放行 viewer-native 与显式定义的 advanced 动作，未定义动作仍拒绝；判定异常按拒绝处理。状态按 session id 隔离（取 exec.agent.session.id，或裸调用时显式 sessionId，否则使用插件隔离的默认会话），支持在生命周期内切换赛道。提供带前缀的控制、查询与抽象调用工具：setTrack、defineAction、listAllowedActions、clearSession、callAction；callAction 是抽象动作调用的真实宿主工具，守卫拒绝时其执行体不会被执行。允许清单实时由同一动作定义表计算并返回排序数组。与某会话已定义动作同名的宿主工具或 config.gatedTools 指定的工具也会被同一守卫拦截；未定义动作在任一赛道都不开放。本插件不执行分割、配准或 3D VISTA 等操作。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "1e80532f9c785e74ec701782e91e99188c5b056217d5f9407ac6271d2eab9500"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f83c21cd5fdde7bbb39522ee5fd1f1d94b24bb94d5c2d1a8fec1dc9e868106a4"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "76aad445b4028dc3102fd7506aef009d56c2f46022640a742769cbf29cefd5f1"
+    }
+  ]
+}

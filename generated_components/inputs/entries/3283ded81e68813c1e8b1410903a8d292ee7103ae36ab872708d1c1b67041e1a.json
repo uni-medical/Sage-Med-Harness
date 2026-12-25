@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:99fe7a4f30bc9f35b32369d5ca31e1b66b93dec8a8529f3dd17e70117885343d",
+    "type": "skill",
+    "name": "benchmark-query-mapping-eval",
+    "description": "对查询映射评测：输入查询的标准数据集–标签对集合 G 与预测集合 P，按语义等价、层级映射与模态一致判据逐对判定，计算 Dataset Coverage、Complete Coverage、Minimal Coverage 并输出逐查询与汇总报告。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文指标公式片段不完整：公式 (8) 的 DC 分母与 MC 的具体公式仅部分可见（片段 53 给出 |DG ∪ DP| 与 CC 的 DC=1 判据），实现按材料可见定义执行并标注缺口。",
+      "原文未提供评测脚本与指标计算实现；本项以当前模型直接完成比对与算分，等价结果取决于判据（语义等价、lat、层级映射）的判定质量，不复现原实验的 94.27%/99.03% 等固定数值。",
+      "评测成败依赖上游匹配项产出的预测对 P；本项按用户提供的 P 与 G 独立算分，不强制依赖匹配流程执行。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging",
+      "subdomain": "evaluation",
+      "task": "benchmark-query-mapping-evaluation",
+      "inputs": [
+        {
+          "type": "query-set"
+        },
+        {
+          "type": "ground-truth-pairs"
+        },
+        {
+          "type": "predicted-pairs"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evaluation-report"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: benchmark-query-mapping-eval\ndescription: \"对查询映射评测：输入查询的标准数据集–标签对集合 G 与预测集合 P，按语义等价、层级映射与模态一致判据逐对判定，计算 Dataset Coverage、Complete Coverage、Minimal Coverage 并输出逐查询与汇总报告。\"\n---\n\n# benchmark-query-mapping-eval\n## 输入\n一组自然语言查询及其对应的标准数据集–标签对答案集合 G；以及每个查询经匹配流程得到的预测对集合 P\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 始终逐查询读取标准集合 G={查询模态 m、解剖目标 tq（可无侧别 lat(tq)=∅，或单侧），每个数据集的标签/模态元数据} 与预测集合 P=预测的 D,P 对集合。G 是被评测流程应命中的全部匹配对，P 是被评测流程输出的全部对。逐条列出每个查询的查询原文、G 的每个 (D, l) 及 P 的每个 (D, l)，不得增删条目。两个集合都可为空，不在本步判分。若查询缺模态或解剖目标 tq，该查询无法判定，标注为缺项。\n   预期 逐查询条目表：每条含查询原文、m、tq、lat(tq)、G 对列表、P 对列表；缺项查询单独标注。\n   失败时 缺少 G 或 P 输入时停止流程并报告缺项；某条查询缺 m 或 tq 时仅将该查询标为缺项并询问补充，其余查询照常处理。\n2. 对每个查询逐一判定每个候选对 (D, l)（G 与 P 各对用同一判据）。条件全满足记为正确匹配对：\n① 模态一致：D 支持的模态与查询模态 m 一致（D 支持多模态时任一模态匹配即可）。\n② 语义等价：l 指称与 tq 相同的解剖结构，且 lat(tq)=∅ ∨ lat(l)∈{lat(tq), B}；当 tq 为双侧复合时，双侧标签 B 与同侧标签均命中。\n③ 层级映射：若 S 指称 tq 的父结构而 l 是其子结构，则 l∈children(tq)，且要求 children(tq) 的全部子结构都命中（例如双侧结构的两侧标签须同时出现）；部分命中不算完全匹配。\n三条均满足记 match；任一不满足记 mismatch。仅凭查询原文与标签元数据判定，不采信 P 的来源或上游自述。将 l 与 tq 视为同一结构名称，记该数据集 D 的判据：模态对的任一匹配即成立，语义命中标签记入；层级命中要求所有 children(tq) 均在。判据缺口：若 tq 缺少权威的父/子结构定义，无法判断层级映射时，将该对记为不确定（unknown），不自行补造层级定义，输出需标注缺底层定义。\n   预期 每查询每候选对 (D, l) 的判定结果表（正确/错误/不确定）及所依据的条件编号；用 G 的判定结果直接确定该对是否属于真值。\n   失败时 某对因结构化名称或层级定义缺失无法落判时，该对记不确定并报告缺口，不参与命中计数、照常输出其余对结论。\n3. 对每个查询按判据结果计算集合，所有计数只承认判定为 match 的对。\n- 正确数据集集合 D*：其存在至少一个 match 对的 D 的集合（即既有数据集中满足判据的 D）。\n- 完美匹配集合 DG：G 中全部对均被 P 正确命中的数据集的集合，即 DG={D∈G 的数据集 | 对 G 的 (D,l)，P 中存在 (D,l) 为 match 的配对，且 G 中 D 下任一对不被遗漏}。\n- 预测匹配数据集集合 DP：P 中 match 对所属数据集的集合。\n按原文未完整给出的 DC(8) 采用如下约定并在报告中标注为原文缺口：对多数据集的查询用集合交并比，DC(G,P)=|DG∩DP| / |DG∪DP|（原文可见片段仅给出分母 |DG∪DP|；G 为空时该查询 DC 记 0 并标注无标准对）。单数据集时退化为 DG 与 DP 同一数据集的 1/0。计算 DC 前先按第 2 步剔除不确定对，不确定对不进入命中。本步只算 DC 数值，不对 CC/MC 下结论。\n   预期 每查询的 DG、DP 与 DC 数值表。\n   失败时 若查询缺完整标准对或全部对判为不确定，则 DC 记空并报告缺口；若 G 为空记 DC=0 并标缺口，其余查询照算。\n4. 对每个查询按 DC 结果独立判定 Complete Coverage，字母 CC 与 DC 一一对应：\n- 当且仅当该查询 DC(G,P)=1 时，判定 CC(G,P)=1（表示没有数据集被遗漏）。\n- 其他一切情形（DC≠1，含 DC 缺失、G 为空或 DC<1）CC(G,P)=0。\n只由本查询的 DC 得出该二值状态，不由 MC 结果推断 CC，不跨查询合并。\n   预期 每查询的 CC 取 1 或 0 的取值表。\n   失败时 DC 无法计算时该查询 CC 记为缺项而不是猜值，其余查询照常给出 CC。\n5. 对每个查询独立判定 Minimal Coverage（原文该词即“至少找到一个正确匹配”）。依据原文片段与一般约定：当且仅当该查询 DC(G,P)>0 时记 MC=1，否则 0（包括全部对错误或不确定、DC 为 0 或缺失）。不要求 DC=1，只要存在一个正确匹配对即可满足。MC 的公式在原文片段中仅部分可见，本步按 DC>0 判据实现并在报告标注公式缺口。此步不改前步 CC，二者各自独立成立。\n   预期 每查询的 MC 取 1 或 0 的取值表。\n   失败时 DC 缺失时该查询 MC 记缺项；其余查询照常给出 MC。\n6. 汇总逐查询结果。对每条查询输出其查询原文、P 中的对、G 中的对、逐对 match/mismatch/unknown 判定，以及该查询的 DC、CC、MC。再汇总全查询集：DC 取全部可算查询的平均值（原文要求含标准差的离散度形式，输出均值与标准差），CC 输出满足 DC=1 的查询占比或 1/0 逐查询列表并按均值加标准差形式汇总，MC 输出 DC>0 的查询占比（同上），并分别附参与计算的查询数与缺项查询数。指标定义固定为 DC=完美匹配占比、CC 取 DC=1 的二值、MC 取 DC>0 的判据；数值依输入 G、P 与判据质量而定，不复现原实验的固定数值。\n   预期 查询映射准确性评测报告：逐查询比较与 DC/CC/MC，总体均值±标准差及缺项说明，并标注 DC 与 MC 公式片段缺口及层级定义缺口（若有）。\n   失败时 缺任一完整指标的查询数时，报告仅统计可算查询并明确列出缺项与原因，不补猜值；无任何可算查询时停止并输出缺项报告。\n## 输出\n查询映射准确性的评测指标报告：每个查询的预测对与标准对比较结果，以及 Dataset Coverage、Complete Coverage、Minimal Coverage 的汇总指标\n## 完成条件\n对任意新查询集，输出每个查询的预测对与标准对比较结果及汇总指标，指标定义与原文一致（DC 完美匹配占比、CC 的 DC=1 二值判据、MC 的 DC>0 判据）\n对任意新查询集，输出每个查询的预测对与标准对比较结果及汇总指标，指标定义与原文一致\n## 离线自检\n正常输入 合成正常输入：查询 A（模态 CT，目标 kidney，单侧 lat=∅），G={FLARE22:[2,13], AMOS22:[3,2]}；P={FLARE22:[2,13], AMOS22:[3,2]}。逐对判为 match 并经模态一致、语义等价、层级映射校验；两数据集中全部对命中，DG=DP={FLARE22,AMOS22}，DC=|{2}|/|{2}|=1，CC=1，MC=1。查询 B（模态 MRI，目标 liver，lat=∅），G={AMOS22:[1]}，P={AMOS22:[1], LITS22:[1]}（LITS22 不支持 MRI）。对 LITS22 判 mismatch；AMOS22 命中，DP={AMOS22}，DG={AMOS22}，DC=|{1}|/|{1}|=1，CC=1，MC=1。汇总两条：DC 均值 1、标准差 0，CC 与 MC 均为 1。\n条件不满足 合成边界输入：查询 C（CT，kidney，lat=∅），G={FLARE22:[2,13], AMOS22:[3,2]}，P={FLARE22:[2]} 只给出左肾标签、AMOS22 未给出。FLARE22 只命中 [2] 未含 [13]，层级映射不满足全部 children(tq)，D 未完美命中；无 D 的完整命中，DG=∅、DP=∅，DC=0（|∅∪∅|/|DG∪∅|=0 约定），CC=0，MC=0。查询 D（CT，liver），G={AMOS22:[1]}，P 未给出任何对（空）：DC=0，CC=0，MC=0。查询 E（缺解剖目标或仅含不确定层级对）：判该查询为缺项，DC/CC/MC 记缺项不补猜；仅对 C、D 两条可算查询汇总，报告明确列出 E 的缺项与缺口，不将其按 0 计入均值。\n## 限制\n原文指标公式片段不完整：公式 (8) 的 DC 分母与 MC 的具体公式仅部分可见（片段 53 给出 |DG ∪ DP| 与 CC 的 DC=1 判据），实现按材料可见定义执行并标注缺口。\n原文未提供评测脚本与指标计算实现；本项以当前模型直接完成比对与算分，等价结果取决于判据（语义等价、lat、层级映射）的判定质量，不复现原实验的 94.27%/99.03% 等固定数值。\n评测成败依赖上游匹配项产出的预测对 P；本项按用户提供的 P 与 G 独立算分，不强制依赖匹配流程执行。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"benchmark-query-mapping-eval\",\n    \"functionIds\": [\n      \"benchmark-query-mapping-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"评测流程为纯算分任务：读取用户提供的查询集与标准数据集–标签对 G，按原文判据逐查询比对预测对 P 与 G，计算 Dataset Coverage、Complete Coverage、Minimal Coverage 并输出汇总报告。目录中无评测脚本或接口，若不新建此项则缺失该评测报告结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"tq , satisfying lat(tq ) = ∅ ∨ lat(l) ∈ {lat(tq ), B}. \\n\\n1) Dataset and Label Selection Metrics: We define three\\ncomplementary metrics: Dataset Coverage (DC) quantifies\\nthe fraction of datasets that are perfectly matched, providing\\nan overall measure of accuracy. Complete Coverage (CC)\\nverifies that no dataset is overlooked, thereby maximizing the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"utilization of available models for comprehensive analysis.\\nMinimal Coverage (MC) ensures that at least one correct match\\nis found, which can be sufficient in clinical workflows.\\n\\n\\n|DG ∪ DP |\\n(8)\\nComplete Coverage (CC):\\n(\\n1 if DC(G, P ) = 1,\\nCC(G, P ) =\\n(9)\\n0 otherwise.\\n\\n\\n\\nif DC(G, P ) > 0,\\notherwise,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"comprises 287 single-dataset and 56 multi-dataset queries,\\nwith 230 single-label and 104 multi-label queries (Fig. \\n\\nError analysis on GPT-4o with standard prompting identified\\nfour failure modes with representative examples (Fig. \\n\\nA) Construction pipeline for\\ngenerating the evaluation benchmark. B) Distribution of queries across\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"• We establish a comprehensive benchmark of 343 natural language queries, demonstrating that MedSegAgent\\naccurately identifies matching datasets and label values\\nin 94.27% of queries, and locates at least one suitable\\nmatch in 99.03% of queries.\\n\\n\\nMedical Image Segmentation\\nMedical image segmentation has advanced significantly\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一组自然语言查询及其对应的标准数据集–标签对答案集合 G；以及每个查询经匹配流程得到的预测对集合 P\",\n      \"steps\": [\n        \"逐查询读取标准数据集–标签对集合 G 与预测对集合 P（两者均为 dataset–label 对集合）\",\n        \"按原文判据判定每个预测对是否正确：数据集 D 模态与查询模态一致，标签 l 与查询解剖目标 tq 语义等价，满足 lat(tq)=∅∨lat(l)∈{lat(tq), B}，并符合层级映射要求\",\n        \"统计每个查询的完美匹配数据集集合 DG 与预测匹配数据集集合 DP，计算 Dataset Coverage（完美匹配数据集的占比）\",\n        \"计算 Complete Coverage：若 DC(G,P)=1 则 CC(G,P)=1，否则为 0\",\n        \"计算 Minimal Coverage：若 DC(G,P)>0（至少存在一个正确匹配）则记为命中，否则为 0\",\n        \"汇总所有查询的指标，输出每个查询的预测对与标准对比较结果及整体均值（含原文所述的标准差形式）\"\n      ],\n      \"output\": \"查询映射准确性的评测指标报告：每个查询的预测对与标准对比较结果，以及 Dataset Coverage、Complete Coverage、Minimal Coverage 的汇总指标\",\n      \"success\": \"对任意新查询集，输出每个查询的预测对与标准对比较结果及汇总指标，指标定义与原文一致（DC 完美匹配占比、CC 的 DC=1 二值判据、MC 的 DC>0 判据）\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-imaging\",\n        \"subdomain\": \"evaluation\",\n        \"task\": \"benchmark-query-mapping-evaluation\",\n        \"inputs\": [\n          {\n            \"type\": \"query-set\"\n          },\n          {\n            \"type\": \"ground-truth-pairs\"\n          },\n          {\n            \"type\": \"predicted-pairs\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evaluation-report\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"tq , satisfying lat(tq ) = ∅ ∨ lat(l) ∈ {lat(tq ), B}. \\n\\n1) Dataset and Label Selection Metrics: We define three\\ncomplementary metrics: Dataset Coverage (DC) quantifies\\nthe fraction of datasets that are perfectly matched, providing\\nan overall measure of accuracy. Complete Coverage (CC)\\nverifies that no dataset is overlooked, thereby maximizing the\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文指标公式片段不完整：公式 (8) 的 DC 分母与 MC 的具体公式仅部分可见（片段 53 给出 |DG ∪ DP| 与 CC 的 DC=1 判据），实现按材料可见定义执行并标注缺口。\",\n      \"原文未提供评测脚本与指标计算实现；本项以当前模型直接完成比对与算分，等价结果取决于判据（语义等价、lat、层级映射）的判定质量，不复现原实验的 94.27%/99.03% 等固定数值。\",\n      \"评测成败依赖上游匹配项产出的预测对 P；本项按用户提供的 P 与 G 独立算分，不强制依赖匹配流程执行。\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新查询集，输出每个查询的预测对与标准对比较结果及汇总指标，指标定义与原文一致\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：查询 A（模态 CT，目标 kidney，单侧 lat=∅），G={FLARE22:[2,13], AMOS22:[3,2]}；P={FLARE22:[2,13], AMOS22:[3,2]}。逐对判为 match 并经模态一致、语义等价、层级映射校验；两数据集中全部对命中，DG=DP={FLARE22,AMOS22}，DC=|{2}|/|{2}|=1，CC=1，MC=1。查询 B（模态 MRI，目标 liver，lat=∅），G={AMOS22:[1]}，P={AMOS22:[1], LITS22:[1]}（LITS22 不支持 MRI）。对 LITS22 判 mismatch；AMOS22 命中，DP={AMOS22}，DG={AMOS22}，DC=|{1}|/|{1}|=1，CC=1，MC=1。汇总两条：DC 均值 1、标准差 0，CC 与 MC 均为 1。\",\n  \"negative\": \"合成边界输入：查询 C（CT，kidney，lat=∅），G={FLARE22:[2,13], AMOS22:[3,2]}，P={FLARE22:[2]} 只给出左肾标签、AMOS22 未给出。FLARE22 只命中 [2] 未含 [13]，层级映射不满足全部 children(tq)，D 未完美命中；无 D 的完整命中，DG=∅、DP=∅，DC=0（|∅∪∅|/|DG∪∅|=0 约定），CC=0，MC=0。查询 D（CT，liver），G={AMOS22:[1]}，P 未给出任何对（空）：DC=0，CC=0，MC=0。查询 E（缺解剖目标或仅含不确定层级对）：判该查询为缺项，DC/CC/MC 记缺项不补猜；仅对 C、D 两条可算查询汇总，报告明确列出 E 的缺项与缺口，不将其按 0 计入均值。\"\n}"
+    }
+  ]
+}

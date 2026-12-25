@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:29b5877cdc85e37665d9704a8861d52e2f39d0d0f8934fd01e0f1053718cfb23",
+    "type": "skill",
+    "name": "reconcile-and-rescore",
+    "description": "对罗马尼亚语医患问答中医生书面回复做呈现质量多维评分（Empathy、Problems addressed 为1–5，其余二值），按低分维度生成呈现改进建议，并入原回复生成修订版并以同一规程复评，交付修订版与各维度前后分及改进量。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：17 个质量维度的完整清单与各维度量表定义（原文 Appendix A）未在本批给出，非正式列名的维度判据缺失。",
+      "待确认：Recommender Agent 与 Reconciliation Agent 的提示模板（原文 Listing 2/3）未在本批给出，当前按原文描述设计步骤。",
+      "以当前 DSH 模型替代原文 MedGemma-27B + SIMBA 评分配置，分数可能与原实验不同，不复现原论文数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "telemedicine",
+      "subdomain": "doctor-response-quality",
+      "task": "score-and-revise",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "doctor-patient-qa"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "json",
+          "format": "dimension-scores-before-after"
+        },
+        {
+          "type": "text",
+          "format": "revised-doctor-response"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: reconcile-and-rescore\ndescription: \"对罗马尼亚语医患问答中医生书面回复做呈现质量多维评分（Empathy、Problems addressed 为1–5，其余二值），按低分维度生成呈现改进建议，并入原回复生成修订版并以同一规程复评，交付修订版与各维度前后分及改进量。\"\n---\n\n# reconcile-and-rescore\n## 输入\n一段罗马尼亚语医患文本问答（患者问题与医生书面回复），以及待评分的质量维度列表（如 Empathy、Problems addressed、语法正确性、平台功能使用等 17 项可解释维度）。若已由 live-feedback-top3 或 optimize-agent-prompts 产出经优化的评分提示则一并传入；未传入时使用基础评分规程。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收患者问题、原始医生回复与待评维度清单，以及可选的前序组件产出的优化评分提示或已有建议。\n- 评分维度：Empathy 与 Problems addressed 为1–5整数。其余维度为二值0/1。未提供原文附录A各项量表的维度定义时，二值维度只按其名称所指的呈现属性判断是否满足，并在判据中说明依据仅为维度名称。仅给出名称而无判据的维度记为缺口，不打分、不臆造。\n- 若传入优化评分提示，则作为当前模型的评分指引；否则用基础评分规程。\n- 若传入 Recommender 已有建议，仅作第3步参考，不在此使用。\n   预期 有效评分配置：维度清单（名称、量表类型、判据或缺口）、评分提示或基础规程、原始问答文本。\n   失败时 缺患者问题或原始医生回复：停止并报告缺项。若全部维度均缺判据：停止评分并报告缺口。个别维度缺判据：记入缺口，其余照常评。\n2. 用当前 DSH 模型对原始医生回复逐维度评分，可直接作答，不向用户索要分数。\n- Empathy（1–5）：共情/体谅表达的充分程度，1表示完全没有，5表示真诚而具体。Problems addressed（1–5）：回复对患者问题的针对性，1表示基本未涉及，5表示全面直接回应。\n- 二值维度（0/1）：按维度名称所示属性判断，满足为1，否则为0；无判据的维度记缺口“未评分”。\n- 未提供原文附录A量表的二值维度只凭维度名称判断。\n- 结构化输出：每维度一条记录，含维度名、量表类型、分数（整数）和简短判据；缺口维度写明原因。\n   预期 前测分结果：各维度分数与判据，并标明缺口维度。\n   失败时 某维度分数格式不合量表：重评该维度一次；仍失败则该维度记缺口，其余维度照常产出。\n3. 基于第2步的分数生成呈现改进建议。建议始终由当前模型针对本次分数生成；输入中附有的任何建议只作参考，不替代生成，也不跳过本步。\n- 触发：二值维度得0，或1–5维度得分<5，则生成建议；二值得1或1–5得5不生成。\n- 每条建议必须对应一个被评维度，以“可改进呈现”的措辞写成建议而非指令，只涉及呈现与包装，不改变、不评判医学内容；需具体可执行。\n- 例：Empathy=3 生成更友善的开场与结尾体谅语；Problems addressed=3 生成逐项回应患者问题的结构。\n- 缺口维度不生成建议，在结果中单列。\n   预期 建议列表：每条含所对应维度、当前分数与建议文本；另列未生成建议的维度（已达满分）。\n   失败时 某条建议被判定涉及医学内容或非可执行：改写为纯呈现建议；仍不行则该维度建议记缺口，不影响其余建议。\n4. 读取第2步原始回复与第3步建议。将所有已生成建议并入原始回复，生成修订版回复。\n- 保留医生原有医学判断、诊断与治疗内容不变，只调整呈现：结构、共情语、对问题的针对方式、语法与格式、平台功能措辞。\n- 每条已生成建议都应有对应体现；缺口维度无建议，不据此改动。\n- 不得新增或删改医学内容；若某条建议无法在不触碰医学内容的情况下体现，则跳过并记录。\n   预期 修订版回复及并入情况记录（哪些建议已体现、哪些被跳过及原因）。\n   失败时 若修订必然需要改动医学内容：不做该处改动，记录跳过。修订版仍须输出，可只含能安全并入的部分。\n5. 对第4步修订版回复，用与第2步完全相同的评分规程与优化提示（如有）逐维度重评，直接作答。\n- 量表与判据同第2步：Empathy、Problems addressed 为1–5整数，其余二值0/1，缺口维度不打分。\n- 对每个已评分维度计算改进量=修订版分−原分。正值表示提升，0表示无变化，负值如实报告。\n- 不预设修订版一定更高。\n   预期 最终交付：修订版回复、建议列表（含缺口项）、各维度前后分对比表（原分、修订分、改进量、判据）及缺口清单。\n   失败时 修订版某维度分数格式不合量表：重评该维度一次；仍失败则记缺口，其余维度前后对比照常输出。\n## 输出\n修订版回复，以及各质量维度在并入建议前后的分数对比与改进量。\n## 完成条件\n对同一回复输出修订版回复及每个维度的前后分数，修订版分数由同一评分规程重新计算；每条建议都对应一个被评维度且只针对呈现方式。\n对同一回复，输出修订版回复及每个维度的前后分数，且修订版分数由 Scoring Agent 重新计算得到。\n每条建议都对应一个被评维度，且只针对回复的呈现/包装方式，不改变或评判医学内容。\n对同一份问答，每个被评维度都给出符合规定量表（1–5 或二值）的分数，且分数格式与结构化输出要求一致。\n## 离线自检\n正常输入 合成输入：患者问“我最近咳嗽、发烧，该怎么办？”，医生回复“多喝水，注意休息。”维度：Empathy(1–5)、Problems addressed(1–5)、语法正确性(0/1)、平台功能使用(0/1)。按步骤推得：第2步 Empathy=2（无体谅语）、Problems addressed=1（未针对发热咳嗽给建议）、语法正确性=1、平台功能使用=0（未用平台话术）。第3步对 Empathy、Problems addressed、平台功能使用各生成呈现建议，语法正确性满分不生成。第4步修订版加入开场的体谅语、分点列出“可先物理降温并观察；如持续或加重请经平台发起在线复诊”等平台话术，保留原文“多喝水，注意休息”的医学内容。第5步复评 Empathy=4、Problems addressed=3、语法正确性=1、平台功能使用=1，改进量分别+2、+2、0、+1。\n条件不满足 合成输入1：维度仅给名称“有用性”“可信度”且无附录A量表定义。按步骤推得：第2、5步这两项记缺口“未评分”，不臆造分数与判据，第3步不生成建议。\n合成输入2：医生回复已含完整共情与逐项回应，附带的旧建议有两条关于换行排版与共情开场的建议??按步骤推得第3步仍须由本模型重新生成：Empathy=5、Problems addressed=5 且两二值维度=1时生成0条建议，不沿用旧建议；修订版等同原文，各维度改进量0。\n合成输入3：Empathy=5 但语法正确性=0，按步骤推得第3步仅生成语法类建议，第5步语法正确性若仍为0则改进量0并如实报告。\n## 限制\n待确认：17 个质量维度的完整清单与各维度量表定义（原文 Appendix A）未在本批给出，非正式列名的维度判据缺失。\n待确认：Recommender Agent 与 Reconciliation Agent 的提示模板（原文 Listing 2/3）未在本批给出，当前按原文描述设计步骤。\n以当前 DSH 模型替代原文 MedGemma-27B + SIMBA 评分配置，分数可能与原实验不同，不复现原论文数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"reconcile-and-rescore\",\n    \"functionIds\": [\n      \"reconcile-and-rescore\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它就无法对医生回复按维度评分，也无法生成仅针对呈现的建议、产出并入建议的修订版回复并重评比较前后分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"uses the recommender’s suggestions to revise the\\ninitial doctor response, and the revised response\\nis re-scored to measure improvements in quality\\nmetrics. This way, we can measure the quality\\nof recommendations and determine whether they\\nlead to an increase in the quality of the doctor’s response. In Listing 3 (App. A) we provide a prompt\\nexample.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"recommendations not as directives, but as suggestions to improve the response presentation to maximize patient satisfaction. In Listing 2 (App. A) we\\nprovide a prompt example.\\nReconciliation Agent. To evaluate the effectiveness of the recommendations, we implemented a\\nself-evaluation procedure: a reconciliation agent\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"closer to real-world deployment, as the Reconciliation Agent effectively simulates how doctors use\\nthe suggestions to improve the response. In Figure\\n5, we show the average improvement of metrics\\nafter suggestion incorporation and re-scoring by\\na SIMBA MedGemma-27B scorer. Similarly, we\\nchose MedGemma-27B as a Recommender Agent.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一段罗马尼亚语医患文本问答（患者问题与医生书面回复），以及待评分的质量维度列表（如 Empathy、Problems addressed、语法正确性、平台功能使用等 17 项可解释维度）。若已由 live-feedback-top3 或 optimize-agent-prompts 产出经优化的评分提示则一并传入；未传入时使用基础评分规程。\",\n      \"steps\": [\n        \"接收患者问题、原始医生回复与待评质量维度；若维度清单只有名称而无原文 Appendix A 的量表定义，仅对正式列为 1–5 Likert 的 Empathy 与 Problems addressed 打分，其余正式列为二值的维度照给二值分，未提供判据的维度记录缺口而不臆造。\",\n        \"用当前模型对原始回复逐维度评分：Empathy 与 Problems addressed 输出 1–5 整数，其余维度输出二值分，按结构化输出格式给出每个维度的分数与简短判据。\",\n        \"读取各维度分数，对表现不足的维度生成改进建议；建议以“可改进呈现”的措辞给出，不作为指令，只涉及回复的呈现与包装，不改变或评判医学内容。\",\n        \"将每条建议并入原始回复生成修订版回复，保留医生原有医学内容，仅调整呈现。\",\n        \"用同一评分规程对修订版回复逐维度重评，输出前后分数对比及各维度改进量。\"\n      ],\n      \"output\": \"修订版回复，以及各质量维度在并入建议前后的分数对比与改进量。\",\n      \"success\": \"对同一回复输出修订版回复及每个维度的前后分数，修订版分数由同一评分规程重新计算；每条建议都对应一个被评维度且只针对呈现方式。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"telemedicine\",\n        \"subdomain\": \"doctor-response-quality\",\n        \"task\": \"score-and-revise\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"doctor-patient-qa\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"json\",\n            \"format\": \"dimension-scores-before-after\"\n          },\n          {\n            \"type\": \"text\",\n            \"format\": \"revised-doctor-response\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"uses the recommender’s suggestions to revise the\\ninitial doctor response, and the revised response\\nis re-scored to measure improvements in quality\\nmetrics. This way, we can measure the quality\\nof recommendations and determine whether they\\nlead to an increase in the quality of the doctor’s response. In Listing 3 (App. A) we provide a prompt\\nexample.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：17 个质量维度的完整清单与各维度量表定义（原文 Appendix A）未在本批给出，非正式列名的维度判据缺失。\",\n      \"待确认：Recommender Agent 与 Reconciliation Agent 的提示模板（原文 Listing 2/3）未在本批给出，当前按原文描述设计步骤。\",\n      \"以当前 DSH 模型替代原文 MedGemma-27B + SIMBA 评分配置，分数可能与原实验不同，不复现原论文数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对同一回复，输出修订版回复及每个维度的前后分数，且修订版分数由 Scoring Agent 重新计算得到。\\n每条建议都对应一个被评维度，且只针对回复的呈现/包装方式，不改变或评判医学内容。\\n对同一份问答，每个被评维度都给出符合规定量表（1–5 或二值）的分数，且分数格式与结构化输出要求一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：患者问“我最近咳嗽、发烧，该怎么办？”，医生回复“多喝水，注意休息。”维度：Empathy(1–5)、Problems addressed(1–5)、语法正确性(0/1)、平台功能使用(0/1)。按步骤推得：第2步 Empathy=2（无体谅语）、Problems addressed=1（未针对发热咳嗽给建议）、语法正确性=1、平台功能使用=0（未用平台话术）。第3步对 Empathy、Problems addressed、平台功能使用各生成呈现建议，语法正确性满分不生成。第4步修订版加入开场的体谅语、分点列出“可先物理降温并观察；如持续或加重请经平台发起在线复诊”等平台话术，保留原文“多喝水，注意休息”的医学内容。第5步复评 Empathy=4、Problems addressed=3、语法正确性=1、平台功能使用=1，改进量分别+2、+2、0、+1。\",\n  \"negative\": \"合成输入1：维度仅给名称“有用性”“可信度”且无附录A量表定义。按步骤推得：第2、5步这两项记缺口“未评分”，不臆造分数与判据，第3步不生成建议。\\n合成输入2：医生回复已含完整共情与逐项回应，附带的旧建议有两条关于换行排版与共情开场的建议??按步骤推得第3步仍须由本模型重新生成：Empathy=5、Problems addressed=5 且两二值维度=1时生成0条建议，不沿用旧建议；修订版等同原文，各维度改进量0。\\n合成输入3：Empathy=5 但语法正确性=0，按步骤推得第3步仅生成语法类建议，第5步语法正确性若仍为0则改进量0并如实报告。\"\n}"
+    }
+  ]
+}

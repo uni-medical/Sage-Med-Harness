@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/dbb795ae08d0eb8fed92ea26",
+  "entryVersion": "e4be9944833ff1d89cb0968b8ad6e69835150ebc91dc6dfe2cb6ec19b89122ac",
+  "description": "PMP 会话级键值记忆池插件（role=contextMemory，默认叠加模式，不接管任何原生服务）。核心行为：通过 ctx.systemPrompt.section 在每次提示组装时只注入记忆池的键列表、值类型与使用说明，不注入完整大参数；LLM 在工具调用中只传键名，由宿主解析为对应值直传工具；每次成功工具调用后自动把返回值按 `<工具名>.result` 或显式 key 写回记忆池，供后续步骤按需引用。提供 pmpMemory 前缀工具用于 upload/put/get/delete/list/modify，用户可随时上传数据集或修改键值。输入边界：工具返回、用户上传数据集、LLM 给出的键名；输出边界：注入的键列表与解析后的参数值，不做领域推理。关闭配置（enabled=false）时不注入键列表、不解析键参数、不写回结果，用于基线对照。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9447244a230842f57b7c2b7f9cd4563bd5de0bd0dd2e08a2b59a7f47a18e10bc"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "55dfd4241fe713f88006c63ed6d4db5ed2c8c15ff3659e5febd5f007b0308bd1"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "97f74e5aa677e18bfe7f5b212796b3e95a09674647d69bdd496fbee25e924c9f"
+    }
+  ]
+}

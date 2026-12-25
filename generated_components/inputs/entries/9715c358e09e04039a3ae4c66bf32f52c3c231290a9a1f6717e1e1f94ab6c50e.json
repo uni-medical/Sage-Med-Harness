@@ -1,0 +1,80 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:6c100e35493fb3784121e7badea8482efc5a07e1c069e1d2791089a5942f8c29",
+    "name": "py-chatbot-process-input-c9441e0fb238",
+    "source": {
+      "repository": "https://github.com/antoninovaccarella/clinical-chat",
+      "revision": "d3306e5c99e79053490a1c8897dbddb2c56ec474"
+    },
+    "description": "py-chatbot-process-input-c9441e0fb238 --json {\"init\":{...},\"args\":{...}} ·     def process_input(self, user_input): Processes the user input by passing it to the workflow and streaming the output.\n\nArgs:\n    user_input: The user's input string.\n\nReturns:\n    A dictionary containing the generated response, or a fallback message if no response is generated",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Processes the user input by passing it to the workflow and streaming the output.\n\nArgs:\n    user_input: The user's input string.\n\nReturns:\n    A dictionary containing the generated response, or a fallback message if no response is generated",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "args/user_input"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical-information-retrieval",
+      "subdomain": "conversation-session",
+      "task": "process-user-input-through-workflow",
+      "inputs": [
+        {
+          "type": "user-query-text",
+          "format": "natural-language"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "grounded-answer",
+          "format": "natural-language"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "biomedical-information-retrieval",
+      "subdomain": "conversation-memory",
+      "task": "persist-conversation-state-across-turns",
+      "inputs": [
+        {
+          "type": "user-query-text",
+          "format": "natural-language"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "session-state",
+          "format": "persisted-conversation"
+        }
+      ],
+      "database": [
+        "persisted-conversation-state"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/antoninovaccarella/clinical-chat\",\n  \"revision\": \"d3306e5c99e79053490a1c8897dbddb2c56ec474\",\n  \"directory\": \"\",\n  \"bin\": \"py-chatbot-process-input-c9441e0fb238\",\n  \"python\": {\n    \"path\": \"app/client/chatbot.py\",\n    \"sha256\": \"617b629b7c06256350e5a1f7c794841099c88c6b4c3985ff63e1d7bde241f5b7\",\n    \"name\": \"Chatbot.process_input\",\n    \"signature\": \"    def process_input(self, user_input):\",\n    \"description\": \"Processes the user input by passing it to the workflow and streaming the output.\\n\\nArgs:\\n    user_input: The user's input string.\\n\\nReturns:\\n    A dictionary containing the generated response, or a fallback message if no response is generated\",\n    \"parameters\": [\n      {\n        \"name\": \"user_input\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self):\",\n      \"constructorParameters\": []\n    }\n  },\n  \"project\": {\n    \"entry\": \"app/client/chatbot.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"app/__init__.py\",\n        \"sha256\": \"f013808f8f0a39f81b2225cc54b1df26d3dec5a1af7065051e2d00e9bca8a672\"\n      },\n      {\n        \"path\": \"app/client/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"app/client/chatbot.py\",\n        \"sha256\": \"617b629b7c06256350e5a1f7c794841099c88c6b4c3985ff63e1d7bde241f5b7\"\n      },\n      {\n        \"path\": \"app/client/routes.py\",\n        \"sha256\": \"82b400da23809a12561a7ca53365c32f3d255186412897af741552ac073a38eb\"\n      },\n      {\n        \"path\": \"app/client/user_input.py\",\n        \"sha256\": \"48da9f9fd50de89035b0641e1ef75b24270923b002a3ea8700fdbb83ab203f52\"\n      },\n      {\n        \"path\": \"app/config.py\",\n        \"sha256\": \"0821186073328d7042160ee3c998811ff637d3fcf72cfdebfa5548cf812c0524\"\n      },\n      {\n        \"path\": \"app/large_language_models/__init__.py\",\n        \"sha256\": \"c0daf959e7e0ca4bbfbebf0f3e04c1eadc64dff0cea67016db37055cf21d06a8\"\n      },\n      {\n        \"path\": \"app/large_language_models/llm_deepseek_r1.py\",\n        \"sha256\": \"1647d2581f1ad934642cb282a00cbef17b2b1913e784aabad99146a82bd49852\"\n      },\n      {\n        \"path\": \"app/large_language_models/llm_deepseek_v3.py\",\n        \"sha256\": \"3f36e80454619fdbbb471b8749916c8df9a5d4d657b13112717fdab45d634f51\"\n      },\n      {\n        \"path\": \"app/large_language_models/llm_gemini.py\",\n        \"sha256\": \"35aa8f76e23c432639831e9e861f073dbe6e47df937bf56a248b498bfcef405c\"\n      },\n      {\n        \"path\": \"app/rag_agent/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"app/rag_agent/clinical_tool/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"app/rag_agent/clinical_tool/clinical_trials_search_tool.py\",\n        \"sha256\": \"9a807e0e10d9759222f12b6284055abc6d8454686320bd097d14df06f98be314\"\n      },\n      {\n        \"path\": \"app/rag_agent/clinical_tool/utils.py\",\n        \"sha256\": \"cc063089df654dda13e734c649a3cfc5e9336776b039ea80dcd9ea1c19640fd7\"\n      },\n      {\n        \"path\": \"app/rag_agent/clinical_tool/web_search.py\",\n        \"sha256\": \"40bd7202de2914fcfa5f35bec8fb1c25273ad601c894a93b16d0824fb7be46f9\"\n      },\n      {\n        \"path\": \"app/rag_agent/react_agent.py\",\n        \"sha256\": \"74508a2f5118cd7b742c91e163a3815d537c281a3413aa77eb89b8e72d699483\"\n      },\n      {\n        \"path\": \"app/rag_agent/workflow.py\",\n        \"sha256\": \"625d69541d106e1d5e3d4375cb3c9f8fdbff7a127848b5b8b24590a6c5716c43\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"flask\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1403fd02e3027d803fa7b2fd73ba712025ac17843a5ebec3b56773e138534976\",\n          \"requirement\": \"flask~=2.2.3\"\n        }\n      },\n      {\n        \"module\": \"langchain\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1403fd02e3027d803fa7b2fd73ba712025ac17843a5ebec3b56773e138534976\",\n          \"requirement\": \"langchain~=0.3.14\"\n        }\n      },\n      {\n        \"module\": \"langchain_community\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1403fd02e3027d803fa7b2fd73ba712025ac17843a5ebec3b56773e138534976\",\n          \"requirement\": \"langchain-community~=0.3.14\"\n        }\n      },\n      {\n        \"module\": \"langchain_core\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1403fd02e3027d803fa7b2fd73ba712025ac17843a5ebec3b56773e138534976\",\n          \"requirement\": \"langchain-core~=0.3.35\"\n        }\n      },\n      {\n        \"module\": \"langchain_deepseek\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1403fd02e3027d803fa7b2fd73ba712025ac17843a5ebec3b56773e138534976\",\n          \"requirement\": \"langchain-deepseek~=0.1.2\"\n        }\n      },\n      {\n        \"module\": \"langchain_experimental\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1403fd02e3027d803fa7b2fd73ba712025ac17843a5ebec3b56773e138534976\",\n          \"requirement\": \"langchain-experimental~=0.3.4\"\n        }\n      },\n      {\n        \"module\": \"langchain_google_genai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1403fd02e3027d803fa7b2fd73ba712025ac17843a5ebec3b56773e138534976\",\n          \"requirement\": \"langchain-google-genai~=2.0.9\"\n        }\n      },\n      {\n        \"module\": \"langgraph\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1403fd02e3027d803fa7b2fd73ba712025ac17843a5ebec3b56773e138534976\",\n          \"requirement\": \"langgraph~=0.2.66\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pydantic\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1403fd02e3027d803fa7b2fd73ba712025ac17843a5ebec3b56773e138534976\",\n          \"requirement\": \"pydantic~=2.10.5\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1403fd02e3027d803fa7b2fd73ba712025ac17843a5ebec3b56773e138534976\",\n          \"requirement\": \"requests~=2.28.1\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

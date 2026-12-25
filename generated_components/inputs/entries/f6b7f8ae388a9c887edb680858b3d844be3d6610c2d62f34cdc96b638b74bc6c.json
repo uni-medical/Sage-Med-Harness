@@ -1,0 +1,85 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:63f0cf837227ebbd3f67b7d015818c33df5ed364b4399b5726e168ce701b78ea",
+    "name": "py-build-board-3fe030783c48",
+    "source": {
+      "repository": "https://github.com/shawnzhg/LitReview-SCRIBE",
+      "revision": "f4221e5fcbc23fbbb3d51176a7936ce40f2952b8"
+    },
+    "description": "py-build-board-3fe030783c48 --help · __main__ Builds the merged leaderboard (composite, certified pairs and rank intervals per tier and view)\nfrom the shared score tables and the views given with --extra. Usage: python build_board.py build\n[--ref S,...] [--self S,...] [--extra NAME=VIE",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Builds the merged leaderboard (composite, certified pairs and rank intervals per tier and view)\nfrom the shared score tables and the views given with --extra. Usage: python build_board.py build\n[--ref S,...] [--self S,...] [--extra NAME=VIE",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "benchmark",
+      "subdomain": "leaderboard",
+      "task": "board-export",
+      "inputs": [
+        {
+          "type": "export-view",
+          "format": "directory"
+        },
+        {
+          "type": "system-roster",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "leaderboard-summary",
+          "format": "csv"
+        },
+        {
+          "type": "board-checks",
+          "format": "json"
+        },
+        {
+          "type": "failed-tasks",
+          "format": "csv"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/77b600e9be89d377087bd19b",
+      "condition": "缺少合并后的 per_task_axis_z 与 merged board 时无法导出 summary 与 checks",
+      "target": {
+        "source": {
+          "repository": "https://github.com/shawnzhg/LitReview-SCRIBE",
+          "revision": "f4221e5fcbc23fbbb3d51176a7936ce40f2952b8"
+        },
+        "componentId": "user:77b600e9be89d377087bd19b"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "oard(merge, z, clusters, tiers, obs_list, highlight=ours, bots=bots)\n    got = {(m[\"obs\"], m[\"tier\"]) for m in metas}\n    lost = [(o, t) for o in obs_list for t in tiers if (o, t) not in got]\n    absent = [(m[\"obs\"], m[\"tier\"], m[\"missing\"]) for m in metas if m[\"missing\"]]\n    checks.append((\"every (obs, tier) board is built with every declared system\", not lost and not absent,\n                   f\"boards {sorted(got)}; not built {lost}; absent systems {absent}\"))\n\n    B_ = pd.concat(boards, ignore_index=True)\n    P_ = pd.concat(pairs, ignore_index=True)\n    B_.to_csv(out / \"merged_leaderboard.csv\", index=False)\n    P_.to_csv(out / \"merged_pairs.csv\", index=False)\n    (out / \"merged_meta.json\").write_text(json.dumps(metas, indent=1, default=str))\n    rows = []\n    for m in metas:\n        axes = m[\"axes\"].split(\",\")\n        for r in B_[(B_.obs == m[\"obs\"]) & (B_.tier == m[\"tier\"])].itertuples():\n            s = z[(z.obs == m[\"obs\"]) & (z.system == r.system) & z.axis.isin(axes)]\n            U = s.pivot_table(index=\"system\", columns=\"task\", values=\"z\", aggfun",
+        "quote": "f\"boards {sorted(got)}; not built {lost}; absent systems {absent}\"))\n\n    B_ = pd.concat(boards, ignore_index=True)\n    P_ = pd.concat(pairs, ignore_index=True)\n    B_.to_csv(out / \"merged_leaderboard.csv\", index=False)\n    P_.to_csv(out / \"merged_pairs.csv\", index=False)"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/shawnzhg/LitReview-SCRIBE\",\n  \"revision\": \"f4221e5fcbc23fbbb3d51176a7936ce40f2952b8\",\n  \"directory\": \"\",\n  \"bin\": \"py-build-board-3fe030783c48\",\n  \"python\": {\n    \"path\": \"evaluation/board/build_board.py\",\n    \"sha256\": \"82ec0e9df23009e9a3e3ab67a1d6b2907a694a35693cdbfea03815020c0c6d7d\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"Builds the merged leaderboard (composite, certified pairs and rank intervals per tier and view)\\nfrom the shared score tables and the views given with --extra. Usage: python build_board.py build\\n[--ref S,...] [--self S,...] [--extra NAME=VIE\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"evaluation/board/build_board.py\",\n    \"root\": \"evaluation\",\n    \"files\": [\n      {\n        \"path\": \"evaluation/board/build_board.py\",\n        \"sha256\": \"82ec0e9df23009e9a3e3ab67a1d6b2907a694a35693cdbfea03815020c0c6d7d\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/__init__.py\",\n        \"sha256\": \"9778cd98a044ceb60fd78c8f0aadbe9ddb6902a19b8b467110821a708a16324f\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/adapters/__init__.py\",\n        \"sha256\": \"97b7557be981603016270413726d8cfef5478b2b18f4db1c2b7d3f343c556056\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/adapters/agent.py\",\n        \"sha256\": \"b75d000efb3efcb852896bce7d3c40a4fd501de13e8300ea1f4f937d578ae711\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/adapters/autosurvey.py\",\n        \"sha256\": \"6287262318c135edea117f180cbd0f64606f5d1f22c95c26874dc31ff672aaec\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/adapters/common.py\",\n        \"sha256\": \"1722e73a35894b7489d3d643e18d3c5d99b7030105e50dfad25b738dc8c146dc\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/adapters/drtulu.py\",\n        \"sha256\": \"a5e7900083794702f03339c4e87c593e55a071921e74f62c3e6271f0e79c178c\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/adapters/human.py\",\n        \"sha256\": \"b75eb460856ae36bc15c907ce4423da5aab880703c7f5f26703a80471e08897d\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/adapters/lira.py\",\n        \"sha256\": \"8451cae159de2ada8ffdf2e2106f5829f77f2516bf7acc176eabce7029ae6202\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/adapters/llmxmr.py\",\n        \"sha256\": \"0f6b99852b8746f34a21e89f39d2cb1b8e2f5a42835bb83053ec1985e581c2ca\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/adapters/sgi.py\",\n        \"sha256\": \"c6cdad25603e5bb9e7dea00a78f81d74ca62579c2a3e3a8414362d7596a4d6ef\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/adapters/surveyforge.py\",\n        \"sha256\": \"2cec30858ac2f0b5139efc70dbcc53ba7c20169504b80627691754add7a8556a\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/adapters/surveyg.py\",\n        \"sha256\": \"620766bfde1d4d7f13353e89410f414cc56d5f508f45738afae3da89cc0de1c1\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/config.py\",\n        \"sha256\": \"34fb3fb5baaf07648799646270db3b614639924b70d83e7de972f86e9e28ac75\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/fair/__init__.py\",\n        \"sha256\": \"7154b3b68b259dc24f2146b04f375bbaababd6e48f0e5fdd37cd8deab500cfe2\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/fair/composite.py\",\n        \"sha256\": \"9b91d5887aa0000a051fb4edd5617ea8febda51799097103ffc4c70e798ccec1\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/fair/decide.py\",\n        \"sha256\": \"3e4682e216962c47534a784b6a4cc7285368a3eadafb09e8bfb4430e2d1407fd\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/gt/__init__.py\",\n        \"sha256\": \"46a0777ffcc280ab8fd3dab7bb2a8de00d2c7137f3fc7c2ff04bd89196911eae\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/gt/graphs.py\",\n        \"sha256\": \"40970f2feb85826b65f6d12373f0595a0fab1d95cd17cb292685423e0024170b\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/gt/peers.py\",\n        \"sha256\": \"b64b4482ea60f2fb80114f8681d0a25ea5eef4b718dafb54a03edb0f374e183d\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/gt/units.py\",\n        \"sha256\": \"8058603b5a8d8fc1874d99edb441a33f154e4205d65599db9ad61eab78d1788c\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/gt/years.py\",\n        \"sha256\": \"c2ef3ef57873abaa0842f9120ce1bf86ef5190d29c95bea0bb4a15ec48c31881\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/ingest/__init__.py\",\n        \"sha256\": \"f7699714485f4d0da447913b7427f11d188909eed6cf5cdd409f6d5c982e7449\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/ingest/agent_runs.py\",\n        \"sha256\": \"20736da2919734c0a80b5c44464d00f3e9e52e0e3fb856c3b114e04ab5e903b5\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/ingest/gold.py\",\n        \"sha256\": \"7dbbd39bc2348b06f865ecb839b2eb535d61728447f818611f354e7c9387b210\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/ingest/history.py\",\n        \"sha256\": \"f2d136790772c83f807376c2565dcbafc8e4acc9f9d0afd52f7cfae1357fb58c\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/ingest/logs.py\",\n        \"sha256\": \"db23e8521f8be088f67eebec24e3b05bb20afddcf294e4f972378797d1c0dceb\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/labels.py\",\n        \"sha256\": \"a72abb34da24726cd7a3e7175349b33a0b767953704ec0ec7a02dce1bf19fddd\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/merge_windowbench.py\",\n        \"sha256\": \"8b572e0189c5990df83ad30d60627d13b719988e269bed3f73585788dedf8c12\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/model.py\",\n        \"sha256\": \"d03df6deeff2cf9b238c7a1ae7701f9ad3f026184a5689c50dbcf58889941b75\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/paths.py\",\n        \"sha256\": \"f42033c01c85e97846519933e2338a5ed9f96a7251c6dd97a6126883822d8246\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/rankability/__init__.py\",\n        \"sha256\": \"81bafda71a3c04d290f5dcb9109f402ee47cb876c090b474fb4f6e6aa84fb6d9\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/rankability/normalise.py\",\n        \"sha256\": \"f5dfd69dfd21488cdb093a3b8e0642dbfdf16105fd861266c1f55d0d0d77b579\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/rankability/weighted.py\",\n        \"sha256\": \"1c3829a957045a4767e53bb5591ecdc23e67f9bbf6a683d9466a537738b12765\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/readouts/__init__.py\",\n        \"sha256\": \"72dfb1a347382a9f1cfd5237cedeb8a746b6e94aefcd361c73c24236f8db26da\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/readouts/channel.py\",\n        \"sha256\": \"56160d40f3e8b07c2498ed3944edb394ec2f76fd8122e7581a32811445c28acb\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/readouts/embed.py\",\n        \"sha256\": \"3d72b4b56dcbe185a56a5676acb2f828545b900117b92dc8491e7feb4b60718a\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/readouts/subgraph.py\",\n        \"sha256\": \"e7fe3cfce13d38f4f144400b692f5ed004711da59161f48b4ecb9588ee2d515c\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/readouts/window_views.py\",\n        \"sha256\": \"7e19771f3575e56c06785aa288f0a5115782a90dd125b646b09e5afa4a51b746\"\n      },\n      {\n        \"path\": \"evaluation/windowbench/__init__.py\",\n        \"sha256\": \"30432e27c3d7b4ffb69ebd460c66d91980aede31ec4dcb454a06c422a0d1127b\"\n      },\n      {\n        \"path\": \"evaluation/windowbench/axes.py\",\n        \"sha256\": \"b712162e709aba282b4d9c51ad052112ee772477ae28ae6d435e52794e509e76\"\n      },\n      {\n        \"path\": \"evaluation/windowbench/config.py\",\n        \"sha256\": \"8f0e5319747e7d3c44bb3d417bbd6203dad030c81130b59f8efd9a8ded5b9429\"\n      },\n      {\n        \"path\": \"evaluation/windowbench/decide.py\",\n        \"sha256\": \"bf04d57a0e98ed71f5a00f5e2f22969c9f3b19cc85d7cf8ba177730ebe55cefc\"\n      },\n      {\n        \"path\": \"evaluation/windowbench/fairness.py\",\n        \"sha256\": \"7c10d31bc3a00d3ad5b919eb3f017ad4dba28bff626226ee20b9ab5ab9fc7221\"\n      },\n      {\n        \"path\": \"evaluation/windowbench/load.py\",\n        \"sha256\": \"99cb0cd11f1a48de4f68630a249c232dc28b1f0da25e00914e0af557df8ef595\"\n      },\n      {\n        \"path\": \"evaluation/windowbench/merged_board.py\",\n        \"sha256\": \"8a2d1c63cb267f5eac1b2ef964fe971284016dee29ac52139bba17258ab20865\"\n      },\n      {\n        \"path\": \"evaluation/windowbench/roster.py\",\n        \"sha256\": \"9bf8d705b9e906748c369afbf1bdda1d01050819a581ed8d6a95fb76524bd3ed\"\n      },\n      {\n        \"path\": \"evaluation/windowbench/run.py\",\n        \"sha256\": \"d7438219c0ea537632645a2af43764bd14f864f22685d5485778bef05c865215\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"networkx\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"rapidfuzz\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"sentence_transformers\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

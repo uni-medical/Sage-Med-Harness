@@ -1,0 +1,100 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:cb4bd58da566f35cb9d22d0112a6e7082702ecf352f2f6532665f397e6e4e3ca",
+    "name": "py-generate-and-tokenize-prompt-full-summary-e91d6be3ecfe",
+    "source": {
+      "repository": "https://github.com/ChantalMP/EHR2Path",
+      "revision": "1031e66e1a469967bd9b4d837b6942b0307e576c"
+    },
+    "description": "py-generate-and-tokenize-prompt-full-summary-e91d6be3ecfe --json <JSON 对象> · def generate_and_tokenize_prompt_full_summary(input, output, tokenizer, train_on_inputs=False, predict=False, model_name=\"Meta-Llama-3.1-8B-Instruct-bnb-4bit\",\n                                              sum_emb_dict=None, summary_len=8, drop_augment = False, eval_mode='', summ_ratio=0.33): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "generate_and_tokenize_prompt_full_summary",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "input"
+          },
+          {
+            "type": "unknown",
+            "format": "output"
+          },
+          {
+            "type": "unknown",
+            "format": "tokenizer"
+          },
+          {
+            "type": "unknown",
+            "format": "train_on_inputs"
+          },
+          {
+            "type": "unknown",
+            "format": "predict"
+          },
+          {
+            "type": "unknown",
+            "format": "model_name"
+          },
+          {
+            "type": "unknown",
+            "format": "sum_emb_dict"
+          },
+          {
+            "type": "unknown",
+            "format": "summary_len"
+          },
+          {
+            "type": "unknown",
+            "format": "drop_augment"
+          },
+          {
+            "type": "unknown",
+            "format": "eval_mode"
+          },
+          {
+            "type": "unknown",
+            "format": "summ_ratio"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "electronic-health-record",
+      "subdomain": "ablation-study",
+      "task": "bottleneck-input-construct",
+      "inputs": [
+        {
+          "type": "patient-summary-input",
+          "format": "yaml-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "tokenized-prompt",
+          "format": "token-ids"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ChantalMP/EHR2Path\",\n  \"revision\": \"1031e66e1a469967bd9b4d837b6942b0307e576c\",\n  \"directory\": \"\",\n  \"bin\": \"py-generate-and-tokenize-prompt-full-summary-e91d6be3ecfe\",\n  \"python\": {\n    \"path\": \"patient_model/dataset.py\",\n    \"sha256\": \"6062c84675108eed10c6bcd8caf71ded40b2a6adde0197aa0b1cea6b098dbf55\",\n    \"name\": \"generate_and_tokenize_prompt_full_summary\",\n    \"signature\": \"def generate_and_tokenize_prompt_full_summary(input, output, tokenizer, train_on_inputs=False, predict=False, model_name=\\\"Meta-Llama-3.1-8B-Instruct-bnb-4bit\\\",\\n                                              sum_emb_dict=None, summary_len=8, drop_augment = False, eval_mode='', summ_ratio=0.33):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"input\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"output\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"tokenizer\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"train_on_inputs\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"predict\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"model_name\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"sum_emb_dict\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"summary_len\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"drop_augment\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"eval_mode\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"summ_ratio\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"patient_model/dataset.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"mimic_iv_extraction/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"mimic_iv_extraction/extract_patient_data.py\",\n        \"sha256\": \"9520ccb7124a7d16e423314043765bc2f1650d7cd157d1f8340928587aa221ae\"\n      },\n      {\n        \"path\": \"mimic_iv_extraction/mappings/service_mapping.py\",\n        \"sha256\": \"63da4c34494ac701a2942b85ff0bb0306f3611ec0bbe88580befb353fa9e96d1\"\n      },\n      {\n        \"path\": \"mimic_iv_extraction/paths.py\",\n        \"sha256\": \"d9d108b0325b75be02cf9c72b3291b82c848af99da919f031117cc221d9a5a97\"\n      },\n      {\n        \"path\": \"mimic_iv_extraction/utils.py\",\n        \"sha256\": \"026b3c7cd1f5e2e38303bb76858a94013d8a3d9d5c4bf6523f2fd1a7ffd4c966\"\n      },\n      {\n        \"path\": \"patient_model/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"patient_model/dataset.py\",\n        \"sha256\": \"6062c84675108eed10c6bcd8caf71ded40b2a6adde0197aa0b1cea6b098dbf55\"\n      },\n      {\n        \"path\": \"patient_model/retrieve_patient_model.py\",\n        \"sha256\": \"9fdfe7689e0d98115e322e75bdc1f71f6488d6a1911c1d43abcd5f054740f171\"\n      },\n      {\n        \"path\": \"patient_model/utils.py\",\n        \"sha256\": \"5bfcbe5596372a1f9eb46df69521e8a333c7f49d1ef71e162fb5513150d0fade\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"convert_column\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"dask\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"840b3dda633343c746b822851a5ce57fb25e8cf13ac2876f51e04ab8c85bda3c\",\n          \"requirement\": \"dask==2024.8.1\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"840b3dda633343c746b822851a5ce57fb25e8cf13ac2876f51e04ab8c85bda3c\",\n          \"requirement\": \"numpy==1.26.4\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"840b3dda633343c746b822851a5ce57fb25e8cf13ac2876f51e04ab8c85bda3c\",\n          \"requirement\": \"pandas==2.2.2\"\n        }\n      },\n      {\n        \"module\": \"psutil\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"840b3dda633343c746b822851a5ce57fb25e8cf13ac2876f51e04ab8c85bda3c\",\n          \"requirement\": \"tqdm\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"840b3dda633343c746b822851a5ce57fb25e8cf13ac2876f51e04ab8c85bda3c\",\n          \"requirement\": \"transformers==4.43.3\"\n        }\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

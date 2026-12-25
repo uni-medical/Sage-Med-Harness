@@ -1,0 +1,55 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:ea3a5227d29214fd95d16b3321ee932a551e40a5f2dda51d43ddfd887c8d573c",
+    "name": "py-video-keyframe-cls6-predict-agent-b2cc196f1c0b",
+    "source": {
+      "repository": "https://github.com/huang-jw22/FetalAgents",
+      "revision": "42d071511c2ca42cd191c493aa29abdd3aaa5651"
+    },
+    "description": "py-video-keyframe-cls6-predict-agent-b2cc196f1c0b --help · __main__ Non-interactive agent wrapper for fetalclip_cls_6 key-frame/plane classifier.\n\nIt calls the original script and feeds the data path via stdin, then parses:\n  File: <filename> | Pred: <plane>\nand prints:\n  <filename>: <plane>",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Non-interactive agent wrapper for fetalclip_cls_6 key-frame/plane classifier.\n\nIt calls the original script and feeds the data path via stdin, then parses:\n  File: <filename> | Pred: <plane>\nand prints:\n  <filename>: <plane>",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "fetal-ultrasound",
+      "subdomain": "video-stream",
+      "task": "keyframe-plane-classification",
+      "inputs": [
+        {
+          "type": "image-stream",
+          "format": "png-jpg-frames"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "keyframe-list",
+          "format": "csv-filename-pred-plane-is-key-frame"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/huang-jw22/FetalAgents\",\n  \"revision\": \"42d071511c2ca42cd191c493aa29abdd3aaa5651\",\n  \"directory\": \"\",\n  \"bin\": \"py-video-keyframe-cls6-predict-agent-b2cc196f1c0b\",\n  \"python\": {\n    \"path\": \"tools/video_keyframe_cls6_predict_agent.py\",\n    \"sha256\": \"6fe5cb85e7c87e680b82ecec76e19533b674f1d2300e858d81505605ee220f09\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"Non-interactive agent wrapper for fetalclip_cls_6 key-frame/plane classifier.\\n\\nIt calls the original script and feeds the data path via stdin, then parses:\\n  File: <filename> | Pred: <plane>\\nand prints:\\n  <filename>: <plane>\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  }\n}"
+    }
+  ]
+}

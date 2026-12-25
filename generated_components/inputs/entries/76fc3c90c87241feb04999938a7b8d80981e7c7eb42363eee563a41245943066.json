@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:25825c3a67275bfdf7799d61707483f87c551422024bf6e1cb27e7e7de859f1e",
+    "name": "py-history-taking-experiment-7f81537e13e7",
+    "source": {
+      "repository": "https://github.com/nec-research/meddxagent",
+      "revision": "b62a451a6a1fcc9a4f8b7fd3f338af2b29c7a323"
+    },
+    "description": "py-history-taking-experiment-7f81537e13e7 --json <JSON 对象> · def history_taking_experiment(history_taking_experiment_folder: Union[str, Path]): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "history_taking_experiment",
+        "inputs": [
+          {
+            "type": "Union[str, Path]",
+            "format": "history_taking_experiment_folder"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "differential-diagnosis",
+      "task": "simulate-dialogue",
+      "inputs": [
+        {
+          "type": "patient-profile",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "session-dialogue",
+          "format": "text"
+        },
+        {
+          "type": "patient-profile",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/nec-research/meddxagent\",\n  \"revision\": \"b62a451a6a1fcc9a4f8b7fd3f338af2b29c7a323\",\n  \"directory\": \"\",\n  \"bin\": \"py-history-taking-experiment-7f81537e13e7\",\n  \"python\": {\n    \"path\": \"scripts/experiment.py\",\n    \"sha256\": \"1e2e88c66fa60d574e93d513cbc4b88027eb3f5d8f4648f06a4a84bdd6ce1105\",\n    \"name\": \"history_taking_experiment\",\n    \"signature\": \"def history_taking_experiment(history_taking_experiment_folder: Union[str, Path]):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"history_taking_experiment_folder\",\n        \"annotation\": \"Union[str, Path]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"scripts/experiment.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"ddxdriver/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"ddxdriver/benchmarks/__init__.py\",\n        \"sha256\": \"307057956cee95f9ce0df04ba626b17cce065cb76a550b09fb7daa83050e5213\"\n      },\n      {\n        \"path\": \"ddxdriver/benchmarks/_fewshot_utils.py\",\n        \"sha256\": \"d327acfd3906eb92701a55fae6b2d2cf57dd47f2e04ec8e545511dd253b1259c\"\n      },\n      {\n        \"path\": \"ddxdriver/benchmarks/_knn_search.py\",\n        \"sha256\": \"0f12d17f6f235f5fbd47bd0b52964da8867aa98026fdb6c7ad9326254320ae43\"\n      },\n      {\n        \"path\": \"ddxdriver/benchmarks/base.py\",\n        \"sha256\": \"73f1c5a9b7504865b7b61c0379158942152d2c36de5664abaee83a19b96f7214\"\n      },\n      {\n        \"path\": \"ddxdriver/benchmarks/metrics.py\",\n        \"sha256\": \"c8f1c834dd34bd0e03f775a9c63896cb4d4b923210bcddc4a2d9436247f121b9\"\n      },\n      {\n        \"path\": \"ddxdriver/ddxdrivers/__init__.py\",\n        \"sha256\": \"f2d0f35e0dd8d226ae2c461b1ae8179d76d25445ba13680edea1d6180a3cde8b\"\n      },\n      {\n        \"path\": \"ddxdriver/ddxdrivers/base.py\",\n        \"sha256\": \"e9fa3c38a6a698023aedbae0f5e15fd8faac56ef7a0f6a9cf7ccb0d4debfcc0a\"\n      },\n      {\n        \"path\": \"ddxdriver/diagnosis_agents/__init__.py\",\n        \"sha256\": \"3cd866699807ead0a546c080cf26062db7588a2029dc8f1dc1ddf5eac2890ae3\"\n      },\n      {\n        \"path\": \"ddxdriver/diagnosis_agents/base.py\",\n        \"sha256\": \"82d2263269987f0effb3ea2c37464ec9401a05a889380ba07c89921c08a377b9\"\n      },\n      {\n        \"path\": \"ddxdriver/history_taking_agents/__init__.py\",\n        \"sha256\": \"197abea7d9f9a29d566f9be90983d3b4a2779be53ccc31d4d434021635d3d718\"\n      },\n      {\n        \"path\": \"ddxdriver/history_taking_agents/base.py\",\n        \"sha256\": \"d624f7fe471f4cdf606e12a3073b91d082d9be233f7f627f2bbbb3ff33ef3065\"\n      },\n      {\n        \"path\": \"ddxdriver/logger.py\",\n        \"sha256\": \"b54eaa8e9ff18435ef5dc3e7b4fe2ed9b0016490f00c92f8c756acec0c106524\"\n      },\n      {\n        \"path\": \"ddxdriver/patient_agents/__init__.py\",\n        \"sha256\": \"3bd6af16059ffea5b20cc8cc6d8a0f9cf5b0d20e82a93f5456ce82d19e27b3bb\"\n      },\n      {\n        \"path\": \"ddxdriver/patient_agents/base.py\",\n        \"sha256\": \"60d96d97a770f49eeb3dde9e23c3402f8b6965116165d1c22c6f220b42f77582\"\n      },\n      {\n        \"path\": \"ddxdriver/rag_agents/__init__.py\",\n        \"sha256\": \"7bb2a75713b7ac3f64f3ddb914c1da95979fe795c9925c4a6883209e498f8989\"\n      },\n      {\n        \"path\": \"ddxdriver/rag_agents/_searchrag_utils.py\",\n        \"sha256\": \"cff49e388d4bf81cfc9cc36932d2f0e825eac7259dcd384673112fb8ef73f345\"\n      },\n      {\n        \"path\": \"ddxdriver/rag_agents/base.py\",\n        \"sha256\": \"6d9bb24e5479820c9a9c38bf1cc80e34be5d67d005777a2f6af4c450ffe12a89\"\n      },\n      {\n        \"path\": \"ddxdriver/run_ddxdriver.py\",\n        \"sha256\": \"c78bfdbc7d08f26ff2daec99bcd8fc7bcfed687a253a4db91dd3c2a96a58e503\"\n      },\n      {\n        \"path\": \"ddxdriver/utils.py\",\n        \"sha256\": \"75953a87d1e497cc13e897e1c7143b4a6b42012adf2e93dd0d1e836251b7b4c6\"\n      },\n      {\n        \"path\": \"scripts/experiment.py\",\n        \"sha256\": \"1e2e88c66fa60d574e93d513cbc4b88027eb3f5d8f4648f06a4a84bdd6ce1105\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"Bio\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"bs4\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"a0dc7255a7cadebbf20400bc62feed989ddcd9600bfaa0722e6c23ad3cf3a360\",\n          \"requirement\": \"bs4>=0.0.2\"\n        }\n      },\n      {\n        \"module\": \"datasets\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"a0dc7255a7cadebbf20400bc62feed989ddcd9600bfaa0722e6c23ad3cf3a360\",\n          \"requirement\": \"datasets>=2.20.0\"\n        }\n      },\n      {\n        \"module\": \"faiss\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"a0dc7255a7cadebbf20400bc62feed989ddcd9600bfaa0722e6c23ad3cf3a360\",\n          \"requirement\": \"numpy>=1.26.4\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"a0dc7255a7cadebbf20400bc62feed989ddcd9600bfaa0722e6c23ad3cf3a360\",\n          \"requirement\": \"requests>=2.32.0\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"a0dc7255a7cadebbf20400bc62feed989ddcd9600bfaa0722e6c23ad3cf3a360\",\n          \"requirement\": \"transformers>=4.43.1\"\n        }\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

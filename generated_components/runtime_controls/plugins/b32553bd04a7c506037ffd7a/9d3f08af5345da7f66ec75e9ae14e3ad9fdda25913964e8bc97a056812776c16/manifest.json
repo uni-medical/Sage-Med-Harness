@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b32553bd04a7c506037ffd7a",
+  "entryVersion": "9d3f08af5345da7f66ec75e9ae14e3ad9fdda25913964e8bc97a056812776c16",
+  "description": "本插件实现 MeNTi meta-tool 调用时机控制与能力缺口需求匹配，并以默认叠加的方式挂载，不替换宿主服务。它监听全局 session/event，并注册两个真实宿主工具：metatool_call_timing_control 与 metatool_read_timing_state。触发规则：抽象事件 type 为 user-request 时，由 meta-tool 判定 callTiming=now（显式 ne... 为 false 则不触发）；宿主 user/message 只有在 data.ne... 或 data.metatoolCallTiming.ne... 为 true 时才触发。type 为 capability-gap 或 capability-gap-event 时，接收 requirment 对象中的 requiredToolName 或 requiredCapabilities，并在调用参数 tools、event.tools/event.toolSet 或当前宿主 ctx.tools.definitions(agent) 返回的工具集中匹配；唯一候选返回 selected，多候选返回 ambiguous 且不擅自排序，无候选返回 unmatched，非法需求返回 blocked 且 shouldCallTool=false。每个触发事件生成包含 eventId、trigger、decisionSource=meta-tool、shouldCallTool、callTiming 及 dem... 结果的记录，并按会话隔离保存；非触发事件不产生记录或时机判定。提供纯函数导出，供本地测试验证。不进行临床判断，不使用 LLM，不联网，不启动子进程。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "1c4da67acb8e5bacef9d0f32d9c26ba02cf9ec2f8c5bde3d1a62bbb0a5eb37b1"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0eee74c0f9d544934feb5f46a78052ef1c316d0445a23812b2491aeb486f0880"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "9343fa8efaf2b033fd6a7d24de2b5054115bac6af9e790eb92423bc0dad16dae"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/75d6d26c4bb4b6e5fdf23c3f",
+  "entryVersion": "b035af7d35edbfcbb9f06ceb35da99018b81295eab79beacb2bd94d9f409c801",
+  "description": "单文件 DSH Cordis 运行期插件 self-correction-timeout，监听宿主 session/event 与 agent/created，在同一会话运行实例上维护合成状态：计时起点、是否已提交最终答复、是否超时、是否处于自纠重试、重试计数与最近错误类型。收到脚本执行错误或工具输入校验错误且尚未最终提交、尚未达到 100000ms 时，不设重试次数上限，按同一路径更新状态并通过宿主 Agent 的原生 followup 接口向该会话 Agent 入队一条仅要求修正代码或输入并重试同一计算的通用提示；两类错误共用同一处理分支。达到 100000ms 或收到最终答复提交事件后不再允许新的自纠重试 followup，并清理计时器。插件另以上述前缀注册自有服务 selfCorrectionTimeoutRuntime，暴露 receiveEvent、snapshot、clearSession、windowMs 供宿主自测读取与驱动同一状态机；纯逻辑 classifyToolError、isFinalAnswerEvent、createRetryState、stepRunControl、buildCorrectionNudge 均导出。不接真实业务系统、不作临床判断、不处理个人记录；测试不请求真实模型。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "aee5f1c652cbcb9b1161a5ceff684eac2679c47617fbcbc2545b63b2fecadced"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "414dd9965ab4d11a6011e2f1468895f339d278d1e2abd6c476306c0a3cf1d914"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "51095f0ce12af39d29d1a77a049752009f9aae8e63aa2afdaa2cbeb56841986f"
+    }
+  ]
+}

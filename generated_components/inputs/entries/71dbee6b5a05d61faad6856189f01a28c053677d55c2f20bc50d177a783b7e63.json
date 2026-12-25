@@ -1,0 +1,56 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ef14c6abeb6222b5552b7b2196cf8b27cb2ac56b37965c67139e4fde9f34b795",
+    "type": "skill",
+    "name": "form-filling-accuracy",
+    "description": "对已提交的合规档案逐字段比对 agent 填写值与 ground-truth 条目，判定一致/不一致，按表单计算准确率并汇总跨档案分布；适用于提交文件与 ground-truth 均可用且键可对齐时。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需确认提交文件字段键与 ground-truth 条目的对齐方式，原文未给出明细映射。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-admin",
+      "subdomain": "prior-authorization",
+      "task": "field-level-accuracy-eval",
+      "inputs": [
+        {
+          "type": "submitted-form-values",
+          "format": "json"
+        },
+        {
+          "type": "ground-truth",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "field-comparison",
+          "format": "table"
+        },
+        {
+          "type": "form-accuracy",
+          "format": "table"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: form-filling-accuracy\ndescription: \"对已提交的合规档案逐字段比对 agent 填写值与 ground-truth 条目，判定一致/不一致，按表单计算准确率并汇总跨档案分布；适用于提交文件与 ground-truth 均可用且键可对齐时。\"\n---\n\n# form-filling-accuracy\n## 输入\n每份已提交合规档案的 agent 填写值（来自提交文件）及其对应的 ground-truth 字段值。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从已提交合规档案的提交文件中读取 agent 填写的字段键值对，从对应 ground-truth 条目中读取每个字段的基准值。按字段键对齐两份来源；仅当提交字段键与 ground-truth 键完全同名对应时视为已对齐，名称不同时仅在存在原文或数据说明给出的映射规则时应用该映射，否则将该字段标为未对齐，不得猜测配对。仅纳入合规档案中已实际提交且存在对应 ground-truth 条目的表单；未提交或 ground-truth 缺失的表单不进入比对，另列排除清单。\n   预期 每份已提交表单的字段清单：字段名、agent 填写值、ground-truth 值、是否已对齐；以及被排除的表单清单与原因。\n   失败时 提交文件或 ground-truth 缺失/不可读时，停止该表单的比对并报告缺失来源；若大量表单键与 ground-truth 无法对齐，报告需补充键映射说明，不得臆造映射。\n2. 对每份表单的每个已对齐字段逐一判定：比较 agent 填写值与 ground-truth 条目值；仅当两值在规范化后相同（去除首尾空白、统一大小写或日期/代码格式等，仅采用原文或数据说明明确的规范化规则）判为一致，否则判为不一致；原文未给出规范化规则时按字面值严格相等判定。每个字段记录字段名、填写值、真值、判定结论（一致/不一致）；未对齐字段结论为未比对，不计入分母。\n   预期 每份提交表单的逐字段比对结果表：字段名、agent 填写值、ground-truth 值、判定结论（一致/不一致/未比对）。\n   失败时 字段缺值或场对缺失时标未比对并说明原因；若某表单可用比对字段为0，则该表单不计算准确率，仅在分布统计中排除并报告。\n3. 对每份可比对的表单计算准确率：准确率 = 一致字段数 / 该表单已对齐并参与比对的总字段数；逐表单输出准确率数值、一致字段数、比对字段数。不满足“存在对齐且可比对字段”的表单不计算准确率。\n   预期 表单级准确率表：表单标识、一致字段数、比对字段数、准确率。\n   失败时 若比对字段总数为0则跳过该表单准确率计算并标记缺项，不得以0或默认值代替；其余表单照常输出。\n4. 跨所有已计算准确率的表单汇总分布：报告中位数（偶数个时取中间两值均值）以及离散范围（最小值与最大值，并可给出分位数）。仅使用第3步产出的表单级准确率；不纳入未计算准确率的表单。汇总时列出纳入统计的表单数量与被排除数量。\n   预期 跨档案汇总结果：纳入表单数、被排除表单数、准确率中位数、最小值、最大值及分布汇总。\n   失败时 若没有任何表单得到准确率，则汇总为空并报告无可汇总表单；若仅部分表单可比对，在报告中明示被排除表单及原因，不补猜数值。\n## 输出\n每份提交表单的逐字段比对结果与表单级准确率，以及跨档案的准确率分布。\n## 完成条件\n每份提交表单的每个字段都有与 ground-truth 的比对结论（一致/不一致），准确率可由这些比对结果复算。\n每份提交表单的每个字段都有与 ground-truth 的比对结论（一致/不一致），准确率可由这些比对结果复算。\n## 离线自检\n正常输入 匿名合成两份已提交合规档案，每份3个字段且键名与 ground-truth 同名。甲表：姓名一致、日期一致、代码不一致 → 2/3≈0.667；乙表：姓名一致、日期一致、代码一致 → 3/3=1.0。表单级准确率 [0.667,1.0]，中位数 0.8335，范围 0.667～1.0；逐字段结论齐全。\n条件不满足 一份已提交档案中2个字段键名与 ground-truth 不同且无映射规则，另1个对齐字段判定一致。该表单比对字段数=1，准确率=1/1=1.0，但需报告2个未对齐字段未比对、缺失键映射规则；另一份未提交的表单与被排除表单一并列入排除清单，不进入准确率统计。\n## 限制\n需确认提交文件字段键与 ground-truth 条目的对齐方式，原文未给出明细映射。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"form-filling-accuracy\",\n    \"functionIds\": [\n      \"form-filling-accuracy-eval\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它后，提交合规档案的逐字段比对结果与表单级准确率将无人产出。逐字段将 agent 填写的值与 ground-truth 条目比对、按表单计算准确率并汇总分布，属文本比对与统计，由当前模型直接依给定档案完成，无需外部命令行或专用权重。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Human VS GPT-5.2 Classification & Supplementary Table S3). We then evaluated formfilling accuracy on submitted compliant profiles by comparing each agent-filled value against\\nits ground-truth entry. \\n\\nTo contextualize agent performance against human judgment on the same task, we recruited a\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"每份已提交合规档案的 agent 填写值（来自提交文件）及其对应的 ground-truth 字段值。\",\n      \"steps\": [\n        \"对每份已提交合规档案，逐字段抽取 agent 填写值与 ground-truth 对应字段值。\",\n        \"逐字段判定一致/不一致，记录字段名、填写值、真值与判定结论。\",\n        \"按表单汇总：准确率 = 一致字段数 / 该表单总比对字段数。\",\n        \"跨档案汇总表单级准确率的分布（中位数与离散范围）。\"\n      ],\n      \"output\": \"每份提交表单的逐字段比对结果与表单级准确率，以及跨档案的准确率分布。\",\n      \"success\": \"每份提交表单的每个字段都有与 ground-truth 的比对结论（一致/不一致），准确率可由这些比对结果复算。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-admin\",\n        \"subdomain\": \"prior-authorization\",\n        \"task\": \"field-level-accuracy-eval\",\n        \"inputs\": [\n          {\n            \"type\": \"submitted-form-values\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"ground-truth\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"field-comparison\",\n            \"format\": \"table\"\n          },\n          {\n            \"type\": \"form-accuracy\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Human VS GPT-5.2 Classification & Supplementary Table S3). We then evaluated formfilling accuracy on submitted compliant profiles by comparing each agent-filled value against\\nits ground-truth entry. \\n\\nTo contextualize agent performance against human judgment on the same task, we recruited a\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需确认提交文件字段键与 ground-truth 条目的对齐方式，原文未给出明细映射。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每份提交表单的每个字段都有与 ground-truth 的比对结论（一致/不一致），准确率可由这些比对结果复算。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成两份已提交合规档案，每份3个字段且键名与 ground-truth 同名。甲表：姓名一致、日期一致、代码不一致 → 2/3≈0.667；乙表：姓名一致、日期一致、代码一致 → 3/3=1.0。表单级准确率 [0.667,1.0]，中位数 0.8335，范围 0.667～1.0；逐字段结论齐全。\",\n  \"negative\": \"一份已提交档案中2个字段键名与 ground-truth 不同且无映射规则，另1个对齐字段判定一致。该表单比对字段数=1，准确率=1/1=1.0，但需报告2个未对齐字段未比对、缺失键映射规则；另一份未提交的表单与被排除表单一并列入排除清单，不进入准确率统计。\"\n}"
+    }
+  ]
+}

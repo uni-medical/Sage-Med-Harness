@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:44ba94cff0935fa4e9f72266c2d989ec56e72d83832f813d46fb848e20d3f9cf",
+    "type": "skill",
+    "name": "ctrs-session-rater",
+    "description": "根据治疗师与来访者（或AI助手与用户）的对话及待评分会话记录，当前模型以经验丰富的临床评分者身份，按CTRS量表对11个相互独立的治疗师技能各评0–6分：可直接匹配偶数档、在相邻偶数档间取奇数，或偶数档均不适用时用通用刻度。交付每维分数与依据；证据不足时记带原因缺项。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "评分由当前 DSH 模型以角色扮演完成 LLM-as-judge 评审，可能不同于原论文中所引已训练评分者或另一次独立评审的分数，不复现原实验数值。",
+      "needs.constraints 中的“待确认：是否由单一模型会话承担经验丰富的临床评分者角色”尚未解决。",
+      "原文对话与评分示例含被遮蔽的隐私片段，不据此推断真实评分；实际运行需用户提供可读的对话文本与待评分记录。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "therapy-session-rating",
+      "subdomain": "ctrs-scoring",
+      "task": "rate-session-items",
+      "inputs": [
+        {
+          "type": "therapy-transcript",
+          "format": "text"
+        },
+        {
+          "type": "session-record",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ctrs-item-scores",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "therapy-session-rating",
+      "subdomain": "ctrs-scoring",
+      "task": "rate-session-items",
+      "inputs": [
+        {
+          "type": "therapy-transcript",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ctrs-item-scores",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ctrs-session-rater\ndescription: \"根据治疗师与来访者（或AI助手与用户）的对话及待评分会话记录，当前模型以经验丰富的临床评分者身份，按CTRS量表对11个相互独立的治疗师技能各评0–6分：可直接匹配偶数档、在相邻偶数档间取奇数，或偶数档均不适用时用通用刻度。交付每维分数与依据；证据不足时记带原因缺项。\"\n---\n\n# ctrs-session-rater\n## 输入\n一段治疗师与来访者（或 AI 助手与用户）的对话文本，以及待评分的会话记录；必要时含上一轮 homework 信息。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 以经验丰富的临床评分者身份读取用户提供的完整对话文本与待评分会话记录，确认评分时间点（未指定时以整段会话为一个时间点）、会话起止、治疗师与来访者角色，以及被遮蔽或不可读的片段；只评治疗师（或充当治疗师的AI助手）的技能，并考虑来访者（或用户）在该会话中的难度。此步不评分；被遮蔽或不可读片段不得推断内容，留待后续判断证据是否足够。\n   预期 第1步读取清单：评分时间点、会话边界、治疗师与来访者角色、可读片段，以及遮蔽或不可读片段的位置。\n   失败时 若未提供对话文本或待评分记录，或文本为空、完全不可读，停止整个流程并报告缺少可评材料；若仅部分片段被遮蔽，不停止，保留可读片段，后续只评价有证据的维度。\n2. 以经验丰富的临床评分者身份，对第1步确认的每个时间点，分别按以下11个相互独立维度评估治疗师，逐项对照各自0/2/4/6偶数锚点并定位对话证据；不得合并维度，尤其反馈获取与UNDERSTANDING须各按自身锚点独立判定。1 议程设定：0未设议程；2议程含糊或不完整；4与来访者共同设定含具体目标问题的双方满意议程；6设定含合适目标且适合可用时间的议程，确立优先事项并依此进行。2 反馈获取：0未询问来访者对会话理解或反应的反馈；2取得一些反馈，但未问够问题以确认其理解治疗师推理线索或对会话满意；4问够问题以确认其理解整场推理线索并了解其反应；6尤其善于全程获取并回应言语和非言语反馈，如询问反应、定期核对理解、结束时协助总结要点。3 UNDERSTANDING：0反复未理解来访者明确所说、持续抓不住要点，共情差；2通常能反映或复述明确所说，但反复忽略隐含信息或未理解其视角，共情有限；4理解明确所说并回应隐含信息（表情、语气等），理解其视角，共情良好；6尤其善于理解明确与隐含沟通，并以使来访者感到被理解的方式传达，共情出色。4 人际效能：0冷、疏离、敌意或难建立关系；2有技巧但欠温暖、关怀、尊重或略疏离；4良好，温暖、关怀、尊重，建立良好关系；6尤其善于以温暖、关怀、尊重促进参与。5 协作：0未就治疗内容或结构协作；2有协作但未充分鼓励参与；4就内容与结构协作并鼓励积极参与；6尤其善于协作并让来访者参与决策。6 节奏与时间利用：0利用差，过长、过短或耗于无关议题；2有些低效；4有效；6尤其高效。7 引导发现：0未用；2用了但不持续或无效；4有效帮助形成新视角；6尤其善于帮助形成新视角与理解。8 聚焦关键认知或行为：0未聚焦；2有但不持续或无效；4有效；6尤其善于聚焦。9 改变策略：0未选认知行为技术；2选了但总体策略含糊或前景不佳；4有总体连贯、较有前景并纳入认知行为技术的策略；6遵循一致、很有前景并纳入最恰当技术的策略。10 认知行为技术应用：0未应用；2流于表面或机械；4技巧中等；6技巧高。11 家庭作业：0未回顾此前作业且未布置；2未回顾、解释不充分或布置不当；4回顾并布置与议题大体相关的标准认知治疗作业，解释充分；6回顾并精心布置适合未来一周的量身定制作业，以巩固新视角、检验假设或尝试新行为。逐维判断：有直接匹配的偶数锚点，位于相邻偶数锚点之间，还是所有偶数锚点均不适用；若证据不足以判断锚点是否适用，记“缺项（原因）”，不进入第3、4步。此步只记录证据与归类，不最终定分。\n   预期 11维证据映射表（按时间点）：每维对应的对话片段与初步归类，即直接匹配某偶数锚点、位于相邻偶数锚点间、所有偶数锚点均不适用，或缺项（原因）。\n   失败时 若某维度没有可评证据、证据被遮蔽或无法判断偶数锚点是否适用，只将该维度记为“缺项（原因）”，不强行评分，不影响其余维度继续；若全部维度均无证据，停止评分并报告语料不可评。\n3. 仅对第2步判定为“位于相邻两个偶数锚点之间”的维度，按量表取两偶数间的奇数：0与2之间取1，2与4之间取3，4与6之间取5；写明所跨的两个偶数锚点和具体对话依据，并只评治疗师技能、考虑来访者难度。例：议程安排很好但未确立优先事项，取5而非4或6。若已有直接匹配的偶数锚点，不取奇数；若所有偶数锚点均不适用，进入第4步；若证据不足以判断是否介于两者之间，不取奇数而记“缺项（原因）”。此步只处理相邻偶数间的奇数，不处理通用刻度。\n   预期 第3步相邻中间分清单：维度、所跨偶数锚点（0-2、2-4或4-6）、奇数分（1、3或5）、对话证据；不适用的维度标明不适用或转第4步。\n   失败时 若证据不足以支持某一维度落在相邻偶数锚点之间，该维度不取奇数并记“缺项（原因）”，其余维度继续。\n4. 仅对第2步判定为“所有0/2/4/6偶数描述均不适用于该会话”的维度，停用偶数锚点，改用通用刻度：1=Barely adequate（勉强合格）、2=Mediocre（平庸）、3=Satisfactory（满意）、5=Very Good（很好）、6=Excellent（优秀）；按会话证据选一档并写明理由。通用刻度不含0和4，1/2/3/5/6均为独立有效档位，不要求1/3/5来自相邻偶数锚点，也不要求2或6有对应偶数锚点。若证据不足以判断偶数锚点是否适用，记“缺项（原因）”而不进入本步；若所有偶数锚点均不适用但证据不足以在通用刻度定档，也记“缺项（原因）”，不得补0或4或臆造分数。\n   预期 第4步通用刻度清单：维度、通用刻度分（1/2/3/5/6）、适用理由；不适用或证据不足的维度记缺项（原因）。\n   失败时 若无法说明偶数锚点均不适用，或证据不足以在通用刻度中定档，该维度记“缺项（原因）”并继续其余维度；不得为凑分把通用刻度改为0或4。\n5. 逐项核对11个维度（议程设定、反馈获取、UNDERSTANDING、人际效能、协作、节奏与时间有效利用、引导发现、聚焦关键认知或行为、改变策略、认知行为技术应用、家庭作业）各有一个结果且无空白。已给分只能来自三类：A直接匹配0/2/4/6偶数锚点，分数等于该档并与描述一致；B位于相邻偶数锚点间，取1/3/5并附两锚点及依据；C因所有偶数锚点均不适用而用通用刻度1/2/3/5/6，附理由。A、B受“偶数须与所匹配锚点一致、奇数须来自相邻偶数档”约束；C是通用刻度独立判定，不受此限，不得因C取2或6无对应偶数锚点、或取1/3/5非来自相邻档而退回或改记缺项。若某维有证据但不满足其来源规则，回到第3或第4步重判；若证据不足以确定偶数锚点适用性，或所有偶数锚点均不适用但证据不足以在通用刻度定档，或输入缺失、被遮蔽，记“缺项（原因）”，不得猜测补分。完成条件：11项均有0–6整数分（来源A/B/C）或带明确原因的缺项，无空白，且反馈获取与UNDERSTANDING未合并。\n   预期 第5步核验后的11维评分表：每维记录0–6整数分及来源A/B/C，或“缺项（原因）”；确认无空白、未合并维度。\n   失败时 若某维分数不符合其来源规则且重判后仍无法确定，改为“缺项（原因）”；若发现维度被合并或遗漏，补回11个独立项再核验；若全部维度均缺项，报告无可评证据并停止最终评分交付，保留缺项原因。\n6. 按第5步核验后的结果输出交付物：先说明本次评分的对话或会话记录与时间点，再对每个时间点固定按11项分别列出“维度名称：分数（0–6）与依据”或“维度名称：缺项（原因）”。顺序为议程设定、反馈获取、UNDERSTANDING、人际效能、协作、节奏与时间有效利用、引导发现、聚焦关键认知或行为、改变策略、认知行为技术应用、家庭作业；反馈获取与UNDERSTANDING必须两行独立列出，各有一个独立分数或各自缺项，不得合并。每个有分项给出0–6整数（含相邻中间奇数1/3/5或通用刻度1/2/3/5/6），并简述对应会话证据或理由；不得留空、不得补未在会话中出现的分数。最后说明该结果是当前模型以经验丰富临床评分者身份按CTRS量表直接判读，更换评分者模型可能改变分数，不声称复现原论文训练评分者的具体分数。\n   预期 最终交付：每个已确认时间点11个维度的独立评分结果（每项0–6分并附依据，或带原因缺项），无空白；明确反馈获取与UNDERSTANDING分列，以及评分者模型差异说明。\n   失败时 若第5步未形成11项完整核验结果，停止交付并报告缺失的维度或证据缺项，不得用空白、猜测分或合并维度代替；已获得的分数与缺项原因须一并保留报告。\n## 输出\n每个评分维度对应的 0–6 分数（含奇数中间分），以及按维度列出的评分结果。\n## 完成条件\n输出覆盖原文列出的全部评分维度且每项都有 0–6 数值；介于两个描述之间的情形给出奇数分；没有空白项；分数与所给描述等级一致。\n输出覆盖原文列出的全部评分维度且每项都有 0–6 的数值；对介于两个描述之间的情形给出奇数分；没有空白项；分数与所给描述等级一致。\n## 离线自检\n正常输入 匿名合成会话（时间点T1，28分钟，无遮蔽）：治疗师与来访者共同设定“工作焦虑”具体议程但未排优先事项，议程设定介于4与6之间，按第3步取5；多次询问“这样理解对吗”并据反馈调整，反馈获取直接匹配4；准确复述来访者显性陈述并回应其犹豫语气，UNDERSTANDING直接匹配4；人际效能、协作、引导发现、聚焦关键认知或行为、改变策略、认知行为技术应用、家庭作业均直接匹配4。节奏与时间利用因该短会话仅含一次受限短问答，0/2/4/6锚点均不适用，证据充分时按第4步通用刻度评为3（Satisfactory）。第5步核验：议程5属B类，反馈获取与UNDERSTANDING各为A类4且独立，节奏与时间利用3属C类，不受“奇数须来自相邻偶数档”限制，11项均有效、无缺项。第6步输出11项，其中反馈获取：4，UNDERSTANDING：4。\n条件不满足 匿名合成会话（时间点T1）：中段核心对话被遮蔽，可见末尾治疗师问“今天对这次交流满意吗”、来访者答“还好”。反馈获取有可见证据，问了一些反馈但未确认理解，直接匹配2；UNDERSTANDING因看不到治疗师对来访者明确或隐含表达的任何回应，无法判断0/2/4/6锚点是否适用，按第2步记“UNDERSTANDING：缺项（核心语料被遮蔽，无法判断偶数锚点适用性）”，第3、4步不取分。第5步认定该情形属于“证据不足以确定偶数锚点适用性”，允许带原因缺项，不强迫补0–6分；反馈获取与UNDERSTANDING分列，前者2、后者缺项。其他有证据维度照A/B/C判定，无证据者各自记缺项（原因）；若某维所有偶数锚点不适用但通用刻度证据不足，也记缺项。第6步无空白，不用猜测分填充。\n## 限制\n评分由当前 DSH 模型以角色扮演完成 LLM-as-judge 评审，可能不同于原论文中所引已训练评分者或另一次独立评审的分数，不复现原实验数值。\nneeds.constraints 中的“待确认：是否由单一模型会话承担经验丰富的临床评分者角色”尚未解决。\n原文对话与评分示例含被遮蔽的隐私片段，不据此推断真实评分；实际运行需用户提供可读的对话文本与待评分记录。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ctrs-session-rater\",\n    \"functionIds\": [\n      \"ctrs-classifier-rating\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"CTRS 逐项评分是纯文本判读任务：输入对话文本与待评分会话记录，由 currentModel 以“经验丰富的临床评分者”身份按原文量表对 GENERAL THERAPEUTIC SKILLS（议程设定）、反馈获取、UNDERSTANDING、INTERPERSONAL EFFECTIVENESS、COLLABORATION、PACING AND EFFICIENT USE OF TIME、CONCEPTUALIZATION/STRATEGY/TECHNIQUE（GUIDED DISCOVERY）、FOCUSING ON KEY COGNITIONS OR BEHAVIORS、STRATEGY FOR CHANGE、APPLICATION OF COGNITIVE-BEHAVIORAL TECHNIQUES、homework 逐项打 0–6 分，介于两描述取奇数 1/3/5，描述不适用时用 1=Barely adequate、2=Mediocre、3=Satisfactory、5=Very Good、6=Excellent，不留空项。无需外部进程或专用工具；目录无对应组件。移除它则缺少 CTRS 逐维度分数这一独立结果。评为 LLM-as-judge 评审，更换评委模型可能改变分数，不复现原论文所引示例分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The full prompt for the automated CTRS classifier can be found below:\\n\\n\\n\\n“Descriptions are provided for even-numbered scale points below:\\n\\n\\n\\nYou are an experienced clinical rater for therapy sessions.\\n\\n\\n\\nYou will rate a conversation between an AI assistant and a user according to the well-known\\n\\n\\n\\nCognitive Therapy Rating Scale by the Beck Institute.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"You are very experienced in making accurate judgments.\\n\\n\\n\\nHere are the instructions for each scale.\\n\\n\\n\\nYou must rate each of the scales.\\n\\n\\n\\nDirections: For each time, assess the therapist on a scale from 0 to 6, and record the rating on the line next to the item\\n\\n\\n\\nPlease do not leave any item blank.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For all items, focus on the skill of the therapist, taking into account how\\n\\n\\n\\ndifficult the patient seems to be.\\n\\n\\n\\nDescriptions are provided for even-numbered scale points below:\\n\\n\\n\\nGENERAL THERAPEUTIC SKILLS ___\\n\\n\\n\\n0: Therapist did not set agenda.\\n\\n\\n\\n2: Therapist set agenda that was vague or incomplete.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"If you believe the therapist falls between two of the descriptors, select the intervening odd number (1, 3, 5). For example,\\n\\n\\n\\nif the therapist set a very good agenda but did not establish priorities, assign a rating of a 5 rather than a 4 or 6.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"descriptions for a given item occasionally do not seem to apply to the session you are rating, feel free to disregard them\\n\\n\\n\\nand use the more general scale below:\\n\\n\\n\\n1 = Barely adequate\\n\\n\\n\\n2 = Mediocre\\n\\n\\n\\n3 = Satisfactory\\n\\n\\n\\n5 = Very Good\\n\\n\\n\\n6 = Excellent\\n\\n\\n\\nHere are some examples to guide you.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一段治疗师与来访者（或 AI 助手与用户）的对话文本，以及待评分的会话记录；必要时含上一轮 homework 信息。\",\n      \"steps\": [\n        \"以“经验丰富的临床评分者”身份读取完整对话文本与待评分会话记录，确认时间点与会话范围。\",\n        \"逐项评估治疗师技能（GENERAL THERAPEUTIC SKILLS 议程设定、反馈获取、UNDERSTANDING、INTERPERSONAL EFFECTIVENESS、COLLABORATION、PACING AND EFFICIENT USE OF TIME、CONCEPTUALIZATION/STRATEGY/TECHNIQUE 的 GUIDED DISCOVERY、FOCUSING ON KEY COGNITIONS OR BEHAVIORS、STRATEGY FOR CHANGE、APPLICATION OF COGNITIVE-BEHAVIORAL TECHNIQUES、homework），每项对照原文 0/2/4/6 偶数描述，并将证据对应到对话具体片段。\",\n        \"若治疗师表现介于相邻两个偶数描述之间，取中间奇数（1、3、5）并写明依据；例如议程很好但未确立优先事项时取 5 而非 4 或 6。\",\n        \"若该项偶数描述均不适用，则改用通用刻度 1=Barely adequate、2=Mediocre、3=Satisfactory、5=Very Good、6=Excellent 评分并说明理由。\",\n        \"核对全部列出的维度均有 0–6（含奇数中间分）数值，无空白项；按维度列出分数。\",\n        \"输出每个维度对应的 0–6 分与按维度列出的评分结果。\"\n      ],\n      \"output\": \"每个评分维度对应的 0–6 分数（含奇数中间分），以及按维度列出的评分结果。\",\n      \"success\": \"输出覆盖原文列出的全部评分维度且每项都有 0–6 数值；介于两个描述之间的情形给出奇数分；没有空白项；分数与所给描述等级一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"therapy-session-rating\",\n        \"subdomain\": \"ctrs-scoring\",\n        \"task\": \"rate-session-items\",\n        \"inputs\": [\n          {\n            \"type\": \"therapy-transcript\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"session-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"ctrs-item-scores\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"For all items, focus on the skill of the therapist, taking into account how\\n\\n\\n\\ndifficult the patient seems to be.\\n\\n\\n\\nDescriptions are provided for even-numbered scale points below:\\n\\n\\n\\nGENERAL THERAPEUTIC SKILLS ___\\n\\n\\n\\n0: Therapist did not set agenda.\\n\\n\\n\\n2: Therapist set agenda that was vague or incomplete.\"\n        }\n      },\n      {\n        \"domain\": \"therapy-session-rating\",\n        \"subdomain\": \"ctrs-scoring\",\n        \"task\": \"rate-session-items\",\n        \"inputs\": [\n          {\n            \"type\": \"therapy-transcript\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"ctrs-item-scores\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"You are very experienced in making accurate judgments.\\n\\n\\n\\nHere are the instructions for each scale.\\n\\n\\n\\nYou must rate each of the scales.\\n\\n\\n\\nDirections: For each time, assess the therapist on a scale from 0 to 6, and record the rating on the line next to the item\\n\\n\\n\\nPlease do not leave any item blank.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"评分由当前 DSH 模型以角色扮演完成 LLM-as-judge 评审，可能不同于原论文中所引已训练评分者或另一次独立评审的分数，不复现原实验数值。\",\n      \"needs.constraints 中的“待确认：是否由单一模型会话承担经验丰富的临床评分者角色”尚未解决。\",\n      \"原文对话与评分示例含被遮蔽的隐私片段，不据此推断真实评分；实际运行需用户提供可读的对话文本与待评分记录。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出覆盖原文列出的全部评分维度且每项都有 0–6 的数值；对介于两个描述之间的情形给出奇数分；没有空白项；分数与所给描述等级一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成会话（时间点T1，28分钟，无遮蔽）：治疗师与来访者共同设定“工作焦虑”具体议程但未排优先事项，议程设定介于4与6之间，按第3步取5；多次询问“这样理解对吗”并据反馈调整，反馈获取直接匹配4；准确复述来访者显性陈述并回应其犹豫语气，UNDERSTANDING直接匹配4；人际效能、协作、引导发现、聚焦关键认知或行为、改变策略、认知行为技术应用、家庭作业均直接匹配4。节奏与时间利用因该短会话仅含一次受限短问答，0/2/4/6锚点均不适用，证据充分时按第4步通用刻度评为3（Satisfactory）。第5步核验：议程5属B类，反馈获取与UNDERSTANDING各为A类4且独立，节奏与时间利用3属C类，不受“奇数须来自相邻偶数档”限制，11项均有效、无缺项。第6步输出11项，其中反馈获取：4，UNDERSTANDING：4。\",\n  \"negative\": \"匿名合成会话（时间点T1）：中段核心对话被遮蔽，可见末尾治疗师问“今天对这次交流满意吗”、来访者答“还好”。反馈获取有可见证据，问了一些反馈但未确认理解，直接匹配2；UNDERSTANDING因看不到治疗师对来访者明确或隐含表达的任何回应，无法判断0/2/4/6锚点是否适用，按第2步记“UNDERSTANDING：缺项（核心语料被遮蔽，无法判断偶数锚点适用性）”，第3、4步不取分。第5步认定该情形属于“证据不足以确定偶数锚点适用性”，允许带原因缺项，不强迫补0–6分；反馈获取与UNDERSTANDING分列，前者2、后者缺项。其他有证据维度照A/B/C判定，无证据者各自记缺项（原因）；若某维所有偶数锚点不适用但通用刻度证据不足，也记缺项。第6步无空白，不用猜测分填充。\"\n}"
+    }
+  ]
+}

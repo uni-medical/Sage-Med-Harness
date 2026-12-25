@@ -1,0 +1,48 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:017f495ebe7f701f9f72f92fda1ef2ee9db97ea360f7a779ba838e087d32a24b",
+    "type": "skill",
+    "name": "best-per-task-reference",
+    "description": "根据18个配置在全部任务上的归一化得分表，逐任务取最高分得到 best-per-task 参考分并平均，报告参考值、Domain Avg 与逐任务获胜配置统计。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "每个任务取最高分依赖已观察到的各配置 held-out 分数，该参考是乐观上界而非可部署系统"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "bioml",
+      "subdomain": "evaluation",
+      "task": "best-per-task-reference",
+      "inputs": [
+        {
+          "type": "score-record",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "reference-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: best-per-task-reference\ndescription: \"根据18个配置在全部任务上的归一化得分表，逐任务取最高分得到 best-per-task 参考分并平均，报告参考值、Domain Avg 与逐任务获胜配置统计。\"\n---\n\n# best-per-task-reference\n## 输入\n18 个配置在全部任务上的逐任务归一化得分表（含任务领域与配置名）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从输入得分表读取全部记录；每条记录应含任务标识、配置名、任务领域和归一化得分（0–100 制，如原为 0–1 制则乘以 100）。仅使用已给出的得分，不补充缺失值，不自行重算原始指标。检查表非空、任务标识与配置名都非空、每个得分是数值且落在 [0,100]，并统计配置名去重后的数量 N 与配置列表，同时核对每个任务-\n配置组合是否恰好出现一次（重复或脏数据须报告，不以任一条随意覆盖另一条）。若存在某得分缺失、非数值或越界的记录，或某任务没有至少一条有效得分，则记录该问题并在后续步骤中把该任务标为不可计算，不得臆造补齐。输出规范化后的 scores 表（task、domain、config、score）及数据检查说明。\n   预期 规范化得分表 scores（每条含 task、domain、config、score）和数据检查说明（记录数、任务数、配置数 N、配置列表、重复或缺失或越界问题清单）。\n   失败时 若输入为空或不是可解析的表格，停止并报告缺少得分表；若个别任务或记录脏乱，标记受影响的记录或任务在后续不可计算，其余记录继续，不猜测补值。\n2. 对每个任务 t 独立计算参考分 ref(t)=max{score(t,c) | c 为 c.1 表中有有效得分的各配置}（并列最大值均计）。若任务存在缺失或无效得分，只用有效得分求最大值并在结果中标注该任务参考分是基于不完整得分；若任务无任何有效得分，则 ref(t)=不可计算。据此计算 best-per-task 参考平均值：全部任务参考分均可计算时，参考平均分=Σ_t ref(t) / T，T 为去重任务数；若存在不可计算任务，则报告可计算任务数、缺失任务清单，不将不可计算任务当作 0 或猜测值。另按任务所属领域分组，对每个领域 d 计算 Domain Avg(d)=该领域内可计算任务 ref(t) 的算术平均；若某领域存在不可计算任务，标注该领域平均值基于不完整任务，并列出缺失。领域仅出现在数据中的任务归属，不重新推断领域。\n   预期 逐任务参考分表 ref（task、domain、ref_score、达到最大值的配置列表、完整性标注）与汇总（参考平均值或不可计算说明、可计算任务数 T_ok、每领域 Domain Avg 及缺失标注）。\n   失败时 若没有任何任务可计算，停止并报告无有效参考分；若仅部分任务或领域含无效/缺失得分，只为可计算部分计算平均值并明确标注不完整项，不停整个流程，不用 0 或猜测值补齐。\n3. 对每个任务，在 ref(t) 已知时取达到该任务最大值的全部配置集合 winners(t)={c | score(t,c)=ref(t)}。若并列最大值来自多个配置，每个配置在该任务均计一次获胜（并列获胜，并列仍只给该任务贡献一次参考分），并在输出中注明并列配置。不能用浮点容差私自合并不同数值；只有得分严格相等才视为并列。若任务无参考分，则不指定获胜者。按配置名去重，统计每个配置在多少个任务中位于 winners(t)，得到获胜次数 win_count(c)（并列任务对各并列配置各计一次），并分别记录独胜任务数与并列获胜任务数；另统计获胜配置的种类数 K=去重后的获胜配置数。生成每个任务的获胜配置明细 winner_detail（task、winners、是否并列）。\n   预期 获胜明细 winner_detail（每条含 task、winners、is_tie）与逐配置统计表 win_counts（config、获胜任务数），以及独胜与并列任务计数、获胜配置种类数 K。\n   失败时 若所有任务均无参考分，则无获胜统计，报告缺项并只交付 c.2 的可用状态；若个别任务无参考分，这些任务不进入获胜统计并列入缺项，其余任务照常统计。\n4. 汇总并报告最终产物，供独立复核：c.1 的得分表检查结果、c.2 的逐任务参考分与参考平均值（含可计算任务数与缺失标注）、各领域 Domain Avg、c.3 的逐配置获胜次数（注明并列）与获胜配置种类数。需注明该方法是乐观参考上界：每个任务的最大值是在观测到各配置得分之后逐任务挑选的，因此不是单一可部署配置的表现，不代表某一固定系统可在未知任务上复现；仅当任务不完整时不得声称参考分等于所有 18 个配置在该任务的最大值。输出组织为清晰的纯文本或表格，不新增额外推断。\n   预期 最终交付的汇总报告，覆盖 best-per-task 参考平均分（或不可计算说明）、各领域 Domain Avg、逐配置获胜统计（含并列标注）、得分数完整性说明与乐观上界注意项。\n   失败时 若前步任一必需汇总缺失，报告缺项且不补造；若输入数据本身不完整，照常交付可计算部分并明确列出不可计算的任务或领域。\n## 输出\nbest-per-task 参考平均分、Domain Avg 与逐任务获胜配置统计。\n## 完成条件\n每个任务的参考分等于该任务上 18 个配置的最高分；参考平均分可由逐任务参考分复算。\n每个任务的参考分等于该任务上 18 个配置的最高分；参考平均分可由逐任务参考分复算\n## 离线自检\n正常输入 合成输入：3 个任务、2 个配置。A 域：任务 t1 中 cA=80、cB=70；t2 中 cA=70、cB=70。B 域：任务 t3 中 cA=60、cB=90。逐任务参考分：t1=80（胜者 cA，独胜），t2=70（胜者 cA、cB，并列），t3=90（胜者 cB，独胜）；参考平均值=(80+70+90)/3=80；Domain Avg：A 域=(80+70)/2=75，B 域=90；获胜次数：cA=2（t1 独胜、t2 并列），cB=2（t2 并列、t3 独胜），独胜任务数 2、并列任务数 1，获胜配置种类数 2。\n条件不满足 合成输入：2 个任务、2 个配置，任务 t1（A 域）中 cA=85、cB=90；任务 t2（B 域）中 cA=缺失、cB=非数值文本。数据检查标出 t2 的无效得分；逐任务参考分 t1=90（胜者 cB），t2 不可计算；参考平均值只基于 t1=90 并报告可计算任务数 1、缺失任务 t2；A 域 Domain Avg=90，B 域无有效任务故 Domain Avg 不可计算并标注缺失；获胜统计中 cB=1、cA=0，t2 不进入获胜统计；不得把 t2 当 0 或以猜测值补全，也不得声称参考分等于全部配置最大值。\n## 限制\n每个任务取最高分依赖已观察到的各配置 held-out 分数，该参考是乐观上界而非可部署系统\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"best-per-task-reference\",\n    \"functionIds\": [\n      \"best-per-task-reference\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"本项对每任务取 18 个配置中的最高分并平均得 best-per-task 参考值，同时统计各配置获胜次数，移除它则没有参考值与获胜统计。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"LLM backbones, or the biomedical task families represented across the whole 76-task benchmark.\\nBest-per-task reference. To gauge the headroom left within the evaluated systems, we take, for\\neach task, the highest score among the 18 configurations. This best-per-task reference averages 79.63\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"on the normalized 0–100 scale (Domain Avg 79.40), 5.72 points above the best single configuration,\\nCodexg6a (73.91). No configuration dominates: the per-task maximum comes from 11 configurations,\\nmost often Claude Codeo5 (28 tasks), Claude Codeo55 (19), and Codexg6a (15), and general-purpose\\ncoding agents provide 72 of the 76 maxima.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"18 个配置在全部任务上的逐任务归一化得分表（含任务领域与配置名）。\",\n      \"steps\": [\n        \"对每个任务取 18 个配置中的最高分作为该任务参考分。\",\n        \"对所有任务的参考分求平均得 best-per-task 参考值，并按领域求平均得 Domain Avg。\",\n        \"统计每个配置取得任务最大值的次数，并注明并列。\",\n        \"报告参考值、Domain Avg 与逐任务获胜配置统计。\"\n      ],\n      \"output\": \"best-per-task 参考平均分、Domain Avg 与逐任务获胜配置统计。\",\n      \"success\": \"每个任务的参考分等于该任务上 18 个配置的最高分；参考平均分可由逐任务参考分复算。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"bioml\",\n        \"subdomain\": \"evaluation\",\n        \"task\": \"best-per-task-reference\",\n        \"inputs\": [\n          {\n            \"type\": \"score-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"reference-score\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"LLM backbones, or the biomedical task families represented across the whole 76-task benchmark.\\nBest-per-task reference. To gauge the headroom left within the evaluated systems, we take, for\\neach task, the highest score among the 18 configurations. This best-per-task reference averages 79.63\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"每个任务取最高分依赖已观察到的各配置 held-out 分数，该参考是乐观上界而非可部署系统\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个任务的参考分等于该任务上 18 个配置的最高分；参考平均分可由逐任务参考分复算\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：3 个任务、2 个配置。A 域：任务 t1 中 cA=80、cB=70；t2 中 cA=70、cB=70。B 域：任务 t3 中 cA=60、cB=90。逐任务参考分：t1=80（胜者 cA，独胜），t2=70（胜者 cA、cB，并列），t3=90（胜者 cB，独胜）；参考平均值=(80+70+90)/3=80；Domain Avg：A 域=(80+70)/2=75，B 域=90；获胜次数：cA=2（t1 独胜、t2 并列），cB=2（t2 并列、t3 独胜），独胜任务数 2、并列任务数 1，获胜配置种类数 2。\",\n  \"negative\": \"合成输入：2 个任务、2 个配置，任务 t1（A 域）中 cA=85、cB=90；任务 t2（B 域）中 cA=缺失、cB=非数值文本。数据检查标出 t2 的无效得分；逐任务参考分 t1=90（胜者 cB），t2 不可计算；参考平均值只基于 t1=90 并报告可计算任务数 1、缺失任务 t2；A 域 Domain Avg=90，B 域无有效任务故 Domain Avg 不可计算并标注缺失；获胜统计中 cB=1、cA=0，t2 不进入获胜统计；不得把 t2 当 0 或以猜测值补全，也不得声称参考分等于全部配置最大值。\"\n}"
+    }
+  ]
+}

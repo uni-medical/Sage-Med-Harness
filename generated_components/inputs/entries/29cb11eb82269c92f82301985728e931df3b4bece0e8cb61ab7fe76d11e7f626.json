@@ -1,0 +1,84 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:9e0fc0b48e22026ddbab5e95a63396816ad24f4dd5ae45ff6ee5ed4977d1abf7",
+    "name": "py-task3-24115b3c614c",
+    "source": {
+      "repository": "https://github.com/ljwztc/MedChain",
+      "revision": "35ab53e3c601831a7bca181c72ecad6b12b55ff3"
+    },
+    "description": "py-task3-24115b3c614c --json <JSON 对象> · def task3(image_path, symptom, first_room, env=\"answer\", feedback=None, img_report=None): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "task3",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "image_path"
+          },
+          {
+            "type": "unknown",
+            "format": "symptom"
+          },
+          {
+            "type": "unknown",
+            "format": "first_room"
+          },
+          {
+            "type": "unknown",
+            "format": "env"
+          },
+          {
+            "type": "unknown",
+            "format": "feedback"
+          },
+          {
+            "type": "unknown",
+            "format": "img_report"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "clinical-decision",
+      "task": "image-examination",
+      "inputs": [
+        {
+          "type": "medical-image",
+          "format": "image"
+        },
+        {
+          "type": "clinical-case",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "medical-report",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ljwztc/MedChain\",\n  \"revision\": \"35ab53e3c601831a7bca181c72ecad6b12b55ff3\",\n  \"directory\": \"\",\n  \"bin\": \"py-task3-24115b3c614c\",\n  \"python\": {\n    \"path\": \"task_framework/task3_image.py\",\n    \"sha256\": \"966581d5006588fc0e1b4473b7525aa9f6117f00eea851f15508e32d750a6791\",\n    \"name\": \"task3\",\n    \"signature\": \"def task3(image_path, symptom, first_room, env=\\\"answer\\\", feedback=None, img_report=None):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"image_path\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"symptom\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"first_room\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"env\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"feedback\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"img_report\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"task_framework/task3_image.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"task_framework/task3_image.py\",\n        \"sha256\": \"966581d5006588fc0e1b4473b7525aa9f6117f00eea851f15508e32d750a6791\"\n      },\n      {\n        \"path\": \"utils/llm_api.py\",\n        \"sha256\": \"b7aa145f3bcee39c7fbd633ef1a16351537f4fc63f505faa7b36c73a44bb4458\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"anthropic\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

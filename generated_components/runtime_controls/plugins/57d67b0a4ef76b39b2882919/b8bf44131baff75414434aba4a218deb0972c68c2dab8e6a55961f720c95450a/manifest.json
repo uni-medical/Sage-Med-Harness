@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/57d67b0a4ef76b39b2882919",
+  "entryVersion": "b8bf44131baff75414434aba4a218deb0972c68c2dab8e6a55961f720c95450a",
+  "description": "本插件（automl-periodic-hyperparameter-tuning）是默认叠加的编排控制组件，只实现原文的 AutoML Agent 周期触发与启停门控，不实现 Function Bank 的评分最高与最低各 3 个函数回填提示。插件在 apply 中通过 ctx.on('session/event', ..., { global: true }) 监听宿主会话事件，对已登记状态的会话把 turn/end 视为一次迭代边界，并按 session.id 隔离保存迭代计数、AutoML 显式启用标记、合成函数库与最近一次调用；同时通过 ctx.provide('automlPeriodic', ...) 暴露服务，提供 setEnabled(sessionId, boolean)、setFunctionBank(sessionId, records)、addFunction(sessionId, record)、recordIteration(sessionId)、getSnapshot(sessionId)、clearSession(sessionId)。函数记录要求为可 JSON 序列化对象且含非空字符串 id 与有限数值 score；仅当会话被显式 setEnabled(true) 且迭代计数为 5 的倍数（5、10、…）时，按 score 从高到低选前 3 个（同分保持登记顺序），生成含唯一 callId、sessionId、task、iteration、trialsPerFunction=24 与这 3 个函数记录的请求，以 ctx.emit('automlPeriodic/call', request) 发到宿主并记入 lastCall。禁用或未显式启用、未到周期触发点、有效函数不足 3 个时不产生调用。插件不执行可优化参数识别、24 次试验搜索、评分或微调参数回写；这些需要订阅调用事件的独立 AutoML 评分执行入口（当前原文未给出且未绑定）。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7bd6ee3e17971b0525648ffbdb6d4a84110a8c66b926d2b741e50b1bb6e02ef9"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b7e220e6ae6a625a3d6f50ea10f0b0d825513832f3fdd61e22cc9ff53e3d2f7a"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "4f7c59fe070454365c6d511ea34ca47373dd84ae73bcc452cb99f2984657c58a"
+    }
+  ]
+}

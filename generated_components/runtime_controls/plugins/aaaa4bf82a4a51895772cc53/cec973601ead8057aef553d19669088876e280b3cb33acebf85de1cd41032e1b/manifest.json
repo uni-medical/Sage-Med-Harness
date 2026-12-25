@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/aaaa4bf82a4a51895772cc53",
+  "entryVersion": "cec973601ead8057aef553d19669088876e280b3cb33acebf85de1cd41032e1b",
+  "description": "本插件实现单次 Agent 查询的工具与推理循环步数上限机制：在 session/event 的步骤完成事件上累计当前回合已完成的步数，默认上限为 15；当第 15 步完成后且本次回合尚未终止时，设置 terminated 并调用 agent.cancel() 截断后续循环，随后在 turn/end 为同一会话只入队一次最终答案合成 followup，提示模型不再调用工具并基于已有信息作答。步数未达上限时正常放行；重复步、非步事件、已终止回合不重复计数；最终合成回合即使再次达到上限也只终止、不再自动续发，避免无限循环。状态按 session id 隔离，turn/end 清理回合状态，插件卸载清理映射；上限在 apply 时通过 config.maxSteps 固定，默认 15，运行中不更新。另提供只读服务 orchestrationStepBudget.snapshot(sessionId) 供宿主验证。仅处理通用执行状态与事件，不评价答案、不选择检索内容、不改变权限，不生成医疗决策或发起外部调用。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "1960da71309e172e4400155c6f71dd625f7dd2d77b92fad1e6447776bb68bfbc"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0ef00fe689b876fdfc4dc31c90ee66c112641be8cd6fe6649f5ecc6099b69cb4"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "0de54d51bb8e460f32e9ec32ecee3f1ded65b697b05f82812aaf2f3e68f2b6d8"
+    }
+  ]
+}

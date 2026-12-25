@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:4b04b9ccc4e283d7e822dc7d1f791d8ab9a9f42c1954facd9d870e4e20b13536",
+    "name": "py-load-adam-62e367656d45",
+    "source": {
+      "repository": "https://github.com/yanmingyu92/ClinAgent",
+      "revision": "a0938bfa2987fffb991f7f025448ef0c406e812f"
+    },
+    "description": "py-load-adam-62e367656d45 --json <JSON 对象> · def load_adam(domain: str) -> pd.DataFrame: Load an ADaM domain XPT and return a DataFrame with upper-cased columns.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Load an ADaM domain XPT and return a DataFrame with upper-cased columns.",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "domain"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "pd.DataFrame"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-programming",
+      "subdomain": "data-validation",
+      "task": "adam-dataset-load",
+      "inputs": [
+        {
+          "type": "adam-dataset",
+          "format": "xpt"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "adam-dataset",
+          "format": "dataframe"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/yanmingyu92/ClinAgent\",\n  \"revision\": \"a0938bfa2987fffb991f7f025448ef0c406e812f\",\n  \"directory\": \"\",\n  \"bin\": \"py-load-adam-62e367656d45\",\n  \"python\": {\n    \"path\": \"bench-program/track1-pilot01/fixtures.py\",\n    \"sha256\": \"5ddd2a0edcdb98305f31c732409a143a751e4567f66b17475641256e6b74bc01\",\n    \"name\": \"load_adam\",\n    \"signature\": \"def load_adam(domain: str) -> pd.DataFrame:\",\n    \"description\": \"Load an ADaM domain XPT and return a DataFrame with upper-cased columns.\",\n    \"parameters\": [\n      {\n        \"name\": \"domain\",\n        \"annotation\": \"str\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"pd.DataFrame\"\n  },\n  \"project\": {\n    \"entry\": \"bench-program/track1-pilot01/fixtures.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"bench-program/track1-pilot01/fixtures.py\",\n        \"sha256\": \"5ddd2a0edcdb98305f31c732409a143a751e4567f66b17475641256e6b74bc01\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"bench-program/track1-pilot01/requirements.txt\",\n          \"sha256\": \"cb74aff13846776232b2d577609253b5e2823de5fcf135dbbab687c8a9c7f7d9\",\n          \"requirement\": \"pandas==2.2.2\"\n        }\n      },\n      {\n        \"module\": \"pyreadstat\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"bench-program/track1-pilot01/requirements.txt\",\n          \"sha256\": \"cb74aff13846776232b2d577609253b5e2823de5fcf135dbbab687c8a9c7f7d9\",\n          \"requirement\": \"pyreadstat==1.2.7\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

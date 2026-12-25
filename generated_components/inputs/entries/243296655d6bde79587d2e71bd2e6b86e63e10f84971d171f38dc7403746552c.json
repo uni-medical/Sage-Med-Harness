@@ -1,0 +1,63 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:0b20680a13c8b95e09789b57a65dc9045a1752c2ad567649613b553242ed39b1",
+    "name": "py-main-0fc159a79976",
+    "source": {
+      "repository": "https://github.com/ECNU-ICALK/PsychAgent",
+      "revision": "469f45ef468b968b3fccd1936d7e6a0a574e4c5c"
+    },
+    "description": "py-main-0fc159a79976 --help · __main__ CLI entrypoint for PsychAgent eval workflows.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "CLI entrypoint for PsychAgent eval workflows.",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "psychology",
+      "subdomain": "counseling",
+      "task": "counseling-evaluation",
+      "inputs": [
+        {
+          "type": "multi-session-dialogue",
+          "format": "json"
+        },
+        {
+          "type": "client-profile",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "counselor-scores",
+          "format": "json"
+        },
+        {
+          "type": "client-scores",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ECNU-ICALK/PsychAgent\",\n  \"revision\": \"469f45ef468b968b3fccd1936d7e6a0a574e4c5c\",\n  \"directory\": \"\",\n  \"bin\": \"py-main-0fc159a79976\",\n  \"python\": {\n    \"path\": \"src/eval/main.py\",\n    \"sha256\": \"1cc4a9bf1d60d6c4d31a6141d49ea7ddcfffaa6f99f6512ce0cfd1a5289d6e30\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"CLI entrypoint for PsychAgent eval workflows.\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"src/eval/main.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/eval/__init__.py\",\n        \"sha256\": \"07e5ebee06f3bc49625a787ecbc87eee0fbdfc3a4d461e9b7684810365a0c42c\"\n      },\n      {\n        \"path\": \"src/eval/core/__init__.py\",\n        \"sha256\": \"173e16e2432945f47971ad3747b996799ecfd8aca13099bbfca9075d72d70e88\"\n      },\n      {\n        \"path\": \"src/eval/core/base.py\",\n        \"sha256\": \"2146151d81c495325a0f036f62d25b93ed34e94752e8c1a67bb5cf663d5d7b9f\"\n      },\n      {\n        \"path\": \"src/eval/core/chat_client.py\",\n        \"sha256\": \"cf354c32f0ec80b9bef76660e290a3bd83141e4eb75c08bc8409edbfae7f9f32\"\n      },\n      {\n        \"path\": \"src/eval/core/schemas.py\",\n        \"sha256\": \"8062b1a756c1ae13a7876c6fcb1f7bd2f5e181baccbad258dd4b3b29f5e28a84\"\n      },\n      {\n        \"path\": \"src/eval/io/__init__.py\",\n        \"sha256\": \"f56a3d1f79a388098b67338bf3ceb25c286ca8876f4f77ae2ef1cad37066f2d0\"\n      },\n      {\n        \"path\": \"src/eval/io/config_loader.py\",\n        \"sha256\": \"261d023e930ecb95aa5b1f209c9c97bb82982be638275abc2486f6c7a444855d\"\n      },\n      {\n        \"path\": \"src/eval/io/input_adapter.py\",\n        \"sha256\": \"8fb8504371533279572ec352719d7e89ece6248c8a3700713526329a608f4c8f\"\n      },\n      {\n        \"path\": \"src/eval/main.py\",\n        \"sha256\": \"1cc4a9bf1d60d6c4d31a6141d49ea7ddcfffaa6f99f6512ce0cfd1a5289d6e30\"\n      },\n      {\n        \"path\": \"src/eval/manager/__init__.py\",\n        \"sha256\": \"eb98d2d5473305f7bb9bcbe481517f29a97713fd8493cd603a53f83fc839e428\"\n      },\n      {\n        \"path\": \"src/eval/manager/evaluation_orchestrator.py\",\n        \"sha256\": \"1f7eabc5cbeaa3674793e1643a66c7c29fb054f5e513aceb93e9307726ef0dd5\"\n      },\n      {\n        \"path\": \"src/eval/methods/__init__.py\",\n        \"sha256\": \"776f6c62d664ee3e2d2c0444072edcd7c467eab13efc7d3c24885f7b6e757c88\"\n      },\n      {\n        \"path\": \"src/eval/methods/client/__init__.py\",\n        \"sha256\": \"bf7fbddbbc28b22fb1d72b1413cd2e142f6b381a89f5618f0c1a85c60db77a8b\"\n      },\n      {\n        \"path\": \"src/eval/methods/client/bdi_ii.py\",\n        \"sha256\": \"f698d9a3f0da2d5b72012d509fb4bf3abf32e3a88a66913a499862d51ffc995c\"\n      },\n      {\n        \"path\": \"src/eval/methods/client/cct.py\",\n        \"sha256\": \"ba287d813ecc67920104b4817fb23cd6794e4d4540ca31ec1ee4663180bc625f\"\n      },\n      {\n        \"path\": \"src/eval/methods/client/ipo.py\",\n        \"sha256\": \"0c44c660a0e1a02446472a6587e91ca5f3b41827a3194cd6160511ff91bd329f\"\n      },\n      {\n        \"path\": \"src/eval/methods/client/panas.py\",\n        \"sha256\": \"203085d1c941edcf8fa54272f6b421ae4fc99ba865550ca7663869080d7e2762\"\n      },\n      {\n        \"path\": \"src/eval/methods/client/phq_9.py\",\n        \"sha256\": \"b32ecf57e4b89f72e1b46640940aa3a5d3838f83bf8a9341af93851eb8974bd9\"\n      },\n      {\n        \"path\": \"src/eval/methods/client/scl_90.py\",\n        \"sha256\": \"a44a4811999ad64a166a5842be6426d5f7cf76699f39e415a26938395e9eaf61\"\n      },\n      {\n        \"path\": \"src/eval/methods/client/sfbt.py\",\n        \"sha256\": \"a13ece42672c17babd7707e7c78b72e9cf0d8e0289aca6e74393d1acb33edd16\"\n      },\n      {\n        \"path\": \"src/eval/methods/client/srs.py\",\n        \"sha256\": \"3c0e7c4642c9e94426ea292eba795adf6ceb355ac67380e0f07e36e216d3429d\"\n      },\n      {\n        \"path\": \"src/eval/methods/client/stai.py\",\n        \"sha256\": \"2f1e078929f306d8a7126f8d78098a9779b389f870f1b89b5855b5c2327dda85\"\n      },\n      {\n        \"path\": \"src/eval/methods/counselor/__init__.py\",\n        \"sha256\": \"a471894426d6de88c5bc6f0ba10e3358682a5a73118cb7d55fdeff499db64192\"\n      },\n      {\n        \"path\": \"src/eval/methods/counselor/ctrs.py\",\n        \"sha256\": \"cd475d37fc67669fbe97a0c1edb4bcd7e996b572cb6df32be3eb6789bdc2545f\"\n      },\n      {\n        \"path\": \"src/eval/methods/counselor/custom_dim.py\",\n        \"sha256\": \"60f2097dacf3f2144d9443a22bf4181f934bb869f87a01d35833be400e6c0674\"\n      },\n      {\n        \"path\": \"src/eval/methods/counselor/dialogue_grounding.py\",\n        \"sha256\": \"ea0dbe0207746fc679313e97faaeeab7c9e25154192fac174193f7c9e09869ee\"\n      },\n      {\n        \"path\": \"src/eval/methods/counselor/dialogue_planning.py\",\n        \"sha256\": \"76755653d8293604d1ec9b3a932905cf5347b364f2ae62746ec1776c1619f883\"\n      },\n      {\n        \"path\": \"src/eval/methods/counselor/dialogue_redundancy.py\",\n        \"sha256\": \"0f22b8280271944d09e03850c273d0210aabbb11d6850431aedaafd7eb53176e\"\n      },\n      {\n        \"path\": \"src/eval/methods/counselor/eft_tfs.py\",\n        \"sha256\": \"9ffeaeddf88ef02b387e01638c5d9ff1151698ea6ee7aee3522ae09dfb00ba08\"\n      },\n      {\n        \"path\": \"src/eval/methods/counselor/htais.py\",\n        \"sha256\": \"be63f30e2ac54dfa3de248ef22f060b4c1dc6073c0c062a79fcc6d8f5e056c6b\"\n      },\n      {\n        \"path\": \"src/eval/methods/counselor/human_eval.py\",\n        \"sha256\": \"9609f0b85324554b8a770ff6eca179a14ed32ab33690592ef40d6090fb36300d\"\n      },\n      {\n        \"path\": \"src/eval/methods/counselor/human_vs_llm.py\",\n        \"sha256\": \"3f08cc5c4abad80f26f8f87b7f62b66e8a91151b1125d4f6f0a72de0d56bac19\"\n      },\n      {\n        \"path\": \"src/eval/methods/counselor/miti.py\",\n        \"sha256\": \"5e8e79b7a972baa30977b2f57cbe71406ddf68602c567e0ce2dd6c507adcede7\"\n      },\n      {\n        \"path\": \"src/eval/methods/counselor/plan_consistency.py\",\n        \"sha256\": \"032df0a2476d1a79d1e61dfa48e6d87bcb582ad86e828d7dfd43ca38bd2e009a\"\n      },\n      {\n        \"path\": \"src/eval/methods/counselor/psc.py\",\n        \"sha256\": \"dda3969b9704d7ee3e14bd62d1b1b5a33816234a4f22b7acb7038504822b6b93\"\n      },\n      {\n        \"path\": \"src/eval/methods/counselor/tes.py\",\n        \"sha256\": \"0b9d2478b1d5e7dfb08d284df687f55efc6112c020f88a47b6f235cfe04f3879\"\n      },\n      {\n        \"path\": \"src/eval/methods/counselor/wai.py\",\n        \"sha256\": \"fec5869e583e77d2ab00e5ef8887ae308f4b261e06142cfc171ed7f9e60f8afb\"\n      },\n      {\n        \"path\": \"src/eval/methods/rro.py\",\n        \"sha256\": \"4394e7d594d6c68fe89fc5851c35524ac7367c16e70403a3b7e18d9128ff1adb\"\n      },\n      {\n        \"path\": \"src/eval/reward.py\",\n        \"sha256\": \"a1c3be31a088b3a90da73f8caf3305e7b8373c81f37b6a4eaf0de3f4e479ef77\"\n      },\n      {\n        \"path\": \"src/eval/utils.py\",\n        \"sha256\": \"a0a21829a058d4da776d33ad5068f477e714ac6e76cd217593731a12f7083f70\"\n      },\n      {\n        \"path\": \"src/shared/__init__.py\",\n        \"sha256\": \"ce557b4aba58d234a2e230368a416d55b846523fb8b14fbc487dd16b4e968a22\"\n      },\n      {\n        \"path\": \"src/shared/config_utils.py\",\n        \"sha256\": \"71ca39cffe1444f54fbac7095fa7cbf5aaff4f8c1e916dd43fac7f4c5f729e89\"\n      },\n      {\n        \"path\": \"src/shared/file_utils.py\",\n        \"sha256\": \"aa2e5ccb600838b0de60736e2f7744213d9cd2b5323ceb5b62d6d73af6378885\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"aiolimiter\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"jinja2\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"pydantic\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"src\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"tenacity\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

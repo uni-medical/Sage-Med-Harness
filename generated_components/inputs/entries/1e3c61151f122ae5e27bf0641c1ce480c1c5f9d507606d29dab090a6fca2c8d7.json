@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:5750d3b971e9dbc4b4957c19e4f0c4b1714a152438b67c3f8024a85e490f0d2d",
+    "type": "skill",
+    "name": "two-stage-ehr-preprocess",
+    "description": "将超长 EHR 的 XML chunk 序列先做并行预处理，提取信息性事件并拼接为更短的结构化 XML，再送入顺序 worker 管线得到自适应更新摘要、长期记忆与 1-10 风险评分。适用于超长病历且希望降低顺序 worker 数量的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "preprocessor agent 的 prompt 与输出 XML 结构原文未给出，需使用者提供。",
+      "原文指出并行预处理在超长 EHR 上提升效率但降低摘要细节与临床推理，属效率-可解释性取舍。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "oncology",
+      "task": "parallel-ehr-preprocessing",
+      "inputs": [
+        {
+          "type": "chunk-sequence",
+          "format": "xlen"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "shortened-xml",
+          "format": "xlen"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: two-stage-ehr-preprocess\ndescription: \"将超长 EHR 的 XML chunk 序列先做并行预处理，提取信息性事件并拼接为更短的结构化 XML，再送入顺序 worker 管线得到自适应更新摘要、长期记忆与 1-10 风险评分。适用于超长病历且希望降低顺序 worker 数量的场景。\"\n---\n\n# two-stage-ehr-preprocess\n## 输入\n超长 EHR 的 XML chunk 序列\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入为超长 EHR 的有序 XML chunk 序列（已按时间排序；若未排序，先按 time-ordered 语义排好）。\n- 对每个 chunk 独立运行一个 preprocessor 角色（当前模型直接完成，无共享全局上下文，彼此不读取其他 chunk 的结果），逐 chunk 提取“信息性事件”：诊断、检验、用药、影像/检查、手术、随访等带时间戳的临床事件及其对癌症风险有指示意义的变化；丢弃重复/模板化/与临床事件无关的记录。\n- 每个 chunk 的处理只依赖该 chunk 文本，保持原始时间顺序编号。\n- 提取结果写为结构化 XML 片段（建议节点：<segment id=起始序 chunk_range=…><event time=… type=… value=… note=…/></segment>；具体 schema 原文未给出，可按此约定执行，但必须保证时间戳与事件文本不丢）。\n- 若某 chunk 无法解析为合法 XML 或为空，标记该 chunk 为提取失败并保留原始失败片段位置，不把它当成空结果直接丢弃，也不伪造事件。\n- 输出：preprocessed_chunks（每 chunk 一个结构化 XML 片段 + 时间范围 + 成功/失败标记），并统计成功提取的 chunk 数，供下一步拼接。\n   预期 preprocessed_chunks：与输入 chunk 一一对应的结构化 XML 片段（含 event 时间戳、类型、值、说明）、chunk 时间范围、每个 chunk 的成功/失败标记及成功计数。\n   失败时 输入 chunk 序列为空缺失时停止并报告缺项；单个 chunk 解析/提取失败时只标记该 chunk 为失败、跳过其事件但保留其位置记录，其余 chunk 照常提取；若全部失败则停止并报告，不生成空 XML 冒充成功。\n2. 输入为第 1 步的 preprocessed_chunks（含成功片段与失败标记）。\n- 按输入原始时间顺序（不是 chunk 随机顺序）拼接所有成功提取的 XML 片段，丢弃失败 chunk 不复原，得到更短的单一结构化 XML（根节点如 <preprocessed_ehr>，子节点按时间排列）。\n- 拼接时保留每个事件的原始时间戳与顺序，不重排、不编造跨 chunk 的全局事件；合并完全重复的事件记录时仅在证据显示同一时间同一事件时去重，不能凭猜测删除。\n- 统计并记录拼接后的总 token 估计与原始输入 token 估计（用于确认缩短）；记录被跳过失败 chunk 的清单。\n- 缩短后的 XML 即下游 TrajOnco 顺序 worker 管线的输入，不再回填原始 chunk。\n   预期 condensed_xml：按时间顺序拼接、带根节点与事件时间戳的缩短结构化 XML 字符串；附统计字段（拼接/原始 token 估计、成功与失败 chunk 数、失败清单）。\n   失败时 preprocessed_chunks 为空或全部成功片段缺失时停止并报告无可用提取结果；存在失败 chunk 时仍输出 condpensed_xml 并在 stats 中列出跳过清单，不猜测补齐其内容。\n3. 输入为第 2 步的 condpensed_xml 及统计。\n- 将 condpensed_xml 按时间连续分段，送入顺序 worker 管线：每个 worker 角色顺序处理一个 chunk，维护不断更新的患者级摘要、结构化长期记忆（LTM）和风险判断（low/moderate/high，附依据），并逐步更新累计风险与推理依据；worker 只在前序更新后的摘要与上 chunk 上工作。\n- 全部 worker 完成后，manager 角色综合最终累计 worker 摘要与结构化 LTM，输出：1-10 整数风险评分（predicted risk score）、基于证据的叙述性理由（rationale）、最终识别的癌症相关事件列表、以及看得到的最终结构化患者级摘要。\n- 末尾列出与原始单阶段顺序框架相比的可见差异：并行预处理后顺序 worker 数量减少（以 worker 段数反映），摘要细节度与临床推理深度可能略低，这是缺少全局上下文带来的效率—可解释性权衡。\n- 所有推理均由当前模型直接完成，不调用外部模型/权重。\n   预期 trajonco_output：包含 predected risk score（1-10 整数）、worker 累计摘要、结构化 LTM、manager 最终患者级摘要、证据叙述、最终癌症相关事件列表，以及 worker 段数与相较原始框架的摘要/推理差异说明。\n   失败时 condughed_xml 为空或无法分段时停止并报告缺项；若 worker 生成的摘要/LTM 为空，则 manager 不得编造风险评分，保存不完整结果并报告失败；否则交付完整输出。\n## 输出\n缩短后的结构化 XML 表示，以及由其驱动的 TrajOnco 风险预测与摘要\n## 完成条件\n并行预处理后顺序 worker agent 数量减少；输出仍含风险评分与摘要；与原始顺序框架相比可观察到摘要细节与临床推理的差异\n并行预处理后顺序 worker agent 数量减少；输出仍包含风险评分与摘要；与原始顺序框架相比可观察到摘要细节与临床推理的差异\n## 离线自检\n正常输入 合成输入：匿名患者 3 个时间有序 XML chunk（含 0.5 年内重复贫血检验、腹部影像、甲状腺检查和用药记录）。第 1 步并行提取各 chunk 的信息性事件；第 2 步按时间拼成更短 XML；第 3 步顺序 worker 累计摘要与 LTM，manager 输出 1-10 风险整数、证据叙述、癌症相关事件与最终患者级摘要。\n条件不满足 合成输入：3 个时间有序 chunk 中 1 个为不可解析的畸形 XML。第 1 步仅该 chunk 标记失败且保留位置、另 2 个正常提取；第 2 步拼接成功片段并在统计中列失败清单及 token 缩短量，不补造该 chunk 事件；第 3 步基于缩短 XML 输出风险评分与摘要，并标注失败 chunk 未纳入及可能降低摘要完整度。\n## 限制\npreprocessor agent 的 prompt 与输出 XML 结构原文未给出，需使用者提供。\n原文指出并行预处理在超长 EHR 上提升效率但降低摘要细节与临床推理，属效率-可解释性取舍。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"two-stage-ehr-preprocess\",\n    \"functionIds\": [\n      \"two-stage-parallel-preprocess\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"每个 XML chunk 先由 preprocessor agent 并行独立提取信息性事件、拼接为更短的结构化 XML，再送入顺序 worker 管线，均为文本提取、拼接与推理，可由 currentModel 直接完成；缺少 preprocessor prompt 与输出 XML 结构已写入 gaps。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the framework. To mitigate this limitation, we evaluated a two-stage architecture\\n(Fig. \\n\\nIn this variant, each EHR chunk was first processed independently by a\\npreprocessor agent in parallel. The preprocessor extracted informative events, which\\nwere then concatenated into a shorter, structured XML representation for downstream\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"consumption by the TrajOnco pipeline. This design reduces the number of sequential\\nworker agents and converts part of the workflow from sequential to parallel execution.\\n\\n\\nHowever, compared with the\\noriginal TrajOnco framework, the two-stage model produced less detailed summaries\\nand weaker clinical reasoning (Fig.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"3c), likely because parallel preprocessors operated\\nwithout global context, resulting in less complete information extraction and a more\\nabstract XML representation of the EHR. These findings indicate that parallel preprocessing in the two-stage model improves efficiency for very long EHRs, but may reduce\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"超长 EHR 的 XML chunk 序列\",\n      \"steps\": [\n        \"对每个 chunk 独立运行 preprocessor agent，提取信息性事件（passage 43）。\",\n        \"将各 chunk 的提取结果按原时间顺序拼接为更短的结构化 XML 表示（passage 43–44）。\",\n        \"将缩短后的 XML 送入 TrajOnco 顺序 worker 管线，得到风险评分与摘要（passage 44）。\"\n      ],\n      \"output\": \"缩短后的结构化 XML 表示，以及由其驱动的 TrajOnco 风险预测与摘要\",\n      \"success\": \"并行预处理后顺序 worker agent 数量减少；输出仍含风险评分与摘要；与原始顺序框架相比可观察到摘要细节与临床推理的差异\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"oncology\",\n        \"task\": \"parallel-ehr-preprocessing\",\n        \"inputs\": [\n          {\n            \"type\": \"chunk-sequence\",\n            \"format\": \"xlen\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"shortened-xml\",\n            \"format\": \"xlen\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the framework. To mitigate this limitation, we evaluated a two-stage architecture\\n(Fig. \\n\\nIn this variant, each EHR chunk was first processed independently by a\\npreprocessor agent in parallel. The preprocessor extracted informative events, which\\nwere then concatenated into a shorter, structured XML representation for downstream\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:trajonco-multi-cancer-risk\",\n        \"condition\": null,\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"consumption by the TrajOnco pipeline. This design reduces the number of sequential\\nworker agents and converts part of the workflow from sequential to parallel execution.\\n\\n\\nHowever, compared with the\\noriginal TrajOnco framework, the two-stage model produced less detailed summaries\\nand weaker clinical reasoning (Fig.\"\n        }\n      }\n    ],\n    \"declarations\": [],\n    \"gaps\": [\n      \"preprocessor agent 的 prompt 与输出 XML 结构原文未给出，需使用者提供。\",\n      \"原文指出并行预处理在超长 EHR 上提升效率但降低摘要细节与临床推理，属效率-可解释性取舍。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"并行预处理后顺序 worker agent 数量减少；输出仍包含风险评分与摘要；与原始顺序框架相比可观察到摘要细节与临床推理的差异\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：匿名患者 3 个时间有序 XML chunk（含 0.5 年内重复贫血检验、腹部影像、甲状腺检查和用药记录）。第 1 步并行提取各 chunk 的信息性事件；第 2 步按时间拼成更短 XML；第 3 步顺序 worker 累计摘要与 LTM，manager 输出 1-10 风险整数、证据叙述、癌症相关事件与最终患者级摘要。\",\n  \"negative\": \"合成输入：3 个时间有序 chunk 中 1 个为不可解析的畸形 XML。第 1 步仅该 chunk 标记失败且保留位置、另 2 个正常提取；第 2 步拼接成功片段并在统计中列失败清单及 token 缩短量，不补造该 chunk 事件；第 3 步基于缩短 XML 输出风险评分与摘要，并标注失败 chunk 未纳入及可能降低摘要完整度。\"\n}"
+    }
+  ]
+}

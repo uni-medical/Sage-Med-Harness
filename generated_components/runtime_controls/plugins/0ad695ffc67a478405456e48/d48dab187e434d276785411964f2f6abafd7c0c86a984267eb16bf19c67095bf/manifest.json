@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0ad695ffc67a478405456e48",
+  "entryVersion": "d48dab187e434d276785411964f2f6abafd7c0c86a984267eb16bf19c67095bf",
+  "description": "本插件实现硬性 schema 放行门控（schema-validation-gate），作用于进入下游阶段前的抽象图对象。它不实现 schema 校验器，也不作临床判断或持久化业务图数据。上游必须通过参数提供硬性校验结果 validationPassed（仅在 Val(Ghat)=1 时为 true）。门控开关没有原文默认值，必须由宿主显式设置：插件配置 config.gateEnabled，或调用工具 medSchemaGateControl({gateEnabled:true|false})；未配置时本门控失败关闭并报告缺失开关。受控动作由工具 medSchemaGateEnterDownstream({graph, validationPassed}) 表示：graph 接受对象或序列化 JSON 对象；宿主在进入下游前必须经过此工具。门控启用时，校验通过则放行并返回 phase=downstream-admitted（工具执行结果 phase=downstream-entered、gated=true、permittedGraph）；校验不通过或缺少必要 graph 时，ctx.tools.guard 在工具执行前拦截，返回含 ValidationError 的拒绝原因，工具不执行，下游不接收该对象。门控停用时，该规则不作放行或终止判断，guard 不拦截，即使 validationPassed=false，图对象也原样传给工具并返回 gated=false。纯决策函数 evaluateGate、图规范化 normalizeGraph、参数解析 parseToolArguments 已导出供单元测试复核。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "4e2136d0ee9e1a34b8c03a414a5a2f511f4e96b0459c297996f4a042948055ec"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f1de7757b4c863164fae5d2501ce30562b50df6aa27f5c0d3725fa04a7dd95b3"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a49490f806fe5986fea44a911101ad9af9f5f00a9e1dbe2f83037780bb905311"
+    }
+  ]
+}

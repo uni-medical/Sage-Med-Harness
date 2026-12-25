@@ -1,0 +1,67 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:9e5d2a93066649fd899eb41f6c9b5432b44116577f536590eeff2b121b9c566a",
+    "name": "py-smart-agent-64177ee6e63a",
+    "source": {
+      "repository": "https://github.com/JayceonHo/SMART-Med",
+      "revision": "b6215625304e4834fbad3af67830f8093b9a6d30"
+    },
+    "description": "py-smart-agent-64177ee6e63a --help · __main__ ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "py-smart-agent-64177ee6e63a",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mas-evaluation",
+      "subdomain": "efficiency",
+      "task": "runtime-token-measurment",
+      "inputs": [
+        {
+          "type": "medical-image",
+          "format": "image"
+        },
+        {
+          "type": "medical-question",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "runtime-seconds",
+          "format": "json"
+        },
+        {
+          "type": "token-usage",
+          "format": "json"
+        },
+        {
+          "type": "model-call-count",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/JayceonHo/SMART-Med\",\n  \"revision\": \"b6215625304e4834fbad3af67830f8093b9a6d30\",\n  \"directory\": \"\",\n  \"bin\": \"py-smart-agent-64177ee6e63a\",\n  \"python\": {\n    \"path\": \"src/smart_agent.py\",\n    \"sha256\": \"bddc8d593040cf63cf51d8161c3adea4e4b4f1868522a3763f4e8fa9fa41978f\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"src/smart_agent.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/dataset.py\",\n        \"sha256\": \"f3a158ed28f92aac3b3c3c4308161c3163baa9e805757fc0bb1f0557939cc94b\"\n      },\n      {\n        \"path\": \"src/my_utils.py\",\n        \"sha256\": \"959a56ef63e4476ce65696f9ceb216783d0924ee308a5f6c44e5c6996d193c93\"\n      },\n      {\n        \"path\": \"src/smart_agent.py\",\n        \"sha256\": \"bddc8d593040cf63cf51d8161c3adea4e4b4f1868522a3763f4e8fa9fa41978f\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"modelscope\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"d89a2fdedd78899989ee346d626837eb5f8e9a97b4642c1078acb3ce85b17b3b\",\n          \"requirement\": \"modelscope>=1.37.1\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"d89a2fdedd78899989ee346d626837eb5f8e9a97b4642c1078acb3ce85b17b3b\",\n          \"requirement\": \"numpy>=1.26.0\"\n        }\n      },\n      {\n        \"module\": \"peft\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"d89a2fdedd78899989ee346d626837eb5f8e9a97b4642c1078acb3ce85b17b3b\",\n          \"requirement\": \"peft>=0.14.0\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"d89a2fdedd78899989ee346d626837eb5f8e9a97b4642c1078acb3ce85b17b3b\",\n          \"requirement\": \"torch>=2.6.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

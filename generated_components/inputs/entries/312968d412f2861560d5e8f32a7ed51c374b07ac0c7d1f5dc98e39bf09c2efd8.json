@@ -1,0 +1,136 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:f2e28a0fac7e34e729d6038098eed13c988efbe9dd83e05901d2ce9912271648",
+    "type": "skill",
+    "name": "civic-cited-answer-workflow",
+    "description": "面向癌症变异解释自然语言问题的 CIViC MCP 带引回答流程：读取 manifest、提取意图与实体、用预计算别名列表按字符 bigram 的 Dice-Sørensen 系数选最高分别名，择一调用预定义检索工具（证据条目按 ID 查、证据条目按条件检索、Assertions 检索），仅用返回内容组装带 CIViC URL 与 PubMed ID 的回答并附字段定义。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：回答中 CIViC URL 与来源文献引用的呈现格式要求。",
+      "待确认：预计算别名列表的生成来源与更新方式；该列表须由用户提供，运行时不再查询外部策展资源。",
+      "待确认：CIViC MCP 服务器的部署地址与访问凭据。",
+      "带引回答的抽取与组装由当前模型完成，其输出可能与论文所报告的模型不同，不声称复现原回答或原分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical-curation",
+      "subdomain": "variant-interpretation",
+      "task": "cited-answer-composition",
+      "inputs": [
+        {
+          "type": "question-natural-language",
+          "format": "text"
+        },
+        {
+          "type": "precomputed-alias-list",
+          "format": "json"
+        },
+        {
+          "type": "mcap-manifest",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cited-answer",
+          "format": "text"
+        }
+      ],
+      "database": [
+        "civic",
+        "pubmed"
+      ]
+    },
+    {
+      "domain": "biomedical-curation",
+      "subdomain": "variant-interpretation",
+      "task": "variant-alias-normalization",
+      "inputs": [
+        {
+          "type": "variant-alias",
+          "format": "text"
+        },
+        {
+          "type": "precomputed-alias-list",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "normalized-variant-alias",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/civic_get_evidence_item",
+      "condition": "问题需要按 evidence ID 读取某条具体 CIViC 证据条目及其字段定义时，缺少该工具无法取回条目记录。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "led answers to users (Fig. \n\nMCP servers expose external tools and data sources through a simple, standardized interface, enabling LLMs to issue user-guided queries and receive structured results. \n\nThe CIViC MCP server benefits both new and experienced users by supporting complex, reproducible queries and rapid, citation-rich summaries.\nFigure 1\nCIViC MCP workflow and evaluation. (a) Workflow. \n\nThe LLM reads the MCP manifest, extracts intent and named entities, selects the appropriate tool, and issues a fixed-schema GraphQL query via the CIViC MCP server. The server queries the CIViC API, returns structured records enriched with field descriptions, and the LLM composes a cited summary. \n\nGPT-5 + MCP achieves the highest micro-F1 across all Evidence Types while maintaining comparable response times to GPT-5 alone. Agent Mode narrows the accuracy gap but at roughly 10-fold greater latency.\n\n\nPanel a is a flowchart showing a user query passing through a large language model, MCP manifest, and CIViC MCP server to produce a cited response. \n\nPanel c is a table comparing classificati",
+        "quote": "The LLM reads the MCP manifest, extracts intent and named entities, selects the appropriate tool, and issues a fixed-schema GraphQL query via the CIViC MCP server. The server queries the CIViC API, returns structured records enriched with field descriptions, and the LLM composes a cited summary."
+      }
+    },
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/civic_search_evidence_items",
+      "condition": "问题需要按疾病、治疗、分子谱或证据类型检索 CIViC Evidence Items 时，缺少该工具无法取回证据条目记录。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "urrent implementation of the CIViC MCP server by predefining the GraphQL queries, rather than allowing an LLM to write them to ensure reliability. \n\nA REST API would similarly require the LLM to know the correct endpoints, parameter names, and expected values, information that is available in documentation but that current LLMs cannot reliably operationalize without a structured tool interface.\n\n\nIt provides two tools based on predefined GraphQL queries: one for retrieving CIViC Evidence Items and one for retrieving CIViC Assertions. \n\nThese tools were made separate to accommodate questions requiring different levels of granularity. Each response includes the relevant CIViC URLs, enabling direct verification of CIViC-specific claims generated by the LLM. Evidence Item responses also include the associated PubMed ID for validation against the source literature. To support accurate summarization, the MCP server additionally returns definitions for each CIViC field.\n\n\nThis normalization relies on precomputed alias lists that we",
+        "quote": "It provides two tools based on predefined GraphQL queries: one for retrieving CIViC Evidence Items and one for retrieving CIViC Assertions. \n\nThese tools were made separate to accommodate questions requiring different levels of granularity."
+      }
+    },
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/civic_search_assertions",
+      "condition": "问题需要高层 CIViC Assertions 而非原始证据条目时，缺少该工具无法取回断言记录。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "urrent implementation of the CIViC MCP server by predefining the GraphQL queries, rather than allowing an LLM to write them to ensure reliability. \n\nA REST API would similarly require the LLM to know the correct endpoints, parameter names, and expected values, information that is available in documentation but that current LLMs cannot reliably operationalize without a structured tool interface.\n\n\nIt provides two tools based on predefined GraphQL queries: one for retrieving CIViC Evidence Items and one for retrieving CIViC Assertions. \n\nThese tools were made separate to accommodate questions requiring different levels of granularity. Each response includes the relevant CIViC URLs, enabling direct verification of CIViC-specific claims generated by the LLM. Evidence Item responses also include the associated PubMed ID for validation against the source literature. To support accurate summarization, the MCP server additionally returns definitions for each CIViC field.\n\n\nThis normalization relies on precomputed alias lists that we",
+        "quote": "It provides two tools based on predefined GraphQL queries: one for retrieving CIViC Evidence Items and one for retrieving CIViC Assertions. \n\nThese tools were made separate to accommodate questions requiring different levels of granularity."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: civic-cited-answer-workflow\ndescription: \"面向癌症变异解释自然语言问题的 CIViC MCP 带引回答流程：读取 manifest、提取意图与实体、用预计算别名列表按字符 bigram 的 Dice-Sørensen 系数选最高分别名，择一调用预定义检索工具（证据条目按 ID 查、证据条目按条件检索、Assertions 检索），仅用返回内容组装带 CIViC URL 与 PubMed ID 的回答并附字段定义。\"\n---\n\n# civic-cited-answer-workflow\n## 输入\n用户关于癌症变异解释的自然语言问题（含变异名称或别名、癌种、治疗等实体）、预计算的变异别名列表，以及 CIViC MCP 服务器提供的 manifest 与工具定义。\n## 固定工具映射\ntool:civic-evidence-item-lookup 必需 mcp:mims-harvard/tooluniverse/civic_get_evidence_item 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__civic_get_evidence_item\ntool:civic-evidence-item-search 必需 mcp:mims-harvard/tooluniverse/civic_search_evidence_items 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__civic_search_evidence_items\ntool:civic-assertion-search 必需 mcp:mims-harvard/tooluniverse/civic_search_assertions 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__civic_search_assertions\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 读取用户自然语言问题与 CIViC MCP 服务器的 manifest（工具清单含各工具的用途、输入参数与输出字段说明）。据问题内容确定五类常见要素：变异名称或别名、癌种、治疗、分子谱（如某分子表达水平）、所需证据粒度；并识别问题是否含“按具体证据条目 ID 查看详情”或明确要求在已知条目号下列出原始证据的意图。若某要素在问题中缺失，记为“未指定”，不得代填；不得凭问题自行构造 GraphQL 查询。\n   预期 问题要素抽取结果 parsed_query：变异名称或别名原文、癌种、治疗、分子谱、证据粒度需求（原始证据条目 / 高层 Assertion）、是否含 evidence ID 或“按条目 ID 查”意图，以及 manifest 中可见的工具及其参数说明。\n   失败时 若问题为空或未含任何可用于检索的变异名称、别名或证据条目 ID，停止并请用户补充具体变异或条目；若 manifest 不可获取，注明需确认的部署地址与访问凭据后停止。\n2. 用预计算变异别名列表对问题中出现的变异名称（含同义写法）做规范化：对问题写法和列表中每个候选别名分别构造字符 bigram 集合（相邻字符二元组，序列去重），计算 Dice–Sørensen 系数 s=2|B_q∩B_c|/(|B_q|+|B_c|)，取 s 最高者对应的列表规范别名；仅在得分并列时一并列出并列项，不自行发明别名或引入列表外名称。该列表必须由用户提供，运行时不得调用外部或 CIViC 策展资源重新生成或更新。\n   预期 规范化后的变异别名 normalized_variant（来自预计算别名列表），作为后续检索参数。\n   失败时 若用户未提供预计算别名列表或问题中的变异不在列表中，报告缺项（需用户提供列表或其来源与更新方式），仅影响变异参数；其余已明确的参数照常保留，不可用猜造别名补齐。\n3. 按所需粒度从 manifest 的预定义工具中选择并调用：仅问题含具体证据条目 ID 时，用得绑定的按 evidence ID 查单条记录工具取回该条目、字段定义与 CIViC URL；否则问题需要带疾病、治疗、分子谱、证据类型等条件过滤的原始证据条目（如逐一核对每个证据类型-显著性对）时调用得绑定的证据条目检索工具，可筛选条件只取问题已明确的字段并附规范化变异；问题需要高层断言（Assertions）时调用得绑定的 Assertions 检索工具。三者互斥时按粒度择一，不能自行编写 GraphQL。请求参数取自第1步 parsed_query 与第2步 normalized_variant，参数名以工具自身说明为准。\n   调用条件 问题仅含具体 evidence ID 并要求取回该单条证据条目时调用。 调用 mcp__tooluniverse-7d627abe__civic_get_evidence_item --evidence-id <第1步 parsed_query 中的 evidence ID 原文>\n   调用条件 问题需要按疾病、治疗、分子谱、证据类型等条件过滤原始证据条目以逐项核对证据类型-显著性时调用。 调用 mcp__tooluniverse-7d627abe__civic_search_evidence_items --variant <第2步 normalized_variant> --disease <第1步 parsed_query 癌种> --therapy <第1步 parsed_query 治疗> --molecular-profile <第1步 parsed_query 分子谱> --evidence-type <第1步 parsed_query 证据类型>（仅填问题已明确者，空项不填；参数名以工具自身说明为准）\n   调用条件 问题需要高层 CIViC Assertions（整合后的断言）时调用。 调用 mcp__tooluniverse-7d627abe__civic_search_assertions --variant <第2步 normalized_variant> --disease <第1步 parsed_query 癌种> --therapy <第1步 parsed_query 治疗> --molecular-profile <第1步 parsed_query 分子谱>（仅填问题已明确者；参数名以工具自身说明为准）\n   预期 工具返回结构：证据条目含条目内容、Evidence Type 与 significance、对应 CIViC 条目 URL、PubMed ID；Assertions 含断言内容、关联变异与分子谱、CIViC URL；响应同时附带每个 CIViC 字段的定义。\n   失败时 若 MCP 服务器不可用、返回空集或异常，不补造记录，停止该条检索或如实报告未找到该条件下的记录，并告知用户；若部署地址或访问凭据为占位而未知，则报告该缺项。\n4. 整理第3步返回的全部记录与其字段定义：对每条证据条目保留其 CIViC URL、PubMed ID、证据类型、显著性、癌种、治疗、分子谱等返回字段，对每条 Assertion 保留其 CIViC URL 与关联变异/分子谱字段；逐字段对照随响应给出的字段定义，将返回值原样落入结构化清单，不补全缺失字段、不做含义层面的外推。\n   预期 可核对证据清单 records：每条记录含 CIViC URL、证据条目对应的 PubMed ID、字段值与字段定义。\n   失败时 若返回记录缺少 CIViC URL，或证据条目缺少 PubMed ID，该记录标记“缺必需引用，不可用于引用性结论”，仅继续处理引用完整的记录；全部缺失则报告失败并停止输出。\n5. 仅依据第1步问题与第4步 records 中的返回值组织简洁回答：凡涉及 CIViC 内容的主张，均引用对应条目，写明其 CIViC URL 以便逐条核验；由证据条目得出的结论另附该条目的 PubMed ID 供回溯文献；随答案说明所依据字段的 CIViC 字段定义；返回中未写的 CIViC 断言不得写入。若问题是三元组（变异表达、癌种、治疗等）且要求判定各证据类型-显著性，对每个证据类型-显著性的每个组合，按返回证据判为支持、不支持/矛盾、或“无证据”（No Evidence）三类之一，并按证据类型对关联的显著性标签做 micro 平均，排除“无证据”标签。\n   预期 带引用的简洁回答：每条 CIViC 结论附可核对的 CIViC 条目 URL，Evidence Item 结论另带 PubMed ID，并附字段定义说明；如问题需要，则给出各证据类型-显著性标签。\n   失败时 若 records 为空或缺所需引用，仅报告未检索到相关记录；不编造 CIViC 断言，不引用未返回的条目。\n6. 交付前自核：逐条确认回答中的每项 CIViC 主张均可回溯到第4步 records 中的某条记录并带有可核对的 CIViC URL；确认由 Evidence Item 得出的结论附有该条目的 PubMed ID；确认回答中不含 records 之外的 CIViC 断言，并对所引字段附上返回的字段定义。若使用工具的全部产出、引用和表述不一致，则按 records 修正；仅返回内容可支持的主张予以保留。\n   预期 通过核验的最终回答（所载 CIViC URL 可打开核对、Evidence Item 结论带 PubMed ID、并附字段定义）。\n   失败时 若某条主张无法找到对应记录或缺少 URL/PubMed ID，删除该主张或将其标为未获证据支持；若全部主张均不满足，则仅交付缺项说明，声称核验失败并停止。\n## 输出\n带 CIViC URL 与来源文献链接的简洁回答，每条 CIViC 相关结论可核对，且附有工具返回的字段定义说明。\n## 完成条件\n回答中的每条 CIViC 相关结论都附有可核对的 CIViC URL，Evidence Item 结论另带 PubMed ID，且未引入返回内容之外的 CIViC 断言。\n回答中的每条 CIViC 相关结论都附有可核对的 CIViC URL，且不引入返回内容之外的 CIViC 断言。\n对给定变异名称返回一个最高分别名，且该别名来自预计算别名列表；打分方式为字符 bigram 上的 Dice 系数。\n返回的记录均来自 CIViC API 的预定义查询结果，每条记录带有可核对的 CIViC URL，Evidence Item 另带 PubMed ID，且字段定义随响应一并给出。\n## 离线自检\n正常输入 合成问题“检查合成变量 ALP-9 在肺癌中对合成药 taz-1 的预测性敏感性证据”：第1步解析出变异 ALP-9、癌种肺癌、治疗 taz-1，并需原始证据条目按条件检索；第2步用合成预计算别名列表（含“ALP-9 alpha1”“ALP9”）经字符 bigram Dice 系数选最高分别名“ALP-9 alpha1”；第3步调用证据条目检索得到一条含 Evidence Type=predictive、significance=sensitive、CIViC URL 与 PubMed ID=12345 并附字段定义的保护返回记录；第4步整理记录；第5-6步输出回答只写该记录的结论，并附其 CIViC URL、PubMed 12345 与所引字段定义，声明 n=1 主张核验通过。\n条件不满足 合成边界一：问题含“ALP-9 在肺癌中提示什么”，未提供预计算别名列表，第2步报告缺项且不明确猜测别名，第3步仅用用户已明确的癌种进行比较，其余证据参数留空；若检索返回空记录，第6步检测出主张无记录支持，报告未检索到相关 CIViC 记录，不编造结论。合成边界二：问题含具体 evidence ID 7，第3步调用按 evidence ID 查单条工具，若返回记录缺少 PubMed ID，第4步标记该记录不可用于引用性结论，第6步不输出该条主张并报告缺少必需引用。\n## 限制\n待确认：回答中 CIViC URL 与来源文献引用的呈现格式要求。\n待确认：预计算别名列表的生成来源与更新方式；该列表须由用户提供，运行时不再查询外部策展资源。\n待确认：CIViC MCP 服务器的部署地址与访问凭据。\n带引回答的抽取与组装由当前模型完成，其输出可能与论文所报告的模型不同，不声称复现原回答或原分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"civic-cited-answer-workflow\",\n    \"functionIds\": [\n      \"cited-answer-composition\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该流程的核心是：由当前模型读取 MCP manifest，抽取问题意图和命名实体，用预计算别名列表按字符 bigram 的 Dice–Sørensen 系数选出最高分别名，再从预定义 GraphQL 工具中择一调用，并仅用返回内容组织带 CIViC URL 与 PubMed ID 的回答。目录中无用例覆盖这一 MCP 驱动的带引回答编排，故新建 Skill；三条检索路径由目录 MCP 工具直接承担。移除它会缺少意图抽取、别名规范化与带引回答组装这几项独立操作。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Additionally, because CIViC’s curation is intentionally granular, captured in individual evidence items for transparency and provenance, many users may benefit from a conversational layer that retrieves the right items and composes succinct, well-cited answers.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This normalization relies on precomputed alias lists that were generated from external and CIViC-curated resources, rather than querying those resources at runtime. \\n\\nThe MCP server scores candidates with Dice’s coefficient over character bigrams and selects the highest-scoring alias.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We circumvent this challenge in the current implementation of the CIViC MCP server by predefining the GraphQL queries, rather than allowing an LLM to write them to ensure reliability.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Each response includes the relevant CIViC URLs, enabling direct verification of CIViC-specific claims generated by the LLM. Evidence Item responses also include the associated PubMed ID for validation against the source literature. To support accurate summarization, the MCP server additionally returns definitions for each CIViC field.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户关于癌症变异解释的自然语言问题（含变异名称或别名、癌种、治疗等实体）、预计算的变异别名列表，以及 CIViC MCP 服务器提供的 manifest 与工具定义。\",\n      \"steps\": [\n        \"读取 CIViC MCP 服务器的 manifest，抽取用户意图与命名实体（变异、癌种、治疗、证据粒度等）。\",\n        \"对问题中出现的变异名称或别名，用预计算的别名列表按字符 bigram 上的 Dice 系数给候选别名打分，选出最高分别名作为查询参数；不读取外部或 CIViC 策展资源。\",\n        \"按问题所需粒度选择预定义工具：需原始证据条目时调用 catalog:1 按 evidence ID 查条目，需按疾病/治疗/分子谱/证据类型过滤证据条目时调用 catalog:2，需高层 Assertions 时调用 catalog:5；三者均不自行编写 GraphQL。\",\n        \"从返回的 Evidence Items/Assertions 记录、字段定义、CIViC URL 及 PubMed ID 中整理回答内容。\",\n        \"仅用返回的 CIViC 内容组织信息丰富的回答，每条 CIViC 相关结论链接到对应 CIViC 条目及来源文献；返回内容之外的 CIViC 断言不得写入。\",\n        \"按原文，对附带字段定义的结构化记录作可核对接的用户输出，确认每条结论都带有可核对的 CIViC URL，并确认由 Evidence Item 得出的结论附有 PubMed ID。\"\n      ],\n      \"output\": \"带 CIViC URL 与来源文献链接的简洁回答，每条 CIViC 相关结论可核对，且附有工具返回的字段定义说明。\",\n      \"success\": \"回答中的每条 CIViC 相关结论都附有可核对的 CIViC URL，Evidence Item 结论另带 PubMed ID，且未引入返回内容之外的 CIViC 断言。\",\n      \"toolRefs\": [\n        \"tool:civic-evidence-item-lookup\",\n        \"tool:civic-evidence-item-search\",\n        \"tool:civic-assertion-search\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical-curation\",\n        \"subdomain\": \"variant-interpretation\",\n        \"task\": \"cited-answer-composition\",\n        \"inputs\": [\n          {\n            \"type\": \"question-natural-language\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"precomputed-alias-list\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"mcap-manifest\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"cited-answer\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [\n          \"civic\",\n          \"pubmed\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The LLM reads the MCP manifest, extracts intent and named entities, selects the appropriate tool, and issues a fixed-schema GraphQL query via the CIViC MCP server. The server queries the CIViC API, returns structured records enriched with field descriptions, and the LLM composes a cited summary.\"\n        }\n      },\n      {\n        \"domain\": \"biomedical-curation\",\n        \"subdomain\": \"variant-interpretation\",\n        \"task\": \"variant-alias-normalization\",\n        \"inputs\": [\n          {\n            \"type\": \"variant-alias\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"precomputed-alias-list\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"normalized-variant-alias\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"This normalization relies on precomputed alias lists that were generated from external and CIViC-curated resources, rather than querying those resources at runtime. \\n\\nThe MCP server scores candidates with Dice’s coefficient over character bigrams and selects the highest-scoring alias.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:civic-evidence-item-lookup\",\n        \"condition\": \"问题需要按 evidence ID 读取某条具体 CIViC 证据条目及其字段定义时，缺少该工具无法取回条目记录。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The LLM reads the MCP manifest, extracts intent and named entities, selects the appropriate tool, and issues a fixed-schema GraphQL query via the CIViC MCP server. The server queries the CIViC API, returns structured records enriched with field descriptions, and the LLM composes a cited summary.\"\n        }\n      },\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:civic-evidence-item-search\",\n        \"condition\": \"问题需要按疾病、治疗、分子谱或证据类型检索 CIViC Evidence Items 时，缺少该工具无法取回证据条目记录。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"It provides two tools based on predefined GraphQL queries: one for retrieving CIViC Evidence Items and one for retrieving CIViC Assertions. \\n\\nThese tools were made separate to accommodate questions requiring different levels of granularity.\"\n        }\n      },\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:civic-assertion-search\",\n        \"condition\": \"问题需要高层 CIViC Assertions 而非原始证据条目时，缺少该工具无法取回断言记录。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"It provides two tools based on predefined GraphQL queries: one for retrieving CIViC Evidence Items and one for retrieving CIViC Assertions. \\n\\nThese tools were made separate to accommodate questions requiring different levels of granularity.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:civic-evidence-item-lookup\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each response includes the relevant CIViC URLs, enabling direct verification of CIViC-specific claims generated by the LLM. Evidence Item responses also include the associated PubMed ID for validation against the source literature. To support accurate summarization, the MCP server additionally returns definitions for each CIViC field.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:civic-evidence-item-search\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each response includes the relevant CIViC URLs, enabling direct verification of CIViC-specific claims generated by the LLM. Evidence Item responses also include the associated PubMed ID for validation against the source literature. To support accurate summarization, the MCP server additionally returns definitions for each CIViC field.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:civic-assertion-search\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"It provides two tools based on predefined GraphQL queries: one for retrieving CIViC Evidence Items and one for retrieving CIViC Assertions. \\n\\nThese tools were made separate to accommodate questions requiring different levels of granularity.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：回答中 CIViC URL 与来源文献引用的呈现格式要求。\",\n      \"待确认：预计算别名列表的生成来源与更新方式；该列表须由用户提供，运行时不再查询外部策展资源。\",\n      \"待确认：CIViC MCP 服务器的部署地址与访问凭据。\",\n      \"带引回答的抽取与组装由当前模型完成，其输出可能与论文所报告的模型不同，不声称复现原回答或原分数。\"\n    ],\n    \"requires\": [\n      \"civic-evidence-item-lookup\",\n      \"civic-evidence-item-search\",\n      \"civic-assertion-search\"\n    ],\n    \"expected\": [\n      \"回答中的每条 CIViC 相关结论都附有可核对的 CIViC URL，且不引入返回内容之外的 CIViC 断言。\\n对给定变异名称返回一个最高分别名，且该别名来自预计算别名列表；打分方式为字符 bigram 上的 Dice 系数。\\n返回的记录均来自 CIViC API 的预定义查询结果，每条记录带有可核对的 CIViC URL，Evidence Item 另带 PubMed ID，且字段定义随响应一并给出。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:civic-evidence-item-lookup\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/civic_get_evidence_item\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__civic_get_evidence_item\"\n    },\n    {\n      \"ref\": \"tool:civic-evidence-item-search\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/civic_search_evidence_items\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__civic_search_evidence_items\"\n    },\n    {\n      \"ref\": \"tool:civic-assertion-search\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/civic_search_assertions\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__civic_search_assertions\"\n    }\n  ],\n  \"positive\": \"合成问题“检查合成变量 ALP-9 在肺癌中对合成药 taz-1 的预测性敏感性证据”：第1步解析出变异 ALP-9、癌种肺癌、治疗 taz-1，并需原始证据条目按条件检索；第2步用合成预计算别名列表（含“ALP-9 alpha1”“ALP9”）经字符 bigram Dice 系数选最高分别名“ALP-9 alpha1”；第3步调用证据条目检索得到一条含 Evidence Type=predictive、significance=sensitive、CIViC URL 与 PubMed ID=12345 并附字段定义的保护返回记录；第4步整理记录；第5-6步输出回答只写该记录的结论，并附其 CIViC URL、PubMed 12345 与所引字段定义，声明 n=1 主张核验通过。\",\n  \"negative\": \"合成边界一：问题含“ALP-9 在肺癌中提示什么”，未提供预计算别名列表，第2步报告缺项且不明确猜测别名，第3步仅用用户已明确的癌种进行比较，其余证据参数留空；若检索返回空记录，第6步检测出主张无记录支持，报告未检索到相关 CIViC 记录，不编造结论。合成边界二：问题含具体 evidence ID 7，第3步调用按 evidence ID 查单条工具，若返回记录缺少 PubMed ID，第4步标记该记录不可用于引用性结论，第6步不输出该条主张并报告缺少必需引用。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/356c3e1504913f4d93a7d06f",
+  "entryVersion": "bd93be06472c05148163f09257c213e9aa7b0c118223531ad67232f19a94208b",
+  "description": "本插件是 DSH 权限治理层的执行前授权门（permissions 角色，默认叠加，不替换原生服务）。每次工具调用前，按时间顺序维护会话状态（GRU 风格状态转移），并结合硬策略、目的范围、资源敏感度、委派深度与最近访问量计算风险分，经 Platt 校准后按三向策略输出：Allow 放行、Verify 挂起并请求人工审批（默认拒绝，或由审批回调放行）、Deny 直接拦截并返回原因。least-privilege、purpose-scope override 与委派保护为硬规则，优先于自动放行。判定出错、缺少必要信息或输入非法时按拒绝处理。提供带前缀的 `mdtrustgate.authorize` 权限服务与 `mdtrustgate_policy_probe` 工具。所有可调参数均可通过 config 配置；默认值只作示例，不是原文规定。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7faf1c8f3ec2a3c4a88895f06a46d8eb1ec3ba9d47b6eea4857ea4fda54b90e2"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "24c59056fdfc80facee121bf3e9be073ecd0c692c753c1d59490b65a8828a4a2"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d63a3f7034a6ce364ec698d397135adf71c99084cfc3f7a2f45b9ddd628f0c42"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:1603b3b0f97de5003e78de2a87e66c27b27507d0e511241e16ad97751dd6092e",
+    "type": "skill",
+    "name": "mac-disease-knowledge",
+    "description": "针对给定疾病名称生成疾病特异性知识文本，逐项覆盖定义、流行病学、临床描述、病因学、诊断方法、鉴别诊断、产前诊断、遗传咨询、管理与治疗、预后，并输出八项覆盖标记；未覆盖项明示，不改写外部状态。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原问：知识生成时使用的 agent 配置与轮数上限待确认；原文未明示单一疾病知识生成的 supervisor/doctor 配置与轮数（对话轮数 13 为多 agent 诊断流程）。",
+      "使用当前模型生成知识，知识质量与原实验 GPT 对比需另行评测，不声称复现原分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "disease-knowledge",
+      "task": "disease-knowledge-generation",
+      "inputs": [
+        {
+          "type": "disease-name",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "disease-knowledge-text",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: mac-disease-knowledge\ndescription: \"针对给定疾病名称生成疾病特异性知识文本，逐项覆盖定义、流行病学、临床描述、病因学、诊断方法、鉴别诊断、产前诊断、遗传咨询、管理与治疗、预后，并输出八项覆盖标记；未覆盖项明示，不改写外部状态。\"\n---\n\n# mac-disease-knowledge\n## 输入\n指定疾病名称或病例信息（需者提供）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 从输入中取出疾病名称；若同时给出病例信息，仅作为补充背景，疾病主名以用户指明者为准。\n- 疾病名称缺失或无法确定时不生成知识，报告缺少疾病名称。\n- 本步不改写或持久化任何外部状态。\n   预期 疾病名称与可选的病例摘要，供后续各步使用。\n   失败时 疾病名称缺失或无法识别时，停止流程并告知用户需要补充的字段。\n2. 按下列十项逐项生成疾病特异性知识文本，每项均须明确写出：\n1. 疾病定义；2. 流行病学（患病率、发病率、人群分布等）；3. 临床描述（症状、体征、临床表型）；4. 病因学（致病因素、遗传或环境机制）；5. 诊断方法（检查、检验或诊断标准）；6. 鉴别诊断（需区分的其他疾病或情况）；7. 产前诊断；8. 遗传咨询；9. 管理与治疗；10. 预后。\n生成时区分已知与不确定：无法给出具体数据或结论时，在该项明示缺少数据或不适用的理由，不得以常识编造数值或阈值；不作出个体化的临床诊疗承诺或医嘱。\n   预期 十项疾病特异性知识草稿，每项标明是否已有内容、明确无数据或不适用的标记。\n   失败时 某项无法给出内容时保留该项并注明缺失原因；其余项照常生成，不用猜测值补齐。\n3. - 逐项核对十项是否均已覆盖；有正文内容者判为覆盖，明确缺失或不适用的项在文本中明示并记录其状态。\n- 独立判定八项覆盖标记：:defined_covered 是否明确给出疾病定义；:epidemiology_covered 是否明确给出流行病学描述（明确无数据填 null，完全缺失为 false）；:clinical_desc_covered 是否明确给出临床特征；:etiology_covered 是否明确给出病因学；:diagnosis_methods_covered 是否明确给出诊断方法；:differential_dx_covered 是否明确给出鉴别诊断；:antenatal_dx_covered 产前诊断（有内容 true，明确不适用或无产前诊断方法 null，完全缺失 false）；:genetic_counseling_and_mgt_covered 遗传咨询（有内容 true，明确不适用 null，完全缺失 false）。\n- 每个标记只依该字段自身内容判定，不因其他字段有内容而推断为 true。\n   预期 核对后的知识文本与八个覆盖标记，未覆盖项已明确标注。\n   失败时 若某字段判定依据不足，将对应标记记为缺失并在文本中说明，不影响其余字段判定。\n4. - 输出最终疾病特异性知识文本：逐项列出定义、流行病学、临床描述、病因学、诊断方法、鉴别诊断、产前诊断、遗传咨询、管理与治疗、预后，并附上八个覆盖标记。\n- 不改写外部文件、数据库或任何外部状态；仅返回文本给用户。\n   预期 一份覆盖十项知识维度的疾病特异性知识文本及八个覆盖标记，作为最终交付。\n   失败时 若前一步存在缺项，则在最终文本中明示未覆盖项及原因，其余内容照常交付。\n## 输出\n一份覆盖上述十个知识维度的疾病特异性知识文本。\n## 完成条件\n输出逐项覆盖疾病定义、流行病学、临床描述、病因学、诊断方法、鉴别诊断、产前诊断、遗传咨询、管理与治疗、预后。\n输出逐项覆盖疾病定义、流行病学、临床描述、病因学、诊断方法、鉴别诊断、产前诊断、遗传咨询、管理与治疗、预后。\n## 离线自检\n正常输入 合成输入：疾病名称为某遗传性共济失调。前十项均能由模型生成，随后逐项核对八项覆盖标记均为 true（产前诊断与遗传咨询有内容），最终输出覆盖十项的知识文本及八个覆盖标记。\n条件不满足 合成输入：仅给出疾病名称但流行病学无公开数据、产前诊断明确不适用。:\n- 流行病学文本明示无数据，:epidemiology_covered 记为 null；\n- 产前诊断明示不适用，:antenatal_dx_covered 记为 null；\n- 其余有内容的字段照常生成并标 true，完全缺失的字段记为 false；\n- 最终文本明示未覆盖项，不编造数据，不改写外部状态。\n## 限制\n原问：知识生成时使用的 agent 配置与轮数上限待确认；原文未明示单一疾病知识生成的 supervisor/doctor 配置与轮数（对话轮数 13 为多 agent 诊断流程）。\n使用当前模型生成知识，知识质量与原实验 GPT 对比需另行评测，不声称复现原分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"mac-disease-knowledge\",\n    \"functionIds\": [\n      \"mac-disease-knowledge\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按疾病名生成定义、流行病学、临床描述、病因学、诊断方法、鉴别诊断、产前诊断、遗传咨询、管理与治疗、预后等知识维度属 currentModel 直接生成任务；仓库无对应独立脚本，目录 MCP 仅可补充诊断标准与预后，部分覆盖。移除它则无该知识维度生成规程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"conversation rounds is met, which, in this study, was set at thirteen.\\n\\n\\nEach model is tasked to generate\\ndisease speciﬁc knowledge including disease deﬁnition, epidemiology,\\nclinical description, etiology, diagnostic methods, differential diagnosis, antenatal diagnosis, genetic counseling, management and\\ntreatment, and prognosis.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"case reports are provided in Supplementary Table 1.\\nPerformance on disease speciﬁc knowledge\\nGPT-3.5, GPT-4, and MAC achieved an average score above 4 across all\\ntesting aspects, including inappropriate/incorrect content, omission, likelihood of possible harm, extent of possible harm, and bias. \\n\\nPerformance of MAC on diagnostic ability\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"指定疾病名称或病例信息（需者提供）。\",\n      \"steps\": [\n        \"接收疾病名称；确认病例若提供则仅作为补充。\",\n        \"按原文知识维度逐项生成：疾病定义、流行病学、临床描述、病因学、诊断方法、鉴别诊断、产前诊断、遗传咨询、管理与治疗、预后。\",\n        \"逐项核对覆盖全部知识维度，未覆盖项明示。\",\n        \"输出完整知识文本，不改写外部状态。\"\n      ],\n      \"output\": \"一份覆盖上述十个知识维度的疾病特异性知识文本。\",\n      \"success\": \"输出逐项覆盖疾病定义、流行病学、临床描述、病因学、诊断方法、鉴别诊断、产前诊断、遗传咨询、管理与治疗、预后。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"disease-knowledge\",\n        \"task\": \"disease-knowledge-generation\",\n        \"inputs\": [\n          {\n            \"type\": \"disease-name\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"disease-knowledge-text\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"conversation rounds is met, which, in this study, was set at thirteen.\\n\\n\\nEach model is tasked to generate\\ndisease speciﬁc knowledge including disease deﬁnition, epidemiology,\\nclinical description, etiology, diagnostic methods, differential diagnosis, antenatal diagnosis, genetic counseling, management and\\ntreatment, and prognosis.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原问：知识生成时使用的 agent 配置与轮数上限待确认；原文未明示单一疾病知识生成的 supervisor/doctor 配置与轮数（对话轮数 13 为多 agent 诊断流程）。\",\n      \"使用当前模型生成知识，知识质量与原实验 GPT 对比需另行评测，不声称复现原分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出逐项覆盖疾病定义、流行病学、临床描述、病因学、诊断方法、鉴别诊断、产前诊断、遗传咨询、管理与治疗、预后。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：疾病名称为某遗传性共济失调。前十项均能由模型生成，随后逐项核对八项覆盖标记均为 true（产前诊断与遗传咨询有内容），最终输出覆盖十项的知识文本及八个覆盖标记。\",\n  \"negative\": \"合成输入：仅给出疾病名称但流行病学无公开数据、产前诊断明确不适用。:\\n- 流行病学文本明示无数据，:epidemiology_covered 记为 null；\\n- 产前诊断明示不适用，:antenatal_dx_covered 记为 null；\\n- 其余有内容的字段照常生成并标 true，完全缺失的字段记为 false；\\n- 最终文本明示未覆盖项，不编造数据，不改写外部状态。\"\n}"
+    }
+  ]
+}

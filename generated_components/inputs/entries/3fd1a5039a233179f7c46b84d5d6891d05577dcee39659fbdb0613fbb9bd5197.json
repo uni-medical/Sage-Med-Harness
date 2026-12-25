@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:b5c0f467f02eac3c9cc36db44b110357dd99335a0b79d5de33acfdc4469fb0ad",
+    "type": "skill",
+    "name": "scenario-question-formulation-skill",
+    "description": "面向研发决策支持：由领域专家（非单一模型替代）整合实验证据片段与R&D背景，围绕明确的决策目标形成场景化问题，把分散的证据组织到经明示的R&D情境中，并核验问题与证据的对应、去重与分歧记录。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文要求内部专家（in-house experts）参与整合证据与R&D背景，当前由单一模型承担该步骤，专家判断差异须在结果中标注。",
+      "待确认：场景化问题的数量、粒度与输出格式。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "rnd-analysis",
+      "subdomain": "scenario-question",
+      "task": "formulate-scenario-question",
+      "inputs": [
+        {
+          "type": "experimental-evidence",
+          "format": "text"
+        },
+        {
+          "type": "rnd-context",
+          "format": "text"
+        },
+        {
+          "type": "decision-objective",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "scenario-question-set",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: scenario-question-formulation-skill\ndescription: \"面向研发决策支持：由领域专家（非单一模型替代）整合实验证据片段与R&D背景，围绕明确的决策目标形成场景化问题，把分散的证据组织到经明示的R&D情境中，并核验问题与证据的对应、去重与分歧记录。\"\n---\n\n# scenario-question-formulation-skill\n## 输入\n实验证据片段、R&D背景信息与明确的决策目标。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 逐条清点并标注用户给出的三类输入：实验证据片段（每条赋唯一编号E1..En，摘录其关键表述）、R&D背景信息、明确的决策目标（赋编号D1..Dm）。\n- 对每条证据，标出它直接涉及的实验对象、比较方向、测量条件等信息，并判断它能支撑的决策目标；一条证据可支撑多个决策目标，但须对各目标分别标注。\n- 证据信息不足以判断其支撑哪一目标时，标注描述性不确定并说明缺哪类信息，不得据背景臆定为支撑某目标。\n- 若用户只给出背景与目标而无任何证据片段，只记录背景与目标并标注证据缺项；若只有证据而无明示决策目标，记录证据并标注决策目标缺项。\n- 若输入含多批次、相互矛盾或需要专家判断才能归类的材料，标注分歧点与所需专家判断。\n   预期 证据-目标清点表：每条证据的编号、关键表述、直接涉及对象与标注的可支撑决策目标；决策目标清单D1..Dm；证据与背景信息缺项清单；待专家判断的分歧清单。\n   失败时 若无任何可用输入或无法识别任何决策目标，停止后续步骤并向用户报告缺失的输入项，不编造证据或目标。若仅缺证据片段或缺目标，保留已清点部分并继续在结果中保留缺项标注。\n2. 由领域专家（in-house experts）判断与整合，本步骤不得由单一模型自充专家替代完成；如当前没有专家参与，把产物标注为“未经领域专家确认的草案”。\n- 对第1步清点表的每个决策目标，划定其适用的R&D情境：写明该情境所涉及的对象、阶段、约束条件和判断关切；核对情境与背景信息一致，情境不能仅取于决策目标本身。\n- 按情境把原本分散的证据片段归并：同一情境内、服务同一决策目标的证据归为一组；证据跨情境时按各情境分别列示并注明其跨情境属性。\n- 保留专家在归并中的判断与权衡：如某证据为何归入此情境而非彼情境、哪些证据需要组合才能支撑判断、哪些证据因条件不一致不能直接并置；存在专家判断分歧时单独标注分歧双方意见及各自理由。\n- 证据缺少明确支撑目标或情境依据不足时，保留为未归属并写明缺项。\n   预期 情境化证据归并表：每项含R&D情境描述、绑定的决策目标编号、所归并的证据编号及其在情境中的作用、专家判断与权衡记录、分歧标注与未归属证据清单，并注明是否经领域专家确认。\n   失败时 若领域专家无法参与或结论未确认，在输出中显式标注“未经领域专家确认的草案”，不得声称已完成专家整合；其余已可依据背景与证据划定的情境与归并仍照常记录并归保留。\n3. 针对第2步每个决策目标与R&D情境的组合，形成场景化问题：每个问题必须写明（1）问题文字，指出在该情境下需要回答的具体事项；（2）所属R&D情境；（3）绑定的决策目标；（4）所组织的证据片段编号列表。\n- 问题应把证据组织在该情境与目标之内，体现研究者实践中需要做的比较、取舍或判断，不写成泛泛问题。\n- 问题之间不重复同一证据在同一情境目标下的组织：一条证据可服务不同决策目标或不同情境，但同一证据编号不得在同一情境目标下重复进入两个问题的证据列表；须去重时按其直接支撑的目标归入相应问题。\n- 同一决策目标或情境下有多个独立问题时应分出不同问题；证据不足以构成问题时，不强行形成，记入未形成问题的证据缺项。\n- 若第1或第2步存在待专家判断的分歧，对应问题标注“待确认”；若整体是未经专家确认的草案则延续标注。\n   预期 场景化问题清单：每个问题含问题编号Q1..Qk、问题文字、所属R&D情境、绑定的决策目标编号、所组织的证据片段编号列表、待确认标注；未形成问题的证据缺项清单。\n   失败时 若缺决策目标或情境，无法形成该部分问题，保留缺项并报告，其余部分照常形成。若去重时同一证据在同一情境目标下被两个问题列出且无法判断归属，不擅自取舍，标注冲突与待确认并报告。\n4. 逐项核对第3步产出的每个场景化问题，列成核验表：\n- 每问题是否明确指出决策目标（非空且属于第1步目标清单）与R&D情境（非空且与第2步情境一致）；\n- 是否列出所组织的证据片段编号（非空，且编号均出现在第1步证据清点表中）；\n- 去重核验：扫描所有问题，在同一情境与决策目标组合下是否存在同一证据编号出现在多个问题列表中；存在则判定重复证据组织，须回第3步修正或标为冲突，不得作为通过输出。\n- 专家判断分歧：核对第2、3步标注的分歧是否单独列出，不得把分歧抹平。\n- 整体若未经领域专家确认，在最终交付中保留该标注。\n- 数量、粒度与输出格式若用户未明示，按本步列出的字段交付并在说明中注明为默认形式、待确认。\n   预期 核验表（每问题逐项通过/未通过及理由）、去重核验结论、分歧清单与草案标注；通过核验最终交付包含场景化问题、所绑决策目标、R&D情境与所组织证据片段编号的完整结果。\n   失败时 任何问题缺决策目标、情境或证据列表，或存在同一情境目标下重复证据组织，则该项不通过并报告缺陷；可修正则回第3步修正后重核，不可修正则保留为未通过项交付并报告。\n## 输出\n一组场景化问题，每个问题绑定明确的R&D情境与决策目标，并列出所组织的证据片段。\n## 完成条件\n每个问题均指明其决策目标和R&D情境并列出所组织的证据片段；问题之间不重复同一证据组织。\n每个问题都指明其决策目标和 R&D 情境，并列出所组织的证据片段；问题之间不重复同一证据组织。\n## 离线自检\n正常输入 合成正常输入：R&D背景为“酶催化路线在低温工序中转化率不稳定”，决策目标D1=判断某温区/时长配置是否可转中试，D2=判断是否需要更换助剂；实验证据片段E1（某温区/时长下正向与反向检测一致)、E2（另一助剂配比下的转化率数据）、E3（不同温区下重复实验结果）。第1步清点E1→D1、E2→D2、E3→D1。第2步由领域专家确认，划情境S1“S1低温工序放大工艺权衡”绑D1，归并E1、E3；情境S2“助剂切换选择”绑D2，归并E2。第3步形成Q1(情境S1、绑D1、证据E1与E3)、Q2(情境S2、绑D2、证据E2)，两问题证据列表无同一情境目标下重复。第4步核验均通过：Q1、Q2均有明示目标、情境与证据编号，且无重复证据组织，交付经确认的最终结果，并注明问题数量、粒度与格式为默认形式待确认。\n条件不满足 边界输入：背景为“同一备份门禁（以低转化率回撤的数据同时指向工艺与助剂两类原因）R&D决策”，目标D1=是否转工艺，目标D2=是否换助剂；证据E1同时涉及两类对象但描述不足以明确支撑哪一目标，且未提供领域专家参与。第1步将E1标为描述性不确定而非强行归属。第2步无专家参与，输出标注“未经领域专家确认的草案”，依背景与证据有限划出S1、S2，将E1保留为未归属证据并记缺项。第3步仅对未归属的可判部分形成问题，问题标注待确认；若将E1归入Q1(情境S1、目标D1)，再在同一情境目标下另组一问题含E1则第4步判定重复证据组织不通过，报告冲突与缺项，其余无重复部分照常交付，不编造证据或专家结论。\n## 限制\n原文要求内部专家（in-house experts）参与整合证据与R&D背景，当前由单一模型承担该步骤，专家判断差异须在结果中标注。\n待确认：场景化问题的数量、粒度与输出格式。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"scenario-question-formulation-skill\",\n    \"functionIds\": [\n      \"scenario-question-formulation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文要求由内部专家整合实验证据与R&D背景，围绕具体决策目标形成场景化问题并组织原本分散的证据。该文本推理步骤由当前模型直接完成，无外部命令或接口需求；目录组件不覆盖此规程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Frame decision objectives\\n\\n\\n\\n(a) Experts integrate experimental evidence\\nand R&D context to formulate scenario-based questions. \\n\\nThe\\nresulting questions organize otherwise fragmented pieces of evidence within explicit R&D contexts\\nand around specific decision objectives, with the aim of reproducing the judgments and trade-offs\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"directions is informative because forward and backward work probe the same window from opposite\\nensembles: agreement in both directions indicates that the overlap is genuinely balanced, rather than\\na one-sided coincidence. \\n\\nExperimental evidence\\nScenario-based questions\\n\\n\\n\\nExperimental evidence\\nFormulate\\n\\n\\n\\nIn-house experts\\nIntegrate evidence\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"实验证据片段、R&D背景信息与明确的决策目标。\",\n      \"steps\": [\n        \"逐条阅读并标注输入的实验证据片段与R&D背景信息，识别每条证据所能支撑的决策目标。\",\n        \"由领域专家判断为每个决策目标划定R&D情境，并按情境归并原本分散的证据片段。\",\n        \"针对每个决策目标与场景提出场景化问题，写明该问题所属的R&D情境、绑定的决策目标以及它组织的证据片段列表。\",\n        \"核对各问题：无重复的证据组织（同一证据片段不重复服务于同一组织），专家判断存在分歧时单独标注。\"\n      ],\n      \"output\": \"一组场景化问题，每个问题绑定明确的R&D情境与决策目标，并列出所组织的证据片段。\",\n      \"success\": \"每个问题均指明其决策目标和R&D情境并列出所组织的证据片段；问题之间不重复同一证据组织。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"rnd-analysis\",\n        \"subdomain\": \"scenario-question\",\n        \"task\": \"formulate-scenario-question\",\n        \"inputs\": [\n          {\n            \"type\": \"experimental-evidence\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"rnd-context\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"decision-objective\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"scenario-question-set\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Frame decision objectives\\n\\n\\n\\n(a) Experts integrate experimental evidence\\nand R&D context to formulate scenario-based questions. \\n\\nThe\\nresulting questions organize otherwise fragmented pieces of evidence within explicit R&D contexts\\nand around specific decision objectives, with the aim of reproducing the judgments and trade-offs\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文要求内部专家（in-house experts）参与整合证据与R&D背景，当前由单一模型承担该步骤，专家判断差异须在结果中标注。\",\n      \"待确认：场景化问题的数量、粒度与输出格式。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个问题都指明其决策目标和 R&D 情境，并列出所组织的证据片段；问题之间不重复同一证据组织。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：R&D背景为“酶催化路线在低温工序中转化率不稳定”，决策目标D1=判断某温区/时长配置是否可转中试，D2=判断是否需要更换助剂；实验证据片段E1（某温区/时长下正向与反向检测一致)、E2（另一助剂配比下的转化率数据）、E3（不同温区下重复实验结果）。第1步清点E1→D1、E2→D2、E3→D1。第2步由领域专家确认，划情境S1“S1低温工序放大工艺权衡”绑D1，归并E1、E3；情境S2“助剂切换选择”绑D2，归并E2。第3步形成Q1(情境S1、绑D1、证据E1与E3)、Q2(情境S2、绑D2、证据E2)，两问题证据列表无同一情境目标下重复。第4步核验均通过：Q1、Q2均有明示目标、情境与证据编号，且无重复证据组织，交付经确认的最终结果，并注明问题数量、粒度与格式为默认形式待确认。\",\n  \"negative\": \"边界输入：背景为“同一备份门禁（以低转化率回撤的数据同时指向工艺与助剂两类原因）R&D决策”，目标D1=是否转工艺，目标D2=是否换助剂；证据E1同时涉及两类对象但描述不足以明确支撑哪一目标，且未提供领域专家参与。第1步将E1标为描述性不确定而非强行归属。第2步无专家参与，输出标注“未经领域专家确认的草案”，依背景与证据有限划出S1、S2，将E1保留为未归属证据并记缺项。第3步仅对未归属的可判部分形成问题，问题标注待确认；若将E1归入Q1(情境S1、目标D1)，再在同一情境目标下另组一问题含E1则第4步判定重复证据组织不通过，报告冲突与缺项，其余无重复部分照常交付，不编造证据或专家结论。\"\n}"
+    }
+  ]
+}

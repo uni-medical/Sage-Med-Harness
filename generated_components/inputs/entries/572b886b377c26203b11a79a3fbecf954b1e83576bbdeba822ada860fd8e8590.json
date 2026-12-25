@@ -1,0 +1,68 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:f89349f2d20caa9d18785da6a1d8cf395f606656c3891817414606fa2a1d9e15",
+    "name": "py-micro-prauc-bbe0f6b371b8",
+    "source": {
+      "repository": "https://github.com/xiaointo/HEM-Med",
+      "revision": "6265b70801910ee2e3bcb4c72ce25dc59d12c2f5"
+    },
+    "description": "py-micro-prauc-bbe0f6b371b8 --json <JSON 对象>。用 JSON 数组传入集合参数 vocabulary。每次调用通过 prediction_rows、vocabulary 提供 ICU EHR test predictions and medication vocabulary · def micro_prauc(\n    prediction_rows: list[dict[str, Any]], vocabulary: set[str]\n) -> float | None: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "micro_prauc",
+        "inputs": [
+          {
+            "type": "list[dict[str, Any]]",
+            "format": "prediction_rows"
+          },
+          {
+            "type": "list[str]",
+            "format": "vocabulary"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "float | None"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "healthcare",
+      "subdomain": "icu-medication",
+      "task": "ranking-metric",
+      "inputs": [
+        {
+          "type": "prediction-rows",
+          "format": "jsonl"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "prauc-value",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/xiaointo/HEM-Med\",\n  \"revision\": \"6265b70801910ee2e3bcb4c72ce25dc59d12c2f5\",\n  \"directory\": \"\",\n  \"bin\": \"py-micro-prauc-bbe0f6b371b8\",\n  \"python\": {\n    \"path\": \"paper_experiments/memory_and_reranking/have_anchor_L1L2_full_reranker_ddi_ablation_v11/run_experiment.py\",\n    \"sha256\": \"48981d589e1fa6325e2ea80fb2dc00dedaf0f38abe3ae82272f803445c2d638e\",\n    \"name\": \"micro_prauc\",\n    \"signature\": \"def micro_prauc(\\n    prediction_rows: list[dict[str, Any]], vocabulary: set[str]\\n) -> float | None:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"prediction_rows\",\n        \"annotation\": \"list[dict[str, Any]]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"vocabulary\",\n        \"annotation\": \"set[str]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"float | None\"\n  },\n  \"inputDataset\": {\n    \"name\": \"ICU EHR test predictions and medication vocabulary\",\n    \"previousConfigRef\": \"HEM_MED_DATA_DIR\",\n    \"arguments\": [\n      \"prediction_rows\",\n      \"vocabulary\"\n    ],\n    \"functionLines\": [\n      120,\n      124,\n      128,\n      140,\n      870,\n      933\n    ]\n  },\n  \"argumentAdapters\": [\n    {\n      \"path\": \"vocabulary\",\n      \"collection\": \"set\",\n      \"element\": \"str\"\n    }\n  ]\n}"
+    }
+  ]
+}

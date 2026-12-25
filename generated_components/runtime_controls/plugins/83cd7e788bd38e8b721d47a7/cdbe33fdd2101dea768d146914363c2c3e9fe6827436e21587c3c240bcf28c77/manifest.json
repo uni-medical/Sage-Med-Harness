@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/83cd7e788bd38e8b721d47a7",
+  "entryVersion": "cdbe33fdd2101dea768d146914363c2c3e9fe6827436e21587c3c240bcf28c77",
+  "description": "medex-terminal-episode-stop 是 DSH/Cordis 叠加式合成 episode 运行控制插件，只负责在最终诊断结束标记出现时终止当前合成 episode、提交终端诊断并触发一次外部奖励入口。外部环境通过本插件提供的服务 medexEpisodeStopControl 调用 registerEpisode({ sessionId, agent, rewardCallback }) 注册活动 episode；sessionId 须非空字符串，agent 须为宿主真实 Agent（含 cancel 方法），rewardCallback 须显式提供。插件以 global=true 监听 session/event，缓存会话事件中的模型输出文本，在 turn/end 时从事件或 sessionQuery.readSession 取最近一座 assistant 文本，用纯规则识别输出末尾的 [DIAGNOSIS: ...]，提取诊断内容后将状态置为 terminated，调用 agent.cancel 停止该 Agent 循环，并恰好调用一次 rewardCallback（参数含 sessionId、episodeId、diagnosis、terminalText），同时发出自有事件 medexEpisodeStop/rewardTriggered。无结束标记时 episode 保持 active，不调用奖励回调；终止后 isAcceptingTurns 返回 false，重复标记不会二次触发。服务还提供 submitModelOutput(sessionId, text)（与监听器共用同一处理函数）、getEpisodeState(sessionId)、isAcceptingTurns(sessionId)、clearEpisode(sessionId)。插件不计算或判定奖励值，不处理患者模拟、检查路由或观测噪声，不作临床判断，不接入真实业务系统。插件启停由宿主装卸控制。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "79b7627bef04a279fadc81d47032c4f5d4fc40668d02be7fa6c18e63fd5ccdc4"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c9ec35656ee43b6a3e9305cc39bf37735a93539594f79ed0efd925756ef5ab61"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "e682117b7406b1f318f1b2ea2e7755f6d9e24083a94080dba577c1223be4da41"
+    }
+  ]
+}

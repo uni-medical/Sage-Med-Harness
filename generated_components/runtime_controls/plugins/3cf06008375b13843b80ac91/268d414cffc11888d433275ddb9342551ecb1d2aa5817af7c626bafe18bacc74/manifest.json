@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3cf06008375b13843b80ac91",
+  "entryVersion": "268d414cffc11888d433275ddb9342551ecb1d2aa5817af7c626bafe18bacc74",
+  "description": "叠加式 DSH 编排插件（role=orchestration，replaces 为空），实现原文所述推荐前确认门控。插件按 sessionId 隔离维护会话阶段（context-gathering 或 recommendation）与用户显式确认状态：context-gathering 初始、confirmed 初始 false、confirmRequested 初始 false。通过 ctx.on('session/event', ..., { global: true }) 全局监听 session/event 会消费宿主事件中的显式结构化确认信号 event.data.hcRecommendationConfirmGate 或 event.hcRecommendationConfirmGate（{ kind: 'user-confirm', confirmed: boolean }）；该信号与服务调用共用 applyGateInput 这一同一干预路径。插件提供自有服务 hcRecommendationConfirmGate：evaluate(sessionId) 在转入建议的决策点执行门控；无用户明确确认时返回 { allowed: false, action: 'confirm-request', confirmRequest: { question } }，保持 context-gathering 并阻止转入；收到 confirmed=true 后，下一次 evaluate 返回 { allowed: true, action: 'transition' }，并将阶段转为 recommendation。record(sessionId, input) 写入确认状态，inspect(sessionId) 读取状态，reset(sessionId) 清理状态。配置 gateEnabled=false 时，决策点可未经确认直接转入建议，仅用于启停对照负向并复现原文失败模式。插件不生成建议内容、不解析自然语言、不作临床判断、不接入真实业务系统、不发起网络或子进程。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a775b7c8f01fdb6118e0bea0026e4f3fc27e09c05da203c3f4777fe1354fae90"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ec1224995b44da66396d22b137f02fd2c0b95b2b3689e8ed0b37d40e2aed2396"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "6c6c4da18dca870c349ea689c27faa5bb511301c208b41523affd0860c120aca"
+    }
+  ]
+}

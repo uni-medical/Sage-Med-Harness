@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a821c0a6b784ddc92dd5dd71",
+  "entryVersion": "fc6491d07ae400f246947b54f4e241ea97d7a915201c5c817d590b27077aa352",
+  "description": "本插件实现原文低自主配置下的“输出解析失败则重发同一请求，累计最多三次尝试”控制，注册插件 parse-failure-request-retry、自有服务 parseFailureRequestRetry 与工具 parse_failure_request_retry。核心纯函数负责严格 JSON 解析、按宿主显式提供的 JSON Schema 子集校验、尝试状态转移与停止判定；宿主包装层按 sessionId 隔离保存请求（原始 prompt、格式、Agent 引用、已尝试次数、结果/错误），通过 session/event 观察 turn/start 与 turn/end，并在解析失败且尚未达到三次总尝试时经宿主 Agent.followup 重发同一 prompt；处于活动回合内时先排队，在 turn/end 后派发。响应可解析时立即返回结构化结果且不重发、不递增尝试次数；第三次仍不可解析时停止并记录 status=failed、failureKind=parse_exhausted。缺失宿主 Agent 时停止重发并记录派发失败，不伪造成模型输出。插件不发起网络请求、不拉子进程、不做临床判断，仅处理抽象事件与合成状态；输出格式和字段模式由调用方显式传入。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "99e2f00a9951b2eceed2e574816e9891ca80cda27d2cffda4651144badfbd092"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4641193d0abdcfbdade07f08a5a31c7eb3bf2efd647e3e2866fb2926e5f8e977"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b021609815e905f8cd2275e6dd4e7a53953bd70b67f4324c45b4fba30e1c97c8"
+    }
+  ]
+}

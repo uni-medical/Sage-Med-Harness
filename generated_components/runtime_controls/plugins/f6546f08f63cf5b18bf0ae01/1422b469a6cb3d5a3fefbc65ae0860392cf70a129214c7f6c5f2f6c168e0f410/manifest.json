@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f6546f08f63cf5b18bf0ae01",
+  "entryVersion": "1422b469a6cb3d5a3fefbc65ae0860392cf70a129214c7f6c5f2f6c168e0f410",
+  "description": "本插件实现原文患者界面的确定性 LangGraph 路由控制：通过自有的 `fracmasRouting` 编排服务，在请求入口按宿主显式提供的请求类型分流。启用时，`administrative` 只触发已注册的直接处理器；`radiograph-assessment` 只触发已注册的下游已验证流水线，并在合成状态中置 `blockDirectLlm:true, allowDirectLlm:false`，永不调用直接处理器。未注册已验证流水线时仅阻断直答并标记 `action:'blocked'`，不回退到无约束参数化 LLM 直答。缺失或未知请求类型进入 `halted` 并阻断直答。禁用时返回 `host-default` 且 `allowDirectLlm:true`，不调用任何分支。纯函数 `selectRoute` 保证同一输入得到同一状态转移；服务 `handle` 执行编排、写入可按 requestId 查询的合成运行状态，并透传回调结果，不生成或解释临床结论。宿主可用 `registerDirectHandler`/`registerVerifiedPipeline` 绑定真实入口，或用配置传入，并可用 `setEnabled` 切换控制。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5b25c80e9510c679841aebc1fc3ebfdcb560ccde5a2f53430729816787b0d3a2"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5ad26217e744106d83a5c65efe421145d8c865361f702d7ce19f10263e2167a5"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "74d506a137c6ea26215b9cb349add7a979cc1b8d390dab7e4c53a6c50a0264d9"
+    }
+  ]
+}

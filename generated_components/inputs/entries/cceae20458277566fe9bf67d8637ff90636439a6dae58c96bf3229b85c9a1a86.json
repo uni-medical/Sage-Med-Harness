@@ -1,0 +1,110 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:1940c76bb0e51e8d0abd3b5a9a913af94c605df6931fd579edd75ab8000530ad",
+    "name": "py-agent-chat-542f0c0d64af",
+    "source": {
+      "repository": "https://github.com/aiformed/MAS_for_Therapy_Recom",
+      "revision": "99d9d28d4c926ca3232fdb39fc5710f66edeb95e"
+    },
+    "description": "py-agent-chat-542f0c0d64af --json {\"init\":{...},\"args\":{...}} ·     def chat(self, message, img_path=None, chat_mode=True, max_retries=3): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Agent.chat",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "init/instruction"
+          },
+          {
+            "type": "unknown",
+            "format": "init/role"
+          },
+          {
+            "type": "unknown",
+            "format": "init/model_info"
+          },
+          {
+            "type": "unknown",
+            "format": "init/img_path"
+          },
+          {
+            "type": "unknown",
+            "format": "args/message"
+          },
+          {
+            "type": "unknown",
+            "format": "args/img_path"
+          },
+          {
+            "type": "unknown",
+            "format": "args/chat_mode"
+          },
+          {
+            "type": "unknown",
+            "format": "args/max_retries"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "therapy-planning",
+      "task": "stepwise-single-agent",
+      "inputs": [
+        {
+          "type": "clinical-case",
+          "format": "text"
+        },
+        {
+          "type": "prescription",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "single-agent-prescription",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical",
+      "subdomain": "therapy-planning",
+      "task": "direct-prescription",
+      "inputs": [
+        {
+          "type": "clinical-case",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pure-prescription",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/aiformed/MAS_for_Therapy_Recom\",\n  \"revision\": \"99d9d28d4c926ca3232fdb39fc5710f66edeb95e\",\n  \"directory\": \"\",\n  \"bin\": \"py-agent-chat-542f0c0d64af\",\n  \"python\": {\n    \"path\": \"utils.py\",\n    \"sha256\": \"f4bc6c28fdad7ec12594d5b688d3ba7c1a34948361b31ef1f79f44ab63bf21fe\",\n    \"name\": \"Agent.chat\",\n    \"signature\": \"    def chat(self, message, img_path=None, chat_mode=True, max_retries=3):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"message\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"img_path\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"chat_mode\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"max_retries\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, instruction, role, model_info='Qwen2.5-72B-Instruct-GPTQ-Int4', img_path=None): #examplers=None,\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"instruction\",\n          \"annotation\": \"\",\n          \"required\": true\n        },\n        {\n          \"name\": \"role\",\n          \"annotation\": \"\",\n          \"required\": true\n        },\n        {\n          \"name\": \"model_info\",\n          \"annotation\": \"\",\n          \"required\": false\n        },\n        {\n          \"name\": \"img_path\",\n          \"annotation\": \"\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"utils.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"utils.py\",\n        \"sha256\": \"f4bc6c28fdad7ec12594d5b688d3ba7c1a34948361b31ef1f79f44ab63bf21fe\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"dill\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"jsonlines\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"mistralai\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pptree\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

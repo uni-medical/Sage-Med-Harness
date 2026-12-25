@@ -1,0 +1,52 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:298e7ffe4b2b74634641c04af99c3cf74868ac38f51991c103743f73b9a23e34",
+    "type": "skill",
+    "name": "tool-performance-ceiling-gap",
+    "description": "适用于已提供各评估系统自动指标观测分数表及相关任务专用工具官方报告性能的场景。逐指标求理想化评估协议参考上限 Um 与列向最佳观测 Cm，按 Δm=(Um−Cm)/Cm×100% 计算并核验相对差距，输出完整表格；纯静态计算，无需外部工具。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需相关任务特定工具的官方报告性能数值作为输入"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "radiology",
+      "subdomain": "evaluation",
+      "task": "ceiling-gap-computation",
+      "inputs": [
+        {
+          "type": "metric-scores",
+          "format": "json"
+        },
+        {
+          "type": "reported-tool-performance",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "gap-table",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: tool-performance-ceiling-gap\ndescription: \"适用于已提供各评估系统自动指标观测分数表及相关任务专用工具官方报告性能的场景。逐指标求理想化评估协议参考上限 Um 与列向最佳观测 Cm，按 Δm=(Um−Cm)/Cm×100% 计算并核验相对差距，输出完整表格；纯静态计算，无需外部工具。\"\n---\n\n# tool-performance-ceiling-gap\n## 输入\n各评估系统在自动指标上的观测分数表，以及相关任务特定工具（M3 Builder/nnU-Net/RP3D-DM）的官方报告性能数值\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从已给输入中逐指标 m 读取相关任务专用工具（如 M3 Builder、nnU-Net、RP3D-DM 等对应该指标底层工具）的官方报告性能，并代入理想化评估协议得到参考上限 Um；若输入已直接给出 Um，则直接采用并核对它对应哪个指标。- 只采用输入或原文明确给出的工具性能到指标 Um 的对应与代入关系，不自行缩放、换算或补造；代入所需参数或对应规则不明确时不得猜测。- Um 是在正确编排且工具达到官方报告性能的假设下得到的参考上限，不是理论或临床上界，记录与后续交付时须保留这一说明。- 对每个输入中实际出现的自动指标逐项独立判断：有明确工具性能及对应规则（或直接 Um）则记录 Um 数值；缺少工具性能、缺少指标对应或代入条件不明时，将 Um 记为“缺项”并注明原因。- 仅覆盖输入实际给出的指标，不新增未给指标。\n   预期 逐指标参考上限记录：指标名称、对应底层工具/来源、Um 数值或“缺项”及原因，并附“参考上限而非理论或临床上界”的说明。\n   失败时 若整个输入缺失、无法读取或没有任何指标可识别，则停止并报告输入缺失；若仅个别指标缺少官方报告性能或代入对应，仅将该指标 Um 标为“缺项”并继续处理其余指标，不得猜测补值。\n2. 从已给各评估系统自动指标观测分数表，对每个指标 m 沿所有被评估系统所在的列取最大观测分数，作为当前列向最佳 Cm。- 只比较该列中实际存在且有效的数值，不跨指标取值，不把不同系统的不同指标拼成单一系统的输出。- Cm 是跨评估系统的列向包络最佳分数，不是单一可部署系统的成绩，记录与交付时须注明。- 对每个指标独立判断：该列至少有一个有效数值时，C m 为该列最大值；该列全空、全为无效值或缺失时，Cm 记为“缺项”，不得以零或猜测值填补。- 不对原始有效数值作提前舍入或改写。\n   预期 逐指标当前最佳记录：指标名称、Cm 数值或“缺项”，并附“列向包络而非单一可部署系统”的说明。\n   失败时 若观测分数表缺失或无法读取，则停止并报告输入缺失；若个别指标所在列无有效观测值，仅将该指标 Cm 标为“缺项”并继续处理其余指标，不得猜测补值。\n3. 仅对同时具有数值型 Um（来自第1步）与数值型 Cm（来自第2步）且 Cm≠0 的指标，按公式直接计算 Δm=(Um−Cm)/Cm×100%。- 严格依次执行：先以 Um 减 Cm，再除以 Cm，再乘以 100%；保留原符号，结果可为负，不得取绝对值，不得倒置分母，也不得以 Um/Cm 的近似值代替。- 保留公式计算所得到的数值，不在计算或交付时提前舍入；不得采用论文表格中已舍入的一位小数差距替代计算，也不得把结果截断或舍入为表中一位小数。有限小数完整保留；无限循环小数保留足够位数并以省略号表示后续位，不能只给一位小数。- 对不满足计算条件的指标逐项独立处理：Um 或 Cm 为“缺项”时，Δm 记为“缺项”并注明缺失来源；Cm=0 时，Δm 记为“不可计算”并注明分母为零，Um 与 Cm 仍按原值保留，不猜测补值。- 将每个指标的指标名、Um、Cm、Δm 及必要说明整理为表格交付，未计算项原样写明“缺项”或“不可计算”。\n   预期 相对差距表格：每行含指标名称、参考上限 Um（或“缺项”）、当前最佳 Cm（或“缺项”）以及按公式算得的 Δm（或“缺项/不可计算”及原因）、参考上限与列向包络说明。\n   失败时 若第1步或第2步整体均无可用结果，则停止并报告无法形成表格；若个别指标缺 Um、缺 Cm 或 Cm=0，仅对该指标在 Δm 列标“缺项”或“不可计算”，其余可计算指标照常完成，严禁补猜数值。\n4. 对第3步表格逐指标复核三项，并据此决定最终交付：\n- 数值完备性：凡 Um 与 Cm 均有数值且 Cm≠0，必须同时给出 Um、Cm 与按公式计算的 Δm；若原始 Um 或 Cm 缺项或 Cm=0，则相应字段必须明确标为“缺项”或“不可计算”，不得为凑齐三项填入猜测值。\n- 公式与精度：复核 Δm 是否严格按 (Um−Cm)/Cm×100% 的减、除、乘顺序得到，是否保留完整计算值而未提前舍入，是否没有用表格一位小数反推或替代。\n- 符号正确性：按分子与分母的实际符号核对结果——分子分母同号且分子非零时为正，异号时为负，分子为零时为零；当 Cm>0 时即 Um>Cm 为正、Um<Cm 为负。负号必须保留，不得取绝对值或倒置分母。\n- 若发现某指标计算或符号不符，按公式重算并再次复核；仍不符或关键信息缺失时，将该指标标为“未通过”或相应缺项，不把错误值当作有效结果，其余指标照常完成。\n- 全部可计算指标通过时，提交第3步完整表格作为最终产出；存在缺项或不可计算指标时，在表格与说明中逐项列出，明确不能宣称全部指标均已三值齐备。\n   预期 最终验收结果与交付物：第3步完整表格（每指标 Um、Cm、Δm 或明确缺项状态）、逐指标复核结论，以及是否全部指标三值齐备且公式、符号正确的说明。\n   失败时 若发现某指标公式或符号错误且重算后仍不通过，仅将该指标标为“未通过”并报告原因，不交付错误值；若关键输入缺失导致无法复核，则报告缺项并停止对该指标作合格声明，其余指标照常交付。\n## 输出\n每个指标的参考上限 Um、当前最佳分数 Cm 与相对差距百分比 Δm 表格\n## 完成条件\n每个指标都给出 Um、Cm 与 Δm，且 Δm 按公式 (Um−Cm)/Cm×100% 计算\n每个指标都给出 Um、Cm 与 Δm，且 Δm 按公式计算\n## 离线自检\n正常输入 匿名合成输入：观测分数表中指标甲列最大值 Cm=0.420、指标乙列最大值 Cm=0.250；官方报告性能代入理想化协议得到 Um甲=0.480、Um乙=0.300。按步骤1-2：得甲 Um=0.480、Cm=0.420，乙 Um=0.300、Cm=0.250。按步骤3：甲 Δ=(0.480−0.420)/0.420×100%=0.060/0.420×100%=14.2857142857…%，乙 Δ=(0.300−0.250)/0.250×100%=20%。按步骤4：两指标三项数值齐全，计算顺序正确且未提前舍入，符号均为正，通过复核，最终交付包含两行完整数值的表格。\n条件不满足 匿名合成边界输入：指标X观测列最大值 Cm=0.450、官方性能代入得 Um=0.420；指标Y观测列最大值 Cm=0、官方性能代入得 Um=0.500；指标Z观测列最大值 Cm=0.300，但缺少对应工具性能或代入规则，Um 缺项。按步骤1-2：X 得 Um=0.420、Cm=0.450；Y 得 Um=0.500、Cm=0；Z 的 Um 标“缺项”、Cm=0.300。按步骤3：X 的 Δ=(0.420−0.450)/0.450×100%=−6.6666666…%，保留负号，不取绝对值也不倒置分母；Y 因 Cm=0 将 Δ 标“不可计算”并保留 Um、Cm 原值；Z 因 Um 缺项将 Δ 标“缺项”并保留 Cm，不补值。按步骤4：X 通过；Y、Z 标为未齐全或不可计算，逐项报告原因，不宣称全部指标三值齐备。\n## 限制\n需相关任务特定工具的官方报告性能数值作为输入\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"tool-performance-ceiling-gap\",\n    \"functionIds\": [\n      \"tool-performance-ceiling-gap\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"currentModel 读取各系统自动指标分数与官方报告工具性能，按 Δm=(Um−Cm)/Cm×100% 计算并输出表格；属静态算分，无需外部调用。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"metric m by substituting the officially reported performance of the relevant underlying task-specific\\ntool (Feng et al., 2025; Isensee et al., 2021; Zheng\\n\\n\\nFigure 3: Detailed agentic workflow and extended methods. \\n\\nThree-phase architecture consisting of: initialization phase, circulation phase and conclusion phase.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Four extended prompt engineering methods for performance\\nimprovement. \\n\\nLayer-specific AutoTB process implemented when no suitable tool is available.\\n\\net al., 2024) into the idealized evaluation protocol. This quantity assumes correct orchestration\\nand reported tool performance, so it is a reference\\nceiling rather than a theoretical or clinical upper\\nbound.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Let Cm be the column-wise best observed\\nscore across evaluated systems (not a single deployable system); we compute the relative gap as\\n∆m = (Um − Cm )/Cm × 100%. For AutoTB,\\nwe construct 660 real insufficient-tool scenarios by\\nhiding required tool categories, modality/anatomyspecific capabilities, or functional requirements.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"organ/anomaly grounding; DGC: diagnosis with grounding clues; SRG: standard report generation.\\nTask Metric\\nOAG\\nOAG\\nDGC\\nDGC\\nSRG\\nSRG\\n\\nDice\\nJaccard\\nAccuracy\\nJaccard\\nRadGraph F1\\nRaTE Score\\n\\nCurrent Best Ceiling\\n0.513\\n0.345\\n0.476\\n0.364\\n0.145\\n0.385\\n\\n0.591\\n0.397\\n0.577\\n0.419\\n0.162\\n0.441\\n\\nGap\\n15.2%\\n15.2%\\n21.2%\\n15.1%\\n11.7%\\n14.6%\\n\\n\\n\\nTool Ceilings.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"各评估系统在自动指标上的观测分数表，以及相关任务特定工具（M3 Builder/nnU-Net/RP3D-DM）的官方报告性能数值\",\n      \"steps\": [\n        \"读取每个指标 m 的官方报告工具性能，代入理想化评估协议得到参考上限 Um，并注明其为参考上限而非临床上界\",\n        \"对每个指标取各评估系统逐列最佳分数 Cm，注明其为列向包络而非单一可部署系统\",\n        \"按 Δm=(Um−Cm)/Cm×100% 计算相对差距并输出 Um、Cm、Δm 表格\",\n        \"核对每个指标均给出三项数值且计算符号正确\"\n      ],\n      \"output\": \"每个指标的参考上限 Um、当前最佳分数 Cm 与相对差距百分比 Δm 表格\",\n      \"success\": \"每个指标都给出 Um、Cm 与 Δm，且 Δm 按公式 (Um−Cm)/Cm×100% 计算\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"radiology\",\n        \"subdomain\": \"evaluation\",\n        \"task\": \"ceiling-gap-computation\",\n        \"inputs\": [\n          {\n            \"type\": \"metric-scores\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"reported-tool-performance\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"gap-table\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Let Cm be the column-wise best observed\\nscore across evaluated systems (not a single deployable system); we compute the relative gap as\\n∆m = (Um − Cm )/Cm × 100%. For AutoTB,\\nwe construct 660 real insufficient-tool scenarios by\\nhiding required tool categories, modality/anatomyspecific capabilities, or functional requirements.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需相关任务特定工具的官方报告性能数值作为输入\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个指标都给出 Um、Cm 与 Δm，且 Δm 按公式计算\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：观测分数表中指标甲列最大值 Cm=0.420、指标乙列最大值 Cm=0.250；官方报告性能代入理想化协议得到 Um甲=0.480、Um乙=0.300。按步骤1-2：得甲 Um=0.480、Cm=0.420，乙 Um=0.300、Cm=0.250。按步骤3：甲 Δ=(0.480−0.420)/0.420×100%=0.060/0.420×100%=14.2857142857…%，乙 Δ=(0.300−0.250)/0.250×100%=20%。按步骤4：两指标三项数值齐全，计算顺序正确且未提前舍入，符号均为正，通过复核，最终交付包含两行完整数值的表格。\",\n  \"negative\": \"匿名合成边界输入：指标X观测列最大值 Cm=0.450、官方性能代入得 Um=0.420；指标Y观测列最大值 Cm=0、官方性能代入得 Um=0.500；指标Z观测列最大值 Cm=0.300，但缺少对应工具性能或代入规则，Um 缺项。按步骤1-2：X 得 Um=0.420、Cm=0.450；Y 得 Um=0.500、Cm=0；Z 的 Um 标“缺项”、Cm=0.300。按步骤3：X 的 Δ=(0.420−0.450)/0.450×100%=−6.6666666…%，保留负号，不取绝对值也不倒置分母；Y 因 Cm=0 将 Δ 标“不可计算”并保留 Um、Cm 原值；Z 因 Um 缺项将 Δ 标“缺项”并保留 Cm，不补值。按步骤4：X 通过；Y、Z 标为未齐全或不可计算，逐项报告原因，不宣称全部指标三值齐备。\"\n}"
+    }
+  ]
+}

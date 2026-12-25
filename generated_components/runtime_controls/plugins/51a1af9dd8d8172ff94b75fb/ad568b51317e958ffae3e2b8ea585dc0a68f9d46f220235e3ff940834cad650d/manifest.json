@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/51a1af9dd8d8172ff94b75fb",
+  "entryVersion": "ad568b51317e958ffae3e2b8ea585dc0a68f9d46f220235e3ff940834cad650d",
+  "description": "本插件实现独立的验证回环运行控制，处理抽象事件与合成状态，只按原文做编排，不做临床判断。原文要求：验证器（verifier）发现差异并给出指明错误的反馈后，Examiner 重新生成输出；回环最多 3 次迭代，之后无论验证状态如何都接受结果。插件导出纯状态函数 createLoopState、applyVerifierResult、parseSessionEvent 和常量 MAX_ITERATIONS=3；注册工具 med_verifier_retry_control 与自有服务 medVerifierRetryLoop；挂载 session/event 监听抽象差异或通过事件。状态按 sessionId+loopId 隔离，初始迭代为 0，累计 3 次为上限。启用时，start 会在验证前等待；收到带非空反馈的差异事件后，若迭代数未达上限，就递增计数并产出 regen 触发，若绑定候选生成 Agent 则调用 followup 注入反馈，否则返回 pending 的 hostCall；验证通过则直接接受；触发第 3 次时即使仍有差异也接受，之后不再触发第 4 次。停用时 start 直接接受，相同差异不触发重新生成。配置 enebled 默认 true（原文回环默认运行），并可按 loop 设为 false；全局 false 时无法由 loop 重新开启。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ecc87f0749a1cfc169d18cab944c2a3168c9b1b418ec16eb6bd2263aa8a1e71c"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "3c9a0602bbf7c31fae758f3742c7c135eb02d9cb865a7d414f07a68dca0511c3"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "0a7456df4275824f54e7852c11591104fa86a8d0ffb7e2347ddbea1e8e79a3bc"
+    }
+  ]
+}

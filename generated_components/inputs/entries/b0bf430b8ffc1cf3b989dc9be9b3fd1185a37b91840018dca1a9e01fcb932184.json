@@ -1,0 +1,51 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:db321dd3b27dbfde4ebe633049919d557b427a4edda13f460b4887b1ee91455c",
+    "type": "skill",
+    "name": "experiential-notebook-learning",
+    "description": "适用于医生代理在跨病例持久保存的 notebook 记忆库上开展经验学习：病例结束后将最终答案与正确诊断核对，仅在正确时让模型反思成功推理并提炼一条简短 takeaway 写入 notebook；新病例开始时按语义相似度取回最相关的历史 takeaway 供当前推理使用。全程为上下文内学习，不更新模型权重。缺持久存储时无法跨病例保留经验。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要跨病例持久保存的 notebook 存储，材料未给出具体载体（passageId 103）。",
+      "语义相似度检索的实现方式与 takeaway 的存储格式待确认（passageIds 104、105）。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-learning",
+      "subdomain": "experiential-memory",
+      "task": "takeaway-retrieval",
+      "inputs": [
+        {
+          "type": "case-record",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "notebook-takeaway",
+          "format": "text"
+        }
+      ],
+      "database": [
+        "notebook"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: experiential-notebook-learning\ndescription: \"适用于医生代理在跨病例持久保存的 notebook 记忆库上开展经验学习：病例结束后将最终答案与正确诊断核对，仅在正确时让模型反思成功推理并提炼一条简短 takeaway 写入 notebook；新病例开始时按语义相似度取回最相关的历史 takeaway 供当前推理使用。全程为上下文内学习，不更新模型权重。缺持久存储时无法跨病例保留经验。\"\n---\n\n# experiential-notebook-learning\n## 输入\n已完成的病例对话、医生代理的最终答案、该病例的正确诊断，以及跨病例持久保存的 notebook 存储。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 确认本步输入齐全：已完成病例对话（含医生代理推理链 Chain-of-Thought）、医生代理最终答案、该病例的正确诊断（ground truth），以及可读写的跨病例 notebook 记忆库。任一项缺失即停止进入本步后续动作。\n- 语义核对：判断医生最终答案是否明确指向与正确诊断一致的诊断结论；诊断名称存在同义表述（缩写、全称、常见同义词）视为一致。\n- 互斥分支：\n  - 若最终答案与正确诊断一致 -> 判定 verified，进入第2步。\n  - 若不一致 -> 判定 rejected，不生成 takeaway，notebook 保持原内容不变，流程在此结束并说明该病例未通过核对。\n  - 若最终答案为空、含多个互斥诊断无法判定或语义无法判定 -> 判定 undetermined，按未通过处理，不写入 notebook。\n- notebook 必须为跨病例持久保存的库，由用户提供或在可写位置指定。本材料未规定其具体载体格式，按用户给定位置读写，不得假定存在特定存储服务。\n   预期 核对结果对象 verification_result，字段：case_id、verified（true/false）、reason（不一致或不可判定时的说明）。verified=true 时才向第2步传递。\n   失败时 若对话、最终答案、正确诊断或 notebook 位置任一缺失，停止流程并报告所缺输入；若核对为不一致或无法判定，不进入第2步，不写入任何内容，仅报告原因；本步不修改 notebook。\n2. - 仅在 verification_result.verified 为 true 时执行；verified 为 false 时本步跳过，notebook 保持原内容不变。\n- 指示模型（由当前 DSH 模型直接执行）反思该病例中成功的 Chain-of-Thought，提炼一条简短的 takeaway：有效推理策略的要点摘要，如识别到的关键线索、鉴别路径、决定性检查。要求：简洁、可迁移到相似病例、不写入患者身份信息。\n- 若反思无法归纳出有效策略，则不写入，并报告原因，不生成空条目。\n- 写入 notebook：将 takeaway 连同本病例标识、正确诊断、以及用于后续相似度比较的病例描述/问题文本一起持久保存，形成新增一条记录；仅新增，不删除或改写历史条目。\n- 本步仅为上下文内记忆写入，不更新模型权重。\n- 存储格式：原文未规定具体记录 schema，以下字段为最低载体建议（takeaway 文本、正确诊断、病例描述、病例标识），可按用户 notebook 现有格式适配。\n   预期 更新后的 notebook 记忆库（新增一条含 takeaway 文本、正确诊断、病例描述与病例标识的记录），以及 written_record 对象（case_id、takeaway、是否写入）。\n   失败时 若 takeaway 无法提炼或 notebook 写入失败（不可写、位置不存在），停止并报告具体原因，不写入空记录，不声称已持久保存；已写入的其他历史记录保持不动。\n3. - 触发：新病例开始时、正式接诊之前，由医生代理先查询 notebook。\n- 取回方式：将新病例的问题陈述与该库中每条历史记录的病例描述（及 takeaway 文本）做语义相似度比较，按相似度从高到低排序，取回前 k 条最相似的历史 takeaway，形成 current_takeaways 列表供当前病例推理参考。\n- 相似度比较与排序由当前 DSH 模型直接完成（语义判断），不需要专用嵌入向量模型；k 值材料未给出，由使用者指定或按 notebook 惯例确定（若未指定，取排序最高的少数若干条并说明）。\n- notebook 为空时：返回空列表，继续正常推理。\n- 取回过程只读不写：不修改 notebook，不更新模型权重。\n- 输出：current_takeaways 列表，每条含 takeaway 文本、来源病例标识、相似度排序位置。\n   预期 current_takeaways：按语义相似度排序取回的历史 takeaway 列表，每项含 takeaway 文本、来源病例标识与排序位置；若记忆库为空则为空列表。\n   失败时 若 notebook 不可读或位置缺失，报告无法检索，明确该病例将不使用历史 takeaway，不得编造记录；若新病例问题描述缺失，无法进行相似度比较，报告后以空列表处理，不阻塞后续推理。\n## 输出\n更新后的 notebook 记忆库，以及新病例中取回的相关 takeaway 列表。\n## 完成条件\n成功病例后 notebook 中新增一条 takeaway；新病例开始时能取回与当前病例语义最相似的历史 takeaway，且该过程不更新模型权重。\n成功病例后 notebook 中新增一条 takeaway；新病例开始时能取回与当前病例语义最相似的历史 takeaway，且该过程不更新模型权重。\n## 离线自检\n正常输入 合成输入：notebook 已有记录 R1（病例描述为发热伴颈强直，正确诊断细菌性脑膜炎，takeaway 为“发热+颈强直时优先按脑膜炎排查并尽早腰椎穿刺”）；已完成病例对话中含 Chain-of-Thought，最终答案为“细菌性脑膜炎”，正确诊断同为“细菌性脑膜炎”；另有新病例问题描述为“突发高热与脖子僵硬，疑似脑膜炎”。按步骤推得：第1步最终答案与正确诊断一致，verified=true；第2步模型反思成功推理链，提炼一条关于脑膜刺激征与腰椎穿刺策略的简短 takeaway，写入 notebook 成为 R2，库内共两条；第3步新病例与 R1、R2 语义比较，排序取回含 R1/R2 的 takeaway 列表（最相似为涉及脑膜炎排查的记录），期间不修改 notebook、不更新模型权重。\n条件不满足 合成边界输入：notebook 已有记录 R1；完成病例最终答案为“病毒性脑膜炎”，正确诊断为“细菌性脑膜炎”。按步骤推得：第1步语义核对不一致，verified=false，第2步跳过，notebook 保持仅 R1 不变，不生成 takeaway；另构造最终答案为空无法判定的情形，同样按未通过处理且不写入。再构造 notebook 为空的新病例：第3步取回返回空 current_takeaways 列表，流程继续正常推理并报告无历史经验可用。\n## 限制\n需要跨病例持久保存的 notebook 存储，材料未给出具体载体（passageId 103）。\n语义相似度检索的实现方式与 takeaway 的存储格式待确认（passageIds 104、105）。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"experiential-notebook-learning\",\n    \"functionIds\": [\n      \"experiential-notebook-learning\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"答案比对、反思总结 takeaway、按语义相似度取回均可由现行模型直接完成；规程可交付，但跨病例持久 notebook 存储为必需外部状态，材料未给出具体存储服务或配置名。移除它会缺少经验积累与检索流程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"better at handling similar situations, adapting to user preferences, and\\nproviding increasingly relevant and accurate responses as they gain more\\n“experience” in their operational domain. In our work, we enable the doctor\\nagent to use a memory “notebook” which persists across patients. \\n\\nThe experiential learning module enables the agent to learn from its\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"successes. Its operation is as follows: (1) Veriﬁcation: After the agent completes a case, its ﬁnal answer is compared against the known ground truth.\\n\\n\\nThis prompt instructs the model to reﬂect on its own successful Chain-ofThought and synthesize a concise “takeaway”—a summary of the effective\\nreasoning strategy.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(4) Experiential Retrieval: For new cases, the agent ﬁrst\\nqueries this memory to retrieve the most semantically similar takeaways\\nfrom its past successes. \\n\\nThis entire process is a form of incontext learning; it does not involve updating the model’s weights and is\\ndistinct from standard RAG, as retrieval occurs from a dynamic memory of\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"problem and the previously solved cases in the agent’s memory.\\nExperiential learning in the context of AI agents refers to the ability to\\naccumulate knowledge and insights from past interactions and apply them\\nto future tasks48. This technique allows agents to improve their performance\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"已完成的病例对话、医生代理的最终答案、该病例的正确诊断，以及跨病例持久保存的 notebook 存储。\",\n      \"steps\": [\n        \"病例结束后，把医生最终答案与正确诊断比对；若正确，则进入反思步骤。\",\n        \"指示模型反思其成功的 Chain-of-Thot 并综合出一条简短的 takeaway 写入 notebook。\",\n        \"新病例开始时，代理先查询该记忆，按语义相似度取回最相关的历史 takeaway 用于当前推理；该过程不更新模型权重。\"\n      ],\n      \"output\": \"更新后的 notebook 记忆库，以及新病例中取回的相关 takeaway 列表。\",\n      \"success\": \"成功病例后 notebook 中新增一条 takeaway；新病例开始时能取回与当前病例语义最相似的历史 takeaway，且该过程不更新模型权重。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-learning\",\n        \"subdomain\": \"experiential-memory\",\n        \"task\": \"takeaway-retrieval\",\n        \"inputs\": [\n          {\n            \"type\": \"case-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"notebook-takeaway\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [\n          \"notebook\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"successes. Its operation is as follows: (1) Veriﬁcation: After the agent completes a case, its ﬁnal answer is compared against the known ground truth.\\n\\n\\nThis prompt instructs the model to reﬂect on its own successful Chain-ofThought and synthesize a concise “takeaway”—a summary of the effective\\nreasoning strategy.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要跨病例持久保存的 notebook 存储，材料未给出具体载体（passageId 103）。\",\n      \"语义相似度检索的实现方式与 takeaway 的存储格式待确认（passageIds 104、105）。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"成功病例后 notebook 中新增一条 takeaway；新病例开始时能取回与当前病例语义最相似的历史 takeaway，且该过程不更新模型权重。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：notebook 已有记录 R1（病例描述为发热伴颈强直，正确诊断细菌性脑膜炎，takeaway 为“发热+颈强直时优先按脑膜炎排查并尽早腰椎穿刺”）；已完成病例对话中含 Chain-of-Thought，最终答案为“细菌性脑膜炎”，正确诊断同为“细菌性脑膜炎”；另有新病例问题描述为“突发高热与脖子僵硬，疑似脑膜炎”。按步骤推得：第1步最终答案与正确诊断一致，verified=true；第2步模型反思成功推理链，提炼一条关于脑膜刺激征与腰椎穿刺策略的简短 takeaway，写入 notebook 成为 R2，库内共两条；第3步新病例与 R1、R2 语义比较，排序取回含 R1/R2 的 takeaway 列表（最相似为涉及脑膜炎排查的记录），期间不修改 notebook、不更新模型权重。\",\n  \"negative\": \"合成边界输入：notebook 已有记录 R1；完成病例最终答案为“病毒性脑膜炎”，正确诊断为“细菌性脑膜炎”。按步骤推得：第1步语义核对不一致，verified=false，第2步跳过，notebook 保持仅 R1 不变，不生成 takeaway；另构造最终答案为空无法判定的情形，同样按未通过处理且不写入。再构造 notebook 为空的新病例：第3步取回返回空 current_takeaways 列表，流程继续正常推理并报告无历史经验可用。\"\n}"
+    }
+  ]
+}

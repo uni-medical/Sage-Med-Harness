@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d22cc1053507a28321169697",
+  "entryVersion": "0129145c39d943425d755eca93e6fc293e94019797286f3248677119fd6eb64c",
+  "description": "本插件实现 Review 结论门控：监听宿主 session/event，并从结构化复核结论中提取 Reflect[right] 或 Reflect[wrong]。当结论为 Reflect[right] 时，插件调用当前会话 Agent 的 cancel() 结束本次运行，并保持已有输出内容不被修改；当结论为 Reflect[wrong] 时，插件返回继续决策，不执行取消。插件还注册同名工具 reviewerverdict-gate，供编排层传入复核结论并取得同一门控结果。插件只消费抽象结论，不判定答案的临床正确性，也不修改原生会话持久化内容。停用时插件不进行该分叉，right 与 wrong 均不影响运行终止。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9040b6bccd209736d02017edbb76d611212563db859624eef99f13527d9c12a6"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "078c70d97cae920ea56db828297ac233bb223fd9588773950533813b9fd43af8"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a7a3dfa7f2c2eb4bf1238b928c3174dab5045033d63253c1c36bd5d765493e5c"
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:ebcf576a4aab27bef88784c78006e5fb540709a9369763625acc0d85714d83d6",
+    "name": "py-metricsworker-process-5668da3ec47a",
+    "source": {
+      "repository": "https://github.com/qutaiping/Cardiac-Agent",
+      "revision": "8916239030b4423af18915cfbfe42d36edbbbe66"
+    },
+    "description": "py-metricsworker-process-5668da3ec47a --json {\"init\":{...},\"args\":{...}} ·     def process(self, image_4ch: str, image_sa: str,\n                image_lge_sa: str = None,\n                output_4ch: str = None, output_sa: str = None,\n                slice_num_4ch: int = None, slice_num_sa: int = None) -> Dict: 处理心脏指标计算请求（分割+指标计算）\n\nArgs:\n    image_4ch: 4CH 图像路径 (必须)\n    image_sa: SA 图像路径 (必须)\n    image_lge_sa: LGE SA 图像路径 (可选，用于计算 LGE mass)\n    output_4ch: 4CH 分割结果输出路径（可选）\n    output_sa: SA 分割结果输出路径（可选）\n    slice_num_4ch: 4CH 切片数量（可选）\n    slice_nu",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "处理心脏指标计算请求（分割+指标计算）\n\nArgs:\n    image_4ch: 4CH 图像路径 (必须)\n    image_sa: SA 图像路径 (必须)\n    image_lge_sa: LGE SA 图像路径 (可选，用于计算 LGE mass)\n    output_4ch: 4CH 分割结果输出路径（可选）\n    output_sa: SA 分割结果输出路径（可选）\n    slice_num_4ch: 4CH 切片数量（可选）\n    slice_nu",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "init/controller_addr"
+          },
+          {
+            "type": "str",
+            "format": "init/worker_addr"
+          },
+          {
+            "type": "str",
+            "format": "init/worker_id"
+          },
+          {
+            "type": "bool",
+            "format": "init/no_register"
+          },
+          {
+            "type": "list",
+            "format": "init/model_names"
+          },
+          {
+            "type": "str",
+            "format": "args/image_4ch"
+          },
+          {
+            "type": "str",
+            "format": "args/image_sa"
+          },
+          {
+            "type": "str",
+            "format": "args/image_lge_sa"
+          },
+          {
+            "type": "str",
+            "format": "args/output_4ch"
+          },
+          {
+            "type": "str",
+            "format": "args/output_sa"
+          },
+          {
+            "type": "int",
+            "format": "args/slice_num_4ch"
+          },
+          {
+            "type": "int",
+            "format": "args/slice_num_sa"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "cardiac-mr-imaging",
+      "subdomain": "cardiac-segmentation",
+      "task": "compute-metrics",
+      "inputs": [
+        {
+          "type": "cmr-image-series",
+          "format": "nii-gz"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cardiac-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/qutaiping/Cardiac-Agent\",\n  \"revision\": \"8916239030b4423af18915cfbfe42d36edbbbe66\",\n  \"directory\": \"\",\n  \"bin\": \"py-metricsworker-process-5668da3ec47a\",\n  \"python\": {\n    \"path\": \"serve/metrics_worker.py\",\n    \"sha256\": \"e9d0a9bcb43488c0640b449006c53c288933668a188a804c9456e5c95bab4a0f\",\n    \"name\": \"MetricsWorker.process\",\n    \"signature\": \"    def process(self, image_4ch: str, image_sa: str,\\n                image_lge_sa: str = None,\\n                output_4ch: str = None, output_sa: str = None,\\n                slice_num_4ch: int = None, slice_num_sa: int = None) -> Dict:\",\n    \"description\": \"处理心脏指标计算请求（分割+指标计算）\\n\\nArgs:\\n    image_4ch: 4CH 图像路径 (必须)\\n    image_sa: SA 图像路径 (必须)\\n    image_lge_sa: LGE SA 图像路径 (可选，用于计算 LGE mass)\\n    output_4ch: 4CH 分割结果输出路径（可选）\\n    output_sa: SA 分割结果输出路径（可选）\\n    slice_num_4ch: 4CH 切片数量（可选）\\n    slice_nu\",\n    \"parameters\": [\n      {\n        \"name\": \"image_4ch\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"image_sa\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"image_lge_sa\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"output_4ch\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"output_sa\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"slice_num_4ch\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"slice_num_sa\",\n        \"annotation\": \"int\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"Dict\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, controller_addr: str, worker_addr: str,\\n                 worker_id: str, no_register: bool,\\n                 model_names: list):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"controller_addr\",\n          \"annotation\": \"str\",\n          \"required\": true\n        },\n        {\n          \"name\": \"worker_addr\",\n          \"annotation\": \"str\",\n          \"required\": true\n        },\n        {\n          \"name\": \"worker_id\",\n          \"annotation\": \"str\",\n          \"required\": true\n        },\n        {\n          \"name\": \"no_register\",\n          \"annotation\": \"bool\",\n          \"required\": true\n        },\n        {\n          \"name\": \"model_names\",\n          \"annotation\": \"list\",\n          \"required\": true\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"serve/metrics_worker.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"app/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"app/config.py\",\n        \"sha256\": \"125788f45ab35719712a0af3b1d5114a4921094e3c28d31762b7cb3ffbb5f21f\"\n      },\n      {\n        \"path\": \"app/utils/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"app/utils/dicom.py\",\n        \"sha256\": \"e282e4641d514ba24121423a94ce9d54682be5b300fdffc012a6baf130eb42ca\"\n      },\n      {\n        \"path\": \"serve/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"serve/constants.py\",\n        \"sha256\": \"8610f086f4626823d145ec84f7a4e7d62b31ae74715c79b1f157c8573dd706c0\"\n      },\n      {\n        \"path\": \"serve/metrics_worker.py\",\n        \"sha256\": \"e9d0a9bcb43488c0640b449006c53c288933668a188a804c9456e5c95bab4a0f\"\n      },\n      {\n        \"path\": \"serve/utils.py\",\n        \"sha256\": \"a3ce58a49a086780d965413f1e1fdc914783cab9cb0dca0d3600119a8836267f\"\n      },\n      {\n        \"path\": \"src/CMR/atrial_measurement_v16.py\",\n        \"sha256\": \"d807ae86f4388b24e192ceed5f6af74497399d343b7d999826660a1dd24f3c9c\"\n      },\n      {\n        \"path\": \"src/CMR/calculate_cardiac_metrics_cine_4ch.py\",\n        \"sha256\": \"3f9c290b7b6b1317e0868518144c8fb7c4646947c00bf8c8670016a545a6a8e1\"\n      },\n      {\n        \"path\": \"src/CMR/calculate_cardiac_metrics_cine_sa.py\",\n        \"sha256\": \"c515f873d5ebabdf62ae0f91895444a13e4badfc0016abf9c084080632c5e84e\"\n      },\n      {\n        \"path\": \"src/CMR/calculate_cardiac_metrics_lge_sa.py\",\n        \"sha256\": \"4fdc45875b7e26c56faa3fee46d8f47472d4820740d5a23c56d0c2f8864f7407\"\n      }\n    ],\n    \"startupDirectories\": [\n      \"app/frontend/.pids\",\n      \"cache/conversations/v1\",\n      \"cache/frames/v1\",\n      \"cache/images/v1\",\n      \"cache/results/v1\",\n      \"cache/uploads/v1\",\n      \"pids\"\n    ],\n    \"startupGroups\": [\n      {\n        \"file\": \"app/config.py\",\n        \"line\": 158,\n        \"paths\": [\n          \"app/frontend/.pids\",\n          \"logs/workers\",\n          \"pids\"\n        ],\n        \"logs\": [\n          \"logs/workers\"\n        ]\n      },\n      {\n        \"file\": \"app/config.py\",\n        \"line\": 233,\n        \"paths\": [\n          \"cache/conversations/v1\",\n          \"cache/frames/v1\",\n          \"cache/images/v1\",\n          \"cache/results/v1\",\n          \"cache/uploads/v1\"\n        ],\n        \"logs\": []\n      }\n    ],\n    \"startupLogDirectories\": [\n      \"logs/workers\"\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"SimpleITK\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4d63c54965cb7fd5b0cf1488c0c9f65e616655b2b52ebcbdf3f6e7d82246a861\",\n          \"requirement\": \"SimpleITK>=2.4,<3\"\n        }\n      },\n      {\n        \"module\": \"cv2\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"dotenv\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"fastapi\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4d63c54965cb7fd5b0cf1488c0c9f65e616655b2b52ebcbdf3f6e7d82246a861\",\n          \"requirement\": \"FastAPI==0.115.7\"\n        }\n      },\n      {\n        \"module\": \"matplotlib\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4d63c54965cb7fd5b0cf1488c0c9f65e616655b2b52ebcbdf3f6e7d82246a861\",\n          \"requirement\": \"matplotlib>=3.10,<4\"\n        }\n      },\n      {\n        \"module\": \"nibabel\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4d63c54965cb7fd5b0cf1488c0c9f65e616655b2b52ebcbdf3f6e7d82246a861\",\n          \"requirement\": \"nibabel==5.3.2\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4d63c54965cb7fd5b0cf1488c0c9f65e616655b2b52ebcbdf3f6e7d82246a861\",\n          \"requirement\": \"numpy==1.26.4\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4d63c54965cb7fd5b0cf1488c0c9f65e616655b2b52ebcbdf3f6e7d82246a861\",\n          \"requirement\": \"pandas>=2.2,<3\"\n        }\n      },\n      {\n        \"module\": \"polyglot\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"pycld2\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4d63c54965cb7fd5b0cf1488c0c9f65e616655b2b52ebcbdf3f6e7d82246a861\",\n          \"requirement\": \"requests>=2.32.4,<3\"\n        }\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4d63c54965cb7fd5b0cf1488c0c9f65e616655b2b52ebcbdf3f6e7d82246a861\",\n          \"requirement\": \"scipy>=1.14,<2\"\n        }\n      },\n      {\n        \"module\": \"skimage\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4d63c54965cb7fd5b0cf1488c0c9f65e616655b2b52ebcbdf3f6e7d82246a861\",\n          \"requirement\": \"torch==2.8.0\"\n        }\n      },\n      {\n        \"module\": \"uvicorn\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4d63c54965cb7fd5b0cf1488c0c9f65e616655b2b52ebcbdf3f6e7d82246a861\",\n          \"requirement\": \"uvicorn==0.34.2\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

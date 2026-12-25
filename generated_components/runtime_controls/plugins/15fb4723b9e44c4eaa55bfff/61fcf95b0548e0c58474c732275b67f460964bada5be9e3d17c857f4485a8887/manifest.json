@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/15fb4723b9e44c4eaa55bfff",
+  "entryVersion": "61fcf95b0548e0c58474c732275b67f460964bada5be9e3d17c857f4485a8887",
+  "description": "本插件实现原文 Automated Evaluation Pipeline 中把模型自由文本信息请求映射到标准病例条目的解析分类动作（仅 parser-request-classification）。注册工具 medInformationRequest_classify：输入 requestText、availableItems（数组或 JSON 字符串，条目形如 {id, label, altNames?, availableFromRound?}）与 roundAvailability（{currentRound, rules: [{itemId, fromRound|availableFromRound}]} 或当前轮次整数，可为 JSON 字符串）。分类规则：请求以完整标准名称/id/别名命中且当前轮次满足条目自身及 rules 的开放轮次时，判定为有效可用并释放该条目；命中但当前不可用、无法命中或同长多义命中时判定 invalid 且不释放；仅与当前可用条目存在非停用词重叠时返回重定向引导且不释放。每次解析至多释放一个条目，重复释放不重复入集。状态按 session 隔离，无 session 时使用独立 default 槽。工具通过同一干预路径同时更新已释放条目集合与重定向引导，并由 systemPrompt 的 medInformationRequestClassification.context 动态段把已释放条目 ID 与引导写入后续组装提示；未释放、invalid 或仅相似请求不会增加已释放集合。插件不调用模型或真实业务系统，只处理合成条目与请求。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "bbb98f2106d81cb68674823fde210d25740077803eaa4a77f41582c67c685688"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "7f793a904a9c7b812730642febce631788c3675c5610e226cd14954d18a355a4"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "153bdfda2b2e7ba0fa8c755606a69f7e0fd5a00d2feaa873a41c3e559c803b75"
+    }
+  ]
+}

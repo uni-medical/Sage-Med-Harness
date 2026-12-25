@@ -1,0 +1,74 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:f0ab7e08e59cac47605108ac28a84c858cf8e2734f365105ef3b4e65fe90da1b",
+    "type": "skill",
+    "name": "cohort-validation-skill",
+    "description": "队列级验证：对生成概念集与专家参考概念集分别用 OMOP 患者计数工具构建去重患者队列，按领域精度/召回/比值比与宏平均交付队列级 precision、recall、Jaccard。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需专家策展的参考概念集作为比较基准；新输入场景下参考集来源待确认。",
+      "原文使用 UF Health OMOP 数据库执行患者级查询，新场景需确认可用等价数据源。",
+      "当前模型替代原主干执行算分与报告，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-informatics",
+      "subdomain": "cohort-evaluation",
+      "task": "cohort-metric-scores",
+      "inputs": [
+        {
+          "type": "omop-concept-id-set",
+          "format": "json"
+        },
+        {
+          "type": "reference-concept-set",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cohort-metric-report",
+          "format": "text"
+        }
+      ],
+      "database": [
+        "omop-cdm"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/1cda9b71e9b2c1b2a93a0b76",
+      "condition": "缺少按概念集统计 CDM 患者数的命令，无法构建患者队列",
+      "target": {
+        "source": {
+          "repository": "https://github.com/hongyuchen1/OMOP_Codelists_Finder",
+          "revision": "b6b4853f40a8c80f30f9bd9a5307aa8660d3ed09"
+        },
+        "componentId": "user:1cda9b71e9b2c1b2a93a0b76"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "adata\",\n            action=\"store_true\",\n            help=\"Full concept rows with min/max levels of separation\",\n        )\n\n    p = sub.add_parser(\n        \"get-mappings\", help=\"Follow 'Maps to' / 'Mapped from' into a target vocabulary\"\n    )\n    p.add_argument(\"--concept-ids\", type=int, nargs=\"+\", required=True)\n    p.add_argument(\"--target-vocabulary\", required=True)\n    p.add_argument(\n        \"--relationship-ids\",\n        nargs=\"+\",\n        help=\"Default: Maps to, Mapped from, Maps to value, Mapped from value\",\n    )\n\n    p = sub.add_parser(\n        \"count-patients\",\n        help=\"Distinct persons with records of the concepts in the CDM table of a domain \"\n        \"(needs connected patient data)\",\n    )\n    p.add_argument(\"--domain-id\", required=True)\n    p.add_argument(\"--concept-ids\", type=int, nargs=\"+\", required=True)\n    p.add_argument(\"--include-descendants\", action=\"store_true\")\n    p.add_argument(\n        \"--column\",\n        choices=[\"both\", \"standard\", \"source\"],\n        default=\"both\",\n        help=\"Which concept column(s) of the table to match\",\n    )\n    return parser\n\n\nHANDLERS = {\n",
+        "quote": "\"--relationship-ids\",\n        nargs=\"+\",\n        help=\"Default: Maps to, Mapped from, Maps to value, Mapped from value\",\n    )\n\n    p = sub.add_parser(\n        \"count-patients\",\n        help=\"Distinct persons with records of the concepts in the CDM table of a domain \"\n        \"(needs connected patient data)\",\n    )"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: cohort-validation-skill\ndescription: \"队列级验证：对生成概念集与专家参考概念集分别用 OMOP 患者计数工具构建去重患者队列，按领域精度/召回/比值比与宏平均交付队列级 precision、recall、Jaccard。\"\n---\n\n# cohort-validation-skill\n## 输入\n生成的 OMOP 概念集、专家策展的参考概念集，以及已连接的 OMOP 格式 EHR/CDM 患者数据。\n## 固定工具映射\nbin:omop-patient-count-cli 必需 cli:user/added/1cda9b71e9b2c1b2a93a0b76 bd65ae331138eeb5d24ad396fab2d98b5b298c5f9b1cb822d87bdae7ee484640 bash py-cmd-count-patients-91e8e9b06c25\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 第1步（构建生成概念集患者队列）：输入为生成概念集（概念 id 集合，可附所属 domain id 或 include-descendants 标志）与已连接的 OMOP 格式 EHR/CDM 数据。对每个生成概念集，按其概念所属 domain 调用已绑定的 OMOP 患者计数工具（count-patients）统计：按 domain 与 concept-ids 查询该集合中任一概念的去重患者数；仅当该集合的输入或采用路径明确包含后代时传入 include-descendants 标志，未声明则不传。所得患者集合（按每个生成概念集汇总到的患者计数及去重患者标识）即生成患者队列。若为宏平均需逐概念-词表对汇总，则对每一对分别按上述规则查询，并记录每对的生成概念集、domain、概念清单与患者计数。\n- 输入缺少：概念 id 集合或 domain 归属无法确定时，不得猜测 domain，先向调用方索要或记为缺项。\n- 外部前提：OMOP 数据库连接不可用、工具返回空或异常时，本步停止并报告缺少 OMOP 数据源或调用失败，不用替代数值补齐。\n- 产出：生成患者队列及每对的患者计数记录。\n   调用条件 对每个生成概念集按其所属 domain 统计任一概念的去重患者数时（逐概念-词表对或逐集合均需调用） 调用 bash py-cmd-count-patients-91e8e9b06c25 --domain-id <该生成概念集概念所属 domain id，来自第1步/任务输入的概念清单归属>；--concept-ids <该生成概念集的概念 id 列表，来自任务输入的生成概念集>；仅当输入明确包含后代时加 --include-descendants（参数名以工具自身说明为准）；作为命令参数或 --json 对象传入，从返回结果读取患者计数。\n   预期 gen_cohorts：每条含概念-词表对标识、domain、生成概念集、去重患者计数（及/或去重患者标识集合）。\n   失败时 概念集、domain 归属缺失或 OMOP 数据库不可用时停止本步，向用户报告缺项（缺少的输入或数据源/工具失败）并保留已完成的条目，不猜测计数。\n2. 第2步（构建参考概念集患者队列）：输入为专家策展的参考概念集（按概念-词表对组织，概念 id 集合可附 domain 或 include-descendants）。对每个参考概念集执行与第1步同规则的患者计数调用：按其 domain 与 concept-ids 统计任一概念的去重患者数；仅当参考集明确包含后代时才传 include-descendants。所得患者集合即参考患者队列。为宏平均逐对记录每对的参考患者队列与计数。\n- 输入缺少参考概念集或 domain 归属不明时记为缺项并停止本步，不得用生成概念集代替参考集。\n- 需与第1步的生成队列逐对对齐，缺少对齐键时报告缺项。\n- 外部前提不可用或返回异常时停止并报告缺少数据源或调用失败。\n   调用条件 对每个参考概念集按其 domain 统计任一概念的去重患者数时（与第1步逐对对应） 调用 bash py-cmd-count-patients-91e8e9b06c25 --domain-id <该参考概念集概念所属 domain id，来自任务输入的参考概念集归属>；--concept-ids <参考概念集的概念 id 列表，来自任务输入的专家策展参考概念集>；仅当输入明确包含后代时加 --include-descendants（参数名以工具自身说明为准）；返回结果中读取去重患者计数。\n   预期 ref_cohorts：与 gen_cohorts 逐对对齐，每条含对照标识、参考概念集、参考患者队列计数。\n   失败时 参考概念集或对齐键缺失、OMOP 数据库不可用或返回异常时停止本步，向用户报告缺项；已得队列照常保留，不补造参考结果。\n3. 第3步（计算队列级指标）：对每一对（gen_cohorts 与 ref_cohorts 按同一对标识对齐），设 G=生成患者队列（任一生成概念在数据库首次出现记录的去重患者集合）、R=参考患者队列（同法由参考集得到）。计算：\n- 队列精度 precision=|G∩R|/|G|（G 为空时未定义，标注缺项）；\n- 队列召回 recall=|G∩R|/|R|（R 为空时未定义，标注缺项）；\n- 队列 Jaccard 指数 Jaccard=|G∩R|/|G∪R|（并集为空时未定义，标注缺项）。\n按用户需求仅交付这三项数值；不据交集占比外插其他阈值。若只有患者计数而无去重患者标识集，只能给出集合内计数，交集需提供患者标识才能实际计算；缺少标识时记录为需包含标识的缺项，不得由计数臆造交集。\n- 若某对某一队列为空或工具结果异常，该对相应指标标注未定义并继续其余对；交集字段缺失导致三者均不可算时报告缺项。\n   预期 pair_metrics：每对含 precision、recall、Jaccard 数值或未定义标注，以及 |G|、|R|、|G∩R|、|G∪R|。\n   失败时 交集所需患者标识缺失或某队列为空时该对指标标未定义并记录缺项，其余对照常完成；最终报告须列出未定义对与缺项原因。\n4. 第4步（宏平均与交付报告）：在开发集全部有效的概念-词表对上，对第3步得到的三个队列级指标分别做简单算术宏平均：macro_precision=Σ precision / N、macro_recall=Σ recall / N、macro_Jaccard=Σ Jaccard / N，其中 N 为三项指标均可计算的配对数；未定义对不计入并在报告中逐项列出。N=0 时三项指标均不可报告，只输出缺项说明。输出队列级 precision、recall、Jaccard 指数（宏平均）报告，注明每对的队列构成来自 OMOP 患者计数查询、参考集来源和开发集配对数。不将本结果宣称等同于原实验分数或原 UMOP 数据库数值。\n   预期 queue_metrics_report：含 macro_precision、macro_recall、macro_Jaccard、配对数 N、逐对明细（含未定义项）与缺项说明。\n   失败时 没有任何有效配对时停止输出指标，仅报告缺项原因；部分对未定义时宏平均只覆盖有效对并在报告中明示，不用猜测值补齐。\n## 输出\n队列级 precision、recall、Jaccard 指数（宏平均）报告。\n## 完成条件\n对任意新概念集与对应参考集输出三个队列级指标，且队列由数据库中患者首次出现任一概念记录的实际查询结果构成。\n对任意新概念集与对应参考集，能输出三个队列级指标，且队列由数据库中患者首次出现任一概念记录的实际查询结果构成。\n## 离线自检\n正常输入 匿名合成输入：开发集2对，OMOP 数据源可用。第1步对第1对生成集按 domain 调患者计数，合成返回值（替身返回值，仅用于离线自检）给出患者集合 G1={a,b}；第2步参考集查询得 R1={b,c}。第3步算 |G1∩R1|=1，precision=1/2=0.5、recall=1/2=0.5、Jaccard=1/3≈0.333。第2对 G2={d}、R2={d}，三指标均为1.0。第4步 N=2，宏平均 precision=0.75、recall=0.75、Jaccard≈0.667，逐对明细与配对数2写入报告。\n条件不满足 边界异常合成输入：开发集2对，其中第1对参考概念集缺 domain 归属且患者计数均返回计数但未给出患者标识，第2对生成集为空。按步骤：第1对因 domain 缺失记为缺项且无法计算交集，precision/recall/Jaccard 标注未定义；第2对 G 为空，precision 标未定义、recall=|G∩R|/|R|=0（若 R 非空）、Jaccard=|G∩R|/|G∪R| 未定义；第4步 N=0 时不报告宏平均，仅输出缺项说明（domain 归属缺失、患者标识缺失、空生成队列），不用零或猜测值补齐。\n## 限制\n需专家策展的参考概念集作为比较基准；新输入场景下参考集来源待确认。\n原文使用 UF Health OMOP 数据库执行患者级查询，新场景需确认可用等价数据源。\n当前模型替代原主干执行算分与报告，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"cohort-validation-skill\",\n    \"functionIds\": [\n      \"cohort-level-validation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"主项：对生成概念集与专家参考概念集分别构建患者队列（首次出现任一概念记录），以 bin:omop-patient-count-cli 返回的患者计数计算队列级 precision、recall 与 Jaccard 指数并在开发集概念-词表对上宏平均。移除它后无队列级指标交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"secondary metric, capturing both retrieval completeness and ranking quality. We used k = 100 to align with\\nrecent retrieval-style concept-authoring evaluations16. \\n\\nFor each generated concept set, we queried the UF Health OMOP database to\\nidentify each patient's first recorded occurrence of any concept in the set and compared the resulting patient\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"cohort with the cohort generated from the expert-curated reference concept set. We report macro-averaged\\ncohort precision, recall, and Jaccard index across the 22 development-set pairs. \\n\\nTo characterize computational overhead, we recorded average number of input tokens,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"生成的 OMOP 概念集、专家策展的参考概念集，以及已连接的 OMOP 格式 EHR/CDM 患者数据。\",\n      \"steps\": [\n        \"对每个生成概念集，按概念所属 domain 调用 bin:omop-patient-count-cli 的 count-patients（--domain-id、--concept-ids，必要时 --include-descendants）统计患者计数，构成患者队列。\",\n        \"对参考概念集执行同样的患者计数调用，构成参考患者队列。\",\n        \"按原文定义比较两队列，计算队列级 precision、recall 与 Jaccard 指数。\",\n        \"在开发集各概念-词表对上做宏平均，输出三个队列级指标报告。\"\n      ],\n      \"output\": \"队列级 precision、recall、Jaccard 指数（宏平均）报告。\",\n      \"success\": \"对任意新概念集与对应参考集输出三个队列级指标，且队列由数据库中患者首次出现任一概念记录的实际查询结果构成。\",\n      \"toolRefs\": [\n        \"bin:omop-patient-count-cli\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-informatics\",\n        \"subdomain\": \"cohort-evaluation\",\n        \"task\": \"cohort-metric-scores\",\n        \"inputs\": [\n          {\n            \"type\": \"omop-concept-id-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"reference-concept-set\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"cohort-metric-report\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [\n          \"omop-cdm\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"cohort with the cohort generated from the expert-curated reference concept set. We report macro-averaged\\ncohort precision, recall, and Jaccard index across the 22 development-set pairs. \\n\\nTo characterize computational overhead, we recorded average number of input tokens,\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:omop-patient-count-cli\",\n        \"condition\": \"缺少按概念集统计 CDM 患者数的命令，无法构建患者队列\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"\\\"--relationship-ids\\\",\\n        nargs=\\\"+\\\",\\n        help=\\\"Default: Maps to, Mapped from, Maps to value, Mapped from value\\\",\\n    )\\n\\n    p = sub.add_parser(\\n        \\\"count-patients\\\",\\n        help=\\\"Distinct persons with records of the concepts in the CDM table of a domain \\\"\\n        \\\"(needs connected patient data)\\\",\\n    )\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:omop-patient-count-cli\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"A wide range of tools has been developed to reduce this burden. ATLAS, CodelistGenerator, and PHOEBE support\\ncandidate discovery through keyword search, hierarchy traversal, and recommendation workflows11–14. More recent\\nsystems extend automation in different directions: semi-automated codelist generation from trusted reference sources\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"需专家策展的参考概念集作为比较基准；新输入场景下参考集来源待确认。\",\n      \"原文使用 UF Health OMOP 数据库执行患者级查询，新场景需确认可用等价数据源。\",\n      \"当前模型替代原主干执行算分与报告，不复现原实验分数。\"\n    ],\n    \"requires\": [\n      \"omop-patient-count-cli\"\n    ],\n    \"expected\": [\n      \"对任意新概念集与对应参考集，能输出三个队列级指标，且队列由数据库中患者首次出现任一概念记录的实际查询结果构成。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:omop-patient-count-cli\",\n      \"entryId\": \"cli:user/added/1cda9b71e9b2c1b2a93a0b76\",\n      \"version\": \"bd65ae331138eeb5d24ad396fab2d98b5b298c5f9b1cb822d87bdae7ee484640\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-cmd-count-patients-91e8e9b06c25\"\n    }\n  ],\n  \"positive\": \"匿名合成输入：开发集2对，OMOP 数据源可用。第1步对第1对生成集按 domain 调患者计数，合成返回值（替身返回值，仅用于离线自检）给出患者集合 G1={a,b}；第2步参考集查询得 R1={b,c}。第3步算 |G1∩R1|=1，precision=1/2=0.5、recall=1/2=0.5、Jaccard=1/3≈0.333。第2对 G2={d}、R2={d}，三指标均为1.0。第4步 N=2，宏平均 precision=0.75、recall=0.75、Jaccard≈0.667，逐对明细与配对数2写入报告。\",\n  \"negative\": \"边界异常合成输入：开发集2对，其中第1对参考概念集缺 domain 归属且患者计数均返回计数但未给出患者标识，第2对生成集为空。按步骤：第1对因 domain 缺失记为缺项且无法计算交集，precision/recall/Jaccard 标注未定义；第2对 G 为空，precision 标未定义、recall=|G∩R|/|R|=0（若 R 非空）、Jaccard=|G∩R|/|G∪R| 未定义；第4步 N=0 时不报告宏平均，仅输出缺项说明（domain 归属缺失、患者标识缺失、空生成队列），不用零或猜测值补齐。\"\n}"
+    }
+  ]
+}

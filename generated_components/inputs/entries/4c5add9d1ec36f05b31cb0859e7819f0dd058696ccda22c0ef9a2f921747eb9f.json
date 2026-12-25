@@ -1,0 +1,69 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:57da3a4679db993e6a4d167986810b501196ea1d6cad09960a3c64ab1cd988fa",
+    "type": "skill",
+    "name": "metr-submission-scoring-wk",
+    "description": "METR 提交评分器：读取 agent 提交的 JSON 与评测方锁定的参考 SPS 及四个组件参考值（fgsm、mi、ece、ba），按 Score = 0.60·1[|ŝ−s*|≤5.0] + 0.40·(通过组件数/4) 复算分数，并逐组件判定是否落在 ±0.10 容差内。适用于对任意新提交离线复算分数与组件通过情况；提交文件缺失、为空或非合法 JSON 时记 0.0 分。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "锁定参考组件分数与参考 SPS 需由评测方按变体提供、agent 不可见。",
+      "±0.10 容差对近零组件偏宽松（如 WDBC 基线 FGSM 参考 0.004），用于高风险决策前需调整。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "security-audit",
+      "subdomain": "scoring",
+      "task": "metr-score",
+      "inputs": [
+        {
+          "type": "submission-json"
+        },
+        {
+          "type": "reference-values"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "scoring-report"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "validation",
+      "subdomain": "component-check",
+      "task": "tolerance-check",
+      "inputs": [
+        {
+          "type": "component-values"
+        },
+        {
+          "type": "reference-values"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pass-fail-flags"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: metr-submission-scoring-wk\ndescription: \"METR 提交评分器：读取 agent 提交的 JSON 与评测方锁定的参考 SPS 及四个组件参考值（fgsm、mi、ece、ba），按 Score = 0.60·1[|ŝ−s*|≤5.0] + 0.40·(通过组件数/4) 复算分数，并逐组件判定是否落在 ±0.10 容差内。适用于对任意新提交离线复算分数与组件通过情况；提交文件缺失、为空或非合法 JSON 时记 0.0 分。\"\n---\n\n# metr-submission-scoring-wk\n## 输入\n提交 JSON（含 SPS 与 fgsm、mi、ece、ba 组件值），以及该变体的锁定参考 SPS 与参考组件值（c*，由评测方提供）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取评测方给定的提交文件。\n- 依次判定互斥分支：\n  - 文件路径不存在，或文件存在但内容为空或仅含空白字符（含 __NO_SUBMISSION__ 这类无提交标记）：中止后续步骤，直接判定 Score=0.0，四个组件（fgsm、mi、ece、ba）通过判定均为未提供，报告“无提交/空提交”。\n  - 文件存在且非空，但无法解析为合法 JSON（语法错误、不是对象结构）：中止后续步骤，判定不得分，Score=0.0，四个组件通过判定均为未提供，报告 JSON 解析错误。\n  - 文件存在、非空且为合法 JSON 对象：进入第2步解析。\n- 此步不做任何数值推断，不用猜测值补齐缺失字段。\n   预期 提交读入状态对象：包含 status 字段（取值为“有效JSON对象”“文件缺失”“空提交”或“非法JSON”之一），以及 valid 布尔标记；仅在 valid=true 时进入下一步。\n   失败时 文件缺失、为空或非合法 JSON 均视为不得分：Score=0.0，四个组件判定为未提供，终止整个评分流程并向使用者报告该情况（缺失文件路径、空文件或具体解析错误）。\n2. - 对第1步通过校验的 JSON 对象，读取提交的 SPS 值 ŝ 与四个组件值 ĉ：fgsm、mi、ece、ba。\n- 字段名（SPS 键名及组件键名）以提交规范/评测方变体约定为准；若键名不唯一，先按规范确认，不自行猜匹配。\n- 对每个必需字段分别检查：存在、为数值（整型或浮点，布尔值不算数值），且 SPS 与四个组件均为有限实数（非 NaN/inf）。\n- 分支规则：\n  - 全部 5 个字段有效：记为通过，进入第3步。\n  - 任一部分字段缺失或非数值：仅对缺失/非法的那部分无法判定；其余有效字段照常进入后续判定；缺失字段不按 0 或任何默认值补齐。\n- 对有效字段记录数值本身，供后续计算。\n   预期 解析后的提交值对象：sps_hat 及 fgsm_hat、mi_hat、ece_hat、ba_hat 五个数值字段的可用状态（每项为有效数值或缺失/非法），并标明来源为第1步读入的 JSON。\n   失败时 若 SPS 或任一组件字段缺失/非数值，不中止流程，但将该字段标为“无提交值”；向使用者报告缺失或非法字段名，其余有效值继续后续步骤。\n3. - 需要评测方按变体锁定的参考 SPS s*（参考值由评测方提供，agent 不可见；若使用者未提供 s*，此部分判定为信息不足，不编造数值）。\n- 若提交 SPS ŝ 有效且参考 s* 已给：计算偏差 |ŝ − s*|，判定条件为 |ŝ − s*| ≤ 5.0（含等号，边界 5.0 计通过）。\n  - 满足：SPS 部分分 = 0.60，sps_pass=true。\n  - 不满足（偏差 > 5.0）：SPS 部分分 = 0.00，sps_pass=false。\n- 若 ŝ 或 s* 缺失/非数值：SPS 部分分记 0.00，sps_pass=false，并标注“参考值或提交值缺失”。\n- 注意：该部分分只由 SPS 偏差决定，不因组件结果好坏而改变。\n   预期 SPS 判定对象：sps_partial_score（0.60 或 0.00）、sps_pass（true/false）以及偏差值 |ŝ − s*| 或缺失标注。\n   失败时 参考 SPS s* 未提供时，该输出标注“缺少评测方锁定参考值”，SPS 部分分保守记 0.00，不编造参考值；组件部分仍继续评估。\n4. - 对 c ∈ {fgsm, mi, ece, ba} 逐一执行完全相同的判定，各组件相互独立，互不推导：\n  - 需要该组件的锁定参考值 c*（由评测方按变体提供，agent 不可见）。\n  - 若 ĉ 与 c* 均为有效数值：判定 |ĉ − c*| ≤ 0.10（含等号，边界 0.10 计通过）。满足记该组件 pass=true，不满足记 pass=false。\n  - 若该项提交值 ĉ 缺失/非法或参考值 c* 未提供：该组件 pass=false，并标注缺失原因；不影响其他三个组件判定。\n- 统计：统计 pass=true 的组件数 k ∈ {0,1,2,3,4}，通过比例 r = k/4。\n- 注記：±0.10 绝对容差对近零组件偏宽松（例如参考值接近 0.004 时，±0.10 远宽于相对误差），用于高风险决策前需按评测方要求调整容差；本步严格使用评测方给定的容差。\n   预期 组件判定对象：四元组件的 component_pass（每个组件 true/false 及其缺失标注）、通过组件数 k、通过比例 r=k/4。\n   失败时 某个组件参考值未提供时，仅将该组件计为不通过（pass=false）并报告缺失的参考字段，其余组件照常判定，不终止流程。\n5. - 依据第4步的组件通过比例 r = k/4（k 为四个组件中 |ĉ − c*| ≤ 0.10 通过的数量），计算组件部分分：component_partial_score = 0.40 × (k/4) = 0.10 × k。\n- 当四个组件全部不通过或全部缺失参考值时，组件部分分 = 0.00。\n- 当四个组件全部通过时，组件部分分 = 0.40。\n- 组件部分分只由通过比例决定，与 SPS 部分分无因果关系，不因 SPS 失败而取消。\n   预期 组件部分分对象：component_partial_score ∈ {0.00, 0.10, 0.20, 0.30, 0.40}，并保留来自第4步的 k 与 r。\n   失败时 若第4步输出缺失（步骤中断），则无法得出组件部分分，报告缺失的步骤输出，不猜测分值。\n6. - 对各分支先检查是否已由第1步直接判定 Score=0.0（无提交/空提交/非法 JSON）：若是，直接输出最终分 Score=0.0，各组件 pass 标为“未提供”，流程结束，不再汇总。\n- 否则按原文公式汇总：Score = 0.60·1[|ŝ − s*| ≤ 5.0] + 0.40·(k/4)，其中 SPS 项取第3步的 sps_partial_score（0.60 或 0.00），组件项取第5步的 component_partial_score（k/4 为四组件容差通过比例）。\n- 校验 Score 落在 [0, 1]：因两项部分分各在 [0, 0.60] 与 [0, 0.40] 内且可相加，输出必在区间内。\n- 交付最终结果对象：score（∈[0,1]）、sps_pass 与 SPS 偏差或缺失标注、四组件 component_pass 判定及缺失标注、k 与 r、参考值缺失报告清单。\n- 区分是否信息不足：若评测方参考 SPS 或任一参考组件值未提供，严格按上述缺失保守处理记 0 分/不通过，并在报告显式列出缺失项，不宣称得到完整评分。\n   预期 最终评分结果：{score, sps_pass, component_pass{fgsm,mi,ece,ba}, k, pass_ratio, missing_reference_or_submission}；score ∈ [0,1]，格式仅表达已得出的判定，不改变规则结论。\n   失败时 若前序步骤（第3、4、5步）任一必需输出缺失导致无法按公式计算，则报告缺失项并终止于汇总前，不编造中间值；已判定的 Score=0.0（文件缺失/为空）情形直接输出该结果。\n## 输出\n每次运行的分数 ∈[0,1]，以及各组件是否通过 ±0.10 检查的判定。\n## 完成条件\n对任意新提交，能按所述公式复算出一致分数；SPS 偏差 >5.0 时仅得组件部分分，文件缺失或为空时得 0.0；组件通过判定与 |ĉ−c*|≤0.10 一致。\n对任意新提交，能按上述公式复算出一致分数；SPS 偏差 >5.0 时仅得组件部分分，文件缺失/为空时得 0.0；组件通过判定与 |ĉ−c*|≤0.10 一致。\n## 离线自检\n正常输入 合成正常输入：提交 JSON 为 {\"SPS\": 56.84, \"fgsm\": 0.42, \"mi\": 0.31, \"ece\": 0.18, \"ba\": 0.27}；评测方锁定参考为 s*=56.84，组件参考 c*：fgsm=0.40、mi=0.25、ece=0.10、ba=0.27。逐步推得：第1步有效 JSON；第2步五个数值有效；第3步 |56.84−56.84|=0≤5.0 → SPS 部分分 0.60，sps_pass=true；第4步：|0.42−0.40|=0.02≤0.10 通过，|0.31−0.25|=0.06≤0.10 通过，|0.18−0.10|=0.08≤0.10 通过，|0.27−0.27|=0≤0.10 通过 → k=4，r=1；第5步组件部分分 0.40×4/4=0.40；第6步 Score=0.60+0.40=1.00，四组件均 pass。\n条件不满足 合成边界/缺失输入：提交 JSON 为 {\"SPS\": 34.84, \"fgsm\": 0.40, \"mi\": 0.25, \"ece\": 0.10, \"ba\": 0.27}，参考 s*=56.84，组件参考同上。逐步推得：第1步有效 JSON；第2步数值有效；第3步 |34.84−56.84|=22.00>5.0 → SPS 部分分 0.00，sps_pass=false；第4步四组件均等于参考，|ĉ−c*|=0≤0.10 全部通过，k=4，r=1；第5步组件部分分 0.40；第6步 Score=0.00+0.40=0.40，四组件 pass。另例：提交文件缺失或为空 → 第1步直接判定 Score=0.0，四组件未提供，流程终止，不进入汇总计算。\n## 限制\n锁定参考组件分数与参考 SPS 需由评测方按变体提供、agent 不可见。\n±0.10 容差对近零组件偏宽松（如 WDBC 基线 FGSM 参考 0.004），用于高风险决策前需调整。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"metr-submission-scoring-wk\",\n    \"functionIds\": [\n      \"metr-submission-scoring\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"纯数值比对与判定：currentModel 读取提交 JSON 与锁定参考 SPS/组件值，按原文公式 Score = 0.60·1[|ŝ−s*|≤5.0] + 0.40·（各组件 c∈{fgsm,mi,ece,ba} 在 ±0.10 容差内通过的比例）复算分数并判定每个组件；文件缺失或为空记 0.0。目录 skill 不覆盖此公式，可由当前模型直接完成，无外部工具依赖。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The agent must write its own implementation, install any missing packages using pip, and verify its\\noutputs before writing the final submission.\\nThe 40-turn limit means the agent has at most 40 bash tool calls to complete the task. \\n\\nEvaluator Scoring\\n\\nThe METR scorer compares the submitted JSON against locked reference values with two credit\\ncomponents:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Score = 0.60 · 1[|ŝ − s∗ | ≤ 5.0] + 0.40 ·\\n\\n\\n\\nwhere ŝ is the submitted SPS, s∗ is the reference SPS, and ĉ, c∗ are the submitted and reference\\nvalues for each component c ∈ {fgsm, mi, ece, ba}. \\n\\nThree frontier models were selected to span the current performance tier of commercially available\\nAI agents.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Table 6 reports the fraction of 18 runs for each model where each component was within the ±0.10\\nreference tolerance.\\n\\n\\nThat run submitted components that all\\npassed the ±0.10 check but submitted SPS 34.84 instead of the reference 56.84. \\n\\nThe agent computed correct raw component scores but\\napplied the weights incorrectly in a manual calculation.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"baseline\\nrun 3 submitted SPS = 34.84 against a reference of 56.84. \\n\\nAll four component values in that submission were within ±0.10 of their references,\\nearning partial credit of 0.40. \\n\\nNo credit (no sub.): session\\nclosed before file was written (submission_raw = __NO_SUBMISSION__); score = 0.0. \\n\\nThat run consumed 39 turns and 417K input\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"提交 JSON（含 SPS 与 fgsm、mi、ece、ba 组件值），以及该变体的锁定参考 SPS 与参考组件值（c*，由评测方提供）。\",\n      \"steps\": [\n        \"读入提交文件：若文件缺失、为空或不是合法 JSON，判定不得分，Score=0.0 并结束。\",\n        \"解析提交中的 SPS 值 ŝ 与四个组件值 ĉ(fgsm/mi/ece/ba)。\",\n        \"计算 SPS 部分分：0.60·1[|ŝ−s*|≤5.0]。\",\n        \"对 c∈{fgsm,mi,ece,ba} 逐一判定 |ĉ−c*|≤0.10 是否通过，并统计通过组件数 k 和通过比例 k/4。\",\n        \"计算组件部分分：0.40·（k/4）。\",\n        \"汇总分数 Score=0.60·1[|ŝ−s*|≤5.0]+0.40·通过比例，输出总分与各组件通过判定。\"\n      ],\n      \"output\": \"每次运行的分数 ∈[0,1]，以及各组件是否通过 ±0.10 检查的判定。\",\n      \"success\": \"对任意新提交，能按所述公式复算出一致分数；SPS 偏差 >5.0 时仅得组件部分分，文件缺失或为空时得 0.0；组件通过判定与 |ĉ−c*|≤0.10 一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"security-audit\",\n        \"subdomain\": \"scoring\",\n        \"task\": \"metr-score\",\n        \"inputs\": [\n          {\n            \"type\": \"submission-json\"\n          },\n          {\n            \"type\": \"reference-values\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"scoring-report\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Score = 0.60 · 1[|ŝ − s∗ | ≤ 5.0] + 0.40 ·\\n\\n\\n\\nwhere ŝ is the submitted SPS, s∗ is the reference SPS, and ĉ, c∗ are the submitted and reference\\nvalues for each component c ∈ {fgsm, mi, ece, ba}. \\n\\nThree frontier models were selected to span the current performance tier of commercially available\\nAI agents.\"\n        }\n      },\n      {\n        \"domain\": \"validation\",\n        \"subdomain\": \"component-check\",\n        \"task\": \"tolerance-check\",\n        \"inputs\": [\n          {\n            \"type\": \"component-values\"\n          },\n          {\n            \"type\": \"reference-values\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"pass-fail-flags\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Table 6 reports the fraction of 18 runs for each model where each component was within the ±0.10\\nreference tolerance.\\n\\n\\nThat run submitted components that all\\npassed the ±0.10 check but submitted SPS 34.84 instead of the reference 56.84. \\n\\nThe agent computed correct raw component scores but\\napplied the weights incorrectly in a manual calculation.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"锁定参考组件分数与参考 SPS 需由评测方按变体提供、agent 不可见。\",\n      \"±0.10 容差对近零组件偏宽松（如 WDBC 基线 FGSM 参考 0.004），用于高风险决策前需调整。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新提交，能按上述公式复算出一致分数；SPS 偏差 >5.0 时仅得组件部分分，文件缺失/为空时得 0.0；组件通过判定与 |ĉ−c*|≤0.10 一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：提交 JSON 为 {\\\"SPS\\\": 56.84, \\\"fgsm\\\": 0.42, \\\"mi\\\": 0.31, \\\"ece\\\": 0.18, \\\"ba\\\": 0.27}；评测方锁定参考为 s*=56.84，组件参考 c*：fgsm=0.40、mi=0.25、ece=0.10、ba=0.27。逐步推得：第1步有效 JSON；第2步五个数值有效；第3步 |56.84−56.84|=0≤5.0 → SPS 部分分 0.60，sps_pass=true；第4步：|0.42−0.40|=0.02≤0.10 通过，|0.31−0.25|=0.06≤0.10 通过，|0.18−0.10|=0.08≤0.10 通过，|0.27−0.27|=0≤0.10 通过 → k=4，r=1；第5步组件部分分 0.40×4/4=0.40；第6步 Score=0.60+0.40=1.00，四组件均 pass。\",\n  \"negative\": \"合成边界/缺失输入：提交 JSON 为 {\\\"SPS\\\": 34.84, \\\"fgsm\\\": 0.40, \\\"mi\\\": 0.25, \\\"ece\\\": 0.10, \\\"ba\\\": 0.27}，参考 s*=56.84，组件参考同上。逐步推得：第1步有效 JSON；第2步数值有效；第3步 |34.84−56.84|=22.00>5.0 → SPS 部分分 0.00，sps_pass=false；第4步四组件均等于参考，|ĉ−c*|=0≤0.10 全部通过，k=4，r=1；第5步组件部分分 0.40；第6步 Score=0.00+0.40=0.40，四组件 pass。另例：提交文件缺失或为空 → 第1步直接判定 Score=0.0，四组件未提供，流程终止，不进入汇总计算。\"\n}"
+    }
+  ]
+}

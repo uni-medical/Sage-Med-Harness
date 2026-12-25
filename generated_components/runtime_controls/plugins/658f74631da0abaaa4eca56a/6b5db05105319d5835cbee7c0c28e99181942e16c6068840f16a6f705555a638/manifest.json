@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/658f74631da0abaaa4eca56a",
+  "entryVersion": "6b5db05105319d5835cbee7c0c28e99181942e16c6068840f16a6f705555a638",
+  "description": "实现原文 debate 基线的轮次门控（orchestration）。插件导出 name='debate-consensus-round-control'，注入 tools，无条件注册工具 'debate-round-gate'，新增自有服务 'debateConsensusRoundControl'，并全局监听 session/event。工具或服务接收抽象轮次事件 {sampleId, round, consensus, consensusValue?, agentScores?, maxRounds?, enabled?}，按会话隔离保存每个样本的状态，并返回 {ok, action, stop, finalResult, nextRound, record}。启用时：每当轮次事件 consensus=true，立即停止并输出 consensusValue，该停止优先于 MAX 平均；若 consensus=false 且 round 达到或超过本次运行的 MAX，则停止并输出各智能体分数的算术平均；否则继续。已停止样本的后续轮次返回 already-stopped，重复输出原最终值，不再推进。record 含 sampleId、maxRounds、lastRound、stopped、stopRound、stopReason、finalResult，可核对达成共识的轮次或 'max-rounds' 标记。达到 MAX 时，agentScores 必须为非空的有限数映射；consensus=true 时 consensusValue 必须为有限数；MAX 没有内建阈值，须由每轮 maxRounds 或插件配置 maxRounds 显式提供，无共识且缺失时拒绝并报告缺少配置名。enabled=false（输入）或 config.enabled=false 时，门控走旁路：返回 control-disabled、stop=false、不写状态、不切换均值。session/event 可承载 event.debateRound，或 type='debate/round-end' 的 data。只处理抽象合成事件，不作临床判断，不创建或驱动真实智能体会话。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "2fb05ed989b2b9ac07e9fdbdc5e0026cd97b38d28bab04c8c2975415ab5265b0"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "49782bb7fa36261b31ac74d28e324a60794add30159a1886eca64141558e66a5"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "7a4a96f946aae737f75a2aa871d15c44f2856cca0e070d2cf3dafc41536ea833"
+    }
+  ]
+}

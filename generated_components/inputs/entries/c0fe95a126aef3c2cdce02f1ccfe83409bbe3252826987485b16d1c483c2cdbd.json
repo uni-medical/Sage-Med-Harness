@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:169d04d75894b76e82aee613cf74513e973d3eddf5552de2be0441877abdd5d7",
+    "name": "py-prior-vector-7923788522b6",
+    "source": {
+      "repository": "https://github.com/bryanwong17/BEACON",
+      "revision": "a5e8774c183c25224634280d89be5dd5eb9f8a4e"
+    },
+    "description": "py-prior-vector-7923788522b6 --json <JSON 对象> · def prior_vector(belief: Dict[str, float], choices: List[str]) -> np.ndarray: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "prior_vector",
+        "inputs": [
+          {
+            "type": "Dict[str, float]",
+            "format": "belief"
+          },
+          {
+            "type": "List[str]",
+            "format": "choices"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "np.ndarray"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "acquisition",
+      "task": "prior-vector",
+      "inputs": [
+        {
+          "type": "belief",
+          "format": "dict"
+        },
+        {
+          "type": "choices",
+          "format": "list-str"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "vector",
+          "format": "ndarray"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/bryanwong17/BEACON\",\n  \"revision\": \"a5e8774c183c25224634280d89be5dd5eb9f8a4e\",\n  \"directory\": \"\",\n  \"bin\": \"py-prior-vector-7923788522b6\",\n  \"python\": {\n    \"path\": \"pipeline/acquisition.py\",\n    \"sha256\": \"a4e2a198cc1332f0df17d855f0901e82c671277917af6c4f3bd61fab5efca279\",\n    \"name\": \"prior_vector\",\n    \"signature\": \"def prior_vector(belief: Dict[str, float], choices: List[str]) -> np.ndarray:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"belief\",\n        \"annotation\": \"Dict[str, float]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"choices\",\n        \"annotation\": \"List[str]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"np.ndarray\"\n  },\n  \"project\": {\n    \"entry\": \"pipeline/acquisition.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"pipeline/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"pipeline/acquisition.py\",\n        \"sha256\": \"a4e2a198cc1332f0df17d855f0901e82c671277917af6c4f3bd61fab5efca279\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

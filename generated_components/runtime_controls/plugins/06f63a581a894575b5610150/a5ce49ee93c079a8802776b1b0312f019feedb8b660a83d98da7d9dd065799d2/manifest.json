@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/06f63a581a894575b5610150",
+  "entryVersion": "a5ce49ee93c079a8802776b1b0312f019feedb8b660a83d98da7d9dd065799d2",
+  "description": "在每轮 QC 产出后、Tool-2 检索前判定是否退出 QC 循环的编排守卫。插件导出 name、inject=['tools']、apply 与纯函数 evaluateTermination，并注册宿主工具 qc_iteration_termination_guard。工具只读取宿主显式提供的 qcPassed、缺失字段分类（image_related/admin_required）、currentRound 与预算 maxRounds（T，无默认值），在任一终止条件成立时返回 terminate:true：QC 通过、所有缺失字段均为非图像可证实（admin_required，空数组也满足该全称条件），或 currentRound >= maxRounds；reasons 同时列出所有满足条件，不假定条件优先级。若调用方传入 currentReport，工具原样回传为 report；守卫不生成、修订或解释报告，不作临床判断。config.enable=false 可独立关闭守卫，此时返回 terminate:false、disabled:true、reasons:[]。调用方必须在 QC 后、检索/证据生成/修订前调用本工具，并按 terminate 阻断后续。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "6bc2c88000a76201e49e42851d93c12b9f9caaca5a6b5f31e1150aad2e9567b6"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "7591f532454c4e5aaec069d5172dfa3ab7887882a3179e7dafd4718be75e9953"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "5ec2035a0fd5d53325171dc76d4060881e319af698e25b54c8876be0ae438d45"
+    }
+  ]
+}

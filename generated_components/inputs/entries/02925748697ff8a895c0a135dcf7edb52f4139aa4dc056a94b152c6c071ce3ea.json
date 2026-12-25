@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:86212043795d21fa13aefe5c810b63a78d1e6bcd02b06ea6f0beaf9f39008f05",
+    "type": "skill",
+    "name": "metadata-analysis-agent-primary",
+    "description": "依据样本元数据推断可能的机器来源，并对初始质控后判定不可用的读段或流程应用中发生不可恢复错误的读段给出明确判定。适用于用户提供样本元数据与读段可用性/错误记录的场景；不依赖外部数据库、专用权重或外调工具。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "Metadata Analysis Agent 的提示词模板与机器来源推断规则待确认。",
+      "不可用读段与不可恢复错误的判定需依赖初始质控或流程应用运行产生的记录，材料未给出这些记录的接入方式。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "metadata",
+      "subdomain": "analysis",
+      "task": "infer-machine-source",
+      "inputs": [
+        {
+          "type": "sample-metadata",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "infered-source",
+          "format": "text"
+        },
+        {
+          "type": "unusable-read-record",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: metadata-analysis-agent-primary\ndescription: \"依据样本元数据推断可能的机器来源，并对初始质控后判定不可用的读段或流程应用中发生不可恢复错误的读段给出明确判定。适用于用户提供样本元数据与读段可用性/错误记录的场景；不依赖外部数据库、专用权重或外调工具。\"\n---\n\n# metadata-analysis-agent-primary\n## 输入\n用户提供的样本元数据（含可能的机器来源信息），以及初始质控或流程运行中产生的读段可用性与错误记录。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 从用户输入中读取样本元数据（字段、格式不限，可能是文件名或元数据键值片段）；若同时附有初始质控结论或流程应用运行错误记录，一并记录。\n- 提取与机器来源相关的线索：文件/字段名中含来源或仪器标识的键值、测序仪或平台相关字段值、命名约定中的平台前缀、批次或样本命名模式等。\n- 对元数据未提供任何来源线索的情况保持开放，不据此断言来源；取不到的字段不补写。\n   预期 得到已接收的样本元数据与可选质控/错误记录，以及抽取出的机器来源线索清单。字段：元数据要点、来源线索、是否附有读段判定记录。\n   失败时 若输入中完全没有样本元数据（既无字段值也无可读文件说明），停止流程并报告缺失样本元数据；仅缺来源线索不停流程，后移为待判定。\n2. - 基于上一步抽取的线索，推断样本可能的机器来源。\n- 若线索指向某个平台/仪器，给出最可能来源及支撑线索；若线索指向多个平台，列出最可能者并注明不确定性；若线索不足以区分或过于笼统，输出“信息不足，无法唯一推断”并保留可用线索。\n- 不得臆造元数据中不存在的机型、平台或产家；无法确认时明确标为推断而非定论。\n   预期 得到机器来源推断结果，包含最可能来源、支撑线索、确定性标注（唯一/多个候选/信息不足）。\n   失败时 若上一步未提取到任何可用于来源推断的线索，本步输出“信息不足，无法唯一推断”并将具体缺失项（无平台/仪器字段、无命名特征等）报告用户；不停止后续读段判定。\n3. - 汇总或核对读段可用性与错误记录：若输入附有初始质控判定结果，取其中标记为不可用的读段；若附有流程应用运行记录且记有不可恢复错误，取涉及读段。\n- 对每条被提及读段逐一判定：满足“初始质控后不可用”则判为不可用；命中“流程应用运行中不可恢复错误”则判为未能产出结果；两类均不满足的读段不得判为不可用。\n- 若两类记录均未提供，输出“没有读段判定记录，无法判定”并说明所缺记录，不假设读段可用或不可用。\n- 将机器来源推断与读段/错误判定合并为最终结果，按 plan.output 交付：推断出的机器来源、不可用或不可恢复错误的读段/错误记录清单；不修改读段本身，也不执行任何流程应用或质控。\n   预期 最终交付：机器来源推断结果（最可能来源、支撑线索、确定性标注）；不可用读段或不可恢复错误记录清单（逐条列出读段标识、判定类别、依据记录）；若记录缺失，列出缺项说明。\n   失败时 若质控/错误记录缺失或未标注读段标识，则该部分无法判定并明确报告缺项，其余机器来源推断照常输出，不以猜测值补齐。\n## 输出\n推断出的机器来源，以及被判定为不可用或不可恢复的读段/错误记录。\n## 完成条件\n对给定元数据输出机器来源推断；对不可用读段或不可恢复错误给出明确判定。\n对给定元数据输出机器来源推断；对不可用读段或不可恢复错误给出明确判定。\n## 离线自检\n正常输入 合成正常输入：元数据含“instrument_model: Sequencer-X5”，无质控或错误记录。第1步抽出来源线索 Sequencer-X5；第2步据此给出最可能来源为 Sequencer-X5 平台，标注为单一线索推断；第3步因无读段判定记录，输出“没有读段判定记录，无法判定”，最终交付机器来源推断加缺项说明。\n条件不满足 合成边界输入：元数据仅有样本编号“S-001”，不含任何平台/仪器字段或命名特征；无质控或错误记录。第1步无来源线索；第2步输出“信息不足，无法唯一推断”并报告缺失线索；第3步输出“没有读段判定记录，无法判定”。最终不声称任何机器来源，并报告这两类缺项。\n## 限制\nMetadata Analysis Agent 的提示词模板与机器来源推断规则待确认。\n不可用读段与不可恢复错误的判定需依赖初始质控或流程应用运行产生的记录，材料未给出这些记录的接入方式。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"metadata-analysis-agent-primary\",\n    \"functionIds\": [\n      \"metadata-analysis-agent\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前模型依据样本元数据推断可能的机器来源，并对不可用读段或不可恢复错误给出明确判定；属文本元数据解析、推断与分类，无需外部数据库或专用权重。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"However, the agents\\nseemed able to infer likely machine sources based on the metadata.\\n\\n\\nPrompts for the automated form of the Metadata Analysis Agent.\\n\\n\\nThe reads used in these cases were either dismissed by the agents\\nas being unusable after initial quality control, or because of unrecoverable errors that happened\\nduring the pipeline app runs.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户提供的样本元数据（含可能的机器来源信息），以及初始质控或流程运行中产生的读段可用性与错误记录。\",\n      \"steps\": [\n        \"读取样本元数据，提取其中与机器来源相关的线索。\",\n        \"据此推断样本可能的机器来源。\",\n        \"对初始质控后判定不可用、或在流程应用运行中出现不可恢复错误的读段，给出明确判定并记录。\"\n      ],\n      \"output\": \"推断出的机器来源，以及被判定为不可用或不可恢复的读段/错误记录。\",\n      \"success\": \"对给定元数据输出机器来源推断；对不可用读段或不可恢复错误给出明确判定。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"metadata\",\n        \"subdomain\": \"analysis\",\n        \"task\": \"infer-machine-source\",\n        \"inputs\": [\n          {\n            \"type\": \"sample-metadata\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"infered-source\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"unusable-read-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"However, the agents\\nseemed able to infer likely machine sources based on the metadata.\\n\\n\\nPrompts for the automated form of the Metadata Analysis Agent.\\n\\n\\nThe reads used in these cases were either dismissed by the agents\\nas being unusable after initial quality control, or because of unrecoverable errors that happened\\nduring the pipeline app runs.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"Metadata Analysis Agent 的提示词模板与机器来源推断规则待确认。\",\n      \"不可用读段与不可恢复错误的判定需依赖初始质控或流程应用运行产生的记录，材料未给出这些记录的接入方式。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对给定元数据输出机器来源推断；对不可用读段或不可恢复错误给出明确判定。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：元数据含“instrument_model: Sequencer-X5”，无质控或错误记录。第1步抽出来源线索 Sequencer-X5；第2步据此给出最可能来源为 Sequencer-X5 平台，标注为单一线索推断；第3步因无读段判定记录，输出“没有读段判定记录，无法判定”，最终交付机器来源推断加缺项说明。\",\n  \"negative\": \"合成边界输入：元数据仅有样本编号“S-001”，不含任何平台/仪器字段或命名特征；无质控或错误记录。第1步无来源线索；第2步输出“信息不足，无法唯一推断”并报告缺失线索；第3步输出“没有读段判定记录，无法判定”。最终不声称任何机器来源，并报告这两类缺项。\"\n}"
+    }
+  ]
+}

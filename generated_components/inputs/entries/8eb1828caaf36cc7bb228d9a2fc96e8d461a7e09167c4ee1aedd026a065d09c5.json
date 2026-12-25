@@ -1,0 +1,50 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:cea284d96b59dd6d0147039ee4ed90a45db0d875bdee9fa9731bc535e55a3f5c",
+    "type": "skill",
+    "name": "critical-param-hallucination-guard",
+    "description": "在 LLM 发起函数调用时，按 OpenAI function-calling 格式检查关键参数：凡关键参数为 None 就停止执行并向用户索取显式输入，直到关键参数全部由用户提供后才继续调用。适用于科学/显微分析工作流里任何需要避免模型自行假设默认值的调用点。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "哪些参数被判定为关键参数待确认（needs 约束原样保留）。",
+      "原文提到对非关键参数可安全赋默认值，但未给出关键/非关键的判定清单，需由具体工作流补充。",
+      "原文实验使用 GPT-4o 等模型生成提示并评测准确率；本项由当前模型执行同一守卫规程，模型差异可能影响结果，不复现原文实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "llm-tool-calling",
+      "subdomain": "parameter-validation",
+      "task": "critical-param-check",
+      "inputs": [
+        {
+          "type": "function-call",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "validated-call",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: critical-param-hallucination-guard\ndescription: \"在 LLM 发起函数调用时，按 OpenAI function-calling 格式检查关键参数：凡关键参数为 None 就停止执行并向用户索取显式输入，直到关键参数全部由用户提供后才继续调用。适用于科学/显微分析工作流里任何需要避免模型自行假设默认值的调用点。\"\n---\n\n# critical-param-hallucination-guard\n## 输入\nLLM 发起的函数调用及其参数值，其中关键参数的默认值为 None。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 生成该函数的 OpenAI function-calling 格式声明：在提示词中写清每个参数名称、类型（受 OpenAI API schema 约束）与含义描述；只对本工作流中被判定为关键、必须由用户显式给出的参数显式赋默认值 None；非关键参数可写安全默认值。同时给出函数逻辑要求：遍历每个参数并检查其值是否为 None。若尚未确定哪些参数为关键参数，标注“待确认”，不得默认把某参数视为非关键。\n   预期 函数调用声明，含参数名、类型、描述、关键参数默认 None 标记及“遍历检查 None”的逻辑说明。\n   失败时 若参数名、类型或描述缺失，或关键参数清单未确认，则停止并报告缺项，不得生成带猜测默认值的声明。\n2. 接收 LLM 发起的函数调用及其各参数值（缺失参数按声明默认值处理，关键参数即 None）。记录原样值，不做任何补全。\n   预期 待检查的函数调用记录：函数名、参数名到值的映射、关键参数清单。\n   失败时 若调用缺少函数名、参数结构不可解析，或关键参数清单不可得，则拒绝该调用并报告缺项，不继续执行。\n3. 遍历每个参数，逐项检查其值是否为 None（逐项核对，不合并）。对每个关键参数记录“值为 None”或“有值”；非关键参数只记录是否缺省以套用其默认值。\n   预期 逐参数检查表：每个参数的关键性、是否为 None、来源（LLM 值/缺省/默认）。\n   失败时 若参数值类型与声明类型不符，记录为异常项并报告；异常关键参数按未提供处理。\n4. 若任一关键参数值为 None：立即停止执行该函数，不得自行假设、填空或使用任何默认值；向用户逐项索取这些关键参数的显式输入（名称、类型、描述）。若全部关键参数均非 None：直接进入执行判断。\n   预期 两种情况之一：向用户的关键参数索取请求（列出各缺失参数名、类型、描述），或“无需索取”的通过标记。\n   失败时 若无法形成可读的索取请求，或用户无法被询问，则停止流程并报告未能获得关键参数。\n5. 等待用户回复后，以用户显式提供的值替换对应 None，再次遍历检查直至所有关键参数均非 None。用户只回复部分参数时，仅更新已提供项，对仍为 None 的关键参数继续索取；用户未明确给出的值不得代填。若用户明确拒绝提供，则终止该函数调用。\n   预期 更新后的参数映射（关键参数全部来自用户显式输入）或仍缺失参数的继续索取请求。\n   失败时 用户回复无法解析为所索取参数的值、或用户明确拒绝，则停止该函数并报告，不执行。\n6. 仅当所有关键参数均非 None 且其值可追溯到用户显式输入时，才继续执行函数并使用这些参数值；非关键参数使用声明默认值或调用中给出的值。向用户报告最终使用的关键参数值及其来源。\n   预期 带关键参数来源记录的最终函数调用结果。\n   失败时 若关键参数值来源不可追溯，或执行结果异常，则停止并报告，不把臆造值写入执行。\n## 输出\n关键参数均来自用户显式输入的函数调用，或向用户提出的关键参数索取请求。\n## 完成条件\n对任意新输入，凡关键参数为 None 时系统均向用户索取，且最终使用的关键参数值可追溯到用户输入。\n对任意新输入，凡关键参数为 None 时系统均向用户索取，且最终使用的关键参数值可追溯到用户输入。\n## 离线自检\n正常输入 合成输入：函数 process_image(image, threshold, kernel)，image 为关键参数（默认 None），threshold、kernel 为非关键参数有安全默认值。第1步列出声明；第2步收到调用 image=None、threshold 0.5、kernel 3；第3步检查表显示 image 为 None、来源缺省；第4步停止执行，向用户索取 image；第5步用户回复 image=“data001.tif”，替换后 image 非 None；第6步执行并报告 image 来自用户输入、其余为调用值/默认值。\n条件不满足 合成输入：同一函数，第2步调用 image=None、threshold=None（threshold 为关键参数）、kernel 3。第3步两项关键参数均为 None；第4步停止并向用户索取 image 与 threshold。第5步用户只回复 image=“data001.tif”，threshold 仍为 None，继续只索取 threshold，不代填；第6步不执行，直至用户给出 threshold 或明确拒绝（终止并报告）。\n## 限制\n哪些参数被判定为关键参数待确认（needs 约束原样保留）。\n原文提到对非关键参数可安全赋默认值，但未给出关键/非关键的判定清单，需由具体工作流补充。\n原文实验使用 GPT-4o 等模型生成提示并评测准确率；本项由当前模型执行同一守卫规程，模型差异可能影响结果，不复现原文实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"critical-param-hallucination-guard\",\n    \"functionIds\": [\n      \"critical-param-hallucination-guard\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"需要一道参数守卫规程：按 OpenAI function-calling 格式声明参数类型与描述，对关键参数显式赋默认 None，在函数逻辑中遍历检查 None 并强制向用户索取输入，而非让模型自行假设。该规程可由 currentModel 直接执行，无外部工具或专用权重依赖；缺少它将无法保证关键参数可追溯到用户显式输入。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"hallucinated outputs are systematically avoided in critical stages of analysis,\\nwhere accuracy and reliability are non-negotiable.\\n\\n\\n\\n\\nBased on our study, even when we follow OpenAI’s function-calling format [2]\\nand explicitly define the meaning and type of each parameter, the LLM tends to\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This function operates as follows: adhering to OpenAI’s functioncalling format, we specify both the type and description of each parameter in the\\nprompt. The available parameter types are constrained by the schema defined\\nin the OpenAI API specification. For parameters deemed critical, we explicitly\\nassign a default value of None.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Within the function logic, we iterate through\\neach parameter and check whether its value is None. \\n\\nBy enforcing this strict constraint,\\nwe can effectively eliminate hallucinations in these critical inputs, ensuring the\\nreliability of the workflow in domains such as ptychography.\\nOn the other hand, for many parameters in our ptychography code, as well\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"LLM 发起的函数调用及其参数值，其中关键参数的默认值为 None。\",\n      \"steps\": [\n        \"按 OpenAI function-calling 格式在提示词中写出每个参数的类型与描述，关键参数显式赋默认值 None。\",\n        \"接收 LLM 发起的函数调用及其各参数值。\",\n        \"遍历每个参数，逐项检查其值是否为 None。\",\n        \"若任一关键参数值为 None，停止执行该函数，向用户索取该参数的显式输入，不自行假设或填入默认值。\",\n        \"等待用户回复后，以用户显式提供的值替换 None，再次遍历检查直至关键参数均非 None。\",\n        \"关键参数均来自用户显式输入后，才继续执行函数并使用这些参数值。\"\n      ],\n      \"output\": \"关键参数均来自用户显式输入的函数调用，或向用户提出的关键参数索取请求。\",\n      \"success\": \"对任意新输入，凡关键参数为 None 时系统均向用户索取，且最终使用的关键参数值可追溯到用户输入。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"llm-tool-calling\",\n        \"subdomain\": \"parameter-validation\",\n        \"task\": \"critical-param-check\",\n        \"inputs\": [\n          {\n            \"type\": \"function-call\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"validated-call\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Within the function logic, we iterate through\\neach parameter and check whether its value is None. \\n\\nBy enforcing this strict constraint,\\nwe can effectively eliminate hallucinations in these critical inputs, ensuring the\\nreliability of the workflow in domains such as ptychography.\\nOn the other hand, for many parameters in our ptychography code, as well\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"哪些参数被判定为关键参数待确认（needs 约束原样保留）。\",\n      \"原文提到对非关键参数可安全赋默认值，但未给出关键/非关键的判定清单，需由具体工作流补充。\",\n      \"原文实验使用 GPT-4o 等模型生成提示并评测准确率；本项由当前模型执行同一守卫规程，模型差异可能影响结果，不复现原文实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新输入，凡关键参数为 None 时系统均向用户索取，且最终使用的关键参数值可追溯到用户输入。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：函数 process_image(image, threshold, kernel)，image 为关键参数（默认 None），threshold、kernel 为非关键参数有安全默认值。第1步列出声明；第2步收到调用 image=None、threshold 0.5、kernel 3；第3步检查表显示 image 为 None、来源缺省；第4步停止执行，向用户索取 image；第5步用户回复 image=“data001.tif”，替换后 image 非 None；第6步执行并报告 image 来自用户输入、其余为调用值/默认值。\",\n  \"negative\": \"合成输入：同一函数，第2步调用 image=None、threshold=None（threshold 为关键参数）、kernel 3。第3步两项关键参数均为 None；第4步停止并向用户索取 image 与 threshold。第5步用户只回复 image=“data001.tif”，threshold 仍为 None，继续只索取 threshold，不代填；第6步不执行，直至用户给出 threshold 或明确拒绝（终止并报告）。\"\n}"
+    }
+  ]
+}

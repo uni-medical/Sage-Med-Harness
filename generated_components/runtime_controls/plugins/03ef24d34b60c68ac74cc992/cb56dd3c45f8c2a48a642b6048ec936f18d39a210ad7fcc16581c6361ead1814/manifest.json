@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/03ef24d34b60c68ac74cc992",
+  "entryVersion": "cb56dd3c45f8c2a48a642b6048ec936f18d39a210ad7fcc16581c6361ead1814",
+  "description": "从 Virtual Biotech 原文提取的科学评审闭环反馈机制（evaluationFeedback 角色）：在科学家/领域智能体完成分析输出后，由会话事件触发评审，设置事件钩子 session/event。插件维护按会话隔离的评审状态，涵盖三项评审准则（是否回应原问题、证据强度、分析完整性）、每轮输出与所引用工具返回的关联证据记录、缺口与未经验证断言列表，以及最近一次通过/未通过标志。动作：当阶段输出未关联到工具/数据证据却作出分析性断言时，判定存在未经验证断言，标记该步骤输出为 pending（阻止直接放行进入最终聚合报告)；同时通过提供 evalFed 服务 writeBack 发出建议向触发步骤所属智能体重新派发的指令（携带评审反馈条目），并把会话写入获准门控记录，使该步骤未被标注为通过时无法进入完成路径。当相关智能体以所引证据再次产出且三项准则满足时，判定通过，放行该步骤并终止该轮评审循环。除插件服务外，额外注册工具 evalFedReviewLease，用于向宿主提供按会话读写评审状态、记录对阶段输出的评审结果与缺口、放行/阻断/重试动作；注册工具 evalFeedbackGate，供外部触达至本会话读取最近评审结论。不生成领域结论或临床判断，仅改变后续执行动作。为 Discourse 保持零额外写入，不手动伪造原生生命周期事件。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "13df5a3bd23aaea1f3a9c778c8bc6a023f2c0891794dbf836446885a1b250fd2"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5fa99f82e8351899404a058684ea3f13b2f441d58a2f74bea7116d44bce2ab4a"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "7d3c66c4240be39d26d4889365427d7dd054fa9b1e67051256c20361df2b55b3"
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c2d54b816844c42764775ed374ed7a4fd773cb9f4699cbdeb780ee3451f90b1c",
+    "type": "skill",
+    "name": "mdt-fac2d15d4c0a",
+    "description": "面向心脏病多学科讨论（MDT）编排：输入病例与工具中间输出，由主诊指定两领域专家，独立分析、综合、结合工具审阅、再综合并存入跨轮记忆；达共识或到轮数上限时给出最终决定，否则合并本轮综合进入下一轮。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文要求两专家分别使用 MedGemma（医学图像）与 Qwen2.5-VL（视频）模型（passageId 58）；若以当前模型替代，需注明模型差异且不复现原实验分数。",
+      "最大讨论轮数与共识判定标准原文称见附录，需在 3-02 核对。",
+      "跨轮记忆的持久化存储介质原文未给具体格式，需在 3-02 统一约定。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "cardiac-care",
+      "subdomain": "multidisciplinary-discussion",
+      "task": "discussion-team-orchestration",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "case-input"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "text",
+          "format": "final-decision"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/7af3f721b8628321f968f08e",
+      "condition": "缺少 run_consultation 无法执行专家独立分析、综合、审阅与记忆",
+      "target": {
+        "source": {
+          "repository": "https://github.com/ytz300/CardAIc-Agents",
+          "revision": "4cf6199f98efdbeae7b8af0817df7365df1d45f7"
+        },
+        "componentId": "user:7af3f721b8628321f968f08e"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "unds}, model={model_key}\")\n\n    def _initialize_doctor_agents(self, specialties: List[MedicalSpecialty]):\n        \"\"\"Initialize doctor agents with the given specialties.\"\"\"\n        self.doctor_agents = []\n        for idx, specialty in enumerate(specialties):\n            agent_id = f\"doctor_{idx+1}\"\n            doctor_agent = DoctorAgent(agent_id, specialty, self.doctor_model_key[idx])\n            self.doctor_agents.append(doctor_agent)\n        self.doctor_specialties = specialties\n\n    def run_consultation(self, qid: str, question: str, task_type: str, item,itemOther) -> Dict[str, Any]:\n        start_time = time.time()\n\n        print(f\"Starting consultation for case {qid}, task: {task_type}\")\n        print(f\"Question length: {len(question)} characters\")\n\n        # Step 1: Gather relevant domain experts for this data\n        specialties = self.expert_gatherer.gather_ehr_domain_experts(question,task_type,item)\n        print(f\"Gathered specialties: {[s.value for s in specialties]}\")\n\n        # Initialize doctor ag",
+        "quote": "self.doctor_agents.append(doctor_agent)\n        self.doctor_specialties = specialties\n\n    def run_consultation(self, qid: str, question: str, task_type: str, item,itemOther) -> Dict[str, Any]:\n        start_time = time.time()"
+      }
+    },
+    {
+      "type": "requires",
+      "to": "cli:user/added/1fbad1ef13f129cd7f9aeea9",
+      "condition": "缺少 discussion 入口无法从病例数据启动讨论并保存结果",
+      "target": {
+        "source": {
+          "repository": "https://github.com/ytz300/CardAIc-Agents",
+          "revision": "4cf6199f98efdbeae7b8af0817df7365df1d45f7"
+        },
+        "componentId": "user:1fbad1ef13f129cd7f9aeea9"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "name\"] = task_name\n    \n    itemOther = {}\n    itemOther[\"ECGPeremater1\"]  = ecgPeremater\n    itemOther[\"image_paths\"] = load_paths(save_beats)\n    itemOther[\"ECGPeremater2\"] = ecgProcessor_1\n    itemOther[\"video_paths\"] = load_paths(save_seg)\n    itemOther[\"expert\"] = HFLabEcgEchoExpert\n    result_path = os.path.join(logs_dir, f\"{task_name}-teamResult.json\")\n   \n    # Initialize consultation\n    mdt = MDTConsultation(\n        max_rounds=2,  \n        model_key=model_key,\n        doctor_model_key = doctor_model_key)\n\n    # Run consultation\n    result = mdt.run_consultation(\n        qid=str(item[\"qid\"]),\n        question=item.get(\"question\"),\n        task_type=str(item.get(\"task_name\")),\n        item=item,\n        itemOther=itemOther)\n    \n    mdt.close_agents()\n\n    # Add output to the original item and save\n    item_result = {\n        \"qid\": str(item[\"qid\"]),\n        \"timestamp\": int(time.time()),\n        \"task_name\": task_name,\n        \"ground_truth\": int(label),\n        \"predicted_value\": result[\"final_decision\"][\"answer\"],\n        \"case_history\": result\n    }\n    save_json(item_result, result_path)\n    \n    item_result1 =",
+        "quote": "mdt = MDTConsultation(\n        max_rounds=2,  \n        model_key=model_key,\n        doctor_model_key = doctor_model_key)\n\n    # Run consultation\n    result = mdt.run_consultation(\n        qid=str(item[\"qid\"]),\n        question=item.get(\"question\"),\n        task_type=str(item.get(\"task_name\")),\n        item=item,\n        itemOther=itemOther)"
+      }
+    },
+    {
+      "type": "requires",
+      "to": "cli:user/added/1c960da34b11b51872ebe82b",
+      "condition": "缺少 generate_multiround_prompt 无法把当前轮综合与输入传入下一轮",
+      "target": {
+        "source": {
+          "repository": "https://github.com/ytz300/CardAIc-Agents",
+          "revision": "4cf6199f98efdbeae7b8af0817df7365df1d45f7"
+        },
+        "componentId": "user:1c960da34b11b51872ebe82b"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "g agent to make final decision\n            r_d.append(round_data)\n\n            # If all doctors agree or this is the last round, make final decision\n            if all_agree or current_round == self.max_rounds:\n                # Step 5: Decision making agent provides final probability prediction\n                print(\"Decision making agent generating final probability prediction\")\n                user_prompt = generate_multiround_prompt(r_d)\n                final_decision = self.decision_agent.make_prediction(user_prompt, task_type)\n\n                consensus_reached = all_agree\n\n                if all_agree:\n                    print(\"Consensus reached\")\n                else:\n                    print(\"Max rounds reached without consensus\")\n\n                break\n            # add synthesis to next round\n            print(\"No consensus reached, continuing to next round\")\n        print(f\"Final probability prediction: {final_decision.get('answer', 'Not provided')}\")\n        # Calculate processing time\n        processing_time = time.time() - start_time\n\n        # Add fin",
+        "quote": "user_prompt = generate_multiround_prompt(r_d)\n                final_decision = self.decision_agent.make_prediction(user_prompt, task_type)\n\n                consensus_reached = all_agree\n\n                if all_agree:\n                    print(\"Consensus reached\")\n                else:"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: mdt-fac2d15d4c0a\ndescription: \"面向心脏病多学科讨论（MDT）编排：输入病例与工具中间输出，由主诊指定两领域专家，独立分析、综合、结合工具审阅、再综合并存入跨轮记忆；达共识或到轮数上限时给出最终决定，否则合并本轮综合进入下一轮。\"\n---\n\n# mdt-fac2d15d4c0a\n## 输入\n病例输入与工具中间输出（ECG、ECHO、实验室结果等），以及 Chief 的初步综合结果。\n## 固定工具映射\nbin:mdtestumation-run-consultation-81cf2ab5ef54 必需 cli:user/added/7af3f721b8628321f968f08e 364de1a24756460a5a8bd7a96758aabce1f7b52cd3c832c746ae3f9c9937b98d bash py-mdtconsultation-run-consultation-81cf2ab5ef54\nbin:discussion-d4078a88d29d 必需 cli:user/added/1fbad1ef13f129cd7f9aeea9 d89a096d0122b28ad712bdbb3fbd20fcb405a2f2cb878ba851571be3efd235b4 bash py-discussion-d4078a88d29d\nbin:generate-multiround-prompt-57596a3f6b09 必需 cli:user/added/1c960da34b11b51872ebe82b 74cfb66d8eb9d4723b94da6eafa01b9ad8c4de730777058d65254764ef06ad52 bash py-generate-multiround-prompt-57596a3f6b09\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 输入：病例输入、原始工具中间输出（ECG/ECHO/实验室结果等）、轮次状态与 max_rounds；第1轮无上轮综合。\n- 轮次判定：首次执行为第1轮；若由上游显式传入第r轮及上轮综合，则作为第r轮输入继续。\n- 角色指定：由“Chief”（当前模型承担）依据病例与工具输出指定两名相关领域专家，一名侧重医学图像分析，一名侧重视频处理。\n- 角色分配由当前模型直接推理完成；仅当环境确需模型服务且已配置时才通过 discussion 入口的 model_key / doctor_model_key 传入（缺省时按默认 InfeMedGemmaVLM 处理，须注明与原文 MedGemma、Qwen2.5-VL 的模型差异，不复现原实验分数）。\n- 输出：专家角色说明（medgemma 角色、qwen 角色）、病例输入清单、工具输出清单、max_rounds（缺省按默认）。\n   调用条件 当上下文中存在可调用的讨论入口需要传入病种/任务与专家模型键进行初始化时；若当前模型直接承担角色指定则无需调用。 调用 bash py-discussion-d4078a88d29d --task_name <病例任务类型> --filename <病例文件路径或病例文本> --label <病例标签> --textProcessor_1 <文本处理器> --echoProcessor_1 <回波处理器> --ecgPeremater <心肌参数> --ecgProcessor_1 <心电处理器> --save_seg <心电分段> --HFLabEcgEchoExpert <实验室/心电专家输出> --image_path <医学图像路径> --video_path <视频路径> --save_beats <心博取出> --model_key <Chief模型键> --doctor_model_key <两专家模型键列表> --logs_dir <日志目录>\n   预期 病例输入摘要、专家角色分配（两领域专家）、工具中间输出清单、max_rounds 配置；调用 discussion 时同时返回其运行结果结构。\n   失败时 若病例或工具输入缺失，则停止并报告缺项（病例输入/工具输出名称）；若 discussion 入口不可用、返回空或异常，仅按缺项报告并停止调用该分支，不伪造结果、不角色扮演当作调用成功。\n2. - 两名专家各自独立分析病例与工具输出，互不参考。\n- 医学图像专家侧重影像描述与依据；视频专家侧重视频/动态征象与依据。\n- 各自输出“解释 + 答案(answer)”。\n- 模型差异说明：若以当前模型替代原文指定模型，须在答案中注明差异，不声称复现原实验分数。\n   预期 两专家独立分析记录：各自解释文本与 answer。\n   失败时 若任一专家分析无法产出解释或 answer，标记该专家缺失并报告缺项，不补造答案；不猜测其结论。\n3. - Chief 接收两专家独立分析及工具中间输出，生成第一份综合（synthesis）。\n- 综合应整合两专家依据，标注一致与分歧点，并写明依据来源。\n   预期 第一份综合文本（synthesis），含两专家观点整合与分歧标注。\n   失败时 若两专家分析缺失或综合无法形成，则停止本步并报告缺项，不输出伪综合。\n4. - 两专家结合工具输出共同审阅该综合，各自给出 agree（同意/不同意）与理由。\n- 若存在跨轮记忆，审阅时可参考上轮综合（第2轮及以后）。\n   预期 两位专家审阅记录：各自 agree 标记与理由。\n   失败时 若审阅缺失或无法给出 agree/理由，标记审阅缺项并报告，不补造同意结论。\n5. - Chief 汇总审阅意见，再次综合，完成一轮讨论。\n- 输出更新后的本轮综合（current synthesis）与审阅汇总。\n   预期 本轮更新综合（current_synthesis）与审阅汇总。\n   失败时 若审阅或再综合失败，则停止本轮并报告缺项，不进入下一轮。\n6. - 将本轮专家意见、综合、审阅存入跨轮记忆（持久化介质原文未规定，可选用 PDF/JSON），形成跨轮记忆记录。\n- 基于本轮结果，由 DecisionMakingAgent 判定：若达成共识，或达到预设最大讨论轮数，则给出最终决定。\n- 若既未达成共识也未达上限，则调用 generate_multiround_prompt，将本轮综合与原始输入合并生成下一轮 prompt，进入第 r+1 轮。\n- 共识判定标准与最大轮数原文称见附录，若无明确标准则以原文默认参数（max_rounds）判定；未确认处保留为缺项。\n   调用条件 尚未达成共识且未达到预设最大讨论轮数，需要生成本轮综合与原始输入合并的下一轮多轮讨论提示时。 调用 bash py-generate-multiround-prompt-57596a3f6b09 --rounds_data <第5/6步产出的跨轮记忆中的本轮综合、专家分析与审阅记录、原始输入的序列>\n   调用条件 在一轮讨论中由 Chief 负责专家分析、综合、审阅与再综合分析编排、且需要经由独立入口以为独立验收提供调用点时。 调用 bash py-mdtconsultation-run-consultation-81cf2ab5ef54 --qid <讨论查询标识> --question <原始问题> --task_type <病例任务类型> --item <病例条目> --itemOther <其它病例信息>\n   调用条件 需要使用讨论入口初始化两专家模型键与 Chief 模型键以驱动专家分析时（与上一项同一轮内）。 调用 bash py-discussion-d4078a88d29d --task_name <病例任务类型> --filename <病例文件路径或病例文本> --label <病例标签> --textProcessor_1 <文本处理器> --echoProcessor_1 <回波处理器> --ecgPeremater <心肌参数> --ecgProcessor_1 <心电处理器> --save_seg <心电分段> --HFLabEcgEchoExpert <实验室/心电专家输出> --image_path <医学图像路径> --video_path <视频路径> --save_beats <心博取出> --model_key <Chief模型键> --doctor_model_key <两专家模型键列表> --logs_dir <日志目录>\n   预期 跨轮记忆记录；若达共识或达 max_rounds 则给出最终决定，否则得到下一轮多轮讨论Prompt。\n   失败时 若记忆存储失败，报告缺项并停止跨轮；若三种工具调用任一不可用/返回空/异常，记录缺项、该分支停止；共识标准缺失时不得编造阈值，仅按原文可得的默认参数处理并明示待确认项。\n7. - 全部轮次结束（共识或达到最大轮数）后，汇总输出最终决定（final decision）、每轮综合结果（每轮 synthesis）与跨轮记忆记录。\n- 确保输出至少包含一轮专家分析、综合与最终决定；轮数不超过预设上限；后续轮输入包含前一轮综合结果。\n   预期 最终交付：final_decision、round_syntheses（每轮综合）、memory_record（跨轮记忆）、模型差异说明。\n   失败时 若最终决定缺失或轮数超过上限，则报告缺陷并停止，不补造最终决定。\n## 输出\n多轮讨论后的最终决定、每轮综合结果与跨轮记忆记录。\n## 完成条件\n输出至少一轮专家分析、综合与最终决定；轮数不超过预设上限；后续轮输入包含前一轮综合结果。\n输出包含至少一轮的专家分析、综合与最终决定；轮数不超过预设上限；后续轮次的输入包含前一轮综合结果而非仅原始输入。\n## 离线自检\n正常输入 合成病例（匿名）含影像+工具输出，max_rounds=2：第1轮Chief指定图像/视频专家→两专家独立分析给出解释与答案→Chief综合→两专家结合工具审阅并给agree/理由→Chief再综合入记忆；未达共识则 generate_multiround_prompt 将本轮综合+原始输入合成下一轮prompt；第2轮输入含第1轮综合；达Max轮2后DecisionMakingAgent给最终决定，输出final_decision、每轮synthesis与memory_record，轮数≤2。\n条件不满足 若某轮中输入缺失或专家审阅无法给agree，则标记缺项并停止该轮、不进入下一轮；若共识判定标准缺失，不编造阈值，仅按可得默认参数处理并列为待确认项；若 generate_multiround_prompt 返回空/异常，则记录缺项并停止跨轮，不伪造下一轮prompt，最终决定不生成。\n## 限制\n原文要求两专家分别使用 MedGemma（医学图像）与 Qwen2.5-VL（视频）模型（passageId 58）；若以当前模型替代，需注明模型差异且不复现原实验分数。\n最大讨论轮数与共识判定标准原文称见附录，需在 3-02 核对。\n跨轮记忆的持久化存储介质原文未给具体格式，需在 3-02 统一约定。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"mdt-fac2d15d4c0a\",\n    \"functionIds\": [\n      \"multidisciplinary-discussion-team\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"作为 MDT 主项，负责按原文指定两种领域专家、组织独立分析、Chief 综合、专家审阅和再综合，并把每轮中间结果存入记忆；缺少它专家分析、跨轮记忆与最终决定无法编排交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"First, the Chief\\ndesignated two relevant domain-expert roles based on the inputs. Each expert independently\\nanalyzed the inputs, and their respective results were synthesized by the Chief. The two\\nexperts then reviewed this synthesis together with outputs produced by tools, enabling the\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"病例输入与工具中间输出（ECG、ECHO、实验室结果等），以及 Chief 的初步综合结果。\",\n      \"steps\": [\n        \"由 Chief 根据输入指定两个相关领域专家角色：MedGemma 侧重医学图像分析，Qwen2.5-VL 侧重视频处理。\",\n        \"调用 discussion 入口（底层调用 run_consultation）启动一轮：两专家分别独立分析输入，各自给出解释与 answer。\",\n        \"Chief 调用 MetaAgent 综合两专家结果生成第一份 synthesis。\",\n        \"两专家结合工具输出共同审阅该综合，给出 agree 与理由。\",\n        \"Chief 再次综合审阅意见，完成一轮讨论，并将本轮专家意见、综合与审阅存入跨轮记忆。\",\n        \"若达成共识或达到最大讨论轮数，则由 DecisionMakingAgent 给出最终决定；否则由 generate-multiround-prompt 将本轮综合与原始输入合并传入下一轮。\",\n        \"全部轮次结束后输出最终决定、每轮综合结果与记忆记录。\"\n      ],\n      \"output\": \"多轮讨论后的最终决定、每轮综合结果与跨轮记忆记录。\",\n      \"success\": \"输出至少一轮专家分析、综合与最终决定；轮数不超过预设上限；后续轮输入包含前一轮综合结果。\",\n      \"toolRefs\": [\n        \"bin:mdtestumation-run-consultation-81cf2ab5ef54\",\n        \"bin:discussion-d4078a88d29d\",\n        \"bin:generate-multiround-prompt-57596a3f6b09\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"cardiac-care\",\n        \"subdomain\": \"multidisciplinary-discussion\",\n        \"task\": \"discussion-team-orchestration\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"case-input\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"final-decision\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"First, the Chief\\ndesignated two relevant domain-expert roles based on the inputs. Each expert independently\\nanalyzed the inputs, and their respective results were synthesized by the Chief. The two\\nexperts then reviewed this synthesis together with outputs produced by tools, enabling the\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:mdtestumation-run-consultation-81cf2ab5ef54\",\n        \"condition\": \"缺少 run_consultation 无法执行专家独立分析、综合、审阅与记忆\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"self.doctor_agents.append(doctor_agent)\\n        self.doctor_specialties = specialties\\n\\n    def run_consultation(self, qid: str, question: str, task_type: str, item,itemOther) -> Dict[str, Any]:\\n        start_time = time.time()\"\n        }\n      },\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:discussion-d4078a88d29d\",\n        \"condition\": \"缺少 discussion 入口无法从病例数据启动讨论并保存结果\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"mdt = MDTConsultation(\\n        max_rounds=2,  \\n        model_key=model_key,\\n        doctor_model_key = doctor_model_key)\\n\\n    # Run consultation\\n    result = mdt.run_consultation(\\n        qid=str(item[\\\"qid\\\"]),\\n        question=item.get(\\\"question\\\"),\\n        task_type=str(item.get(\\\"task_name\\\")),\\n        item=item,\\n        itemOther=itemOther)\"\n        }\n      },\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:generate-multiround-prompt-57596a3f6b09\",\n        \"condition\": \"缺少 generate_multiround_prompt 无法把当前轮综合与输入传入下一轮\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"user_prompt = generate_multiround_prompt(r_d)\\n                final_decision = self.decision_agent.make_prediction(user_prompt, task_type)\\n\\n                consensus_reached = all_agree\\n\\n                if all_agree:\\n                    print(\\\"Consensus reached\\\")\\n                else:\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:mdtestumation-run-consultation-81cf2ab5ef54\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"self.doctor_agents.append(doctor_agent)\\n        self.doctor_specialties = specialties\\n\\n    def run_consultation(self, qid: str, question: str, task_type: str, item,itemOther) -> Dict[str, Any]:\\n        start_time = time.time()\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:discussion-d4078a88d29d\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"mdt = MDTConsultation(\\n        max_rounds=2,  \\n        model_key=model_key,\\n        doctor_model_key = doctor_model_key)\\n\\n    # Run consultation\\n    result = mdt.run_consultation(\\n        qid=str(item[\\\"qid\\\"]),\\n        question=item.get(\\\"question\\\"),\\n        task_type=str(item.get(\\\"task_name\\\")),\\n        item=item,\\n        itemOther=itemOther)\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:generate-multiround-prompt-57596a3f6b09\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"user_prompt = generate_multiround_prompt(r_d)\\n                final_decision = self.decision_agent.make_prediction(user_prompt, task_type)\\n\\n                consensus_reached = all_agree\\n\\n                if all_agree:\\n                    print(\\\"Consensus reached\\\")\\n                else:\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"原文要求两专家分别使用 MedGemma（医学图像）与 Qwen2.5-VL（视频）模型（passageId 58）；若以当前模型替代，需注明模型差异且不复现原实验分数。\",\n      \"最大讨论轮数与共识判定标准原文称见附录，需在 3-02 核对。\",\n      \"跨轮记忆的持久化存储介质原文未给具体格式，需在 3-02 统一约定。\"\n    ],\n    \"requires\": [\n      \"mdtestumation-run-consultation-81cf2ab5ef54\",\n      \"discussion-d4078a88d29d\",\n      \"generate-multiround-prompt-57596a3f6b09\"\n    ],\n    \"expected\": [\n      \"输出包含至少一轮的专家分析、综合与最终决定；轮数不超过预设上限；后续轮次的输入包含前一轮综合结果而非仅原始输入。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:mdtestumation-run-consultation-81cf2ab5ef54\",\n      \"entryId\": \"cli:user/added/7af3f721b8628321f968f08e\",\n      \"version\": \"364de1a24756460a5a8bd7a96758aabce1f7b52cd3c832c746ae3f9c9937b98d\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-mdtconsultation-run-consultation-81cf2ab5ef54\"\n    },\n    {\n      \"ref\": \"bin:discussion-d4078a88d29d\",\n      \"entryId\": \"cli:user/added/1fbad1ef13f129cd7f9aeea9\",\n      \"version\": \"d89a096d0122b28ad712bdbb3fbd20fcb405a2f2cb878ba851571be3efd235b4\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-discussion-d4078a88d29d\"\n    },\n    {\n      \"ref\": \"bin:generate-multiround-prompt-57596a3f6b09\",\n      \"entryId\": \"cli:user/added/1c960da34b11b51872ebe82b\",\n      \"version\": \"74cfb66d8eb9d4723b94da6eafa01b9ad8c4de730777058d65254764ef06ad52\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-generate-multiround-prompt-57596a3f6b09\"\n    }\n  ],\n  \"positive\": \"合成病例（匿名）含影像+工具输出，max_rounds=2：第1轮Chief指定图像/视频专家→两专家独立分析给出解释与答案→Chief综合→两专家结合工具审阅并给agree/理由→Chief再综合入记忆；未达共识则 generate_multiround_prompt 将本轮综合+原始输入合成下一轮prompt；第2轮输入含第1轮综合；达Max轮2后DecisionMakingAgent给最终决定，输出final_decision、每轮synthesis与memory_record，轮数≤2。\",\n  \"negative\": \"若某轮中输入缺失或专家审阅无法给agree，则标记缺项并停止该轮、不进入下一轮；若共识判定标准缺失，不编造阈值，仅按可得默认参数处理并列为待确认项；若 generate_multiround_prompt 返回空/异常，则记录缺项并停止跨轮，不伪造下一轮prompt，最终决定不生成。\"\n}"
+    }
+  ]
+}

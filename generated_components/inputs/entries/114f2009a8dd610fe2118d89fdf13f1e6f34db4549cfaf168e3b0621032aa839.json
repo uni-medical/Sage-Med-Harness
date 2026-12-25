@@ -1,0 +1,84 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:6dec3409002d567c071c6500aaaf9b67d8e293b80ffef2638146b382d07f0e1d",
+    "type": "skill",
+    "name": "claim-verification",
+    "description": "对输入 Cq 中每条待核验声明给出 supported/contradicted 标签及可追溯到 Eq 来源证据片段的理由，并逐条检查声明间依赖关系，输出核验标签、理由、依赖一致状态与违反计数；适用于输入含声明、依赖关系与来源证据的核验场合。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：声明与依赖关系的输入格式（原文仅提到 Cq contains claims and their dependencies），需在首次使用时与用户约定。",
+      "原文未给出依赖关系满足/不满足的细化判据与标签枚举全貌（如是否含 not-supported），需在使用时与用户明示；本项仅按原文的 supported/contradicted 与可追溯理由执行。",
+      "当前模型（DeepSeek）替代原实验模型执行核验，标签与理由表述可能不同；不复现原文基准分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "claim-verification",
+      "subdomain": "label-rationale-evaluation",
+      "task": "verify-claim-label-and-rationale",
+      "inputs": [
+        {
+          "type": "claim-set",
+          "format": "text"
+        },
+        {
+          "type": "claim-dependencies",
+          "format": "text"
+        },
+        {
+          "type": "source-linked-evidence",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "verdict-label",
+          "format": "text"
+        },
+        {
+          "type": "rationale",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "claim-verification",
+      "subdomain": "dependency-check",
+      "task": "check-claim-dependencies",
+      "inputs": [
+        {
+          "type": "claim-dependencies",
+          "format": "text"
+        },
+        {
+          "type": "verdict-label",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "dependency-check-result",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: claim-verification\ndescription: \"对输入 Cq 中每条待核验声明给出 supported/contradicted 标签及可追溯到 Eq 来源证据片段的理由，并逐条检查声明间依赖关系，输出核验标签、理由、依赖一致状态与违反计数；适用于输入含声明、依赖关系与来源证据的核验场合。\"\n---\n\n# claim-verification\n## 输入\n一组待核验的声明（claims）及其依赖关系（Cq 中的声明与依赖项），以及可用的来源证据（Eq，source-linked evidence）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 解析输入中的三类材料，不得自行补充未给出的项：\n- Cq：声明集合（每条含标识与声明文本）及声明间依赖关系列表（每条含依赖方、被依赖方、关系方向或大小约束）；某类字段完全未提供时记为缺失，不得当作 0，不得把缺失视为无依赖。\n- Eq：来源关联证据，逐条含证据可追溯的标识与片断文本，用作后续核验与理由的参照。\n- Ot：已取得的测量记录（如有），仅作参照。\n- 逐条列出 Cq 的声明条数与依赖边条数（按输入逐条计数）；核对 Eq 是否非空。声明与依赖的输入格式原文仅称为“Cq contains claims and their dependencies”，若输入字段命名或结构不明，须在首次使用时向用户示明并约定，不得臆造结构；Eq 完全缺失或依赖字段缺失且无法从输入读出时，记录缺项。\n   预期 parsed_input：含 claims 列表（id、文本）、dependencies 列表（依赖方、被依赖方、方向/大小约束）、Eq 证据列表、Ot 记录列表（可能为空）及各部分是否缺失、num_claims 与 dependency_count 原始计数；或明确的缺项记录。\n   失败时 若 Cq 声明集合为空、Eq 来源证据完全缺失或依赖关系字段未提供且无法读出，停止核验并报告缺失的输入项；不得以 0 或“无依赖”代替缺失。\n2. 对每条声明独立判定核验标签，标签取值仅限 supported 或 contradicted：\n- 仅当 Eq 中存在可追溯到该声明所涉内容的证据片断，且该片断与该声明内容一致或直接支持时，记 supported；若该片断与其明确矛盾（如数值、方向、存在性与陈述相反），记 contradicted。\n- 若 Eq 中没有能判定该声明的证据片断，或证据不足无法判定，不强行二选：标签记为 unverified（记录原因“证据不足”），并进入后续未解决分支；不得按猜测补 supported/contradicted。\n- 逐条判断而非抽查，每条声明都必须得到上述三类标签之一。原文仅明示支持/反驳与证据不足时弃答（abstention），未给出更多标签枚举（如 not-supported），故仅使用上述三类，其余标签名不臆造。\n- 当前执行模型直接完成判定；不同模型可能得到不同标签，不声称复现原文基准分数。\n   预期 labeled_claims：每条声明（id）连同核验标签（supported / contradicted / unverified）及判定依据所引用的 Eq 证据标识与片断。\n   失败时 若某条声明无法得到任何标签（例如声明文本为空或不可读），该条记 unverified 并报告原因；其余声明照常完成。\n3. 为每条已标标签的声明写核验理由（rationale），要求：\n- 每条理由必须能回溯到 Eq 中某条具体证据片断（写出证据标识及片断要点），说明该片断为何支持或反驳该声明；仅当存在 Eq 中可回溯片断时认为“理由可追溯”。\n- 若标签为 supported 或 contradicted，理由必须给出对应片断；若无可追溯片断，则该条虽有标签也计为……不得计为有理由。\n- 若标签为 unverified，写明所缺的证据对象并指出缺失，不编造证据片断。\n- 汇总计数：num_labeled_claims（有明确标签的声明条数）、num_with_rationale（标签并有可追溯 Eq 片断理由的声明条数），两者应分别等于 num_claims 才视为覆盖一致。\n   预期 claim_rationales：每条声明 id 对应的核验理由文本与所引 Eq 证据标识；计数 num_claims、num_labeled_claims、num_with_rationale。\n   失败时 若某条理由无法回溯到 Eq 中的片断，该条不计入 num_with_rationale 并报告覆盖不足；不中断其他声明。\n4. 逐条检查 Cq 中每条声明间依赖关系（依赖边），按输入顺序全量检验而非抽查：\n- 若依赖对象在 Cq 中不存在：该条记 absent。\n- 若依赖声明与依赖声明各自标签均为 unverified 或至少一方无法判定其关系从而证据不足无法判定：该条记 unresolved。\n- 若核查发现方向或大小关系与依赖关系描述相反（例如依赖声明要求 A 小于 B 而输入关系为 B 小于 A，或支撑方向反置）：该条记 wrong_direction。\n- 若依赖方所依赖条件的成立依赖于被依赖方，且被依赖方标签为 supported、依赖方标签等与之一致（未出现 contradiced 冲突），记该条 satisfied；若被依赖方为 contradicted 或两方标签冲突，或核查后条件不成立，记该条 unsatisfied。\n- 每条依赖边独立得出上述五种结果之一并记录；汇总：dependency_relation_status（全部 satisfied→all_satisfied；部分 satisfied 且其余不满足→some_satisfied；出现 wrong_direction→wrong_direction；出现 absent→absent；因证据不足无法判定→unresolved）、num_dependency_violations（未满足或存疑点条数：unsatisfied/wrong_direction/absent/unresolved 均按条计；全 satisfied 即 0）。若 dependency_count 为 0，不使用 dependency_relation_status，violations 计 0。\n   预期 dependency_checks：每条依赖边的 {依赖方, 被依赖方, 约束, 结果(satisfied/unsatisfied/wrong_direction/absent/unresolved)}；汇总 dependency_count、dependency_relation_status（有依赖时）与 num_dependency_violations。\n   失败时 若依赖字段结构不可解析或存在无法读取的依赖边，该条记 unresolved 并报告缺项；不把不可读边当作 satisfied，也不中止其他边。\n5. 汇总输出最终结果：\n- 每条声明的核验标签（supported/contradicted/unverified）与理由（含 Eq 证据追溯）；\n- 每条依赖关系的逐条检查结果；\n- 固定字段完整给出：num_claims（Cq 声明总数）、num_labeled_claims（有明确标签条数，应等于 num_claims）、num_with_rationale（有可追溯理由条数，应等于 num_claims）、dependency_count（依赖边总数）、num_dependency_violations（违例/疑点条数）；当 dependency_count>0 时给出 dependency_relation_status（all_satisfied / some_satisfied / wrong_direction / absent / unresolved 者之一，按第 4 步汇总规则决定）；无依赖时不套用该字段。\n- 缺书信仍未约定的格式问题或证据不足项须作为缺口—并报告，不补齐推测值。\n   预期 最终核验报告：声明核验标签与理由列表、依赖关系逐条检查结果、以及 num_claims、num_labeled_claims、num_with_rationale、dependency_count、num_dependency_violations 与（有依赖时）dependency_relation_status。\n   失败时 若任一固定字段计数未达到要求（如 num_labeled_claims 或 num_with_rationale 小于 num_claims），在报告中指明未覆盖的条目，不美化计数；若依赖状态无法唯一归入枚举，按第 4 步优先级报告未解决并说明。\n## 输出\n每条声明的核验标签与理由，以及依赖关系检查结果。\n## 完成条件\n每条声明都有明确的核验标签和对应理由，且理由可追溯到输入证据；依赖关系被逐条检查并给出结果。\n每条声明都有明确的核验标签和对应理由，且理由可追溯到输入证据；依赖关系被逐条检查并给出结果。\n## 离线自检\n正常输入 合成输入：Cq 含 2 条声明 A1（“样本甲含量为 5 mg”）与 A2（“样本甲有效成分不低于 4 mg”），依赖边一条：A2 依赖 A1 且要求 A1 的数值不低于 4；Eq 含证据 E1（“样本甲实测含量 5 mg”）。按步骤：第 1 步 num_claims=2、dependency_count=1；第 2 步 A1、A2 均与 E1 一致，标签 supported；第 3 步两理由均引 E1，num_labeled_claims=2、num_with_rationale=2；第 4 步该依赖边：被依赖方 A1 存在且 supported，约束 A1>=4 成立（5>=4），记 satisfied，全条满足→dependency_relation_status=all_satisfied，num_dependency_violations=0；第 5 步交付两标签、两理由、逐条依赖 satisfied 及计数 2/2/2/1/0 与 all_satisfied。\n条件不满足 边界合成输入：仅改变一个条件——Eq 的证据 E1 为“样本甲实测含量 3 mg”，其余同正例。按步骤：第 2 步 A1 与 E1 矛盾→contradicted；A2 陈述“不低于 4 mg”与 3 mg 矛盾→contradicted；第 3 步两理由均引 E1 可追溯，num_with_rationale=2；第 4 步依赖边（A2 依赖 A1 且要求 A1>=4）：被依赖方 A1 标签为 contradiced 且 A1 数值 3<4，依赖条件不成立→unsatisfied，非全部 satisfied 且无反向/缺失/unresolved→dependency_relation_status=some_satisfied，num_dependency_violations=1；第 5 步交付更新后标签与理由、依赖 unsatified 及计数 2/2/2/1/1，核心状态与违反计数不同于正例。\n## 限制\n待确认：声明与依赖关系的输入格式（原文仅提到 Cq contains claims and their dependencies），需在首次使用时与用户约定。\n原文未给出依赖关系满足/不满足的细化判据与标签枚举全貌（如是否含 not-supported），需在使用时与用户明示；本项仅按原文的 supported/contradicted 与可追溯理由执行。\n当前模型（DeepSeek）替代原实验模型执行核验，标签与理由表述可能不同；不复现原文基准分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"claim-verification\",\n    \"functionIds\": [\n      \"claim-verification\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"对每条声明核验标签并给出可追溯证据的理由、同时检查声明间依赖关系，是独立交付物；移除它则缺少声明核验标签、理由与依赖检查结果。目录中 Rationale selection 组件仅从论文选理由句、科学批判性评估组件非声明核验流程，均不覆盖标签判定与依赖检查，故不复用。由当前模型直接完成文本核验。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Claim verification evaluates labels and rationales\\n[Wadden et al., 2020]; citation benchmarks distinguish answer correctness from citation quality [Gao\\net al., 2023]. \\n\\nwhere Eq contains source-linked evidence, Cq contains claims and their dependencies, and Ot\\nrecords acquired measurements. \\n\\nExplanations use partial evidence or complete candidate paths.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Missing questions: none\\nSource checks: passed\\nRoute checks: passed\\nSelected routes: P9d56455258,\\nP0abfefd5fc\\nEvidence: B1, B2, E1, E2,\\nE26, E27, E28, E29, E30; ...\\n\\n\\n\\nReusing evidence analysis reduces token use\\n\\n\\n\\nNumerical Update reuses compiled evidence and\\nrequires no additional language-model calls.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一组待核验的声明（claims）及其依赖关系（Cq 中的声明与依赖项），以及可用的来源证据（Eq，source-linked evidence）。\",\n      \"steps\": [\n        \"解析声明的集合及其依赖关系（每条声明依赖哪些其他声明），并解析可用来源证据。\",\n        \"对每条声明核验标签：supported 或 contradicted（依声明与来源证据的关系判定）。\",\n        \"为每条声明写出核验理由（rationale），理由需可追溯到输入证据中的具体片段。\",\n        \"逐条检查声明间依赖关系是否被满足（依赖声明是否已存在且其标签不与之冲突），记录检查结果。\",\n        \"汇总输出：每条声明的核验标签与理由，以及依赖关系逐条的检查结果。\"\n      ],\n      \"output\": \"每条声明的核验标签与理由，以及依赖关系检查结果。\",\n      \"success\": \"每条声明都有明确的核验标签和对应理由，且理由可追溯到输入证据；依赖关系被逐条检查并给出结果。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"claim-verification\",\n        \"subdomain\": \"label-rationale-evaluation\",\n        \"task\": \"verify-claim-label-and-rationale\",\n        \"inputs\": [\n          {\n            \"type\": \"claim-set\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"claim-dependencies\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"source-linked-evidence\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"verdict-label\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"rationale\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Claim verification evaluates labels and rationales\\n[Wadden et al., 2020]; citation benchmarks distinguish answer correctness from citation quality [Gao\\net al., 2023]. \\n\\nwhere Eq contains source-linked evidence, Cq contains claims and their dependencies, and Ot\\nrecords acquired measurements. \\n\\nExplanations use partial evidence or complete candidate paths.\"\n        }\n      },\n      {\n        \"domain\": \"claim-verification\",\n        \"subdomain\": \"dependency-check\",\n        \"task\": \"check-claim-dependencies\",\n        \"inputs\": [\n          {\n            \"type\": \"claim-dependencies\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"verdict-label\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"dependency-check-result\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Claim verification evaluates labels and rationales\\n[Wadden et al., 2020]; citation benchmarks distinguish answer correctness from citation quality [Gao\\net al., 2023]. \\n\\nwhere Eq contains source-linked evidence, Cq contains claims and their dependencies, and Ot\\nrecords acquired measurements. \\n\\nExplanations use partial evidence or complete candidate paths.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：声明与依赖关系的输入格式（原文仅提到 Cq contains claims and their dependencies），需在首次使用时与用户约定。\",\n      \"原文未给出依赖关系满足/不满足的细化判据与标签枚举全貌（如是否含 not-supported），需在使用时与用户明示；本项仅按原文的 supported/contradicted 与可追溯理由执行。\",\n      \"当前模型（DeepSeek）替代原实验模型执行核验，标签与理由表述可能不同；不复现原文基准分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条声明都有明确的核验标签和对应理由，且理由可追溯到输入证据；依赖关系被逐条检查并给出结果。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：Cq 含 2 条声明 A1（“样本甲含量为 5 mg”）与 A2（“样本甲有效成分不低于 4 mg”），依赖边一条：A2 依赖 A1 且要求 A1 的数值不低于 4；Eq 含证据 E1（“样本甲实测含量 5 mg”）。按步骤：第 1 步 num_claims=2、dependency_count=1；第 2 步 A1、A2 均与 E1 一致，标签 supported；第 3 步两理由均引 E1，num_labeled_claims=2、num_with_rationale=2；第 4 步该依赖边：被依赖方 A1 存在且 supported，约束 A1>=4 成立（5>=4），记 satisfied，全条满足→dependency_relation_status=all_satisfied，num_dependency_violations=0；第 5 步交付两标签、两理由、逐条依赖 satisfied 及计数 2/2/2/1/0 与 all_satisfied。\",\n  \"negative\": \"边界合成输入：仅改变一个条件——Eq 的证据 E1 为“样本甲实测含量 3 mg”，其余同正例。按步骤：第 2 步 A1 与 E1 矛盾→contradicted；A2 陈述“不低于 4 mg”与 3 mg 矛盾→contradicted；第 3 步两理由均引 E1 可追溯，num_with_rationale=2；第 4 步依赖边（A2 依赖 A1 且要求 A1>=4）：被依赖方 A1 标签为 contradiced 且 A1 数值 3<4，依赖条件不成立→unsatisfied，非全部 satisfied 且无反向/缺失/unresolved→dependency_relation_status=some_satisfied，num_dependency_violations=1；第 5 步交付更新后标签与理由、依赖 unsatified 及计数 2/2/2/1/1，核心状态与违反计数不同于正例。\"\n}"
+    }
+  ]
+}

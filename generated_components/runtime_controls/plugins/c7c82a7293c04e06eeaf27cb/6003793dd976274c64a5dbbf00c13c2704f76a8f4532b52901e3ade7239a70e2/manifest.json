@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c7c82a7293c04e06eeaf27cb",
+  "entryVersion": "6003793dd976274c64a5dbbf00c13c2704f76a8f4532b52901e3ade7239a70e2",
+  "description": "本插件在 DSH/Cordis 中注册编排服务 firstMessageExceptionRouting，负责会话首条消息例外路由。宿主管线在常规话语预处理前调用 routeTurn({sessionId,message,...})；插件读取会话历史与按 sessionId 隔离的首条处理状态，仅当本轮明确是首条消息且启停开关开启时，选择自定义首条提示：宿主提供的模板必须含 {{personality}} 与 {{vignette}} 占位符，由合成的 personality 与 vignette 填充，控制流跳过 utterannce-preprocessing 与 info-retrieval，并把首条状态标记为已处理；后续消息、已有历史用户消息或关闭开关时进入常规 multi-step 预处理路径。缺少模板、占位符、合成人格/病历或会话读取失败时停止并报告缺项，不伪造步骤；会话首条状态仅在首次成功或停用首条时置位，阻塞时不置位。插件通过 ctx.effect 在卸载时清理内存状态。导出纯逻辑与状态机函数供本地测试和宿主复用。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ca482b85bcfd070d02cb2d9e92a63092a7a51f0d767f59b3b2c5a73010826c4f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1f53dcbd62ba8843c3859043a0813590d052de26e8d846ab8da08084d41e2ecc"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "4bb4abbcac4284b0c16f52a754174480d53498736724b6d805bc73d08225c9d0"
+    }
+  ]
+}

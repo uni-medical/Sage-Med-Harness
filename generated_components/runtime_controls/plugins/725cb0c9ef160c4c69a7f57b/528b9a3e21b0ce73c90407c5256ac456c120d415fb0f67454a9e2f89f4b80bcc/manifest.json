@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/725cb0c9ef160c4c69a7f57b",
+  "entryVersion": "528b9a3e21b0ce73c90407c5256ac456c120d415fb0f67454a9e2f89f4b80bcc",
+  "description": "插件 med-ctxmem-symbol-binding 在 DSH 的 systemPrompt.context 挂载点实现当前个案运行期的符号绑定解析。运行器或编排器通过自有服务 medCtxMemSymbolBindingStore 按 scope（assembleCtx 的 session/agent.session/sessionId，缺省为 __default__）登记已产出的绑定 @seq.*、@node.<id>.<field>、@case.*、@runtime.*。每次提示组装时动态读取该 scope 的绑定表，向提示上下文注入“符号 => 具体值或工件路径”解析块，使下游上下文看到真实工件而非模型生成的占位字符串。导出纯函数 resolveToolArguments，可在工具派发前递归解析工具参数与上下文：完整 token 直接取绑定值并保留类型，嵌入字符串的 token 按字符串展开，未绑定或非法符号保持原样；服务 resolveArguments 按 scope 提供同一解析。本机制只做解析与上下文注入，不生成工件、不更新节点状态、不决定重试/终止/阶段流转。config.active=false 时不注入；config.order 控制上下文片段顺序。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5d1cf13a6a985932c95c2c0a35a6e871f44ced434a7fc44ef0b3db119d9ec986"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "109a702b47ab0e1a9f28ad707a1b77a39bb7fc909adcd118924f85039bf1269f"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "4c6d14cf519b4b417d07dc5501d87e5858423c3c00421b5209af40b75eaf5fc0"
+    }
+  ]
+}

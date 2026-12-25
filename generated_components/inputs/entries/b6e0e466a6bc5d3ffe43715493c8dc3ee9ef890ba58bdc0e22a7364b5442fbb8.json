@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:7bdd0fd1fae6b1c68ef6fd68e4d6c987598518ef01b01ae8b6f28a024fefbf2e",
+    "type": "skill",
+    "name": "workflow-report-gen",
+    "description": "读取使用者提供的已持久化工作流 JSON 产物（含配置、执行轨迹、中间输出、逐实例预测与评估指标），由当前模型直接汇总产物中记录的定量指标，对预测与参考标注逐条比对并统计错误分布，抽取可追溯的失败模式，生成 Markdown 报告。适用于需要对单次或多次实验产物出报告与失败分析的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认论文报告生成所调用的具体 LLM 推理入口与报告模板格式；本规程以当前模型直接完成摘要、错误统计与失败模式描述，不复现论文中特定模型或模板下的原样报告文本。",
+      "若产物未包含参考标注字段，则错误分布无法逐条计算，报告中需如实标注该缺项。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical-text-mining",
+      "subdomain": "report-generation",
+      "task": "artifact-summary-and-failure-pattern-report",
+      "inputs": [
+        {
+          "type": "json-artifact",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "markdown-report",
+          "format": "markdown"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: workflow-report-gen\ndescription: \"读取使用者提供的已持久化工作流 JSON 产物（含配置、执行轨迹、中间输出、逐实例预测与评估指标），由当前模型直接汇总产物中记录的定量指标，对预测与参考标注逐条比对并统计错误分布，抽取可追溯的失败模式，生成 Markdown 报告。适用于需要对单次或多次实验产物出报告与失败分析的场景。\"\n---\n\n# workflow-report-gen\n## 输入\n使用者提供的已持久化工作流 JSON 产物（单次或多次实验），内含工作流配置、执行轨迹、中间输出、每条实例的预测、以及评估指标。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取使用者提供的全部工作流 JSON 产物（一条或多条，覆盖单次或多次实验），解析为结构化对象。\n- 从每条产物中提取并列出以下字段：workflow 配置（工作流名称/版本、组件、参数）、执行轨迹（步骤与调用顺序）、中间输出（实体、候选关系、过滤/验证结果等）、逐实例预测（实例 ID、输入文本/句子、预测标签或关系列表）、评估指标（micro/macro precision、recall、F1 等及其取值）、参考标注（若存在，按实例记录的标准标签或关系集合）。\n- 逐产物建立字段清单：标注每个字段存在/缺失及数据结构（列表、对象、计数等）；字段别名或嵌套位置按实际键名原样记录，不重命名。\n- 若产物不是合法 JSON 或缺少预测字段，记录为不可用输入并在报告缺项中登记；不推测缺失内容。\n   预期 字段清单 artifact_fields：每条产物的文件标识、workflow 配置、执行轨迹、中间输出、逐实例预测列表、评估指标原始值、参考标注存在性，以及缺失项列表。\n   失败时 若某产物无法解析为 JSON 或缺预测字段，则将该产物标记为不可用并跳过其统计，继续处理其余产物；向使用者报告具体文件与缺失原因，不编造字段或数值；若全部产物不可用，则停止并报告。\n2. - 不改变、不重算产物中的评估指标，直接读取每条产物评估指标字段记录的 micro/macro precision、recall、F1 数值，原样写入定量摘要表，并注明来源字段的完整键路径与来源文件。\n- 若产物给出多条实验，按产物分别成行呈现；不自行合并或平均不同产物指标，除非使用者明确要求，且合并时写清公式（简单平均）并标注为派生值。\n- 对任何缺失的指标项（如只有 micro 无 macro、缺 F1 等）如实写“产物未记录”，不以 0 或任何猜测值填充；对同一指标在一个产物内存在多个冲突值时，全部列出并标注冲突。\n- 若产物同时记录指标计算所用的原始计数（TP/FP/FN 等），列在指标旁作为佐证，不据此改写记录指标。\n   预期 定量摘要 artifact_metrics_summary：按产物分行的 micro/macro P/R/F1 取值、每项对应的来源字段键、缺失或冲突标注。\n   失败时 若产物无评估指标字段，仍继续后续步骤以完成可算部分，但报告中断言“定量摘要无法生成，产物缺评估指标”；不得从预测自行重算并冒称产物指标；若使用者要求派生指标而缺原始项，标注无法派生。\n3. - 仅当产物同时含逐实例预测字段与参考标注字段时执行错误分类；否则在报告中标“缺少参考标注或预测，无法逐条统计错误分布”，跳过本步计数。\n- 以每一实例为单元，将实例 ID、预测集合、参考集合逐条比对，对每条预测按集合关系归类：\n  - 精确匹配：预测项与参考项完全一致（按产物中的字符串/标签等值比较，不自行归一化改写标签）。\n  - 误报（spurious/FP）：预测项不在参考集合中。\n  - 漏报（missing/FN）：参考项不在预测集合中。\n  - 标签错误：预测与参考对应同一输入对象但标签/关系类型不一致时记为该类（若产物结构无法识别对应对象，则仅按前两类计，不强行对应）。\n- 每类计数保留参与统计的实例 ID 列表与具体预测项，使每个计数可回溯到原始预测记录；统计总数 N（参与统计实例数）、匹配数、误报数、漏报数、标签错误数及占比（以可比项总数或分别为分母，写清公式）。\n- 对预测或参考为空集合的实例单独记为空/不足实例，不混入匹配率分母，并例举其 ID。\n   预期 错误分布 artifact_error_distribution：每类错误计数与占比、每个计数对应的实例 ID 与预测项列表、空/不足实例列表，以及是否因缺参考标注而跳过。\n   失败时 若缺参考标注或逐实例预测，则该部分缺项写入报告并跳过计数；若字段结构无法解析集合，则报告结构与文件、跳过该产物统计；其余产物照常统计，不推测缺失标注。\n4. - 从错误分布中各类错误的代表实例里抽取具体预测记录：每条错误模式附实例 ID、产物文件、预测项、参考项、以及该实例在中间输出/轨迹中的相关上下文（如候选关系是否曾被生成、是否在验证被过滤、实体识别结果等，若有记录）。\n- 归纳失败模式时，只基于抽取实例中实际可观察的共同特征（如某类关系或实体类型在特定输入模式下易产生误报/漏报），每条模式写清其依据的实例 ID 集合与计数，不将无实例支撑的猜测写成模式。\n- 若某类错误样本数不足以支撑模式结论，标注样本不足；若产物无中间输出或轨迹，则模式仅描述为预测与参考层面的差异，不推断内部原因。\n- 对产物既有评测中提及的瓶颈描述，如在配置里存在优化建议相关字段，可原样引用并注明来源字段与是否由本报告核实。\n   预期 失败模式 artifact_failure_patterns：每条含模式描述、依据实例 ID 集合、错误类别与计数、可追溯的记录标识；以及样本不足或内部上下文缺失的标注。\n   失败时 若缺少任何可统计错误或中间记录不足，则在报告中如实标注“无法归纳失败模式/仅能给出预测层面的差异”，不编造原因；不因单项缺失阻断前面已得的定量摘要与错误分布。\n5. - 按顺序组织 Markdown 报告并输出最终文件：`- 定量摘要`（第2步，逐产物指标与来源字段、缺项标注）、`- 错误分布`（第3步，计数、占比、实例回溯、空/不足实例）、`- 失败模式`（第4步，模式描述与可追溯实例标识）。\n- 报告开头列出读取的产物文件清单与处理状态（可用/不可用及原因）；缺参考标注、缺预测、缺指标、缺中间输出的项在对应节中明确标“无法统计/缺项”，不填猜测值。\n- 核对一致性：定量摘要每项数值与产物评估指标字段逐项一致；错误分布每个计数均由所列实例 ID 与预测记录支撑；失败模式均附可追溯标识。若不一致或有未支撑项，修正后输出。\n   预期 最终产物 Markdown 报告：含定量摘要、错误分布、失败模式三节及缺项说明，满足定量摘要与产物指标一致、错误分布与失败模式可追溯到具体预测记录。\n   失败时 若一致性核对发现未支撑的结论或稿件中使用了未来源数值，删除该数值并改标缺项；若无可交付的产物（全部不可用且无任何可统计内容），报告无法生成的最小原因说明并停止。\n## 输出\n一份 Markdown 报告，含与产物指标一致的定量摘要、错误分布统计，以及可追溯到具体预测记录的失败模式描述。\n## 完成条件\n报告中的定量摘要与产物中记录的评估指标逐项一致；错误分布与失败模式描述均可追溯到产物中的具体预测记录。\n报告中的定量摘要与产物中的指标一致，且错误分布与失败模式描述可追溯到产物中的具体预测记录。\n## 离线自检\n正常输入 合成输入：两条产物 A.json、B.json。A 含评估指标原文 {micro_p:0.8,micro_r:0.7,micro_f1:0.7467,macro_f1:0.71}，5 条实例预测与参考标注；比对得匹配 3、误报 2（实例 S2 预测 R3 不在参考内；实例 S4 预测 R5 不在参考内）、漏报 1（实例 S1 参考 R2 未预测）、标签错误 0，5 实例参与，占比 3/5=60%、2/5=40%、1/5=20%；B.json 含指标但无参考标注。\n预期：定量摘要原样列出 A 的四项指标（来源 micro_p 等字段）与 B 的指标；错误分布仅基于 A 计算，各计数附实例 ID，B 标“缺参考标注，无法统计错误分布”；失败模式从 S2、S4 抽取一条“误报集中于 R3/R5 类关系”并附实例标识；全部一致性核对通过。\n条件不满足 合成输入：产物 C.json 为合法 JSON，含预测列表但无参考标注字段，评估指标仅有 micro_f1=0.65，缺 macro_p、recall 等；另有一条损坏文件 D.json 无法解析。\n预期：C.json 可用，定量摘要原样报 micro_f1=0.65 并标注其余指标“产物未记录”；错误分布标“缺少参考标注，无法逐条统计错误分布”，不编造计数；失败模式标“无法归纳失败模式（无参考标注）”；D.json 标不可用并报告解析失败原因；流程继续并输出含缺项说明的报告，不填任何猜测数值，不停止整体流程。\n## 限制\n待确认论文报告生成所调用的具体 LLM 推理入口与报告模板格式；本规程以当前模型直接完成摘要、错误统计与失败模式描述，不复现论文中特定模型或模板下的原样报告文本。\n若产物未包含参考标注字段，则错误分布无法逐条计算，报告中需如实标注该缺项。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"workflow-report-gen\",\n    \"functionIds\": [\n      \"llm-report-generation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"需读取使用者提供的已持久化工作流 JSON 产物（含配置、轨迹、中间输出、预测与指标），由其指标与预测记录计算定量摘要与错误分布并描述失败模式，产出 Markdown 报告。该流程本质是给定材料内的查找、计数、比较与文本生成，可由当前模型直接完成，不需要专门权重；目录 CLI/MCP 无读取工作流产物并生成报告的入口。以 workflow 新建为规程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For each experiment, NeuraGraph stores workflow configurations, execution traces, intermediate outputs, predictions, and evaluation metrics in a self-contained JSON artifact.\\nThese artifacts are processed to generate Markdown reports containing quantitative summaries, error distributions, and failure-pattern descriptions.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Plugin integration and sandbox execution. \\n\\nNeuraGraph supports batch execution with version-controlled workflows. Each run produces a persistent JSON artifact for full reproducibility.\\nLLM-powered reporting and refinement engine. Batch runs are analyzed to generate Markdown reports with metrics and failure patterns.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"使用者提供的已持久化工作流 JSON 产物（单次或多次实验），内含工作流配置、执行轨迹、中间输出、每条实例的预测、以及评估指标。\",\n      \"steps\": [\n        \"读取并解析使用者提供的 JSON 产物，提取工作流配置、执行轨迹、中间输出、逐实例预测与评估指标字段。\",\n        \"不改变现有指标，直接从产物中的评估指标字段汇总 micro/macro precision、recall、F1 等定量摘要，并在报告中注明来源字段。\",\n        \"将逐实例预测与产物中记录的参考标注逐条比对，按错误类型统计错误分布，确保每个计数可回溯到具体预测记录。\",\n        \"抽取各类错误的代表性预测记录，归纳失败模式描述（如哪类关系或实体在何种输入模式下易出错），每条失败模式附可追溯的预测记录标识。\",\n        \"按摘要、错误分布、失败模式分节组织并输出 Markdown 报告；若产物缺少参考标注或预测字段，如实标注无法统计的项而不编造数值。\"\n      ],\n      \"output\": \"一份 Markdown 报告，含与产物指标一致的定量摘要、错误分布统计，以及可追溯到具体预测记录的失败模式描述。\",\n      \"success\": \"报告中的定量摘要与产物中记录的评估指标逐项一致；错误分布与失败模式描述均可追溯到产物中的具体预测记录。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical-text-mining\",\n        \"subdomain\": \"report-generation\",\n        \"task\": \"artifact-summary-and-failure-pattern-report\",\n        \"inputs\": [\n          {\n            \"type\": \"json-artifact\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"markdown-report\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"For each experiment, NeuraGraph stores workflow configurations, execution traces, intermediate outputs, predictions, and evaluation metrics in a self-contained JSON artifact.\\nThese artifacts are processed to generate Markdown reports containing quantitative summaries, error distributions, and failure-pattern descriptions.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认论文报告生成所调用的具体 LLM 推理入口与报告模板格式；本规程以当前模型直接完成摘要、错误统计与失败模式描述，不复现论文中特定模型或模板下的原样报告文本。\",\n      \"若产物未包含参考标注字段，则错误分布无法逐条计算，报告中需如实标注该缺项。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"报告中的定量摘要与产物中的指标一致，且错误分布与失败模式描述可追溯到产物中的具体预测记录。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：两条产物 A.json、B.json。A 含评估指标原文 {micro_p:0.8,micro_r:0.7,micro_f1:0.7467,macro_f1:0.71}，5 条实例预测与参考标注；比对得匹配 3、误报 2（实例 S2 预测 R3 不在参考内；实例 S4 预测 R5 不在参考内）、漏报 1（实例 S1 参考 R2 未预测）、标签错误 0，5 实例参与，占比 3/5=60%、2/5=40%、1/5=20%；B.json 含指标但无参考标注。\\n预期：定量摘要原样列出 A 的四项指标（来源 micro_p 等字段）与 B 的指标；错误分布仅基于 A 计算，各计数附实例 ID，B 标“缺参考标注，无法统计错误分布”；失败模式从 S2、S4 抽取一条“误报集中于 R3/R5 类关系”并附实例标识；全部一致性核对通过。\",\n  \"negative\": \"合成输入：产物 C.json 为合法 JSON，含预测列表但无参考标注字段，评估指标仅有 micro_f1=0.65，缺 macro_p、recall 等；另有一条损坏文件 D.json 无法解析。\\n预期：C.json 可用，定量摘要原样报 micro_f1=0.65 并标注其余指标“产物未记录”；错误分布标“缺少参考标注，无法逐条统计错误分布”，不编造计数；失败模式标“无法归纳失败模式（无参考标注）”；D.json 标不可用并报告解析失败原因；流程继续并输出含缺项说明的报告，不填任何猜测数值，不停止整体流程。\"\n}"
+    }
+  ]
+}

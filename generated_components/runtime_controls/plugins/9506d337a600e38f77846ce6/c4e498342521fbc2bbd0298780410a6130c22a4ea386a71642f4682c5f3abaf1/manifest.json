@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9506d337a600e38f77846ce6",
+  "entryVersion": "c4e498342521fbc2bbd0298780410a6130c22a4ea386a71642f4682c5f3abaf1",
+  "description": "渐进式上下文披露（contextMemory 角色）：通过 ctx.systemPrompt.section 动态注入「子集 ID + 运行摘要 + 有界只读预览（带截断标注）」作为检索索引，详细记录不入提示词；注册工具 farmacoProgressive.record（保存明细到按会话隔离的持久记录表，仅返回子集 ID 与字段索引）、farmacoProgressive.query（只读、拒绝 SELECT * 与多语句、列投影白名单、有界行预览并报告截断）、farmacoProgressive.discloseTool（仅在工具选定后按名称披露该工具详细参数，未列出的工具一律拒绝披露）。所有状态跨 step 保存，可通过 markStep 推进「选定工具→已披露」状态。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5542f8abe39e630878c8911f333b1939602cc5be61f43c91e1ff9bd6cd811978"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "85ccc760f73695c896977320838d3d630104fb25b60167703ce27ff5a00e897b"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "1994520e6dabd01f8d0ff6db222631cf182cf2e262c8ad5d494f38a9f9e41204"
+    }
+  ]
+}

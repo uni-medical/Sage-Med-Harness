@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a5059083d88d51f79835d67b",
+  "entryVersion": "cae597ec0d3960486b6f46dc72072d11794f82a3d36d9ed7aff4596e9310d90c",
+  "description": "本插件实现预执行校验门控（pre-execution validation gate），角色为 permissions，通过 ctx.tools.guard（兼容宿主控制方法）在受控抽象工作流执行工具 preExecGate_executeWorkflow 执行前进行同步拦截。会话状态由 preExecGate_configureState 显式配置并按会话 id 隔离：enabled 开关、固定方法学约束规则集 policy.rules、数据集元数据 datasets、已训练模型可用性 trainedModels。启用时在分配任何计算资源前校验候选工作流的特征提取器与下游聚合器兼容性、训练/测试划分重叠泄漏、评估指标与任务族对齐、数据集能力标记、真实数据与已训练模型支撑。命中可消解冲突时按规则集中给出的 replacements 自动重规划工具序列，重新校验通过后返回 action=replan 与 replannedWorkflow；命中不可消解冲突或缺支撑时阻断执行，返回 action=refuse 的结构化诊断，含 violations（code/message/category/ruleId 映射到具体方法学违例）与 alternatives。外部验证/报告在无可用已训练模型时即使规则集未覆盖也按原文基线拒绝，并给出原文列出的合法后续选项。停用（enabled=false）时完全不校验、不重规划、不阻断，原工作流进入宿主执行路径；缺少开关、规则集或候选字段时按拒绝处理。仅处理抽象事件与合成状态，不接入真实业务系统，不作临床判断，不产生实验步骤，不处理个人记录。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0f83e74fbde290d3ea4260ef8281a133bec1ab4d18859f8fd4ce0e8af6037f94"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "71e454b5035893b402adeb5c99c1a166e58201c97ab5559197c8b533046f1f08"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "49fe78c929f3a9e6f7ee88e56684b16356c2e549497df362a29cae29587cdeb5"
+    }
+  ]
+}

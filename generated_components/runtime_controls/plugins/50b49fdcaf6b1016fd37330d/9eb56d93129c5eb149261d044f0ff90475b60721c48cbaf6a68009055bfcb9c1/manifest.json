@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/50b49fdcaf6b1016fd37330d",
+  "entryVersion": "9eb56d93129c5eb149261d044f0ff90475b60721c48cbaf6a68009055bfcb9c1",
+  "description": "本插件实现 draft-signoff-runtime-gate 的 permissions 角色宿主运行门控。它注册单一工具 draftSignoffRuntimeGate_manageDraft，维护按会话隔离的合成初稿签署状态（默认 pending-signoff），并通过宿主工具执行前守卫 ctx.tools.gurad（兼容 ctx.tools.guard）拦截最终可用标记 finalize、发布 publish、对外使用 external-use 三类受控操作：未收到有效外部责任临床医生审阅、编辑并签署事件前一律拒绝并保持待签署状态；通过 recordSignoff 收到抽象事件 {eventType:'draft-signoff-completed', draftId, actorRole:'responsible-clinician', source:'external', reviewed:true, edited:true, signed:true} 后状态变为 signed，并放行同一操作。status 动作读取当前状态；status、非法事件与未触发受控操作不改变状态、不生成签署事件。纯逻辑函数（normalizeDraftId、validateSignoffEvent、applySignoffEvent、readSignoffState、evaluateRelease、isReleaseAction）与宿主 apply 导出分离，便于独立核验。不替代临床医生审阅，不把模型自审自签视为有效事件，不接入真实业务系统。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c5a15705f859c54f282a28c4ae588a6eca17cd91bba6a93ed67c4b076e01c4bd"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "9436ef480f56421c430a9acb8c560f6f8fe084033e0de4de491fbeed24b3fd51"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "761dae292e6ee83bd364b8e79828d243377f85a3fc8b973c1dd570bd0b7a24c1"
+    }
+  ]
+}

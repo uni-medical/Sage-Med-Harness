@@ -1,0 +1,106 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:bbacc21ab459b5bca8ab3494995fd8e1d4a10b4fe3c58cfe7f9f07c5703b6183",
+    "name": "py-studentlifepipeline-process-student-week-893e32041d5c",
+    "source": {
+      "repository": "https://github.com/DarthMouthStudentSimulator/DarthMouthStudentSimulator",
+      "revision": "553e3f9645cb114400dac7b2352f2742bfa26eaa"
+    },
+    "description": "py-studentlifepipeline-process-student-week-893e32041d5c --json {\"init\":{...},\"args\":{...}} ·     def process_student_week(self, uid: str, week_num: int, week_data_path: str, \n                           class_data_path: str = None) -> Dict: Process a single week of student data",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Process a single week of student data",
+        "inputs": [
+          {
+            "type": "LLMClient",
+            "format": "init/llm_client"
+          },
+          {
+            "type": "Dict",
+            "format": "init/config"
+          },
+          {
+            "type": "str",
+            "format": "args/uid"
+          },
+          {
+            "type": "int",
+            "format": "args/week_num"
+          },
+          {
+            "type": "str",
+            "format": "args/week_data_path"
+          },
+          {
+            "type": "str",
+            "format": "args/class_data_path"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "education",
+      "subdomain": "student-simulation",
+      "task": "weekly-agent-simulation",
+      "inputs": [
+        {
+          "type": "student-profile",
+          "format": "csv"
+        },
+        {
+          "type": "sensing-data",
+          "format": "csv"
+        },
+        {
+          "type": "class-experience",
+          "format": "csv"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "emotion-status",
+          "format": "json"
+        },
+        {
+          "type": "weekly-journal",
+          "format": "text"
+        },
+        {
+          "type": "lab-score",
+          "format": "json"
+        },
+        {
+          "type": "project-score",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "jsonl"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/DarthMouthStudentSimulator/DarthMouthStudentSimulator\",\n  \"revision\": \"553e3f9645cb114400dac7b2352f2742bfa26eaa\",\n  \"directory\": \"\",\n  \"bin\": \"py-studentlifepipeline-process-student-week-893e32041d5c\",\n  \"python\": {\n    \"path\": \"scripts/student.py\",\n    \"sha256\": \"2c39fc5fdc5ec4dfbbe76ab81319e7f5e3891de8523b0d9cb4f3dc168af37fbb\",\n    \"name\": \"StudentLifePipeline.process_student_week\",\n    \"signature\": \"    def process_student_week(self, uid: str, week_num: int, week_data_path: str, \\n                           class_data_path: str = None) -> Dict:\",\n    \"description\": \"Process a single week of student data\",\n    \"parameters\": [\n      {\n        \"name\": \"uid\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"week_num\",\n        \"annotation\": \"int\",\n        \"required\": true\n      },\n      {\n        \"name\": \"week_data_path\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"class_data_path\",\n        \"annotation\": \"str\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"Dict\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, llm_client: LLMClient, config: Dict):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"llm_client\",\n          \"annotation\": \"LLMClient\",\n          \"required\": true\n        },\n        {\n          \"name\": \"config\",\n          \"annotation\": \"Dict\",\n          \"required\": true\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"scripts/student.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"agents/__init__.py\",\n        \"sha256\": \"671bf7a87295f368dc8567dd9d914fa4261f9428381fa3ef56d06c319ee9f8a9\"\n      },\n      {\n        \"path\": \"models/__init__.py\",\n        \"sha256\": \"d70b9d61c932db41c3ce252a53a9a73d7f7653ec751d80becd331f751dd3e5b0\"\n      },\n      {\n        \"path\": \"models/model.py\",\n        \"sha256\": \"a4fa92b235ba19b25d7400ea363552e6a584550418be2495c757a6353df5446a\"\n      },\n      {\n        \"path\": \"scripts/__init__.py\",\n        \"sha256\": \"93b573d5a8d61102ca71937ae803ab2b3200db124a226411fc8a7b31ad77682b\"\n      },\n      {\n        \"path\": \"scripts/student.py\",\n        \"sha256\": \"2c39fc5fdc5ec4dfbbe76ab81319e7f5e3891de8523b0d9cb4f3dc168af37fbb\"\n      },\n      {\n        \"path\": \"scripts/tools.py\",\n        \"sha256\": \"241db8a9ddf80d06644d6b170d7422fc0e1c9c11bd885b835915427186ba5c1b\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"fcfbbebdc6b2634697ce8a2d0d1957d20360b89075ef9e1b99ca13c994f42f43\",\n          \"requirement\": \"pandas>=1.5.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

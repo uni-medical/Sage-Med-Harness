@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/229b340d621b686ff2902a15",
+  "entryVersion": "dfc86229ed8ce27589638ec63681abd0f1252cc5a7fdeec30f3e464cdb928bfa",
+  "description": "本插件实现 Co-Scientist 式的 Supervisor 编排：在宿主 task/end 事件后，按会话统计已生成假设数、待评审数、锦标赛进度及各生成方法的有效性，将统计写入带插件前缀的提示段并持久保存到 session memory，作为下一轮的反馈；再依据配置的阈值与终态条件决定下一批派发（生成/评审/锦标赛/改进）或终止派发。插件在终态时会向托管 agent 触发一次收敛回合，并由会话自身的 controller signal 中止该回合。插件提供只读统计与终态判定的查询工具，不替换宿主主循环，也不修改原生服务。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "848c0fa86c62e8b7e0eb5a11e3de55ebd88bbaf63a956adb2c2b023d0304d184"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "941b4932d6563d48ca467c4024e462472d3f399898ef6cfedf15e9f6f917b0db"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "8d326d90acd30ff9c8c3c064282ab04202eaa6935e0cd7fb49aeac71461a9257"
+    }
+  ]
+}

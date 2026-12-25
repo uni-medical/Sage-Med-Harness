@@ -1,0 +1,96 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:b1494d3127b634edeb9a4faa2c9e77be0a05da86807528f5c9e44560ee062dc0",
+    "name": "py-check-plan-rag-57efd4ed93d8",
+    "source": {
+      "repository": "https://github.com/ytz300/CardAIc-Agents",
+      "revision": "4cf6199f98efdbeae7b8af0817df7365df1d45f7"
+    },
+    "description": "py-check-plan-rag-57efd4ed93d8 --json <JSON 对象> · def check_plan_RAG(rag, query_text, system_prompt, max_attempts=5): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "check_plan_RAG",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "rag"
+          },
+          {
+            "type": "unknown",
+            "format": "query_text"
+          },
+          {
+            "type": "unknown",
+            "format": "system_prompt"
+          },
+          {
+            "type": "unknown",
+            "format": "max_attempts"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "cardiac-care",
+      "subdomain": "rag-planning",
+      "task": "step-check-planning",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "query-text"
+        },
+        {
+          "type": "text",
+          "format": "system-prompt"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "text",
+          "format": "json-step-decision"
+        }
+      ],
+      "database": [
+        "faiss-vector-store"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/91bacc3f3fbb5a47b20ff159",
+      "condition": "missing the plan_RAG function, check_plan_RAG cannot obtain the response text to parse action and next_step from",
+      "target": {
+        "source": {
+          "repository": "https://github.com/ytz300/CardAIc-Agents",
+          "revision": "4cf6199f98efdbeae7b8af0817df7365df1d45f7"
+        },
+        "componentId": "user:91bacc3f3fbb5a47b20ff159"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "...\")\n        except Exception as e:\n            print(f\"Attempt {attempt+1} failed with exception: {e}. Retrying...\")\n    print(\"All attempts failed. Returning default plan.\")\n    return default\n\n\ndef check_plan_RAG(rag, query_text, system_prompt, max_attempts=5):\n    default = { \"conclusion\": \"Failed to get valid JSON after multiple attempts.\",\n                \"answer\": \"0.493\",\n                \"action\": \"stop\",\n                \"next_step\": {\n                        \"step\": \"default_step\",\n                        \"tools_names\": [\"HFLabEcgEchoExpert\"]} }\n    for attempt in range(max_attempts):\n        try:\n            plan_result, _ = plan_RAG(rag=rag, query_text=query_text,system_prompt=system_prompt)  \n            temp = preprocess_response_string(plan_result)\n            parsed_result = json.loads(temp)\n        \n            if isinstance(parsed_result, dict):\n                if all(key in parsed_result for key in [\"conclusion\", \"answer\", \"action\", \"next_step\"]):\n                    return parsed_result, temp\n\n            elif isinstance(parsed_result, list):\n                if all(\n         ",
+        "quote": "\"action\": \"stop\",\n                \"next_step\": {\n                        \"step\": \"default_step\",\n                        \"tools_names\": [\"HFLabEcgEchoExpert\"]} }\n    for attempt in range(max_attempts):\n        try:\n            plan_result, _ = plan_RAG(rag=rag, query_text=query_text,system_prompt=system_prompt)"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ytz300/CardAIc-Agents\",\n  \"revision\": \"4cf6199f98efdbeae7b8af0817df7365df1d45f7\",\n  \"directory\": \"\",\n  \"bin\": \"py-check-plan-rag-57efd4ed93d8\",\n  \"python\": {\n    \"path\": \"RAGAgent.py\",\n    \"sha256\": \"c837ddf2c43bb27094b96e180996579a4a37d9a45f82eb54526b144d6056fece\",\n    \"name\": \"check_plan_RAG\",\n    \"signature\": \"def check_plan_RAG(rag, query_text, system_prompt, max_attempts=5):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"rag\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"query_text\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"system_prompt\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"max_attempts\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"RAGAgent.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"RAGAgent.py\",\n        \"sha256\": \"c837ddf2c43bb27094b96e180996579a4a37d9a45f82eb54526b144d6056fece\"\n      },\n      {\n        \"path\": \"tools/models/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"tools/models/utils.py\",\n        \"sha256\": \"81345b7a47595e3627f66b68b4eaa5a11b3b83f3967c686fda94c61b79177376\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"bs4\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"docling\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"docling==2.41.0\"\n        }\n      },\n      {\n        \"module\": \"langchain\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"langchain==0.3.26\"\n        }\n      },\n      {\n        \"module\": \"langchain_community\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"langchain-community==0.3.26\"\n        }\n      },\n      {\n        \"module\": \"langchain_huggingface\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"langchain-huggingface==0.3.0\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"numpy==2.3.1\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"pandas==2.3.1\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"requests==2.32.4\"\n        }\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"scipy==1.16.0\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"torch==2.7.1+cu126\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

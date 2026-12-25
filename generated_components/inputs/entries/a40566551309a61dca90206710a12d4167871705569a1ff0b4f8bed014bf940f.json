@@ -1,0 +1,96 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:a6484a2c21a51446a47b9f05c4f4264f4dd42dc342c454f8ad3855d8aaab049e",
+    "type": "skill",
+    "name": "provenance-sidecar-writer",
+    "description": "为分析流程的每个模块执行步骤生成 provenance sidecar：汇总模块、输入/输出与版本后缀、命名空间处理结果，通过 log-derived-file 登记衍生文件并随结果存放；需要核验时用 get-provenance 回查追溯链。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：sidecar 的文件格式与存放路径。",
+      "待确认：ENCODE accession 在具体分析步骤中的来源与映射方式。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "provenance",
+      "subdomain": "sidecar",
+      "task": "staged-provenance-logging",
+      "inputs": [
+        {
+          "type": "step-execution-record",
+          "format": "json"
+        },
+        {
+          "type": "derived-file-path",
+          "format": "text"
+        },
+        {
+          "type": "source-accessions",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "provenance-sidecar",
+          "format": "json"
+        },
+        {
+          "type": "provenance-chain",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:ammawla/encode-toolkit/encode_log_derived_file",
+      "condition": "缺少 Log Derived File 工具就无法把每步衍生文件写入 provenance 记录，sidecar 的持久化写入步骤无法完成。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/ammawla/encode-toolkit",
+          "revision": "36836c8725fd4d20d9c851ce314f5151aea5f57c"
+        },
+        "componentId": "ammawla/encode-toolkit:mcp:npm:encode-toolkit"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "lly fail it by construcAon.\nThe same request, phrased the same way, does not produce the same session twice: the assistant\nmay ask a diﬀerent clarifying quesAon, or reach the same answer by a diﬀerent route since\nsessions are not determinisAc; each arm has to be repeated and its variability reported rather than\na single run.\n\n\n\nAnalysis was driven end to end through natural-language requests to a\nClaude assistant with the MErlin skill enabled; provenance sidecars for every step are deposited\nwith the results.\n\n\n\nThe version described here is 2.1.0.",
+        "quote": "Claude assistant with the MErlin skill enabled; provenance sidecars for every step are deposited\nwith the results.\n\n\n\nThe version described here is 2.1.0."
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:ammawla/encode-toolkit/encode_get_provenance",
+      "condition": "需要核对 provenance 链或追溯侧车与结果对应关系时调用。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/ammawla/encode-toolkit",
+          "revision": "36836c8725fd4d20d9c851ce314f5151aea5f57c"
+        },
+        "componentId": "ammawla/encode-toolkit:mcp:npm:encode-toolkit"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "lly fail it by construcAon.\nThe same request, phrased the same way, does not produce the same session twice: the assistant\nmay ask a diﬀerent clarifying quesAon, or reach the same answer by a diﬀerent route since\nsessions are not determinisAc; each arm has to be repeated and its variability reported rather than\na single run.\n\n\n\nAnalysis was driven end to end through natural-language requests to a\nClaude assistant with the MErlin skill enabled; provenance sidecars for every step are deposited\nwith the results.\n\n\n\nThe version described here is 2.1.0.",
+        "quote": "Claude assistant with the MErlin skill enabled; provenance sidecars for every step are deposited\nwith the results.\n\n\n\nThe version described here is 2.1.0."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: provenance-sidecar-writer\ndescription: \"为分析流程的每个模块执行步骤生成 provenance sidecar：汇总模块、输入/输出与版本后缀、命名空间处理结果，通过 log-derived-file 登记衍生文件并随结果存放；需要核验时用 get-provenance 回查追溯链。\"\n---\n\n# provenance-sidecar-writer\n## 输入\n分析过程中每一步的执行记录（所用模块、输入、输出、版本信息），以及该步产出的衍生文件。\n## 固定工具映射\ntool:encode-log-derived-file 必需 mcp:ammawla/encode-toolkit/encode_log_derived_file 36836c8725fd4d20d9c851ce314f5151aea5f57c mcp__encode-toolkit-5af52b0f__encode_log_derived_file\ntool:encode-get-provenance 可选 mcp:ammawla/encode-toolkit/encode_get_provenance 36836c8725fd4d20d9c851ce314f5151aea5f57c mcp__encode-toolkit-5af52b0f__encode_get_provenance\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 针对当前已执行的一个模块步骤，收集并核对本步执行记录，形成步骤执行记录对象：所用模块名称与版本、输入标识、输出标识、版本信息（如版本后缀）、命名空间处理信息。只取本步执行记录中实际存在的内容；无法确认的字段标注为待确认，不推测补值。\n- 若执行记录缺失模块名称或输出标识，记录缺项并停止本步 sidecar 写出。\n   预期 步骤执行记录对象 step_record，含 module、module_version、inputs、outputs、version_info、namespace_info、missing_fields（列出无法确认的字段）。\n   失败时 执行记录缺少模块名称或输出标识时，不写出该步 sidecar，向使用者报告缺失字段；其余已完成的步骤结果不受影响。\n2. 根据 step_record 整理版本后缀处理结果与命名空间处理结果，写入 sidecar 元数据：\n- 版本后缀：记录比较双方标识（如 带后缀名 与 无后缀名）及处理结论。仅当两者除版本后缀外其余标识一致时，判为版本后缀不一致并记录已协调且需报告；若除后缀外其余标识不同（如 accession 与名称的命名空间不交汇），判为真实命名空间断接，不按版本后缀协调。\n- 命名空间断接：在 sidecar 的 namespace_disjunction 字段记录断接双方与说明，并标注须在输出表、报告及书面总结中逐字复述。\n- 原文未给出两标识一致/不一致的判定算法细节，执行记录未提供比较依据时将该字段标为待确认，不臆造结论。\n   预期 sidecar 元数据对象 sidecar_meta，含 version_suffix_result（含 reconciled 布尔值与 report_required）、namespace_disjunction（含双方标识与复述要求）及 unresolved_fields。\n   失败时 版本或命名空间信息不足以判定时，保留该字段为待确认并继续写出其余字段；不猜测协调或断接结论。\n3. 当本步产出了衍生文件时，调用 Log Derived File 工具登记 provenance 记录：传入衍生文件路径、来源 ENCODE accession，以及描述、文件类型、所用工具与参数、第二步整理的 sidecar_meta 中的版本后缀与命名空间结果。\n- 来源 ENCODE accession 取自执行记录；执行记录未给出 accession 与衍生文件映射时，标明该映射待确认，不编造 accession。\n- 本步未产出衍生文件时不调用该工具，仅保留 sidecar 元数据。\n   调用条件 本步执行记录显示产出了衍生文件且来源 ENCODE accession 可从执行记录取得或已标明待确认 调用 mcp__encode-toolkit-5af52b0f__encode_log_derived_file 传入衍生文件路径（本步输出路径）、来源 ENCODE accession（本步执行记录中的来源标识）、描述（本步模块与作用摘要）、文件类型（本步输出文件类型）、工具与参数（本步所用模块及其参数）等元数据，具体参数名以工具自身说明为准；并附第二步 sidecar_meta 中的 version_suffix_result 与 namespace_disjunction。\n   预期 Log Derived File 返回的 provenance 记录标识 log_result（含登记是否成功与记录标识）；无衍生文件时为未触发标记。\n   失败时 工具不可用、返回空或异常时，本步 sidecar 标记 provenance 登记失败及原因，报告缺项；不伪造登记成功记录，继续保留 sidecar_meta。\n4. 写出本步的 provenance sidecar 文件，与本步结果一同存放（存放位置随结果目录，文件名含步骤序号与模块名；具体格式与路径约定若使用者未指定则采用随结果目录的 JSON 文件并在 sidecar 中记录其路径）。\n- sidecar 内容包含 step_record（第一步）、sidecar_meta（第二步）、衍生文件登记结果或失败说明（第三步），以及写入时间与步骤序号。\n- 每一步执行都必须有对应 sidecar；本步与下一步之间确认该文件已写出。\n   预期 provenance sidecar 文件路径及内容摘要，已随本步结果存放。\n   失败时 sidecar 写入失败时停止后续依赖该 sidecar 的步骤，报告写出失败原因与目标路径，不声称已写出。\n5. 需要核对可追溯链时（例如验证 sidecar 与结果对应或下游要求回查），调用 Get File Provenance 工具：以本步衍生文件路径或来源 ENCODE accession 任一项查询 provenance 链与派生文件清单，将返回链与 sidecar 中记录比对，确认 sidecar 与结果对应。\n- 未请求核对时不调用该工具，直接进入下一步。\n   调用条件 使用者或下游步骤要求核对可追溯链，或需验证本步 sidecar 与结果对应 调用 mcp__encode-toolkit-5af52b0f__encode_get_provenance 传入衍生文件路径（本步输出路径）或来源 ENCODE accession（本步执行记录中的来源标识），二选一或同时传入；参数名以工具自身说明为准。\n   预期 Get File Provenance 返回的 provenance 链与派生文件清单 query_result，及与 sidecar 比对的一致/不一致结论。\n   失败时 工具不可用、返回空或与 sidecar 记录不一致时，报告链查询失败或不一致项并停止依赖该核验的后续步骤；已有 sidecar 与结果保持原样，不修改记录以迎合查询。\n6. 在进入下一步前做最终核对：确认本步已写出对应 sidecar 文件，且其中包含版本后缀处理结果与命名空间处理结果两项字段（即使值为待确认也须明确标出），随结果存放。\n- 任一项缺失则本步未通过核对，补记缺项并报告；仅当两项均已记录时进入下一步。\n   预期 本步 sidecar 核对结论：通过或列出缺失项；全部步骤完成后交付每步一份 provenance sidecar，随结果存放。\n   失败时 任一字段缺失时本步核对不通过，报告缺失字段并暂停推进；已写出且完整的 sidecar 保持有效。\n## 输出\n每一步对应的 provenance sidecar 文件，随结果一起存放。\n## 完成条件\n每个执行步骤都有对应的 provenance sidecar，且其中记录了该步骤的版本后缀与命名空间处理结果。\n每个执行步骤都有对应的 provenance sidecar，且其中记录了该步骤的版本后缀与命名空间处理结果。\n## 离线自检\n正常输入 匿名合成执行记录：模块 mod_a v1，输入 NZ_XXX，输出 NZ_XXX.1 与衍生文件 /results/step1/out.tsv，来源 ENCODE accession E0000001，版本信息显示 NZ_XXX.1 与 NZ_XXX 除后缀外一致，命名空间无断接。步骤1 形成 step_record；步骤2 判 version_suffix_result reconciled=true 且需报告，namespace_disjunction 为空；步骤3 调用 Log Derived File（替身返回值 log_id=L1，仅用于离线自检）登记衍生文件；步骤4 写出 /results/step1/step1_sidecar.json；步骤5 若要求核对，替身返回链含 E0000001→out.tsv，与 sidecar 一致；步骤6 确认两项字段齐全，核对通过。\n条件不满足 边界合成执行记录：模块 mod_b 输出衍生文件 /results/step2/out.tsv，来源 ENCODE accession E0000099 与输入名 NZ_XXX 命名空间不交汇，且执行记录未给出两者的映射。步骤1 仍可形成 step_record 但 missing_fields 标出 accession 映射待确认；步骤2 判命名空间断接并写入 namespace_disjunction 及复述要求，不按版本后缀协调；步骤3 调用 Log Derived File 时标明映射待确认不编造 accession，若工具不可用则标记登记失败；步骤4 若 sidecar 写入失败则停止；步骤5 若替身查询返回空或与记录不一致则报告不一致并停止依赖核验的后续步骤；步骤6 因字段明确标待确认仍可核对通过，但向使用者报告缺项。\n## 限制\n待确认：sidecar 的文件格式与存放路径。\n待确认：ENCODE accession 在具体分析步骤中的来源与映射方式。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"provenance-sidecar-writer\",\n    \"functionIds\": [\n      \"provenance-sidecar\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文要求每个模块执行后写出 provenance sidecar，记录该步骤的版本后缀与命名空间处理结果并随结果存放。当前模型在每步执行后整理所需执行信息，持久化写入由 encode-log-derived-file 承担，追溯查询由 encode-get-provenance 承担；目录中无完整覆盖该规程的 Skill，故新建。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The\\narchitecture is progressively disclosed: a few dozen tokens of metadata sit in context permanently;\\nthe full procedure loads only when the task matches; deep reference material loads only when a\\nspeciﬁc sub-quesAon demands it [29]. \\n\\nEvery module writes a provenance sidecar.\\n\\n\\nVersion-suﬃx\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Claude assistant with the MErlin skill enabled; provenance sidecars for every step are deposited\\nwith the results.\\n\\n\\n\\nThe version described here is 2.1.0.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"分析过程中每一步的执行记录（所用模块、输入、输出、版本信息），以及该步产出的衍生文件。\",\n      \"steps\": [\n        \"每个模块执行后，收集该步所用模块、输入与输出、版本信息。\",\n        \"整理该步的版本后缀结果与命名空间处理结果，汇总到侧车内容的元数据中。\",\n        \"当该步中生成了衍生文件时，调用 Log Derived File 工具，传入该衍生文件路径、来源 ENCODE accession 及描述、文件类型、所用工具与参数等元数据，生成 provenance 记录。\",\n        \"把该步的 provenance sidecar 与该步结果一同存放，确保每一步执行都有对应 sidecar。\",\n        \"需要核对可追溯链时，调用 Get File Provenance 工具以该衍生文件或来源 accession 查询 provenance 链，用于验证 sidecar 与结果对应。\",\n        \"确认每个执行步骤的 sidecar 都记录了版本后缀与命名空间处理结果后，进入下一步。\"\n      ],\n      \"output\": \"每一步对应的 provenance sidecar 文件，随结果一起存放。\",\n      \"success\": \"每个执行步骤都有对应的 provenance sidecar，且其中记录了该步骤的版本后缀与命名空间处理结果。\",\n      \"toolRefs\": [\n        \"tool:encode-log-derived-file\",\n        \"tool:encode-get-provenance\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"provenance\",\n        \"subdomain\": \"sidecar\",\n        \"task\": \"staged-provenance-logging\",\n        \"inputs\": [\n          {\n            \"type\": \"step-execution-record\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"derived-file-path\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"source-accessions\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"provenance-sidecar\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"provenance-chain\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Claude assistant with the MErlin skill enabled; provenance sidecars for every step are deposited\\nwith the results.\\n\\n\\n\\nThe version described here is 2.1.0.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:encode-log-derived-file\",\n        \"condition\": \"缺少 Log Derived File 工具就无法把每步衍生文件写入 provenance 记录，sidecar 的持久化写入步骤无法完成。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Claude assistant with the MErlin skill enabled; provenance sidecars for every step are deposited\\nwith the results.\\n\\n\\n\\nThe version described here is 2.1.0.\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:encode-get-provenance\",\n        \"condition\": \"需要核对 provenance 链或追溯侧车与结果对应关系时调用。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Claude assistant with the MErlin skill enabled; provenance sidecars for every step are deposited\\nwith the results.\\n\\n\\n\\nThe version described here is 2.1.0.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:encode-log-derived-file\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Claude assistant with the MErlin skill enabled; provenance sidecars for every step are deposited\\nwith the results.\\n\\n\\n\\nThe version described here is 2.1.0.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:encode-get-provenance\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Claude assistant with the MErlin skill enabled; provenance sidecars for every step are deposited\\nwith the results.\\n\\n\\n\\nThe version described here is 2.1.0.\"\n        }\n      },\n      {\n        \"kind\": \"write-file\",\n        \"resourceRef\": \"paper:1\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Claude assistant with the MErlin skill enabled; provenance sidecars for every step are deposited\\nwith the results.\\n\\n\\n\\nThe version described here is 2.1.0.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：sidecar 的文件格式与存放路径。\",\n      \"待确认：ENCODE accession 在具体分析步骤中的来源与映射方式。\"\n    ],\n    \"requires\": [\n      \"encode-log-derived-file\"\n    ],\n    \"expected\": [\n      \"每个执行步骤都有对应的 provenance sidecar，且其中记录了该步骤的版本后缀与命名空间处理结果。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:encode-log-derived-file\",\n      \"entryId\": \"mcp:ammawla/encode-toolkit/encode_log_derived_file\",\n      \"version\": \"36836c8725fd4d20d9c851ce314f5151aea5f57c\",\n      \"required\": true,\n      \"tool\": \"mcp__encode-toolkit-5af52b0f__encode_log_derived_file\"\n    },\n    {\n      \"ref\": \"tool:encode-get-provenance\",\n      \"entryId\": \"mcp:ammawla/encode-toolkit/encode_get_provenance\",\n      \"version\": \"36836c8725fd4d20d9c851ce314f5151aea5f57c\",\n      \"required\": false,\n      \"tool\": \"mcp__encode-toolkit-5af52b0f__encode_get_provenance\"\n    }\n  ],\n  \"positive\": \"匿名合成执行记录：模块 mod_a v1，输入 NZ_XXX，输出 NZ_XXX.1 与衍生文件 /results/step1/out.tsv，来源 ENCODE accession E0000001，版本信息显示 NZ_XXX.1 与 NZ_XXX 除后缀外一致，命名空间无断接。步骤1 形成 step_record；步骤2 判 version_suffix_result reconciled=true 且需报告，namespace_disjunction 为空；步骤3 调用 Log Derived File（替身返回值 log_id=L1，仅用于离线自检）登记衍生文件；步骤4 写出 /results/step1/step1_sidecar.json；步骤5 若要求核对，替身返回链含 E0000001→out.tsv，与 sidecar 一致；步骤6 确认两项字段齐全，核对通过。\",\n  \"negative\": \"边界合成执行记录：模块 mod_b 输出衍生文件 /results/step2/out.tsv，来源 ENCODE accession E0000099 与输入名 NZ_XXX 命名空间不交汇，且执行记录未给出两者的映射。步骤1 仍可形成 step_record 但 missing_fields 标出 accession 映射待确认；步骤2 判命名空间断接并写入 namespace_disjunction 及复述要求，不按版本后缀协调；步骤3 调用 Log Derived File 时标明映射待确认不编造 accession，若工具不可用则标记登记失败；步骤4 若 sidecar 写入失败则停止；步骤5 若替身查询返回空或与记录不一致则报告不一致并停止依赖核验的后续步骤；步骤6 因字段明确标待确认仍可核对通过，但向使用者报告缺项。\"\n}"
+    }
+  ]
+}

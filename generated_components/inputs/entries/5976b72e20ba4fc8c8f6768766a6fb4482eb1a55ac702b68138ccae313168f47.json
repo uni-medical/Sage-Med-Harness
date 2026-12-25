@@ -1,0 +1,51 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c7bf10b06321c01406d0ca13fba97a5dc514c137706de6f2083cbabb8494ca32",
+    "type": "skill",
+    "name": "scta-failure-review-loop",
+    "description": "对顺序智能体流水线的各步输出计算二元失败指示，失败则转交 Reviewer 审查并按重试预算重试，成功继续、预算耗尽则显式中止并报告缺项。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：失败指示 I_fail(x) 的具体判定规则",
+      "待确认：重试预算的具体次数",
+      "待确认：Reviewer Agent 的审查与重试动作细节"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical",
+      "subdomain": "agent-control",
+      "task": "failure-review-loop",
+      "inputs": [
+        {
+          "type": "agent-outcome"
+        },
+        {
+          "type": "failure-indicator"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "continue-abort-decision"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: scta-failure-review-loop\ndescription: \"对顺序智能体流水线的各步输出计算二元失败指示，失败则转交 Reviewer 审查并按重试预算重试，成功继续、预算耗尽则显式中止并报告缺项。\"\n---\n\n# scta-failure-review-loop\n## 输入\n各 agent 顺序执行产生的中间输出，以及每个 agent 结果的二元失败指示 I_fail(x) ∈ {0,1}\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 1）输入来源：仅接收调用方已按序前序运行预处理→注释→洞察→过滤所得各步输出，以及各步结果附带的二元失败指示 I_fail(x)∈{0,1}；本步骤不重新运行上游智能体，也不索取上游尚未产出的东西。\n2）当前智能体 x 的判定规则：若 I_fail(x) 已由调用方给出且取值为 0 或 1，直接采用，不重复评估。\n3）若未给出 I_fail(x)，则按以下判据由当前模型直接判定：仅当输出为空、无法解析、缺少该步约定必含字段、或与任务要求明显不相容（例如目标集非固定大小或未给出要求字段）时，判 I_fail(x)=1；其余可正常读取并满足该步结构的输出判 I_fail(x)=0。\n4）任何判据不足（输出存在但无法据上述规则确认其失败与否）时，不得默认判 0，应记为信息不足并标 I_fail(x)=1 进入审查分支；在失败报告中说明缺失的判定规则。\n5）不变项：I_fail(x) 仅对当前步骤输出判定，后续步骤的失败与否互不借用；无论判定为 0 还是 1，均如实保留原始输出，不改写上游内容。\n6）输出记录：{当前步骤名 x, I_fail(x), 判定依据, 上游输出}。\n   预期 判定记录：当前步骤名 x、I_fail(x)∈{0,1}、依据简述、原始上游输出；供下一步决定流向。\n   失败时 若连当前步骤的必要输出字段都未到达（上游未产生任何输出），记为输入缺失并停止流转该输入，向用户报告缺失的上游输出名称；若判据不足则按 action 第4点标 1 并继续审查分支。\n2. 1）读取第1步判定记录中的 I_fail(x)。\n2）分支一：I_fail(x)=0：当前智能体通过，控制权沿预处理→注释→洞察→过滤的顺序交给下一 agent，回到第1步判定下一 agent 输出；若 x 已是最终过滤步骤，则全部顺序步骤以成功结束，转第4步记录最终目标集。\n3）分支二：I_fail(x)=1：把控制权转交 Reviewer Agent。审查输入为第1步记录的当前步骤输出、失败依据以及所需的上游输出。\n4）Reviewer 审查与重试点：先核对输入字段完整性与与上游是否一致（例如注释是否覆盖前序产物、洞察是否引用注释产物、最终目标集的固定大小与所含字段），再尝试修正并重试该步骤；重试后由第1步同一判据重算该步骤的 I_fail(x)。\n5）每次 Reviewer 重试从重试预算中扣减 1 次，扣减后超过预算则不得再重试；重试次数与扣减须在记录中明确。\n6）记录：{步骤 x, 是否转交 Reviewer, 每次重试前的失败依据, 每次重试后 I_fail(x), 剩余重试预算}。\n   预期 流转记录：成功时给出下一 agent 的输入与顺序推进状态，最终步骤成功时给出成功标记与最终候选目标集；失败时给出转交 Reviewer 的记录、每次重试结果与已用预算。\n   失败时 若 Reviewer 无法依据已有输出给出修正（例如上游产物缺失却无法补足），不得伪造通过；保留失败依据并转下一步检查重试预算。\n3. 1）每次 Reviewer 重试后，使用第2步重试记录中最新的 I_fail(x)。\n2）若 I_fail(x)=0：重试成功，流程按顺序继续至下一 agent 或进入完成态（记录最终目标集）；本步骤把当前未用尽的预算记录保留。\n3）若 I_fail(x)=1 且剩余重试预算>0：返回第2步由 Reviewer 再次审查重试。\n4）若 I_fail(x)=1 且剩余重试预算=0：重试预算耗尽，不得静默继续或丢弃该失败；终止整个流程，显式标记失败状态，记录失败的步骤名、最后的 I_fail(x)=1 判据、已用重试次数与缺失条件。\n5）待确认项：失败指示的严格判据（尤其“明显不相容”的具体边界）、预算的具体次数、Reviewer 的审查与重试动作细节在本规则中未由数据源给定；按本步骤所写通用判据与零剩余即耗尽的方式执行，并在报告中明示这些为待确认项。\n6）预算处理保持明确的兜底：每次重试必须扣减预算，循环至成功或预算归零终止。\n   预期 循环状态：成功（含最终目标集与剩余预算）或显式失败（步骤名、I_fail=1 依据、已用重试次数、缺失条件）；不会出现静默继续。\n   失败时 若出现未扣减预算或无法确定是否耗尽的情况，立即以显式失败状态中止并向用户报告，不继续后续 agent，不伪造预算或成功。\n4. 1）读取第3步的终止状态。\n2）若为成功：交付最终目标集（最终过滤步骤输出的固定大小优先目标集，包含其字段）与运行记录：各步骤 I_fail(x)、是否转交 Reviewer、重试次数与预算使用情况。\n3）若为重试预算耗尽的显式失败：交付失败报告：失败步骤名、每题最终 I_fail(x)=1 的依据、Reviewer 各次尝试摘要、已用/总额度、停止位置（后续 agent 未运行的名称），以及导致失败的缺项（例如缺失上游输出或未确认的判定参数）。\n4）记录结束时标明：本 Skill 只执行控制循环，不替代预处理、注释、洞察、过滤与 Reviewer 的领域内容生成；判定与重试细节的待确认项一并写入交付物，供后续确认。\n5）不变项：交付物只能从第1至第3步已有记录中汇总，不得补充未记录的步骤结果或假定通过。\n   预期 最终交付：成功时为目标集加运行记录；失败时为显式失败报告（步骤、依据、预算、缺失项与停止位置）。\n   失败时 若第3步没有有效终止状态，报告缺项并停止，不输出目标集，也不输出成功标记。\n## 输出\n要么流程继续/完成并给出最终目标集，要么在重试预算耗尽后以显式失败状态中止\n## 完成条件\n当某 agent 输出被判定失败时，控制确实转交 Reviewer Agent 并触发重试；重试成功则流程继续，重试预算耗尽则输出显式失败状态而非静默继续\n当某 agent 输出被判定失败时，控制确实转交 Reviewer Agent 并触发重试；重试成功则流程继续，重试预算耗尽则输出显式失败状态而非静默继续\n## 离线自检\n正常输入 匿名合成输入：步骤 x=注释，输出含必含字段且可解析，调用方给出 I_fail(x)=0。第1步直接采用 0，记录依据与输出；第2步因 I_fail=0 不转交 Reviewer，交给下一 agent；第3步不涉及重试，预算不变；第4步最终过滤步骤也给出完整固定大小目标集且 I_fail=0，交付目标集与运行记录（各步骤 I_fail=0、无重试），成功结束。\n条件不满足 匿名合成输入：步骤 x=洞察，输出存在但缺少“与注释一致”等可核对字段，调用方未给 I_fail，按第1步判据判 I_fail=1 并记录缺失字段。第2步转交 Reviewer，重试 1 次后仍缺该字段，重算 I_fail 仍为 1，预算扣减。若预算已为 1，第3步见剩余预算=0，显式失败终止：报告失败步骤为洞察、依据为字段缺失、已用重试 1 次、后续过滤未运行，交付失败报告而不输出目标集。整个过程无静默继续。\n## 限制\n待确认：失败指示 I_fail(x) 的具体判定规则\n待确认：重试预算的具体次数\n待确认：Reviewer Agent 的审查与重试动作细节\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"scta-failure-review-loop\",\n    \"functionIds\": [\n      \"scta-failure-review-loop\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"目录中无任何候选覆盖 I_fail(x) 判定、Reviewer Agent 审查重试与重试预算耗尽中止的逻辑；该控制循环可由 currentModel 按原文规程执行，故新建 Skill。移除它则无法观察到失败转交 Reviewer、重试与显式中止行为。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Tool Box abstraction. Each agent receives a disjoint, predefined\\ntool set and cannot access tools outside scope or define new tools\\nat runtime. \\n\\nOutputs propagate sequentially from preprocessing to annotation, insight, and filtering. \\n\\nWe define a binary failure indicator 𝐼 fail (𝑥) ∈\\n{0, 1} over agent outcomes.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"When failure is detected, control transfers to the Reviewer Agent. The loop terminates on success or\\nafter retry budget exhaustion, enabling graceful abort with explicit\\nfailure state.\\n\\n\\n\\nThe full SCTA downstream evidence configuration.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"各 agent 顺序执行产生的中间输出，以及每个 agent 结果的二元失败指示 I_fail(x) ∈ {0,1}\",\n      \"steps\": [\n        \"沿预处理→注释→洞察→过滤的顺序接收每个 agent 的输出，并对每个 agent 输出计算二元失败指示 I_fail(x) ∈ {0,1}。\",\n        \"若 I_fail(x)=0，则继续流向下一 agent；若 I_fail(x)=1，则把控制权转交 Reviewer Agent 进行审查与重试。\",\n        \"重试成功（I_fail(x)=0）则流程继续；重试预算耗尽则优雅中止并显式标记失败状态，而非静默继续。\",\n        \"环路结束条件为成功或重试预算耗尽，记录最终成功目标集或显式失败状态。\"\n      ],\n      \"output\": \"要么流程继续/完成并给出最终目标集，要么在重试预算耗尽后以显式失败状态中止\",\n      \"success\": \"当某 agent 输出被判定失败时，控制确实转交 Reviewer Agent 并触发重试；重试成功则流程继续，重试预算耗尽则输出显式失败状态而非静默继续\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical\",\n        \"subdomain\": \"agent-control\",\n        \"task\": \"failure-review-loop\",\n        \"inputs\": [\n          {\n            \"type\": \"agent-outcome\"\n          },\n          {\n            \"type\": \"failure-indicator\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"continue-abort-decision\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"When failure is detected, control transfers to the Reviewer Agent. The loop terminates on success or\\nafter retry budget exhaustion, enabling graceful abort with explicit\\nfailure state.\\n\\n\\n\\nThe full SCTA downstream evidence configuration.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:scta-target-prioritization\",\n        \"condition\": \"接收 SCTA 顺序执行的各 agent 输出及二元失败指示\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Tool Box abstraction. Each agent receives a disjoint, predefined\\ntool set and cannot access tools outside scope or define new tools\\nat runtime. \\n\\nOutputs propagate sequentially from preprocessing to annotation, insight, and filtering. \\n\\nWe define a binary failure indicator 𝐼 fail (𝑥) ∈\\n{0, 1} over agent outcomes.\"\n        }\n      }\n    ],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：失败指示 I_fail(x) 的具体判定规则\",\n      \"待确认：重试预算的具体次数\",\n      \"待确认：Reviewer Agent 的审查与重试动作细节\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"当某 agent 输出被判定失败时，控制确实转交 Reviewer Agent 并触发重试；重试成功则流程继续，重试预算耗尽则输出显式失败状态而非静默继续\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：步骤 x=注释，输出含必含字段且可解析，调用方给出 I_fail(x)=0。第1步直接采用 0，记录依据与输出；第2步因 I_fail=0 不转交 Reviewer，交给下一 agent；第3步不涉及重试，预算不变；第4步最终过滤步骤也给出完整固定大小目标集且 I_fail=0，交付目标集与运行记录（各步骤 I_fail=0、无重试），成功结束。\",\n  \"negative\": \"匿名合成输入：步骤 x=洞察，输出存在但缺少“与注释一致”等可核对字段，调用方未给 I_fail，按第1步判据判 I_fail=1 并记录缺失字段。第2步转交 Reviewer，重试 1 次后仍缺该字段，重算 I_fail 仍为 1，预算扣减。若预算已为 1，第3步见剩余预算=0，显式失败终止：报告失败步骤为洞察、依据为字段缺失、已用重试 1 次、后续过滤未运行，交付失败报告而不输出目标集。整个过程无静默继续。\"\n}"
+    }
+  ]
+}

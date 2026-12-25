@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/74142db66e0ed7486a07427b",
+  "entryVersion": "dab9984c4fa447e513563f4e6f393d5ae3dcf96c82aa0805eb9c03b5348fe29d",
+  "description": "本插件实现原文 Phase A 的终止分派：D-Agent 拆出原子子问题并已有候选答案重合判定后，若子问题与候选答案重合则标为终止目标并从后续展开对象中排除，否则保留为待处理。插件以 session 为隔离单位，用 terminalBranch_record 接收子问题与 matchVerdicts，用 terminalBranch_expand 返回允许展开和因终止被阻止的节点；turn/end 钩子在同一共享状态上完成分派，并把仅含待处理节点 ID 的继续推理消息追加到会话。config.active=false 时不产生终止标记，全部节点按待处理并可继续进入展开。不涉及任何临床判断或实验步骤。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "bdd614ed82e906cc783815c732a865946296851f4cd7f0e2d7d8bf0adee86edd"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "97f1a2b31c08421f08c3100c522ee3b576653f9bc21e9f0d50a21d9e023c4a32"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "69a338adc7055d0548553c166d381969197e8368c78b494b6ad265f7dfe762e8"
+    }
+  ]
+}

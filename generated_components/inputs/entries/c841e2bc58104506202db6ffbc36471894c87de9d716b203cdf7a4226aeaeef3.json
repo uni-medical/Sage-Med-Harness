@@ -1,0 +1,98 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:cb484eed5292d6f8fe15f3bf568c18638f26cce34af32eee978ba7165caab65b",
+    "name": "py-create-rd-verifier-c6cd7da807bc",
+    "source": {
+      "repository": "https://github.com/jhnwu3/RDMA",
+      "revision": "469be6121832a35e19cc5c5ef407a200f0e49da1"
+    },
+    "description": "py-create-rd-verifier-c6cd7da807bc --json <JSON 对象> · def create_rd_verifier(\n    embedding_manager,\n    llm_client,\n    config=None,\n    debug=False,\n    abbreviations_file=None,\n    use_abbreviations=True,\n    strict=True,\n    exact_match=False,\n    disease_check=False, Factory function to create a multistage rare disease verifier.\n\nArgs:\n    embedding_manager: Manager for embedding operations\n    llm_client: LLM client for verification\n    config: Configuration for the verifier (currently unused)\n    debu",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Factory function to create a multistage rare disease verifier.\n\nArgs:\n    embedding_manager: Manager for embedding operations\n    llm_client: LLM client for verification\n    config: Configuration for the verifier (currently unused)\n    debu",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "embedding_manager"
+          },
+          {
+            "type": "unknown",
+            "format": "llm_client"
+          },
+          {
+            "type": "unknown",
+            "format": "config"
+          },
+          {
+            "type": "unknown",
+            "format": "debug"
+          },
+          {
+            "type": "unknown",
+            "format": "abbreviations_file"
+          },
+          {
+            "type": "unknown",
+            "format": "use_abbreviations"
+          },
+          {
+            "type": "unknown",
+            "format": "strict"
+          },
+          {
+            "type": "unknown",
+            "format": "exact_match"
+          },
+          {
+            "type": "unknown",
+            "format": "disease_check"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-nlp",
+      "subdomain": "entity-verification",
+      "task": "rare-disease-verification",
+      "inputs": [
+        {
+          "type": "candidate-entity",
+          "format": "text"
+        },
+        {
+          "type": "sentence",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "verified-rare-disease",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "orpha"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/jhnwu3/RDMA\",\n  \"revision\": \"469be6121832a35e19cc5c5ef407a200f0e49da1\",\n  \"directory\": \"\",\n  \"bin\": \"py-create-rd-verifier-c6cd7da807bc\",\n  \"python\": {\n    \"path\": \"rdma/rdrag/verify.py\",\n    \"sha256\": \"ac917ba6b5c7556c63be8f49ce293a9db410730c0a847ac9dd95caafd3043a69\",\n    \"name\": \"create_rd_verifier\",\n    \"signature\": \"def create_rd_verifier(\\n    embedding_manager,\\n    llm_client,\\n    config=None,\\n    debug=False,\\n    abbreviations_file=None,\\n    use_abbreviations=True,\\n    strict=True,\\n    exact_match=False,\\n    disease_check=False,\",\n    \"description\": \"Factory function to create a multistage rare disease verifier.\\n\\nArgs:\\n    embedding_manager: Manager for embedding operations\\n    llm_client: LLM client for verification\\n    config: Configuration for the verifier (currently unused)\\n    debu\",\n    \"parameters\": [\n      {\n        \"name\": \"embedding_manager\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"llm_client\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"config\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"debug\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"abbreviations_file\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"use_abbreviations\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"strict\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"exact_match\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"disease_check\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"rdma/rdrag/verify.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"rdma/__init__.py\",\n        \"sha256\": \"592c729edeae61095a4158c13ce5b764b9f438e3e83cb513d52b859417cf9cf3\"\n      },\n      {\n        \"path\": \"rdma/rdrag/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"rdma/rdrag/verify.py\",\n        \"sha256\": \"ac917ba6b5c7556c63be8f49ce293a9db410730c0a847ac9dd95caafd3043a69\"\n      },\n      {\n        \"path\": \"rdma/utils/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"rdma/utils/api_keys.py\",\n        \"sha256\": \"9b65ffffa04d4c9db4bea89e7ef2f507872964b1c2195d48d985e34d9c6fd4d2\"\n      },\n      {\n        \"path\": \"rdma/utils/embedding.py\",\n        \"sha256\": \"fdaed140a1a143f6848433edc0ee330faf282250f421000dd5f11143a624d5f2\"\n      },\n      {\n        \"path\": \"rdma/utils/llm.py\",\n        \"sha256\": \"9c3b26f6c1d5f2e751a51a32b414f96f929cf882da22aa9aa7131bb7a9227b80\"\n      },\n      {\n        \"path\": \"rdma/utils/llm_client.py\",\n        \"sha256\": \"b562400d086b43d958737d2178420090e34474396e19091705d66ad113bfe951\"\n      },\n      {\n        \"path\": \"rdma/utils/qwen_pipeline.py\",\n        \"sha256\": \"4857c99a864e46b177c4a953ba72fed284340754bdb81f69a7e8991cef1d0645\"\n      },\n      {\n        \"path\": \"rdma/utils/search_tools.py\",\n        \"sha256\": \"22e467c361e4fa58383ef5dbf68065146c211e03bb061ef0fa5fe864cfbe7c58\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"dotenv\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"faiss\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"fastembed\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"fastembed>=0.6\"\n        }\n      },\n      {\n        \"module\": \"fuzzywuzzy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"fuzzywuzzy>=0.18\"\n        }\n      },\n      {\n        \"module\": \"groq\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"groq>=0.24\"\n        }\n      },\n      {\n        \"module\": \"huggingface_hub\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"huggingface_hub>=0.23\"\n        }\n      },\n      {\n        \"module\": \"langchain_openai\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"langchain-openai>=0.1\"\n        }\n      },\n      {\n        \"module\": \"llama_cpp\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"numpy>=1.26\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"openai>=1.0\"\n        }\n      },\n      {\n        \"module\": \"ratelimit\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"ratelimit>=2.2\"\n        }\n      },\n      {\n        \"module\": \"sentence_transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"sentence-transformers>=3.0\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"torch>=2.0\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"f545944a042231c2d14621e5a59dd41e536c5f5e3c7965ff00dea32f85c790f3\",\n          \"requirement\": \"transformers>=4.40\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

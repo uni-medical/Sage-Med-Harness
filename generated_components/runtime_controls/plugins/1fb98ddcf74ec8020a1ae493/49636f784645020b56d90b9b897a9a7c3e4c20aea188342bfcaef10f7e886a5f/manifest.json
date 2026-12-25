@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/1fb98ddcf74ec8020a1ae493",
+  "entryVersion": "49636f784645020b56d90b9b897a9a7c3e4c20aea188342bfcaef10f7e886a5f",
+  "description": "本插件为展示前回答核验的通用运行控制（单文件 Cordis ESM，沿用默认叠加，不替换原生服务）。它向宿主工具服务注册两个工具：preDisplayVerificationVerify 接收待展示草稿及工具输出行、源句并执行核验与轮次状态机；preDisplayVerificationGate 作为展示放行门控，读取同一按会话 id+draftId 隔离的状态。合成输入协议：draft 为对象 {text, terms?, comparisons?}；text 中每个数字须紧跟方括号标签（如 42 [T1] 或 42% [T1]）；引文用英文双引号或中文引号；toolRows 每项 {tag, value(数值), text?, terms?, n?, interval?}，interval 是工具输出给出的 95% 区间 [low, high]；sourceSentences 为字符串数组。核验：带标签数字须指向 toolRows 唯一一行且数值严格相等，未带标签数字判不通过；每条引文须逐字出现在源句或工具行 text；draft.terms 每个关联术语须在源句、工具行 text 或 row.terms 中不区分大小写可溯源；comparisons 每项 {left, right, claim}，claim 取 difference 或 no-difference，两行须有 n 且 n>=10（少于 10 帖不结论）并有有效区间，difference 仅在区间不重叠时成立，no-difference 仅在区间重叠时成立。不通过时第 1 次返回 status=revision-required、revisionsUsed=1、delivery=null，第 2 次仍不通过返回轮 2，第 3 次仍不通过返回 status=unverified、unverified=true，delivery.content 为 [unverified] 换行前缀加原草稿；通过则 status=verified、原样交付、不加标记。Gate 在待修订时 allowed=false；最终不通过时 allowed=true 但内容带未验证标记；通过时原样放行。导出的纯函数 verifyDraft、stepVerification 供独立单测；stepVerification 的 enabled=false 表示停用直通（status=passthrough，不核验、不修订、不加标记）。apply 配置项 enabled 为 false 时直接返回且不注册工具/监听，宿主按首次生成结果流转。仅处理抽象事件与合成状态。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "af436f7db69460f8fdcdad947bd00b8333c5e36e1ac2ee4554c2e5f2cf8c811d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "59b317b7d3d1551b7fba2f94658b02263e01bc59a19cc2f7c53f1126ef5f4879"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "6ee4b60f855b12dd7fed8dccaf0187202f8303d5bb91b7d24bb0463ac9a0ecc1"
+    }
+  ]
+}

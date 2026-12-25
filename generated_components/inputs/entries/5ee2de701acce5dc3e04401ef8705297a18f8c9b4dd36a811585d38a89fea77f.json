@@ -1,0 +1,76 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:ab2437ff1e3c0b619c15afda09bf3469e1a77915539ba9248d079caeec8c5364",
+    "name": "py-batch-generate-c6e470245803",
+    "source": {
+      "repository": "https://github.com/weixun2018/MoPHES",
+      "revision": "ef2c94f523ecec17e532acc95d6770f4f1fa17b8"
+    },
+    "description": "py-batch-generate-c6e470245803 --json <JSON 对象> · def batch_generate(model, tokenizer, test_data, batch_size=64, use_system=True): 评测用：支持是否传入 system；关闭采样；只接受严格 JSON。\n若首轮非 JSON，将进行一次极短“修复重试”（仍只解析 JSON）。",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "评测用：支持是否传入 system；关闭采样；只接受严格 JSON。\n若首轮非 JSON，将进行一次极短“修复重试”（仍只解析 JSON）。",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "model"
+          },
+          {
+            "type": "unknown",
+            "format": "tokenizer"
+          },
+          {
+            "type": "unknown",
+            "format": "test_data"
+          },
+          {
+            "type": "unknown",
+            "format": "batch_size"
+          },
+          {
+            "type": "unknown",
+            "format": "use_system"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health",
+      "subdomain": "mental-state-assessment",
+      "task": "batch-predict-with-strict-json",
+      "inputs": [
+        {
+          "type": "user-text",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "json-label",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/weixun2018/MoPHES\",\n  \"revision\": \"ef2c94f523ecec17e532acc95d6770f4f1fa17b8\",\n  \"directory\": \"\",\n  \"bin\": \"py-batch-generate-c6e470245803\",\n  \"python\": {\n    \"path\": \"evaluation_model/evaluation/auto_eval/classificaition_model_auto_eval.py\",\n    \"sha256\": \"12381a07b061c9aef9328dd029f5f0e60d00a5db3aac0e2b1892fdbd6ce8ad54\",\n    \"name\": \"batch_generate\",\n    \"signature\": \"def batch_generate(model, tokenizer, test_data, batch_size=64, use_system=True):\",\n    \"description\": \"评测用：支持是否传入 system；关闭采样；只接受严格 JSON。\\n若首轮非 JSON，将进行一次极短“修复重试”（仍只解析 JSON）。\",\n    \"parameters\": [\n      {\n        \"name\": \"model\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"tokenizer\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"test_data\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"batch_size\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"use_system\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"evaluation_model/evaluation/auto_eval/classificaition_model_auto_eval.py\",\n    \"root\": \"evaluation_model/evaluation/auto_eval\",\n    \"files\": [\n      {\n        \"path\": \"evaluation_model/evaluation/auto_eval/classificaition_model_auto_eval.py\",\n        \"sha256\": \"12381a07b061c9aef9328dd029f5f0e60d00a5db3aac0e2b1892fdbd6ce8ad54\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"24b5c331890b2783a8a81363972d424a7d986aac226c47aa6b0559add1ce5e8f\",\n          \"requirement\": \"numpy<2.3.0,>=2\"\n        }\n      },\n      {\n        \"module\": \"peft\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"24b5c331890b2783a8a81363972d424a7d986aac226c47aa6b0559add1ce5e8f\",\n          \"requirement\": \"peft==0.6.2\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"24b5c331890b2783a8a81363972d424a7d986aac226c47aa6b0559add1ce5e8f\",\n          \"requirement\": \"torch==2.5.1\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"24b5c331890b2783a8a81363972d424a7d986aac226c47aa6b0559add1ce5e8f\",\n          \"requirement\": \"transformers==4.50\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

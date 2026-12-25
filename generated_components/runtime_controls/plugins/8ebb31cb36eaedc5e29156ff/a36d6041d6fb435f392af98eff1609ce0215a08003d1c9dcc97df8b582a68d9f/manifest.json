@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8ebb31cb36eaedc5e29156ff",
+  "entryVersion": "a36d6041d6fb435f392af98eff1609ce0215a08003d1c9dcc97df8b582a68d9f",
+  "description": "本插件实现 DiabAgent/APC 的跨日个人记录机制（contextMemory）：按实验条件（daily-reset / record-only / record-review-plan / record-plan-feedback）在每日会话开始时通过 systemPrompt 动态注入跨日个人记录、日终回顾计划与执行反馈，并在当日决策结束时写回响应笔记；每日对话会话相互隔离，条件关闭时不注入任何前一日信息。提供两个可调用工具 record_note 与 record_day_review 及内联纯逻辑函数。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "54564df636036cb19cd5b1b36d9485c940b7386689be281a50ce55d3ab2a5bd4"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "bc0d1028fe8b44a8c79fea9a2f3851ef7f16933362b288926c0593db08cf83d3"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "5a08131167ebba487e1b3704a3490a751e01f302be772d45d5b415ab979a3718"
+    }
+  ]
+}

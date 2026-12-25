@@ -1,0 +1,62 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:6ffb46294747d0927a500191a6245c26c7e615af8c3a02ca85adcc8d3c9b049a",
+    "type": "skill",
+    "name": "reasoning-layer-synthesis",
+    "description": "针对每个皮肤科 encounter-问题对，接收七个视觉语言模型预测、原始皮肤图像、患者自述临床描述与问题选项。由当前 DSH 模型直接执行三阶段推理：十维图像特征提取与多图聚合、十三类临床上下文解析（仅四项类别名称明确，其余注明缺项）、将七模型预测作为咨询性输入进行证据综合，并按多标签允许多选、互斥题仅单选校验后交付最终答案与可解释推理说明。更换执行模型可能改变答案，不复现原实验分数。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文使用 gemini-2.5-flash-preview 作为指令遵循模型，此处用 currentModel 替代，可能改变答案，不复现原实验分数",
+      "十三个上下文类别的完整清单原文未逐项列出，需在规程中注明缺项",
+      "需七个视觉语言模型的预测作为输入（基线或微调版本）"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-qa",
+      "subdomain": "dermatology",
+      "task": "clinical-reasoning-synthesis",
+      "inputs": [
+        {
+          "type": "model-predictions",
+          "format": "text"
+        },
+        {
+          "type": "dermatology-image",
+          "format": "image"
+        },
+        {
+          "type": "clinical-context",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "final-answer",
+          "format": "text"
+        },
+        {
+          "type": "reasoning-explanation",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: reasoning-layer-synthesis\ndescription: \"针对每个皮肤科 encounter-问题对，接收七个视觉语言模型预测、原始皮肤图像、患者自述临床描述与问题选项。由当前 DSH 模型直接执行三阶段推理：十维图像特征提取与多图聚合、十三类临床上下文解析（仅四项类别名称明确，其余注明缺项）、将七模型预测作为咨询性输入进行证据综合，并按多标签允许多选、互斥题仅单选校验后交付最终答案与可解释推理说明。更换执行模型可能改变答案，不复现原实验分数。\"\n---\n\n# reasoning-layer-synthesis\n## 输入\n七个视觉语言模型（基线或微调版本）对每个 encounter-问题对的预测集合、原始皮肤图像与患者自述临床描述及问题选项\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入当前 encounter 的全部原始皮肤图像（每图有 image_id）、问题文本与选项（仅用于定位观察，不作诊断）。\n- 逐图分析并从十个维度提取标准化可见特征：size（大小）、location（部位）、morphology（形态）、color（颜色）、count（数目）、extent（范围或分布）、texture（质地或表面）、onset indicators（起病时间线索的可见征象）、itch indicators（瘙痒线索的可见征象，如抓痕或苔藓样增厚，仅在可见时记录）、overall impression（整体视觉印象，非最终诊断）。每项写“维度: 观察值（图像依据）”；无标尺不能定量大小，不可见则写“不可判定”，不得补猜。\n- 单图：结束，输出逐图特征。\n- 多图：逐维度比较各图结果，归纳多图共同支持的一致模式，并单列每图特有发现；若某图无特有发现写“未见特异差异”。不得用共同模式抹去图像特异发现，不设未给定的数值阈值。\n- 本步骤由当前 DSH 模型直接完成，不使用专用权重或外部工具。\n   预期 image_feature_record：encounter_id、images（每个含 image_id、十维特征及图像依据）、unassessable_dimensions（不可判定项）、cross_image_consistent_patterns（多图一致模式，单图为空）、image_specific_findings（按 image_id 列出的特异发现）。\n   失败时 任一图像缺失、无法读取或未提供该 encounter 的图像：本步失败并停止该 encounter-问题对的后续输出，报告缺失的图像标识；不得凭文本臆造图像特征。若仅个别维度不可见，不视为失败，按“不可判定”记录并说明。\n2. 输入该 encounter 的患者自述临床描述；不查询外部病历或其他未提供资料。\n- 将自述内容解析为十三类结构化上下文。明确可用的四类为：demographics（人口学）、symptome progression（症状进展）、triggers（诱因）、medical history（病史）。每类摘录自述值，未提及写“未提供”，不得推断。\n- 十三类中其余九类的名称未逐项给出，在 structured_context_record.unspecified_category_slots 中保留 9 个“未命名—定义缺失”槽位并注明缺项，不得编造类别名或内容。\n- 无法归入已知四类的自述细节放入 unclassified_clinical_facts，保留原意并标注“未分类”；不强行塞入未知类别。\n- 本步骤由当前 DSH 模型直接完成，不改写临床事实。\n   预期 structured_context_record：encounter_id、categories（demographics、symptome progression、triggers、medical history，各含 value 与自述依据）、unspecified_category_slots（9 个未命名槽位）、unclassified_clinical_facts。\n   失败时 患者自述临床描述缺失：本步不能产出结构化上下文，标记 context_missing，并停止该 encounter-问题对中依赖上下文引用的最终输出，报告缺失输入；不得由图像或模型预测回填。若某已知类别未提及，不视为失败，记录“未提供”。\n3. 输入第1步 image_feature_record、第2步 structured_context_record、该 encounter-问题对的七个视觉语言模型预测（基线或微调版本，每条含模型标识及预测选项，可有理由）、问题文本、question_type、选项列表及可选的最大答案数 max_answer_count。\n- 逐条审阅七个模型预测：将每条作为咨询性假设，对照图像标准特征与结构化上下文，标记为一致、冲突或无依据；不得按票数计分、仅取多数或假定共识即正确。逐一保留每条模型标识与预测，不并入匿名多数结论。\n- 综合判断只用给定选项，以图像特征与结构化上下文为主证据，显式说明各模型预测与证据的一致或冲突关系，以及最终选项如何由三者关系支持。无充分证据时标 unresolved，不猜选。\n- 答案约束：question_type 为 exclusive-choice 时恰好选 1 项；为 multi-label 时选至少 1 项且不超过明确给出的 max_answer_count，未给出时不设额外数量上限。不得新增选项；若证据支持的选项数超过上限，标 constraint_conflict，不按票数或任意规则删减。\n- reasonning_draft 必须分别写出七个模型各自预测、至少一项第1步十维标准化图像特征（含维度与观察值）、至少一项第2步结构化上下文类别（含类别与值），并显式综合三者关系。图像多于一张时，必须写出 cross_image_consistent_patterns 及按 image_id 的图像特异发现；无特异发现则如实说明。\n- 本步骤由当前 DSH 模型直接完成；执行模型不同于原研究模型，答案可能不同，不复现原实验分数。\n   预期 synthesis_record：candidate_answer（由给定选项组成，或 unresolved）、question_type、prediction_evaluations（七条，每条含模型标识、预测及与证据关系）、reasonning_draft（含必需引用与综合说明）。\n   失败时 七条模型预测中任一缺失、模型标识不可区分、问题选项或 question_type 缺失：停止该 encounter-问题对并报告缺失项，不输出最终答案，不以其余预测多数替代缺失模型。若证据不足为 unresolved，或支持数超过 max_answer_count 形成约束冲突，保留该状态并报告，不编造答案或删减。\n4. 输入 synthesis_record（来自第3步）及 image_feature_record、structured_context_record、原问题与选项。\n- 逐 encounter-问题对独立校验以下全部项，任一不满足即该对校验失败：\n (a) candidate_answer 非空且每项均在给定选项中；exclusive-choice 恰 1 项；multi-label 项数不超过问题给出的 max_answer_count（未给出时不额外限制）；无证据不足却强选。\n (b) reasonning_draft 分别引用全部七个模型预测（逐模型标识与预测，不得匿名合并为多数）、至少一项第1步标准化图像特征、至少一项第2步结构化上下文类别，并显式说明三者如何综合支持或冲突最终答案，不能只并列罗列。\n (c) 图像多于一张时，说明跨图一致模式并保留各图特异发现；单图不要求跨图项。\n (d) 预测被作为咨询性评估，而非投票或“多数即对”。\n- 全部通过：写 final_record，交付 final_answer 与 final_reasoning（来自第3步草稿经校验确认的内容，不加入证据外新结论）。\n- 任一失败：不交付该对最终答案，写 validation_failed 并列出失败项，停止该对输出并报告，不擅自删选项或改成通过。\n   预期 final_record：逐 encounter-问题对交付，含 encounder_id、question_id、final_answer、final_reasoning、validation_report。\n   失败时 校验任一条件不通过：停止该 encounter-问题对并输出 validation_failed 与具体缺项，不发布不合格答案；其他通过的对可照常交付，不互相补值。若缺少问题类型、选项或必需引用，按失败报告。\n## 输出\n每个 encounter-问题对的最终答案及可解释的推理说明\n## 完成条件\n输出答案满足该问题的答案数量约束；推理说明中可见图像特征、结构化上下文与各模型预测被分别引用并综合\n输出答案满足该问题的答案数量约束；推理说明中可见图像特征、结构化上下文与各模型预测被分别引用并综合\n## 离线自检\n正常输入 合成正常输入：encounter E-SYN-001，两张匿名图 IMG-SYN-001A/B，问题 Q-SYN-001 为 multi-label、max_answer_count=2，选项 A/B/C/D；患者自述“40岁男性，红色皮损夜间痒两周，接触新洗剂后出现，无既往皮肤史”。七模型预测：M1(B)、M2(B)、M3(C)、M4(B)、M5(C)、M6(B)、M7(A)。\n按步骤：第1步两图均见“morphology 边界较清红色斑块、texture 表面细鳞屑、extent 局限”；跨图一致模式为“两图均见红色斑块伴细鳞屑”，图像特异发现为“图A鳞屑更明显，图B红斑颜色较深”。第2步得到 demographies? 即 demographics：40岁男性；symptome progression：夜间痒两周；triggers：新洗剂；medical history：无；其余9类未命名缺项。第3步逐一评估M1–M7，不按票数：图像形态/质地与上下文症状进展、诱因支持B与C；M7(A)与图像和上下文冲突不采纳；草稿显式综合三者，在max=2内选B、C。第4步复核答案非空、不超过2、均属选项，七模型逐一引用、图像与上下文各至少一项、多图一致与特异均保留、预测为咨询性，通过。预期：final_answer=[B,C]，final_reasoning含上述引用与综合。\n条件不满足 合成缺条件输入：encounter E-SYN-002，单图 IMG-SYN-002，问题 Q-SYN-002 为 exclusive-choice，选项A/B；患者自述“成人，右前臂红斑三天，无诱因”，仅提供六个模型预测 M1(B)、M2(B)、M3(B)、M4(B)、M5(B)、M6(B)，M7缺失。\n按步骤：第1步产出单图十维特征；第2步产出已知四类上下文及9个未命名槽位；第3步因七条预测缺M7，无法逐一引用全部七个模型，立即停止该对并报告“缺少M7预测”，即使六条全部选B也不以多数替代、不输出答案；第4步无有效 synthesis_record，不产生 final_record。预期结果：该对无最终答案，返回缺失项M7；其余输入完整的对不受影响。\n## 限制\n原文使用 gemini-2.5-flash-preview 作为指令遵循模型，此处用 currentModel 替代，可能改变答案，不复现原实验分数\n十三个上下文类别的完整清单原文未逐项列出，需在规程中注明缺项\n需七个视觉语言模型的预测作为输入（基线或微调版本）\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"reasoning-layer-synthesis\",\n    \"functionIds\": [\n      \"reasoning-layer-synthesis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"三阶段临床推理（十维图像特征、十三类上下文结构化、证据综合与答案约束）可由 currentModel 直接对七模型预测、图像与临床上下文完成，无需专用权重入口；原文用 gemini-2.5-flash-preview 属作者实验选择，更换模型可能改变答案，不复现原实验分数。移除它会缺少最终答案与可解释推理说明。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"each encounter-question pair, along with the original images and clinical context. \\n\\nUsing\\ngemini-2.5-flash-preview [22], the reasoning layer\\nutilizes a three-stage clinical reasoning process:\\nStage 1: Image Analysis. The model extracts standardized\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"features across ten clinical dimensions (size, location, morphology, color, count, extent, texture, onset indicators, itch\\nindicators, and overall impression) from each dermatological\\nimage. When multiple images exist per encounter, individual\\nanalyses are aggregated to identify consistent patterns across\\nimages while retaining image-specific findings.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Stage 2: Context Extraction. Patient-provided clinical\\ndescriptions from the dataset are parsed into thirteen structured\\ncategories including demographics, symptom progression, triggers, and medical history, enabling systematic integration with\\nvisual findings.\\nStage 3: Evidence Synthesis. \\n\\nModel predictions are treated as advisory\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"inputs with explicit instructions to maintain critical evaluation\\nrather than assuming consensus equals correctness. Queryspecific prompts enforce appropriate answer constraints: multiple selections for multi-label questions, single selection for\\nexclusive-choice questions.\\n\\n\\nAgentic Retrieval-Augmented Generation\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"七个视觉语言模型（基线或微调版本）对每个 encounter-问题对的预测集合、原始皮肤图像与患者自述临床描述及问题选项\",\n      \"steps\": [\n        \"Stage 1 图像分析：对每张皮肤图像从十个临床维度（size, location, morphology, color, count, extent, texture, onset, itch, overall impression）提取标准化特征；同一 encounter 有多张图时聚合一致模式并保留图像特异发现\",\n        \"Stage 2 上下文提取：把患者自述临床描述解析为十三个结构化类别（人口学、症状进展、诱因、病史等）；原文未逐项列出的类别须在规程中标明缺项\",\n        \"Stage 3 证据综合：把七个模型的预测作为咨询性输入而非投票，结合图像特征与结构化上下文按问题类型强制答案约束（多标签允许多选、互斥单选），生成最终答案与推理说明\",\n        \"核对输出答案满足该问题的答案数量约束，并在推理说明中分别引用图像特征、结构化上下文与各模型预测\"\n      ],\n      \"output\": \"每个 encounter-问题对的最终答案及可解释的推理说明\",\n      \"success\": \"输出答案满足该问题的答案数量约束；推理说明中可见图像特征、结构化上下文与各模型预测被分别引用并综合\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-qa\",\n        \"subdomain\": \"dermatology\",\n        \"task\": \"clinical-reasoning-synthesis\",\n        \"inputs\": [\n          {\n            \"type\": \"model-predictions\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"dermatology-image\",\n            \"format\": \"image\"\n          },\n          {\n            \"type\": \"clinical-context\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"final-answer\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"reasoning-explanation\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"each encounter-question pair, along with the original images and clinical context. \\n\\nUsing\\ngemini-2.5-flash-preview [22], the reasoning layer\\nutilizes a three-stage clinical reasoning process:\\nStage 1: Image Analysis. The model extracts standardized\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文使用 gemini-2.5-flash-preview 作为指令遵循模型，此处用 currentModel 替代，可能改变答案，不复现原实验分数\",\n      \"十三个上下文类别的完整清单原文未逐项列出，需在规程中注明缺项\",\n      \"需七个视觉语言模型的预测作为输入（基线或微调版本）\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出答案满足该问题的答案数量约束；推理说明中可见图像特征、结构化上下文与各模型预测被分别引用并综合\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：encounter E-SYN-001，两张匿名图 IMG-SYN-001A/B，问题 Q-SYN-001 为 multi-label、max_answer_count=2，选项 A/B/C/D；患者自述“40岁男性，红色皮损夜间痒两周，接触新洗剂后出现，无既往皮肤史”。七模型预测：M1(B)、M2(B)、M3(C)、M4(B)、M5(C)、M6(B)、M7(A)。\\n按步骤：第1步两图均见“morphology 边界较清红色斑块、texture 表面细鳞屑、extent 局限”；跨图一致模式为“两图均见红色斑块伴细鳞屑”，图像特异发现为“图A鳞屑更明显，图B红斑颜色较深”。第2步得到 demographies? 即 demographics：40岁男性；symptome progression：夜间痒两周；triggers：新洗剂；medical history：无；其余9类未命名缺项。第3步逐一评估M1–M7，不按票数：图像形态/质地与上下文症状进展、诱因支持B与C；M7(A)与图像和上下文冲突不采纳；草稿显式综合三者，在max=2内选B、C。第4步复核答案非空、不超过2、均属选项，七模型逐一引用、图像与上下文各至少一项、多图一致与特异均保留、预测为咨询性，通过。预期：final_answer=[B,C]，final_reasoning含上述引用与综合。\",\n  \"negative\": \"合成缺条件输入：encounter E-SYN-002，单图 IMG-SYN-002，问题 Q-SYN-002 为 exclusive-choice，选项A/B；患者自述“成人，右前臂红斑三天，无诱因”，仅提供六个模型预测 M1(B)、M2(B)、M3(B)、M4(B)、M5(B)、M6(B)，M7缺失。\\n按步骤：第1步产出单图十维特征；第2步产出已知四类上下文及9个未命名槽位；第3步因七条预测缺M7，无法逐一引用全部七个模型，立即停止该对并报告“缺少M7预测”，即使六条全部选B也不以多数替代、不输出答案；第4步无有效 synthesis_record，不产生 final_record。预期结果：该对无最终答案，返回缺失项M7；其余输入完整的对不受影响。\"\n}"
+    }
+  ]
+}

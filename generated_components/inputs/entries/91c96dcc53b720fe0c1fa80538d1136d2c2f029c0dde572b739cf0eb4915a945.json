@@ -1,0 +1,80 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:bc3408f2f035b8ae61b4fbfe7ebd1127903696af660484be256a9f680cfb65f5",
+    "name": "py-run-dialogue-fcb68d37edb7",
+    "source": {
+      "repository": "https://github.com/univanxx/3mdbench",
+      "revision": "97cfbd4193dfe404d24d51d0e7dbd333faf95f67"
+    },
+    "description": "py-run-dialogue-fcb68d37edb7 --json <JSON 对象> · def run_dialogue(patient_agent, doctor_agent, img): Main function for running the dialogue with patient.\nPatient starts dialogue with the doctor.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Main function for running the dialogue with patient.\nPatient starts dialogue with the doctor.",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "patient_agent"
+          },
+          {
+            "type": "unknown",
+            "format": "doctor_agent"
+          },
+          {
+            "type": "unknown",
+            "format": "img"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-consultation",
+      "subdomain": "doctor-patient-dialogue",
+      "task": "run-multi-turn-dialogue",
+      "inputs": [
+        {
+          "type": "patient-agent",
+          "format": "object"
+        },
+        {
+          "type": "doctor-agent",
+          "format": "object"
+        },
+        {
+          "type": "medical-image",
+          "format": "image"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "clinical-dialogue",
+          "format": "text"
+        },
+        {
+          "type": "dialogue-end-flag",
+          "format": "boolean"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/univanxx/3mdbench\",\n  \"revision\": \"97cfbd4193dfe404d24d51d0e7dbd333faf95f67\",\n  \"directory\": \"\",\n  \"bin\": \"py-run-dialogue-fcb68d37edb7\",\n  \"python\": {\n    \"path\": \"benchmarking/run_dialogue.py\",\n    \"sha256\": \"247c6e1663115d9088e91bda7e0a9efc1c432d07b0b7049d6c1a25f4ed085d18\",\n    \"name\": \"run_dialogue\",\n    \"signature\": \"def run_dialogue(patient_agent, doctor_agent, img):\",\n    \"description\": \"Main function for running the dialogue with patient.\\nPatient starts dialogue with the doctor.\",\n    \"parameters\": [\n      {\n        \"name\": \"patient_agent\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"doctor_agent\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"img\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"benchmarking/run_dialogue.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"agents/doctor_agent.py\",\n        \"sha256\": \"24eb54698c94331a6bb39eb43455dcdfa8a28e237bf0a4054731c33c3be350bf\"\n      },\n      {\n        \"path\": \"agents/patient_agent.py\",\n        \"sha256\": \"a42fa5cc120425266b569f39df3ca94ddc5d24e3f76cc5fa0fb8938577b07673\"\n      },\n      {\n        \"path\": \"benchmarking/run_dialogue.py\",\n        \"sha256\": \"247c6e1663115d9088e91bda7e0a9efc1c432d07b0b7049d6c1a25f4ed085d18\"\n      },\n      {\n        \"path\": \"utils/dialogue_utils.py\",\n        \"sha256\": \"95d1cb5befc6b620b3aef30126734d3b9beccf4b09f2ed43b44e9e088867f543\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"datasets\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"c275e6b6d4535dcc7e13792c7bc2f9a65f667e9b185812283a128756a67e377b\",\n          \"requirement\": \"datasets==3.1.0\"\n        }\n      },\n      {\n        \"module\": \"httpx\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"c275e6b6d4535dcc7e13792c7bc2f9a65f667e9b185812283a128756a67e377b\",\n          \"requirement\": \"httpx==0.28.1\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"c275e6b6d4535dcc7e13792c7bc2f9a65f667e9b185812283a128756a67e377b\",\n          \"requirement\": \"openai==1.65.2\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"c275e6b6d4535dcc7e13792c7bc2f9a65f667e9b185812283a128756a67e377b\",\n          \"requirement\": \"torch==2.4.0\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"c275e6b6d4535dcc7e13792c7bc2f9a65f667e9b185812283a128756a67e377b\",\n          \"requirement\": \"tqdm==4.67.1\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"c275e6b6d4535dcc7e13792c7bc2f9a65f667e9b185812283a128756a67e377b\",\n          \"requirement\": \"transformers==4.48.3\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/6ae457fea6419b45196e3e59",
+  "entryVersion": "8938d9461bcc9f875f7a2c2a2d609a5a42cab3e3a1e707b25ae45541712035c1",
+  "description": "本插件实现从原文可见规则提取的一次执行内“世界模型”记忆机制：每轮任务输出汇总后，由 contextMemoryRecordCycle 接收 1 至 maxTasksPerCycle（默认 10，对应原文）条任务摘要及 sourceRef，追加到按会话作用域隔离的插件自有结构化世界模型，每条摘要保留代码或文档来源链接。systemPrompt.section 在宿主提示组装时动态读取该作用域的世界模型，按与当前目标或最近目标的词元重叠排序（排序为通用检索实现，原文未规定），把已累积摘要与来源注入宿主的上下文字符串，使下一轮任务/提案上下文基于跨轮摘要而非仅当前轮原始输出；未记录、无条目或禁用时注入为空串。插件只负责记忆写入与上下文检索注入，不派发任务、不生成下一轮提案、不做权限/质量评分、不替换宿主持久化后端。会话作用域从 exec.agent.session.id 或组装上下文解析，无会话信息时使用隔离默认作用域，不读取其他会话。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "386f50f543d6bcb12954538c564568da665183c0c45f32171094983ceafa6564"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e60a5f6cf5dfb600d70fa28c238fd72a90ae3a0ebf7c2b8b8f244ff8491cd3e0"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a477a555b1e6249b5790123cae6259c8d8a5193bbabd684e9a8c8ecb1d862774"
+    }
+  ]
+}

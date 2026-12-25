@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ad339a32276f04600aac44e6",
+  "entryVersion": "8bfc6b32121664185573399f14268bd7ba34d1fbc7831500de3049b1c3388e15",
+  "description": "在真实 DSH 会话事件上实现 AgentMD 的“依解释器返回分支”编排：监听 session/event，缓存本会话受控解释器工具的 tool/call（name、callId、已解码 arguments），与同一会话、同一 callId 的 tool/result（content、isError）关联。isError=true 时把“重试其他代码”作为后续任务入队；成功时把“汇总整段交互历史为风险计算结果”任务入队。只调度不执行、不判定结果正确性。受控工具名由调用者经 config.interpreterTools 显式映射，缺省不派发；自动连续回合上限由 config.maxAutoFollowups 提供，默认 1。插件另提供 agentmdBranchOrchestrator 编排服务（configure/dispatchReturn），与 session/event 共用同一分支与入队逻辑，供宿主显式注入解释器返回或运行期调整映射。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "3ebb6af6393bbfaf46f3eec87e75734a5b8bddd11ebd349f4a61f2fa518d6b56"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e2608c935a352c21692d5d9006b54df49a9ee6cc554a83446f5db17bd0458de5"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "147ac4ed73fdf681372e7077c846928f7aed08673ed09c539c0892ad0ba52e30"
+    }
+  ]
+}

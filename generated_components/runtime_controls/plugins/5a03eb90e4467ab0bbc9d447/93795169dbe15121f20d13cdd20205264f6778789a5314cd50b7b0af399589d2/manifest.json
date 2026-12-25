@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5a03eb90e4467ab0bbc9d447",
+  "entryVersion": "93795169dbe15121f20d13cdd20205264f6778789a5314cd50b7b0af399589d2",
+  "description": "本插件实现原文“坐姿震颤伴随疼痛时由软缓解升级为紧急停止”的通用运行控制：Action 0 保持 A=Adefault、T=Tdefault；坐姿且物理 token 为 TREMOR 时进入 Action 1（Soft，γA=0.5、γT=1.6）；同一会话状态池随后出现 Face: PAIN 时升级为 Action 2，输出 A=0、θbias=事件携带的 θcurrent 并标记已升级。疼痛 token 消失或停用本插件时回到 Action 1/基线。插件注册 DSH 工具 pain_tremor_control（传入一条状态事件并同步状态池）与只读工具 pain_tremor_state，状态按会话隔离，仅处理抽象合成状态，不下发真实机器人指令。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b3a6c9c3c10a32f928247fc4643e574d4af978fb1663cdaa7a8ffac081974fda"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "cc18dd6965837053fe607fd2258436e1eab735dd754ae608a77027d5d603ae71"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b12c81dcb9f3c64ab2398141bc7003fd097d342da269dc7efd4b6fcf746cccc1"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c803339f16e8b8f439ed0f7a",
+  "entryVersion": "f8019fa1b502e10521e8a8db955ad85f8776a8f60f812c6480c4fe33676bb649",
+  "description": "med-eval-feedback 是面向 DSH（Cordis）运行时的默认叠加插件（replaces=[]），只实现 evaluationFeedback 评价反馈角色。插件只注入最小服务 tools，并通过 ctx.on('session/event') 读取宿主 tool/call 与 tool/result 事件：把 tool/call 的参数与 tool/result 中的 toolCallId 对应起来，再和可调用工具、服务共用同一套评价写入逻辑。输入是评估器返回的已提交诊断记录：caseId、已提交预测 pred、参考标签 reference、执行记录 execRecord、案例观察 observations、误差指示 e（0 正确/1 错误）、归一化后果分 c∈[0,1]、证据充分标记 evidenceOk。规则固定：e=0 得 q=0 且不进入失败队列；e=1 且 evidenceOk=true 按 q=e(1+λc) 计算并按 q 降序形成失败优先集合；e=1 且 evidenceOk=false 记为 withheld（unresolved 暂扣），不进入优先集合，直到宿主以 adudicated=true 重提充分证据后才按同一公式释放；λ 在 apply 时固定，默认取原文展示值 2，可由 config.lambda 覆盖，非法值或负值会在 apply 抛错并报告 lambda，运行中不更新。会话状态按 session id 隔离；无会话裸调用使用独立默认桶。插件提供 ctx.provide('medEvalFeedback', ...) 服务，含 evaluate/getState/getTargets/getWithheld/selectNextTarget，并注册三个带前缀工具：medEvalFeedback_submitEvaluations、medEvalFeedback_feedbackState、medEvalFeedback_nextImprovementTarget。插件不聚类、不去重、不注入上下文、不修改预测，也不生成医学判据。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7f1887fcdf678f6af1a8b04f66adbc1308399b09a2b914d2cf0fd0c276d8bd73"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "91ded308054bfffef7e18f5e1f2be46827edbeba49cb6aebbbcd0a784125b149"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "692798d4d9885470b75941ff7155bde3fd87e33750867a512c0ab154a5dfda27"
+    }
+  ]
+}

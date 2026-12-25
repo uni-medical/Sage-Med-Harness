@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:425a0da8d80a528f5d0843c6390200515e5c72c20d2a84e3a73b2eed6594e20e",
+    "name": "py-llm-client-6a18c6d1b01f",
+    "source": {
+      "repository": "https://github.com/MiRL-IITM/medpao-agent",
+      "revision": "306088c73cf5ea29d27c3ace71a63a439357df2d"
+    },
+    "description": "py-llm-client-6a18c6d1b01f --json <JSON 对象> · def llm_client(message: str) -> str: Send a message to the LLM and return the response.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Send a message to the LLM and return the response.",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "message"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "str"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "agent-orchestration",
+      "task": "llm-call",
+      "inputs": [
+        {
+          "type": "prompt",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "llm-response",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MiRL-IITM/medpao-agent\",\n  \"revision\": \"306088c73cf5ea29d27c3ace71a63a439357df2d\",\n  \"directory\": \"\",\n  \"bin\": \"py-llm-client-6a18c6d1b01f\",\n  \"python\": {\n    \"path\": \"mcp_client.py\",\n    \"sha256\": \"b473b47b79b0117ea886c8eb10250b2dd49675286c056f3959d3bc9587bf1164\",\n    \"name\": \"llm_client\",\n    \"signature\": \"def llm_client(message: str) -> str:\",\n    \"description\": \"Send a message to the LLM and return the response.\",\n    \"parameters\": [\n      {\n        \"name\": \"message\",\n        \"annotation\": \"str\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"str\"\n  },\n  \"project\": {\n    \"entry\": \"mcp_client.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"mcp_client.py\",\n        \"sha256\": \"b473b47b79b0117ea886c8eb10250b2dd49675286c056f3959d3bc9587bf1164\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"huggingface_hub\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"mcp\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"regex\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

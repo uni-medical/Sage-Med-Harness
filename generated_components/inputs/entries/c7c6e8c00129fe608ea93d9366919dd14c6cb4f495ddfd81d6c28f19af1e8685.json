@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:056fd1402503cbd51d119a55d01ab8546f4143f1b70a8e362dbd282fc3e664fc",
+    "type": "skill",
+    "name": "llm-as-jugde-evaluation",
+    "description": "对每个已完成任务的产物按原文 LLM-as-Judge 五维三点量表由当前模型直接评分，并交付五维评分表；需要客观评分依据或需要先用已绑定的任务推理 CLI 生成各任务产物时使用。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：LLM-as-Judge 的具体提示与判据细节。",
+      "原文评委为 GLM-4.5-Air，换用当前模型会改变分数，不声称复现原论文分数。",
+      "目录未记录 clinicalbench-llm 的输入输出格式，评分落盘方式待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "health-informatics",
+      "subdomain": "evaluation",
+      "task": "five-dimension-scale-scoring",
+      "inputs": [
+        {
+          "type": "task-output",
+          "format": "text"
+        },
+        {
+          "type": "plan-code-result-manuscript",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "scoring-table",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "cli:canyuchen/clinicalbench/clinicalbench-llm-3e7acbd3",
+      "condition": "批量按任务产出可评审结果时调用；五维评分本身由当前模型直接完成。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/canyuchen/clinicalbench",
+          "revision": "82f8b4507fdcd099407c4f3b7ef1509973227cfd"
+        },
+        "componentId": "canyuchen/clinicalbench:cli:clinicalbench-llm"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "lity of repeated end-to-end evaluation within reasonable runtime, we used only the\nICU subset of MIMIC-IV and the demo version of eICU (approximately 2,500 unit stays). This\nsetup provides sufficient complexity and heterogeneity to challenge the agents, while remaining\ncomputationally tractable for iterative testing.\n\n\nThe outputs of the system were evaluated using an LLM-as-Judge protocol, which\nprovides neutral, reproducible, and fine-grained assessment. Each task was analyzed along five\ndimensions: (1) plan completion, (2) code execution, (3) result validity, (4) paper completeness, and\n(5) conclusion quality. The LLM-as-Judge are open-sourced as well. Each dimension is scored on a\nthree-point scale, with scores represented by emoji symbols in our tables: (1 = severe issues that\nmake the research fundamentally wrong), (2 = moderate issues that still allow the research to be\nvalid), and (3 = minor or no issues). This scoring design captures both catastrophic failures and\nsubtle imperfections. The benchmark covered easy (E1–E3), medium (M1–M3), and hard (H1–H3)\ntasks, with ev",
+        "quote": "provides neutral, reproducible, and fine-grained assessment. Each task was analyzed along five\ndimensions: (1) plan completion, (2) code execution, (3) result validity, (4) paper completeness, and\n(5) conclusion quality. The LLM-as-Judge are open-sourced as well. Each dimension is scored on a"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: llm-as-jugde-evaluation\ndescription: \"对每个已完成任务的产物按原文 LLM-as-Judge 五维三点量表由当前模型直接评分，并交付五维评分表；需要客观评分依据或需要先用已绑定的任务推理 CLI 生成各任务产物时使用。\"\n---\n\n# llm-as-jugde-evaluation\n## 输入\n系统在任务上产出的结果（计划、代码、结果、手稿、结论）。\n## 固定工具映射\nbin:clinicalbench-llm 可选 cli:canyuchen/clinicalbench/clinicalbench-llm-3e7acbd3 82f8b4507fdcd099407c4f3b7ef1509973227cfd bash clinicalbench-llm\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 从第1步输入产物（研究计划、可执行脚本及运行输出、结果、手稿、结论）按维度取对应材料：计划完成度→研究计划；代码执行→脚本及运行输出；结果有效性→结果；手稿完整性→手稿；结论质量→结论。每维按三点量表独立判分：1=使研究根本错误的严重问题，2=中等但仍允许研究有效的问题，3=轻微或无问题。\n- 判据：计划完成度看计划步骤是否完整落实；代码执行看脚本能否运行、输出是否正常；结果有效性看结果是否有效、是否支撑问题；手稿完整性看手稿结构与要素是否完整；结论质量看结论是否由结果支撑、是否与问题对应。\n- 某维缺少可直接评审的材料时，该维不猜分，记缺项并说明缺哪份材料；其余维度照常判定。维度与等级判据缺失处不得自行加阈值。\n- 评委为当前 DSH 模型，不声称复现原文评委原样分数。\n   调用条件 当第1步输入只给出任务描述（如任务ID与问题说明），没有已产出计划、脚本/输出、结果、手稿、结论中的任一可评审材料时，先调用任务推理工具按任务产出结果，再进入评审；材料已给出时不需要调用。 调用 bash clinicalbench-llm 向工具传入任务描述（任务ID及问题说明）与第1步产出的可评审材料路径；工具自身参数名与输出格式以工具说明为准。\n   预期 五维评分表：每任务五维各含 1/2/3 分与判据，缺材料维度记缺项。\n   失败时 工具不可用、返回空或异常时停止该任务并报告缺项，不以编造结果补分；缺某维材料只记该维缺项，其余维度照常评分。\n2. 按步骤顺序汇总第2步五维评分表：每任务每维记录分数（1/2/3）与判据，缺项维度如实标注，不计算原文未给出的加权或总分。\n   预期 五维评分表汇总：任务×五维矩阵，每格为 1/2/3 或“缺项”，附各维判据。\n   失败时 某任务任一分缺失时在该任务格标注缺失原因，其余任务照常汇总。\n3. 最终交付：确认每个任务五个维度（计划完成度、代码执行、结果有效性、手稿完整性、结论质量）均有 1/2/3 评分或明确缺项，并依据三点量表的判据；交付汇总评分表。若前序步骤已生成表格，则在此直接确认并交付，不再新增评分。\n   预期 最终五维评分表（CSV 或表格），满足每个任务五维均有 1/2/3 分或缺项标注。\n   失败时 若第2/3步后仍存在无评分且无缺项标注的维度，停止交付并报告缺失维度与原因。\n## 输出\n五维度的评分表。\n## 完成条件\n每个任务在五个维度上都有 1/2/3 评分；评分依据三点量表的判据。\n每个任务在五个维度上都有 1/2/3 评分；评分依据三点量表的判据。\n## 离线自检\n正常输入 合成正常输入：任务T1提供研究计划、可执行脚本及输出、结果文件、手稿、结论五份完整匿名材料；结构化结果与手稿结论一致，结论由结果支撑。→ 按步骤逐维评分：计划完成度3（计划步骤均已落实）、代码执行3（脚本运行输出正常）、结果有效性2（结果有效但部分统计口径需说明，仍允许研究有效）、手稿完整性3（结构完整）、结论质量2（结论与问题对应但泛化有限但未使研究失效），产出五维评分表并汇总交付。\n条件不满足 合成缺条件输入：任务T2仅提供研究计划与手稿，未提供可执行脚本及输出、结果与结论材料。→ 代码执行、结果有效性、结论质量三维记缺项并说明缺少对应材料，计划完成度、手稿完整性按既有材料评分；汇总表如实标注缺项，不自行补分。\n## 限制\n待确认：LLM-as-Judge 的具体提示与判据细节。\n原文评委为 GLM-4.5-Air，换用当前模型会改变分数，不声称复现原论文分数。\n目录未记录 clinicalbench-llm 的输入输出格式，评分落盘方式待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"llm-as-jugde-evaluation\",\n    \"functionIds\": [\n      \"llm-as-jugde-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"新建 LLM-as-Judge 评分技能：按原文五维（计划完成度、代码执行、结果有效性、手稿完整性、结论质量）与三点量表（1=严重问题、2=中等仍有效、3=轻微或无问题）对 OpenAI云等任务产出评分并输出评分表；由当前 DSH 模型担任评委，换用评委模型会改变分数，不声称复现原论文分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"provides neutral, reproducible, and fine-grained assessment. Each task was analyzed along five\\ndimensions: (1) plan completion, (2) code execution, (3) result validity, (4) paper completeness, and\\n(5) conclusion quality. The LLM-as-Judge are open-sourced as well. Each dimension is scored on a\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"three-point scale, with scores represented by emoji symbols in our tables: (1 = severe issues that\\nmake the research fundamentally wrong), (2 = moderate issues that still allow the research to be\\nvalid), and (3 = minor or no issues). This scoring design captures both catastrophic failures and\\nsubtle imperfections.\"\n      },\n      {\n        \"sourceRef\": \"catalog:67\",\n        \"quote\": \"Run ClinicalBench large language model inference for clinical research benchmarking.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"系统在任务上产出的结果（计划、代码、结果、手稿、结论）。\",\n      \"steps\": [\n        \"按五维读取各维度对应材料：计划完成度→研究计划，代码执行→可执行脚本及输出，结果有效性→结果，手稿完整性→手稿，结论质量→结论。\",\n        \"按三点量表为每维打分：1=严重问题使研究根本错误，2=中等仍允许有效，3=轻微或无问题，并记录判据。\",\n        \"汇总五维评分形成评分表。\"\n      ],\n      \"output\": \"五维度的评分表。\",\n      \"success\": \"每个任务在五个维度上都有 1/2/3 评分；评分依据三点量表的判据。\",\n      \"toolRefs\": [\n        \"bin:clinicalbench-llm\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"health-informatics\",\n        \"subdomain\": \"evaluation\",\n        \"task\": \"five-dimension-scale-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"task-output\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"plan-code-result-manuscript\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"scoring-table\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"provides neutral, reproducible, and fine-grained assessment. Each task was analyzed along five\\ndimensions: (1) plan completion, (2) code execution, (3) result validity, (4) paper completeness, and\\n(5) conclusion quality. The LLM-as-Judge are open-sourced as well. Each dimension is scored on a\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:clinicalbench-llm\",\n        \"condition\": \"批量按任务产出可评审结果时调用；五维评分本身由当前模型直接完成。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"provides neutral, reproducible, and fine-grained assessment. Each task was analyzed along five\\ndimensions: (1) plan completion, (2) code execution, (3) result validity, (4) paper completeness, and\\n(5) conclusion quality. The LLM-as-Judge are open-sourced as well. Each dimension is scored on a\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:clinicalbench-llm\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"provides neutral, reproducible, and fine-grained assessment. Each task was analyzed along five\\ndimensions: (1) plan completion, (2) code execution, (3) result validity, (4) paper completeness, and\\n(5) conclusion quality. The LLM-as-Judge are open-sourced as well. Each dimension is scored on a\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：LLM-as-Judge 的具体提示与判据细节。\",\n      \"原文评委为 GLM-4.5-Air，换用当前模型会改变分数，不声称复现原论文分数。\",\n      \"目录未记录 clinicalbench-llm 的输入输出格式，评分落盘方式待确认。\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"每个任务在五个维度上都有 1/2/3 评分；评分依据三点量表的判据。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:clinicalbench-llm\",\n      \"entryId\": \"cli:canyuchen/clinicalbench/clinicalbench-llm-3e7acbd3\",\n      \"version\": \"82f8b4507fdcd099407c4f3b7ef1509973227cfd\",\n      \"required\": false,\n      \"tool\": \"bash\",\n      \"bin\": \"clinicalbench-llm\"\n    }\n  ],\n  \"positive\": \"合成正常输入：任务T1提供研究计划、可执行脚本及输出、结果文件、手稿、结论五份完整匿名材料；结构化结果与手稿结论一致，结论由结果支撑。→ 按步骤逐维评分：计划完成度3（计划步骤均已落实）、代码执行3（脚本运行输出正常）、结果有效性2（结果有效但部分统计口径需说明，仍允许研究有效）、手稿完整性3（结构完整）、结论质量2（结论与问题对应但泛化有限但未使研究失效），产出五维评分表并汇总交付。\",\n  \"negative\": \"合成缺条件输入：任务T2仅提供研究计划与手稿，未提供可执行脚本及输出、结果与结论材料。→ 代码执行、结果有效性、结论质量三维记缺项并说明缺少对应材料，计划完成度、手稿完整性按既有材料评分；汇总表如实标注缺项，不自行补分。\"\n}"
+    }
+  ]
+}

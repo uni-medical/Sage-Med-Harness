@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/bb988c69aeff4c6cc41ecd45",
+  "entryVersion": "a74616ce6cd77ee54f275af402c2a34e9a8816ee0b5eca7b61a1c1223163df16",
+  "description": "实现原文导航 Agent 段的连续全-stop 门控：挂载宿主 session/event，读取抽象停点推理事件，逐会话维护连续全-stop 计数与连续段首个停点的合成观测或占位符；非全-stop 立即清零计数并清空首停点，单次或两次全-stop 不产生任何控制。仅当最近连续三次均为全-stop 时恰好一次按顺序产生：停止执行端、终止当前导航会话、提交携带首个停点观测的候选。同时注册工具 threeStopCandidateGate.submitInference 与会话服务 threeStopCandidateGate（submitInference/getState/getControlOutputs/reset）作为宿主可用输入输出接口，并向宿主事件总线发出 threeStopCandidateGate/control 控制事件。固定阈值 3；config.enabled=false 时本插件不干预；状态按 sessionId 隔离并在卸载时清理。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b0a04967d724ac64a4863e3adde9a14556b7adb019aa48ed78c7b70cceb6f2c2"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ec0fbc9c809789ee7373fad4c6bc9c9c3bec9cf00d067c3f4f6d9d9afe516293"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "0c40edeaa03c7c37cf566c15d9c37370b5629b99d1fe470a1eed1fefaceecd8d"
+    }
+  ]
+}

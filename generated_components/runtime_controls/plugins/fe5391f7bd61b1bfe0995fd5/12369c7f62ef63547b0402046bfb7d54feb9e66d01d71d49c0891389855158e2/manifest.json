@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/fe5391f7bd61b1bfe0995fd5",
+  "entryVersion": "12369c7f62ef63547b0402046bfb7d54feb9e66d01d71d49c0891389855158e2",
+  "description": "插件 bounds-ask-orchestration 以默认叠加方式实现材料可见的 Bounds 询问控制：不替换原生 AgentLoop，不实现领域评分公式或临床阈值。领域 Skill 提供当前未知输入的有限补全及类别结果 domain.table，以及由低到高风险的有序 categories；纯函数 normalizeControllerState、analyse、stepController 从三值事实表计算可能类别集合：仅一类可能时输出 allow 放行；否则仅在固定其他未知输入时其取值会改变类别的未知项才是决策相关，并在 askable 顺序里一次选择一个尚未询问的决策相关项输出 ask，同时加入 asked；没有可问项时按 policy 终止为 abstain，或回退到仍可能最高风险类别 fallback。每次回答后调用方更新事实与 domain.table，控制器重新计算并继续问下一项或放行。宿主注册工具 boundsaskOrchestrationStep，按会话与 taskId 隔离保存当前硬件状态，返回下一步动作；任务终止即清除记录。turn/end 钩子只处理存在控制状态的会话：动作仍为 ask 时通过 agent.followup 追加一次控制消息，要求下一回合只询问该项；allow、终止或无状态时不介入。agent/created 用于取得对应 Agent，自动连续触发受 maxAutoTurns 配置限制。插件不产生临床结论、不发起外部调用、不处理权限审批、不写 system prompt。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "fe2bd7cba36dd58231eeee05a23ee887fc285001442b2614154fd17a9f337293"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "541e3e0dc9e31fd4269ae4fd5c1f55cac4a7fa4b810d57cf08a4f9562286408f"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "2e7374ce4ccc768ff6020fa9efdbb4310d1a87698beedc13a4236334aaec5836"
+    }
+  ]
+}

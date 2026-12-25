@@ -1,0 +1,104 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:05923a9eb5ee7016d79a87b954d9ab757e1608543c088f5747dde40d91f9cd3f",
+    "name": "py-verify-query-validity-2f3bf7a9812a",
+    "source": {
+      "repository": "https://github.com/Edisonhimself/MedVeriSeg",
+      "revision": "fba21c696e23eebf1dd5b289a62d1e548f108a4b"
+    },
+    "description": "py-verify-query-validity-2f3bf7a9812a --json <JSON 对象> · def verify_query_validity(\n    query: str,\n    original_image_path: str,\n    heatmap_path: str,\n    S: float,\n    C: float,\n    P: float,\n    cfg: Optional[Config] = None,\n    llm: Optional[QwenVisionLLM] = None,\n) -> VerificationOutput: Verify whether a segmentation query target is present.\n\nInputs:\n    query: Natural-language segmentation request.\n    original_image_path: Path to the original image.\n    heatmap_path: Path to the similarity heatmap or heatmap overlay.\n    ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Verify whether a segmentation query target is present.\n\nInputs:\n    query: Natural-language segmentation request.\n    original_image_path: Path to the original image.\n    heatmap_path: Path to the similarity heatmap or heatmap overlay.\n    ",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "query"
+          },
+          {
+            "type": "str",
+            "format": "original_image_path"
+          },
+          {
+            "type": "str",
+            "format": "heatmap_path"
+          },
+          {
+            "type": "float",
+            "format": "S"
+          },
+          {
+            "type": "float",
+            "format": "C"
+          },
+          {
+            "type": "float",
+            "format": "P"
+          },
+          {
+            "type": "Optional[Config]",
+            "format": "cfg"
+          },
+          {
+            "type": "Optional[QwenVisionLLM]",
+            "format": "llm"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "VerificationOutput"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-image",
+      "subdomain": "segmentation-query-verification",
+      "task": "weighted-evidence-fusion",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "medical-query"
+        },
+        {
+          "type": "image",
+          "format": "original-image"
+        },
+        {
+          "type": "image",
+          "format": "similarity-heatmap"
+        },
+        {
+          "type": "scalar",
+          "format": "srqs-scores"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "json",
+          "format": "verification-output"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Edisonhimself/MedVeriSeg\",\n  \"revision\": \"fba21c696e23eebf1dd5b289a62d1e548f108a4b\",\n  \"directory\": \"\",\n  \"bin\": \"py-verify-query-validity-2f3bf7a9812a\",\n  \"python\": {\n    \"path\": \"qwen_api_medvriseg_release.py\",\n    \"sha256\": \"fdbcb2ea2f3b821870b5bff21171c63b3e6f8779ec8191261812c5ac6aeafaa8\",\n    \"name\": \"verify_query_validity\",\n    \"signature\": \"def verify_query_validity(\\n    query: str,\\n    original_image_path: str,\\n    heatmap_path: str,\\n    S: float,\\n    C: float,\\n    P: float,\\n    cfg: Optional[Config] = None,\\n    llm: Optional[QwenVisionLLM] = None,\\n) -> VerificationOutput:\",\n    \"description\": \"Verify whether a segmentation query target is present.\\n\\nInputs:\\n    query: Natural-language segmentation request.\\n    original_image_path: Path to the original image.\\n    heatmap_path: Path to the similarity heatmap or heatmap overlay.\\n    \",\n    \"parameters\": [\n      {\n        \"name\": \"query\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"original_image_path\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"heatmap_path\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"S\",\n        \"annotation\": \"float\",\n        \"required\": true\n      },\n      {\n        \"name\": \"C\",\n        \"annotation\": \"float\",\n        \"required\": true\n      },\n      {\n        \"name\": \"P\",\n        \"annotation\": \"float\",\n        \"required\": true\n      },\n      {\n        \"name\": \"cfg\",\n        \"annotation\": \"Optional[Config]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"llm\",\n        \"annotation\": \"Optional[QwenVisionLLM]\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"VerificationOutput\"\n  },\n  \"project\": {\n    \"entry\": \"qwen_api_medvriseg_release.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"qwen_api_medvriseg_release.py\",\n        \"sha256\": \"fdbcb2ea2f3b821870b5bff21171c63b3e6f8779ec8191261812c5ac6aeafaa8\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"openai\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

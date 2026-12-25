@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:43612e32b70ecd8e9b4458141baa232780fc92abe9f5b59209530021c8b2ca25",
+    "name": "py-checklist-score-0b10dc498d70",
+    "source": {
+      "repository": "https://github.com/skylynf/agent-medu",
+      "revision": "781f5e5ebc99ce7f65d68b72869bacae305b5102"
+    },
+    "description": "py-checklist-score-0b10dc498d70 --json <JSON 对象> · def checklist_score(flags: dict[str, int]) -> dict[str, float]: 加权得分 + 完成率 + 漏掉的 critical 项数。",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "加权得分 + 完成率 + 漏掉的 critical 项数。",
+        "inputs": [
+          {
+            "type": "dict[str, int]",
+            "format": "flags"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "dict[str, float]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-education",
+      "subdomain": "assessment",
+      "task": "checklist-weighted-score",
+      "inputs": [
+        {
+          "type": "checklist-flat",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "checklist-score-summary",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/skylynf/agent-medu\",\n  \"revision\": \"781f5e5ebc99ce7f65d68b72869bacae305b5102\",\n  \"directory\": \"\",\n  \"bin\": \"py-checklist-score-0b10dc498d70\",\n  \"python\": {\n    \"path\": \"evaluate/scoring.py\",\n    \"sha256\": \"019b35ee27a26c64964f3d0f4bb21df6e7891b7e536e665969893eb870e3c3f2\",\n    \"name\": \"checklist_score\",\n    \"signature\": \"def checklist_score(flags: dict[str, int]) -> dict[str, float]:\",\n    \"description\": \"加权得分 + 完成率 + 漏掉的 critical 项数。\",\n    \"parameters\": [\n      {\n        \"name\": \"flags\",\n        \"annotation\": \"dict[str, int]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"dict[str, float]\"\n  },\n  \"project\": {\n    \"entry\": \"evaluate/scoring.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"evaluate/__init__.py\",\n        \"sha256\": \"b21715dbddf87b2c9d188fc169b87c6d824ce672db7ee5eaf56f4fafb9ebcafe\"\n      },\n      {\n        \"path\": \"evaluate/scoring.py\",\n        \"sha256\": \"019b35ee27a26c64964f3d0f4bb21df6e7891b7e536e665969893eb870e3c3f2\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

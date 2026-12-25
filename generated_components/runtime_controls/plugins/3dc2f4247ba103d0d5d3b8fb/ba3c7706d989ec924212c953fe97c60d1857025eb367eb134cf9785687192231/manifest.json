@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3dc2f4247ba103d0d5d3b8fb",
+  "entryVersion": "ba3c7706d989ec924212c953fe97c60d1857025eb367eb134cf9785687192231",
+  "description": "pre-sim-hard-target-gate 是默认叠加式权限拦截插件，只注入 tools，并通过 ctx.tools.guard 在工具执行前同步拦截。它把两类调用识别为前向仿真调用：命中 config.simToolNames 的工具，或参数同时包含 controlledVariable、candidatePlan、baselinePlan、hardTarget 的载荷。方案以受控变量名为键取值，hardTarget 显式提供 targetPct 与 tolerancePct（百分点）。插件按 (candidate-baseline)/baseline*100 计算相对基线改动；当 |改动-targetPct| 不超过 tolerancePct（含端点，仅用 1e-9 处理浮点误差）时，放行并返回 undefined；否则返回中文原因字符串，阻止宿主转发。参数无法解析、缺字段、基线非正或数值非有限时一律拒绝。插件不计算 TCC、不运行仿真、不执行搜索。每次前检结果（是否放行、改动量、候选标识等）按会话保存为最近状态，并通过插件自有服务 preSimHardTargetGateStatus.getLastPrecheck(sessionId) 读取，供后续判定读取。纯函数 evaluateHardTarget、evaluatePreSimArgs、gatePreSimCall 导出供独立测试。可用性：host 默认挂载时不传 config 亦生效；config.simToolNames 可显式绑定工具名。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "327d501c708efe1d0258edda3abd3546b7656cf5a5945349a351d2efeb9b657a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "58a41b0ea8cf75c65ca2dcdd8a2c922e31e99866974230070298a49bd852aab4"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "77e7ce894eedc56e23a8a59df7df39747502401e578e76200439e8970bdb05a7"
+    }
+  ]
+}

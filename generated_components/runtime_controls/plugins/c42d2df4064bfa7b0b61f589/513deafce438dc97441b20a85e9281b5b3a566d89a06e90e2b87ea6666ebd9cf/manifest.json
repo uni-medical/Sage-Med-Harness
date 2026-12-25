@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c42d2df4064bfa7b0b61f589",
+  "entryVersion": "513deafce438dc97441b20a85e9281b5b3a566d89a06e90e2b87ea6666ebd9cf",
+  "description": "本插件实现原文的 Just-in-Time 工具 schema 注入控制：接收 Supervisor 指令 I 与紧凑工具索引（名称+短描述），通过调用方提供的单次 SelectTools 选择器得到 PI⊆P，并仅把 PI 中各工具的完整 schema 写入 systemPrompt 的动态 section；非 PI 工具的完整 schema 不进入该 section。公开自有服务 jitToolSchemaInjection（applyInstruction、activate、deactivate、clear），供 Supervisor 或编排层提交结构化指令事件。完整 schema 可来自事件的 schemas 映射、schemaFor 回调，或在未提供时由 payload.agent 调用 ctx.tools.definitions(agent) 读取真实工具定义。停用（config.enabled=false 或 deactivate）时该 section 输出全库完整 schema。插件只叠加注册自有 section 与自有服务，不替换原生 systemPrompt。纯函数 normalizeCompactIndex、normalizeSelectedNames、selectTools、normalizeSchemaLibrary、renderSchemaSection、resolveSessionKey 导出供独立单元测试。缺少 SelectTools 选择器时停止相关选择并报错，不内置词法评分或默认 PI。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "cb4f3841c275c8f2315eb3f1a77ab18bc1a5986ca7769573b37e479f43cf7964"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c813150b0f2ed90dcc343476f2fea26a558dfcaab2607086950437df4db6019d"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a02bea2260cfa65fdb8c39897c6886b61542685509115cb331859ac9670199e3"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:2debf38e1f01b66b12f33df9326657d2c4d2223a879d7605b48b0c0a5e587d42",
+    "name": "py-intersection-over-union-90de83e5f16d",
+    "source": {
+      "repository": "https://github.com/ljwztc/MedChain",
+      "revision": "35ab53e3c601831a7bca181c72ecad6b12b55ff3"
+    },
+    "description": "py-intersection-over-union-90de83e5f16d --json <JSON 对象> · def intersection_over_union(test, gt): Calculate the Intersection over Union (IoU) of two lists of strings.\n\nParameters:\ntest (list of str): The testing results.\ngt (list of str): The ground truth.\n\nReturns:\nfloat: The Intersection over Union (IoU) score.\nNone: If gt is empty or",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Calculate the Intersection over Union (IoU) of two lists of strings.\n\nParameters:\ntest (list of str): The testing results.\ngt (list of str): The ground truth.\n\nReturns:\nfloat: The Intersection over Union (IoU) score.\nNone: If gt is empty or",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "test"
+          },
+          {
+            "type": "unknown",
+            "format": "gt"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "benchmark-evaluation",
+      "task": "iou-calculation",
+      "inputs": [
+        {
+          "type": "examination-items",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evaluation-scores",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ljwztc/MedChain\",\n  \"revision\": \"35ab53e3c601831a7bca181c72ecad6b12b55ff3\",\n  \"directory\": \"\",\n  \"bin\": \"py-intersection-over-union-90de83e5f16d\",\n  \"python\": {\n    \"path\": \"doctor_patient_interaction/IoU.py\",\n    \"sha256\": \"2d703be586a8c144ffc771b212a2ba10a9cc9ee4ade73ea4f1e14ceb896f9518\",\n    \"name\": \"intersection_over_union\",\n    \"signature\": \"def intersection_over_union(test, gt):\",\n    \"description\": \"Calculate the Intersection over Union (IoU) of two lists of strings.\\n\\nParameters:\\ntest (list of str): The testing results.\\ngt (list of str): The ground truth.\\n\\nReturns:\\nfloat: The Intersection over Union (IoU) score.\\nNone: If gt is empty or\",\n    \"parameters\": [\n      {\n        \"name\": \"test\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"gt\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"doctor_patient_interaction/IoU.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"doctor_patient_interaction/IoU.py\",\n        \"sha256\": \"2d703be586a8c144ffc771b212a2ba10a9cc9ee4ade73ea4f1e14ceb896f9518\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ],\n    \"functionPrefix\": {\n      \"name\": \"intersection_over_union\",\n      \"firstLine\": 8,\n      \"lastLine\": 32,\n      \"inputLine\": 38,\n      \"sha256\": \"a8cfa46a949871a484a4ff0d96db991d8e3973185242c4cb11af1354783db874\"\n    }\n  }\n}"
+    }
+  ]
+}

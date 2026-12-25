@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/4e8d721f8990b817c346316d",
+  "entryVersion": "a4647bbca0be5fb4151d78f28a54c2af307a888c85ae0075ce2485531bd3d0f8",
+  "description": "本插件是最终合成输入选择控制（contextMemory）。它在 Cordis 中注册 systemPrompt 动态片段 finalInputSelection.prompt 与自有会话状态服务 finalInputSelection，不覆盖任何原生服务。宿主可在进入最终合成阶段时，通过 ctx.reflect.get('finalInputSelection').configure({ sessionId?, stage:'finalSynthesis', complexity, initialResponse, convesationHistory, agentReports }) 提供状态与候选材料；每次 ctx.systemPrompt.assemble 时，片段按 assembleCtx 里的 session id 读取同一会话的状态，并按复杂度标签筛选材料：low 仅选初始回答，moderate 仅选 agent 间对话历史，high 仅选各 agent 的详细报告。未进入 finalSynthesis、标签不在 low/moderate/high 内、指定材料缺失或无效时，选择结果未激活，片段返回空串，不裁剪也不替换基线上下文。状态按会话分开保存，可用 clear(sessionId) 清理；无会话的裸 assemble 只使用独立默认状态，不读取其他会话。插件不含临床判断，不调用外部工具或模型。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "2b416beaced392690e1ec7d5229688f14d35586500c29f928603ecf9a0757416"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "9a524146378e06801b35d5a9474769c087c25954ead48242a8c7be4aacf8b9f7"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "0b8e8e83a0b8454101c7fa17ffc5c0a2abb9a9aa51ac48317f38f6127b3e87cf"
+    }
+  ]
+}

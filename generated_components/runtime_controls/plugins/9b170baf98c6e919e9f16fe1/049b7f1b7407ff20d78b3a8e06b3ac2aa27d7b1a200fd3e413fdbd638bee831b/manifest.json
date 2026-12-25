@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9b170baf98c6e919e9f16fe1",
+  "entryVersion": "049b7f1b7407ff20d78b3a8e06b3ac2aa27d7b1a200fd3e413fdbd638bee831b",
+  "description": "本插件是 MedGuards 从检测阶段到定位阶段的独立入口门控（DSH orchestration 的叠加插件，非临床系统）。它只读取检测阶段已经产出的合成二值状态 d∈{0,1}，不推导也不改写 d，不执行错误定位或纠错，也不生成定位候选。插件注册工具 medguards-localize-gate-on-detection：report-detection 按会话记录 d（无会话时按显式 scopeId 在本地隔离域记录），并标记为待初始化；enter-localization 是定位入口，它读取 d 和该域的门控启停状态；门控启用时，仅当 d=1 才放行，并增加一次定位初始化计数，产生放行信号 1；d=0 时拒绝放行，初始化计数保持 0；门控停用时，入口不再因 d 的条件被阻止，d=0 也可放行并初始化，作为停用对照。set-gate-enabled 可独立启停门控；status 用于查看 d、待初始化状态、初始化次数和门控信号；clear 用于清理该域状态。插件还通过 session/event 的 turn/end 钩子，在会话检测完成后自动执行同一门控入口，并用 pending 防止重复初始化；自动路径与工具入口共用同一份状态和同一套纯规则。apply 支持配置 gateEnabled，默认值为 true，对应原文的 Initialize if d=1 条件。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "4b27994537af7f8f99e91de501667fc1bee334f7473f553bad019af0b589815e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "61432419285f49a0fb58abadd277b435a84a174ea2fa97f296eed1daf37e0189"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "bd025620642db6724360ea1646fba823826f40a10bb4e6dd3f9cd0998048e6c1"
+    }
+  ]
+}

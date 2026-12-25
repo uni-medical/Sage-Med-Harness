@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/269a583d6937ba4c7b8138cd",
+  "entryVersion": "1347b9c08fb439f587d4e99975a78d9852761a4fc3db5e32b721027e1dc57806",
+  "description": "本插件实现 Citation Traversal 的运行控制：当相关文本块（合成 chunk）可用且配置 active 为真时，读取合成引用边（from 为施引文，to 为被引文，严格一跳），将相关块的施引文与被引文合并进按会话隔离的合成候选集合，并累加 citer/citee 标记与可选 doi，供后续排序与证据收集读取。提供 medCitationGraph 工具（action 为 expand、seed 或 read），并在 session/event 的 turn/end 上自动对已 seed 且待扩展的同一会话执行同一扩展；未触发、无有效种子或 active=false 时不读取引用图，既有候选保持不变。默认叠加模式，不替换原生服务，不调用真实引用库、真实论文、LLM 或临床业务。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "baf6ad8b1802980a2b606ba3c35d63a749ba5d94629129d5d54bb0e25ad8bc21"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "fad8239c0a8e283d45dc92dd6c2d3758639b8e7c8173df2172d92e51d0941485"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "fe9a4e3445b29ec98f39fd9a106811e02131f2332df2216e873d3397b918932c"
+    }
+  ]
+}

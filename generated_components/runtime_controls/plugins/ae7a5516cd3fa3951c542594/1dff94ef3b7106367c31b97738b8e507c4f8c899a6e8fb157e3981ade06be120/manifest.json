@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ae7a5516cd3fa3951c542594",
+  "entryVersion": "1dff94ef3b7106367c31b97738b8e507c4f8c899a6e8fb157e3981ade06be120",
+  "description": "本插件（CARE 四段编排器）以默认叠加方式挂载宿主 agents 服务，在每回合根据运行状态推进/回退/补检。每个会话维护独立状态：rubric 阶段（1~4）、当前类别、已观测特征类型集合与原始值（仅本地）、证据充分性标志、远端 transition 指导缓存与累计推理轨迹。Stage 1 由 rubric 输入本地赋初态（rubric schema 由调用方注入）；Stage 2 依据类别、已观测值与 rubric 证据需求判断证据是否充分，不充分时调用配置的获取器补取特征后回流重评；充分时进入 Stage 3，只向远端计算函数发送抽象视图（当前类别+可用特征类型集合，不含原始值），再经本地重算与约束合并更新状态；Stage 4 基于累计轨迹产出最终动作并执行本地证据支持检查，不合规被拦截回退到 Stage 2。插件提供自有的带前缀服务与工具，并导出纯函数供单元测试。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c3694aebddf4ebf449fe686bc292170172eea64ee6f2e8f9efd1aee7a71e2447"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b4f289d74979ec5a92499bea6e58f18ad030c51995ac6d745e61387598ae6f76"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "8fdf9af5095fbc8aa194e286e2af17a6fab96dc8749dc45cff05345ab627aade"
+    }
+  ]
+}

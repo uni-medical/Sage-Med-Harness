@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e5d5b7ef6157632d455853ed0a3bc9199bd59841bad3ea5581ba4a9bcea9f0e7",
+    "type": "skill",
+    "name": "report-quality-scoring",
+    "description": "接收待评估实验报告集合及对应原始论文，按逻辑合理性、细节程度、与原文一致性、可读性四个维度逐份评审并汇总结果。四个维度的等级、判据与汇总方式原文未给出，须由使用者提供或对评分子项并列报告。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：四个维度的评分等级与汇总方式。",
+      "待确认：LLM 的具体模型与提示词（原文未给出）。",
+      "由 currentModel 作为评委执行评估；更换评委模型可能改变分数，不复现原论文分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "report-evaluation",
+      "subdomain": "quality-scoring",
+      "task": "evaluate-report-four-dimensions",
+      "inputs": [
+        {
+          "type": "experimental-report",
+          "format": "markdown"
+        },
+        {
+          "type": "paper",
+          "format": "markdown"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evaluation-result",
+          "format": "markdown"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: report-quality-scoring\ndescription: \"接收待评估实验报告集合及对应原始论文，按逻辑合理性、细节程度、与原文一致性、可读性四个维度逐份评审并汇总结果。四个维度的等级、判据与汇总方式原文未给出，须由使用者提供或对评分子项并列报告。\"\n---\n\n# report-quality-scoring\n## 输入\n待评估的实验报告集合，以及每份报告对应的原始论文。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 确认待评估的实验报告集合 R={r1..rn}，以及每份报告 ri 对应的原始论文 oi 或可定位原文的标识。同一原始论文可对应多份报告。\n- 每份报告 gi 已记录其评选方法（如多种方法将论文改写为标准实验报告，同一论文可有多个方法版本）。\n- 集合中存在对应原始论文缺失或无法定位的报告时，标记该报告“原文不可得”，可读性、细节程度、逻辑合理性仍可评估；与原文一致性维度标记为不可判定，不猜测。整个集合缺失或为空，或任一报告未提供可定位原文且无法判断原文缺失时，报缺项并停止。\n- 四个维度的评审判据、等级和汇总方式原文未给出：由使用者提供的量表（维度内判据、等级定义与汇总规则）决定；未提供时只对原文点名的四个方面并列报告定性观察，不编造判据、阈值或综合分。\n   预期 报告—原文对应表 pairs：每份报告含 gi、方法与报告文本 r_i、对应原文 oi 及其可定位性（可得/不可得/未知）；记录使用者是否提供了评审量表。\n   失败时 报告集合为空或未提供原文定位信息且无法判断原文缺失时，停止并报告上述缺项。个别报告缺原文时仅将该报告一致性维度记为不可判定，其余报告继续。\n2. 逐份报告按使用者提供的“逻辑合理性”判据、等级与汇总规则评分。使用者未提供判据时，仅给出定性观察（不存在明显矛盾、推论有支撑或存在缺口等），不评等级。\n- 评审由当前评委模型执行，单独一项维度，不从其他维度推断得分。\n- 输出对每份报告 gi：结论（等级或定性观察）、依据、判定状态（可得/不可判定）。\n   预期 logical_soundness_结果：每份报告 gi 的逻辑合理性结论、依据与状态；可直接在动作中写为 logical_soundness，最终汇总统一使用后者。\n   失败时 该维度无判据且无法给出定性观察时，将该报告此维度记为不可判定并说明缺少判据。其他维度与报告不受影响。\n3. 逐份报告按使用者提供的“细节程度”判据、等级与汇总规则评分。未提供判据时仅给出定性观察（是否包含方法、设置、结果等细节及其缺失情况），不评等级、不设数量阈值。\n- 评审由当前评委模型执行；此维度独立于逻辑合理性与一致性。\n- 输出对每份报告 gi：结论（等级或定性观察）、依据、状态。\n   预期 level_of_detail_结果：每份报告 gi 的细节程度结论、依据与状态。\n   失败时 该维度无判据且无法给出定性观察时，将该报告此维度记为不可判定并说明缺少判据；其余报告与维度继续。\n4. 用 pairs 中同一报告 gi 及其原始论文 oi，逐项对照核对一致性（例如方法、设置、结果的陈述是否与 oi 相符），按使用者提供的“与原文一致性”判据、等级与汇总规则评分；未提供判据时仅列出相符项、不符项与无法核对项。\n- 报告被标记为“原文不可得”时，此维度记为不可判定，不核对、不猜测。\n- 判定基于逐项对照，不由其他维度得分推断。\n   预期 consistency_with_original_结果：每份报告 gi 的对照清单（相符/不符/无法核对项）、结论、依据与状态。\n   失败时 对应原文不可得时将该报告一致性维度记为不可判定并说明原因；手头材料无法识别对应原句时对相应项记“无法核对”，不编造一致性结论；其余维度与报告继续。\n5. 逐份报告按使用者提供的“可读性”判据、等级与汇总规则评分；未提供判据时仅给出定性观察（表述是否清晰、结构是否连贯），不设阈值。\n- 评审由当前评委模型独立执行，不使用其他维度得分。\n- 输出对每份报告 gi：结论、依据、状态。\n   预期 readability_结果：每份报告 gi 的可读性结论、依据与状态。\n   失败时 该维度无判据且无法给出定性观察时，将该报告此维度记为不可判定并说明缺少判据；其余报告与维度继续。\n6. 汇总每份报告 gi 的四个维度结果：logical_soundness、level_of_detail、consistency_with_original_paper、readability。名称保持一致（原文拼写为 logical soundness，最终字段统一写为 logical_soundness），每个维度含结论、依据、状态。\n- 四个维度各自独立给出，不由某维度变化推断另一个维度。\n- 是否将四个维度合成单一总分以及如何汇总，原文未给出：使用者提供了汇总规则时按规则计算并注明规则来源；未提供时并列报告各维度结果，不自行平均、相加或设阈值。\n- 任一份报告缺失的维度标注为“不可判定”，不以猜测值补齐。\n- 评分由当前评委模型执行；更换评委模型可能改变分数，本方法不声称复现原论文中的分数。\n- 输出每份报告四维度评估结果表，作为最终交付。\n   预期 每份报告在 logical_soundness、level_of_detail、consistency_with_original_paper、readability 四个维度上的评估结果；若有汇总规则，另含按规则得到的汇总值及规则来源。\n   失败时 部分报告有维度不可判定时，其余维度照常交付并在结果中明示缺项，不补齐；若所有报告的四个维度均无判据均不可判定，则报告缺少评审规则并交付状态说明，不输出分数。\n## 输出\n每份报告在四个维度上的评估结果。\n## 完成条件\n每份输入报告都产出四个维度的评估结论，四个维度名称与原文一致；一致性维度对照原始论文核对完成。\n每份输入报告都产出四个维度的评估结论，且四个维度名称与原文一致；评估可对照原始论文核对一致性维度。\n## 离线自检\n正常输入 合成输入：3份匿名报告 r1、r2、r3 与对应原文 o1、o2、o3 均可定位（r2 为同一 o2 的第二种方法版本）。使用者提供四维判据与等级规则（等级一至三，无总分规则）。按步骤：pairs 完整；各报告分别得到四个维度等级与依据；一致性维度逐项对照 oi 完成并列出不符项；无总分规则则并列输出四维度结果，不计算综合分；输出中注明评审由当前评委模型执行。\n条件不满足 合成输入：4份匿名报告 r1..r4，r4 对应的原文 o4 标记为不可得；使用者未提供任何维度判据与等级规则。按步骤：r4 的一致性维度记为不可判定并说明原因，不猜测；其余报告中各维度尚无判据，仅给出定性观察且不评等级、不设阈值；汇总时四个维度并列报告，不平均或相加，r4 缺项明示；全程不以猜测值补齐，并在结果中说明评分随评委模型可能变化。\n## 限制\n待确认：四个维度的评分等级与汇总方式。\n待确认：LLM 的具体模型与提示词（原文未给出）。\n由 currentModel 作为评委执行评估；更换评委模型可能改变分数，不复现原论文分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"report-quality-scoring\",\n    \"functionIds\": [\n      \"report-quality-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"本项是报告质量评估的主项：接收待评估的实验报告集合与对应原始论文，由其按四维量表评估每份报告。移除它将缺少每份报告在 logical soundness、level of detail、consistency with the original paper、readability 四个维度的评估结论。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We prompt an LLM to evaluate the reports across four dimensions: logical\\nsoundness, level of detail, consistency with the original paper, and readability. \\n\\nAbout Citation\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评估的实验报告集合，以及每份报告对应的原始论文。\",\n      \"steps\": [\n        \"确认报告集合与对应的原始论文，确保每份报告都能定位到其原文。\",\n        \"对每份报告按 logical soundness（逻辑合理性）维度评估，输出该维度结论。\",\n        \"对每份报告按 level of detail（细节程度）维度评估，输出该维度结论。\",\n        \"对每份报告按 consistency with the original paper（与原文一致性）维度评估，逐项对照原始论文核对，输出该维度结论。\",\n        \"对每份报告按 readability（可读性）维度评估，输出该维度结论。\",\n        \"汇总每份报告的四个维度评估结果并输出。\"\n      ],\n      \"output\": \"每份报告在四个维度上的评估结果。\",\n      \"success\": \"每份输入报告都产出四个维度的评估结论，四个维度名称与原文一致；一致性维度对照原始论文核对完成。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"report-evaluation\",\n        \"subdomain\": \"quality-scoring\",\n        \"task\": \"evaluate-report-four-dimensions\",\n        \"inputs\": [\n          {\n            \"type\": \"experimental-report\",\n            \"format\": \"markdown\"\n          },\n          {\n            \"type\": \"paper\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evaluation-result\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We prompt an LLM to evaluate the reports across four dimensions: logical\\nsoundness, level of detail, consistency with the original paper, and readability. \\n\\nAbout Citation\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：四个维度的评分等级与汇总方式。\",\n      \"待确认：LLM 的具体模型与提示词（原文未给出）。\",\n      \"由 currentModel 作为评委执行评估；更换评委模型可能改变分数，不复现原论文分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每份输入报告都产出四个维度的评估结论，且四个维度名称与原文一致；评估可对照原始论文核对一致性维度。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：3份匿名报告 r1、r2、r3 与对应原文 o1、o2、o3 均可定位（r2 为同一 o2 的第二种方法版本）。使用者提供四维判据与等级规则（等级一至三，无总分规则）。按步骤：pairs 完整；各报告分别得到四个维度等级与依据；一致性维度逐项对照 oi 完成并列出不符项；无总分规则则并列输出四维度结果，不计算综合分；输出中注明评审由当前评委模型执行。\",\n  \"negative\": \"合成输入：4份匿名报告 r1..r4，r4 对应的原文 o4 标记为不可得；使用者未提供任何维度判据与等级规则。按步骤：r4 的一致性维度记为不可判定并说明原因，不猜测；其余报告中各维度尚无判据，仅给出定性观察且不评等级、不设阈值；汇总时四个维度并列报告，不平均或相加，r4 缺项明示；全程不以猜测值补齐，并在结果中说明评分随评委模型可能变化。\"\n}"
+    }
+  ]
+}

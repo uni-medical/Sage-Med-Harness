@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b89c88acc44e411e9eada4bc",
+  "entryVersion": "1160db7110b77de65498666ee6a4fd071c6d829e73abcf85b2125cc526a1628e",
+  "description": "本插件实现单次执行中的 GEO 搜索空结果编排回退：监听 Agent 的 turn/end，通过 sessionQuery.readSession 读取新增会话记录，识别 GEO 搜索工具的空结果，保存最近查询与空状态；若当前 GEO 搜索返回空结果且原文查询存在，则向同一 Agent 排队 followup 继续指令，要求其改写查询并继续搜索而非按失败结束。非空结果清空状态并重置连续自动回退计数。插件不替换原生服务、不改写搜索工具，也不实现其他错误类型、领域查询生成或调度。提供唯一前缀服务 medGeoRecoveryOrchestration（handleStep/getState/reset/evaluate）与可测试纯函数；配置支持 maxAutoRecoveries（默认 1，属宿主安全上限而非原文规定）、active（默认 true）及 searchToolNames（扩展可识别工具名）。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9ad424cf3fbb335322836599cac0829935c2bf773b629e364b76bcaf3504a7d5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0d2028b20043c1fd93b6fc8b8c057a4a0d25c20a460cf9e4dab8f3b40719405d"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "bd361d0edcf426465ecb7ff7980f3b25c6a0b0259edc0924aaf66764314f952e"
+    }
+  ]
+}

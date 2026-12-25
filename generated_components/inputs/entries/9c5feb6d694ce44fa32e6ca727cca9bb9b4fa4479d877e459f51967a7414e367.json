@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:1ba0d81008be70203992920f6372b91d96efa53d81fe6dbd61d6ef199fa131b1",
+    "type": "skill",
+    "name": "reproducible-config-provenance",
+    "description": "接收自然语言分析请求，通过澄清确定分析方案，将实际执行的分析写入可重跑配置与逐步 provenance 记录，随分析代码一并版本控制，并由未见分析者的用户按配置重跑验证一致性。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：配置文件和 provenance 记录文件的具体格式与版本控制方式。",
+      "待确认：重跑时所用软件与数据版本锁定方式。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "analysis",
+      "subdomain": "reproducibility",
+      "task": "config-and-provenance-record",
+      "inputs": [
+        {
+          "type": "natural-language-request",
+          "format": "text"
+        },
+        {
+          "type": "software-configured",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "rerunnable-configured",
+          "format": "json"
+        },
+        {
+          "type": "provenance-record",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: reproducible-config-provenance\ndescription: \"接收自然语言分析请求，通过澄清确定分析方案，将实际执行的分析写入可重跑配置与逐步 provenance 记录，随分析代码一并版本控制，并由未见分析者的用户按配置重跑验证一致性。\"\n---\n\n# reproducible-config-provenance\n## 输入\n用户以自然语言提出的分析请求，以及分析所用的软件配置。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收自然语言分析请求及分析所用软件配置，在会话中通过清楚的问题确认并到达合适的分析方案：\n- 明确分析目标、输入数据/标识、步骤、参数与输出位置；信息不足时逐项提问，不得用假设代替。\n- 记录澄清问答要点，作为后续配置的依据，但自然语言会话本身不作为重跑依据。\n   预期 已确认的分析请求摘要 clarification（含目标、输入、步骤、参数与输出位置）及其会话澄清要点。\n   失败时 请求信息不足且无法通过提问补全时停止，向用户列出缺失的分析条件；不得自行填入默认参数。\n2. 将实际执行的分析写入可重跑配置文件（reproducible config）：\n- 逐项写明输入、步骤、参数、软件版本与数据版本锁定方式；格式与版本控制方式待确认，未确认前以明文结构化文本呈现并标注“格式待确认”。\n- 不得把未实际执行的步骤写入配置；配置中不得放置待求结论。\n- 若软件/数据版本无法锁定，在配置中标注缺口，不得编造版本号。\n   预期 配置文件记录 run_config：包含输入、步骤、参数、软件版本、数据版本锁定方式及格式/版本控制缺口标注。\n   失败时 若实际执行步骤或参数无法确认，停止并报告缺失项；仅部分参数缺失时在配置中标注缺口，不补齐猜测值。\n3. 为本次分析中每个已执行模块写入 provenance 记录（provenance sidecar），与配置对应：\n- 每个已执行模块各写一份 provenance 记录，记录模块标识、输入输出、参数及来源；按模块而非按输出文件计数。\n- 记录缺失、空置或未写入均视为未产出。\n- 若存在版本可能性后缀不匹配或不同命名空间，在 provenance 记录中如实注明，不得自动抹平。\n   预期 provenance 记录文件集合：每个已执行模块一份 provenance 记录，含模块标识、输入输出、参数与来源，并附版本不匹配/命名空间备注。\n   失败时 任一已执行模块缺少 provenance 记录时，报告具体缺失模块并停止交付，不得以空置或未写入的记录冒充完成。\n4. 将配置文件和 provenance 记录文件与分析代码一同纳入版本控制：\n- 核对配置文件存在，且与源代码位于同一版本控制中，并可连续追溯。\n- 提交时保持配置、provenance 记录与代码版本一致，记录版本库提交标识。\n- 版本控制方式待确认时如实标注缺口，不得声称已版本控制。\n   预期 版本控制记录 version_control：配置与 provenance 记录随代码提交，附版本库可追溯标识及缺口标注。\n   失败时 任一文件未纳入同一版本控制或无法追溯时，明确标注该项为否并报告，不得声称已满足。\n5. 由另一未见分析者的用户按配置在同一运行中重跑并核验一致性，然后交付：\n- 另一用户仅依据配置与 provenance 记录重跑；核验重跑结果与本次结果一致时输出配置文件和 provenance 记录文件。\n- 双方结果不一致时，报告差异项与可能来源（配置缺项、版本未锁定等），不得声称可重跑成功。\n- 交付物为配置文件和 provenance 记录文件，连同版本控制信息，并汇总四项判据：rerun_config_produced、provenance_record_present、config_code_versioned_together 及重跑一致性。\n   预期 最终交付：配置文件和 provenance 记录文件，附版本控制信息、重跑一致性核验结果及四项判据汇总。\n   失败时 重跑结果不一致或无法由另一用户独立重跑时，报告差异与缺项并停止声称一致；仅交付已完成部分并附缺口标注。\n## 输出\n可重跑的配置文件和 provenance 记录文件，与代码一同版本控制。\n## 完成条件\n换一份新请求后，能产出可重跑的配置与 provenance 记录，且另一用户按该配置重跑得到一致结果。\n换一份新请求后，能产出可重跑的配置与 provenance 记录，且另一用户按该配置重跑得到一致结果。\n## 离线自检\n正常输入 合成输入：自然语言分析请求“对表 A 做按组计数并输出结果表”，已提供软件配置。步骤1澄清目标、输入表A、步骤（分组计数）、参数与输出位置，得 clarification；步骤2写入 run_config（输入表A、步骤分组计数、参数、软件版本与数据版本锁定）；步骤3为唯一已执行模块各写一份 provenance 记录（模块标识、输入输出、参数与来源）；步骤4将 run_config 与 provenance 记录随分析代码提交版本控制，得 version_control 标识；步骤5由未见分析者按配置重跑，结果一致，交付配置与 provenance 记录，四项判据全为是。\n条件不满足 合成输入：任务“对表 B 做分析”但未给出具体步骤与参数，且执行后只输出结果表未生成配置与 provenance 记录。步骤1澄清后仍缺参数，标注缺口；步骤2无法确认实际步骤参数，不得编造，报告缺失项；步骤3无对应模块 provenance 记录，provenance_record_present=否，停止交付；步骤4配置不存在，config_code_versioned_together=否；步骤5无法由另一用户重跑，四项判据中前三项均为否，交付为缺项报告。\n## 限制\n待确认：配置文件和 provenance 记录文件的具体格式与版本控制方式。\n待确认：重跑时所用软件与数据版本锁定方式。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"reproducible-config-provenance\",\n    \"functionIds\": [\n      \"reproducible-config-provenance\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文指出自然语言会话本身不可重复，用自然语言到达合适分析，再以可重跑的配置与 provenance 记录文件记下实际执行的分析，并随代码版本控制、由未见分析者的用户一致应用。目录无覆盖该规程的 Skill，由 currentModel 直接完成，故新建。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"here is that it is wrinen down, shipped with the code, version-controlled alongside it, and applied\\nidenAcally on every run by a user who has never met the analyst.\\n\\n\\n\\n\\n3.3 Reproducibility of a conversa@on\\nA natural-language session is not itself reproducible: the same request phrased twice may produce\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"diﬀerent intermediate reasoning, and the model behind the assistant is updated on a schedule the\\nuser does not control. \\n\\nIn this model, natural language is used to arrive at an appropriate analysis, whereas the\\nconﬁguraAon and provenance ﬁles record what was done. \\n\\nThe skill should therefore be\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户以自然语言提出的分析请求，以及分析所用的软件配置。\",\n      \"steps\": [\n        \"接收自然语言分析请求，在会话中通过清楚的问题确认并到达合适的分析方案。\",\n        \"将实际执行的分析写入可重跑的配置文件，完整记录输入、步骤与参数。\",\n        \"把该次实际执行的 provenance 记录写入 provenance 记录文件，与配置对应。\",\n        \"将配置文件与 provenance 记录文件随分析代码一同纳入版本控制，保证版本一致。\",\n        \"以该配置由另一未见分析者的用户在同一运行中重跑分析，核验得到一致结果后输出配置与 provenance 文件。\"\n      ],\n      \"output\": \"可重跑的配置文件和 provenance 记录文件，与代码一同版本控制。\",\n      \"success\": \"换一份新请求后，能产出可重跑的配置与 provenance 记录，且另一用户按该配置重跑得到一致结果。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"analysis\",\n        \"subdomain\": \"reproducibility\",\n        \"task\": \"config-and-provenance-record\",\n        \"inputs\": [\n          {\n            \"type\": \"natural-language-request\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"software-configured\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"rerunnable-configured\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"provenance-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"here is that it is wrinen down, shipped with the code, version-controlled alongside it, and applied\\nidenAcally on every run by a user who has never met the analyst.\\n\\n\\n\\n\\n3.3 Reproducibility of a conversa@on\\nA natural-language session is not itself reproducible: the same request phrased twice may produce\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：配置文件和 provenance 记录文件的具体格式与版本控制方式。\",\n      \"待确认：重跑时所用软件与数据版本锁定方式。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"换一份新请求后，能产出可重跑的配置与 provenance 记录，且另一用户按该配置重跑得到一致结果。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：自然语言分析请求“对表 A 做按组计数并输出结果表”，已提供软件配置。步骤1澄清目标、输入表A、步骤（分组计数）、参数与输出位置，得 clarification；步骤2写入 run_config（输入表A、步骤分组计数、参数、软件版本与数据版本锁定）；步骤3为唯一已执行模块各写一份 provenance 记录（模块标识、输入输出、参数与来源）；步骤4将 run_config 与 provenance 记录随分析代码提交版本控制，得 version_control 标识；步骤5由未见分析者按配置重跑，结果一致，交付配置与 provenance 记录，四项判据全为是。\",\n  \"negative\": \"合成输入：任务“对表 B 做分析”但未给出具体步骤与参数，且执行后只输出结果表未生成配置与 provenance 记录。步骤1澄清后仍缺参数，标注缺口；步骤2无法确认实际步骤参数，不得编造，报告缺失项；步骤3无对应模块 provenance 记录，provenance_record_present=否，停止交付；步骤4配置不存在，config_code_versioned_together=否；步骤5无法由另一用户重跑，四项判据中前三项均为否，交付为缺项报告。\"\n}"
+    }
+  ]
+}

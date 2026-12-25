@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/14cc34498a1ad4c91c83fc88",
+  "entryVersion": "5339dbe1fecfb3b39ae351676dbefed81d50b4a842fc926b1f1fa72770bdf403",
+  "description": "本插件实现 async-state-refresh 的 contextMemory 运行控制：按 sessionId 隔离维护抽象对话事件与共享状态的最新版本及上一版本；宿主通过 config 或插件自有的 asyncStateRefresh 服务提供周期 intervalMs 与异步 reasoner 回调后，插件在对话事件到达时启动周期定时器，由异步后台路径周期性调用 reasoner 重新推演共享状态，成功返回对象时写回同一状态路径并递增版本，失败或缺少配置时保留旧版本并报告缺失项；最新共享状态经 async-state-refresh-shared-state 系统提示分段对对话代理与 Mx 代理共同可读。插件监听宿主 session/event 并从元数据中仅提取 id、type、sequence 抽象事件；异步重演发生并发时跳过重叠执行，停用或重置后丢弃过期结果。不包含临床判断、真实模型调用或药品标签、指南检索逻辑；状态字段内容与异步推理回调由宿主提供。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ba887dec640be511976b26b11cfc6ed8db9177ef7854f4407ce6844eb4e26c38"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "00952cd44efc3bd57ba3e1969040f14d49c785493db45be9f8322cf5e60dbff6"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a705da1a1f1eb097f1e6c3babfa209ad4d865ce48338dbb832a2cba9e11033d9"
+    }
+  ]
+}

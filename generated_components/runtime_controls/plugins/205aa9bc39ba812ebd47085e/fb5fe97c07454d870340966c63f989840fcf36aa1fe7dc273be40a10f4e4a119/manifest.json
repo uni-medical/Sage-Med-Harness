@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/205aa9bc39ba812ebd47085e",
+  "entryVersion": "fb5fe97c07454d870340966c63f989840fcf36aa1fe7dc273be40a10f4e4a119",
+  "description": "本插件为 DSH 编排层提供多轮专家讨论的轮次终止控制。插件监听 session/event 的 turn/end：对已配置或托管的会话，读取当前已完成轮数、显式配置的最大讨论轮数 m 及各专家是否不再贡献的布尔响应。启用时，若轮数达到 m 或全体专家均不再贡献，则置 stopped 且不再入队后续讨论轮，当前回合正常结束；否则清除本轮响应，并通过真实已关联 Agent 的 followup 入队下一轮讨论与摘要。默认自动续轮（autoContinue=true），连续自动续轮数受 maxAutoRounds 限制；未配置 maxAutoRounds 时取 m，防止无限循环。停用 enabled=false 时不应用终止条件，仍进入下一轮，但仍受自动续轮上限保护。m 无默认值，必须由 config.maxRounds（或别名 m）、会话/meta 配置或 handleRoundEnd 入参显式提供。插件提供 discussionRoundLimitStop 编排服务，含 configureSession、attachAgent、reportDeclines、handleRoundEnd、getState、releaseSession；通过 agent/created 记录真实 Agent 并按 session.id 绑定已配置会话，agent/disposed 清理。session/event 回调与服务共用 handleRoundEnd。仅对显式配置/attach 或 agent meta.discussionRoundLimitStop 标记的会话生效，不影响其他会话。默认续轮提示为中性讨论指令，可由 continuePrompt 覆盖。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "77e15082c22a56e9782cb5a0480effb879e2bdddaf11ee65ae71b64f7494313e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1d90e43fa7e1f6026bccefda73e701d95a27b9123cca0c1303f9687348cbde66"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "9555e244ddfe4f48b8f1fc2ff879d7e2f5e55b39ff3fd5c1ad36498d9245e0f1"
+    }
+  ]
+}

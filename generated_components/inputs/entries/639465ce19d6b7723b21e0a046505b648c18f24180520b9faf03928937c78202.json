@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:5ed895ea27a04d049358a5860eb349fcfebe0a3d16f33e877a7afe7f12515884",
+    "type": "skill",
+    "name": "fit-baseline-predictors",
+    "description": "适用于独立 pilot 任务集：每条含任意类型的任务信息 W，以及同时观测的 T、Y_H、Y_A。按调用方约定，或按离散 W 的完全相等取值分组，拟合 m_H、m_A，估计 s_H(W)、s_A(W) 与平均增益，供后续 replay 设计。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未指定预测器 m_j 的模型形式与拟合方式，需在调用时确认选择并可解释其预测价值。",
+      "当前模型承担统计拟合，与论文实验实现不同，不声称复现原文实验数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "replay-design",
+      "task": "fit-baseline-predictors",
+      "inputs": [
+        {
+          "type": "task-info",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "predictor",
+          "format": "function"
+        },
+        {
+          "type": "predictor-difficulty",
+          "format": "function"
+        },
+        {
+          "type": "gain-estimate",
+          "format": "number"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: fit-baseline-predictors\ndescription: \"适用于独立 pilot 任务集：每条含任意类型的任务信息 W，以及同时观测的 T、Y_H、Y_A。按调用方约定，或按离散 W 的完全相等取值分组，拟合 m_H、m_A，估计 s_H(W)、s_A(W) 与平均增益，供后续 replay 设计。\"\n---\n\n# fit-baseline-predictors\n## 输入\n与评测池互不重叠的独立 pilot 任务集，每条含任务信息 W（如工具调用、测试失败、运行时间）以及三种配置观测 T（human–AI workflow）、YH（human-only）、YA（agent-only）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取 pilot 集 P（n_p≥1，保留原始顺序）。每条记录须有唯一 task_id、任务信息 W_i（可为分类、符号、字符串或结构化标签，不要求是数值向量）、workflow 结果 T_i、human-only 结果 Y_Hi、agent-only 结果 Y_Ai；T、Y_H、Y_A 须为有限数值。若提供评测池任务标识或任务信息，核对 pilot 与评测池没有同一任务；未提供时只标注“与评测池不重叠未验证”，不得声称已验证，也不得用评测池任务补齐。记录调用方是否给出 W 表示/编码、预测器 m_j 或难度 s_j 的拟合约定：若给出，后续严格采用；若未给出且 W 为离散分类或具有可重复识别的值，默认按 W 完全相等分组；若 W 为连续数值或需模型才能泛化而调用方未给约定，报告缺少编码/预测器规则，不强行把 W 视为数值向量。缺 task_id/W 或 T/Y_H/Y_A 任一项时，报告 pilot 条件未满足，停止相关拟合，不用评测池替代。\n   预期 得到经核验的 pilot 记录（保留任务顺序和原始字段）、可用的 W 表示与预测约定，以及评测池重叠核验状态：已验证不重叠、未验证或发现重叠。\n   失败时 发现 pilot 与评测池重叠、缺 task_id/W/任一结果，或缺少使当前 W 可拟合的预测器/编码规则时，停止并报告具体任务与缺失字段；不输出猜测值。\n2. 在 P 上分别对 j∈{H,A} 拟合基线结果预测器 m_j(W)，目标为 Y_j（Y_H 或 Y_A），特征为第1步确定的 W 表示。若调用方给出模型形式或拟合规则，完全按其执行；否则对离散/分类 W 采用完全相等分组的组均值：对每个观测值 W=w，m_j(w)=(1/n_{jw})∑_{i:W_i=w}Y_{ji}，其中 n_{jw} 为该组 pilot 任务数。不得把分类 W 擅自编码为无序数值，不得用评测池或 T 拟合 Y_j。对每条 pilot 任务计算 m_H(W_i)、m_A(W_i)，不提前舍入；保存可对 W 查询的 m_H、m_A；默认分组下未观测 W 无定义，需调用方提供模型或编码规则才能外推。\n   预期 得到 pilot_predictions 源数据：按原顺序的 {task_id, W_i, m_H(W_i), m_A(W_i)}，以及可查询的预测器 m_H、m_A。\n   失败时 若某基线缺少可用 Y_j、拟合规则不可执行或预测值非有限，报告该基线缺项并停止该项；另一基线输入完整时照常拟合，不猜测。\n3. 按预测难度定义 s_j(W)=E{(Y_j−m_j(W))^2|W}（j∈{H,A}），估计给定 W 下基线平方预测误差的条件期望。若调用方给出 s_j 的估计约定（如交叉拟合、局部平滑或模型残差），严格采用；否则对离散 W，在同一完全相等分组内计算残差平方均值 s_j(w)=(1/n_{jw})∑_{i:W_i=w}(Y_{ji}−m_j(W_i))^2，其中 m_j 来自第2步，单任务组按该式得 0。每个 pilot 任务取 W_i 对应组的值；所有估计必为非负且不提前舍入。保存查询函数 s_H、s_A：有调用方约定时在约定域内求值；默认分组下仅对已观测 W 有定义，对未观测 W 返回“不可估计”而非外推或填零。\n   预期 得到 pilot_difficulty_estimates 源数据：按原顺序的 {task_id, s_H(W_i), s_A(W_i)}，以及查询函数 s_H、s_A；每个返回值为非负数值。\n   失败时 若某基线缺预测值、缺对应 Y_j 或难度查询约定不可用，报告该基线难度缺项并停止该项；另一基线可独立完成，绝不以 0 或猜测值补齐。\n4. 在 P 上计算 workflow 相对两个基线的平均增益估计：g_H=(1/n_p)∑_{i=1}^{n_p}(T_i−Y_Hi)，g_A=(1/n_p)∑_{i=1}^{n_p}(T_i−Y_Ai)。逐行按原始配对使用 T、Y_H、Y_A，不重新匹配，也不以 m_j 预测值代替实际 Y_j；不使用评测池任务。若某行缺 T 或缺对应 Y_j，则该 g_j 不能按全 pilot 定义计算，不得只对其余行重算后冒充 pilot 平均。\n   预期 得到 pilot_avg_gains：human_only=g_H、agent_only=g_A，不提前舍入；仅当对应全部 pilot 行数据完整时数值有效。\n   失败时 若任一行缺 T 或对应 Y_j，报告该基线平均增益不可估计及缺失行；另一基线完整时可独立计算，不插补。\n5. 汇总并按第1步原始 pilot 顺序输出：pilot_predictions（每项 {task_id, human_only_pred=m_H(W_i), agent_only_pred=m_A(W_i)}）、pilot_difficulty_estimates（每项 {task_id, human_only_difficulty=s_H(W_i), agent_only_difficulty=s_A(W_i)}）、pilot_avg_gains（{human_only=g_H, agent_only=g_A}），并保留可查询的 m_H、m_A、s_H、s_A。输出前核对：三个数组长度均为 n_p、task_id 逐字对应原顺序、数值有限、难度非负、均未提前舍入。对任意新 W 查询时，有调用方约定则按其编码/模型在域内返回；无约定时仅对已观测 W 返回分组值，未观测 W 明示不可估计及原因。若评测池不重叠尚未验证，交付说明须保留该限制，不能声称已验证。\n   预期 交付 m_H、m_A、s_H(W)、s_A(W) 与 pilot_avg_gains 及按原顺序的三个输出数组；任何不可估计项均附明确缺项、缺失行和原因，不伪造数字。\n   失败时 若任一项仍缺项，或不符合 schema、顺序、有限性或难度非负要求，不生成完整交付；保留已完成项与第1步核验证据，向用户报告具体缺失项和原因，不补造、不舍入、不声称已验证不重叠。\n## 输出\n两个基线预测器 m_H、m_A；对任意 W 返回的预测难度估计 s_H(W)、s_A(W)；pilot 上的平均增益估计\n## 完成条件\npilot 中每个任务都给出两个基线的预测值；任意 W 可返回 s_H(W)、s_A(W)；pilot 与评测池任务不重叠\n对 pilot 中每个任务都能给出两个基线的预测值；对任意 W 都能返回 s_H(W)、s_A(W) 的估计；pilot 与评测池任务不重叠\n## 离线自检\n正常输入 合成正常输入（4条，W 为分类符号）：t1(W0,YH=2,YA=6,T=8)、t2(W0,YH=4,YA=8,T=8)、t3(W1,YH=1,YA=2,T=8)、t4(W1,YH=3,YA=6,T=8)，评测池与 pilot 无交集，未给额外模型约定。第1步接受符号 W 并按完全相等分组。第2步得 m_H(W0)=3、m_H(W1)=2，m_A(W0)=7、m_A(W1)=4。第3步 s_H(W0)=[(2−3)^2+(4−3)^2]/2=1，s_H(W1)=[(1−2)^2+(3−2)^2]/2=1；s_A(W0)=[(6−7)^2+(8−7)^2]/2=1，s_A(W1)=[(2−4)^2+(6−4)^2]/2=4。第4步 g_H=[(8−2)+(8−4)+(8−1)+(8−3)]/4=5.5，g_A=[(8−6)+(8−8)+(8−2)+(8−6)]/4=2.5。第5步按 t1、t2、t3、t4 输出 predictions（依次为 3/7、3/7、2/4、2/4）、difficulty（依次为 1/1、1/1、1/4、1/4）与 gains；若查询未观测 W2，因无约定返回不可估计。\n条件不满足 合成边界输入（4条，W 仍为分类符号，仅将 W0 的 human-only 结果改为同值以产生零残差）：t1(W0,YH=4,YA=6,T=8)、t2(W0,YH=4,YA=8,T=8)、t3(W1,YH=1,YA=2,T=8)、t4(W1,YH=3,YA=6,T=8)。第1步按分类分组继续，非数值 W 不触发停止。第2步 m_H(W0)=4、m_H(W1)=2，m_A(W0)=7、m_A(W1)=4。第3步 s_H(W0)=[(4−4)^2+(4−4)^2]/2=0，s_H(W1)=1，s_A(W0)=1，s_A(W1)=4；零难度须如实保留为非负 0。第4步 g_H=[(8−4)+(8−4)+(8−1)+(8−3)]/4=5.0，g_A=2.5。第5步 pilot 三字段正常输出，W0 的 human-only 难度为 0 不是缺失；若额外查询未观测 W2，默认分组无定义，返回“不可估计”，不得填 0 或外推。\n## 限制\n原文未指定预测器 m_j 的模型形式与拟合方式，需在调用时确认选择并可解释其预测价值。\n当前模型承担统计拟合，与论文实验实现不同，不声称复现原文实验数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"fit-baseline-predictors\",\n    \"functionIds\": [\n      \"pilot-fit-baseline-predictors\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"用独立 pilot 任务集上同时观测到的 T、YH、YA 与任务信息 W，由当前模型拟合两个基线预测器 m_j(W)，并估计给定 W 下的预测难度 s_j(W) 与 pilot 平均增益。这是论文第 3 节 TEAM-DESIGN 的 pilot 学习环节，是所有后续设计的输入，目录候选与仓库 bin 均无对应入口，故新建 skill。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"A pilot is a set of np tasks, separate from the evaluation pool, on which all\\ne p for an average over\\nthree configurations are run, so we observe T , YH , and YA together; write E\\nthem. Decoration carries the source from here on: a tilde marks a quantity computed on the pilot and\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"used to plan the replay, a hat marks one computed on the evaluation pool and reported, and a plain\\nsymbol is the population quantity they estimate. \\n\\nTEAM-D ESIGN uses ∆\\nreplay; the reported answer comes from the evaluation pool.\\n\\n\\nLet m\\ne j be a predictor of\\nthe baseline outcome Yj fitted on the pilot, and write\\n \\n \\nsj (W ) = E {Yj − m\\ne j (W )}2 W\\n(5)\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"for its expected squared error on tasks with information W , the prediction difficulty of baseline j\\nthere. \\n\\nTake the n evaluation tasks, disjoint from the pilot\\nand indexed by i = 1, . \\n\\nFor each task, define a score ψij\\nthat estimates the gain over baseline j from that task alone,\\nRij\\nψij = Ti − m\\ne j (Wi ) −\\n{Yij − m\\ne j (Wi )} .\\n(6)\\nqj (Wi )\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"与评测池互不重叠的独立 pilot 任务集，每条含任务信息 W（如工具调用、测试失败、运行时间）以及三种配置观测 T（human–AI workflow）、YH（human-only）、YA（agent-only）\",\n      \"steps\": [\n        \"核对 pilot 任务与评测池任务不重叠，且每条同时具有 T、YH、YA 与 W；任一项缺失则报告该条件未满足，不得用评测池任务替代。\",\n        \"以 W 为特征，在 pilot 上分别对 j∈{H,A} 拟合基线结果预测器 m_j(W)，得到 pilot 上的预测值。\",\n        \"对每个 pilot 任务计算基线残差 (Yj − m_j(W))²，估计给定 W 下平方预测误差的条件期望 s_j(W)，作为该基线的预测难度函数（原文式 (5)）。\",\n        \"在 pilot 上计算 workflow 相对两个基线的平均增益估计（til 量），供后续设计使用。\",\n        \"输出 m_H、m_A、按 W 查询的 s_H(W)、s_A(W) 以及 pilot 平均增益估计；若某项不可估计，明示该项未变并说明原因。\"\n      ],\n      \"output\": \"两个基线预测器 m_H、m_A；对任意 W 返回的预测难度估计 s_H(W)、s_A(W)；pilot 上的平均增益估计\",\n      \"success\": \"pilot 中每个任务都给出两个基线的预测值；任意 W 可返回 s_H(W)、s_A(W)；pilot 与评测池任务不重叠\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evaluation\",\n        \"subdomain\": \"replay-design\",\n        \"task\": \"fit-baseline-predictors\",\n        \"inputs\": [\n          {\n            \"type\": \"task-info\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"predictor\",\n            \"format\": \"function\"\n          },\n          {\n            \"type\": \"predictor-difficulty\",\n            \"format\": \"function\"\n          },\n          {\n            \"type\": \"gain-estimate\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"used to plan the replay, a hat marks one computed on the evaluation pool and reported, and a plain\\nsymbol is the population quantity they estimate. \\n\\nTEAM-D ESIGN uses ∆\\nreplay; the reported answer comes from the evaluation pool.\\n\\n\\nLet m\\ne j be a predictor of\\nthe baseline outcome Yj fitted on the pilot, and write\\n \\n \\nsj (W ) = E {Yj − m\\ne j (W )}2 W\\n(5)\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未指定预测器 m_j 的模型形式与拟合方式，需在调用时确认选择并可解释其预测价值。\",\n      \"当前模型承担统计拟合，与论文实验实现不同，不声称复现原文实验数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对 pilot 中每个任务都能给出两个基线的预测值；对任意 W 都能返回 s_H(W)、s_A(W) 的估计；pilot 与评测池任务不重叠\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（4条，W 为分类符号）：t1(W0,YH=2,YA=6,T=8)、t2(W0,YH=4,YA=8,T=8)、t3(W1,YH=1,YA=2,T=8)、t4(W1,YH=3,YA=6,T=8)，评测池与 pilot 无交集，未给额外模型约定。第1步接受符号 W 并按完全相等分组。第2步得 m_H(W0)=3、m_H(W1)=2，m_A(W0)=7、m_A(W1)=4。第3步 s_H(W0)=[(2−3)^2+(4−3)^2]/2=1，s_H(W1)=[(1−2)^2+(3−2)^2]/2=1；s_A(W0)=[(6−7)^2+(8−7)^2]/2=1，s_A(W1)=[(2−4)^2+(6−4)^2]/2=4。第4步 g_H=[(8−2)+(8−4)+(8−1)+(8−3)]/4=5.5，g_A=[(8−6)+(8−8)+(8−2)+(8−6)]/4=2.5。第5步按 t1、t2、t3、t4 输出 predictions（依次为 3/7、3/7、2/4、2/4）、difficulty（依次为 1/1、1/1、1/4、1/4）与 gains；若查询未观测 W2，因无约定返回不可估计。\",\n  \"negative\": \"合成边界输入（4条，W 仍为分类符号，仅将 W0 的 human-only 结果改为同值以产生零残差）：t1(W0,YH=4,YA=6,T=8)、t2(W0,YH=4,YA=8,T=8)、t3(W1,YH=1,YA=2,T=8)、t4(W1,YH=3,YA=6,T=8)。第1步按分类分组继续，非数值 W 不触发停止。第2步 m_H(W0)=4、m_H(W1)=2，m_A(W0)=7、m_A(W1)=4。第3步 s_H(W0)=[(4−4)^2+(4−4)^2]/2=0，s_H(W1)=1，s_A(W0)=1，s_A(W1)=4；零难度须如实保留为非负 0。第4步 g_H=[(8−4)+(8−4)+(8−1)+(8−3)]/4=5.0，g_A=2.5。第5步 pilot 三字段正常输出，W0 的 human-only 难度为 0 不是缺失；若额外查询未观测 W2，默认分组无定义，返回“不可估计”，不得填 0 或外推。\"\n}"
+    }
+  ]
+}

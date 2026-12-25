@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8ec320f59a33f72263140c6f",
+  "entryVersion": "54db69d7a1ff28be04a9707f78a3a6ba948268c6e1e4d7bdeffbdcd4a039a791",
+  "description": "实现 RBAC 患者查询授权插件（DSH 单文件 ESM 插件 rbac-authorize-patient-query），通过 ctx.tools.guard 在真实工具调用执行前按 exec.name 与解码后的 exec.arguments 核对获批患者 ID 集合。原文仅说明 RBAC 通过环境变量管理且将查询限定到获批患者 ID，未给出变量名、集合格式、受控工具名或参数键；因此获批集合、受控查询工具名列表、患者 ID 参数键与启用开关由宿主在插件配置 config 中显式提供（approvedPatientIds、controlledTools、patientIdParamKeys、enabled），插件不读取 process.env 或外部文件。插件同时以自有前缀提供 rbacAuthorizePatientQueryGate 服务，暴露 getConfig/configure 用于读取和运行时更新同一实例的策略。判定规则为纯函数 evaluatePatientAccess：受控工具调用时，读取配置的患者 ID 参数键并归一（去首尾空白、有限数值转字符串；参数缺失、非对象、非法或空 ID 均拒绝），若 ID 在获批集合内则放行并交回宿主正常流程，否则返回含 not approved 的拒绝原因，由 guard 在工具执行前阻断；非受控工具直接放行；判定异常一律拒绝（fail-closed）。停用控制时不做比对并放行。插件不修改调用参数、不注册业务工具、不写会话审计。tests.mjs 的 runtimeCheck 通过 gate 服务临时配置唯一探测策略并注册合成探测工具，核对未获批调用被拦截且执行计数为 0、获批调用与停用控制调用进入真实执行并返回数据，最后恢复原策略并释放探测工具。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "086eaaaf7efeab17c6fec01d5a410893d44b548d83fb29cb192a5a2b0b33412d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "25479270724356652c8fc9a9b4856e8ea54f29213b63b31efba471a64a708c88"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "927ecb4cda2121c537fd8bf78b4f7d5b762bccacb912c7cb8674f67e908480b2"
+    }
+  ]
+}

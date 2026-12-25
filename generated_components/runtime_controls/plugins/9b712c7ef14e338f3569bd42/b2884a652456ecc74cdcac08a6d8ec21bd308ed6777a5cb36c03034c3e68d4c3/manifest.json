@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9b712c7ef14e338f3569bd42",
+  "entryVersion": "b2884a652456ecc74cdcac08a6d8ec21bd308ed6777a5cb36c03034c3e68d4c3",
+  "description": "本插件实现单次运行内的失败回退编排：工作流在自反思后通过工具 med-orch-rollback-step 提交候选集，插件维护会话级检索广度 N 与回退计数；候选集为空且未到安全上限时，返回阻止进入后续合成/交付的决定，令 N←N+ΔN 并记录待回退状态，在对应会话的 turn/end 后通过 agent.followup 自动发起回到收集起点的下一回合；候选集非空时放行并清除运行状态。N 默认 5 来自原文，ΔN 与最大回退次数由 config 参数提供。状态按 session 隔离，服务名为 medOrchRollback。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9e38f8b8a5d8d4d2fa92ef0cfaa51ef5770808c8ba663e63cf4c11b662ae5908"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e136ca604e53072bbcc15abde9e4dfc83e37e91a5c5fbf645cf653f4f7067604"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "15a10665f5ae78b781bc2991c401de863b1ebf5a9f9db26092b46d17501a98b9"
+    }
+  ]
+}

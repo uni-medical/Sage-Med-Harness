@@ -1,0 +1,77 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9019f528a809fcebb926b2d53074b5a4b936440f3aaecb5ebb8238336fd5ee6b",
+    "type": "skill",
+    "name": "rdma-human-in-loop-review",
+    "description": "对 RDMA 挖掘注释与既有标注做两阶段核验：调用 Supervisor 比较得到伪 FN/FP/TP 并标记三类争议条目，仅将争议条目交临床专家复核，再按复核结果合并为最终注释集合与复核清单。适用于已有挖掘注释与既有注释、需人在环精炼时。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "真人临床专家复核为必需外部环节，需使用者提供专家判断",
+      "专家复核界面/格式与合并规则待确认（仓库有独立 annotation_tool）",
+      "Cohen's Kappa 等指标数值为论文报告值，不声称复现",
+      "若用当前 DSH 模型替代原实验 LLM，不声称复现原分数"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-nlp",
+      "subdomain": "human-in-loop",
+      "task": "expert-review-consolidation",
+      "inputs": [
+        {
+          "type": "annotation-set",
+          "format": "json"
+        },
+        {
+          "type": "expert-review-judj",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "final-annotation-set",
+          "format": "json"
+        },
+        {
+          "type": "reviewed-entity-list",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/503cbcec4e7512d81a01ea41",
+      "condition": "缺少它无法比较挖掘结果与既有注释、标记争议条目并输出待复核清单",
+      "target": {
+        "source": {
+          "repository": "https://github.com/jhnwu3/RDMA",
+          "revision": "469be6121832a35e19cc5c5ef407a200f0e49da1"
+        },
+        "componentId": "user:503cbcec4e7512d81a01ea41"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ategies: one in which a human annotator reviews all annotations, and one in which\nthe annotator reviews only those flagged by the agent.\n\n\nAccelerating annotation workflows. RDMA supports clinical experts by surfacing retrieved candidate entities, contextual information, and previously annotated\nOrphacodes in a streamlined format, directly addressing the time constraints faced by\nbusy clinicians.\nTo focus expert attention where it matters most, RDMA employs a two-stage\nverification process. First, it compares its mining results against prior annotations to\ncompute pseudo false negatives, false positives, and true positives. Second, a verifier\nmodule flags the most contentious cases: false negatives that are not rare diseases, false\npositives that are rare diseases, and true positives that are not rare diseases, precisely\nthe cases where human judgment is most valuable.\nThis targeted review reduces annotation burden by 63%, decreasing the number of\ncases requiring re-review from 333 to 122 (Table 2), while maintaining high agreement\nwith fully human-annotated references (Table 3). As a qualitative example, Appendix\nFig. D1 s",
+        "quote": "To focus expert attention where it matters most, RDMA employs a two-stage\nverification process. First, it compares its mining results against prior annotations to\ncompute pseudo false negatives, false positives, and true positives. Second, a verifier\nmodule flags the most contentious cases: false negatives that are not rare diseases, false"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: rdma-human-in-loop-review\ndescription: \"对 RDMA 挖掘注释与既有标注做两阶段核验：调用 Supervisor 比较得到伪 FN/FP/TP 并标记三类争议条目，仅将争议条目交临床专家复核，再按复核结果合并为最终注释集合与复核清单。适用于已有挖掘注释与既有注释、需人在环精炼时。\"\n---\n\n# rdma-human-in-loop-review\n## 输入\nRDMA 挖掘注释 D、既有注释 Aprior、临床专家对标记集合 F 的复核判断\n## 固定工具映射\nbin:rdma-supervision 必需 cli:user/added/503cbcec4e7512d81a01ea41 a54a2ac5da2db42e6b7f3d13d573d529145c4d96655b3217c02873f98c906877 bash py-rdmasupervisor-extract-entities-with-conte-d58c1dcbf78d\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 读取四项输入：RDMA 挖掘注释 D（实体、罕见病判定、上下文、文档定位）、既有注释 Aprior（同文档/实体范围的先前标注）、临床专家对标记集合 F 的复核判断（每条含实体键与接受/拒绝/补充结论）、被标记并复核的条目清单 F 的来源说明（如 D 与 Aprior 的差异项）。\n- 校验：D 与 Aprior 均非空且带实体键与文档定位；专家复核若尚未提供，则本流程只完成到第 3 步，不得由模型代拟专家结论；若专家未覆盖 F 的全部条目，未覆核条目标为未覆核并沿用第 2 步前状态，不得推测。\n- 按实体键（文档定位+实体规范化名+Orphacode，缺码时用文档定位+实体名）做首步对齐；对同一键只保留一条，对空值或冲突字段记录到清单。\n- 将 D 作为当前挖掘结果集合、Aprior 作为比较基准集合，逐文档整理传入第 2 步；与 supervisor 的发现冲突时以输入解释为准并记录。\n- 若反例化后发现原方案有误（例如专家复核缺覆盖），保留缺项标记进入后续步骤，不跳过。\n   预期 对齐后的挖掘集合 D_aligned 与既有标注集合 Aprior_aligned（均含 entity_key、doc_id、is_rare_disease、context、orphacode），以及对齐问题清单；另记专家复核是否已提供：已提供则在第 4 步使用，未提供则标记为缺口。\n   失败时 D 或 Aprior 缺失/为空/缺少实体键或文档定位时停止并报告缺项，不产生 F；专家复核未提供不视为失败，但第 4 步只能完成未覆核部分并注明。\n2. - 仅当第 1 步对齐通过时调用 Supervisor（工具绑定见 calls），以 predictions_data=D_aligned、ground_truth_data=Aprior_aligned、evaluation_data=专家复核判断及 F 来源说明（若尚未提供则 evaluation_data 为空对象）组装 --json，参数名以工具自身说明为准，参数名遵循 peers.python 的 parameters 定义（predictions_data、ground_truth_data、evaluation_data），instance 构造参数放 init，方法参数放 args。\n- 从返回 result 读取预测与既有注释比较的伪 TP/FN/FP 结果（每条需含实体键、比较类别、是否为罕见病判定）。若工具返回结构缺上述字段或为空、异常，停止并在向用户报缺项中写明调用失败与所需字段，不得用扮演或猜测补出 F。\n- 核对比较结果：对每条对应实体按伪 TP/伪 FN/伪 FP 归类；一致同意或一致不同意（双方均标为罕见病或均不标）的实体不进入争议判定。\n- 核对目标争议触发条件，三类情形互相独立枚举：a) 伪 FN 且该实体不是罕见病；b) 伪 FP 且该实体是罕见病；c) 伪 TP 且该实体不是罕见病。三条全不满足的实体不进入标记集合。条件依赖罕见病判定字段为明确布尔值；若某条 is_rare_disease 缺失或为未知，则该条标记为“待核”并报缺项，不按任一类别猜测归类。\n- 规则化修正（如缩写/KeywordFilter 类修正）必须在比较前已经体现在 D 中；若 Supervisor 比较显示某条仅因缩写规则差异被归为伪类别，记录该差异并返回第 1 步对齐，不得在本步私下改写后再比。\n- 输出标记集合 F 仅含上述三类争议条目，并附每条的触发类别、实体键、文档定位、上下文与可获得 Orphacode。\n   调用条件 第1步对齐通过且 D_aligned、Aprior_aligned 非空。若专家复核已提供，评价数据为专家复核判断及 F 来源说明；未提供则评价数据为空对象，仅生成待复核争议条目。 调用 bash py-rdmasupervisor-extract-entities-with-conte-d58c1dcbf78d --json 对象（字段名与名称以工具自身说明为准）：predictions_data=第1步 D_aligned，ground_truth_data=第1步 Aprior_aligned，evaluation_data=第1步专家复核判断或空对象；若为 instance 方法，init 放构造参数、args 放 predictions_data/ground_truth_data/evaluation_data\n   预期 标记集合 F（flagged-entity-list，含 entity_key、doc_id、trigger_category∈{伪FN-非罕见病,伪FP-罕见病,伪TP-非罕见病}、context、orpacode、is_rare_disease、待核标记）以及 Supervisor 返回的伪TP/FN/FP 明细；一致同意或一致不同的实体不列入 F。\n   失败时 Supervisor 不可用、返回空/异常或缺少伪类别或罕见病判定字段时停止本步并报告缺项字段，不生成 F，不虚构实体标记；输入仅部分可判定时对不可判定条目记待核并继续输出已确定条目，在报告中标明未决数量。\n3. - 取第 2 步标记集合 F，按 clinical reviewer 可见的清单整理为待复核列表（flagged-entity-list CSV，字段：entity_key、doc_id、mention_text、context、orpacode、trigger_category、prior_annotation、current_mining_status；若上下文可得一并附上以便专家判读）。\n- 仅将 F 中条目呈现给临床专家复核；未进入 F 的一致条目不得混入专家复核清单（除非专家明确要求全量审计，并单列说明，属可选）。\n- 请专家对每条 F 条目给出判断：接受挖掘判定、维持既有标注、修正实体映射/罕见病状态、补回遗漏病名；或专家整体确认即可。原环境专家判断可能分批返回；不得由本会话模型扮演专家、不得替专家写结论、不得把一次模型确认当临床专家复核。\n- 将专家结论汇总为复核判断表 expert_verdicts（每条含 entity_key、结论、备注，规则未覆盖的细分支记录为待确认）；原方案不规定专家复核的界面/格式，若已有独立 annotation_tool 则由使用者接入，本步仅保证输入输出字段一致。\n   预期 待专家复核清单 CSV（仅含被标记条目），以及收集到的专家复核判断 expert_verdicts（每条标记条目的复核结论）；若专家尚未返回则专家判断为空并等待，不继续合并。\n   失败时 专家复核未返回：流程暂停且报告“等待专家复核”；专家判断缺少 entity_key 或结论时列为未覆核并报缺项，不据此合并该条。\n4. - 读取第 1 步原始集合 D_aligned、Aprior_aligned 与第 3 步专家复核判断 expert_verdicts。\n- 独立判定每条实体的最终归属（互斥分支）：a) 未在 F 中：保持第 2 步比较后的归并结果，不因专家判断而改变；b) 在 F 中且专家有明确结论：按结论合并（接受挖掘→以挖掘结果为准；维持既有→以既有标注为准；修正映射/罕见病状态→写入修正值；补回罕见病→补入最终集合并注明来源）；c) 在 F 中且专家无结论/未覆盖：保留前状态并标注“未覆核”，不得擅自合并为确定结果；d) 既有标注与挖掘均未覆盖、专家补回的遗漏病：作为新条目加入并注明专家补回。\n- 合并过程中保持实体键、文档定位、上下文、Orphacode 不变；对专家改判但原方案未规定的字段类型，追加到合并报告“待确认”项，不以默认值填。\n- 产出：最终注释集合（实体集合及每条来源：未标记/专家复核接受/专家复核维持/专家补充）；被标记并复核的条目清单（即 F 及每条专家结论，形成复核审计记录）；可选汇总对照：与专家参考比较的 Cohen's Kappa、F1、Precision、Recall仅当用户提供专家参考集合时计算，并注明这些为论文报告量级（Kappa 0.46、F1 0.74、Precision 0.92、Recall 0.62），本工具不声称复现；若用当前模型替代原实验 LLM，不声称复现原分数。\n- 核对完整性：报告复核条目数、减少复核负担的条目数（F 外条目不进复核）、未覆核数、补回条目数；找不到专家结论的 F 条目不视为通过。\n   预期 经专家复核后的最终注释集合 final_annotations（每实体含最终状态、是否罕见病、来源与本步依据），被标记并复核的条目清单 flag_audited_list（F 全集+专家结论+未覆核标记），以及复核统计与可选一致性指标。\n   失败时 缺少专家复核判断或 F 条目存在未覆核时，仅对已覆核且属于 F 的条目执行合并，其余保持前状态并标未覆核，在全流程报告中列明未完成条目；不将模型猜测作为专家结论，不宣称达到论文指标。\n## 输出\n经专家复核后的最终注释集合，以及被标记并复核的条目清单\n## 完成条件\n仅被标记的条目进入专家复核；最终注释与专家参考保持高一致性；复核后能纠正误标（如 NPH 被误标为罕见病）并补回遗漏的罕见病\n仅被标记的条目进入专家复核；最终注释与专家参考保持高一致性（原文报告 Cohen's Kappa 0.46、F1 0.74、Precision 0.92、Recall 0.62 量级）；复核后能纠正误标（如 NPH 被误标为罕见病）并补回遗漏的罕见病\n## 离线自检\n正常输入 合成输入：两篇匿名文档。D 中实体 A（罕见病，与 Aprior 同标为罕见病）、B（非罕见病，D 与 Aprior 同不标）、C（非罕见病，D 标为挖掘到而 Aprior 无 → 伪 FN 且非罕见病）、E 不在两者差异（一致）。Aprior 中实体 D（是罕见病，D 未见 → 伪 FP 且是罕见病）、F（非罕见病，双方均标为罕见病 → 伪 TP 且非罕见病）。第1步对齐通过；第2步 Supervisor 返回这些伪类别，检查触发条件后 F={C(伪FN-非罕见病),D(伪FP-罕见病),F(伪TP-非罕见病)}，A、B、E 不标。第3步仅输出这三条待复核，临床专家给出逐条结论：C 拒绝挖掘（维持无），D 接受并映射 Orphacode，F 修正为非罕见病。第4步合并：A/B/E 保持前状态，C 维持既有、D 修正、F 修正；final_annotations 与专家参考一致，flag_audited_list 含三条及专家结论，未覆盖为0。\n条件不满足 边界输入：D 与 Aprior 均含实体 G（非罕见病，D 与 Aprior 均标为罕见病），G 为伪 TP 且非罕见病应触发争议；另含实体 H，D 标为挖掘结果但 is_rare_disease 字段缺失，Aprior 无 → 伪 FN 但罕见病判定未知。第1步对齐记录 H 字段缺失；第2步 Supervisor 返回比较结果后，G 进入 F（伪TP-非罕见病），H 标为待核并报缺项，不猜为任一类别。第3步清单含 G 与 H（待核标）；专家仅复核 G 并修正，H 无结论。第4步：G 按专家结论合并；H 保持前状态并标未覆核，报告缺项与未覆核数。若 Supervisor 调用失败，第2步停止且不生成 F，不继续第3、4步。\n## 限制\n真人临床专家复核为必需外部环节，需使用者提供专家判断\n专家复核界面/格式与合并规则待确认（仓库有独立 annotation_tool）\nCohen's Kappa 等指标数值为论文报告值，不声称复现\n若用当前 DSH 模型替代原实验 LLM，不声称复现原分数\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"rdma-human-in-loop-review\",\n    \"functionIds\": [\n      \"rdma-human-in-loop-review\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"两阶段核验与争议标记可由 Supervisor CLI 承担，但专家复核与合并规则不在脚本内，需新建编排 Skill 组织待复核清单与复核合并；真人复核为必需外部环节。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To focus expert attention where it matters most, RDMA employs a two-stage\\nverification process. First, it compares its mining results against prior annotations to\\ncompute pseudo false negatives, false positives, and true positives. Second, a verifier\\nmodule flags the most contentious cases: false negatives that are not rare diseases, false\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"positives that are rare diseases, and true positives that are not rare diseases, precisely\\nthe cases where human judgment is most valuable.\\nThis targeted review reduces annotation burden by 63%, decreasing the number of\\ncases requiring re-review from 333 to 122 (Table 2), while maintaining high agreement\\nwith fully human-annotated references (Table 3).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"As a qualitative example, Appendix\\nFig. D1 shows RDMA correctly identifying that “NPH” had been mislabeled as a rare\\ndisease; the surrounding context instead pointed to insulin resistance, a correction\\nsubsequently confirmed by human experts.\\nRDMA identifies overlooked disease mentions. Beyond reducing workload,\\nRDMA also improves annotation completeness.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"RDMA 挖掘注释 D、既有注释 Aprior、临床专家对标记集合 F 的复核判断\",\n      \"steps\": [\n        \"调用 Supervisor 比较挖掘结果与既有注释，得到伪 TP、FN、FP\",\n        \"由 verifier 模块标记最争议情形：非罕见病的 FN、是罕见病的 FP、非罕见病的 TP\",\n        \"仅将标记条目整理为清单并交临床专家复核（不得由单一会话替代）\",\n        \"专家确认后按复核结果合并为最终注释集合，记录被标记并复核的条目清单\"\n      ],\n      \"output\": \"经专家复核后的最终注释集合，以及被标记并复核的条目清单\",\n      \"success\": \"仅被标记的条目进入专家复核；最终注释与专家参考保持高一致性；复核后能纠正误标（如 NPH 被误标为罕见病）并补回遗漏的罕见病\",\n      \"toolRefs\": [\n        \"bin:rdma-supervision\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-nlp\",\n        \"subdomain\": \"human-in-loop\",\n        \"task\": \"expert-review-consolidation\",\n        \"inputs\": [\n          {\n            \"type\": \"annotation-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"expert-review-judj\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"final-annotation-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"reviewed-entity-list\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"To focus expert attention where it matters most, RDMA employs a two-stage\\nverification process. First, it compares its mining results against prior annotations to\\ncompute pseudo false negatives, false positives, and true positives. Second, a verifier\\nmodule flags the most contentious cases: false negatives that are not rare diseases, false\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:rdma-supervision\",\n        \"condition\": \"缺少它无法比较挖掘结果与既有注释、标记争议条目并输出待复核清单\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"To focus expert attention where it matters most, RDMA employs a two-stage\\nverification process. First, it compares its mining results against prior annotations to\\ncompute pseudo false negatives, false positives, and true positives. Second, a verifier\\nmodule flags the most contentious cases: false negatives that are not rare diseases, false\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:rdma-supervision\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"To focus expert attention where it matters most, RDMA employs a two-stage\\nverification process. First, it compares its mining results against prior annotations to\\ncompute pseudo false negatives, false positives, and true positives. Second, a verifier\\nmodule flags the most contentious cases: false negatives that are not rare diseases, false\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"真人临床专家复核为必需外部环节，需使用者提供专家判断\",\n      \"专家复核界面/格式与合并规则待确认（仓库有独立 annotation_tool）\",\n      \"Cohen's Kappa 等指标数值为论文报告值，不声称复现\",\n      \"若用当前 DSH 模型替代原实验 LLM，不声称复现原分数\"\n    ],\n    \"requires\": [\n      \"rdma-supervision\"\n    ],\n    \"expected\": [\n      \"仅被标记的条目进入专家复核；最终注释与专家参考保持高一致性（原文报告 Cohen's Kappa 0.46、F1 0.74、Precision 0.92、Recall 0.62 量级）；复核后能纠正误标（如 NPH 被误标为罕见病）并补回遗漏的罕见病\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:rdma-supervision\",\n      \"entryId\": \"cli:user/added/503cbcec4e7512d81a01ea41\",\n      \"version\": \"a54a2ac5da2db42e6b7f3d13d573d529145c4d96655b3217c02873f98c906877\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-rdmasupervisor-extract-entities-with-conte-d58c1dcbf78d\"\n    }\n  ],\n  \"positive\": \"合成输入：两篇匿名文档。D 中实体 A（罕见病，与 Aprior 同标为罕见病）、B（非罕见病，D 与 Aprior 同不标）、C（非罕见病，D 标为挖掘到而 Aprior 无 → 伪 FN 且非罕见病）、E 不在两者差异（一致）。Aprior 中实体 D（是罕见病，D 未见 → 伪 FP 且是罕见病）、F（非罕见病，双方均标为罕见病 → 伪 TP 且非罕见病）。第1步对齐通过；第2步 Supervisor 返回这些伪类别，检查触发条件后 F={C(伪FN-非罕见病),D(伪FP-罕见病),F(伪TP-非罕见病)}，A、B、E 不标。第3步仅输出这三条待复核，临床专家给出逐条结论：C 拒绝挖掘（维持无），D 接受并映射 Orphacode，F 修正为非罕见病。第4步合并：A/B/E 保持前状态，C 维持既有、D 修正、F 修正；final_annotations 与专家参考一致，flag_audited_list 含三条及专家结论，未覆盖为0。\",\n  \"negative\": \"边界输入：D 与 Aprior 均含实体 G（非罕见病，D 与 Aprior 均标为罕见病），G 为伪 TP 且非罕见病应触发争议；另含实体 H，D 标为挖掘结果但 is_rare_disease 字段缺失，Aprior 无 → 伪 FN 但罕见病判定未知。第1步对齐记录 H 字段缺失；第2步 Supervisor 返回比较结果后，G 进入 F（伪TP-非罕见病），H 标为待核并报缺项，不猜为任一类别。第3步清单含 G 与 H（待核标）；专家仅复核 G 并修正，H 无结论。第4步：G 按专家结论合并；H 保持前状态并标未覆核，报告缺项与未覆核数。若 Supervisor 调用失败，第2步停止且不生成 F，不继续第3、4步。\"\n}"
+    }
+  ]
+}

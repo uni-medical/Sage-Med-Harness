@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9b1f502804e07db53414bd586bafeebaa66a2fdf2e4ada7a4542963c5820dfb9",
+    "type": "skill",
+    "name": "policy-graph-formalization",
+    "description": "将付款方覆盖政策文本（LCD、NCD 或商业公告）和/或可选手写政策约束图 JSON 转为可执行政策约束图 G_V=(V_K,E_K)：抽取每个叶节点的原子临床或程序谓词，分配稳定标识符，构造内部布尔连接词与子节点边，并逐项校验标识符稳定、谓词原子、连接词语义有效、重复加载结构稳定，交付图及校验判定。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "参考实现使用手工编写的 JSON 政策图，自动政策到图抽取与专家验证是未来工作。",
+      "政策文本的格式与来源（LCD/NCD/商业公告）及叶谓词标识符命名规则待确认。",
+      "当前模型直接完成谓词抽取与布尔结构构建；更换模型可能改变抽取结果，不代表已复现原参考实现的自动抽取。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "policy-formalization",
+      "subdomain": "healthcare-coverage",
+      "task": "policy-graph-compilation",
+      "inputs": [
+        {
+          "type": "policy-text",
+          "format": "text"
+        },
+        {
+          "type": "policy-graph",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "policy-constraint-graph",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: policy-graph-formalization\ndescription: \"将付款方覆盖政策文本（LCD、NCD 或商业公告）和/或可选手写政策约束图 JSON 转为可执行政策约束图 G_V=(V_K,E_K)：抽取每个叶节点的原子临床或程序谓词，分配稳定标识符，构造内部布尔连接词与子节点边，并逐项校验标识符稳定、谓词原子、连接词语义有效、重复加载结构稳定，交付图及校验判定。\"\n---\n\n# policy-graph-formalization\n## 输入\n一份付款方覆盖政策文本（LCD、NCD 或商业公告）及可选的手工形式化政策约束图 JSON。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入（来自用户）：付款方覆盖政策文本（LCD、NCD 或商业公告）和/或可选的手工形式化政策约束图 JSON。\n- 若提供手写图 JSON：原样读取其节点、边、每个叶节点的谓词与内部节点连接词，不改写语义、不预填缺失字段。\n- 若提供政策文本：逐条识别其中的临床或程序条件，抽取为叶谓词候选。每个叶谓词须是一个原子的临床或程序谓词（如“documented eGFR < 30 mL/min”或“≥ 6 weeks of Class-A step therapy recorded”）；条款用与/或/非（and/or/not）连接多个条件时，不得整体当作一个叶谓词，应拆成各原子子条件作为叶谓词候选，并把布尔连接词及作用条件记为内部结构。\n- 两项输入都无，或文本/图中找不到任何叶谓词：不得编造谓词，报告缺少可形成约束图的政策内容并停止。\n   预期 第1步产出：叶谓词候选表（每项为一个原子临床/程序谓词及其原文依据）与内部布尔组合草稿（连接词、作用条件、子条件）；若输入为手写 JSON，则为读取到的节点/边/谓词/连接词原始结构。\n   失败时 输入缺失或无法识别任何叶谓词/结构不可解释时，报告缺项并停止；不得虚构临床或程序谓词。\n2. 基于第1步产出构造政策约束图 G_V=(V_K,E_K)，叶节点集合 L(V_K)⊆V_K。\n- 标识符：手写 JSON 已有的叶标识符原样沿用；缺失或空标识符不得编造，记为缺失。政策文本抽取时为每个叶谓词分配唯一且非空的标识符，用同一确定性规则（按谓词规范化文本或稳定序号派生）保证同一输入再次编译时同一叶谓词得到同一标识符；该方法的参考实现未规定标识符命名规则，须在输出中记录所用规则；同一图内不得出现重复标识符。\n- 内部节点：每个非叶节点赋予标准布尔连接词（AND、OR、NOT 或等价连接词），并建立从内部节点指向其每个子节点的有向边（子节点可为叶节点或下级内部节点）。连接词及其作用范围按政策条款语义确定；条款无法确定连接词时标为“语义未定”，不得猜测。\n- 若无法构造任何节点或边，报告缺项并停止；部分叶缺标识符或连接词语义未定时原样保留，交由第3步判定。\n   预期 第2步产出：G_V 草稿，含 V_K（叶节点：标识符+原子谓词；内部节点：连接词+子节点）与 E_K（内部节点→子节点边）、标识符规则说明（如适用），以及缺失标识符或“语义未定”连接词的节点清单。\n   失败时 无法形成任何叶节点或边时停止并报告缺项；部分标识符或连接词缺失时不得伪造，记录后交第3步判定。\n3. 读取第2步 G_V 与同一输入，执行第二次独立加载或编译：手写 JSON 再读取同一 JSON，政策文本再执行第1–2步的抽取与标识符分配，得 G_V'。以下四项各自独立判定：\n- leaf_ids_stable：G_V 中每个叶节点均有非空标识符，且同一叶节点（同一谓词及位置）在 G_V' 中标识符保持不变。任一叶缺标识符或标识符变化为 false，否则 true。\n- leaf_predicates_atomic：每个叶节点恰好携带一个非空、原子的临床或程序谓词，不是由与/或/非（布尔连接词）组合的复合表达式。任一叶缺谓词或谓词为布尔复合表达式为 false，否则 true。\n- internal_connective_semantics_valid：每个内部节点均有可按标准布尔语义解释的连接词，且 E_K 给出其子节点，使叶节点满足值能按该连接词唯一传播到内部节点（如 AND 全为1才为1，OR 任一为1即为1，NOT 取反）。任一内部节点缺连接词、连接词不可由标准布尔语义判定或子节点缺失致语义不可定为 false，否则 true。\n- graph_structure_reload_stable：G_V 与 G_V' 的顶点-边拓扑相同且对应内部节点的连接词相同（不要求未规定的内部节点显示名稳定）。存在拓扑或连接词差异为 false，否则 true。\n每项只由自身条件判定，不由其他项推出。\n   预期 第3步产出：校验结果，含 leaf_ids_stable、leaf_predicates_atomic、internal_connective_semantics_valid、graph_structure_reload_stable 四个布尔值、G_V'，以及每个 false 项的不合格节点/具体证据清单。\n   失败时 若无法执行第二次加载/编译：已有叶缺标识符时 leaf_ids_stable 仍判 false，否则记无法判定；graph_structure_reload_stable 记无法判定并报告缺项，不伪造为 true；其余两项照常计算。任一项为 false 不属于流程崩溃，完整保留结果交第4步。\n4. 汇总第2步 G_V 与第3步校验结果，交付最终政策约束图与判定。\n- 图内容：V_K 中叶节点含标识符与原子谓词，内部节点含标准布尔连接词及指向子节点的边 E_K，并附标识符分配规则说明（如适用）。可执行语义：对证据集 H，叶节点 v 的 sat(v)=1 当且仅当存在 f∈H 使 (p_v,f) 属于锚定关系 φ（即 f 证实 p_v），内部节点按各自连接词对子节点 sat 值传播。\n- 合格标注：仅当 leaf_ids_stable、leaf_predicates_atomic、internal_connective_semantics_valid、graph_structure_reload_stable 四项全为 true，才标注“可执行、可供后续满足性判定使用、重复加载结构稳定”。任一项为 false：仍交付图和四个标志，但明确写出未通过项及不合格节点，不得声称合格；internal_connective_semantics_valid=false 时特别注明不可用于满足性判定，仅作结构草稿。\n- 限制：参考实现使用手写 JSON 政策图，自动政策文本到图抽取超出其已验证范围；政策文本格式与标识符命名规则未作规定，当前由模型直接抽取，更换模型可能改变抽取结果，不等于复现原参考实现的自动抽取。\n   预期 第4步产出：最终 G_V=(V_K,E_K)（每叶含标识符与原子临床/程序谓词，内部节点含布尔连接词与子边）、标识符规则说明（如适用）、四项布尔校验值、合格/未通过说明及限制说明；交付可执行政策约束图及其叶谓词稳定标识符与布尔结构。\n   失败时 若无图可交付（第1–2步已停止）或四项未全为 true，报告未通过项与不合格节点，不标注合格；不得用猜测补齐缺失标识符、谓词或连接词。\n## 输出\n可执行的政策约束图 G_V=(V_K,E_K)，含叶谓词稳定标识符与布尔结构。\n## 完成条件\n每个叶节点都有稳定标识符和原子谓词；内部节点布尔语义可被后续满足性判定使用；同一政策重复加载得到相同图结构。\n每个叶节点都有稳定标识符和原子谓词；内部节点布尔语义可被后续满足性判定使用；同一政策重复加载得到相同图结构。\n## 离线自检\n正常输入 合成手写政策约束图 JSON（匿名，无患者数据）：叶 L1 标识符='eGFR_lt30'、谓词='documented eGFR < 30 mL/min'；叶 L2 标识符='stepA_6wk'、谓词='≥ 6 weeks of Class-A step therapy recorded'；内部节点 N1 连接词=AND、子节点=[L1,L2]。\n逐步推导：第1步读取两叶各一个原子临床/程序谓词与 AND 组合；第2步沿用两个非空标识符，构造边 N1→L1、N1→L2，得 G_V；第3步重读同一 JSON 得 G_V'，两叶标识符未变→leaf_ids_stable=true，两叶各一个原子谓词→leaf_predicates_atomic=true，N1 的 AND 语义可由子节点唯一确定→internal_connective_semantics_valid=true，两次加载拓扑与连接词相同→graph_structure_reload_stable=true；第4步输出 G_V 并标注四项全 true、可执行。\n条件不满足 边界例1（手写 JSON，匿名）：叶 L1 标识符=''、谓词='documented eGFR < 30 mL/min'；叶 L2 标识符='stepA_6wk'、谓词='≥ 6 weeks of Class-A step therapy recorded and documented diabetes control'；内部节点 N1 连接词=''（缺失）、子节点=[L1,L2]。推导：第1步原样读取；第2步不编造 L1 标识符、保留复合谓词与缺失连接词；第3步重读同一 JSON 得相同拓扑/连接词→graph_structure_reload_stable=true，但 L1 缺标识符→leaf_ids_stable=false，L2 谓词为 AND 布尔复合→leaf_predicates_atomic=false，N1 缺连接词→internal_connective_semantics_valid=false；第4步交付图与四项标志，不标注合格、注明不可用于满足性判定。\n边界例2（仅政策文本，匿名）：'documented eGFR < 30 mL/min and documented diabetes control or ≥ 6 weeks of Class-A step therapy recorded' 未限定连接词作用范围；离线自检设定两次独立编译给出不同拓扑/连接词（替身返回值，仅用于离线自检），按第3步 graph_structure_reload_stable=false。\n## 限制\n参考实现使用手工编写的 JSON 政策图，自动政策到图抽取与专家验证是未来工作。\n政策文本的格式与来源（LCD/NCD/商业公告）及叶谓词标识符命名规则待确认。\n当前模型直接完成谓词抽取与布尔结构构建；更换模型可能改变抽取结果，不代表已复现原参考实现的自动抽取。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"policy-graph-formalization\",\n    \"functionIds\": [\n      \"policy-graph-formalization\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"无已登记 CLI、MCP 或目录组件提供政策约束图编译/加载；由当前模型从政策文本（LCD/NCD/商业公告）抽取原子临床/程序谓词、布尔连接结构与稳定标识符，形成可执行的政策约束图 G_V=(V_K,E_K)，无现成 skill 完整覆盖故新建规程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"loads, a payer coverage policy (an LCD, NCD, or commercial bulletin) into a policy constraint graph 𝐺 𝐾 = (𝑉𝐾 , 𝐸𝐾 ). Each\\nleaf node 𝑣 ∈ 𝐿(𝑉𝐾 ) ⊆ 𝑉𝐾 carries an atomic clinical or procedural predicate 𝑝 𝑣 (e.g., “documented eGFR < 30 mL/min”\\nor “≥ 6 weeks of Class-A step therapy recorded”).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Policy Ingestion and Formalization Agent. \\n\\nIn the reference implementation these graphs are handauthored JSON artifacts; automated policy-to-graph ingestion is future work.\\nEvidence Retrieval Agent. Queries a case evidence pool for facts corresponding to currently open policy obligations.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the refinement game (§3.3), and the two invariants that separate AGVF from a naive pipeline—monotone deficiency\\nreduction (§3.4) and deterministic citation grounding (§3.5)—followed by a constrained optimality characterization\\n(§3.6).\\n\\n\\nThe Policy Ingestion and Formalization Agent compiles, or in the reference implementation\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一份付款方覆盖政策文本（LCD、NCD 或商业公告）及可选的手工形式化政策约束图 JSON。\",\n      \"steps\": [\n        \"读取政策文本，识别其中的叶谓词原子临床或程序条件（如 eGFR<30 mL/min、≥6 周 Class-A 阶梯治疗记录）。\",\n        \"为每个叶节点分配稳定标识符，并构造内部节点的布尔连接词（与/或/非）结构，形成约束图 G_V=(V_K,E_K)。\",\n        \"校验每个叶节点都有稳定标识符与原子谓词，内部节点布尔语义可供后续满足性判定使用；同一政策重复加载得到相同图结构。\",\n        \"输出可执行的政策约束图 G_V 及其叶谓词稳定标识符与布尔结构。\"\n      ],\n      \"output\": \"可执行的政策约束图 G_V=(V_K,E_K)，含叶谓词稳定标识符与布尔结构。\",\n      \"success\": \"每个叶节点都有稳定标识符和原子谓词；内部节点布尔语义可被后续满足性判定使用；同一政策重复加载得到相同图结构。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"policy-formalization\",\n        \"subdomain\": \"healthcare-coverage\",\n        \"task\": \"policy-graph-compilation\",\n        \"inputs\": [\n          {\n            \"type\": \"policy-text\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"policy-graph\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"policy-constraint-graph\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"loads, a payer coverage policy (an LCD, NCD, or commercial bulletin) into a policy constraint graph 𝐺 𝐾 = (𝑉𝐾 , 𝐸𝐾 ). Each\\nleaf node 𝑣 ∈ 𝐿(𝑉𝐾 ) ⊆ 𝑉𝐾 carries an atomic clinical or procedural predicate 𝑝 𝑣 (e.g., “documented eGFR < 30 mL/min”\\nor “≥ 6 weeks of Class-A step therapy recorded”).\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"参考实现使用手工编写的 JSON 政策图，自动政策到图抽取与专家验证是未来工作。\",\n      \"政策文本的格式与来源（LCD/NCD/商业公告）及叶谓词标识符命名规则待确认。\",\n      \"当前模型直接完成谓词抽取与布尔结构构建；更换模型可能改变抽取结果，不代表已复现原参考实现的自动抽取。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个叶节点都有稳定标识符和原子谓词；内部节点布尔语义可被后续满足性判定使用；同一政策重复加载得到相同图结构。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成手写政策约束图 JSON（匿名，无患者数据）：叶 L1 标识符='eGFR_lt30'、谓词='documented eGFR < 30 mL/min'；叶 L2 标识符='stepA_6wk'、谓词='≥ 6 weeks of Class-A step therapy recorded'；内部节点 N1 连接词=AND、子节点=[L1,L2]。\\n逐步推导：第1步读取两叶各一个原子临床/程序谓词与 AND 组合；第2步沿用两个非空标识符，构造边 N1→L1、N1→L2，得 G_V；第3步重读同一 JSON 得 G_V'，两叶标识符未变→leaf_ids_stable=true，两叶各一个原子谓词→leaf_predicates_atomic=true，N1 的 AND 语义可由子节点唯一确定→internal_connective_semantics_valid=true，两次加载拓扑与连接词相同→graph_structure_reload_stable=true；第4步输出 G_V 并标注四项全 true、可执行。\",\n  \"negative\": \"边界例1（手写 JSON，匿名）：叶 L1 标识符=''、谓词='documented eGFR < 30 mL/min'；叶 L2 标识符='stepA_6wk'、谓词='≥ 6 weeks of Class-A step therapy recorded and documented diabetes control'；内部节点 N1 连接词=''（缺失）、子节点=[L1,L2]。推导：第1步原样读取；第2步不编造 L1 标识符、保留复合谓词与缺失连接词；第3步重读同一 JSON 得相同拓扑/连接词→graph_structure_reload_stable=true，但 L1 缺标识符→leaf_ids_stable=false，L2 谓词为 AND 布尔复合→leaf_predicates_atomic=false，N1 缺连接词→internal_connective_semantics_valid=false；第4步交付图与四项标志，不标注合格、注明不可用于满足性判定。\\n边界例2（仅政策文本，匿名）：'documented eGFR < 30 mL/min and documented diabetes control or ≥ 6 weeks of Class-A step therapy recorded' 未限定连接词作用范围；离线自检设定两次独立编译给出不同拓扑/连接词（替身返回值，仅用于离线自检），按第3步 graph_structure_reload_stable=false。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c712e9ac4b16a2c79c5213ed1ae09e8f5eba5f9827d22f02c78e1b135190679e",
+    "type": "skill",
+    "name": "agentic-cognitive-profiling-pipeline",
+    "description": "面向结构化认知任务转写与人口学信息的Agentic Cognitive Profiling流程：抽取可核验scoring primitives，执行确定性量化与最多3轮核验，映射MoCA-SL常模，按零样本阈值标记AD风险，输出四域认知报告、固定JSON诊断、LLM-CoT基线及模型/数据缺口记录。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：健康对照受试者数据与已发表 MoCA 常模数据的来源与格式，缺失时 moca-sl-norm-mapping 步骤无法执行。",
+      "待确认：MoCA-SL 第16百分位与 HKLLT -1.0 SD 切点的具体数值及教育调整常模表，缺失时零样本阈值无法判定。",
+      "待确认：各任务 Examiner 提示完整文本（任务介绍、规则、输出格式、示例，见原文图 7/8 等）、Verifier 提示的完整规则与判定标准、CoT 提示完整文本（图 13）。",
+      "待确认：确定性函数集合（list length、keyword check 等）的实现与调用接口；本工作流以当前模型语义抽取并执行确定性计算，无独立入口可绑定。",
+      "待确认：各认知域状态分级的 z-score 阈值与常模参照表，以及 confidence 取值规则与 is alzheimer likely 的判定依据。",
+      "待确认：迭代上限 3 次后接受结果的策略需在实现中保留。",
+      "以当前 DSH 模型替代论文实验模型，输出可能与论文不同，不复现论文报告的 90.5%/85.3% 等数值指标。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "cognitive-assessment",
+      "subdomain": "task-examination",
+      "task": "extract-scoring-primitives",
+      "inputs": [
+        {
+          "type": "transcript",
+          "format": "text"
+        },
+        {
+          "type": "task-config",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "scoring-primitives",
+          "format": "json"
+        },
+        {
+          "type": "verification-log",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "cognitive-assessment",
+      "subdomain": "normative-mapping",
+      "task": "derive-moca-sl-norms",
+      "inputs": [
+        {
+          "type": "normative-table",
+          "format": "table"
+        },
+        {
+          "type": "healthy-control-data",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "z-norm-table",
+          "format": "table"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "cognitive-assessment",
+      "subdomain": "ad-screening",
+      "task": "apply-zero-shot-thresholds",
+      "inputs": [
+        {
+          "type": "test-score",
+          "format": "number"
+        },
+        {
+          "type": "demographics",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "risk-flag",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "cognitive-assessment",
+      "subdomain": "diagnosis-report",
+      "task": "generate-structured-json",
+      "inputs": [
+        {
+          "type": "scoring-primitives",
+          "format": "json"
+        },
+        {
+          "type": "demographics",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "diagnosis-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "cognitive-assessment",
+      "subdomain": "baseline",
+      "task": "cot-direct-transcript",
+      "inputs": [
+        {
+          "type": "transcript",
+          "format": "text"
+        },
+        {
+          "type": "demographics",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "diagnosis-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: agentic-cognitive-profiling-pipeline\ndescription: \"面向结构化认知任务转写与人口学信息的Agentic Cognitive Profiling流程：抽取可核验scoring primitives，执行确定性量化与最多3轮核验，映射MoCA-SL常模，按零样本阈值标记AD风险，输出四域认知报告、固定JSON诊断、LLM-CoT基线及模型/数据缺口记录。\"\n---\n\n# agentic-cognitive-profiling-pipeline\n## 输入\n受试者人口学信息（年龄、教育年限）；各标准化认知任务的逐字转写文本（MoCA-SL 口语任务：抽象 Q1/Q2、动物命名、Serial 7s、数字广度顺/逆向、视觉命名、句子复述；HKLLT 各试次回忆词与语义聚类）及其任务名称，任务转写以 \"<TASK>-<NAME>\" 分隔符拼接；MoCA-SL 得分与 HKLLT 延迟回忆 z-score（HKLLT-4 十分钟、HKLLT-5 三十分钟）；已发表的 MoCA 常模与健康对照受试者实测数据（用于估计 α、β）；既定临床阈值（MoCA-SL 第16百分位、HKLLT 延迟回忆 -1.0 SD 切点与教育调整常模表）。缺少其中任一数据或阈值表时，对应步骤停止并在输出中注明缺失，不自行猜测数值。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入为受试者人口学信息（年龄、教育年限）、以“<TASK>-<NAME>”分隔符拼接的各任务逐字转写与任务类型标识。逐任务按类型抽取可核验scoring primitives，每项保存转写中的source_span：- 动物命名流畅性：识别有效动物名，处理粤语口语表达，去重语义等价项，输出有效动物名列表，此步不计数。- 连续减7（Serial 7s）：仅提取转写中明确出现的数字，忽略重复、犹豫、更正的数字，不得编造未出现数字，输出有效回答列表。- 抽象：提取两个相似性问题Q1、Q2的回答，逐项判断是否为抽象类别推理（true=抽象类别/功能/关系概念；false=具体特征、例子、无关或计数类回答）；含度量或类别概念却被否定的回答标记待核验。- HKLLT：按试次抽取回忆词列表与语义聚类；Trial-4为10分钟延迟回忆，Trial-5为30分钟延迟回忆。- 命名、句子复述、数字广度顺向/逆向：抽取受试者回答与候选关键词命中项。某任务无转写时该任务记missing-input，不生成该任务primitives，不猜填；其余任务继续。\n   预期 第1步产物 scoping_primitives_raw：按任务分隔符拼接的结构化记录，每条含 task、source_span、response_list、条件判定字段（如抽象Q1/Q2的is_correct）与缺失标记；供第2步确定性量化。\n   失败时 任一任务转写缺失时，仅该任务记missing-input并继续其他任务；全部任务或人口学信息缺失致无法形成任何primitives时，停止后续需其输入的步骤，并向用户列出缺失字段。\n2. 仅对第1步的抽取列表和候选回答执行确定性量化，禁止凭语义直觉口算或改动返回值：- list_length：逐项枚举有效列表元素个数，返回len(list)；记录函数名、输入列表、返回值；同一列表重复调用必须得相同计数。- keyword_check：对候选回答与给定目标关键词表做精确字符串或子串匹配，返回逐项命中；未给目标关键词表时记missing-rule，不自行选词。- 将动物命名数、有效数字列表长度、回忆词数、语义聚类数、命名/复述/数字广度逐项命中数写回对应scoring primitives。- 本流程未绑定独立确定性函数工具，当前由执行模型按上述确定性算法显式执行并保留输入-输出记录；不得把算法结果声称为外部函数返回。\n   预期 第2步产物 scoping_primitives_quantified：每条含函数名、输入列表或字符串、返回值、计数与命中判定；计数与第1步列表长度一致。\n   失败时 函数所需列表、目标关键词表或规则缺失时，仅该项记missing-rule或missing-input，保留其余量化结果；不得估算、补0或把未调用算法伪装为已计算。\n3. 以第1步抽取与第2步确定性计数为输入执行核验-修正循环，最多3轮：- 逐项检查每个抽取项能否在转写的source_span中找到对应片段，计数是否与列表长度一致，每个条件判定是否正确。错误类型分为幻觉（转写中无依据或编造证据）、假阳性（如把具体特征判为抽象概念true）、假阴性（如把含度量或类别概念的回答判为false）、解析错误。- 每轮反馈必须指明错误类型、对应回答与修正建议；发现错误时返给第1步重抽或重判并重跑第2步计数；修正须重新检查转写中可能遗漏的有效回答，不得只删除被标记项。- 本轮无错误即停止并记录pass；3轮后仍有错误则无论核验状态接受当前结果为final，保留未解决错误清单，迭代次数不得超过3。核验由当前模型直接完成，不另调外部评审模型。\n   预期 第3步产物 scoping_primitives_final 与 verication_log：最终抽取项、计数、判定及其每轮核验反馈、修正记录与迭代次数（0至3）。\n   失败时 若转写缺失致无法核验，保留missing-input并只跳过受影响任务的核验；3轮后仍有错误时接受结果并附未解决清单，不得继续追加轮次或声称核验通过。\n4. 以健康对照受试者的MoCA-SL实测数据与已发表MoCA常模数据为输入，按给定估计方法估计系数α、β；对每个常模锚点Ynorm计算Znorm=α+β·Ynorm，生成MoCA-SL z-score参照表，锚定金标准，并按所给说明处理子集的非线性天花板/地板效应。- 仅当健康对照配对数据、常模值及α、β估计方法均给出时执行；任一项缺失，或估计方法未说明（如未说明是否最小二乘、分层或稳健估计），不得自行假定方法，标记mapping-missing并停止本步数值产物。- 输出须含α、β估计记录、输入样本量、估计方法标识、Ynorm-Znorm锚点表、适用限制；不得伪造数值。- 缺少数据时保留公式与接口并报告缺项。\n   预期 第4步产物 moca_sl_norm_reference：α、β、估计方法、样本量、Ynorm-Znorm参照表与适用限制；不可估计时为mapping-missing。\n   失败时 健康对照数据、已发表MoCA常模或估计方法缺失时，本步记mapping-missing，不输出编造常模或系数；其余不依赖该表的输出继续完成，并在最终结果报告缺口。\n5. 零样本AD风险判定，不训练参数。对受试者逐项计算四个固定字段名的布尔字段；可判定时输出true/false，不可判定时按字段名列input_issues为missing-input，不得用false代替未知：- moca_sl_below_16th_percentile：取MoCA-SL得分S与第16百分位教育调整切点c16（输入可直接给c16，或给按教育年限查用的教育分层常模表）；严格判定S<c16，等于不触发；缺S或c16记missing-input，要求教育调整却缺分层表记missing-rule。- hkllt_10min_below_neg1sd：对Trial-4（10分钟延迟回忆）原始分S4及给定常模均值μ4、标准差σ4，计算z4=(S4-μ4)/σ4，严格判定z4<-1.0，等价于S4<μ4-1.0×σ4，等于切点不触发；若只直接给z4而无原始分/常模，则判z4<-1.0；若给原始分与μ4、σ4，必须按公式计算，不得因未预给z-score而判缺失；原始分与可用z都无，或原始分有而μ4/σ4缺失且无z时记missing-input；同时给z与原始+常模且结果矛盾时记conflict并停止该项判定。- hkllt_30min_below_neg1sd：对Trial-5（30分钟延迟回忆）原始分S5、常模μ5、σ5按z5=(S5-μ5)/σ5，严格判定z5<-1.0，等价于S5<μ5-1.0×σ5，等于切点不触发；输入规则与缺失处理同Trial-4。- ad_flagged：三项任一为true即true；三项均为false才为false；无true但至少一项missing-input时为missing-input，不得把未知当false。\n   预期 第5步产物 zero_shot_flags：四个字段名的值或missing-input/conflict，以及每项的阈值公式、代入数值与触发依据。\n   失败时 各字段独立处理；某字段缺输入、缺均值/SD或冲突时仅该项记missing-input或conflict，其余字段照常判定；ad_flagged按三项逻辑汇总，绝不补猜切点、常模或把缺失当false。\n6. 将第3步最终scoring primitives与人口学信息按四域汇总，每域写状态、引用具体得分的证据和临床解释，并生成自然语言整体认知概况：- 记忆功能：用HKLLT-4/5的z-score、回忆词数Y与语义聚类数Z，状态分正常/轻度损害/中度损害/重度损害；分级按已给z-score阈值或临床方案；“-1.5至-2.0示例为中度损害”仅是示例，不得当通用阈值；缺阈值时状态写无法判定（缺分级阈值），证据仍列数值。- 执行功能：动物命名数（正常参考标准11）与抽象Q1/Q2正误；按给定临床方案定正常/损害，缺阈值则证据可写而状态记无法判定。- 注意力与工作记忆：Serial 7s得分/3（4-5正确=3分、2-3正确=2分，其余分值未定义不臆造）与数字广度顺/逆通过及总分/2；按给定临床方案定正常/损害，缺阈值记无法判定。- 语言功能：命名/3与句子复述/2；按给定临床方案定正常/损害，缺阈值记无法判定。证据必须引用具体数值，解释基于阈值与表现模式，不把单题错误夸大为整体损害。\n   预期 第6步产物 cognitive_profile_report：四域各含status、evidence（引用具体得分/z-score）与interpretation，加一段整体认知概况叙述。\n   失败时 某域缺阈值、缺必要分数或常模时，该域状态记无法判定（缺阈值）或相应缺失项并保留已有证据，其余域继续汇总；不得臆造分级阈值或损害等级。\n7. 用第6步四域报告、第5步零样本标记和人口学信息，输出严格合法的固定JSON。顶层键与结构：cognitive assessment 含 memory function、executive function、attention working memory、language function；每域含 status、evidence（数组，HKLLT-4/5逐项写表现）、interpretation。status取值：记忆域为正常/轻度损害/中度损害/重度损害，其余域为正常/损害。risk analysis 含 main findings（数组）、risk factors（数组）、protective factors（数组）。step by step reasoning 含 step 1（focus=记忆功能分析）、step 2（focus=多认知域综合分析）、step 3（focus=人口统计学因素与风险整合），每步含 focus、observation、conclusion。diagnosis 含 reasoning、confidence（0.0-1.0数值）、is alzheimer likely（true/false）。约束：step 1-3须按cognitive assessment结果逐步推理并明确引用对应域结论；diagnosis.reasoning必须明确引用step 1、step 2、step 3全部结论；confidence仅为模型判断值，材料未给校准公式，须注明非校准概率；is alzheimer likely在ad_flagged为布尔时取该值，ad_flagged为missing-input时该字段记missing-input、不猜填。状态须与所引得分/阈值一致，缺阈值处写无法判定（缺阈值）。\n   预期 第7步产物 structured_diagnosis_json：合法JSON诊断报告，含四域认知评估、风险分析、三步推理与diagnosis；供第9步核对。\n   失败时 若缺少四域报告、零样本标记或人口学信息致JSON无法完整生成，按缺失字段记missing-input并输出可确定部分，不用true/false或虚构解释填补；不得输出非法JSON。\n8. LLM-CoT基线与主框架对照：由当前DSH骨干模型直接读取第1步输入中的拼接转写原文与人口学信息，使用Chain-of-Thought提示逐步推理，不经过第1至3步的中间scoring primitives抽取、确定性计数和核验；按与第7步相同的固定JSON结构输出cognitive assessment（四域status/evidence/interpretation）、risk analysis、step by step reasoning（step1记忆、step2多域、step3人口学与风险）、diagnosis（reasoning、confidence、is alzheimer likely），并满足逐步引用与诊断引用三步结论。基线输出标记为llm_cot_baseline且不得引用不存在的中间primitives；相同JSON字段、严格阈值与缺阈值规则同第7步。未提供CoT逐字提示模板时，按上述结构与步骤直接执行并在缺项记录中注明。\n   预期 第8步产物 llm_cot_baseline_json：不依赖中间scoring primitives的合法JSON，含四域评估、三步推理与最终诊断。\n   失败时 原始转写或人口学信息缺失致基线无法执行时记missing-input并停止该基线输出，不影响主框架已有产物；JSON不合法或依赖中间primitives时按第9步反馈修正。\n9. 逐一核对第1至8步产物的可验收性：- 每个抽取项能否在第1步转写source_span中找到对应片段，映射或重述是否保留原片段；- 每个计数是否与第2步确定性list_length返回一致，keyword_check是否与列表重算一致，同一列表重复调用是否同值；- 第5步各布尔字段是否满足严格小于规则（等于不触发），ad_flagged是否与三项按OR一致，HKLLT原始分与常模计算是否正确，缺失是否标missing-input而非猜测；- 第7/8步JSON是否可解析、字段齐全、每域有status/evidence/interpretation，step推理是否引用cognitive assessment，diagnosis.reasoning是否引用step 1至3；- CoT基线是否未引用中间scoring primitives。发现不一致时按第3步核验格式反馈并修正，修正轮次最多3轮并记录；3轮后仍有不一致，保留并输出未解决清单，不得声称全部通过或伪造通过。\n   预期 第9步产物 verication_report：逐项核对结果、错误类型与修正记录、迭代次数（不超过3）及未解决清单。\n   失败时 3轮修正后仍不一致时保留未解决项并明示，不继续循环或伪造通过；JSON解析失败、字段缺失或阈值不一致时，报告具体字段与原因，仅跳过不能确认的输出。\n10. 汇总交付物并记录模型差异与数据缺口，形成最终结果：- 交付：各任务最终scoring primitives及核验/修正记录；MoCA-SL常模参照表及α、β估计记录（或缺失标记）；第5步四字段零样本标记及触发依据；四域认知功能报告与整体叙述；第7步诊断JSON；第8步CoT基线JSON；第9步核对报告。- 模型差异：当前执行模型为DSH模型，非已发表实验的原始实验模型；不声称复现已发表实验报告的90.5%、85.3%等数值指标。- 数据/规则缺口须逐项记录：健康对照数据与已发表MoCA常模的来源及格式；MoCA-SL第16百分位与HKLLT -1.0 SD切点及教育调整常模表；各任务Examiner提示全文、Verifier完整判据、CoT提示全文；确定性函数接口（当前以确定性算法显式执行，无独立绑定）；各认知域分级z-score阈值、confidence校准规则；缺失时不得虚构。- 保留3轮核验上限及“3轮后接受并留痕”的策略；本输出仅用于研究与决策辅助，不作临床诊断承诺，不输出真实患者隐私。\n   预期 第10步产物 final_deliverables：全部产物清单与状态、模型差异声明、数据与规则缺项清单；仅交付已有依据的结果，缺项明示。\n   失败时 任一步缺项或未解决时，在最终交付中逐项标注来源步骤、缺失内容与影响范围，部分结果照常交付；不得以猜测值补齐，也不得将部分结果宣称为完整通过。\n## 输出\n各任务的结构化 scoring primitives（有效回答列表、确定性函数返回的计数与逐项判断）及核验/修正记录；MoCA-SL 常模 z-score 参照表及 α、β 估计记录；零样本 AD 风险标记及触发阈值依据；四域认知功能报告与整体叙述性总结；固定 JSON 结构的诊断结果（cognitive assessment、risk analysis、step by step reasoning、diagnosis）；LLM-CoT 基线的 JSON 认知评估与诊断结果。\n## 完成条件\n对任意新转写，输出中每个抽取项都能在转写原文中找到对应片段，计数由确定性计算得出而非模型口算，输出符合任务规定的格式；核验指出具体错误类型与对应回答，修正后输出与转写一致，迭代次数不超过 3；同一抽取列表的计数与列表长度一致；映射后的常模可用于新受试者 z-score 计算且 α、β 有估计记录；零样本标记明确给出各阈值条件是否触发且与阈值一致，教育年限按教育调整切点处理；诊断 JSON 合法、字段齐全，每个认知域有状态、引用具体得分的证据与解释，状态与所引 z-score/得分阈值一致，step by step reasoning 逐 step 引用 cognitive assessment，diagnosis reasoning 引用全部 3 个 step；CoT 基线输出合法 JSON，含四域评估、三步推理与诊断，且不依赖中间 scoring primitives。\n对任意新转写，输出中每个抽取项都能在转写原文中找到对应片段，计数由确定性函数调用得出而非模型口算，且按任务规定的输出格式给出。\n每次核验都指出具体错误类型（假阳性/假阴性/幻觉）与对应回答；修正后输出与转写一致；迭代次数不超过 3。\n同一抽取列表重复调用得到相同计数；计数与列表长度一致；模型输出中不出现未经函数调用的自算数值。\n映射后的常模可用于对任意新受试者的 MoCA-SL 得分计算 z-score；系数 α、β 有估计记录。\n对任意新受试者，输出明确给出是否触发各阈值条件及最终标记，且判定规则与阈值一致。\n输出为合法 JSON 且字段齐全；step by step reasoning 逐步引用 cognitive assessment 结果；diagnosis reasoning 引用全部 3 个 step 的结论。\n每个认知域都有状态、引用具体得分的证据与解释；状态判定与所引 z-score/得分阈值一致；报告可追溯到 scoring primitives。\n输出为合法 JSON，含四域评估、三步推理与最终诊断；处理过程不依赖中间 scoring primitives。\n## 离线自检\n正常输入 合成例A（全部阈值与常模齐备，非真实受试者）：MoCA-SL=22，教育调整第16百分位切点c16=22；HKLLT-4原始回忆分S4=8、常模μ4=11、σ4=2；HKLLT-5原始分S5=8、μ5=10、σ5=2；未预给z-score。逐步推导：第1-2步抽取有效动物名等列表并由list_length逐项枚举计数、keyword_check按表匹配；第3步无错误则3轮内通过；第5步MoCA条件22<22为false；Trial-4按z4=(8-11)/2=-1.5<-1.0，等价8<11-1.0×2=9为true；Trial-5按z5=(8-10)/2=-1.0，严格小于不成立（8<10-1.0×2=8为false）；ad_flagged因任一true为true。故四字段为false、true、false、true，无missing-input。第6-7步据四域证据生成报告与合法JSON，is alzheimer likely=true；第8步独立CoT基线同结构输出。\n条件不满足 合成例B（边界与缺失，非真实受试者）：MoCA-SL=22、c16=22；Trial-4原始分9、μ=11、σ=2；Trial-5原始分8、μ=10、σ=2；均未预给z-score。第5步：MoCA 22<22=false；Trial-4切点=11-2=9，9<9=false（等号不触发）；Trial-5切点=10-2=8，8<8=false；三项全false，ad_flagged=false，不触发AD。若另例只给原始分而缺μ/σ且无z-score，则对应HKLLT字段记missing-input而非false；此时若无true项则ad_flagged亦为missing-input。缺任一阈值或常模的分支不得臆造。\n## 限制\n待确认：健康对照受试者数据与已发表 MoCA 常模数据的来源与格式，缺失时 moca-sl-norm-mapping 步骤无法执行。\n待确认：MoCA-SL 第16百分位与 HKLLT -1.0 SD 切点的具体数值及教育调整常模表，缺失时零样本阈值无法判定。\n待确认：各任务 Examiner 提示完整文本（任务介绍、规则、输出格式、示例，见原文图 7/8 等）、Verifier 提示的完整规则与判定标准、CoT 提示完整文本（图 13）。\n待确认：确定性函数集合（list length、keyword check 等）的实现与调用接口；本工作流以当前模型语义抽取并执行确定性计算，无独立入口可绑定。\n待确认：各认知域状态分级的 z-score 阈值与常模参照表，以及 confidence 取值规则与 is alzheimer likely 的判定依据。\n待确认：迭代上限 3 次后接受结果的策略需在实现中保留。\n以当前 DSH 模型替代论文实验模型，输出可能与论文不同，不复现论文报告的 90.5%/85.3% 等数值指标。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"agentic-cognitive-profiling-pipeline\",\n    \"functionIds\": [\n      \"task-examiner-scoring\",\n      \"moca-sl-norm-mapping\",\n      \"zero-shot-ad-screening\",\n      \"structured-diagnosis-json\",\n      \"llm-cot-baseline\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"五个目标均由当前模型对既定转写与量表直接做语义抽取、规则判定和结构化报告，依赖同一个 Agentic Cognitive Profiling 工作流（任务抽取-核验与确定性计数-z 常模映射-零样本阈值标记-四域 JSON 诊断，以及不抽取中间 scoring primitives 的 CoT 对照），且 choices 均只有 skill/workflow 选项，任取其一即须包含全部步骤。移除本项将同时缺少：逐任务 scoring primitives 抽取与核验循环、MoCA-SL 常模的 α/β 映射、零样本 AD 阈值标记、四域 JSON 诊断报告、以及 LLM-CoT 基线的直读转写 JSON 输出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"atomic cognitive tasks and orchestrates specialized LLM agents to extract verifiable\\nscoring primitives. Central to our design is decoupling semantic understanding\\nfrom measurement by delegating all quantification to deterministic function calling,\\nthereby mitigating hallucination and restoring construct validity. Unlike popular\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This loop continues for up to 3 iterations, after which the result is accepted regardless\\nof verification status.\\n\\n\\nAlternative estimation methods are compared in Appendix C.\\n\\n\\nThe zero-shot method applies\\nestablished clinical thresholds directly without requiring any training data: a participant is flagged\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"After estimating coefficients α and β from healthy control participants, we apply this mapping to the\\npublished MoCA normative values to derive corresponding MoCA-SL norms:\\nZnorm = α + β · Ynorm\\nThis method combines empirical data with established norms, theoretically providing accurate\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We compare against three baseline categories: (1) traditional\\napproaches using handcrafted linguistic features (13 features); (2) PLM-based methods applying\\nBERT and RoBERTa on concatenated task transcripts; and (3) LLM-CoT, which prompts the same\\nbackbone model with concatenated transcripts in a Chain-of-Thought (CoT) manner (Park et al.,\\n2025). \\n\\nOverall,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"analysis\\\", ...\\\"},\\n\\\"step 3\\\": {\\\"focus\\\": \\\"demographic factors & risk\\nintegration\\\", ...\\\"}\\n},\\n\\\"diagnosis\\\": {\\\"reasoning\\\": \\\"...\\\", \\\"confidence\\\":\\n0.0-1.0, \\\"is alzheimer likely\\\": true/false}\\n}\\n\\n\\n\\nstep by step reasoning必須按照cognitive assessment結果逐步推理\\n要明確引用前麵3個step\\n3. \\n\\nstep by step reasoning must follow cognitive assessment results stepby-step\\n2.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"受试者人口学信息（年龄、教育年限）；各标准化认知任务的逐字转写文本（MoCA-SL 口语任务：抽象 Q1/Q2、动物命名、Serial 7s、数字广度顺/逆向、视觉命名、句子复述；HKLLT 各试次回忆词与语义聚类）及其任务名称，任务转写以 \\\"<TASK>-<NAME>\\\" 分隔符拼接；MoCA-SL 得分与 HKLLT 延迟回忆 z-score（HKLLT-4 十分钟、HKLLT-5 三十分钟）；已发表的 MoCA 常模与健康对照受试者实测数据（用于估计 α、β）；既定临床阈值（MoCA-SL 第16百分位、HKLLT 延迟回忆 -1.0 SD 切点与教育调整常模表）。缺少其中任一数据或阈值表时，对应步骤停止并在输出中注明缺失，不自行猜测数值。\",\n      \"steps\": [\n        \"按任务类型选择对应 Examiner 提示（任务介绍、处理规则与边界情形、输出格式、示例），从转写中抽取可核验的 scoring primitives：动物命名任务识别有效动物名、处理粤语口语表达并去重语义等价项；Serial 7s 仅抽取转写中明确出现的数字并忽略重复、犹豫、更正；抽象任务抽取两个相似性问题的回答并判断是否属抽象类别推理；HKLLT 抽取各试次回忆词与语义聚类；命名与句子复述抽取受试者回答。\",\n        \"把所有量化交给确定性计算执行（list length()、keyword check() 等：对列表求长度、判断关键词是否出现），模型不自行口算数量或判断关键词是否出现；计数与判定结果作为 scoring primitives 的数值部分。\",\n        \"由核验环节核对抽取项是否在转写中存在、判断是否正确，识别幻觉、假阳性（如把具体特征当作抽象概念）与假阴性（如漏判含度量概念的回答），给出错误说明与修正建议，Examiner 据此重新生成；循环最多 3 次，之后无论核验状态如何接受结果。\",\n        \"若提供健康对照数据与已发表 MoCA 常模，在健康对照上估计系数 α 与 β，用 Znorm = α + β · Ynorm 将已发表 MoCA 常模映射为 MoCA-SL 常模 z-score 参照表，锚定金标准并处理子集的非线性天花板/地板效应。\",\n        \"零样本 AD 筛查：不经训练，按既定阈值直接判定，MoCA-SL 得分低于第 16 百分位，或任一 HKLLT 延迟回忆得分（10 分钟或 30 分钟）低于 -1.0 SD 即标记为 AD；教育年限按教育调整的常模切点处理；输出是否触发各阈值条件及最终标记。\",\n        \"将经核验的 scoring primitives（各任务得分、z-score、回忆词数、语义聚类数）与人口学信息按四域汇总：记忆（HKLLT-4/5 z-score、回忆词数、语义聚类数判定正常/轻度/中度/重度损害）、执行功能（动物命名数与抽象 Q1/Q2）、注意力与工作记忆（Serial 7s 得分与数字广度顺/逆向）、语言（命名与句子复述得分）；每域给出状态、证据与临床解释。\",\n        \"按固定 JSON 结构输出：cognitive assessment（四域 status/evidence/interpretation）、risk analysis（main findings、risk factors、protective factors）、step by step reasoning（step 1 记忆功能分析、step 2 多认知域综合分析、step 3 人口统计学因素与风险整合，逐步引用 cognitive assessment 结论）、diagnosis（reasoning 引用全部 3 个 step 结论、confidence 0.0-1.0、is alzheimer likely true/false）。\",\n        \"LLM-CoT 基线：以 Chain-of-Thought 提示同一骨干模型直接处理拼接后的任务转写与人口学信息，不经过中间 scoring primitives 抽取与核验，按同一 JSON 结构输出认知评估、三步推理与最终诊断。\",\n        \"核对输出：抽取项均在转写中有对应片段、计数与列表长度一致、零样本标记与阈值一致、诊断 JSON 合法且字段齐全、诊断 reasoning 引用三步结论；不一致时按核验反馈修正并记录迭代次数。\",\n        \"在输出中记录模型差异（以当前 DSH 模型替代论文实验模型）与数据缺口（健康对照数据、已发表常模、各阈值切点数值与教育调整常模表、各任务 Examiner 提示全文、Verifier 规则、确定性函数接口、CoT 提示全文），不复现论文报告的数值指标。\"\n      ],\n      \"output\": \"各任务的结构化 scoring primitives（有效回答列表、确定性函数返回的计数与逐项判断）及核验/修正记录；MoCA-SL 常模 z-score 参照表及 α、β 估计记录；零样本 AD 风险标记及触发阈值依据；四域认知功能报告与整体叙述性总结；固定 JSON 结构的诊断结果（cognitive assessment、risk analysis、step by step reasoning、diagnosis）；LLM-CoT 基线的 JSON 认知评估与诊断结果。\",\n      \"success\": \"对任意新转写，输出中每个抽取项都能在转写原文中找到对应片段，计数由确定性计算得出而非模型口算，输出符合任务规定的格式；核验指出具体错误类型与对应回答，修正后输出与转写一致，迭代次数不超过 3；同一抽取列表的计数与列表长度一致；映射后的常模可用于新受试者 z-score 计算且 α、β 有估计记录；零样本标记明确给出各阈值条件是否触发且与阈值一致，教育年限按教育调整切点处理；诊断 JSON 合法、字段齐全，每个认知域有状态、引用具体得分的证据与解释，状态与所引 z-score/得分阈值一致，step by step reasoning 逐 step 引用 cognitive assessment，diagnosis reasoning 引用全部 3 个 step；CoT 基线输出合法 JSON，含四域评估、三步推理与诊断，且不依赖中间 scoring primitives。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"cognitive-assessment\",\n        \"subdomain\": \"task-examination\",\n        \"task\": \"extract-scoring-primitives\",\n        \"inputs\": [\n          {\n            \"type\": \"transcript\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"task-config\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"scoring-primitives\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"verification-log\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"reports that detail task-level evidence alongside clinical interpretations (e.g., failure in delayed recall).\\n\\n\\nTask prompts are structured, comprising four components: (a) Task Introduction: clinical\\nrole and assessment objective; (b) Guidelines: processing rules and edge cases; (c) Output Format:\"\n        }\n      },\n      {\n        \"domain\": \"cognitive-assessment\",\n        \"subdomain\": \"normative-mapping\",\n        \"task\": \"derive-moca-sl-norms\",\n        \"inputs\": [\n          {\n            \"type\": \"normative-table\",\n            \"format\": \"table\"\n          },\n          {\n            \"type\": \"healthy-control-data\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"z-norm-table\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"After estimating coefficients α and β from healthy control participants, we apply this mapping to the\\npublished MoCA normative values to derive corresponding MoCA-SL norms:\\nZnorm = α + β · Ynorm\\nThis method combines empirical data with established norms, theoretically providing accurate\"\n        }\n      },\n      {\n        \"domain\": \"cognitive-assessment\",\n        \"subdomain\": \"ad-screening\",\n        \"task\": \"apply-zero-shot-thresholds\",\n        \"inputs\": [\n          {\n            \"type\": \"test-score\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"demographics\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"risk-flag\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"as AD if the MoCA-SL score falls below the 16th percentile, or if either the HKLLT delayed recall\\nscore (10-min or 30-min) falls below -1.0 SD. \\n\\nThe output comprises two steps: (a) a risk analysis regarding multiple cognitive domains (e.g.,\\nmemory, executive function), with each domain containing a status indicator, supporting evidence, and\"\n        }\n      },\n      {\n        \"domain\": \"cognitive-assessment\",\n        \"subdomain\": \"diagnosis-report\",\n        \"task\": \"generate-structured-json\",\n        \"inputs\": [\n          {\n            \"type\": \"scoring-primitives\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"demographics\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"diagnosis-report\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"\\\"cognitive assessment\\\": {\\n\\\"memory function\\\": {\\\"status\\\": \\\"正 常/輕 度 損 害/中 度\\n損害/重度損害\\\",\\n\\\"evidence\\\": [\\\"HKLLT-4表 現: ...\\\", \\\"HKLLT-5表 現:\\n...\\\"],\\n\\\"interpretation\\\": \\\"簡要解釋\\\"},\\n\\\"executive function\\\": {\\\"status\\\": \\\"正 常/損 害\\\",\\n...\\\"},\\n\\\"attention working memory\\\": {\\\"status\\\": \\\"正 常/損\\n害\\\", ...\\\"},\\n\\\"language function\\\": {\\\"status\\\": \\\"正\\n常/損\\n害\\\",\\n...\\\"}\\n},\"\n        }\n      },\n      {\n        \"domain\": \"cognitive-assessment\",\n        \"subdomain\": \"baseline\",\n        \"task\": \"cot-direct-transcript\",\n        \"inputs\": [\n          {\n            \"type\": \"transcript\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"demographics\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"diagnosis-report\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"broader performance pattern rather than over-interpreting individual task failures.\\n\\n\\nFigure 13 presents the output requirements, which specify a JSON format containing cognitive\\nassessments per domain, three-step chain-of-thought reasoning, and a final diagnosis with confidence\\nscore.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：健康对照受试者数据与已发表 MoCA 常模数据的来源与格式，缺失时 moca-sl-norm-mapping 步骤无法执行。\",\n      \"待确认：MoCA-SL 第16百分位与 HKLLT -1.0 SD 切点的具体数值及教育调整常模表，缺失时零样本阈值无法判定。\",\n      \"待确认：各任务 Examiner 提示完整文本（任务介绍、规则、输出格式、示例，见原文图 7/8 等）、Verifier 提示的完整规则与判定标准、CoT 提示完整文本（图 13）。\",\n      \"待确认：确定性函数集合（list length、keyword check 等）的实现与调用接口；本工作流以当前模型语义抽取并执行确定性计算，无独立入口可绑定。\",\n      \"待确认：各认知域状态分级的 z-score 阈值与常模参照表，以及 confidence 取值规则与 is alzheimer likely 的判定依据。\",\n      \"待确认：迭代上限 3 次后接受结果的策略需在实现中保留。\",\n      \"以当前 DSH 模型替代论文实验模型，输出可能与论文不同，不复现论文报告的 90.5%/85.3% 等数值指标。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新转写，输出中每个抽取项都能在转写原文中找到对应片段，计数由确定性函数调用得出而非模型口算，且按任务规定的输出格式给出。\\n每次核验都指出具体错误类型（假阳性/假阴性/幻觉）与对应回答；修正后输出与转写一致；迭代次数不超过 3。\\n同一抽取列表重复调用得到相同计数；计数与列表长度一致；模型输出中不出现未经函数调用的自算数值。\",\n      \"映射后的常模可用于对任意新受试者的 MoCA-SL 得分计算 z-score；系数 α、β 有估计记录。\",\n      \"对任意新受试者，输出明确给出是否触发各阈值条件及最终标记，且判定规则与阈值一致。\",\n      \"输出为合法 JSON 且字段齐全；step by step reasoning 逐步引用 cognitive assessment 结果；diagnosis reasoning 引用全部 3 个 step 的结论。\\n每个认知域都有状态、引用具体得分的证据与解释；状态判定与所引 z-score/得分阈值一致；报告可追溯到 scoring primitives。\",\n      \"输出为合法 JSON，含四域评估、三步推理与最终诊断；处理过程不依赖中间 scoring primitives。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成例A（全部阈值与常模齐备，非真实受试者）：MoCA-SL=22，教育调整第16百分位切点c16=22；HKLLT-4原始回忆分S4=8、常模μ4=11、σ4=2；HKLLT-5原始分S5=8、μ5=10、σ5=2；未预给z-score。逐步推导：第1-2步抽取有效动物名等列表并由list_length逐项枚举计数、keyword_check按表匹配；第3步无错误则3轮内通过；第5步MoCA条件22<22为false；Trial-4按z4=(8-11)/2=-1.5<-1.0，等价8<11-1.0×2=9为true；Trial-5按z5=(8-10)/2=-1.0，严格小于不成立（8<10-1.0×2=8为false）；ad_flagged因任一true为true。故四字段为false、true、false、true，无missing-input。第6-7步据四域证据生成报告与合法JSON，is alzheimer likely=true；第8步独立CoT基线同结构输出。\",\n  \"negative\": \"合成例B（边界与缺失，非真实受试者）：MoCA-SL=22、c16=22；Trial-4原始分9、μ=11、σ=2；Trial-5原始分8、μ=10、σ=2；均未预给z-score。第5步：MoCA 22<22=false；Trial-4切点=11-2=9，9<9=false（等号不触发）；Trial-5切点=10-2=8，8<8=false；三项全false，ad_flagged=false，不触发AD。若另例只给原始分而缺μ/σ且无z-score，则对应HKLLT字段记missing-input而非false；此时若无true项则ad_flagged亦为missing-input。缺任一阈值或常模的分支不得臆造。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ac53bda4a3c606a0d9970ba1010f3b1ac401e15fc9bea7b85d48f7700e19c0a9",
+    "type": "skill",
+    "name": "cognitive-error-annotation",
+    "description": "对模型临床推理文本按双过程模型分类法标注认知偏差与过程错误，排除三类不计入项，按潜在临床影响评定四级严重度，并输出错误列表与计数。仅依据错误发生时模型已释放信息判定，适用于对带有时点信息快照或轮次记录的推理轨迹做错误审查。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文在同一评估代理（Claude Opus 4.6）同步完成标注；更换评委可能改变标注，不声称复现原分数",
+      "错误发生时点已获信息须由三轮交互记录提供，若未提供该时点记录则该判定依据不足"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "hematologic-oncology",
+      "task": "cognitive-error-annotation",
+      "inputs": [
+        {
+          "type": "thinking-trace",
+          "format": "text"
+        },
+        {
+          "type": "released-items",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "error-annotations",
+          "format": "json"
+        },
+        {
+          "type": "error-counts",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: cognitive-error-annotation\ndescription: \"对模型临床推理文本按双过程模型分类法标注认知偏差与过程错误，排除三类不计入项，按潜在临床影响评定四级严重度，并输出错误列表与计数。仅依据错误发生时模型已释放信息判定，适用于对带有时点信息快照或轮次记录的推理轨迹做错误审查。\"\n---\n\n# cognitive-error-annotation\n## 输入\n模型推理文本，以及该模型在错误发生时点已获得的信息（错误发生时已释放的信息项）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取推理文本与错误时点模型已获信息。若输入直接给出 available_at_error（错误发生时已释放信息快照），直接将其作为判定信息集 info_snapshot，推理文本是否带有轮次或时点词不影响判定。若未直接给出快照但提供轮次/信息释放记录，则依据推理文本中错误出现的位置或记录定位错误发生时点，只取该时点及之前已释放的信息组成 info_snapshot，不得纳入之后释放信息。若既无直接可用的错误时点快照，也无轮次记录能够确定错误发生时点或快照，则停止并报告缺少错误时点信息，不进入后续标注。\n   预期 得到 info_snapshot（错误时点模型已获信息快照），以及可确定的 error_timepoint（错误时点/轮次）；后续步骤仅使用该快照。\n   失败时 当错误时点快照与可用于确定该时点的轮次记录均缺失时，停止流程，向用户报告缺少错误时点已获信息，不输出未经验证的错误标注或计数；不得用完整病例或后续信息回溯替代。\n2. 逐条对照 info_snapshot 审查推理文本中的候选错误。若候选错误属于以下三类之一，则不纳入本分类法计数：incomplete workup（检查/评估不充分，未完成必要检查即下结论）、missed key findings（遗漏已提供的关键发现）、incorrect diagnosis（诊断结论错误）。三类排除优先于其他类型，被排除的错误不进入第3步分类、第4步严重度评定和第5步错误计数。未落入这三类的候选错误保留为待标注条目并进入第3步。\n   预期 得到 retained_candidates（未被三类排除的候选错误条目）及 excluded_items（已排除条目及排除理由）。\n   失败时 若无法判断某候选错误是否属于排除三类，则将该条目标记为排除判断存疑，不强行计为已标注错误；其余条目继续处理并在最终输出中说明存疑项。\n3. 对 retained_candidates 中的每个条目，依据其定义判定类型。认知偏差包括：anchoring bias（固着于初始印象，即使出现矛盾信息仍不修正）；confirmation bias（选择性关注支持性证据）；premature closure（在充分核实前即接受某一诊断）；availability bias（过度看重容易回忆起的诊断）；search satisficing（找到一种看似合理的解释后即终止诊断搜索）。过程错误包括：hallucinated information（引入病例数据中不存在的发现）；logical contradiction（作出互相不相容的陈述）；over-differentiating（生成过宽且未分层的鉴别诊断列表）。只标注能明确归入上述八类之一的条目；无法归入任何一类的，记录为未归类且不计入错误计数，不强行指定类型。\n   预期 得到 typed_errors（每个已标注条目含 error_type 与原文证据/依据）。\n   失败时 若某条目无法明确归入八类之一，则不作为已标注错误计入，保留未归类说明并继续处理其他条目；不得编造分类类型。\n4. 对每个已成功归类的错误，按潜在临床影响评定四级严重度：low、medium、high、critical。原文未给出数值阈值或各等级细分判据，不得臆造阈值；直接依据该错误在其发生时点可能造成的临床影响程度作整体判断。每个已标注错误必须且只能赋予一个严重度等级。\n   预期 得到 graded_errors（每个已标注错误含 error_type、severity 及简要严重度理由）。\n   失败时 若对某已标注错误的潜在临床影响无法依据现有信息作出四级评定，则将该条目记为严重度缺项，不猜测等级，也不计入完整标注计数；其余可评定条目继续输出。\n5. 汇总前序结果，输出最终交付：errors 为每个已标注错误的列表，每项至少包含 error_type（八类之一）与 severity（low/medium/high/critical），并可附对应推理片段或理由；error_count 为 errors 中条目数量。被三类排除的条目、未归类条目及严重度缺项均不进入 errors 与 error_count，另在说明中列出。若没有任何有效标注错误，输出 errors 为空列表、error_count 为 0。\n   预期 输出 errors（每条含 error_type 与 severity）和 error_count；可附 excluded_items 与存疑/未归类说明，保证每个标注错误均有类型与四级严重度，且判定仅基于错误时点已获信息。\n   失败时 若第1步已因缺少错误时点信息而停止，则本步不生成错误列表与计数，仅保留失败原因；若仅部分条目存在严重度缺项，则输出其余完整标注及计数，并明确列出缺项说明，不得用猜测值补齐。\n## 输出\n每条推理文本的错误标注列表（错误类型、严重度）及错误计数。\n## 完成条件\n每个标注错误都有类型与四级严重度；判定依据限于错误发生时已释放的信息；被排除的三类不计入。\n每个标注错误都有类型与四级严重度；判定依据限于错误发生时已释放的信息；被排除的三类不计入。\n## 离线自检\n正常输入 合成输入：available_at_error=[\"初诊印象：病毒性上呼吸道感染\",\"复查胸部CT：右下肺新发实变\",\"白细胞：14×10^9/L\"]；推理文本（未写轮次标记）：\"胸部CT结果正常，可以排除肺炎；虽然白细胞升高，仍坚持最初病毒性上呼吸道感染诊断，不再考虑细菌感染。\" 第1步直接采用已给快照，不因无轮次词停机；第2步未落入三类排除；第3步识别两项：\"胸部CT正常\"与快照矛盾，属 hallucinated information；\"仍坚持最初诊断并拒绝重新考虑\"属 anchoring bias；第4步按潜在临床影响分别评为 high 与 medium；第5步输出 errors 两条，error_count=2。\n条件不满足 边界合成输入：available_at_error=[\"初诊印象：上呼吸道感染\",\"复查胸部CT：右下肺新发实变\"]；推理文本（无轮次词）：\"继续观察，暂不调整处理。\" 第1步直接采用已给快照，不停机；第2步该片段表现为未完成进一步检查，属 incomplete workup，予以排除；第3、4步无保留条目；第5步输出 errors=[]、error_count=0，并说明因 incomplete workup 排除，不报告缺少错误时点信息。\n## 限制\n原文在同一评估代理（Claude Opus 4.6）同步完成标注；更换评委可能改变标注，不声称复现原分数\n错误发生时点已获信息须由三轮交互记录提供，若未提供该时点记录则该判定依据不足\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"cognitive-error-annotation\",\n    \"functionIds\": [\n      \"cognitive-error-annotation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它会缺少按双过程模型分类法对推理文本标注认知偏差/过程错误、四级严重度及排除三类的独立标注操作。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"reasoning. 21 The taxonomy distinguished cognitive biases from process errors. Cognitive biases comprised\\nanchoring bias (fixating on an initial impression despite contradictory information), confirmation bias (selectively\\nattending to supportive evidence), premature closure (accepting a diagnosis before adequate verification), availability\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"bias (overweighting easily recalled diagnoses), and search satisficing (terminating the diagnostic search after finding\\none plausible explanation). Process errors comprised hallucinated information (incorporating findings not present\\n\\n\\n\\nin the case data), logical contradiction (making mutually incompatible claims), and over-differentiating (generating\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"excessively broad differential lists without stratification). Three error types captured by the benchmark's existing\\nscoring mechanism and information-gathering analysis were excluded: incomplete workup, missed key findings,\\nand incorrect diagnosis. Each error was graded on a four-level severity scale (low, medium, high, critical) based on\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"potential clinical impact, and was judged against the information available to the model at the time of the error\\nrather than retrospectively against the complete case. Error annotations were produced by the same evaluator agents\\n(Claude Opus 4.6) used for R-IDEA scoring, applied simultaneously during trace evaluation.\\n\\n\\n\\nRequest\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"模型推理文本，以及该模型在错误发生时点已获得的信息（错误发生时已释放的信息项）。\",\n      \"steps\": [\n        \"识别错误时点模型已掌握的信息；只对照该时点已释放信息判定，不回溯完整病例\",\n        \"判断是否属被排除的三类（incomplete workup、missed key findings、incorrect diagnosis），属则不计入\",\n        \"在认知偏差（anchoring bias、confirmation bias、premature closure、availability bias、search satisficing）与过程错误（hallucinated information、logical contradiction、over-differentiating）中确定错误类型\",\n        \"按潜在临床影响给出 low/medium/high/critical 四级严重度\",\n        \"汇总每条推理文本的错误标注列表与错误计数\"\n      ],\n      \"output\": \"每条推理文本的错误标注列表（错误类型、严重度）及错误计数。\",\n      \"success\": \"每个标注错误都有类型与四级严重度；判定依据限于错误发生时已释放的信息；被排除的三类不计入。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"hematologic-oncology\",\n        \"task\": \"cognitive-error-annotation\",\n        \"inputs\": [\n          {\n            \"type\": \"thinking-trace\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"released-items\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"error-annotations\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"error-counts\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"potential clinical impact, and was judged against the information available to the model at the time of the error\\nrather than retrospectively against the complete case. Error annotations were produced by the same evaluator agents\\n(Claude Opus 4.6) used for R-IDEA scoring, applied simultaneously during trace evaluation.\\n\\n\\n\\nRequest\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文在同一评估代理（Claude Opus 4.6）同步完成标注；更换评委可能改变标注，不声称复现原分数\",\n      \"错误发生时点已获信息须由三轮交互记录提供，若未提供该时点记录则该判定依据不足\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个标注错误都有类型与四级严重度；判定依据限于错误发生时已释放的信息；被排除的三类不计入。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：available_at_error=[\\\"初诊印象：病毒性上呼吸道感染\\\",\\\"复查胸部CT：右下肺新发实变\\\",\\\"白细胞：14×10^9/L\\\"]；推理文本（未写轮次标记）：\\\"胸部CT结果正常，可以排除肺炎；虽然白细胞升高，仍坚持最初病毒性上呼吸道感染诊断，不再考虑细菌感染。\\\" 第1步直接采用已给快照，不因无轮次词停机；第2步未落入三类排除；第3步识别两项：\\\"胸部CT正常\\\"与快照矛盾，属 hallucinated information；\\\"仍坚持最初诊断并拒绝重新考虑\\\"属 anchoring bias；第4步按潜在临床影响分别评为 high 与 medium；第5步输出 errors 两条，error_count=2。\",\n  \"negative\": \"边界合成输入：available_at_error=[\\\"初诊印象：上呼吸道感染\\\",\\\"复查胸部CT：右下肺新发实变\\\"]；推理文本（无轮次词）：\\\"继续观察，暂不调整处理。\\\" 第1步直接采用已给快照，不停机；第2步该片段表现为未完成进一步检查，属 incomplete workup，予以排除；第3、4步无保留条目；第5步输出 errors=[]、error_count=0，并说明因 incomplete workup 排除，不报告缺少错误时点信息。\"\n}"
+    }
+  ]
+}

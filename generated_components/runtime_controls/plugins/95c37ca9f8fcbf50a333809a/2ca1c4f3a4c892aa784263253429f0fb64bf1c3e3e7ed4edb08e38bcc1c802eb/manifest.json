@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/95c37ca9f8fcbf50a333809a",
+  "entryVersion": "2ca1c4f3a4c892aa784263253429f0fb64bf1c3e3e7ed4edb08e38bcc1c802eb",
+  "description": "DrugPilot 多轮工具调用自动执行机制（FEX9 前缀）。背景：LLM 生成 JSON 工具调用，经 Fe-Fo 校验后执行并返回 Observation；若校验失败或工具返回错误，携带错误反馈与原始任务描述 T 重试，成功则继续下一步或在无需更多调用时终结。本插件在默认叠加模式下工作（不替换宿主 AgentLoop、不调用 setFactory），通过 verifyToolCall/decideNextAction 两个导出纯函数与宿主挂载的 step 钩子实现：每步把本轮工具调用及 Observation 记入按会话隔离的状态，并据此判定下一步动作（继续下一步、带错误反馈与 T 重试、或终结输出整合响应）。\n\n导出插件：name='fex9-orchestration'，inject=['agents','sessionQuery','loader']，apply(ctx, config) 返回 void。\n配置（均为可选）：maxRounds（默认 6，非原文规定）、allowedStepHookNames（默认空数组，为空时匹配全部以下划线/斜杠开头的 step 钩子名）、errorPatterns（默认 ['missing','misspel','invalid','not found','unknown tool','error'] 小写匹配）。\n\n导出纯函数：verifyToolCall(call, availableTools, config) -> { valid, errors: [{ kind:'missing_param'|'unknown_tool'|'invalid_param'|'parse_error'|'tool_error', message }] }；decideNextAction(state, obs, config) -> { action: 'continue'|'retry'|'finalize', reason }；createInitialState(goal, config)；applyObservation(state, obs, config)（原地更新 state 并返回决策）；formatFeFoPrompt(state, errors)；isResultError(obs, config)；extractToolObservation(session state update)。\n\n状态字段（按 session.id 隔离在 Map 中；默认 agent 使用独立 key '__default__'）：{ goal: 原始任务描述 T, round, pendingSteps: [], toolCalls: [{ tool, args, observation, isError }], errorBranch: false, finishedAt }。\n\n干预流程：在 'step' 钩子完成后（ctx.on('step', handler, { global: true })）读取 event.data（工具调用 JSON / Observation / agent.session）→ verifyToolCall 检查参数缺失/拼写错误/功能校验失败 → 若含错误：置 errorBranch=true，记录 Observation，决策 retry，并向带 followup 发送含 Fe-Fo 错误反馈与 T 的重试提示；若成功且有未完成步骤：记录进入下一轮 continue；若成功且无后续步骤：记录 finalize；达到 maxRounds 上限强制 finalize 并停止。\n\n输入边界：只处理工具调用 JSON、Observation 与已注册工具描述；输出下一步动作类型。不判定领域正确性、不读数据库内容。无工具调用或无法解析的 Observation 不会被当作错误而触发重试。会话状态在完成/超限/卸载（ctx.effect 清理）时移除。\n\n测试（tests.mjs）：node:test 单测覆盖 verifyToolCall/decideNextAction/applyObservation/formatFeFoPrompt 的正常、边界与非法输入，顶层 test('positive') 断言非法调用经重试修正继续多轮、test('negative') 断言关闭机制（maxRounds=0 或空步）直接终结/失败；runtimeCheck(ctx, assert) 使用真实 ctx.agents.create + tool 注册语义验证编排决策与 turn/end 驱动，finally 释放。因宿主 Agent 接口与 step 钩子形态因 ",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5d238d653b06117ac568d6456e66f2c02e65654cd853eb68c918d8e53b350aff"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e95057654edebf17fe88234e61d049a35cd784911174e50ace53d0060f799c15"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "6b5a4da342ef39a15b2bb1c9322e2a53a5c53d75b3d3ddedb485284243397dad"
+    }
+  ]
+}

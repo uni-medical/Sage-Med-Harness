@@ -1,0 +1,63 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:50edf876337f8ab3aaee03e0f9eb9b0ac77d09804be8a48e3d7a81d80404a59d",
+    "name": "py-main-42caa8594cd7",
+    "source": {
+      "repository": "https://github.com/geteff1/ClinDiag",
+      "revision": "09dd1595c455d2828fd2a617e276801406146936"
+    },
+    "description": "py-main-42caa8594cd7 --json <JSON 对象> · def main():\r\n    args = parse_args() ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "main",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-diagnosis",
+      "subdomain": "doctor-provider-dialogue",
+      "task": "iterative-clinical-query",
+      "inputs": [
+        {
+          "type": "patient-initial-presentation",
+          "format": "text"
+        },
+        {
+          "type": "patient-medical-record",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "stage-report",
+          "format": "json"
+        },
+        {
+          "type": "final-diagnosis",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/geteff1/ClinDiag\",\n  \"revision\": \"09dd1595c455d2828fd2a617e276801406146936\",\n  \"directory\": \"\",\n  \"bin\": \"py-main-42caa8594cd7\",\n  \"python\": {\n    \"path\": \"code/trial_doctor_provider.py\",\n    \"sha256\": \"dafc9c34e455944fe6f2107903447edc535edc00b1ff385a2a47fc9d2362c527\",\n    \"name\": \"main\",\n    \"signature\": \"def main():\\r\\n    args = parse_args()\",\n    \"description\": \"\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"code/trial_doctor_provider.py\",\n    \"root\": \"code\",\n    \"files\": [\n      {\n        \"path\": \"code/trial_doctor_provider.py\",\n        \"sha256\": \"dafc9c34e455944fe6f2107903447edc535edc00b1ff385a2a47fc9d2362c527\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"autogen\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"e984363ee98257c21ceda7262f4cae3448fa11a7634e0e94204d9f207fca7a4c\",\n          \"requirement\": \"tqdm\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

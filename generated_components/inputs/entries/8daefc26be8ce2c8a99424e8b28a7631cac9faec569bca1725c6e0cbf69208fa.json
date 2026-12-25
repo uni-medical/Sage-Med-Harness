@@ -1,0 +1,84 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:2aa49acbe067e3e90727e9cf4c40fdd037ff9482dc4b403c06b2732f83841dcd",
+    "name": "py-medicalevaluator-calculate-scores-720a6d8669a3",
+    "source": {
+      "repository": "https://github.com/SPIRAL-MED/CP_ENV",
+      "revision": "6c33121d96baf610c9c5b15bf3429129555e5acb"
+    },
+    "description": "py-medicalevaluator-calculate-scores-720a6d8669a3 --json {\"init\":{...},\"args\":{...}} ·     def calculate_scores(self, evaluation_result: Dict) -> Dict[str, float]: Calculate numerical scores for each dimension based on the evaluation result.\n\nArgs:\n    evaluation_result (Dict): The dictionary returned by call_openai_api.\n    \nReturns:\n    Dict[str, float]: A dictionary mapping metric names to their no",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Calculate numerical scores for each dimension based on the evaluation result.\n\nArgs:\n    evaluation_result (Dict): The dictionary returned by call_openai_api.\n    \nReturns:\n    Dict[str, float]: A dictionary mapping metric names to their no",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "init/model"
+          },
+          {
+            "type": "str",
+            "format": "init/base_url"
+          },
+          {
+            "type": "str",
+            "format": "init/api_key"
+          },
+          {
+            "type": "float",
+            "format": "init/temperature"
+          },
+          {
+            "type": "int",
+            "format": "init/max_workers"
+          },
+          {
+            "type": "Dict",
+            "format": "args/evaluation_result"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, float]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-evaluation",
+      "subdomain": "score-aggregation",
+      "task": "calculate-metic-scores",
+      "inputs": [
+        {
+          "type": "evaluation-result",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "score-map",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/SPIRAL-MED/CP_ENV\",\n  \"revision\": \"6c33121d96baf610c9c5b15bf3429129555e5acb\",\n  \"directory\": \"\",\n  \"bin\": \"py-medicalevaluator-calculate-scores-720a6d8669a3\",\n  \"python\": {\n    \"path\": \"codes/evaluation.py\",\n    \"sha256\": \"2d7b7017d4cccc2664b619b20e70764feb8085012076b8f80afb5dbc2bb888fb\",\n    \"name\": \"MedicalEvaluator.calculate_scores\",\n    \"signature\": \"    def calculate_scores(self, evaluation_result: Dict) -> Dict[str, float]:\",\n    \"description\": \"Calculate numerical scores for each dimension based on the evaluation result.\\n\\nArgs:\\n    evaluation_result (Dict): The dictionary returned by call_openai_api.\\n    \\nReturns:\\n    Dict[str, float]: A dictionary mapping metric names to their no\",\n    \"parameters\": [\n      {\n        \"name\": \"evaluation_result\",\n        \"annotation\": \"Dict\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"Dict[str, float]\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, model: str = \\\"gpt-oss-120b\\\", base_url: str = None, api_key: str = None, temperature: float = 0.0, max_workers: int = 4):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"model\",\n          \"annotation\": \"str\",\n          \"required\": false\n        },\n        {\n          \"name\": \"base_url\",\n          \"annotation\": \"str\",\n          \"required\": false\n        },\n        {\n          \"name\": \"api_key\",\n          \"annotation\": \"str\",\n          \"required\": false\n        },\n        {\n          \"name\": \"temperature\",\n          \"annotation\": \"float\",\n          \"required\": false\n        },\n        {\n          \"name\": \"max_workers\",\n          \"annotation\": \"int\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"codes/evaluation.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"codes/evaluation.py\",\n        \"sha256\": \"2d7b7017d4cccc2664b619b20e70764feb8085012076b8f80afb5dbc2bb888fb\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"jsonlines\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"07e8777590663672e080f646ee5d405751c47c956717eb30a2a72a8fe6c9423b\",\n          \"requirement\": \"jsonlines==4.0.0\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"07e8777590663672e080f646ee5d405751c47c956717eb30a2a72a8fe6c9423b\",\n          \"requirement\": \"openai==2.8.1\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"07e8777590663672e080f646ee5d405751c47c956717eb30a2a72a8fe6c9423b\",\n          \"requirement\": \"tqdm==4.67.1\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

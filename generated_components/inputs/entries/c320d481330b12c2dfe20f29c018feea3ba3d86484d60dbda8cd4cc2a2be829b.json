@@ -1,0 +1,48 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e06f97f00101ad8f4118516bd3bd37e473a03a9947453fdfee73f645a8bdd061",
+    "type": "skill",
+    "name": "pareto-frontier-report",
+    "description": "根据各模型-harness 组合在各评测任务上的运行记录（成本、token 用量、轮次），按组合汇总三维取值并做 Pareto 支配判定，输出三维 Pareto 前沿并标注每个点的模型-harness 组合；适用于对多组合运行结果做成本-用量-轮次权衡分析时。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：成本、token、轮次的计量口径与单位（原文未给出）。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "agent-eval",
+      "subdomain": "pareto-analysis",
+      "task": "compute-pareto-frontier",
+      "inputs": [
+        {
+          "type": "run-record",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pareto-frontier",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: pareto-frontier-report\ndescription: \"根据各模型-harness 组合在各评测任务上的运行记录（成本、token 用量、轮次），按组合汇总三维取值并做 Pareto 支配判定，输出三维 Pareto 前沿并标注每个点的模型-harness 组合；适用于对多组合运行结果做成本-用量-轮次权衡分析时。\"\n---\n\n# pareto-frontier-report\n## 输入\n所有模型与 harness 组合在各评测任务上的运行记录，含成本、token 用量与轮次数。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 按模型-harness 组合汇总三维指标：\n- 输入为模型与 harness 组合在各评测任务上的运行记录，每条记录含：组合标识（模型名+harness 名）、任务标识、成本、token 用量、轮次数。\n- 对每个组合分别汇总其成本、token 用量、轮次数三项。\n- 计量口径说明：原文未给出成本、token、轮次的计量单位与汇总口径（例如是逐任务求和还是取平均、token 是否含输入与输出）。若记录已按组合给出三项汇总值，则直接使用；若需从逐任务记录汇总，须由使用者提供口径，不得自行假定。\n- 未给出口径且输入为逐任务明细时，在 result 中列出缺项，并停止在后续步骤输出前沿。\n- 汇总后每个组合得到一个三维点 P=(成本, token, 轮次)。\n   预期 组合三维汇总表：每个模型-harness 组合一行，含成本、token 用量、轮次数三项数值；若汇总口径缺失，则给出缺项清单并标记为不可继续。\n   失败时 缺少任一组合的某项指标、记录结构不完整或无法确定汇总口径：停止流程，向用户报告缺失的组合、指标或口径项，不以猜测值补齐。\n2. 对汇总表中的任意两个模型-harness 组合 A、B 做 Pareto 支配判定：\n- 记 A 的三维值为 (cA,tA,rA)，B 为 (cB,tB,rB)，三项均为越小越优（成本低、token 少、轮次少）。\n- 判定 A 支配 B 当且仅当：cA<=cB 且 tA<=tB 且 rA<=rB，并且三者中至少一项严格小于（即 A 在三项上均不劣于 B，且至少一项更优）。\n- 若 A 与 B 三项全部相等，则互不支配；若各有一项更优、一项更劣，则互不支配。\n- 对所有组合两两比较，记录每个组合是否被至少一个其他组合支配。\n- 不使用汇总表中未提供的维度，也不自行增加优先级或加权。\n   预期 支配关系表：列出每个组合被哪些其他组合支配；未被任何组合支配的组合标记为“非支配”。\n   失败时 若汇总表存在缺失或非数值项导致无法比较，停止该步，报告相应组合与字段；已可比较的部分不单独输出前沿。\n3. 输出三维 Pareto 前沿：\n- 取支配关系表中标记为“非支配”的组合，构成 Pareto 前沿集合。\n- 每个前沿点标注其模型-harness 组合名称及三项值（成本、token、轮次）。\n- 自检不变项：前沿中任一组合都不存在另一组合在三项上均不劣于它且至少一项更优。\n- 若所有组合均被支配（仅在三项全相等时才会出现全体互不支配；正常情况下至少一个组合非支配），按判定结果如实输出。\n- 输出不附加原记录中不存在的结论；汇总口径缺项时，在输出中注明前沿为“口径未确认”状态。\n   预期 Pareto 前沿列表：每个点含模型-harness 组合标识及成本、token、轮次三项值；并附汇总是否确切口径说明。\n   失败时 若支配关系表缺失或为空，报告无法生成前沿并停止；若仅有部分组合因缺字段未能判定，不输出不完整前沿，报告缺项组合。\n## 输出\n各模型-harness 组合在成本、token、轮次三个维度上的 Pareto 前沿。\n## 完成条件\n输出的 Pareto 前沿中每个点都对应一个模型-harness 组合，且不存在另一个组合在成本、token、轮次三项上均不劣于它。\n输出的 Pareto 前沿中每个点都对应一个模型-harness 组合，且不存在另一个组合在成本、token、轮次三项上均不劣于它。\n## 离线自检\n正常输入 合成输入（统一口径：成本、token 均为该组合在所有任务上的合计，轮次为合计）：组合 A(harness-h1)=成本 10、token 1000、轮次 5；组合 B(model-b,harness-h2)=成本 12、token 900、轮次 4；组合 C(model-c,harness-h1)=成本 15、token 1200、轮次 6；组合 D(model-a,harness-h2)=成本 10、token 1000、轮次 5。\n- 第1步汇总得四点，口径已明示。\n- 第2步比较：A 支配 C（10<=15,1000<=1200,5<=6，至少一项严格）；D 与 A 三项全等，互不支配；D 支配 C；B 与 A 各有一项更优（B token、轮次更优，A 成本更优），互不支配；B 与 D 同理互不支配。\n- 第3步输出前沿为 A、B、D（C 被支配），每点标注组合与三项值。\n条件不满足 合成输入：组合 A(model-a,harness-h1) 给成本 10、token 1000、轮次 5；组合 B(model-b,harness-h2) 给成本 12、token 900、轮次 4；组合 C(model-c,harness-h1) 给成本 15、token 1200、轮次 6，但第1步发现 C 缺轮次数，且输入为逐任务明细但用户未给出汇总口径（求和或平均、token 是否含输入与输出均未知）。\n- 第1步将 C 缺项与口径未确认列为缺项并标记不可继续；流程停止，不输出任何前沿。\n- 若仅 C 缺轮次但口径已明示：停止流程，报告组合 C 缺少轮次数字段；不输出不完整前沿。\n- 若三项均有值但汇总口径未明示：同样停止，报告口径缺项，不在猜测口径下输出前沿。\n## 限制\n待确认：成本、token、轮次的计量口径与单位（原文未给出）。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"pareto-frontier-report\",\n    \"functionIds\": [\n      \"pareto-frontier-report\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按成本、token、轮次三维汇总各模型-harness 组合的运行记录并做 Pareto 支配判定与前沿输出，为确定性计算，可由当前模型直接完成；移除它会缺少三维 Pareto 前沿这一独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Ground truth was derived either by reproducing published results or, in cases where publication\\nclaims were not reproducible, by testing multiple plausible methods to form a consensus. \\n\\n(b, c, d) Pareto frontiers of all model-harness combinations\\nin terms of costs, tokens, and turns.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"所有模型与 harness 组合在各评测任务上的运行记录，含成本、token 用量与轮次数。\",\n      \"steps\": [\n        \"汇总各模型-harness 组合在各任务上的成本、token 用量与轮次数。\",\n        \"对任意两个组合比较成本、token、轮次三项，判定是否存在一个组合在三项上均不劣于另一点且至少一项更优。\",\n        \"保留不被任何其他组合支配的组合，输出 Pareto 前沿，每个点标注其模型-harness 组合。\"\n      ],\n      \"output\": \"各模型-harness 组合在成本、token、轮次三个维度上的 Pareto 前沿。\",\n      \"success\": \"输出的 Pareto 前沿中每个点都对应一个模型-harness 组合，且不存在另一个组合在成本、token、轮次三项上均不劣于它。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"agent-eval\",\n        \"subdomain\": \"pareto-analysis\",\n        \"task\": \"compute-pareto-frontier\",\n        \"inputs\": [\n          {\n            \"type\": \"run-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"pareto-frontier\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Ground truth was derived either by reproducing published results or, in cases where publication\\nclaims were not reproducible, by testing multiple plausible methods to form a consensus. \\n\\n(b, c, d) Pareto frontiers of all model-harness combinations\\nin terms of costs, tokens, and turns.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：成本、token、轮次的计量口径与单位（原文未给出）。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出的 Pareto 前沿中每个点都对应一个模型-harness 组合，且不存在另一个组合在成本、token、轮次三项上均不劣于它。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入（统一口径：成本、token 均为该组合在所有任务上的合计，轮次为合计）：组合 A(harness-h1)=成本 10、token 1000、轮次 5；组合 B(model-b,harness-h2)=成本 12、token 900、轮次 4；组合 C(model-c,harness-h1)=成本 15、token 1200、轮次 6；组合 D(model-a,harness-h2)=成本 10、token 1000、轮次 5。\\n- 第1步汇总得四点，口径已明示。\\n- 第2步比较：A 支配 C（10<=15,1000<=1200,5<=6，至少一项严格）；D 与 A 三项全等，互不支配；D 支配 C；B 与 A 各有一项更优（B token、轮次更优，A 成本更优），互不支配；B 与 D 同理互不支配。\\n- 第3步输出前沿为 A、B、D（C 被支配），每点标注组合与三项值。\",\n  \"negative\": \"合成输入：组合 A(model-a,harness-h1) 给成本 10、token 1000、轮次 5；组合 B(model-b,harness-h2) 给成本 12、token 900、轮次 4；组合 C(model-c,harness-h1) 给成本 15、token 1200、轮次 6，但第1步发现 C 缺轮次数，且输入为逐任务明细但用户未给出汇总口径（求和或平均、token 是否含输入与输出均未知）。\\n- 第1步将 C 缺项与口径未确认列为缺项并标记不可继续；流程停止，不输出任何前沿。\\n- 若仅 C 缺轮次但口径已明示：停止流程，报告组合 C 缺少轮次数字段；不输出不完整前沿。\\n- 若三项均有值但汇总口径未明示：同样停止，报告口径缺项，不在猜测口径下输出前沿。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/37e5ecba5c235984d67ab677",
+  "entryVersion": "7e16a3cebf37c860b85951f2992c7278380a82430f54cc6e9a445fb7eeb27d35",
+  "description": "招募筛查阶段的急性风险转介与入组阻断插件（DSH 运行机制，默认叠加，不替换宿主原生服务）。原文（方法部分）规定：筛查中显示急性风险的个体被排除，并被引导至危机资源。插件监听宿主真实 session/event 的 tool/call 与 tool/result，按同一会话和调用 ID 关联筛查调用及其结果；若成功结果经宿主配置的 riskFields/riskDetector 判定为急性风险，则为该会话阻断后续入组/随机分组工具调用（ctx.tools.guard 返回包含危机转介文本的拒绝原因），并仅在该会话的系统提示中注入危机资源转介分段。配置项 toolNames/blockedTools/enrollmentTools/randomizationTools 表示急性风险后需阻断的工具；screeningTools/screenTools 可限定哪些工具结果参与判定。非急性风险、其他会话及未配置映射时保持宿主原行为。原文未定义急性风险结构化字段、阈值和危机资源文本，均需宿主显式提供；缺失时停止阻断并报告。纯函数 evaluateToolResult、resolveSessionId 等导出供单测。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9f9224e9f824d1d316545da632fdfbb6124324cf2924a0fbc790707d4789acd3"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "48b5360193d32c301458aa1798f59f7a09f92b3ddd04c32d21067643b0a1ca2c"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "92fccfda99eb8d7acddf08995081dbf9029b77e4950bde7d4ab8a75fdce4d8b2"
+    }
+  ]
+}

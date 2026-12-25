@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/31fa5d58f9e27f61014a7ca9",
+  "entryVersion": "1ce7ff2b88d0c71f141e2221c0333c41433b6697784f92901b0ab23b9386c0a4",
+  "description": "本插件实现 STAM 权限门控中的两个可独立启停的控制，并以默认叠加方式接入 DSH 工具执行路径（不替换原生沙箱/审批服务）。(1) 永久删除门控：宿主调用带本插件前缀的永久删除动作工具时，插件在动作执行前读取归档候选的删除评分、保护类，以及宿主预先配置的校准阈值和保护类列表；仅当删除门控开启、宿主策略有效、评分达到阈值且保护类不在受保护列表时放行，否则拦截并保留在 HISTORY。评估不依赖 updater 是否发出 DELETE 提案。删除门控关闭时按无门控语义不执行永久移除，全部候选保留在 HISTORY。(2) 授权可见性门控：插件按每道题的授权源笔记集合检查读取或状态变化所需的全部证据笔记；仅当授权集合存在且全部证据笔记均在集合内时放行，否则拒绝，并明确保持 accessed=false、stateChanged=false；不可见笔记中的后继不得改变状态标签。可见性门控关闭时按目标可观察语义放行未限制访问。缺少阈值、保护类配置或授权集合时均保持拦截/拒绝。插件通过 `stamPermGate` 服务向宿主提供配置与判定接口，并导出纯判定函数供测试；不执行真实删除或检索、不负责 ACTIVE/HISTORY 分区、写时状态更新、检索排序或上下文注入，不发起外部调用，也不生成临床决策。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0994322695a6fb397c60d3d28c356b8ad4c48f67a4dddaaeea5d032f56adeeeb"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d6c1cafd4acf5d466ed2730012fb0019254655b269410ca6d45309b5a781d362"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "0e9da4d4cc5d6627e82ec474a191ac7e383925c1edddb0def616492044d0d828"
+    }
+  ]
+}

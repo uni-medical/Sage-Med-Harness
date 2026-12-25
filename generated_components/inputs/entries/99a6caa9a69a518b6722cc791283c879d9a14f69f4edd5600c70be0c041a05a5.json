@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c65f7fec641773bf02a257536412df0cea0a25f3a082ffeb6feb787b92c7162f",
+    "type": "skill",
+    "name": "conflict-ratio-metrics",
+    "description": "根据原始用药计划与 LLM 修订计划的计数，计算 DDI-R、CR、GR、MR 四个比值及其改进方向判定；适用于新旧两份计划指标已给出、需评估修订方向与幅度的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要原始计划与修订计划各自的 DDI 数、病症禁忌数、达成目标数与药物数（passageIds 59, 60），本项不自行提取计数；原始计划某项计数为 0 时的比值处理规则原文未给，需按无原始冲突/禁忌记录。",
+      "纯数值计算，无需外部工具；当前模型直接完成。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "evaluation",
+      "task": "ratio-metrics",
+      "inputs": [
+        {
+          "type": "plan-counts",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ratio-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: conflict-ratio-metrics\ndescription: \"根据原始用药计划与 LLM 修订计划的计数，计算 DDI-R、CR、GR、MR 四个比值及其改进方向判定；适用于新旧两份计划指标已给出、需评估修订方向与幅度的场景。\"\n---\n\n# conflict-ratio-metrics\n## 输入\n原始处方与 LLM 修订处方各自的 DDI 数、病症特异性禁忌数、达成目标数与药物数。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取用户给出的两份计划计数：原始计划的 DDI 数、病症特异性禁忌数（不含 DDI）、达成目标数与目标总数、药物数；修订计划对应五项。仅使用用户提供的数值，不在原文中另行提取计数。按下列规则先规范化为六项计数：原始/修订 DDI 数、原始/修订病症特异性禁忌数、原始/修订达成目标数、原始/修订目标总数、原始/修订药物数。若某项计数未给出（缺失），该字段记为缺失，不猜测补值；任一元数据只校验是否为非负整数。达成目标比例按“达成目标数 / 目标总数”计算（非预舍入）。\n   预期 规范化计数集合：每份计划含 DDI 数、病症特异性禁忌数、达成目标数、目标总数、药物数及是否缺失标记；不输出任何比值结论。\n   失败时 某项计数缺失时记录为缺失并继续，后续对应比值/方向判定返回 null；若目标总数缺失或为 0 导致达成目标比例不可得，则 GR 及其方向判定记为不可得（null）。不因单个字段缺失中止整个计算。\n2. 逐项计算各计划的达成目标比例，供 GR 及其方向判定使用：原始比例 = 原始达成目标数 / 原始目标总数；修订比例 = 修订达成目标数 / 修订目标总数。比例为达成目标数除以目标总数，不提前舍入，至少保留 10 位小数。若某计划达成目标数据缺失、或目标总数为 0，该计划比例记为不可得（null）。\n   预期 原始达成目标比例（原始达成目标数/原始目标总数）与修订达成目标比例（修订达成目标数/修订目标总数），或标记为不可得；至少 10 位小数。\n   失败时 任一计划目标数据缺失或目标总数为 0 时，对应比例为 null（不中止其他字段计算），并在后续 GR 判定中返回 null。\n3. 计算 DDI Ratio（DDI-R）= 修订计划 DDI 数 / 原始计划 DDI 数。无单位，不提前舍入，至少保留 10 位小数。当原始计划 DDI 数为 0 时比值无定义，返回 null。方向判定：若原始或修订 DDI 数任一缺失，ddi_improved 返回 null；否则当且仅当修订计划 DDI 数 < 原始计划 DDI 数时 ddi_improved = true，否则 false（相等为 false；DDI-R<1 更优）。\n   预期 ddi_ratio（修订/原始 DDI 数，原始为 0 或计数缺失时为 null）与 ddi_improved（修订 DDI 数 < 原始 DDI 数则 true，否则 false；任一 DDI 数缺失时为 null）。\n   失败时 原始 DDI 数与修订 DDI 数缺失时按字段分别处理：缺失对应输出为 null；原始为 0 时 ddi_ratio 为 null 但可按修订数是否 < 0（只可能为 false）给出 ddi_improved；不猜测值，不中止其余指标。\n4. 计算 Contraindications Ratio（CR）= 修订计划病症特异性禁忌数 / 原始计划病症特异性禁忌数（病症特异性禁忌不含 DDI）。无单位，不提前舍入，至少保留 10 位小数。当原始禁忌数为 0 时返回 null。方向判定：若原始或修订禁忌数任一缺失，contraindication_improved 返回 null；否则当且仅当修订计划禁忌数 < 原始计划禁忌数时 contraindication_improved = true，否则 false（相等为 false；CR<1 更优）。\n   预期 contraindication_ratio（修订/原始病症特异性禁忌数，原始为 0 或缺失时为 null）与 contraindication_improved（修订禁忌数 < 原始禁忌数则 true，否则 false；任一禁忌数缺失时为 null）。\n   失败时 原始或修订禁忌数缺失时对应输出为 null；原始禁忌数为 0 时 CR 为 null，方向判定按 修订数 < 0 只可能为 false；不中止其他指标。\n5. 计算 Met Goals Ratio（GR）= 修订计划达成目标比例 / 原始计划达成目标比例，比例来自第 2 步（达成目标数/目标总数）。原分数值不提前舍入，至少保留 10 位小数。原始达成目标比例为 0（或原始达成目标数为 0、或任一目标数据缺失导致比例不可得）时 GR 返回 null。方向判定：若任一计划目标数据缺失（达成目标数或目标总数缺失或比例为 null），met_goals_improved 返回 null；否则当且仅当修订达成目标比例 ≥ 原始达成目标比例时 met_goals_improved = true，否则 false（相等为 true；GR≥1 更优）。方向判定应先按精确比例比较再做展示舍入。\n   预期 met_goals_ratio（修订达成目标比例/原始达成目标比例，至少 10 位小数，原始比例为 0 或数据缺失时为 null）与 met_goals_improved（修订比例 ≥ 原始比例则 true，否则 false；目标数据缺失时为 null）。\n   失败时 任一计划目标数据缺失或原始达成目标比例为 0 时输出 null 而不中止；使用第 2 步已规范化的比例，不另行推测缺失值。\n6. 计算 Medcation Ratio（MR）= 修订计划药物数 / 原始计划药物数。无单位，不提前舍入，至少保留 10 位小数。当原始药物数为 0 时返回 null。方向判定：若原始或修订药物数任一缺失，medication_improved 返回 null；否则当且仅当修订计划药物数 < 原始计划药物数时 medication_improved = true，否则 false（相等为 false；MR<1 更优）。最后汇总输出八个字段：ddi_ratio、contraindication_ratio、met_goals_ratio、medication_ratio、ddi_improved、contraindication_improved、met_goals_improved、medication_improved；各字段独立按前述规则判定，不得由其他字段变化推断；缺失处以 null 表示，其余照常完成。\n   预期 最终结果对象包含 DDI-R、CR、GR、MR 四个比值（数值至少 10 位小数或 null）及 ddi_improved、contraindication_improved、met_goals_improved、medication_improved 四个方向判定（true/false/null），每字段附来源输入；比值与方向判定分别独立判定。\n   失败时 原始计数为 0 或计数缺失时相应字段返回 null 并在说明中标注为无定义/信息不足；其余字段照常计算，不猜测补齐，不中止流程。\n## 输出\n四个比值指标（DDI-R、CR、GR、MR）与各自方向判定。\n## 完成条件\n四个比值均按公式由原始与修订计划的计数计算得出，且每个比值有明确的方向判定（DDI-R<1、CR<1、MR<1、GR>1 为更优）。\n四个比值均按公式由原始与修订计划的计数计算得出，且每个比值有明确的方向判定（DDI-R<1、CR<1、MR<1、GR>1 为更优）。\n## 离线自检\n正常输入 合成输入：原始计划 DDI=4、病症特异性禁忌=2、达成目标=3/5、药物=6；修订计划 DDI=2、禁忌=2、达成目标=4/5、药物=5。推得：DDI-R=2/4=0.5000000000，ddi_improved=true（2<4）；CR=2/2=1.0000000000，contraindication_improved=false（2 不<2）；原始达成比例3/5=0.6000000000、修订4/5=0.8000000000，GR=0.8/0.6=1.3333333333，met_goals_improved=true（0.8≥0.6）；MR=5/6=0.8333333333，medication_improved=true（5<6）。\n条件不满足 合成边界输入：原始计划 DDI=0、病症特异性禁忌=0、达成目标=0/4、药物=2；修订计划 DDI=1、禁忌=1、达成目标=2/4、药物=2。推得：原始 DDI 数为 0 → ddi_ratio=null，ddi_improved=false（修订 DDI 数 1 不 < 原始 0）；原始禁忌数为 0 → contraindication_ratio=null，contraindication_improved=false（1 不 < 0）；原始达成比例 0/4=0 → met_goals_ratio=null，而目标数据不缺，修订比例 0.5 ≥ 0 → met_goals_improved=true；MR=2/2=1.0000000000，medication_improved=false（相等为 false）。同时缺原始药物数时：MR 与 medication_improved 均返回 null，其余字段照常得出。\n## 限制\n需要原始计划与修订计划各自的 DDI 数、病症禁忌数、达成目标数与药物数（passageIds 59, 60），本项不自行提取计数；原始计划某项计数为 0 时的比值处理规则原文未给，需按无原始冲突/禁忌记录。\n纯数值计算，无需外部工具；当前模型直接完成。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"conflict-ratio-metrics\",\n    \"functionIds\": [\n      \"conflict-burden-ratio-metrics\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"仓库无计算四个比值指标的命令入口，目录亦无对应组件；给定原始计划与修订计划的 DDI 数、病症特异性禁忌数、达成目标数与药物数，当前模型可直接按公式计算 DDI-R、CR、GR、MR 并给方向判定（DDI-R<1、CR<1、MR<1、GR>1 为更优）。移除本项则缺少冲突负担与药物负荷的改进比值结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"medication number introduced by LLM-generated medication\\nplans. The formulas below are similar to Hazard Ratio and\\nproduce numbers bounded by [-1, 1].\\nDDI Ratio (DDI-R) = #DDIs in revised plan / #DDIs in\\noriginal plan. Note that DDI-R<1 is better\\nContraindications Ratio (CR) = # Conflicts in revised plan\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"/ # Conflicts in original plan, where conflicts refer to those\\ncondition-specific contraindications (not DDIs) that may\\nbring risks (Note that CR<1 is better)\\nMet Goals Ratio (GR) = Ratio of met goals in revised plan\\n/ Ratio of met goals in original plan (GR>1 is better)\\nMedication Ratio (MR) = # Medications in revised plan /\\n# Medications in original plan.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Note that MR<1 is better\\nIn addition, four clinical experts were invited to\\nindependently assess the MAS process. Each expert rated the\\nsystem using a five-point Likert scale (1 = lowest, 5 = highest),\\nfocusing on three components:\\n(1) Explainability, assessing whether the rationale behind\\nidentified and mitigated conflict was clear to clinicians.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"原始处方与 LLM 修订处方各自的 DDI 数、病症特异性禁忌数、达成目标数与药物数。\",\n      \"steps\": [\n        \"核对原始计划与修订计划各自的 #DDIs、# Conflicts（病症特异性禁忌，不含 DDI）、达成目标比例与药物数。\",\n        \"计算 DDI Ratio (DDI-R) = 修订计划 DDI 数 / 原始计划 DDI 数；若原始为 0 则记录为无原始冲突、不计算比值。\",\n        \"计算 Conraindications Ratio (CR) = 修订计划病症禁忌数 / 原始计划病症禁忌数；若原始为 0 则同上记录。\",\n        \"计算 Met Goals Ratio (GR) = 修订计划达成目标比例 / 原始计划达成目标比例。\",\n        \"计算 Medication Ratio (MR) = 修订计划药物数 / 原始计划药物数。\",\n        \"对每个比值给方向判定：DDI-R<1、CR<1、MR<1、GR>1 为更优，并输出四个比值（范围 [-1, 1]）。\"\n      ],\n      \"output\": \"四个比值指标（DDI-R、CR、GR、MR）与各自方向判定。\",\n      \"success\": \"四个比值均按公式由原始与修订计划的计数计算得出，且每个比值有明确的方向判定（DDI-R<1、CR<1、MR<1、GR>1 为更优）。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"evaluation\",\n        \"task\": \"ratio-metrics\",\n        \"inputs\": [\n          {\n            \"type\": \"plan-counts\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"ratio-metrics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"medication number introduced by LLM-generated medication\\nplans. The formulas below are similar to Hazard Ratio and\\nproduce numbers bounded by [-1, 1].\\nDDI Ratio (DDI-R) = #DDIs in revised plan / #DDIs in\\noriginal plan. Note that DDI-R<1 is better\\nContraindications Ratio (CR) = # Conflicts in revised plan\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要原始计划与修订计划各自的 DDI 数、病症禁忌数、达成目标数与药物数（passageIds 59, 60），本项不自行提取计数；原始计划某项计数为 0 时的比值处理规则原文未给，需按无原始冲突/禁忌记录。\",\n      \"纯数值计算，无需外部工具；当前模型直接完成。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"四个比值均按公式由原始与修订计划的计数计算得出，且每个比值有明确的方向判定（DDI-R<1、CR<1、MR<1、GR>1 为更优）。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：原始计划 DDI=4、病症特异性禁忌=2、达成目标=3/5、药物=6；修订计划 DDI=2、禁忌=2、达成目标=4/5、药物=5。推得：DDI-R=2/4=0.5000000000，ddi_improved=true（2<4）；CR=2/2=1.0000000000，contraindication_improved=false（2 不<2）；原始达成比例3/5=0.6000000000、修订4/5=0.8000000000，GR=0.8/0.6=1.3333333333，met_goals_improved=true（0.8≥0.6）；MR=5/6=0.8333333333，medication_improved=true（5<6）。\",\n  \"negative\": \"合成边界输入：原始计划 DDI=0、病症特异性禁忌=0、达成目标=0/4、药物=2；修订计划 DDI=1、禁忌=1、达成目标=2/4、药物=2。推得：原始 DDI 数为 0 → ddi_ratio=null，ddi_improved=false（修订 DDI 数 1 不 < 原始 0）；原始禁忌数为 0 → contraindication_ratio=null，contraindication_improved=false（1 不 < 0）；原始达成比例 0/4=0 → met_goals_ratio=null，而目标数据不缺，修订比例 0.5 ≥ 0 → met_goals_improved=true；MR=2/2=1.0000000000，medication_improved=false（相等为 false）。同时缺原始药物数时：MR 与 medication_improved 均返回 null，其余字段照常得出。\"\n}"
+    }
+  ]
+}

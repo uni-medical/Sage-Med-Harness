@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b0609ccfbc1c665ffa6c0f55",
+  "entryVersion": "e588ef81431f0e335fc4116199c0bc6e3308c1ac44c63a6e415b53d449c9f543",
+  "description": "本插件实现材料可见原文（Algorithm 1 与 Table 8）中的 contextMemory 角色：在会话边界通过宿主工具 medContextMemory_endSession 提交 clientId、sessionId（可选）、本会话已实现回合 turns 以及结构化 memory（summary、clientState、goals、unresolvedThemes）。插件按 clientId 写入或覆盖该客户独立 Mu，并把实现回合数与 sessionId 一并保存；空或非法输入返回 {ok:false,reason} 且不写入。每轮 systemPrompt 装配时，动态段 medContextMemory-crossSession 通过 assembleCtx 的 clientId 或 sessionId 映射读取同一客户 Mu，注入 [medContextMemory:Mu] 文本块，改变后续提示上下文，供技能选择与响应生成读取；未识别客户时不注入，避免串客户。插件不替换原生会话存储，不包含技能后验、适配器版本管理、临床技能或容量淘汰阈值。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5309fc1b0df3956ce38a686592b94222629996b0b489e9e89ce2cd580df67205"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d7abea3d9365ff79d42b550d3491aa7b58ec0ddd274eaf79f1f7c8d1e71c146c"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "90607c0e2449374794912a01e3c8355190fde8e986b20fc5d535d538031afecc"
+    }
+  ]
+}

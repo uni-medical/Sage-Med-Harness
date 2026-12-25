@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/6062d1439bce41d87e96c3f9",
+  "entryVersion": "0e696b847a90949328062a970eff0b97b17cece71d4a0ce3163f08d741e176d2",
+  "description": "本插件在 Cordis/DSH 中以默认叠加方式挂载一个设计步上下文机制：导出 name='context-memory-design'，inject=['systemPrompt','tools']。通过 ctx.systemPrompt.section 注册专属前缀分段 cmem-design-ctx，在每个设计步组装上下文时按当前会话（无会话时使用隔离的默认作用域）动态读取状态并输出：主假设 H、既往已测试子假设及其结果历史、各数据表的 schema 元数据，并附带仅使用元数据、不得请求原始数据行或聚合统计的设计约束。通过工具 cmem_set_design_ctx 接收主假设、可选迭代号、history 与 tables；同会话同一主假设下 history 按条目去重累积，主假设变化时重置，tables 只保留表名与清理后的 schema。清理器会实际剥离 rawRows、raw data、summary/aggregate statistics 等已知字段（含嵌套 schema），不把这些内容写入状态或渲染到提示，从机制上实现 metadata-only 而不是仅靠自然语言提示。工具只返回接受状态、计数与已移除字段名，不回显原始行或统计值。插件不实现执行代理的数据查询、代码执行或 ReAct，不实现 e-value 聚合、停止阈值、权限审批或质量评价。接口与原文规则对照见 limitations。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "41d3c95d83ed7b6a5dfd3eec6eb1372724bf993d346de6363a3ba123e6c3c8b4"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1cbfd4510c370b8ff5feb8c3877d02cc50e3db352b192b414742735f2acc9370"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "fd38d985e35dcfdf610a08cdc07a6550cc3b61dc82ff85c19ca8a15fc58313a6"
+    }
+  ]
+}

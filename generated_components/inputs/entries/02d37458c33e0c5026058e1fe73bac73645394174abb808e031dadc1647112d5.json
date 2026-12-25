@@ -1,0 +1,76 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:027a2391d4f93d99c5bc81b523d2993546d184cf91c62a465b73fa9808fead7b",
+    "type": "skill",
+    "name": "clinical-acceptance-rate-evaluation",
+    "description": "按 LLM-as-a-Judge 范式评估内镜候选响应：核对病灶类别与问题、金标准参考答案、候选响应、任务特定标准四要素，由独立评委模型按诊断准确性、报告完整性、临床一致性给出 1–10 整数分与推理轨迹，再按评分≥6 的比例汇总临床接受率（CAR）。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文评委为 GPT-4o-mini；当前改用 currentModel 评审会改变分数，不声称复现原论文 CAR 数值。",
+      "评委候选响应对待评模型不可见（独立会话/盲评隔离）时需单独安排；本规程为单评委流程，未做多评委采样。",
+      "评分提示模板与任务特定评估标准的具体文本需由使用者提供或确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-evaluation",
+      "subdomain": "endoscopic-diagnosis",
+      "task": "llm-judge-scoring",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "plain"
+        },
+        {
+          "type": "json",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "json",
+          "format": "json"
+        },
+        {
+          "type": "number",
+          "format": "plain"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-evaluation",
+      "subdomain": "endoscopic-diagnosis",
+      "task": "clinical-acceptance-rate",
+      "inputs": [
+        {
+          "type": "integer",
+          "format": "plain"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "number",
+          "format": "plain"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: clinical-acceptance-rate-evaluation\ndescription: \"按 LLM-as-a-Judge 范式评估内镜候选响应：核对病灶类别与问题、金标准参考答案、候选响应、任务特定标准四要素，由独立评委模型按诊断准确性、报告完整性、临床一致性给出 1–10 整数分与推理轨迹，再按评分≥6 的比例汇总临床接受率（CAR）。\"\n---\n\n# clinical-acceptance-rate-evaluation\n## 输入\n待评模型的候选响应集合；每条附病灶类别与原始问题、金标准参考答案、候选响应文本、任务特定评估标准；以及评委模型（不能是被评模型自身）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 核对每条样本是否齐备四要素：(1) 病灶类别与原始问题（提供临床上下文）；(2) 金标准参考答案（评委看不到输入图像，须以其为全部评分的真值基准）；(3) 候选响应文本；(4) 任务特定评估标准，含 1–10 评分细则。另确认评委模型与被评模型不同：若评委即待评模型本身，该条不得评分，标记为“无法评分（自评）”；若四要素有任一缺失或为空，标记为“无法评分（缺项）”并记录缺项名。两类标记样本不计入 CAR 分子与分母，单独列出；仍对剩余合格样本继续后续步骤。若评委不是 GPT-4o-mini（2024o-mini/4o-mini），记录“评委模型差异：原研究使用 GPT-4o-mini，本流程使用另一评委，分数与 CAR 可能不同，不声称复现原数值”。\n   预期 可评分样本清单（每条含编号、病灶类别与问题、金标准参考答案、候选响应、任务特定评估标准）及无法评分清单（含原因：缺项名或自评）；若有则附评委模型差异说明。\n   失败时 全部样本均无法评分时，停止流程并报告每条样本的缺项或自评原因及评委模型信息（若已提供）；部分样本不合格时，仅将其从 CAR 中剔除并记录，不停止其余样本。\n2. 对通过核对的可评分样本，由当前独立评委模型在会话中盲评：以该条金标准参考答案为真值基准（不假定能看到原始图像，凡参考答案之外的图像细节一律不视为支持依据），结合病灶类别与原始问题提供的临床上下文及任务特定评估标准，将候选响应与参考答案逐项比较三个维度：\n- 诊断准确性：诊断/结论与参考答案是否一致，有无错误、遗漏或虚构的发现；\n- 报告完整性：是否覆盖参考答案列出的全部关键发现与要点，是否遗漏重要信息；\n- 临床一致性：表述、术语与临床判断逻辑是否合理连贯，是否与参考答案的临床含义相符。\n每一步比较都写出候选响应中的具体语句作为依据，并标明其对应参考答案的哪一项。不得参考其他样本或先前评分。\n   预期 每条可评分样本的三维度比较笔记：诊断为一致/部分一致/不一致及依据、参考答案要点覆盖情况、临床一致性判断及对应原文片段。\n   失败时 若某条样本的候选响应为空、乱码或与问题无关到无法比较，则该条标记为“无法评分（响应不可比较）”并从 CAR 中剔除，注明原因；其余样本继续。\n3. 依据第 2 步三维修比较结果，按统一 1–10 整数量表为该条样本赋分，等级判据如下：\n- 1–3：错误诊断或存在幻觉（结论与金标准参考答案冲突，或包含参考答案中不存在的虚构发现）；\n- 4–5：诊断正确但描述模糊、笼统，或遗漏较多关键要点；\n- 6–8：临床准确，诊断与主要发现正确、报告要点较完整且临床逻辑一致（其中 8 为要点完整、表述专业）；\n- 9–10：优秀、专业的输出，与参考答案高度一致且表述清晰、结构完整。\n评分须为整数；诊断错误或幻觉一律不得高于 3；正确但模糊不得高于 5。若第 2 步三维修比较结果之间指向不同等级区间，以诊断准确性为首要约束，并在推理轨迹中说明取舍依据。\n   预期 每条可评分样本的整数分数 s_i（1–10）及所属等级区间（错误/幻觉、正确但模糊、临床准确、优秀）。\n   失败时 无法依据比较结果确定落在哪一区间时，不在中间任意取值，改为标记该条“无法评分（判据不足）”并从 CAR 剔除，记录需要使用者补充的任务特定评分细则；其余样本继续。\n4. 为每条已评分样本生成一个 JSON 对象，固定含字段：sample_id（样本编号）、reasoning_trace（逐步推理轨迹：按诊断准确性、报告完整性、临床一致性三个维度分步列出比较依据与对应参考答案要点）、score（第 3 步得到的正整数，1–10 的整数）、rubric_band（所属等级区间或“无法评分”）。若该条无法评分，则输出 sample_id、status=\"not_scored\"、missing_or_reason 字段而 score 为 null。所有对象汇总为 JSON 数组；仅当使用者的评委模型不是原研究的 GPT-4o-mini 时，在数组外层对象加 judge_note 字段说明模型差异。不在 JSON 外附加多余解释文字。\n   预期 评分结果 JSON：每条样本的 sample_id、reasoning_trace、score（整数或 null）、rubric_band/status；以及 judge_note（若适用）。\n   失败时 若某条对象缺少 score 整数或推理轨迹为空，该条视为无效并退回按第 2–3 步补评一次；仍无法形成则标为“无法评分（输出不完整）”并剔除，在最终报告中列出。\n5. 从评分 JSON 中取所有 status 有效且 score 为整数的样本评分 s_1…s_N（N 为可评分样本数，不含剔除项），按公式计算临床接受率：CAR = (1/N) · Σ_{i=1..N} 1(s_i ≥ 6)，其中 1(·) 为指示函数，s_i ≥ 6（含 6）记 1，否则记 0。即 CAR 等于评分至少为 6 的可评分样本数除以可评分样本总数 N，以比例（或百分比）报告并同时给出分子、分母。若 N=0，CAR 无定义，不输出数值。\n   预期 CAR 数值（比例或百分比）、分子（score≥6 条数）、分母 N（可评分条数），以及剔除样本数量与原因汇总。\n   失败时 N=0 时报告“CAR 不可计算（无有效评分样本）”并列出全部剔除原因，不给出 0 或伪造值；部分样本被剔除时 CAR 仅基于可评分样本计算并注明 N 与原始样本数之差。\n6. 输出最终交付：每条候选响应的 1–10 整数评分与逐步推理轨迹（JSON 数组，无法评分条目附原因与 score=null），CAR 汇总值（含分子、分母与计算式），剔除样本清单，以及评委模型名称与差异说明（非 GPT-4o-mini 评委时注明分数与 CAR 可能不同于原研究数值，不声称复现）。确认无误后交付使用者；不附加临床诊疗承诺。\n   预期 完整评估报告：逐条评分与推理轨迹 JSON、CAR 汇总、剔除清单、评委模型差异说明。\n   失败时 若评分 JSON、CAR 或差异说明任一项缺失，不交付半成品，报告缺失项并回到对应步骤补齐。\n## 输出\n每条响应的 1–10 整数评分与推理轨迹 JSON，以及 Clinical Acceptance Rate (CAR) 汇总值。\n## 完成条件\n每条候选响应均得到整数评分与推理轨迹；CAR 按评分≥6 的比例正确计算；评分维度覆盖诊断准确性、报告完整性与临床一致性。\n每条候选响应均得到整数评分与推理轨迹；CAR 按评分 ≥6 的比例正确计算；评分维度覆盖诊断准确性、报告完整性与临床一致性。\n## 离线自检\n正常输入 合成输入：两条匿名样本，评委为独立于被评模型的当前模型。(1) sample_id=S1：病灶类别为“结肠息肉”，问题“描述内镜下所见并给出诊断”，-lgold“结肠镜见一枚约 6mm 无蒂黏膜隆起，表面光滑，考虑良性腺瘤性息肉”，候选响应“见 6mm 无蒂隆起，表面光滑，考虑良性息肉，建议随访”，任务标准要求覆盖大小、形态、诊断。逐维比较：大小/形态/诊断与参考答案一致，要点齐全，术语连贯 → 赋分 8（临床准确、要点完整），推理轨迹按三维修列依据。(2) sample_id=S2：同类参考，候选响应“见大范围溃疡型病变，考虑腺癌”，与参考答案冲突且含虚构溃疡 → 诊断为错误/幻觉 → 赋分 2。汇总：s_1=8≥6 记 1，s_2=2<6 记 0，N=2，CAR=(1+0)/2=0.5（50%），剔除 0 条；输出 JSON 数组含两条 reasoning_trace 与整数 score，并附 judge_note 说明非 GPT-4o-mini 评委。\n条件不满足 合成输入：三条匿名样本。(1) S3 缺任务特定评估标准 → 标“无法评分（缺项）”剔除，不计入 CAR；(2) S4 评委即被评模型本身 → 标“无法评分（自评）”剔除；(3) S5 四要素齐全，候选响应“有息肉”（诊断正确但描述模糊、缺大小与形态要点）→ 按量表落入 4–5 区间，赋分 5；5<6 记 0。汇总：N=1，分子 0，CAR=0/1=0.0，剔除 2 条并列原因，报告中注明 N 与原始样本数之差。若三条全缺标准或全为自评则 N=0，报告“CAR 不可计算（无有效评分样本）”，不输出数值。\n## 限制\n原文评委为 GPT-4o-mini；当前改用 currentModel 评审会改变分数，不声称复现原论文 CAR 数值。\n评委候选响应对待评模型不可见（独立会话/盲评隔离）时需单独安排；本规程为单评委流程，未做多评委采样。\n评分提示模板与任务特定评估标准的具体文本需由使用者提供或确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"clinical-acceptance-rate-evaluation\",\n    \"functionIds\": [\n      \"clinical-acceptance-rate-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按原文 LLM-as-a-Judge 范式，接收每条候选响应的四要素（病灶类别与原始问题、金标准参考答案、候选响应、任务特定评估标准），由当前模型按 1–10 量表（1–3 错误/幻觉，4–5 正确但模糊，6–8 临床准确，9–10 优秀）评分，返回含逐步推理轨迹与整数分数的 JSON，并按 CAR = 评分≥6 的比例汇总。全部步骤由 currentModel 直接完成，无需外部工具。原文使用 GPT-4o-mini 作评委，改用当前模型会改变分数，不声称复现原论文数值；若无独立评委模型则不能由被评模型自评。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"benchmarks [14, 39], we adopt an LLM-as-a-Judge evaluation paradigm, using GPT-4o-mini to score each model\\noutput on a 1–10 scale based on diagnostic accuracy, report\\ncompleteness, and clinical coherence. Inspired by the rigorous evaluation framework of Med-PaLM [40], we further\\nreport the Clinical Acceptance Rate (CAR), defined as the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"it to treat the reference answer as the ground truth for all\\nPage 18 of 21\\n\\n\\n\\n\\ndenotes a wrong diagnosis or hallucination, 4–5 a correct but\\nvague description, 6–8 a clinically accurate response, and\\n9–10 an excellent, professional output. The judge returns a\\nJSON object containing a step-by-step reasoning trace and\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"a corresponding integer score, and the Clinical Acceptance\\nRate (CAR) is computed as the proportion of responses\\nscoring at least 6. \\n\\nFor each sample, the evaluation prompt\\nprovides four components: (1) the lesion category and\\nthe original question, which supply the clinical context;\\n(2) the gold-standard reference answer; (3) the candidate\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"proportion of responses receiving a judge score of at least 6:\\n1 ∑\\n𝕀(𝑠 ≥ 6),\\n𝑁 𝑖=1 𝑖\\n𝑁\\n\\n\\n\\nComparison with State-of-the-art Methods\\nWe compare EndoCogniAgent with a broad range of\\nstate-of-the-art models, including general-purpose MLLMs\\nsuch as Step-1o, Yi-Vision [41], GPT-4o [42], and Gemini\\n2.5 Pro [43], medical MLLMs including LLaVA-Med [11],\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评模型的候选响应集合；每条附病灶类别与原始问题、金标准参考答案、候选响应文本、任务特定评估标准；以及评委模型（不能是被评模型自身）。\",\n      \"steps\": [\n        \"核对每条样本是否齐备四要素：病灶类别与原始问题、金标准参考答案、候选响应、任务特定评估标准；缺项则标记该条无法评分并记录。\",\n        \"对每条候选响应，由独立评委模型以金标准参考答案为基准，按诊断准确性、报告完整性与临床一致性三个维度逐项比较。\",\n        \"按 1–10 量表给出整数分数：1–3 错误诊断或幻觉，4–5 正确但模糊，6–8 临床准确，9–10 优秀专业输出。\",\n        \"输出含逐步推理轨迹与对应整数分数的 JSON 对象。\",\n        \"逐条汇总 CAR = (1/N)·Σ 1(s_i ≥ 6)，其中 s_i 为第 i 条评分。\",\n        \"输出每条评分与推理轨迹以及 CAR 汇总值；评委非 GPT-4o-mini 时在结果中注明模型差异。\"\n      ],\n      \"output\": \"每条响应的 1–10 整数评分与推理轨迹 JSON，以及 Clinical Acceptance Rate (CAR) 汇总值。\",\n      \"success\": \"每条候选响应均得到整数评分与推理轨迹；CAR 按评分≥6 的比例正确计算；评分维度覆盖诊断准确性、报告完整性与临床一致性。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-evaluation\",\n        \"subdomain\": \"endoscopic-diagnosis\",\n        \"task\": \"llm-judge-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"plain\"\n          },\n          {\n            \"type\": \"json\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"json\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"number\",\n            \"format\": \"plain\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"a corresponding integer score, and the Clinical Acceptance\\nRate (CAR) is computed as the proportion of responses\\nscoring at least 6. \\n\\nFor each sample, the evaluation prompt\\nprovides four components: (1) the lesion category and\\nthe original question, which supply the clinical context;\\n(2) the gold-standard reference answer; (3) the candidate\"\n        }\n      },\n      {\n        \"domain\": \"medical-evaluation\",\n        \"subdomain\": \"endoscopic-diagnosis\",\n        \"task\": \"clinical-acceptance-rate\",\n        \"inputs\": [\n          {\n            \"type\": \"integer\",\n            \"format\": \"plain\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"number\",\n            \"format\": \"plain\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"proportion of responses receiving a judge score of at least 6:\\n1 ∑\\n𝕀(𝑠 ≥ 6),\\n𝑁 𝑖=1 𝑖\\n𝑁\\n\\n\\n\\nComparison with State-of-the-art Methods\\nWe compare EndoCogniAgent with a broad range of\\nstate-of-the-art models, including general-purpose MLLMs\\nsuch as Step-1o, Yi-Vision [41], GPT-4o [42], and Gemini\\n2.5 Pro [43], medical MLLMs including LLaVA-Med [11],\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文评委为 GPT-4o-mini；当前改用 currentModel 评审会改变分数，不声称复现原论文 CAR 数值。\",\n      \"评委候选响应对待评模型不可见（独立会话/盲评隔离）时需单独安排；本规程为单评委流程，未做多评委采样。\",\n      \"评分提示模板与任务特定评估标准的具体文本需由使用者提供或确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条候选响应均得到整数评分与推理轨迹；CAR 按评分 ≥6 的比例正确计算；评分维度覆盖诊断准确性、报告完整性与临床一致性。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：两条匿名样本，评委为独立于被评模型的当前模型。(1) sample_id=S1：病灶类别为“结肠息肉”，问题“描述内镜下所见并给出诊断”，-lgold“结肠镜见一枚约 6mm 无蒂黏膜隆起，表面光滑，考虑良性腺瘤性息肉”，候选响应“见 6mm 无蒂隆起，表面光滑，考虑良性息肉，建议随访”，任务标准要求覆盖大小、形态、诊断。逐维比较：大小/形态/诊断与参考答案一致，要点齐全，术语连贯 → 赋分 8（临床准确、要点完整），推理轨迹按三维修列依据。(2) sample_id=S2：同类参考，候选响应“见大范围溃疡型病变，考虑腺癌”，与参考答案冲突且含虚构溃疡 → 诊断为错误/幻觉 → 赋分 2。汇总：s_1=8≥6 记 1，s_2=2<6 记 0，N=2，CAR=(1+0)/2=0.5（50%），剔除 0 条；输出 JSON 数组含两条 reasoning_trace 与整数 score，并附 judge_note 说明非 GPT-4o-mini 评委。\",\n  \"negative\": \"合成输入：三条匿名样本。(1) S3 缺任务特定评估标准 → 标“无法评分（缺项）”剔除，不计入 CAR；(2) S4 评委即被评模型本身 → 标“无法评分（自评）”剔除；(3) S5 四要素齐全，候选响应“有息肉”（诊断正确但描述模糊、缺大小与形态要点）→ 按量表落入 4–5 区间，赋分 5；5<6 记 0。汇总：N=1，分子 0，CAR=0/1=0.0，剔除 2 条并列原因，报告中注明 N 与原始样本数之差。若三条全缺标准或全为自评则 N=0，报告“CAR 不可计算（无有效评分样本）”，不输出数值。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ccdbdbbb0d77886db6fbb8751901c30b1f1436d5a026fe754ea19d99680c60b8",
+    "type": "skill",
+    "name": "bpa-confidence-deferral",
+    "description": "使用已学到的记忆状态轨迹、验证集（病例与医生处方）与待预测病例，按贝叶斯预测平均（BPA）对状态加权、合并候选处方概率、给出Top-1/Top-3及置信度，并对低置信病例输出转诊信号。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：温度 τ 与保留状态数 K 的取值（原文实验为 K=5、τ=5）。",
+      "需要验证集 Dval（病例与医生处方）以及保留的记忆状态轨迹作为输入，需由上游提供。",
+      "以当前 DSH 模型替代原文 gpt-oss-120b 运行各记忆状态的预测，置信度数值可能不同于原文。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-llm",
+      "subdomain": "bpa-uncertainty",
+      "task": "posterior-weighting",
+      "inputs": [
+        {
+          "type": "memory-trajectory",
+          "format": "text"
+        },
+        {
+          "type": "validaton-set",
+          "format": "json"
+        },
+        {
+          "type": "patient-clinical-record",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "regimen-posterior-distribution",
+          "format": "json"
+        },
+        {
+          "type": "confidence-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: bpa-confidence-deferral\ndescription: \"使用已学到的记忆状态轨迹、验证集（病例与医生处方）与待预测病例，按贝叶斯预测平均（BPA）对状态加权、合并候选处方概率、给出Top-1/Top-3及置信度，并对低置信病例输出转诊信号。\"\n---\n\n# bpa-confidence-deferral\n## 输入\n已学到的记忆状态轨迹 m1..mT、一个验证集 Dval（病例与医生处方）、以及待预测的新患者记录。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入：已学到的记忆状态轨迹 m1..mT（每个状态可对给定病例条件化Predictor返回最多3个候选方案）、验证集 Dval（每个病例含患者记录 x 与医生处方 y，验证集非空）、待预测病例列表。参数默认取教学实验值：K=5（若 T<K 则 K=T）、温度 τ=5、候选位置先验 π=(0.85,0.11,0.04)，π1=0.85，π≥1=π2+π3=0.15；调用方也可显式给定 K 与 τ（τ>0），以显式值为准。先对医生处方和各候选方案做规范化：统一药名大小写、去空白、按药物同义名合并（合并依据由调用方提供药名同义词表；未提供则只做大小写与去空白）。任一验证病例缺医生处方则不能计入命中统计，须报告缺口并停止。\n   预期 规范化后的验证集病例-处方对、可调用的状态列表 m1..mT 及确定的参数 K、τ、π。\n   失败时 轨迹为空、验证集为空、τ≤0、或任一验证病例缺医生处方时停止流程并向用户报告缺失项；不臆造处方或参数。\n2. 对每个记忆状态 mk（k=1..T），在验证集每个病例 x 上运行其条件化 Predictor，得到候选方案列表 ŷk,1:3（按预测器返回顺序编号为位置1、2、3；不足3个时只计入实际返回的位置）。将候选与医生处方 y 按第1步规范比对，统计：位置1命中 ck,1（y 等于 ŷk,1）；位置2或3命中 ck,≥1（y 等于 ŷk,2 或 ŷk,3 且非位置1命中；同一方案在多个位置重复出现只记一次，按最高位次归类）；两者皆非 ui=uk（未命中）。满足 hk=ck,1+ck,≥1，ck,1+ck,≥1+uk=|Dval|。\n   预期 每个状态的命中计数表 {状态号, ck,1, ck,≥1, hk, uk}，以及各状态在验证集上的原始候选列表（供后续加权使用）。\n   失败时 若某状态在验证病例上Predictor调用失败或返回空候选，该状态不能获得有效计数：记录原因并排除该状态（不得以0命中代替）；若所有状态均无效，停止流程并报告。排除导致有效状态少于K时按有效数取top K。\n3. 用 Beta(1,1) 先验与位置先验计算每个有效状态的验证边际似然：p(Dval|mk)=π1^{ck,1}·π≥1^{ck,≥1}·B(hk+1,uk+1)，其中 B(a,b)=Γ(a)Γ(b)/Γ(a+b) 为 Beta 函数，π≥1=π2+π3=0.15；令 ℓk=log p(Dval|mk)（对全部验证病例的联合似然，故不同状态须在同一验证集上比较）。按 ℓk 从大到小保留 top K 个状态（K≤有效状态数；τ 为预设常数则排序与 τ 无关），遇到并列时保留全部并列状态，K 为上限但并列可令保留数略大于K，并如实记录并列；否则保留正好K个。将保留状态重新编号为 m1..mK。\n   预期 保留状态列表（原状态号、重新编号、ℓk、ck,1、ck,≥1、hk、uk）。\n   失败时 若某状态 ℓk 为 -inf 或 NaN（如命中计数非法、B函数数值溢出），报告该状态无法参与加权；全部状态计算失败则停止流程。\n4. 对保留的K个状态计算温度平滑后验权重：wk=exp(ℓk/τ)/Σ_{q=1..K} exp(ℓq/τ)，τ 取第1步确定值（默认5），各状态先验取均匀先验。数值稳定做法：令 m=max_q ℓq，wk=exp((ℓk-m)/τ)/Σ_q exp((ℓq-m)/τ)，保证分母>0且 Σwk=1。\n   预期 归一化状态权重表 {重新编号状态, 原状态号, wk}，Σwk=1（容差1e-9）。\n   失败时 若分母为0或任一 wk 非有限，停止流程并报告数值异常；可回退为仅保留最高 ℓ 的状态（权重1）并注明，不得输出未归一化权重。\n5. 对每个待预测病例 x，逐一在每个保留状态 mk 上调用条件化 Predictor，得到候选方案 ŷk,1:3（规范化同第1步）。单个状态上的预测似然 p(y|x,mk)=Σ_{j=1..3} πj·1[ŷk,j=y]（π=(0.85,0.11,0.04)）。跨状态加权求和得 pBPA(y|x)=Σ_k wk·p(y|x,mk)。对同一规范化方案在不同状态、不同位置重复出现的质量累加合并，得到该病例的候选方案后验概率分布（各候选按质量从大到小排序）；未在任何状态候选中出现的方案隐含质量为0，不列入分布。按后验质量排序输出 Top-1（质量最大者）与 Top-3（质量最高的至多3个）。每个报告方案的置信度分数即其 pBPA(y|x) 值。对每个病例检查选项：若调用方给定阈值 θ（置信度阈值），Top-1置信度 <θ 的病例标记为低置信并输出转诊信号（需专科复核）；若给定保留比例 ρ（如最信的一半/四分之一），按全部待预测病例的 Top-1置信度降序取前 ρ 比例，其余标记为低置信并输出转诊信号；两种模式由调用方按其一给定，未给定时默认以 Top-1置信度最低为最低置信提示，但必须显式报告未给阈值。高置信病例不输出转诊信号，仍照常输出全部概率分布、Top-1/Top-3和置信度。\n   预期 对每个待预测病例：候选方案→后验概率的分布（总和=1，容差1e-9）、Top-1、Top-3（按后验质量排序）、每个报告方案的置信度分数、以及是否低置信及转诊信号（需专科复核）。\n   失败时 某病例在部分状态上Predictor失败时，在该病例上按已成功状态重新归一化 wk 并注明覆盖状态数少于K；全部状态失败则该病例标记为无法预测并输出转诊信号（不可算得置信度），不猜测结果。重复方案合并后若总质量浮点偏离1须重新归一化并报告。\n## 输出\n每个候选方案的处方概率分布；Top-1/Top-3；每个报告方案的置信度分数；低置信病例的转诊信号。\n## 完成条件\n对任意新病例输出各候选方案的后验概率且总和为 1；Top-1/Top-3 由后验质量排序得到；置信度分数可用于按阈值划分高置信与低置信病例，低置信病例被标记为需专科复核。\n对任意新病例输出各候选方案的后验概率且总和为 1；Top-1/Top-3 由后验质量排序得到；置信度分数可用于按阈值划分高置信与低置信病例，低置信病例被标记为需专科复核。\n## 离线自检\n正常输入 合成正常输入：T=6个记忆状态、验证集6例（含医生处方）、待预测1例，K=5、τ=5、π=(0.85,0.11,0.04)。验证计数：状态1-5各 ck,1=4、ck,≥1=1、uk=1；状态6 ck,1=2、ck,≥1=1、uk=3。由B(6,2)=Γ6Γ2/Γ8=120·1/5040=0.02381，p(Dval|m1..5)=0.85^4·0.15·0.02381≈0.001866，状态6=0.85^2·0.15·B(4,4)=0.7225·0.15·B(4,4)。状态6 ℓ最低被淘汰，保留状态1-5等似然故 wk=0.2。待预测病例上状态1-5均返回同一首候选方案A（位置1），状态3另在位置2给出方案B：pBPA(A)=0.85+f，pBPA(B)=0.11·0.2=0.022；其余0.85部分（重复状态贡献）已并入A。全分布总和=1，Top-1=A、Top-3含A与B，置信度(A)=0.85+f；若调用方给 θ=0.9 且0.85+f<0.9，则该病例输出转诊信号。\n条件不满足 合成异常/边界输入：T=6状态但验证集仅3例；状态1、2有效（命中 ck,1=2,ck,≥1=1,uk=0），状态3-6在验证病例上Predictor调用失败或返回空候选。按步骤：状态3-6被排除并记录原因（不得以0命中补计），有效状态数2<K=5，按第3步保留为top 2（并列全部保留），重新编号m1=状态1、m2=状态2；若两者 ℓ 相等则 wk=(0.5,0.5)。待预测病例上状态1返回[A,B,C]、状态2返回[B,D,E]：pBPA(A)=0.5·0.85=0.425，pBPA(B)=0.5·0.11+0.5·0.85=0.48，Top-1=B，置信度(B)=0.48<0.9→低置信→输出转诊信号。若进一步状态1、2在验证集也全部失败，则第2步报告没有任何有效状态并停止流程，不输出处方概率或臆造置信度；任一验证病例缺医生处方同样停止并报告缺口。\n## 限制\n待确认：温度 τ 与保留状态数 K 的取值（原文实验为 K=5、τ=5）。\n需要验证集 Dval（病例与医生处方）以及保留的记忆状态轨迹作为输入，需由上游提供。\n以当前 DSH 模型替代原文 gpt-oss-120b 运行各记忆状态的预测，置信度数值可能不同于原文。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"bpa-confidence-deferral\",\n    \"functionIds\": [\n      \"bpa-confidence-deferral\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"在验证集上运行各记忆状态、统计 ck,1/ck,>1/uk、按 Beta(1,1) 与 π=(0.85,0.11,0.04) 计算验证边际似然、保留 top K 状态并按温度平滑权重加权得 pBPA 与置信度，均为确定性算分，目录无对应入口；由当前模型直接完成。移除该项则无法产出处方概率分布与低置信转诊信号。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We retain the top K ≤ T states by validation marginal likelihood; setting K = T\\nrecovers the full trajectory. After reindexing the retained states as m1 , . \\n\\n, mK , we write\\nexp{ℓk /τ }\\n,\\nwk = PK\\nq=1 exp{ℓq /τ }\\n\\nℓk = log p(Dval | mk ),\\n\\nwhich is a temperature-smoothed normalized posterior weight under a uniform prior over retained\\nstates.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"represent p(y | x, mk ) with an empirical-Bayes-style candidate-position prior estimated from a small\\nsubset of the training set, π = (0.85, 0.11, 0.04) [Robbins, 1956]:\\np(y | x, mk ) =\\n\\n\\n\\nπj 1[ŷk,j = y].\\n\\n\\nFor p(Dval | mk ), we run each retained memory state on every validation case and count position-1\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"hits ck,1 , position-2-or-3 hits ck,>1 , and misses uk , with hk = ck,1 + ck,>1 and π>1 = π2 + π3 .\\nWith a Beta(1, 1) prior on the top-3 hit probability, the integrated validation likelihood is\\nc\\n\\n\\n\\nk,>1\\np(Dval | mk ) = π1k,1 π>1\\nB(hk + 1, uk + 1).\\n\\nAppendix J gives the derivation and reports alternatives that relax the shared candidate-position prior.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Substituting the candidate-position predictive likelihood gives\\npBPA (y | x) =\\n\\n\\n\\nπj 1[ŷk,j = y].\\n\\n\\n\\nFor top-1 evaluation, we report the regimen with maximum posterior predictive mass; for top3 evaluation, we report the three regimens with highest posterior predictive mass. For selective\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"已学到的记忆状态轨迹 m1..mT、一个验证集 Dval（病例与医生处方）、以及待预测的新患者记录。\",\n      \"steps\": [\n        \"对每个记忆状态 mk 在验证集每个病例上运行预测，将 3 个候选与医生处方在药物名规范化后比对，统计位置 1 命中 ck,1、位置 2-3 命中 ck,>1、未命中 uk（hk=ck,1+ck,>1）。\",\n        \"以 Beta(1,1) 先验与候选位置先验 π=(0.85,0.11,0.04)（π>1=0.15）计算验证边际似然 p(Dval|mk)=π1^{ck,1}·π>1^{ck,>1}·B(hk+1,uk+1)，取 ℓk=log p(Dval|mk)。\",\n        \"按验证边际似然保留 top K 个状态（K≤T，原文实验 K=5），重新编号为 m1..mK；计算 wk=exp(ℓk/τ)/Σq exp(ℓq/τ)（原文 τ=5）。\",\n        \"对每个保留状态用候选位置先验给出 p(y|x,mk)=Σj πj·1[ŷk,j=y]，加权求和 pBPA(y|x)=Σk wk·p(y|x,mk)，对重复方案按后验质量合并。\",\n        \"对每个待预测病例输出候选方案的处方概率分布（总和为 1）、按后验质量排序的 Top-1 与 Top-3、每个报告方案的置信度分数；对低置信病例输出转诊信号（阈值或保留比例由调用方给定）。\"\n      ],\n      \"output\": \"每个候选方案的处方概率分布；Top-1/Top-3；每个报告方案的置信度分数；低置信病例的转诊信号。\",\n      \"success\": \"对任意新病例输出各候选方案的后验概率且总和为 1；Top-1/Top-3 由后验质量排序得到；置信度分数可用于按阈值划分高置信与低置信病例，低置信病例被标记为需专科复核。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-llm\",\n        \"subdomain\": \"bpa-uncertainty\",\n        \"task\": \"posterior-weighting\",\n        \"inputs\": [\n          {\n            \"type\": \"memory-trajectory\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"validaton-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"patient-clinical-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"regimen-posterior-distribution\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"confidence-score\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We retain the top K ≤ T states by validation marginal likelihood; setting K = T\\nrecovers the full trajectory. After reindexing the retained states as m1 , . \\n\\n, mK , we write\\nexp{ℓk /τ }\\n,\\nwk = PK\\nq=1 exp{ℓq /τ }\\n\\nℓk = log p(Dval | mk ),\\n\\nwhich is a temperature-smoothed normalized posterior weight under a uniform prior over retained\\nstates.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：温度 τ 与保留状态数 K 的取值（原文实验为 K=5、τ=5）。\",\n      \"需要验证集 Dval（病例与医生处方）以及保留的记忆状态轨迹作为输入，需由上游提供。\",\n      \"以当前 DSH 模型替代原文 gpt-oss-120b 运行各记忆状态的预测，置信度数值可能不同于原文。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新病例输出各候选方案的后验概率且总和为 1；Top-1/Top-3 由后验质量排序得到；置信度分数可用于按阈值划分高置信与低置信病例，低置信病例被标记为需专科复核。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：T=6个记忆状态、验证集6例（含医生处方）、待预测1例，K=5、τ=5、π=(0.85,0.11,0.04)。验证计数：状态1-5各 ck,1=4、ck,≥1=1、uk=1；状态6 ck,1=2、ck,≥1=1、uk=3。由B(6,2)=Γ6Γ2/Γ8=120·1/5040=0.02381，p(Dval|m1..5)=0.85^4·0.15·0.02381≈0.001866，状态6=0.85^2·0.15·B(4,4)=0.7225·0.15·B(4,4)。状态6 ℓ最低被淘汰，保留状态1-5等似然故 wk=0.2。待预测病例上状态1-5均返回同一首候选方案A（位置1），状态3另在位置2给出方案B：pBPA(A)=0.85+f，pBPA(B)=0.11·0.2=0.022；其余0.85部分（重复状态贡献）已并入A。全分布总和=1，Top-1=A、Top-3含A与B，置信度(A)=0.85+f；若调用方给 θ=0.9 且0.85+f<0.9，则该病例输出转诊信号。\",\n  \"negative\": \"合成异常/边界输入：T=6状态但验证集仅3例；状态1、2有效（命中 ck,1=2,ck,≥1=1,uk=0），状态3-6在验证病例上Predictor调用失败或返回空候选。按步骤：状态3-6被排除并记录原因（不得以0命中补计），有效状态数2<K=5，按第3步保留为top 2（并列全部保留），重新编号m1=状态1、m2=状态2；若两者 ℓ 相等则 wk=(0.5,0.5)。待预测病例上状态1返回[A,B,C]、状态2返回[B,D,E]：pBPA(A)=0.5·0.85=0.425，pBPA(B)=0.5·0.11+0.5·0.85=0.48，Top-1=B，置信度(B)=0.48<0.9→低置信→输出转诊信号。若进一步状态1、2在验证集也全部失败，则第2步报告没有任何有效状态并停止流程，不输出处方概率或臆造置信度；任一验证病例缺医生处方同样停止并报告缺口。\"\n}"
+    }
+  ]
+}

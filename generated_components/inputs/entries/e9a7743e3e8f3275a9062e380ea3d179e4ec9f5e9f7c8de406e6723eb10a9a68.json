@@ -1,0 +1,174 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:f67eb3740c3983140132e1e392d10441f13b364420c97cb50508e355c838515a",
+    "type": "skill",
+    "name": "ehr-task-exec",
+    "description": "输入一条含多步与条件逻辑的临床任务指令及可访问的 FHIR 兼容 EHR 入口。先转述指令、标出条件作用域与隐含约束并制定逐步计划，再按需检索患者与临床资源、用计算器完成数值运算，仅在前置条件全部满足时写入资源，最终按指定数据类型返回非空答案。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文的 finish 工具用于强制输出类型与结构；目录候选无专用 finish 工具，最终输出类型由本 Skill 步骤约束并依赖模型按格式生成。",
+      "与原文不同：此处执行者为当前 DSH 模型而非 GPT-4.1，不复现论文的成功率或任务级数值。",
+      "待确认：FHIR 服务的地址与认证方式（如 FHIR_SERVER_BASE_URL、FHIR_SERVER_ACCESS_TOKEN）。",
+      "待确认：任务指令与期望输出格式的约定来源。",
+      "目录候选中缺少与 observation/vitals/procedure/condition/medication request 逐项对应的专用检索与 vitals create 工具，相应操作需以通用资源检索与资源创建覆盖。",
+      "运行时 GET 结果条数上限（原文约 200）与评估端完整数据（count 最高 5000）之间的差异待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "ehr-agent",
+      "subdomain": "clinical-task",
+      "task": "ehr-task-execution",
+      "inputs": [
+        {
+          "type": "clinical-instruction",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ehr-task-answer",
+          "format": "text"
+        },
+        {
+          "type": "fhir-resource",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "fhir-ehr"
+      ]
+    },
+    {
+      "domain": "ehr-agent",
+      "subdomain": "conditional-logic",
+      "task": "condition-branch-validation",
+      "inputs": [
+        {
+          "type": "clinical-instruction",
+          "format": "text"
+        },
+        {
+          "type": "fhir-resource",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "execution-plan",
+          "format": "text"
+        }
+      ],
+      "database": [
+        "fhir-ehr"
+      ]
+    },
+    {
+      "domain": "ehr-agent",
+      "subdomain": "math-reasoning",
+      "task": "dose-calculation",
+      "inputs": [
+        {
+          "type": "fhir-resource",
+          "format": "json"
+        },
+        {
+          "type": "calculator-records",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "calculated-value",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:anthropics/healthcare--anthropic-ai-mcp-server-fhir/search_patients",
+      "condition": null,
+      "target": {
+        "source": {
+          "repository": "https://github.com/anthropics/healthcare",
+          "revision": "c7ed150d376bdd13219eb0bfeb4203e12da85516"
+        },
+        "componentId": "anthropics/healthcare:mcp:npm:@anthropic-ai/mcp-server-fhir"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "coericochen/medagentbenchv2.\n\n\n\nSystem Prompt\nSystem Prompt\nYou are an expert medical AI agent.\nYou will be given a clinical task to perform that involves interacting\nwith a FHIR-compliant EHR system.\nEverything you need to complete the task is in the EHR. \n\nTake your time and think through every step. You MUST plan extensively\nbefore each function call, and reflect extensively on the outcomes of\nthe previous function calls.\nYou have access to the following tools:\n• fhir patient search: search and filter for patients using FHIR search\n\nparams\n• calculator: evaluate mathematical expressions in python\n• fhir observation search: search for observations for a patient by code\n• fhir vitals create: file vital signs for all flowsheets\n• fhir vitals search: search for vital signs\n• fhir procedure search: search for procedures\n• fhir condition search: search for conditions\n• fhir medication request create: create a medication request\n• fhir medication request search: search for medication requests\n• fhir service request create: create a service request\n• finish: respond with the final answer in the correct data type\nALWAYS use t",
+        "quote": "the previous function calls.\nYou have access to the following tools:\n• fhir patient search: search and filter for patients using FHIR search\n\nparams\n• calculator: evaluate mathematical expressions in python\n• fhir observation search: search for observations for a patient by code\n• fhir vitals create: file vital signs for all flowsheets"
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:anthropics/healthcare--anthropic-ai-mcp-server-fhir/search_resource",
+      "condition": null,
+      "target": {
+        "source": {
+          "repository": "https://github.com/anthropics/healthcare",
+          "revision": "c7ed150d376bdd13219eb0bfeb4203e12da85516"
+        },
+        "componentId": "anthropics/healthcare:mcp:npm:@anthropic-ai/mcp-server-fhir"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "coericochen/medagentbenchv2.\n\n\n\nSystem Prompt\nSystem Prompt\nYou are an expert medical AI agent.\nYou will be given a clinical task to perform that involves interacting\nwith a FHIR-compliant EHR system.\nEverything you need to complete the task is in the EHR. \n\nTake your time and think through every step. You MUST plan extensively\nbefore each function call, and reflect extensively on the outcomes of\nthe previous function calls.\nYou have access to the following tools:\n• fhir patient search: search and filter for patients using FHIR search\n\nparams\n• calculator: evaluate mathematical expressions in python\n• fhir observation search: search for observations for a patient by code\n• fhir vitals create: file vital signs for all flowsheets\n• fhir vitals search: search for vital signs\n• fhir procedure search: search for procedures\n• fhir condition search: search for conditions\n• fhir medication request create: create a medication request\n• fhir medication request search: search for medication requests\n• fhir service request create: create a service request\n• finish: respond with the final answer in the correct data type\nALWAYS use t",
+        "quote": "the previous function calls.\nYou have access to the following tools:\n• fhir patient search: search and filter for patients using FHIR search\n\nparams\n• calculator: evaluate mathematical expressions in python\n• fhir observation search: search for observations for a patient by code\n• fhir vitals create: file vital signs for all flowsheets"
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:anthropics/healthcare--anthropic-ai-mcp-server-fhir/create_resource",
+      "condition": "仅当条件分支前提满足且任务要求写入时调用",
+      "target": {
+        "source": {
+          "repository": "https://github.com/anthropics/healthcare",
+          "revision": "c7ed150d376bdd13219eb0bfeb4203e12da85516"
+        },
+        "componentId": "anthropics/healthcare:mcp:npm:@anthropic-ai/mcp-server-fhir"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ach function call, and reflect extensively on the outcomes of\nthe previous function calls.\nYou have access to the following tools:\n• fhir patient search: search and filter for patients using FHIR search\n\nparams\n• calculator: evaluate mathematical expressions in python\n• fhir observation search: search for observations for a patient by code\n• fhir vitals create: file vital signs for all flowsheets\n• fhir vitals search: search for vital signs\n• fhir procedure search: search for procedures\n• fhir condition search: search for conditions\n• fhir medication request create: create a medication request\n• fhir medication request search: search for medication requests\n• fhir service request create: create a service request\n• finish: respond with the final answer in the correct data type\nALWAYS use the finish tool to respond with your final answer. The output\nformat will be stated in the instructions or context.\n\n\nIf a value is a number, DO NOT respond with the\nstring version of it. There should not be empty responses like []. \n\nBAD Examples:\nfinish ({ value : [] })\nfinish ({ value : [\" -1\"] })\nfinish ({ value : [\"1",
+        "quote": "• fhir vitals search: search for vital signs\n• fhir procedure search: search for procedures\n• fhir condition search: search for conditions\n• fhir medication request create: create a medication request\n• fhir medication request search: search for medication requests\n• fhir service request create: create a service request"
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:oath-md/oathmcp/find_calculator",
+      "condition": "仅当步骤涉及算术、均值、时间差或剂量换算时调用",
+      "target": {
+        "source": {
+          "repository": "https://github.com/OATH-md/OathMCP",
+          "revision": "84640c5bbd11b9b8b73eafa1883e1814a26b8e5f"
+        },
+        "componentId": "OATH-md/OathMCP:mcp:npm:@oath-md/oath-mcp"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "s, we introduced structured tools for each FHIR interaction, such\nas fhir patient search, fhir observation search, and fhir service request create.\nThese tools abstracted away low-level HTTP details and enforced correct formatting.\n\n\nSeveral tasks required the agent to perform math reasoning, such\nas averaging blood glucose readings over time or computing time differences between clinical\nevents. To support these needs, we introduced a calculator tool that evaluates Python expressions within a restricted sandbox environment. \n\nThis\napproach allows the agent to perform reliable inline calculations while preventing arithmetic\nhallucinations. By offloading numerical reasoning to a purpose-built tool, the agent can focus\non higher-level clinical decision-making while ensuring correctness in computational steps.\nEnsuring Output Correctness. Even when the agent executed the all right actions, it\nsometimes produced outputs in incorrect formats, such as returning a number as a string or\nomitting required fields. To mitigate this, we introduced a dedicated finish tool responsible\nfor processing the agent’s final respo",
+        "quote": "To support these needs, we introduced a calculator tool that evaluates Python expressions within a restricted sandbox environment. \n\nThis\napproach allows the agent to perform reliable inline calculations while preventing arithmetic\nhallucinations. By offloading numerical reasoning to a purpose-built tool, the agent can focus"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ehr-task-exec\ndescription: \"输入一条含多步与条件逻辑的临床任务指令及可访问的 FHIR 兼容 EHR 入口。先转述指令、标出条件作用域与隐含约束并制定逐步计划，再按需检索患者与临床资源、用计算器完成数值运算，仅在前置条件全部满足时写入资源，最终按指定数据类型返回非空答案。\"\n---\n\n# ehr-task-exec\n## 输入\n一条自然语言临床任务指令（可含条件逻辑、多步要求与隐含约束）以及可访问的 FHIR 兼容 EHR 系统入口（患者、观察、生命体征、操作、条件和用药/服务请求等资源）。\n## 固定工具映射\ntool:fh-search-patients 可选 mcp:anthropics/healthcare--anthropic-ai-mcp-server-fhir/search_patients c7ed150d376bdd13219eb0bfeb4203e12da85516 mcp__mcp-server-fhir-51c41976__search_patients\ntool:fh-search-resource 可选 mcp:anthropics/healthcare--anthropic-ai-mcp-server-fhir/search_resource c7ed150d376bdd13219eb0bfeb4203e12da85516 mcp__mcp-server-fhir-51c41976__search_resource\ntool:fh-create-resource 可选 mcp:anthropics/healthcare--anthropic-ai-mcp-server-fhir/create_resource c7ed150d376bdd13219eb0bfeb4203e12da85516 mcp__mcp-server-fhir-51c41976__create_resource\ntool:find-calculator 可选 mcp:oath-md/oathmcp/find_calculator 84640c5bbd11b9b8b73eafa1883e1814a26b8e5f mcp__oath-compact__find_calculator\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 在执行任何工具调用前解析并复述指令。\n- 逐句转述任务意图、显式指定的输出数据类型与格式（数值、日期、列表、成对值或确认信息），并列出全部条件分支与隐含约束。\n- 条件作用域判定：若指令形如“若 X，则做 Y，并同时做 Z”，则 Y 与 Z 均按条件式处理，除非 Z 在句中明确写作独立动作。\n- 记录任务是否规定缺失数据的占位值（如 -1）、是否要求创建资源，以及每条写入的动作、资源类型与必需字段。\n- 确认已知信息：FHIR 服务地址与认证（配置名如 FHIR_SERVER_BASE_URL、FHIR_SERVER_ACCESS_TOKEN）以及任务指令与期望输出格式的来源；未提供时记为待确认项，不得代填。\n本步不调用任何外部工具。\n   预期 instruction_parsing 记录：意图复述、输出数据类型与格式、条件分支清单（含作用域标注）、隐含约束、缺失数据规则、写入要求与待确认项清单。\n   失败时 若指令为空或无法辨认要执行的任务，停止并向用户报告缺失的任务指令，不进行任何工具调用。\n2. 依据 instruction_parsing（第1步）制定逐步计划，按依赖顺序列出：\n- 第1项：定位患者的检索条件（姓名、出生日期、标识或 MRN）。\n- 其后：按任务逐项列出所需资源类型（患者、观察、生命体征、操作、条件、用药请求、服务请求）及其检索参数。\n- 数值类需求：标出需调用计算器的步骤与所需运算（均值、时间差、剂量换算）。\n- 写入步骤：标明每项写入的进入前提（仅在相关观测值或条件满足时才进入）与所需字段。\n- 缺失数据处理：对每个检索项写明结果为空时按任务规则采取的动作（返回约定占位值、跳过受影响输出或判定条件不成立），不得虚构数据。\n计划本身不是动作，本步不调用外部工具。\n   预期 execution_plan 记录：按顺序排列的检索、计算、写入与输出步骤，每步的进入前提、依赖的输入、所需参数与缺失数据动作。\n   失败时 若某个输出无法对应到任何可执行的检索或计算步骤，或规则依据不足，则把该输出标为缺项并继续其余可判定部分，向用户报告缺项，不得自行补充规则。\n3. 定位患者并检索主数据。\n- 先用患者检索按第1步记录的条件查找（姓名、出生日期或标识/MRN），取得 subject.reference 作为后续检索与写入的 subject.reference。\n- 再按 execution_plan（第2步）顺序，对每种所需资源类型以通用资源检索按 FHIR 检索参数（resourceType 与对应检索参数）读取观察、生命体征、操作、条件、用药请求或服务请求。\n- 运行时单次 GET 返回条数存在上限（原文约 200 条，评估端完整数据最高 5000 条）；若计划所需结果可能超出单次上限，应缩小检索参数范围分段取数并在记录中注明可能存在的不完整。\n- 对绑定未覆盖的资源类型，用通用资源检索或通用资源创建按 resourceType 覆盖，不另行构造 HTTP 请求。\n- 只检索计划中列出的资源，避免无依据的推测性调用。\n   调用条件 始终：需要把患者定位到 subject.reference 时首先调用。 调用 mcp__mcp-server-fhir-51c41976__search_patients 按第1步记录的患者检索条件传入检索参数（姓名、出生日期或标识/MRN 等，参数名以工具自身说明为准），并注明 FHIR 服务地址与认证来源配置名。\n   调用条件 在患者检索返回有效 subject.reference 后，按第2步 execution_plan 逐项检索所需资源类型时调用。 调用 mcp__mcp-server-fhir-51c41976__search_resource 传入第3步得到的 subject.reference 与计划中的资源类型（resourceType）及对应 FHIR 检索参数（参数名以工具自身说明为准）。\n   预期 clinical_data 记录：subject.reference 以及各资源类型的检索结果（含观测值、单位、时间与相关字段），并标注每次检索的条数是否触及返回上限。\n   失败时 若 FHIR 工具不可用、认证或地址配置缺失、返回异常，则记录缺项并停止受影响的检索；仅影响部分资源类型时其余检索照常完成。若患者检索无结果，不得虚构 subject.reference，停止后续依赖该患者的检索与写入，报告无法定位患者。\n4. 核对第3步返回的各项数据，处理空结果与不可用项：\n- 对每个计划所需字段判断是否存在且可用；结果为空、时间不明或单位缺失时，记为缺失并回到 Byte 2 的缺失数据动作（输出约定占位值如 -1，或判定相关条件不成立）。\n- 删除与任务无关或来源不明的记录，不为填补空缺而推测或改写数值。\n- 若任务所需检索结果被第3步标注触及返回上限，在记录中标注数据可能不完整，并在答案确认信息中说明，不影响其余可判定输出。\n   预期 validated_data 记录：逐项字段的可用性判断、缺失项清单与对应缺失数据动作、以及可能不完整的检索范围。\n   失败时 若所需数据全部缺失，按任务规定的缺失数据处理逐项产出占位值或跳过受影响写入，不返回空结果；仍报告缺失的字段名称。\n5. 对需要数值运算的步骤调用计算器，不自行口算。\n- 按 execution_plan 中的运算需求（如多个观测值的均值、两个临床事件的时间差、剂量换算）向计算器提交 Python 表达式或按临床意图标识查找计算器。\n- 将计算结果写回记录，并校验单位与阈值比较方向（大于、大于等于、小于等符号与数据单位一致）。\n- 只有原始数据在 validated_data 中可用时才计算；缺失项不计算，直接采用第4步确定的缺失数据动作。\n   调用条件 在 validated_data 中相关原始数据可用，且 execution_plan 列出了均值、时间差、剂量换算等数值运算时调用。 调用 mcp__oath-compact__find_calculator 传入第2步列出的临床意图或计算器名称，以及需要输入的变量值来源（validated_data 中的具体观测值、单位与时间）；具体参数名以工具自身说明为准。\n   预期 calc_result 记录：每项数值运算的结果、所用输入与单位，以及与阈值的比较结论（成立、不成立或数据缺失）。\n   失败时 若计算器不可用或计算返回错误，停止依赖该运算的写入与输出并报告缺项；其余不依赖该运算的输出照常完成。不得以心算值代替。\n6. 仅当写入动作的全部前置条件在 validated_data 与 calc_result 上成立时执行写入。\n- 逐项判断条件：全部满足则进入该项写入；仅部分满足或全不满足则不创建该资源，并保持其他独立分支的原有判定结果。\n- 进入写入时，用通用资源创建提交所需资源（用药请求、服务请求、生命体征等）。每个资源必须包含 resourceType、intent（意图）、status、subject.reference 等必需字段，subject.reference 取自第3步患者检索结果，并在写入前用计算器核对过的剂量或数值填充相应字段。\n- 不在写入时执行计划之外的动作；同一资源只创建一次。\n   调用条件 第5步比较结论显示对应前提全部成立，且 execution_plan 列出了该资源类型的写入时调用。 调用 mcp__mcp-server-fhir-51c41976__create_resource 传入资源类型（resourceType）、intent、status、第3步的 subject.reference，以及按 validated_data 与 calc_result 填写的资源字段（参数名以工具自身说明为准）。\n   预期 write_confirm 记录：已创建资源的 resourceType、intent、status、subject.reference 与返回确认信息；未满足条件的写入项记录为未执行及原因。\n   失败时 若条件不成立则不创建并记录。若创建调用返回错误或缺少必需字段，不重试伪造，记录失败项并在最终答案中报告该资源未创建；不影响其他已满足条件的分支。\n7. 按第1步记录的格式组织最终答案。\n- 数值只输出数值本身，不得用字符串包裹；日期按 ISO 字符串格式；输出结构（如单值与成对值）符合指令给出的基数。\n- 每个输出按各自充要条件独立得出：数据可判定时给出计算或检索结果，数据缺失时给出任务约定的占位值并注明缺失项，不得返回空列表或空响应。\n- 条件不成立的写入不出现在确认信息中；已创建的 resourceType 及其 status、subject.reference 记入确认信息。\n- 仅在需要时附上数据可能不完整的说明。\n   预期 final_payload：符合指定数据类型与结构的非空最终答案，含各输出值或占位值、缺失项说明，以及需要时的已创建资源确认信息。\n   失败时 若仍有输出的计算依据不足，标为缺项并在答案中说明，其余输出照常给出，不得用猜测值填补。\n8. 用 finish 语义交付最终答案：以 final_payload（第7步）为唯一内容，按指定数据类型与结构输出；若存在已创建资源，可附上其 resourceType、status、subject.reference 确认信息。\n- 交付前复核：无条件执行了写入、返回了空响应或字符串包裹的数值、或遗漏必需字段时，修正后再交付。\n- 本步骤只交付结果，不执行计划之外的动作。\n   预期 按指定数据类型与结构交付的非空最终答案，以及与之对应的写入资源确认信息（如有）。\n   失败时 若无法形成非空答案，仍按任务约定给出占位占位值与缺项说明并交付，不输出空结果。\n9. 若系统中存在纠正记忆（由既往反馈写入的条目），在开始解析与执行前读取其中的既有记录，用于校准同类指令的条件作用域判定与缺失数据处理方式；记忆条目只作为解释参考，不另增动作，记忆为空或不存在时按前面各步照常执行。\n   预期 memory_notes 记录：与本次任务同类的既有记忆要点（若有），以及据此调整的条件解析或缺失数据处理说明。\n   失败时 若无记忆条目，则记录为空，不做调整，流程照常继续。\n## 输出\n任务最终的数值、日期、列表或确认信息（符合任务规定的数据类型与结构），以及条件满足时在 EHR 中创建的用药请求、服务请求、生命体征等资源。\n## 完成条件\n最终答案以规定数据类型返回且非空；所有成功写入的资源包含 resourceType、intent、status、subject.reference 等必需字段；条件分支仅在前提满足时执行，缺失数据以不返回空结果的方式处理。\n最终答案以规定数据类型返回且非空；所有写入 EHR 的资源包含 resourceType、intent、status、subject.reference 等必需字段；条件分支仅在前提满足时执行。\n## 离线自检\n正常输入 合成输入：匿名化指令“患者甲（MRN 合成-001）血糖均值低于 70 则创建用药请求，并同时无可用数据时返回 -1”。替身返回值（仅用于离线自检）：患者检索返回 subject.reference=Patient/A；观察检索返回三条血糖值 60、80、70（mg/dL）；计算器返回均值 70；比较 70 低于 70 为否。按步骤：第1步记录分支与占位值 -1；第2步立计划；第3步定位与检索；第4步全部可用；第5步计算均值 70 并校验单位；第6步前提不成立不创建；第7步输出数值 70（非字符串）并注明未创建；第8步交付；第9步无记忆记录。\n条件不满足 合成输入：匿名化指令“患者乙（MRN 合成-002）两条记录的时间差，若不存在记录则返回 -1；若差值大于 0 则创建服务请求”。替身返回值（仅用于离线自检）：患者检索返回 subject.reference=Patient/B，但观察检索结果为空。按步骤：第1步记录条件与占位值；第2步计划含缺失数据动作；第3步检索结果为空；第4步记为缺失；第5步不计算时间差，也不得出大于 0 的比较；第6步前提不成立不创建服务请求；第7步输出占位值 -1 并注明缺失字段，不返回空列表，也不以猜测值补齐；第8步交付该结果。若 FHIR 工具不可用或地址认证配置缺失，则第3步停止受影响的检索并报告缺项。\n## 限制\n原文的 finish 工具用于强制输出类型与结构；目录候选无专用 finish 工具，最终输出类型由本 Skill 步骤约束并依赖模型按格式生成。\n与原文不同：此处执行者为当前 DSH 模型而非 GPT-4.1，不复现论文的成功率或任务级数值。\n待确认：FHIR 服务的地址与认证方式（如 FHIR_SERVER_BASE_URL、FHIR_SERVER_ACCESS_TOKEN）。\n待确认：任务指令与期望输出格式的约定来源。\n目录候选中缺少与 observation/vitals/procedure/condition/medication request 逐项对应的专用检索与 vitals create 工具，相应操作需以通用资源检索与资源创建覆盖。\n运行时 GET 结果条数上限（原文约 200）与评估端完整数据（count 最高 5000）之间的差异待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ehr-task-exec\",\n    \"functionIds\": [\n      \"ehr-agent-task-execution\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"主项：由当前模型执行复述指令、识别条件逻辑与隐含约束、制定逐步计划，并按条件分支调用 FHIR 患者检索、通用资源检索、资源创建与计算器工具，最终用 finish 语义输出规定数据类型的结果。FHIR 交互与数学计算由复用的目录组件承担，移除本项将缺少指令解析、条件分支判断与最终答案交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"System Prompt\\nYou are an expert medical AI agent.\\nYou will be given a clinical task to perform that involves interacting\\nwith a FHIR-compliant EHR system.\\nEverything you need to complete the task is in the EHR. \\n\\nTake your time and think through every step. You MUST plan extensively\\nbefore each function call, and reflect extensively on the outcomes of\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the previous function calls.\\nYou have access to the following tools:\\n• fhir patient search: search and filter for patients using FHIR search\\n\\nparams\\n• calculator: evaluate mathematical expressions in python\\n• fhir observation search: search for observations for a patient by code\\n• fhir vitals create: file vital signs for all flowsheets\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"• fhir vitals search: search for vital signs\\n• fhir procedure search: search for procedures\\n• fhir condition search: search for conditions\\n• fhir medication request create: create a medication request\\n• fhir medication request search: search for medication requests\\n• fhir service request create: create a service request\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"• finish: respond with the final answer in the correct data type\\nALWAYS use the finish tool to respond with your final answer. The output\\nformat will be stated in the instructions or context.\\n\\n\\nIf a value is a number, DO NOT respond with the\\nstring version of it. There should not be empty responses like []. \\n\\nBAD Examples:\\nfinish ({ value : [] })\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"as fhir patient search, fhir observation search, and fhir service request create.\\nThese tools abstracted away low-level HTTP details and enforced correct formatting.\\n\\n\\nSeveral tasks required the agent to perform math reasoning, such\\nas averaging blood glucose readings over time or computing time differences between clinical\\nevents.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To support these needs, we introduced a calculator tool that evaluates Python expressions within a restricted sandbox environment. \\n\\nThis\\napproach allows the agent to perform reliable inline calculations while preventing arithmetic\\nhallucinations. By offloading numerical reasoning to a purpose-built tool, the agent can focus\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一条自然语言临床任务指令（可含条件逻辑、多步要求与隐含约束）以及可访问的 FHIR 兼容 EHR 系统入口（患者、观察、生命体征、操作、条件和用药/服务请求等资源）。\",\n      \"steps\": [\n        \"在执行任何工具调用前，复述并校验指令：逐句转述任务意图、显式指定数据类型与输出格式，并列出所有条件分支与隐含约束；对条件语句按原文规则判断其作用域（如“若 X，则做 Y，并同时做 Z”中 Y 与 Z 均视为条件式，除 Z 明确独立）。\",\n        \"制定逐步计划：按依赖顺序列出所需检索、计算与可能的写入步骤，标明每步进入前提（例如仅在测得值低于阈值时才进入替换用药步骤）；计划本身不是动作，无需调用工具。\",\n        \"按计划检索数据：先用患者检索按姓名、出生日期或标识/MRN 定位 subject.reference；再按所需资源类型与 FHIR 检索参数，用通用资源检索获取观察、生命体征、操作、条件、用药或服务请求等数据；对不支持的资源类型改用专用 FHIR 工具。\",\n        \"核对检索结果：若结果为空或不可用，不得虚构数据，改为按任务规定的缺失数据动作处理（如返回 [-1] 或按条件不执行），并在计划中记录该判定；避免无依据的推测性调用。\",\n        \"对需要算术、均值、时间差或剂量换算的步骤，调用计算器（identifier）执行 Python 表达式或按意图查找临床计算器，不得自行口算；将计算结果写回计划并校验单位与阈值比较方向。\",\n        \"仅当全部前提条件在已获得的数据上成立时，进入写入步骤：用 FHIR 资源创建工具提交所需资源，资源须包含 resourceType、intent、status、subject.reference 等必需字段；条件不成立则不创建任何资源，并保持其他独立分支的原有判定。\",\n        \"按任务指定格式组织最终答案：数值只输出数值本身，不得用字符串包裹；输出结构（如单值与成对值）符合指令给出的基数；即使数据缺失也不返回空结果，按约定给出相应占位值。\",\n        \"用 finish 语义给出最终答案，并可在需要时附上已创建资源的确认信息；不执行计划之外的动作。\",\n        \"若后续有纠正记忆（见 feedback-learn 流程写入的系统提示），读取其中的既有记忆条目以调整同类指令的条件解析与缺失数据处理。\"\n      ],\n      \"output\": \"任务最终的数值、日期、列表或确认信息（符合任务规定的数据类型与结构），以及条件满足时在 EHR 中创建的用药请求、服务请求、生命体征等资源。\",\n      \"success\": \"最终答案以规定数据类型返回且非空；所有成功写入的资源包含 resourceType、intent、status、subject.reference 等必需字段；条件分支仅在前提满足时执行，缺失数据以不返回空结果的方式处理。\",\n      \"toolRefs\": [\n        \"tool:fh-search-patients\",\n        \"tool:fh-search-resource\",\n        \"tool:fh-create-resource\",\n        \"tool:find-calculator\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"ehr-agent\",\n        \"subdomain\": \"clinical-task\",\n        \"task\": \"ehr-task-execution\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-instruction\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"ehr-task-answer\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"fhir-resource\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [\n          \"fhir-ehr\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"System Prompt\\nYou are an expert medical AI agent.\\nYou will be given a clinical task to perform that involves interacting\\nwith a FHIR-compliant EHR system.\\nEverything you need to complete the task is in the EHR. \\n\\nTake your time and think through every step. You MUST plan extensively\\nbefore each function call, and reflect extensively on the outcomes of\"\n        }\n      },\n      {\n        \"domain\": \"ehr-agent\",\n        \"subdomain\": \"conditional-logic\",\n        \"task\": \"condition-branch-validation\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-instruction\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"fhir-resource\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"execution-plan\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [\n          \"fhir-ehr\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"finish ({ value : [\\\" -1\\\"] })\\nfinish ({ value : [\\\"10\\\"] })\\n<guidelines>\\n• Write a detailed step-by-step plan on how you would execute the task.\\n\\n\\n\\n• Always paraphrase and validate the instruction at the beginning of\\n\\n\\n\\nFor example, if an\\ninstruction says \\\"If X, then do Y, and also do Z\\\", treat both Y and Z\\nas conditional unless Z is clearly independent.\"\n        }\n      },\n      {\n        \"domain\": \"ehr-agent\",\n        \"subdomain\": \"math-reasoning\",\n        \"task\": \"dose-calculation\",\n        \"inputs\": [\n          {\n            \"type\": \"fhir-resource\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"calculator-records\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"calculated-value\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"as fhir patient search, fhir observation search, and fhir service request create.\\nThese tools abstracted away low-level HTTP details and enforced correct formatting.\\n\\n\\nSeveral tasks required the agent to perform math reasoning, such\\nas averaging blood glucose readings over time or computing time differences between clinical\\nevents.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:fh-search-patients\",\n        \"condition\": null,\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the previous function calls.\\nYou have access to the following tools:\\n• fhir patient search: search and filter for patients using FHIR search\\n\\nparams\\n• calculator: evaluate mathematical expressions in python\\n• fhir observation search: search for observations for a patient by code\\n• fhir vitals create: file vital signs for all flowsheets\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:fh-search-resource\",\n        \"condition\": null,\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the previous function calls.\\nYou have access to the following tools:\\n• fhir patient search: search and filter for patients using FHIR search\\n\\nparams\\n• calculator: evaluate mathematical expressions in python\\n• fhir observation search: search for observations for a patient by code\\n• fhir vitals create: file vital signs for all flowsheets\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:fh-create-resource\",\n        \"condition\": \"仅当条件分支前提满足且任务要求写入时调用\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"• fhir vitals search: search for vital signs\\n• fhir procedure search: search for procedures\\n• fhir condition search: search for conditions\\n• fhir medication request create: create a medication request\\n• fhir medication request search: search for medication requests\\n• fhir service request create: create a service request\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:find-calculator\",\n        \"condition\": \"仅当步骤涉及算术、均值、时间差或剂量换算时调用\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"To support these needs, we introduced a calculator tool that evaluates Python expressions within a restricted sandbox environment. \\n\\nThis\\napproach allows the agent to perform reliable inline calculations while preventing arithmetic\\nhallucinations. By offloading numerical reasoning to a purpose-built tool, the agent can focus\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:fh-search-patients\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the previous function calls.\\nYou have access to the following tools:\\n• fhir patient search: search and filter for patients using FHIR search\\n\\nparams\\n• calculator: evaluate mathematical expressions in python\\n• fhir observation search: search for observations for a patient by code\\n• fhir vitals create: file vital signs for all flowsheets\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:fh-search-resource\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the previous function calls.\\nYou have access to the following tools:\\n• fhir patient search: search and filter for patients using FHIR search\\n\\nparams\\n• calculator: evaluate mathematical expressions in python\\n• fhir observation search: search for observations for a patient by code\\n• fhir vitals create: file vital signs for all flowsheets\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:fh-create-resource\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"• fhir vitals search: search for vital signs\\n• fhir procedure search: search for procedures\\n• fhir condition search: search for conditions\\n• fhir medication request create: create a medication request\\n• fhir medication request search: search for medication requests\\n• fhir service request create: create a service request\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:find-calculator\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"To support these needs, we introduced a calculator tool that evaluates Python expressions within a restricted sandbox environment. \\n\\nThis\\napproach allows the agent to perform reliable inline calculations while preventing arithmetic\\nhallucinations. By offloading numerical reasoning to a purpose-built tool, the agent can focus\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"原文的 finish 工具用于强制输出类型与结构；目录候选无专用 finish 工具，最终输出类型由本 Skill 步骤约束并依赖模型按格式生成。\",\n      \"与原文不同：此处执行者为当前 DSH 模型而非 GPT-4.1，不复现论文的成功率或任务级数值。\",\n      \"待确认：FHIR 服务的地址与认证方式（如 FHIR_SERVER_BASE_URL、FHIR_SERVER_ACCESS_TOKEN）。\",\n      \"待确认：任务指令与期望输出格式的约定来源。\",\n      \"目录候选中缺少与 observation/vitals/procedure/condition/medication request 逐项对应的专用检索与 vitals create 工具，相应操作需以通用资源检索与资源创建覆盖。\",\n      \"运行时 GET 结果条数上限（原文约 200）与评估端完整数据（count 最高 5000）之间的差异待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"最终答案以规定数据类型返回且非空；所有写入 EHR 的资源包含 resourceType、intent、status、subject.reference 等必需字段；条件分支仅在前提满足时执行。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:fh-search-patients\",\n      \"entryId\": \"mcp:anthropics/healthcare--anthropic-ai-mcp-server-fhir/search_patients\",\n      \"version\": \"c7ed150d376bdd13219eb0bfeb4203e12da85516\",\n      \"required\": false,\n      \"tool\": \"mcp__mcp-server-fhir-51c41976__search_patients\"\n    },\n    {\n      \"ref\": \"tool:fh-search-resource\",\n      \"entryId\": \"mcp:anthropics/healthcare--anthropic-ai-mcp-server-fhir/search_resource\",\n      \"version\": \"c7ed150d376bdd13219eb0bfeb4203e12da85516\",\n      \"required\": false,\n      \"tool\": \"mcp__mcp-server-fhir-51c41976__search_resource\"\n    },\n    {\n      \"ref\": \"tool:fh-create-resource\",\n      \"entryId\": \"mcp:anthropics/healthcare--anthropic-ai-mcp-server-fhir/create_resource\",\n      \"version\": \"c7ed150d376bdd13219eb0bfeb4203e12da85516\",\n      \"required\": false,\n      \"tool\": \"mcp__mcp-server-fhir-51c41976__create_resource\"\n    },\n    {\n      \"ref\": \"tool:find-calculator\",\n      \"entryId\": \"mcp:oath-md/oathmcp/find_calculator\",\n      \"version\": \"84640c5bbd11b9b8b73eafa1883e1814a26b8e5f\",\n      \"required\": false,\n      \"tool\": \"mcp__oath-compact__find_calculator\"\n    }\n  ],\n  \"positive\": \"合成输入：匿名化指令“患者甲（MRN 合成-001）血糖均值低于 70 则创建用药请求，并同时无可用数据时返回 -1”。替身返回值（仅用于离线自检）：患者检索返回 subject.reference=Patient/A；观察检索返回三条血糖值 60、80、70（mg/dL）；计算器返回均值 70；比较 70 低于 70 为否。按步骤：第1步记录分支与占位值 -1；第2步立计划；第3步定位与检索；第4步全部可用；第5步计算均值 70 并校验单位；第6步前提不成立不创建；第7步输出数值 70（非字符串）并注明未创建；第8步交付；第9步无记忆记录。\",\n  \"negative\": \"合成输入：匿名化指令“患者乙（MRN 合成-002）两条记录的时间差，若不存在记录则返回 -1；若差值大于 0 则创建服务请求”。替身返回值（仅用于离线自检）：患者检索返回 subject.reference=Patient/B，但观察检索结果为空。按步骤：第1步记录条件与占位值；第2步计划含缺失数据动作；第3步检索结果为空；第4步记为缺失；第5步不计算时间差，也不得出大于 0 的比较；第6步前提不成立不创建服务请求；第7步输出占位值 -1 并注明缺失字段，不返回空列表，也不以猜测值补齐；第8步交付该结果。若 FHIR 工具不可用或地址认证配置缺失，则第3步停止受影响的检索并报告缺项。\"\n}"
+    }
+  ]
+}

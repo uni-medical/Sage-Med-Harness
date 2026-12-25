@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:26c4825bdb76f801a3897485cd110c611182e03fc3127cc4e65a274ef6a0d185",
+    "type": "skill",
+    "name": "readiness-ruler-assessment",
+    "description": "输入同一吸烟者在会话前、会话后及一周后三个时点填写的 readiness ruler 三项 0–10 评分（importance、confidence、readiness），核对完整性后汇总各时点评分均值，以 confidence 从会话前到一周后的变化为主疗效指标，并给出 importance 与 readiness 的变化。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "readiness ruler 的具体题项措辞待确认。",
+      "材料未给出本研究各时点实际评分，不得以论文中的固定变化数值替代。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "smoking-cessation",
+      "subdomain": "readiness-ruler",
+      "task": "three-timepoint-scoring",
+      "inputs": [
+        {
+          "type": "json",
+          "format": "readiness-ruler-scores"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "json",
+          "format": "ruler-metrics"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: readiness-ruler-assessment\ndescription: \"输入同一吸烟者在会话前、会话后及一周后三个时点填写的 readiness ruler 三项 0–10 评分（importance、confidence、readiness），核对完整性后汇总各时点评分均值，以 confidence 从会话前到一周后的变化为主疗效指标，并给出 importance 与 readiness 的变化。\"\n---\n\n# readiness-ruler-assessment\n## 输入\n同一吸烟者在会话前、会话后及一周后三个时点填写的 readiness ruler 数值（0–10 的 importance、confidence、readiness 三项）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 仅使用用户已提供的同一参与者评分数据：每个时点（pre=会话前、post=会话后、week=一周后）各需 importance、confidence、readiness 三项数值。\n- 逐项核对三项：数值可解析、为 0–10 的整数或小数（>10 或 <0 判无效）。\n- 任一时点任一评分缺失或无效时，该时点的该题记为缺项（不得假设或填补其值）；其他齐备时点/题项照常处理，不阻断整题。全部三时点三项齐备时记 ready=通过。\n   预期 校验记录：每时点每项的取值或“缺项”标记，以及整体是否通过完整性检查。\n   失败时 若输入整体为空，则停止并报告缺少输入。部分题项缺失不影响其余题项继续汇总。\n2. - 对通过校验（有效且非缺项）的评分，逐时点逐项计算均值：均值 = 该时点该项所有有效评分之和 ÷ 有效评分数。\n- 该项所有评分均为缺项时，该均值记为“不可计算（缺项）”。\n- 仅对有效数值求均值，不把缺项计入分母。\n   预期 各时点三项评分均值表（pre/post/week 的 importance、confidence、readiness），缺项处标注不可计算。\n   失败时 若某一时点三项均缺失，则该时点均值表整体记为不可计算；其余时点照常输出。\n3. - 主要疗效指标：confidence 变化 = week 的 confidence − pre 的 confidence（不要求 post 参与）。仅当 week 与 pre 两个 confidence 均有效时计算；否则该指标记为“不可计算（缺项）”。\n- 次要变化：importance 变化 = week − pre，readiness 变化 = week − pre，各自独立判断，仅当对应两项的 pre 与 week 均有效时计算，缺项则记为不可计算。\n- 以上变化量单位均为 0–10 量表分数差；不把任何固定数值或论文报告值当作常数代入。\n   预期 主要指标 confidence 变化量，以及次要指标 importance 变化量、readiness 变化量，每项附是否可计算标记。\n   失败时 若 confidence 的 pre 或 week 任一项缺项，则主指标记为不可计算并报告缺项来源，其他可计算的变化量照常输出。\n4. - 汇总产出：按三个时点（会话前、会话后、一周后）列出 importance、confidence、readiness 三项评分（及均值），并列出 confidence（会话前→一周后）主要变化量、importance 与 readiness 的变化量。\n- 每个数值旁标注是否为有效结果或“缺项”；不输出未经计算的默认值。\n   预期 最终疗效结果表：各时点三项评分与均值、confidence 主要变化量、importance 与 readiness 变化量及缺项标注。\n   失败时 若存在不可计算项，仍照常输出其余有效结果，并在结果中显式列出缺项清单。\n5. - 对结果逐项复查：若同一参与者的任一评分未在三个时点全部齐备，则该题记为缺项而非假定已提供（不得以 0 分或推算值补齐）。\n- 确认所有展示值均来自原始输入的有效读数，且变化量严格按“一周后 − 会话前”计算。\n- 仅在全部情况核验完毕后，交付最终结果。\n   预期 核验通过的结果清单与缺项记录，作为最终交付。\n   失败时 如发现无法满足“三个时点均收集到三项 0–10 评分”的题项，则保留为缺项并在交付中显著标注，不阻断其他有效输出的交付。\n## 输出\n各时点三项评分及 confidence 从会话前到一周后变化量等疗效指标。\n## 完成条件\n同一参与者在三个时点均收集到三项 0–10 评分，并给出 confidence 的会话前到一周后变化量。\n三个时点均收集到三项 0–10 评分，并给出 confidence 的会话前到一周后变化量。\n## 离线自检\n正常输入 匿名合成输入 A（同一参与者，0–10 量表）：pre={importance:6,confidence:3,readiness:4}，post={importance:7,confidence:5,readiness:5}，week={importance:7,confidence:6,readiness:4}。步骤 1 全部有效且 0–10，ready=通过；步骤 2 均值：pre 6/3/4、post 7/5/5、week 7/6/4；步骤 3 主指标 confidence 变化=6−3=+3，importance 变化=7−6=+1，readiness 变化=4−4=0；步骤 4–5 产出各时点评分均值与三项变化量，无缺项。\n条件不满足 匿名合成输入 B（同一参与者）：pre={importance:5,confidence:2,readiness:3}，post={importance:6,confidence:4,readiness:4}，week={importance:6,confidence:缺失,readiness:3}。步骤 1 将 week 的 confidence 记为缺项，其余有效；步骤 2 各时点均值中 week 的 confidence 记为不可计算，其余照算；步骤 3 主指标 confidence 变化因 week 缺失记为不可计算，importance 变化=6−5=+1、readiness 变化=3−3=0 可计算；步骤 4–5 照常输出有效结果并显式标注 confidence 主指标缺项，不以 0 分或猜测补齐。\n## 限制\nreadiness ruler 的具体题项措辞待确认。\n材料未给出本研究各时点实际评分，不得以论文中的固定变化数值替代。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"readiness-ruler-assessment\",\n    \"functionIds\": [\n      \"readiness-ruler-assessment\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文在会话前、会话后与一周后三个时点收集同一参与者的 importance、confidence、readiness 三项 0–10 评分，并以 confidence 从会话前到一周后变化为主要指标；属量表判读与汇总，可由当前模型直接完成。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"in Appendix E):\\n1. In a pre-conversation survey, participants\\nrated themselves on the readiness ruler survey, which is often used in behaviour change\\n(Rollnick et al., 1992). These are three numerical questions (scored from 0 to 10) measuring\\nhow important it is for the participant to quit,\\nhow confident they are that they will succeed,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and how ready they are to quit right now. \\n\\nParticipants then engaged in a conversation\\nwith the counsellor chatbot described in Section 3, through a text-based interface.\\n\\n\\nPost conversation, participants completed the\\nreadiness rulers again, provided feedback on\\nthe conversation itself, and responded to the\\nCARE survey (Mercer et al., 2004; Bikker\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"et al., 2015), which measures their perceived\\nempathy of the counsellor and is used to evaluate human clinical practitioners. \\n\\nOne week after the conversation, participants\\nagain completed the readiness ruler and indicated if they made any quit attempts or changes\\nin smoking habits.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"It has been shown that readiness to quit predicts quitting (Boudreaux et al., 2012; Gaume et al.,\\n2016), and the most predictive part of the ruler is the\\nself-reported confidence to succeed, which we used\\nas our primary metric for therapeutic effectiveness\\n(Gwaltney et al., 2009; Abar et al., 2013).\\n\\n4.3 AutoMISC: Assessment of Counsellor and\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"difference in confidence from before the conversation to one week later, as this is the most predictive\\nof downstream quitting success (Gwaltney et al.,\\n2009). Table 1 presents data at those points in time\\nfor the three readiness rulers: importance, confidence, and readiness.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"同一吸烟者在会话前、会话后及一周后三个时点填写的 readiness ruler 数值（0–10 的 importance、confidence、readiness 三项）。\",\n      \"steps\": [\n        \"核对同一参与者在会话前、会话后、一周后三个时点均具有 importance、confidence、readiness 三项 0–10 评分。\",\n        \"汇总各时点三项评分均值。\",\n        \"以 confidence 从会话前到一周后的变化量作为主要疗效指标，并统计 importance 与 readiness 的变化。\",\n        \"输出各时点三项评分及变化量。\",\n        \"若同一参与者评分未在三个时点全部齐备，则将该题记为缺项而非假定已提供。\"\n      ],\n      \"output\": \"各时点三项评分及 confidence 从会话前到一周后变化量等疗效指标。\",\n      \"success\": \"同一参与者在三个时点均收集到三项 0–10 评分，并给出 confidence 的会话前到一周后变化量。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"smoking-cessation\",\n        \"subdomain\": \"readiness-ruler\",\n        \"task\": \"three-timepoint-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"json\",\n            \"format\": \"readiness-ruler-scores\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"json\",\n            \"format\": \"ruler-metrics\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"As a point of reference, our previous work, MIBot v5.2 (Brown et al., 2023), which used a hybrid\\nof scripted questions and LLM-generated reflections, reported an average change in confidence of\\n+1.3. While that result is not directly comparable\\nto the present one, both works recruited a similar\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"readiness ruler 的具体题项措辞待确认。\",\n      \"材料未给出本研究各时点实际评分，不得以论文中的固定变化数值替代。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"三个时点均收集到三项 0–10 评分，并给出 confidence 的会话前到一周后变化量。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入 A（同一参与者，0–10 量表）：pre={importance:6,confidence:3,readiness:4}，post={importance:7,confidence:5,readiness:5}，week={importance:7,confidence:6,readiness:4}。步骤 1 全部有效且 0–10，ready=通过；步骤 2 均值：pre 6/3/4、post 7/5/5、week 7/6/4；步骤 3 主指标 confidence 变化=6−3=+3，importance 变化=7−6=+1，readiness 变化=4−4=0；步骤 4–5 产出各时点评分均值与三项变化量，无缺项。\",\n  \"negative\": \"匿名合成输入 B（同一参与者）：pre={importance:5,confidence:2,readiness:3}，post={importance:6,confidence:4,readiness:4}，week={importance:6,confidence:缺失,readiness:3}。步骤 1 将 week 的 confidence 记为缺项，其余有效；步骤 2 各时点均值中 week 的 confidence 记为不可计算，其余照算；步骤 3 主指标 confidence 变化因 week 缺失记为不可计算，importance 变化=6−5=+1、readiness 变化=3−3=0 可计算；步骤 4–5 照常输出有效结果并显式标注 confidence 主指标缺项，不以 0 分或猜测补齐。\"\n}"
+    }
+  ]
+}

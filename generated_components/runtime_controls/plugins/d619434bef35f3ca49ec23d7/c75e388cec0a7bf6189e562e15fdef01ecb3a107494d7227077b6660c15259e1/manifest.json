@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d619434bef35f3ca49ec23d7",
+  "entryVersion": "c75e388cec0a7bf6189e562e15fdef01ecb3a107494d7227077b6660c15259e1",
+  "description": "本插件实现 data-to-paper 的步骤门控编排：把研究流程拆成有序的 step 序列，每个 step 产出研究产品，经规则化审查（可选 LLM/人工审查）通过后才推进下一步并把上游产品注入下一步上下文，未通过则停留在当前 step 重试。宿主挂载：通过 ctx.agents.create 为每个 step 创建独立会话 Agent，用 agent.followup 驱动回合、await agent.whenIdle 等待空闲；监听 session/event 的 turn/end 按 session.id 精确匹配本插件 Agent 且仅在待推进时消费一次。状态按 sessionId 隔离，记录步骤序号、产品状态与重试次数。导出纯逻辑函数供 node:test 单测与 runtimeCheck 核验。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f8d2ced038a845c7ef8328ac94871b2cf11d679ca94a1c1e73c91c93b4d1e215"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "3e91aaf633763d6f30c8818d96aefce493aa70800d9a26c28ba271444c396b65"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "cc6436cc8754c8b5e8621239943108fede314eb7c5bf6bd2541d5b73f9e557b2"
+    }
+  ]
+}

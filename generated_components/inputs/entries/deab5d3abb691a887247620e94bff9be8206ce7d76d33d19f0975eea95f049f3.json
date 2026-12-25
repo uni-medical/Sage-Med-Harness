@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:d24f8cd1d78ae8d455f8e16acaf2fc60e40446471130e89c1e2cf1509e6e0d70",
+    "type": "skill",
+    "name": "run-manifest-provenance",
+    "description": "将一次基准运行的执行环境与模型注册信息整理为 manifest.json，记录 git commit SHA、ISO 8601 时间戳、Python 版本、平台字符串、完整模型注册表、脱敏环境快照与完整包映射。适用于需要记录运行可复现性与来源信息的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "脱敏环境快照的脱敏规则待确认（需明定哪些变量被隐去）；本技能不自动采集包映射，需从运行环境读取。",
+      "currentModel 不自动执行 Git/环境查询，需在工作区内读取 git commit SHA、Python 版本等（本地命令或环境信息由使用方提供），不声明外部子进程。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "benchmarking",
+      "subdomain": "provenance",
+      "task": "run-manifest",
+      "inputs": [
+        {
+          "type": "run-environment",
+          "format": "json"
+        },
+        {
+          "type": "model-registry",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "run-manifest",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: run-manifest-provenance\ndescription: \"将一次基准运行的执行环境与模型注册信息整理为 manifest.json，记录 git commit SHA、ISO 8601 时间戳、Python 版本、平台字符串、完整模型注册表、脱敏环境快照与完整包映射。适用于需要记录运行可复现性与来源信息的场景。\"\n---\n\n# run-manifest-provenance\n## 输入\n一次基准运行的执行环境与模型注册信息（git 仓库工作区、Python 运行环境、模型注册表、环境快照）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取当前运行工作区的 git commit SHA，用于 manifest 的 git_commit_sha 字段。\n- 输入来源：一次基准运行的执行环境信息，包含工作区路径；commit SHA 由使用方从工作区读取后随输入提供。本步骤不自动执行 Git 查询，也不声明外部子进程。\n- 有效条件：SHA 为十六进制字符串且等于完整提交哈希长度；取工作区当前 HEAD 所指提交的 SHA。\n- 有效时记录为 git_commit_sha 字段的候选值；若 SHA 缺失、为空、非十六进制或长度不足，则记为缺项，不以占位符或猜测值补齐。\n- 不改动运行输出或模型注册表。\n   预期 第1步产出 run_env_record，含工作区路径与 git_commit_sha 候选值（或缺失标记）。\n   失败时 若 commit SHA 缺失或格式无效，停止整个 manifest 写出并报告缺项 git_commit_sha 需使用方提供工作区读取结果；不编造 SHA。\n2. 记录 ISO 8601 时间戳、Python 版本与平台字符串，分别对应 manifest 的 iso_timestamp、python_version、platform_string 字段。\n- 输入来源：本次基准运行的执行环境信息；三项均由使用方随输入提供，本步骤不自动执行环境查询，也不声明外部子进程。\n- iso_timestamp 须为含日期与时间的 ISO 8601 时间戳；python_version 须为运行环境 Python 版本字符串；platform_string 须为运行所在平台字符串。\n- 三项各自独立判定：任一字段非空且符合相应格式即记录候选值；任一项缺失或为空则只将该项记为缺项，其余字段照常记录。\n- 不改动运行输出或模型注册表。\n   预期 第2步产出 runtime_fields，含 iso_timestamp、python_version、platform_string 各自候选值或缺失标记。\n   失败时 任一项缺失或为空时，记录对应缺项并继续处理其余字段；若三项均缺失则报告缺项 iso_timestamp、python_version、platform_string，不编造取值，不写出无效 manifest。\n3. 读取本次运行使用的完整模型注册表，用于 manifest 的 model_registry 字段。\n- 输入来源：本次基准运行的模型注册信息（运行涉及的全部模型集合）。\n- 有效条件：注册表覆盖本次运行涉及的全部模型，逐项记录每个模型的注册信息；覆盖不全或注册表缺失视为不完整。\n- 完整时原样记录为 model_registry；缺失或不完整时记为缺项，不得用部分模型名单冒充完整注册表。\n- 不改动运行输出或模型注册表。\n   预期 第3步产出 model_registry 候选值（完整模型注册表）或缺失标记。\n   失败时 若模型注册表缺失、为空或未覆盖运行涉及的全部模型，记为缺项 model_registry，报告需使用方提供完整注册表，不编造注册项。\n4. 对运行环境快照做脱敏处理，生成 manifest 的 redacted_env_snapshot 字段。\n- 输入来源：本次基准运行的环境快照（环境变量等）。\n- 有效条件：对快照中的敏感值做脱敏处理，使敏感值在结果中不可见；脱敏后仍保留非敏感环境信息。\n- 脱敏规则待确认：原文未明定哪些变量被隐去，不得臆造固定变量清单；按使用方提供或确认的脱敏规则处理，未提供规则时保留快照中已脱敏的结果并标注规则待确认。\n- 若脱敏后仍可见敏感值或快照缺失，则记为缺项，不得以未脱敏快照充数。\n- 不改动运行输出或模型注册表。\n   预期 第4步产出 redacted_env_snapshot 候选值（脱敏后环境快照）或缺失/规则待确认标记。\n   失败时 若脱敏规则未确认且无法保证敏感值不可见，或快照缺失，则记为缺项 redacted_env_snapshot 并报告脱敏规则待确认；不写出含未脱敏值的 manifest。\n5. 汇总完整包映射（已安装/使用的包名到版本对应关系），用于 manifest 的 package_map 字段。\n- 输入来源：本次基准运行环境中的已安装/使用包信息；本步骤不自动采集包映射，需使用方从运行环境读取后提供，不声明外部子进程。\n- 有效条件：映射覆盖全部已安装/使用的包及其版本，每项为包名到版本字符串的对应关系。\n- 完整时记录为 package_map；若映射缺失、为空或覆盖不全，记为缺项，不得用部分包清单冒充完整映射。\n- 不改动运行输出或模型注册表。\n   预期 第5步产出 package_map 候选值（完整包映射）或缺失标记。\n   失败时 若包映射缺失、为空或覆盖不全，记为缺项 package_map 并报告需使用方从运行环境提供完整包映射，不编造包版本。\n6. 将第1至第5步产出的七项字段写入 manifest.json。\n- 七项字段为：git_commit_sha（第1步）、iso_timestamp、python_version、platform_string（第2步）、model_registry（第3步）、redacted_env_snapshot（第4步）、package_map（第5步）。\n- 逐项检查：某字段有候选值则按原值写入；为缺失标记则不写入占位值。\n- 若七项全部具备有效值，写出 manifest.json 并在返回中列出七项字段名；若任一字段为缺项，则停止写出完整 manifest.json，只报告全部缺项字段名及各自缺失原因，其余已得字段不做凑数写入。\n- 不变状态：本步骤仅写出 manifest.json，不改动运行输出或模型注册表。\n   预期 第6步产出 manifest.json 文件及七项字段名清单；或产出缺项报告（列出缺失字段与原因）。\n   失败时 任一字段缺失或格式无效时不写出完整 manifest.json，停止并报告全部缺项字段名及原因；已获得的其他字段不作为猜测值填入。\n7. 核对并交付最终 manifest.json，确认满足运行来源记录要求。\n- 核对内容：manifest.json 存在且包含 git_commit_sha、iso_timestamp、python_version、platform_string、model_registry、redacted_env_snapshot、package_map 七项字段；各字段值与第1至第5步候选值一致；脱敏环境快照中敏感值不可见；模型注册表覆盖运行涉及的全部模型；包映射覆盖全部包。\n- 全部满足时交付 manifest.json，并说明各字段来源步骤；部分缺失时按第6步缺项报告交付，不宣称完整。\n- 不变状态说明：全过程仅写出 manifest.json，未改动运行输出或模型注册表。\n   预期 第7步产出交付确认：manifest.json 路径、七项字段核对结果及来源步骤；或最终缺项报告。\n   失败时 若核对发现字段缺失、值与候选值不一致或脱敏未达标，退回第6步修正一次；仍不满足则停止交付并报告具体不符字段。\n## 输出\n含 git commit SHA、ISO 8601 时间戳、Python 版本、平台字符串、完整模型注册表、脱敏环境快照与完整包映射的 manifest.json。\n## 完成条件\nmanifest.json 包含 git commit SHA、时间戳、Python 版本、平台字符串、模型注册表、脱敏环境快照与包映射全部字段。\nmanifest.json 包含 git commit SHA、时间戳、Python 版本、平台字符串、模型注册表、脱敏环境快照与包映射全部字段。\n## 离线自检\n正常输入 匿名合成输入：工作区 commit SHA 为完整四十位十六进制值，iso_timestamp 为含日期与时间的 ISO 8601 时间戳，python_version 与 platform_string 为非空字符串；运行使用 3 个模型且注册表覆盖全部 3 个；环境快照含敏感项且按使用方确认的脱敏规则处理后敏感值不可见；包映射覆盖运行环境全部包。按步骤：第1步记录 SHA 候选；第2步三项各自有效记录；第3步原样记录完整注册表；第4步脱敏后记录快照；第5步记录完整包映射；第6步七项齐全写出 manifest.json；第7步核对一致并交付。预期：manifest.json 包含全部七项字段且与各步候选值一致，运行输出与模型注册表未被改动。\n条件不满足 匿名合成边界输入：工作区无 commit SHA（缺失），环境快照中脱敏规则未确认且仍可含敏感值，其余 runtime_fields、model_registry、package_map 有效。按步骤：第1步记为缺项 git_commit_sha；第2至第3步照常记录有效字段；第4步因规则未确认记为缺项 redacted_env_snapshot；第5步记录包映射；第6步检测到两个缺项，停止写出完整 manifest.json，仅报告缺项 git_commit_sha 与 redacted_env_snapshot 及原因；第7步以缺项报告交付，不宣称完整。预期：不产生含占位或未脱敏值的 manifest.json，其余有效字段不充数。\n## 限制\n脱敏环境快照的脱敏规则待确认（需明定哪些变量被隐去）；本技能不自动采集包映射，需从运行环境读取。\ncurrentModel 不自动执行 Git/环境查询，需在工作区内读取 git commit SHA、Python 版本等（本地命令或环境信息由使用方提供），不声明外部子进程。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"run-manifest-provenance\",\n    \"functionIds\": [\n      \"run-manifest-provenance\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"采集运行环境与模型注册信息并写出 manifest.json 可由 currentModel 按规程组织并配合本地环境查询完成，无已核实入口覆盖；移除本项将缺少含全部来源字段的 manifest.json。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Cost was computed from token counts and per-model unit prices listed in\\nSupplementary Table 4.\\n4.12 Reproducibility and provenance\\nEvery benchmark run emitted a manifest.json capturing the git commit SHA, ISO 8601 timestamp, Python version, platform string, full model registry, redacted environment snapshot, and complete package map.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"scoring. Backends are provider-agnostic (OpenAI, Anthropic, Google) across executors with checkpoint smart-resume.\\n\\n\\n\\nThe copyright holder for this preprint\\n(which was not certified by peer review) is the author/funder, who has granted bioRxiv a license to display the preprint in perpetuity.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次基准运行的执行环境与模型注册信息（git 仓库工作区、Python 运行环境、模型注册表、环境快照）。\",\n      \"steps\": [\n        \"读取当前运行工作区的 git commit SHA。\",\n        \"记录 ISO 8601 时间戳、Python 版本与平台字符串。\",\n        \"读取本次运行使用的完整模型注册表。\",\n        \"按脱敏规则对运行环境快照做脱敏处理。\",\n        \"汇总完整包映射（已安装包及版本）。\",\n        \"将上述七项字段写入 manifest.json。\",\n        \"未变状态说明：仅写出 manifest.json，不改动运行输出或模型注册表。\"\n      ],\n      \"output\": \"含 git commit SHA、ISO 8601 时间戳、Python 版本、平台字符串、完整模型注册表、脱敏环境快照与完整包映射的 manifest.json。\",\n      \"success\": \"manifest.json 包含 git commit SHA、时间戳、Python 版本、平台字符串、模型注册表、脱敏环境快照与包映射全部字段。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"benchmarking\",\n        \"subdomain\": \"provenance\",\n        \"task\": \"run-manifest\",\n        \"inputs\": [\n          {\n            \"type\": \"run-environment\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"model-registry\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"run-manifest\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Cost was computed from token counts and per-model unit prices listed in\\nSupplementary Table 4.\\n4.12 Reproducibility and provenance\\nEvery benchmark run emitted a manifest.json capturing the git commit SHA, ISO 8601 timestamp, Python version, platform string, full model registry, redacted environment snapshot, and complete package map.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [\n      {\n        \"kind\": \"write-file\",\n        \"resourceRef\": \"paper:1\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Cost was computed from token counts and per-model unit prices listed in\\nSupplementary Table 4.\\n4.12 Reproducibility and provenance\\nEvery benchmark run emitted a manifest.json capturing the git commit SHA, ISO 8601 timestamp, Python version, platform string, full model registry, redacted environment snapshot, and complete package map.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"脱敏环境快照的脱敏规则待确认（需明定哪些变量被隐去）；本技能不自动采集包映射，需从运行环境读取。\",\n      \"currentModel 不自动执行 Git/环境查询，需在工作区内读取 git commit SHA、Python 版本等（本地命令或环境信息由使用方提供），不声明外部子进程。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"manifest.json 包含 git commit SHA、时间戳、Python 版本、平台字符串、模型注册表、脱敏环境快照与包映射全部字段。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：工作区 commit SHA 为完整四十位十六进制值，iso_timestamp 为含日期与时间的 ISO 8601 时间戳，python_version 与 platform_string 为非空字符串；运行使用 3 个模型且注册表覆盖全部 3 个；环境快照含敏感项且按使用方确认的脱敏规则处理后敏感值不可见；包映射覆盖运行环境全部包。按步骤：第1步记录 SHA 候选；第2步三项各自有效记录；第3步原样记录完整注册表；第4步脱敏后记录快照；第5步记录完整包映射；第6步七项齐全写出 manifest.json；第7步核对一致并交付。预期：manifest.json 包含全部七项字段且与各步候选值一致，运行输出与模型注册表未被改动。\",\n  \"negative\": \"匿名合成边界输入：工作区无 commit SHA（缺失），环境快照中脱敏规则未确认且仍可含敏感值，其余 runtime_fields、model_registry、package_map 有效。按步骤：第1步记为缺项 git_commit_sha；第2至第3步照常记录有效字段；第4步因规则未确认记为缺项 redacted_env_snapshot；第5步记录包映射；第6步检测到两个缺项，停止写出完整 manifest.json，仅报告缺项 git_commit_sha 与 redacted_env_snapshot 及原因；第7步以缺项报告交付，不宣称完整。预期：不产生含占位或未脱敏值的 manifest.json，其余有效字段不充数。\"\n}"
+    }
+  ]
+}

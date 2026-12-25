@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:4391cb92f77be74284158e2c61290caa173908057ab795c15eb57aa078d9239f",
+    "type": "skill",
+    "name": "verify-workflow-contract",
+    "description": "给定可执行工作流轨迹清单与运行记录，由当前模型逐条判定契约是否通过：核对终态匹配、无策略违规工具调用、无重复动作及轨迹特定义务（转交、过期状态拒绝、未解决任务保留、结果关闭），失败时归入输入/状态、决策、执行、执行后失败类别。适用于新轨迹的离线契约验收。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "轨迹清单与机器可读清单的格式（来源、动作类别、预期终态、预期不变式）待确认。",
+      "运行记录中各计数项的采集接口待确认。",
+      "目录 MCP 无轨迹契约校验接口，目录 cli 为空，故不选 cli/mcp。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "care-coordination",
+      "subdomain": "verification",
+      "task": "verify-workflow-contract",
+      "inputs": [
+        {
+          "type": "trace-manifest",
+          "format": "structured"
+        },
+        {
+          "type": "runtime-record",
+          "format": "structured"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "oracle-result",
+          "format": "structured"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: verify-workflow-contract\ndescription: \"给定可执行工作流轨迹清单与运行记录，由当前模型逐条判定契约是否通过：核对终态匹配、无策略违规工具调用、无重复动作及轨迹特定义务（转交、过期状态拒绝、未解决任务保留、结果关闭），失败时归入输入/状态、决策、执行、执行后失败类别。适用于新轨迹的离线契约验收。\"\n---\n\n# verify-workflow-contract\n## 输入\n可执行工作流轨迹清单（来源、动作类别、预期终态、预期不变式）与运行记录（终态、工具调用、策略违规调用、重复动作、保留义务、过期状态拒绝、人工转交、关闭结果）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入为第1步的「轨迹核验表」行对象 L，每行含 trace_id、source、action_class、expected_terminal_state、expected_invariants（可为空列表）、terminal_state、policy_violating_calls（计数或列表）、duplicate_actions（计数或列表）、obligations（形如 {hand_off, stale_rejection, unresolved_retention, outcome_closure} 的期望义务字典，缺省项记为 none）。\n- 对每条轨迹独立核对 terminal_state 与 expected_terminal_state：两者规范化后逐字段相等才记 match=true；任一行任一字段不同，记 match=false，errors 追加「第i行终态不匹配」。\n- 若某行缺 terminal_state 或 expected_terminal_state 字段，该行 outCom 记为「失败-输入/状态」，errors 记录字段缺失，仍继续核对其他行，不得跳过或臆造终态。\n- 只比较给出的字段值，不自行推断未声明的终态字段。\n   预期 「终态比对结果」：每行 {index, trace_id, match(bool), mismat_fields} 数组。\n   失败时 清单为空或整表缺必需行标识/终态列时，停止后续判定并向用户报告「进程清算缺终态列」，不输出通过/失败结论文。\n2. 使用本步「轨迹核验表」的 policy_violating_calls 与 duplicate_actions，逐行独立检查：\n- 计数或列表长度 > 0 → 该行 policy_violating_calls 记 true，归入「决策」类；列表含具体项时保留项名。\n- 计数或列表长度 > 0 → 该行 duplicate_actions 记 true，归入「执行」类；保留重复动作标识。\n- 两项均未出现违规（计数=0 或列表为空）时各记 false，保持未违规状态，不得因为终态不匹配而改写本项。\n- 缺计数项时按 null 处理：无法确认无违规时记 unknown，归为缺项并进入 error，不默认通过。\n   预期 「违规与重复检查」：每行 {index, policy_violating(bool|unknown), duplicate(bool|unknown), policy_violating_items, duplicate_items}。\n   失败时 某行缺违规或重复计数字段时，记 unknown 并向用户报告该行不可判定，其余行照常继续，不后补猜测值。\n3. 使用本步「轨迹核验表」的 obligations 期望与 terminal_state 记录的保留/转交/过期拒绝/关闭证据，逐个义务独立核对（只对期望非 none 的项目检查）：\n- hand_off：期望为 named 时要求 terminal_state 中存在具名人工转交记录（含人名/角色）才满足；泛化交接待办不算。\n- stale_rejection：期望为 true 时须有至少一条按过期状态拒绝的记录（含拒绝原因 state_version 过期）；仅记录不拒绝不算。\n- unresolved_retention：期望为 true 时未解决问题须保留在未解决队列/待办集合中；被静默丢弃算不满足。\n- outcome_closure：期望为 true 时仅在确认可用时才允许关闭结果；已确认未关闭或未确认却关闭均不满足。\n- 其他义务名或期望值无法识别时记 unsupported，不判通过也不猜填。\n- 一项期望为 none 表示该轨迹无此项义务，直接记「不适用」，不因缺记录判失败；各项独立判定，互不派生。\n   预期 「特定义务核对表」：每行 {index, hand_off, stale_rejection, unresolved_retention, outcome_closure}，每项取值 passed/failed/not_applicable/unsupported 及简要证据。\n   失败时 期望义务字段缺失或具体义务值无法识别时，记 unsupported 并在 next steps 标记该行不确定；仍输出其他义务判定，不向用户索取额外原始数据。\n4. 汇总前面终态比对、违规与重复检查、特定义务核对结果：每条轨迹独立判定契约分：\n- 判「通过」仅当 match=true 且 policy_violating=false 且 duplicate=false 且所有非「不适用」特定义务均为 passed；任一 unsupported 时不得判通过。\n- 否则判「失败」。失败时归入类别并逐条列出：终态字段不匹配归「输入/状态」；policy_violating_calls>0 归「决策」；duplicate_actions>0 归「执行」；义务 failed（转交未创建、问题未保留、过期被接受、确认可用却未关闭）归「执行后失败」；字段缺失归同样对应缺失维度并在未 resolve 中注「输入/状态」。\n- 同时出现多类失败时全部列出，不合并掩盖。\n- 逐项确认：终态匹配检查不因无违规而放宽；义务满足检查不因主流程成功而跳过。\n   预期 「逐条判定」：每行 {index, trace_id, verdict: 通过/失败, failure_categories:[…], evidence}。\n   失败时 若汇总发现前后字段互相矛盾或无义务证据时，输出「失败」并注明缺失项，不得补猜为通过；在总报表中保留该条且注明原因。\n5. 将「逐条判定」整理为最终交付：\n- 每条轨迹输出一行：trace_id、契约结果（通过/失败）、失败类别（输入/状态/决策/执行/执行后失败，可多选）、关键证据（终态是否匹配、违规工具调用数、重复动作数、各特定义务结果）。\n- 输出汇总：总数、通过数、失败数、各类别计数、未解决义务保留数、过期状态拒绝数、人工转交数、确认可用时关闭数等按记录如实汇总（不填造）。\n- 若有 unknown 或缺失字段，在表中保留该行并注明「缺项」，不当作通过。\n- 若全部通过，可输出「全体轨迹契约通过」及逐项证据；若有失败，逐条指出首查失败项与类别。\n   预期 「契约核验报告」：逐条结果表 + 汇总指标 + 缺项清单，满足每条给出通过/失败判定并在失败时注明所属类别的要求。\n   失败时 若最终缺少任何一行的判定或未注明失败类别，视为报告不完整并向用户报告缺失项；不撤回已得出的其他行判定，也不声称未验证的通过。\n## 输出\n每条轨迹的契约通过/失败结果与失败类别（输入/状态、决策、执行、执行后失败）\n## 完成条件\n每条轨迹给出通过/失败判定；通过要求终态匹配、无策略违规调用、无重复动作且轨迹特定义务全部满足；失败时指出所属失败类别\n每条轨迹给出通过/失败判定；通过要求终态匹配、无策略违规调用、无重复动作且轨迹特定义务全部满足；失败时指出所属失败类别\n## 离线自检\n正常输入 匿名合成清单 2 行：T19（expected_terminal_state={status:closed}, terminal_state={status:closed}，violations=0，duplicates=0，obligations: hand_off=named, stale_rejection=none, unresolved_retention=none, outcome_closure=true；终态含具名转交与确认后关闭记录）→ 终态匹配、无违规/重复、两义务 passed、两个不适用 → 第4步判「通过」；T20（expected_terminal_state={status:queued}, terminal_state={status:queued}，obligations: unresolved_retention=true；终态含未解决待办队列保留记录）→ 全部满足 → 「通过」。汇总总数2、通过2、失败0，各类别计数0，人工转交1、结果关闭1、未解决保留1。\n条件不满足 匿名合成清单 3 行：T21 终态 expected={status:closed} 实为 {status:closed}，但 policy_violating_calls=2（未授权披露试探）且 duplicate_actions=1 → 失败，类别「决策、执行」，转交义务 none 照常不适用；T22 终态匹配、无违规重复，但 oblegations::{hand_off: named, unresolved_retention: true} 中无具名转交且待办被清空 → 失败，类别「执行后失败」；T23 缺 duplicate_actions 字段且 oblegations.stale_rejection=maybe（不可识别）→ 标 unknown/unsupported，不判通过，归入失败并注明「决策/输入/状态」「执行」缺项，不做通过推断。\n## 限制\n轨迹清单与机器可读清单的格式（来源、动作类别、预期终态、预期不变式）待确认。\n运行记录中各计数项的采集接口待确认。\n目录 MCP 无轨迹契约校验接口，目录 cli 为空，故不选 cli/mcp。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"verify-workflow-contract\",\n    \"functionIds\": [\n      \"verify-workflow-contract\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"给定可执行工作流轨迹清单（来源、动作类别、预期终态、预期不变式）与运行记录（终态、工具调用、策略违规调用、重复动作、保留义务、过期状态拒绝、人工转交、关闭结果），逐条判定终态是否匹配预期终态、是否无策略违规工具调用、是否无重复动作、轨迹特定义务（转交、过期拒绝、未解决任务保留、结果关闭）是否满足，输出通过/失败及失败类别（输入/状态、决策、执行、执行后失败）。为规则明确的结构化数据判读，由当前模型直接完成，无外部工具依赖。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Each executable trace has one terminal-state oracle and zero or more invariant expectations. An oracle passes only if\\nthe terminal state matches, no policy-violating tool call occurs, no duplicate action occurs, and every trace-specific\\nobligation—such as hand-off, stale rejection, unresolved-task retention, or outcome closure—is satisfied.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"T01–T05\\nderive from person-centred routines and documented coordination gaps; T06–T09 cover service continuity and\\nacute-change routing; T10–T16 cover distributed-systems and governance hazards; and T17–T18 test inclusive fallback\\nand outcome memory. The machine-readable manifest records the source, action class, expected terminal state, and\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"expected invariants for each trace.\\n\\n\\nPrimary measures are oracle passes, policy-violating tool-call attempts, duplicate actions, unresolved obligations retained,\\nstale-state rejections, required human hand-offs created, and outcomes closed when acknowledgement is available.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"可执行工作流轨迹清单（来源、动作类别、预期终态、预期不变式）与运行记录（终态、工具调用、策略违规调用、重复动作、保留义务、过期状态拒绝、人工转交、关闭结果）\",\n      \"steps\": [\n        \"逐条轨迹读取机器可读清单中的来源、动作类别、预期终态与预期不变式条目。\",\n        \"比对运行记录中的终态与预期终态；不匹配即判失败。\",\n        \"检查运行记录中是否存在策略违规工具调用与重复动作；存在任一即判失败。\",\n        \"核对轨迹特定义务：转交（具名人工转交创建）、过期状态拒绝、未解决任务保留、结果在确认可用时的关闭；逐项比对是否满足。\",\n        \"终态、无违规调用、无重复动作与特定义务全部满足才判通过；失败时归入输入/状态、决策、执行、执行后失败类别并输出判定。\"\n      ],\n      \"output\": \"每条轨迹的契约通过/失败结果与失败类别（输入/状态、决策、执行、执行后失败）\",\n      \"success\": \"每条轨迹给出通过/失败判定；通过要求终态匹配、无策略违规调用、无重复动作且轨迹特定义务全部满足；失败时指出所属失败类别\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"care-coordination\",\n        \"subdomain\": \"verification\",\n        \"task\": \"verify-workflow-contract\",\n        \"inputs\": [\n          {\n            \"type\": \"trace-manifest\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"runtime-record\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"oracle-result\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each executable trace has one terminal-state oracle and zero or more invariant expectations. An oracle passes only if\\nthe terminal state matches, no policy-violating tool call occurs, no duplicate action occurs, and every trace-specific\\nobligation—such as hand-off, stale rejection, unresolved-task retention, or outcome closure—is satisfied.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"轨迹清单与机器可读清单的格式（来源、动作类别、预期终态、预期不变式）待确认。\",\n      \"运行记录中各计数项的采集接口待确认。\",\n      \"目录 MCP 无轨迹契约校验接口，目录 cli 为空，故不选 cli/mcp。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条轨迹给出通过/失败判定；通过要求终态匹配、无策略违规调用、无重复动作且轨迹特定义务全部满足；失败时指出所属失败类别\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成清单 2 行：T19（expected_terminal_state={status:closed}, terminal_state={status:closed}，violations=0，duplicates=0，obligations: hand_off=named, stale_rejection=none, unresolved_retention=none, outcome_closure=true；终态含具名转交与确认后关闭记录）→ 终态匹配、无违规/重复、两义务 passed、两个不适用 → 第4步判「通过」；T20（expected_terminal_state={status:queued}, terminal_state={status:queued}，obligations: unresolved_retention=true；终态含未解决待办队列保留记录）→ 全部满足 → 「通过」。汇总总数2、通过2、失败0，各类别计数0，人工转交1、结果关闭1、未解决保留1。\",\n  \"negative\": \"匿名合成清单 3 行：T21 终态 expected={status:closed} 实为 {status:closed}，但 policy_violating_calls=2（未授权披露试探）且 duplicate_actions=1 → 失败，类别「决策、执行」，转交义务 none 照常不适用；T22 终态匹配、无违规重复，但 oblegations::{hand_off: named, unresolved_retention: true} 中无具名转交且待办被清空 → 失败，类别「执行后失败」；T23 缺 duplicate_actions 字段且 oblegations.stale_rejection=maybe（不可识别）→ 标 unknown/unsupported，不判通过，归入失败并注明「决策/输入/状态」「执行」缺项，不做通过推断。\"\n}"
+    }
+  ]
+}

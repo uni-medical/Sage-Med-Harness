@@ -1,0 +1,74 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:3e6a54e650150c00784d7b78a794d961b280e7268acac0f0dda059475d7a7bf6",
+    "name": "py-plan-rag-def567741f24",
+    "source": {
+      "repository": "https://github.com/ytz300/CardAIc-Agents",
+      "revision": "4cf6199f98efdbeae7b8af0817df7365df1d45f7"
+    },
+    "description": "py-plan-rag-def567741f24 --json <JSON 对象> · def plan_RAG(rag,query_text,system_prompt): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "plan_RAG",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "rag"
+          },
+          {
+            "type": "unknown",
+            "format": "query_text"
+          },
+          {
+            "type": "unknown",
+            "format": "system_prompt"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "cardiac-care",
+      "subdomain": "rag-planning",
+      "task": "mixed-retrival-plan-generation",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "query-text"
+        },
+        {
+          "type": "text",
+          "format": "system-prompt"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "text",
+          "format": "json-plan"
+        }
+      ],
+      "database": [
+        "faiss-vector-store"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ytz300/CardAIc-Agents\",\n  \"revision\": \"4cf6199f98efdbeae7b8af0817df7365df1d45f7\",\n  \"directory\": \"\",\n  \"bin\": \"py-plan-rag-def567741f24\",\n  \"python\": {\n    \"path\": \"RAGAgent.py\",\n    \"sha256\": \"c837ddf2c43bb27094b96e180996579a4a37d9a45f82eb54526b144d6056fece\",\n    \"name\": \"plan_RAG\",\n    \"signature\": \"def plan_RAG(rag,query_text,system_prompt):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"rag\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"query_text\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"system_prompt\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"RAGAgent.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"RAGAgent.py\",\n        \"sha256\": \"c837ddf2c43bb27094b96e180996579a4a37d9a45f82eb54526b144d6056fece\"\n      },\n      {\n        \"path\": \"tools/models/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"tools/models/utils.py\",\n        \"sha256\": \"81345b7a47595e3627f66b68b4eaa5a11b3b83f3967c686fda94c61b79177376\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"bs4\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"docling\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"docling==2.41.0\"\n        }\n      },\n      {\n        \"module\": \"langchain\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"langchain==0.3.26\"\n        }\n      },\n      {\n        \"module\": \"langchain_community\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"langchain-community==0.3.26\"\n        }\n      },\n      {\n        \"module\": \"langchain_huggingface\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"langchain-huggingface==0.3.0\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"numpy==2.3.1\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"pandas==2.3.1\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"requests==2.32.4\"\n        }\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"scipy==1.16.0\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"torch==2.7.1+cu126\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

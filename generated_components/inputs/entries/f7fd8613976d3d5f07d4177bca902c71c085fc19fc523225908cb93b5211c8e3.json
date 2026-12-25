@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:926dcbbe84d8cbb1ceb04c55c2f905d16635405dcf218bbbe5d639f7b3001a17",
+    "name": "py-get-full-pipeline-planning-prompt-3be7bbf5533f",
+    "source": {
+      "repository": "https://github.com/MiRL-IITM/medpao-agent",
+      "revision": "306088c73cf5ea29d27c3ace71a63a439357df2d"
+    },
+    "description": "py-get-full-pipeline-planning-prompt-3be7bbf5533f --json <JSON 对象> · def get_full_pipeline_planning_prompt(state: PAOState, tools) -> str: Generate prompt for full pipeline planning mode.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Generate prompt for full pipeline planning mode.",
+        "inputs": [
+          {
+            "type": "PAOState",
+            "format": "state"
+          },
+          {
+            "type": "unknown",
+            "format": "tools"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "str"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "agent-orchestration",
+      "task": "planning-prompt",
+      "inputs": [
+        {
+          "type": "pao-state",
+          "format": "json"
+        },
+        {
+          "type": "tool-list",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "prompt",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MiRL-IITM/medpao-agent\",\n  \"revision\": \"306088c73cf5ea29d27c3ace71a63a439357df2d\",\n  \"directory\": \"\",\n  \"bin\": \"py-get-full-pipeline-planning-prompt-3be7bbf5533f\",\n  \"python\": {\n    \"path\": \"mcp_client.py\",\n    \"sha256\": \"b473b47b79b0117ea886c8eb10250b2dd49675286c056f3959d3bc9587bf1164\",\n    \"name\": \"get_full_pipeline_planning_prompt\",\n    \"signature\": \"def get_full_pipeline_planning_prompt(state: PAOState, tools) -> str:\",\n    \"description\": \"Generate prompt for full pipeline planning mode.\",\n    \"parameters\": [\n      {\n        \"name\": \"state\",\n        \"annotation\": \"PAOState\",\n        \"required\": true\n      },\n      {\n        \"name\": \"tools\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"str\"\n  },\n  \"project\": {\n    \"entry\": \"mcp_client.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"mcp_client.py\",\n        \"sha256\": \"b473b47b79b0117ea886c8eb10250b2dd49675286c056f3959d3bc9587bf1164\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"huggingface_hub\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"mcp\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"regex\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

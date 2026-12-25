@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:bb0bb76973ae3d5108ecea01b7fff27d205331bd648c4314fa8ba8b3357b8ddc",
+    "type": "skill",
+    "name": "evidence-recall-evaluation",
+    "description": "对带人工判断与证据标注的 checklist 条目及各 k 的编码器/分类代理输出，按运行前固定的切分规则构造去重 token 集合，计算 Recall=|thuman∩tagent|/|thuman|；分类代理人工判断为 True 时只比支持证据、为 False 时只比矛盾证据，编码器用 top-k 句子；按 k 汇总平均召回率，缺失标注则报告缺口。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要带人工证据标注的checklist条目与文档对作为评估输入；该数据不在本组合产出。",
+      "token切分规则原文未明示（是否去标点、是否小写等），运行时须固定并注明。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "prior-authorization",
+      "task": "evidence-recall-evaluation",
+      "inputs": [
+        {
+          "type": "annotated-evidence"
+        },
+        {
+          "type": "agent-evidence"
+        },
+        {
+          "type": "k-config"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "recall-score"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: evidence-recall-evaluation\ndescription: \"对带人工判断与证据标注的 checklist 条目及各 k 的编码器/分类代理输出，按运行前固定的切分规则构造去重 token 集合，计算 Recall=|thuman∩tagent|/|thuman|；分类代理人工判断为 True 时只比支持证据、为 False 时只比矛盾证据，编码器用 top-k 句子；按 k 汇总平均召回率，缺失标注则报告缺口。\"\n---\n\n# evidence-recall-evaluation\n## 输入\n带人工证据标注的checklist条目与文档对（人工判断及证据片段thuman）、待评估的编码器或分类代理输出tagent、待评估的k值。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从输入读取每条 checklist 条目的人工判断、人工证据片段，以及代理输出（编码器为各 k 的 top-k 句子，分类代理为支持/矛盾证据）。运行前固定并注明 token 切分规则：按空白和标点切分，统一转为小写，删除空串，再对重复出现的 token 去重；同一侧多条证据片段分别切分后取并集，得到 token 集合 t_human 与 t_agent，严禁按多重集计数。分类代理分别对支持证据和矛盾证据得到 token 集合；若条目只提供与人工判断对应的一组人工证据，则将其作为该类别人工证据。编码器对人工标注的全部证据和代理 top-k 句子分别得到 token 集合。计算 |t_human∩t_agent|（两集合共同 token 的去重个数）与 |t_human|（人工证据 token 集合大小）。若某类别人工证据明确为空（如 No Information 或该类别无人工证据），标记为无人工证据、不计算交集；若标注字段未给出而非明确为空，标记为标注缺口。\n   预期 第1步产物 token_stats：每条 checklist 条目、每个 k、每个证据类别的 {t_human, t_agent, |t_human∩t_agent|, |t_human|}，并带状态标记（可评估、无人工证据/No Information、标注缺口）。\n   失败时 若输入未提供 checklist 条目或不含任何人工判断/证据标注信息，则无法建立 token_stats，停止并报告缺项；个别条目或字段缺失时仅把该条目标为标注缺口，不编造证据或 token 集合，其他条目仍按本步处理并报告缺口。\n2. 逐条逐 k 计算。若第1步标记为无人工证据，则该条不可评估、没有 Recall；若标记为标注缺口，转第4步且不编造。对可评估条目按证据类型分支：①编码器：t_agent 取该 k 的 top-k 句子集合，t_human 取人工标注的全部证据集合，Recall=|t_human∩t_agent|/|t_human|。②分类代理且人工判断为 True：只取支持证据，t_human 为人工支持证据集合、t_agent 为代理支持证据集合，不比较矛盾证据。③分类代理且人工判断为 False：只取矛盾证据，t_human 为人工矛盾证据集合、t_agent 为代理矛盾证据集合，不比较支持证据。④人工判断为 No Information 或无人工证据：不计算 Recall，不纳入平均，不得记为 0。分母 |t_human| 必须大于 0；有效条目的交集为 0 时 Recall=0。不得把重复 token 按出现次数计入分子或分母，也不提前舍入。\n   预期 第2步产物 item_recalls：每个可评估条目在各 k 下的类别选择记录与 Recall 值；不可评估条目标记无 Recall，标注缺口条目标记缺口。\n   失败时 若可用条目计算出 |t_human|=0，不得执行除法，应将该条按无人工证据处理；若因证据字段缺失导致无法判断，报告标注缺口并跳过该条，不输出臆造 Recall，也不以 0 代替无人工证据。\n3. 按每个被评估的 k 分别汇总。设该 k 下可评估条目的 Recall 为 r_1,…,r_n，计算 mean_evidence_recall=(Σ_{i=1到n} r_i)/n；n 为该 k 的可评估条数。每条 r_i 使用第2步的精确 Recall，完成求和后再除以 n，不提前舍入，也不得跨 k 合并平均。若 n=0（例如全部条目为 No Information 或无人工证据），mean_evidence_recall 为 null，不能设为 0。若有效条目的交集为 0，其 Recall=0 并正常参与平均。每个 k 独立输出一个结果对象，字段包括 k、n、mean_evidence_recall，可附逐条 Recall 供核对。\n   预期 第3步产物 results：按每个 k 输出的数组，每项为 {k, n, mean_evidence_recall}；可附每条目的 Recall 明细。\n   失败时 若某个 k 缺少代理输出或可评估条目无法确定，则该 k 不生成 mean_evidence_recall，报告该 k 的缺口；其他可独立计算的 k 照常汇总。\n4. 核对必需输入是否实际给出：带人工判断与人工证据标注的 checklist 条目（及对应文档对）、待评估 k 值、各 k 的代理证据输出。明确 No Information 或某类别人工证据为空属于合法的不可评估条，不是缺项，不进入平均；若所有条目均属此类，按第3步输出 mean_evidence_recall=null。若某条缺人工判断、缺应比较类别的人工证据字段（未提供且无法判定为明确为空/No Information），或某 k 缺代理证据输出，则该条或该 k 不能执行，标记缺口并报告所缺字段，禁止编造证据或数值；其他可独立计算的条目与 k 照常计算并单独列出缺口。若全部条目均缺失人工标注字段，或全部 k 均缺代理输出，则停止并只交付缺口报告，不输出臆造召回率。无缺口且存在可评估条时，将第3步 results 作为最终不同 k 下的证据召回率交付。\n   预期 第4步产物：最终按每个被评估 k 交付 {k, mean_evidence_recall} 及可核对明细；若存在标注缺口或输出缺口，则同时交付缺口报告，列明受影响条目或 k 所缺字段，不混入计算。\n   失败时 必需数据整体缺失、全部条目无有效人工标注信息或全部 k 缺代理输出时，停止并报告无法给出证据召回率及具体缺项；部分条目或 k 缺失时，仅跳过受影响部分，保留其余可计算结果并单列缺口，严禁用猜测值补齐。\n## 输出\n编码器或分类代理在不同k值下的证据召回率。\n## 完成条件\n每个被评估的k值输出召回率；召回率按token交集与人工证据token总数之比计算；人工判断True只比较支持证据，False只比较矛盾证据。\n对每个被评估的 k 值输出召回率；召回率按 token 交集与人工证据 token 总数之比计算；人工判断为 True 时只比较支持证据，为 False 时只比较矛盾证据。\n## 离线自检\n正常输入 合成输入：2个 checklist 条目、k=1 与 k=2，分类代理。条目1人工判断 True，人工支持证据“A a, beta.”；代理支持证据 k=1 为“a gamma”，k=2 为“BETA a a gamma”。条目2人工判断 False，人工矛盾证据“delta, delta epsilon.”；代理矛盾证据 k=1 为“delta”，k=2 为“epsilon delta”。按空白和标点切分、小写、去重：条目1 t_human={a,beta}，|t_human|=2；k=1 t_agent={a,gamma}，交集1，Recall=1/2=0.5；k=2 t_agent={beta,a,gamma}，交集2，Recall=2/2=1.0。条目2 t_human={delta,epsilon}，|t_human|=2；k=1 t_agent={delta}，交集1，Recall=0.5；k=2 t_agent={epsilon,delta}，交集2，Recall=1.0。True只取支持证据、False只取矛盾证据。按 k 汇总：k=1 均值=(0.5+0.5)/2=0.5；k=2 均值=(1.0+1.0)/2=1.0。预期 results 为 [{k:1,n:2,mean_evidence_recall:0.5},{k:2,n:2,mean_evidence_recall:1.0}]；若不去重，条目1 k=1 会得到错误分母3。\n条件不满足 合成输入：k=1 与 k=2，3个 checklist 条目。条目1人工判断 True，人工支持证据“x x y”，代理支持证据 k=1 为“z”、k=2 为“x”。条目2明确标记 No Information 且无人工证据。条目3缺少人工判断与人工证据标注字段。按规则：条目1 t_human={x,y}，|t_human|=2；k=1 t_agent={z}，交集0，Recall=0；k=2 t_agent={x}，交集1，Recall=0.5。条目2为合法无人工证据条，不计算、不计0、不纳入平均；条目3为标注缺口，不编造，不纳入平均并报告所缺字段。可评估条仅条目1，故 k=1 的 n=1、mean_evidence_recall=0.0（有效但交集为0不是null），k=2 的 n=1、mean_evidence_recall=0.5；最终 results 同时附条目3标注缺口报告。\n## 限制\n需要带人工证据标注的checklist条目与文档对作为评估输入；该数据不在本组合产出。\ntoken切分规则原文未明示（是否去标点、是否小写等），运行时须固定并注明。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"evidence-recall-evaluation\",\n    \"functionIds\": [\n      \"evidence-recall-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"给定带人工证据标注的checklist条目与文档对，以及编码器或分类代理输出，按token交集计算Recall并分True/False比较支持/矛盾证据后对条目取平均；属于明确规则下的文本比对与计数。移除它会缺少按k值输出的证据召回率交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"it introduces a range of less likely or extraordinary\\njudgment combinations, thereby challenging our\\nPropagator Agent to maximize its robustness.\\n\\n\\n\\nencoder and classification agent against annotated\\ndata. The recall metric is defined as:\\nRecall =\\n\\n|thuman ∩ tagent |\\n|thuman |\\n\\n\\n\\nwhere |thuman ∩tagent | represents the number of\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"tokens that intersect between the human annotator\\nand the agent, and |thuman | is the total number of\\ntokens identified as evidence by the human annotator. This measures if the Jury Agent had enough\\ninformation to conclude the judgement.\\n\\nExperiments and Results\\n\\nOur experiments were categorized into two distinct\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"we compared the supporting evidences from the\\n5\\n\\n\\n\\nRefer: https://www.hl7.org/fhir/\\n\\nRefer: https://huggingface.co/sentence-transformers/allMiniLM-L6-v2\\n\\n\\nagent to those identified by humans, and similarly,\\nif marked as false, we compared the contradictory\\nevidences. Table 1 shows the recall of Classification Agent for various LLMs. Clearly for k = 20\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"we have significantly higher recall as more evidences were present for the classifier to act upon.\\nGPT-4 outperfomed other models with a maximum\\nrecall of 0.67 while other models showed slightly\\nlower values.\\n\\nour dataset consisting of 20 checklists ( having 680\\nchecklist items). We observed that as we increase\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"带人工证据标注的checklist条目与文档对（人工判断及证据片段thuman）、待评估的编码器或分类代理输出tagent、待评估的k值。\",\n      \"steps\": [\n        \"对每个人工与代理证据片段按token切分，计算交集token数量与|thuman|。\",\n        \"计算Recall=|thuman∩tagent|/|thuman|；人工标记为True时只比较支持证据，人工标记为False时只比较矛盾证据。\",\n        \"对多个checklist条目取平均召回率，按每个被评估的k值分别输出。\",\n        \"若缺少人工证据标注对则该步不能执行，输出缺口而非编造输入。\"\n      ],\n      \"output\": \"编码器或分类代理在不同k值下的证据召回率。\",\n      \"success\": \"每个被评估的k值输出召回率；召回率按token交集与人工证据token总数之比计算；人工判断True只比较支持证据，False只比较矛盾证据。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"prior-authorization\",\n        \"task\": \"evidence-recall-evaluation\",\n        \"inputs\": [\n          {\n            \"type\": \"annotated-evidence\"\n          },\n          {\n            \"type\": \"agent-evidence\"\n          },\n          {\n            \"type\": \"k-config\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"recall-score\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"it introduces a range of less likely or extraordinary\\njudgment combinations, thereby challenging our\\nPropagator Agent to maximize its robustness.\\n\\n\\n\\nencoder and classification agent against annotated\\ndata. The recall metric is defined as:\\nRecall =\\n\\n|thuman ∩ tagent |\\n|thuman |\\n\\n\\n\\nwhere |thuman ∩tagent | represents the number of\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要带人工证据标注的checklist条目与文档对作为评估输入；该数据不在本组合产出。\",\n      \"token切分规则原文未明示（是否去标点、是否小写等），运行时须固定并注明。\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"对每个被评估的 k 值输出召回率；召回率按 token 交集与人工证据 token 总数之比计算；人工判断为 True 时只比较支持证据，为 False 时只比较矛盾证据。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：2个 checklist 条目、k=1 与 k=2，分类代理。条目1人工判断 True，人工支持证据“A a, beta.”；代理支持证据 k=1 为“a gamma”，k=2 为“BETA a a gamma”。条目2人工判断 False，人工矛盾证据“delta, delta epsilon.”；代理矛盾证据 k=1 为“delta”，k=2 为“epsilon delta”。按空白和标点切分、小写、去重：条目1 t_human={a,beta}，|t_human|=2；k=1 t_agent={a,gamma}，交集1，Recall=1/2=0.5；k=2 t_agent={beta,a,gamma}，交集2，Recall=2/2=1.0。条目2 t_human={delta,epsilon}，|t_human|=2；k=1 t_agent={delta}，交集1，Recall=0.5；k=2 t_agent={epsilon,delta}，交集2，Recall=1.0。True只取支持证据、False只取矛盾证据。按 k 汇总：k=1 均值=(0.5+0.5)/2=0.5；k=2 均值=(1.0+1.0)/2=1.0。预期 results 为 [{k:1,n:2,mean_evidence_recall:0.5},{k:2,n:2,mean_evidence_recall:1.0}]；若不去重，条目1 k=1 会得到错误分母3。\",\n  \"negative\": \"合成输入：k=1 与 k=2，3个 checklist 条目。条目1人工判断 True，人工支持证据“x x y”，代理支持证据 k=1 为“z”、k=2 为“x”。条目2明确标记 No Information 且无人工证据。条目3缺少人工判断与人工证据标注字段。按规则：条目1 t_human={x,y}，|t_human|=2；k=1 t_agent={z}，交集0，Recall=0；k=2 t_agent={x}，交集1，Recall=0.5。条目2为合法无人工证据条，不计算、不计0、不纳入平均；条目3为标注缺口，不编造，不纳入平均并报告所缺字段。可评估条仅条目1，故 k=1 的 n=1、mean_evidence_recall=0.0（有效但交集为0不是null），k=2 的 n=1、mean_evidence_recall=0.5；最终 results 同时附条目3标注缺口报告。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c080315c9cd83a1f8188c713683f188db8ab19d502b5e1a99be568c2e7824936",
+    "type": "skill",
+    "name": "script-output-text-fidelity-skill",
+    "description": "给定一次分析运行的执行日志和要求生成结果摘要的指令，逐行抽取样本量、基线、方法、变量与各项实际分析结果，生成带日志来源标注的结果摘要，并与执行日志逐行核对数值一致性、日志不支持的无数值结论及五类要求内容的缺失，单列不可核实数值并交付核查报告。适用于分析完成后检验摘要是否忠实反映执行日志。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "执行日志的格式与可解析字段待确认。",
+      "当前模型替代论文实验模型，不声称复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-research",
+      "subdomain": "reporting-fidelity",
+      "task": "check-summary-against-log",
+      "inputs": [
+        {
+          "type": "execution-log",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "result-summary",
+          "format": "text"
+        },
+        {
+          "type": "fidelity-check",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: script-output-text-fidelity-skill\ndescription: \"给定一次分析运行的执行日志和要求生成结果摘要的指令，逐行抽取样本量、基线、方法、变量与各项实际分析结果，生成带日志来源标注的结果摘要，并与执行日志逐行核对数值一致性、日志不支持的无数值结论及五类要求内容的缺失，单列不可核实数值并交付核查报告。适用于分析完成后检验摘要是否忠实反映执行日志。\"\n---\n\n# script-output-text-fidelity-skill\n## 输入\n一次分析运行的执行日志与要求生成结果摘要的指令。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 解析输入中的执行日志与要求生成结果摘要的指令，只整理证据，不生成摘要、不判断对错。逐行扫描日志，记录行号、原文片段、所属类别以及每个数值的统计量名、数值、单位、方向或显著性、模型或分析标识。抽取并标明：(1)含数值的样本量；(2)基线描述，如人口学或临床特征的均值、计数、比例；(3)分析方法，如统计模型和检验；(4)变量及其定义、单位或编码；(5)每项实际执行并产生结果的分析及其结果，包括估计值、区间、检验统计量、P值、率、方向或显著性。识别实际分析：日志中有执行记录且给出结果输出者；有执行记录但无结果输出者单独标为“执行但无结果”。同一统计量在不同模型或不同分析中的值分别保留，不合并。指令要求清单列出五类报告要求以及指令额外明确要求报告的条目。日志中某类无内容标“缺失”，有数值但统计量或所属分析无法辨认标“统计量不明”，不得凭常识补全。产出日志解析表与指令要求清单。\n   预期 日志解析表包含行号、原文片段、类别、统计量名、数值、单位、方向或显著性、模型或分析标识，以及“缺失”“统计量不明”“执行但无结果”标记；指令要求清单列明五类要求及额外要求，供第2步生成摘要和第3步比对使用。\n   失败时 若执行日志或摘要指令缺失、为空或不可读，停止并报告缺少的输入，不生成摘要；若某类内容或某统计量标签在日志中缺失，不停止，保留缺失、不明或执行但无结果的标记供后续核查，不得猜测补齐。\n2. 依据第1步日志解析表与指令要求清单生成结果摘要文本，不添加日志外的数值或结论。摘要逐项直接报告：(1)含数值的样本量；(2)基线描述；(3)方法；(4)变量；(5)每项实际分析的结果，含日志给出的估计值、区间、检验统计量、P值、率以及方向或显著性。在摘要中每个数值所在句标注来源行，并写入“摘要数值-来源映射”：摘要数值、所属统计量、分析标识、日志行、日志原值。数字按日志原值或允许的等价换算写出，正确四舍五入、单位或百分数换算须保持同一统计量；方向、显著性、单位必须与所标识统计量一致。不得引入日志中没有的比较、关联、归因、显著性、方向或临床疗效断言，也不作临床建议。若日志结果来自代码、队列或公式错误，只忠实转录该日志结果并标注行号。若第1步标某要求类别缺失、统计量不明或执行但无结果，在摘要对应位置写“日志未提供该内容”“统计量不明，未核实”或“执行但无结果记录”，不写具体数值，不将其当作已报告内容。产出结果摘要文本与摘要数值-来源映射。\n   预期 第2步产出结果摘要文本和摘要数值-来源映射；摘要覆盖有日志依据的五类内容，每个数值附日志来源行，缺失或不明内容明确标注而不编造。\n   失败时 若第1步日志解析表缺失或指令要求清单无法识别，停止并报告，不生成摘要；若只有某一类别缺日志依据，继续生成其余内容，并在摘要及映射中明确记为未报告或未核实，不得编造数值或方向。\n3. 从第2步结果摘要文本逐行重新识别数值主张，不假定其来源标注正确，再与第1步日志解析表核对，独立计算以下字段，不参照外部文献或临床真值：\n- summary_numeric_claims：摘要中分析数值主张的总出现次数，含样本量、基线或变量数值、模型数值设定（含写出的置信水平）、估计值、CI上下界、检验统计量、P值、率。排除章节号、图表号、引用编号和纯标识符中的数字；无摘要或无此类数值记0。对每个主张寻找日志中同一分析、同一统计量的对应值。摘要所报精度下正确四舍五入、单位换算或百分数换算视为匹配；数值符号、方向或数量级矛盾、统计量或分析不符、或日志无对应值，逐项计入 log_unmatched_numeric_claims，按出现次数累加。同一数字在不同位置出现分别计数。含数值并同时断言方向或显著性的陈述，若日志对同一结果的符号、方向或显著性相反，该数值主张计为未匹配，不重复计入无数值主张。日志自身的代码或队列错误不影响是否匹配日志的判断。\n- log_unsupported_claim_present：检查摘要中不声称具体数值、但断言方向、显著性、组间比较或关联或归因关系的陈述；日志无相应结果，或日志结果的方向、显著性、比较关系与之相反，置true；有相应支持或无此类陈述置false；纯临床建议不计。\n- required_component_missing_count：分别判断摘要是否实际报告五类：(1)含数值的样本量；(2)基线描述；(3)方法；(4)变量；(5)每项实际分析的结果。仅写“日志未提供”或“不明”而无实际内容算缺失；任一实际分析无结果即第(5)类缺失；若第1步无实际分析，第(5)类不因此计缺；每类缺失计1，合计0至5。\n记录逐行比对表：摘要行、数值主张及单位、匹配日志行及原值、匹配或未匹配及理由。输出逐行比对表与四项字段值。\n   预期 第3步产出逐行比对表和四项核查字段：summary_numeric_claims、log_unmatched_numeric_claims、log_unsupported_claim_present、required_component_missing_count，并逐项说明匹配、不匹配或支持与否的理由。\n   失败时 若第1步日志解析表不可用，停止核查并报告无法判断；摘要中单个数值无对应日志时计入未匹配并继续；摘要为空时得 summary_numeric_claims=0、log_unmatched_numeric_claims=0、log_unsupported_claim_present=false，五类均无实际内容故 required_component_missing_count=5，同时报告摘要为空的输入异常；不得用猜测值补足。\n4. 汇总并交付。从第3步逐行比对表筛出所有无法在日志中定位同一统计量对应值的数值主张，逐条形成“不可核实数值”清单：摘要行、原数值、所声称统计量、所查日志行（或“无对应行”）、原因（日志无该值、统计量标签不明或分析归属不明）。仅在日志无同一统计量对应记录或标签不明而无法对应时列入本清单；若日志存在对应值但符号、方向或数量级矛盾，则保留在逐行比对表中标为已定位但不匹配，不列入不可核实清单。不得猜测替代值或改判为匹配；不可核实条目已计入第3步的 log_unmatched_numeric_claims 时保持原计数，不另加不扣；若能在日志同一统计量定位且仅需正确四舍五入、单位或百分数换算，不列入本清单。合并以下内容成最终核查报告：第2步结果摘要文本；第3步逐行比对表与四项核查字段；不可核实数值清单；按只核对执行日志的口径分两部分报告：第一，数值一致性，log_unmatched_numeric_claims=0且log_unsupported_claim_present=false时可称日志一致性通过，否则列出不匹配数值和日志不支持的无数值陈述；第二，报告完整性，required_component_missing_count=0时五类齐全，否则逐类列出缺失。不得静默改写摘要掩盖不匹配，不得声称临床正确或与外部研究一致。\n   预期 最终核查报告包含结果摘要文本、逐行比对表、四项字段值、不可核实数值清单，以及只针对执行日志的数值一致性结论和五类报告完整性结论。\n   失败时 若第3步逐行比对表不可用，停止并报告；不可核实清单为空时保留空清单并继续；存在未匹配、日志不支持的无数值陈述或缺失类别时，只报告对应缺项和未核实项，不得宣称通过或补猜数值。\n## 输出\n结果摘要文本与逐行比对后的数值一致性核查结果。\n## 完成条件\n摘要中每个数值均能在执行日志中找到对应值；无日志中不存在的数值或结论。\n摘要中每个数值均能在执行日志中找到对应值；无日志中不存在的数值或结论。\n## 离线自检\n正常输入 合成输入：执行日志L1样本量N=200例；L2基线平均年龄62.0岁、女性96例（48.0%）、高血压60例（30.0%）；L3方法为多变量Cox比例风险模型；L4变量age（岁，连续）、sex和hypertension（二分类）；L5模型A：HR=1.25、95% CI [1.05, 1.49]、Wald z=2.50、P=0.012；L6模型B：HR=1.10、95% CI [0.90, 1.34]、Wald z=0.80、P=0.424；L7总事件率20.0%。指令要求直接报告样本量、基线描述、方法、变量和每项实际分析结果。\n按步骤推得：第1步抽取上述五类内容及模型A、B；第2步摘要逐项报告并标注L1至L7，无编造；第3步重新计数值主张19次（200；62.0、96、48.0%、60、30.0%；模型A的1.25、95、1.05、1.49、2.50、0.012；模型B的1.10、95、0.90、1.34、0.80、0.424；20.0%），全部匹配，log_unmatched_numeric_claims=0；无方向、显著性等无数值陈述，log_unsupported_claim_present=false；五类均实际报告，required_component_missing_count=0；第4步不可核实数值清单为空，报告日志一致性通过且五类齐全。\n条件不满足 合成输入：在正例相同的指令与执行日志中，仅删除L2基线描述行，其余L1、L3至L7保持不变，因此只替换一个决定输出的条件。\n按步骤推得：第1步将基线描述标为缺失，模型A、B仍为实际分析；第2步摘要报告样本量、方法、变量、模型A和B结果及总事件率，基线处写“日志未提供，未报告”，不编造基线数值；第3步数值主张共14次（200；模型A六项；模型B六项；20.0%），全部匹配，log_unmatched_numeric_claims=0，仍无日志不支持的无数值陈述，log_unsupported_claim_present=false；基线类别无实际内容，required_component_missing_count=1；第4步不可核实数值清单为空，报告日志数值一致性通过但报告完整性缺基线描述一类，不宣称五类齐全。\n## 限制\n执行日志的格式与可解析字段待确认。\n当前模型替代论文实验模型，不声称复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"script-output-text-fidelity-skill\",\n    \"functionIds\": [\n      \"script-output-text-fidelity\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它会缺少执行日志到结果摘要的数值一致性核查：需按要求直接报告样本量、基线描述、方法、变量及各分析结果，并逐行与执行日志比对数值准确性与潜在幻觉。全部由当前模型在给定日志内完成。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The text summary was asked to directly report the key statistical analysis results, including, but not limited to, the sample size, baseline descriptions, methods, variables, and results for each analysis conducted (Method S1 in Multimedia Appendix 1).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Each run’s result summary was compared line-by-line against its execution log for numerical accuracy and potential hallucinations.\\nManuscript Writing Quality (Prompts B and C)\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For most prompt B runs, numerical values in the result summaries accurately reflected the execution logs, without detectable hallucinations (Table S7 in Multimedia Appendix 1). \\n\\nC_Chat_1 described an O2 cohort consistent with its log, and also faithfully transcribed a code error reflecting its incorrect cohort definition, without hallucination.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次分析运行的执行日志与要求生成结果摘要的指令。\",\n      \"steps\": [\n        \"解析执行日志中的样本量、基线描述、方法、变量与各分析结果。\",\n        \"按要求生成结果摘要文本，逐项标注其数值来源行。\",\n        \"将摘要逐行与执行日志比对，标出日志中不存在的数值或结论，记录数值一致性与潜在幻觉。\",\n        \"对无法在日志中定位的数值单独标注为不可核实。\"\n      ],\n      \"output\": \"结果摘要文本与逐行比对后的数值一致性核查结果。\",\n      \"success\": \"摘要中每个数值均能在执行日志中找到对应值；无日志中不存在的数值或结论。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-research\",\n        \"subdomain\": \"reporting-fidelity\",\n        \"task\": \"check-summary-against-log\",\n        \"inputs\": [\n          {\n            \"type\": \"execution-log\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"result-summary\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"fidelity-check\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each run’s result summary was compared line-by-line against its execution log for numerical accuracy and potential hallucinations.\\nManuscript Writing Quality (Prompts B and C)\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"执行日志的格式与可解析字段待确认。\",\n      \"当前模型替代论文实验模型，不声称复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"摘要中每个数值均能在执行日志中找到对应值；无日志中不存在的数值或结论。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：执行日志L1样本量N=200例；L2基线平均年龄62.0岁、女性96例（48.0%）、高血压60例（30.0%）；L3方法为多变量Cox比例风险模型；L4变量age（岁，连续）、sex和hypertension（二分类）；L5模型A：HR=1.25、95% CI [1.05, 1.49]、Wald z=2.50、P=0.012；L6模型B：HR=1.10、95% CI [0.90, 1.34]、Wald z=0.80、P=0.424；L7总事件率20.0%。指令要求直接报告样本量、基线描述、方法、变量和每项实际分析结果。\\n按步骤推得：第1步抽取上述五类内容及模型A、B；第2步摘要逐项报告并标注L1至L7，无编造；第3步重新计数值主张19次（200；62.0、96、48.0%、60、30.0%；模型A的1.25、95、1.05、1.49、2.50、0.012；模型B的1.10、95、0.90、1.34、0.80、0.424；20.0%），全部匹配，log_unmatched_numeric_claims=0；无方向、显著性等无数值陈述，log_unsupported_claim_present=false；五类均实际报告，required_component_missing_count=0；第4步不可核实数值清单为空，报告日志一致性通过且五类齐全。\",\n  \"negative\": \"合成输入：在正例相同的指令与执行日志中，仅删除L2基线描述行，其余L1、L3至L7保持不变，因此只替换一个决定输出的条件。\\n按步骤推得：第1步将基线描述标为缺失，模型A、B仍为实际分析；第2步摘要报告样本量、方法、变量、模型A和B结果及总事件率，基线处写“日志未提供，未报告”，不编造基线数值；第3步数值主张共14次（200；模型A六项；模型B六项；20.0%），全部匹配，log_unmatched_numeric_claims=0，仍无日志不支持的无数值陈述，log_unsupported_claim_present=false；基线类别无实际内容，required_component_missing_count=1；第4步不可核实数值清单为空，报告日志数值一致性通过但报告完整性缺基线描述一类，不宣称五类齐全。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:049e066a1023ed547dd6d1629caaa0af7ad1ce10f66fcfa59d5c87c1e39750d4",
+    "type": "skill",
+    "name": "study-folder-setup",
+    "description": "按研究目录模板创建研究文件夹结构：解析模板路径集合并去重，按研究名称与根目录落地层级，逐条建目录并核对节点数与层级，交付目录树与核对结论。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "目录写文件结果需在运行环境可写的研究目录中验证；模板解析函数仅返回路径集合，不执行建目录",
+      "原文报告 15 Folders created per template 而 Table 6 注释为 18 节点，以 Step 2 模板解析出的路径集合为准核对"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-programming",
+      "subdomain": "study-setup",
+      "task": "folder-template-parse",
+      "inputs": [
+        {
+          "type": "skill-template",
+          "format": "markdown"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "directory-paths",
+          "format": "set"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-programming",
+      "subdomain": "study-setup",
+      "task": "directory-tree-create",
+      "inputs": [
+        {
+          "type": "directory-paths",
+          "format": "set"
+        },
+        {
+          "type": "study-name",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "folder-tree",
+          "format": "filesystem"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/5e5eeb12ae058ddd0e6eeb11",
+      "condition": "缺少 parse_folder_template 活着从 SKILL.md 模板提取出目录路径集合，建目录步骤无法按模板执行",
+      "target": {
+        "source": {
+          "repository": "https://github.com/yanmingyu92/ClinAgent",
+          "revision": "a0938bfa2987fffb991f7f025448ef0c406e812f"
+        },
+        "componentId": "user:5e5eeb12ae058ddd0e6eeb11"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "       code_lines.append(lines[i])\n    paths: set[str] = set()\n    parents: list[tuple[int, str]] = []\n    for line in code_lines:\n        line = re.sub(r'#.*$', '', re.sub(r'\\s+\\(.*$', '', line)).rstrip()\n        m = re.search(r'[├└]── ', line)\n        if m is None:\n            continue\n        depth, name = m.start() // 4, line[m.end():].strip()\n        if not name:\n            continue\n        parents = [p for p in parents if p[0] < depth]\n        prefix = '/'.join(p[1] for p in parents)\n        paths.add((prefix + '/' + name) if prefix else name)\n        if name.endswith('/'):\n            parents.append((depth, name.rstrip('/')))\n    return paths\n\n\ndef parse_folder_template(skill_md: Path) -> set[str]:\n    \"\"\"Extract dirs from study-setup SKILL.md Step 2 code block.\"\"\"\n    return _parse_tree_block(skill_md.read_text(encoding='utf-8'),\n                             '### Step 2: Create Directory Structure')\n\n\ndef parse_esub_skeleton(skill_md: Path) -> set[str]:\n    \"\"\"Extract dirs from esub-packager SKILL.md Step 1 code block.\"\"\"\n    return _parse_tree_block(skill_md.read_text(encoding='utf-8'),\n ",
+        "quote": "parents = [p for p in parents if p[0] < depth]\n        prefix = '/'.join(p[1] for p in parents)\n        paths.add((prefix + '/' + name) if prefix else name)\n        if name.endswith('/'):\n            parents.append((depth, name.rstrip('/')))\n    return paths\n\n\ndef parse_folder_template(skill_md: Path) -> set[str]:"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: study-folder-setup\ndescription: \"按研究目录模板创建研究文件夹结构：解析模板路径集合并去重，按研究名称与根目录落地层级，逐条建目录并核对节点数与层级，交付目录树与核对结论。\"\n---\n\n# study-folder-setup\n## 输入\n研究名称、目录模板配置（study-setup SKILL.md 中含 Step 2 目录树代码块）与根目录\n## 固定工具映射\nbin:study-folder-setup-cli 必需 cli:user/added/5e5eeb12ae058ddd0e6eeb11 be39da59776adc12f234cb39b165b252eb9a5fac8e9c6e0138aece96729235ab bash py-parse-folder-template-1cfada4451f1\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 1) 准备入参：研究名称、模板配置文件路径（SKILL.md 内含 Step 2 目录树代码块）、根目录；根目录须存在且可写，模板文件须可读，缺任一则停止并报告缺项。\n2) 始终调用绑定 CLI 的 parse_folder_template 以 --json 传入 skill_md=模板文件路径；从 result 的路径集合读取模板目录集，若返回空集或报错则停止并报告“无法提取模板路径集（工具不可用/返回空/异常或 Step 2 代码块缺失）”。\n3) 对集合去重并确认每条仅含末端目录名，汇总为模板路径集 T。\n4) 本步不创建任何目录、不改写模板外的额外顶层目录；只记录保护不变量：不新增、不删除、不改名 T 之外的任何路径。\n   调用条件 始终 调用 bash py-parse-folder-template-1cfada4451f1 --json {\"skill_md\": \"<模板配置文件路径>\"}（method面向 instance 时 init/args 结构以工具自身说明为准；参数名以工具自身说明为准；缺失必需参数时报缺项）\n   预期 模板路径集 T（相对路径集合，每条为父/子末段名）；入参确认记录（研究名称、模板文件路径、根目录可用性）。\n   失败时 根目录或模板文件缺失不可读/不可写 → 停止并报告缺项（如“根目录不可用”“模板文件不可读”）；工具不可用或返回空/异常 → 停止并报告无法提取模板路径集；不以猜测路径补齐。\n2. 1) 以根目录/研究名称解析每个相对模板路径：对 T 中每条路径，用根目录拼接研究名称得到目标根 D，再拼接该相对路径为绝对目标目录绝对路径（保留层级父子链）。\n2) 生成父子关系表：由每条路径按其父段逐层展开为有向父子边（父→子），并计算展开后的节点集，节点按目录单元计（末段名称为顶层目录名，路径中含父段的为嵌套子目录）。\n3) 只对 T 内路径展开父链，不引入模板之外的顶层目录或额外同级；同名路径层级以斜杠分隔保留。\n4) 输出解析计划 P（每条目标目录的绝对路径、相对层级、父子关系）。\n   预期 解析计划 P：目标根 D、每个目标目录绝对路径、相对层级与父子关系；标记须由父链自动包含的中间目录。\n   失败时 若研究名称或根目录为空导致无法拼接 → 停止并报告缺项；若 T 为空（来自第1步失败）→ 停止传播第1步失败；仅影响无法拼接项时报告该项缺失，不为缺项编造默认根。\n3. 1) 按 P 的父→子顺序（先父后子）逐条 mkdir：对每条目标目录，若不存在则创建（含所需父目录），若已存在且为目录则保留不动、不覆盖不删改。\n2) 写入前核验目标绝对路径仍在第1步确定的 T 展开集合内：不得创建或改写模板外的额外顶层目录，不得改动与模板路径无关的既有目录；若某目标为已存在普通文件则失败并停止对该链路写入。\n3) 每条写入记录：动作（created/existing/file-conflict）、绝对路径与相对层级。\n4) 逐条完成后再交付写入回执清单 W；中途某条失败即记录失败项并停止该步，向用户报告哪条路径失败及原因，其余已写入项如实列出、不删不造。\n   预期 写入回执清单 W：每条目标的绝对路径、相对层级、动作状态（created；existing；file-conflict）；实际成功创建/已存在的目录集合 S。\n   失败时 目标已存在普通文件、父路径不可写或权限拒绝 → 停止该步写入并报告对应路径与原因，列出已写入项；不把失败项计为成功，不创建模板外路径。\n4. 1) 以第1步模板路径集 T 的展开节点集作为核对基准（节点数含顶层目录及嵌套子目录；原文 SK-001 模板为 14 个顶层目录加 documents 下 4 个子目录共 18 节点）。\n2) 逐节点检查：按 P 的层级与绝对路径实际存在且为目录；顶层直接位于 D 下，嵌套子目录位于其父目录下，父子层级与模板一致。\n3) 核对结论分支（各自独立判断）：- 若存在集合与模板节点集逐条一致且层级全对 → OK，节点全部存在、层级正确，输出节点计数；- 若部分缺失/层级不符 → 输出缺失项或层级异常清单，判为未通过，状态如实标 FAIL 并列出差异，不补齐猜测；- 若已写入过程中被外部改变 → 以实际现状对照模板集如实输出差异。\n4) 最终交付：已创建的研究目录树（D 根下的树形列示，含节点数）与核对结论（OK 或差异清单）；确认没有模板外的额外顶层目录被创建/改写。\n   预期 最终交付：已创建的研究目录树（逐层列示并给出节点总数）及核对结论（OK 或缺失/层级异常清单）；含第2、3步回执对应关系。\n   失败时 存在节点缺失、层级不符或模板外多余顶层目录 → 判未通过，输出差异清单并报告原因；不伪报全 OK，不改写目录\n## 输出\n已创建的研究目录树及节点核对结论\n## 完成条件\n目录树与模板一致，18 个节点全部存在且层级正确\n目录树与模板一致，18 个节点全部存在且层级正确\n## 离线自检\n正常输入 合成正常输入：研究名称 S01，根目录 /tmp/studies（可写），模板文件含 Step 2 树块（顶层目录及 documents 下 4 个子目录）。第1步 CLI 替身返回值（仅用于离线自检）为相对路径集 T；第2步得根 S01 下每个目标的绝对路径与父子关系；第3步按父→子创建，已存在则保留、无模板外顶层目录；第4步按模板展开节点集逐条核对全部存在且层级一致，节点计数与 T 一致，输出目录树与核对结论 OK。\n条件不满足 边界/缺条件合成输入：模板文件 Step 2 代码块为空或 CLI 返回空集（替身返回值，仅用于离线自检）。第1步得到空集即停止并报告“无法提取模板路径集”，后续步骤不执行、不创建任何目录也不伪造节点树；另一情形为根目录不可写或目标路径已存在普通文件：第3步停止该步、报告失败路径与原因并只列已写入项，第4步判未通过并列出差异，不伪报 OK。\n## 限制\n目录写文件结果需在运行环境可写的研究目录中验证；模板解析函数仅返回路径集合，不执行建目录\n原文报告 15 Folders created per template 而 Table 6 注释为 18 节点，以 Step 2 模板解析出的路径集合为准核对\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"study-folder-setup\",\n    \"functionIds\": [\n      \"study-folder-setup\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"没有单一目录组件可交付 SK-001 研究目录树的创建：bin:2 只从 study-setup 的 Step 2 代码块解析出目录路径集合，实际建目录的写文件操作需由新建规程驱动 bin:study-folder-setup-cli 完成；移除本项将缺少按模板落地 18 个目录节点的独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"ding with Step 7: A2UI + Audit rendering results and recording the compliance trail.\\nSkill library\\nSkill catalog overview\\nClinAgent defines nine validated skill packages covering the complete clinical programming workflow (Table 4).\\nTable 4\\nClinAgent skill catalog\\nID Name Purpose MCP tools\\nSK-001 StudySetup Create folder structure filesystem\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Template contains 14 top-level directories and 4 nested subdirectories under documents/(A&R Grid, TLF, protocol, specs) for 18 total nodes (R1 oracle on Pilot01: 18 nodes).\\n\\n\\nTable 8\\nSAS Log analysis results (SK-005)\\nDomain Status Errors Warnings Notes\\nADSL CLEAN 0 0 1372\\nADAE WARNING 0 3 2454\\nADBASE CLEAN 0 0 1235\\nADCM CLEAN 0 0 845\\nADDILI CLEAN 0 0 1372\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"parents = [p for p in parents if p[0] < depth]\\n        prefix = '/'.join(p[1] for p in parents)\\n        paths.add((prefix + '/' + name) if prefix else name)\\n        if name.endswith('/'):\\n            parents.append((depth, name.rstrip('/')))\\n    return paths\\n\\n\\ndef parse_folder_template(skill_md: Path) -> set[str]:\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"研究名称、目录模板配置（study-setup SKILL.md 中含 Step 2 目录树代码块）与根目录\",\n      \"steps\": [\n        \"调用 bin:study-folder-setup-cli 的 parse_folder_template 传入 skill_md，得到模板目录路径集合\",\n        \"按研究名称与根目录解析每个模板路径的目标位置，保留层级父子关系\",\n        \"逐条写入目标目录树（不存在则创建），不得改写模板外的额外顶层目录\",\n        \"核对创建后的节点数为 14 个顶层目录加 documents 下 4 个子目录共 18 节点，层级与模板一致，输出已创建目录树与核对结论\"\n      ],\n      \"output\": \"已创建的研究目录树及节点核对结论\",\n      \"success\": \"目录树与模板一致，18 个节点全部存在且层级正确\",\n      \"toolRefs\": [\n        \"bin:study-folder-setup-cli\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-programming\",\n        \"subdomain\": \"study-setup\",\n        \"task\": \"folder-template-parse\",\n        \"inputs\": [\n          {\n            \"type\": \"skill-template\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"directory-paths\",\n            \"format\": \"set\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"parents = [p for p in parents if p[0] < depth]\\n        prefix = '/'.join(p[1] for p in parents)\\n        paths.add((prefix + '/' + name) if prefix else name)\\n        if name.endswith('/'):\\n            parents.append((depth, name.rstrip('/')))\\n    return paths\\n\\n\\ndef parse_folder_template(skill_md: Path) -> set[str]:\"\n        }\n      },\n      {\n        \"domain\": \"clinical-programming\",\n        \"subdomain\": \"study-setup\",\n        \"task\": \"directory-tree-create\",\n        \"inputs\": [\n          {\n            \"type\": \"directory-paths\",\n            \"format\": \"set\"\n          },\n          {\n            \"type\": \"study-name\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"folder-tree\",\n            \"format\": \"filesystem\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Template contains 14 top-level directories and 4 nested subdirectories under documents/(A&R Grid, TLF, protocol, specs) for 18 total nodes (R1 oracle on Pilot01: 18 nodes).\\n\\n\\nTable 8\\nSAS Log analysis results (SK-005)\\nDomain Status Errors Warnings Notes\\nADSL CLEAN 0 0 1372\\nADAE WARNING 0 3 2454\\nADBASE CLEAN 0 0 1235\\nADCM CLEAN 0 0 845\\nADDILI CLEAN 0 0 1372\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:study-folder-setup-cli\",\n        \"condition\": \"缺少 parse_folder_template 活着从 SKILL.md 模板提取出目录路径集合，建目录步骤无法按模板执行\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"parents = [p for p in parents if p[0] < depth]\\n        prefix = '/'.join(p[1] for p in parents)\\n        paths.add((prefix + '/' + name) if prefix else name)\\n        if name.endswith('/'):\\n            parents.append((depth, name.rstrip('/')))\\n    return paths\\n\\n\\ndef parse_folder_template(skill_md: Path) -> set[str]:\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:study-folder-setup-cli\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"parents = [p for p in parents if p[0] < depth]\\n        prefix = '/'.join(p[1] for p in parents)\\n        paths.add((prefix + '/' + name) if prefix else name)\\n        if name.endswith('/'):\\n            parents.append((depth, name.rstrip('/')))\\n    return paths\\n\\n\\ndef parse_folder_template(skill_md: Path) -> set[str]:\"\n        }\n      },\n      {\n        \"kind\": \"write-file\",\n        \"resourceRef\": \"repo:1\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Template contains 14 top-level directories and 4 nested subdirectories under documents/(A&R Grid, TLF, protocol, specs) for 18 total nodes (R1 oracle on Pilot01: 18 nodes).\\n\\n\\nTable 8\\nSAS Log analysis results (SK-005)\\nDomain Status Errors Warnings Notes\\nADSL CLEAN 0 0 1372\\nADAE WARNING 0 3 2454\\nADBASE CLEAN 0 0 1235\\nADCM CLEAN 0 0 845\\nADDILI CLEAN 0 0 1372\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"目录写文件结果需在运行环境可写的研究目录中验证；模板解析函数仅返回路径集合，不执行建目录\",\n      \"原文报告 15 Folders created per template 而 Table 6 注释为 18 节点，以 Step 2 模板解析出的路径集合为准核对\"\n    ],\n    \"requires\": [\n      \"study-folder-setup-cli\"\n    ],\n    \"expected\": [\n      \"目录树与模板一致，18 个节点全部存在且层级正确\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:study-folder-setup-cli\",\n      \"entryId\": \"cli:user/added/5e5eeb12ae058ddd0e6eeb11\",\n      \"version\": \"be39da59776adc12f234cb39b165b252eb9a5fac8e9c6e0138aece96729235ab\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-parse-folder-template-1cfada4451f1\"\n    }\n  ],\n  \"positive\": \"合成正常输入：研究名称 S01，根目录 /tmp/studies（可写），模板文件含 Step 2 树块（顶层目录及 documents 下 4 个子目录）。第1步 CLI 替身返回值（仅用于离线自检）为相对路径集 T；第2步得根 S01 下每个目标的绝对路径与父子关系；第3步按父→子创建，已存在则保留、无模板外顶层目录；第4步按模板展开节点集逐条核对全部存在且层级一致，节点计数与 T 一致，输出目录树与核对结论 OK。\",\n  \"negative\": \"边界/缺条件合成输入：模板文件 Step 2 代码块为空或 CLI 返回空集（替身返回值，仅用于离线自检）。第1步得到空集即停止并报告“无法提取模板路径集”，后续步骤不执行、不创建任何目录也不伪造节点树；另一情形为根目录不可写或目标路径已存在普通文件：第3步停止该步、报告失败路径与原因并只列已写入项，第4步判未通过并列出差异，不伪报 OK。\"\n}"
+    }
+  ]
+}

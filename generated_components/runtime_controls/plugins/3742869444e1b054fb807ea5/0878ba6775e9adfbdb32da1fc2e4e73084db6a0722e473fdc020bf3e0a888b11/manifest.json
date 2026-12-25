@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3742869444e1b054fb807ea5",
+  "entryVersion": "0878ba6775e9adfbdb32da1fc2e4e73084db6a0722e473fdc020bf3e0a888b11",
+  "description": "本插件实现原文的自动化负向缺失值填补运行控制：在必需变量抽取完成、即将进入执行步骤前，读取合成状态中的必需变量列表与已确定变量列表，识别缺失的必需变量，再按外部显式提供的负向默认值映射 negativeDefaultMap 把这些缺失变量替换为非触发默认值，写回可供后续执行读取的 decisionInput，并把替换结果动态加入 systemPrompt 分段。插件不生成任何临床默认值，也不作临床判断。提供带前缀服务 medMissingVarFill：setInputs({ required, determined, negativeDefaultMap, sessionId? }) 写入合成状态并返回填补结果；evaluate(sessionId?) 重新计算当前结果；clear(sessionId?) 清理状态；同时导出纯函数 conservariveFill(state, negativeDefaultMap) 与 renderConservatePrompt(result)。当外部映射缺少某变量时，该变量保持缺失并列入 unresolved，不自行补造；整个 negativeDefaultMap 缺失时抛错报告该配置名。systemPrompt 分段随状态变化，运行时可通过 await ctx.systemPrompt.assemble({}) 观察到缺失变量与默认值是否进入执行输入。启停由宿主加载或停用插件实现；停用后无该分段与替换。不处理排除规则、相似度筛选、错误人工干预、类型转换或其他步骤。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "180ca1964f1b203345c027dce332478c84a2a0858dc1f01e5bf657903bdce0b6"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4aeb1d20b3e14407bb037475826516007a9dbbc09bbc3497b7e09f95e8f05378"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "632bdf882512aad7c25d3f95b5a6c8aadcf84237dcab663eaf2c40648f68b245"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:a5224bc709bc3717926ecc00a5e621cfb42e32a98b25e3cfb639f639a853942c",
+    "name": "py-glaucomaprob2text-promptb-12b4e78718a1",
+    "source": {
+      "repository": "https://github.com/Purdue-M2/MedChat",
+      "revision": "91af8229adb180bcdd455b6f1daca0ff627ddf84"
+    },
+    "description": "py-glaucomaprob2text-promptb-12b4e78718a1 --json {\"init\":{...},\"args\":{...}} ·     def promptB(self): Outputs a descriptive text based on probability classification.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Outputs a descriptive text based on probability classification.",
+        "inputs": [
+          {
+            "type": "float",
+            "format": "init/prob"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging",
+      "subdomain": "ophthalmology",
+      "task": "glaucoma-prompt-text",
+      "inputs": [
+        {
+          "type": "probality",
+          "format": "number"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "core-prompt-text",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Purdue-M2/MedChat\",\n  \"revision\": \"91af8229adb180bcdd455b6f1daca0ff627ddf84\",\n  \"directory\": \"\",\n  \"bin\": \"py-glaucomaprob2text-promptb-12b4e78718a1\",\n  \"python\": {\n    \"path\": \"backend/classifier/disease_prompt.py\",\n    \"sha256\": \"5e984a46a48beec1eafe3ffb331b35ef5a9348abfebc6384cc30b1eeede3b78b\",\n    \"name\": \"GlaucomaProb2Text.promptB\",\n    \"signature\": \"    def promptB(self):\",\n    \"description\": \"Outputs a descriptive text based on probability classification.\",\n    \"parameters\": [],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, prob: float):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"prob\",\n          \"annotation\": \"float\",\n          \"required\": true\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"backend/classifier/disease_prompt.py\",\n    \"root\": \"backend\",\n    \"files\": [\n      {\n        \"path\": \"backend/classifier/__init__.py\",\n        \"sha256\": \"0cf62df2ccb17b8362bd263e67e70b9caf7879716f1c7318b09063ce0fc21ee2\"\n      },\n      {\n        \"path\": \"backend/classifier/disease_prompt.py\",\n        \"sha256\": \"5e984a46a48beec1eafe3ffb331b35ef5a9348abfebc6384cc30b1eeede3b78b\"\n      },\n      {\n        \"path\": \"backend/classifier/swinv2_classifier.py\",\n        \"sha256\": \"8f43eee9e489cb963e7d3739e4eb1da4917725ba5a265910845fafcb94f23038\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"cv2\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"backend/requirements.txt\",\n          \"sha256\": \"f04f907aa2b55e552203920aa4a76cd199c963ba59859bed7d7cd794d932bd57\",\n          \"requirement\": \"torch==2.7.0\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"backend/requirements.txt\",\n          \"sha256\": \"f04f907aa2b55e552203920aa4a76cd199c963ba59859bed7d7cd794d932bd57\",\n          \"requirement\": \"transformers==4.51.3\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

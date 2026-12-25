@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/aa40cc38a3b670542f7479bc",
+  "entryVersion": "36f793b0e8d9f1ca8d85d8e982e80431f152367c1c606e7c70795c3b7bc3d3bf",
+  "description": "本插件实现原文可见的上下文压缩机制：持续记录同一会话的上下文窗口与单个事件/工具输出负载；当累计窗口体积越过可配置阈值时，先抽取关键信息、结果与任务相关行，再用摘要重新初始化插件维护的上下文窗口；当单个事件输出超过可配置阈值时，先在注入前生成摘要，再纳入窗口并向宿主提示暴露。插件只通过 Cordis 的 systemPrompt 分段与自有记录工具接入，不替换任何原生服务，不注册其他角色逻辑，也不执行外部调用。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b78d26e36ed99ade04cee68b349f959ec3a19b422835d3bdfe1ee37c79bbc2e5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "a7e59a912bdb473f25da7824bc3e9776c42bc5a2f3db916bf2bf4e5982d68cb5"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "c2ea6e2f0772b669380503a1c25c1366716e9581242cf089ff300d7e10ad15cc"
+    }
+  ]
+}

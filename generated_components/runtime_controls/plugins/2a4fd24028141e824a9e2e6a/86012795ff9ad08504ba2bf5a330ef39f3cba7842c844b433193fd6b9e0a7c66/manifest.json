@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/2a4fd24028141e824a9e2e6a",
+  "entryVersion": "86012795ff9ad08504ba2bf5a330ef39f3cba7842c844b433193fd6b9e0a7c66",
+  "description": "本插件实现分类器输出不可改写机制。它注册两个真实工具：classifierOutputImmutableRaw 接收宿主侧固定分类器已经生成的原始结构化输出（classOrder、confidenceValues、abstentionDecision、diagnosticLabel），返回 rawOutputId；classifierOutputImmutableReport 接收预测 agent 或编排器提交的报告草稿，逐字段与原始记录比较。若类别顺序、置信度值、弃权决定或诊断标签被改写，或草稿加入自拟 confidence、标签等额外字段，返回的不可变报告仍只由分类器原值构成，并标记 corrected 与 violations；未发生改写时原样返回且不标记修正。插件通过 session/event 的 tool/call 与 tool/result 监听真实分类器工具返回并记录原值，状态按会话隔离；无会话的裸工具调用使用隔离的默认桶。不存在原始记录时报告工具返回 accepted=false。插件不重新计算诊断、置信度、弃权或任何临床结论。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "86a20c7df3c5e2abed1cb7a47495dfa4a28e2fc9f086d0ef291f15b11e0a586e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "9c4be5639061c915e403c5d2d3f98cf4e15e3dc47de671ec79081e9656b25cfd"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b733da9ba2a19ea83a3104bcf4a526ac1be0959a448b9f7b07ac34a17b104ec5"
+    }
+  ]
+}

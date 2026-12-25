@@ -1,0 +1,76 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:402ec8c1fa11298007b4cb0622ae204f123c9414fd8299afbd8a867a7a663fc8",
+    "name": "py-build-scenarios-a79d7912e58f",
+    "source": {
+      "repository": "https://github.com/MAGIC-AI4Med/RadABench",
+      "revision": "ee45eb2ffa65541b5deb013135caf825e471ac53"
+    },
+    "description": "py-build-scenarios-a79d7912e58f --json <JSON 对象> · def build_scenarios(cases: Iterable[RealCase], full_pool: ExecutableToolPool,\n                    per_tier: int = 220) -> List[Scenario]: Instantiate the scenario set, cycling cases to reach the tier size.\n\n165 cases cannot fill 220 slots per tier, so cases repeat with different\ninduced insufficiencies. The scenario id records which repetition it is, so\nresults stay traceable",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Instantiate the scenario set, cycling cases to reach the tier size.\n\n165 cases cannot fill 220 slots per tier, so cases repeat with different\ninduced insufficiencies. The scenario id records which repetition it is, so\nresults stay traceable",
+        "inputs": [
+          {
+            "type": "Iterable[RealCase]",
+            "format": "cases"
+          },
+          {
+            "type": "ExecutableToolPool",
+            "format": "full_pool"
+          },
+          {
+            "type": "int",
+            "format": "per_tier"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "List[Scenario]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "radiology",
+      "subdomain": "autotb",
+      "task": "scenario-instantiation",
+      "inputs": [
+        {
+          "type": "real-cases",
+          "format": "json"
+        },
+        {
+          "type": "tool-pool",
+          "format": "object"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "scenarios",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MAGIC-AI4Med/RadABench\",\n  \"revision\": \"ee45eb2ffa65541b5deb013135caf825e471ac53\",\n  \"directory\": \"\",\n  \"bin\": \"py-build-scenarios-a79d7912e58f\",\n  \"python\": {\n    \"path\": \"EvalPlat/RealEnv/autotb_scenarios.py\",\n    \"sha256\": \"9173e95692c0d765822ec7df3bdbcf1287e9d4ee700c2c9bebae29984806f0ea\",\n    \"name\": \"build_scenarios\",\n    \"signature\": \"def build_scenarios(cases: Iterable[RealCase], full_pool: ExecutableToolPool,\\n                    per_tier: int = 220) -> List[Scenario]:\",\n    \"description\": \"Instantiate the scenario set, cycling cases to reach the tier size.\\n\\n165 cases cannot fill 220 slots per tier, so cases repeat with different\\ninduced insufficiencies. The scenario id records which repetition it is, so\\nresults stay traceable\",\n    \"parameters\": [\n      {\n        \"name\": \"cases\",\n        \"annotation\": \"Iterable[RealCase]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"full_pool\",\n        \"annotation\": \"ExecutableToolPool\",\n        \"required\": true\n      },\n      {\n        \"name\": \"per_tier\",\n        \"annotation\": \"int\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"List[Scenario]\"\n  },\n  \"project\": {\n    \"entry\": \"EvalPlat/RealEnv/autotb_scenarios.py\",\n    \"root\": \"EvalPlat\",\n    \"files\": [\n      {\n        \"path\": \"EvalPlat/AutoTB/__init__.py\",\n        \"sha256\": \"8c379ea68eb29a5231510f08abb49fdd5f905d5e97d5db49eac1773a8fa4bb83\"\n      },\n      {\n        \"path\": \"EvalPlat/AutoTB/m3builder.py\",\n        \"sha256\": \"0971b7dcbc982f4e9352697e13e7f3603d02acad58e0527444dd358a8ede0800\"\n      },\n      {\n        \"path\": \"EvalPlat/AutoTB/protocol.py\",\n        \"sha256\": \"bb5843e0fe46f1a668fac65593e59fd3cec7e5c2d6284fa6a5c830434bdb091a\"\n      },\n      {\n        \"path\": \"EvalPlat/AutoTB/tool_card.py\",\n        \"sha256\": \"51abf9020ad02d8085f6081cbe825a16da1813f7a71585e26c77669f050bb123\"\n      },\n      {\n        \"path\": \"EvalPlat/AutoTB/verifier.py\",\n        \"sha256\": \"4d84de4913377f4077daf6430b4ea3cfbab810ef989d9e16e208d053ce23a802\"\n      },\n      {\n        \"path\": \"EvalPlat/RealEnv/__init__.py\",\n        \"sha256\": \"ea90e5267e9ac140713f874d2ddfb1aad66d20e2686a7e244d64a062990266ea\"\n      },\n      {\n        \"path\": \"EvalPlat/RealEnv/agent.py\",\n        \"sha256\": \"8642ea057fb26790bcc5e506de8efbfe25e3d42fbed90aaf0e624f6c09f36c3d\"\n      },\n      {\n        \"path\": \"EvalPlat/RealEnv/autotb_scenarios.py\",\n        \"sha256\": \"9173e95692c0d765822ec7df3bdbcf1287e9d4ee700c2c9bebae29984806f0ea\"\n      },\n      {\n        \"path\": \"EvalPlat/RealEnv/cases.py\",\n        \"sha256\": \"f3c2c9650d9f5535cb2d3d9520e6dd2f849e5b4985203cc38a2781de43708ba0\"\n      },\n      {\n        \"path\": \"EvalPlat/RealEnv/metrics.py\",\n        \"sha256\": \"bacd673fef4159d5141f4f3c931ea30a0c7934b168299a9020fc66851d943516\"\n      },\n      {\n        \"path\": \"EvalPlat/RealEnv/tool_pool.py\",\n        \"sha256\": \"310870772ea5958ca534ae91008c5360352c93ffc3ddc8fb1eb18b531ae6d49e\"\n      },\n      {\n        \"path\": \"EvalPlat/Utils/llm_client.py\",\n        \"sha256\": \"a4a9e131920d0d8355ec615ef42047739e7429bc7f4b42b8ed2f29f90c1f592f\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"RaTEScore\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"9b2e1032791ee0e04f80ed4e19d4d75cc04a332c56c2076b28c8f13367feed9c\",\n          \"requirement\": \"numpy==1.24.4\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"9b2e1032791ee0e04f80ed4e19d4d75cc04a332c56c2076b28c8f13367feed9c\",\n          \"requirement\": \"openai==1.57.4\"\n        }\n      },\n      {\n        \"module\": \"radgraph\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"9b2e1032791ee0e04f80ed4e19d4d75cc04a332c56c2076b28c8f13367feed9c\",\n          \"requirement\": \"requests==2.32.3\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"9b2e1032791ee0e04f80ed4e19d4d75cc04a332c56c2076b28c8f13367feed9c\",\n          \"requirement\": \"torch==2.0.1\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"9b2e1032791ee0e04f80ed4e19d4d75cc04a332c56c2076b28c8f13367feed9c\",\n          \"requirement\": \"transformers==4.46.3\"\n        }\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

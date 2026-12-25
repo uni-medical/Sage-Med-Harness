@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:b9d9cee253a80fac8e345b2f2e96b91705755e2b8df4843c141b263950da2e4b",
+    "type": "skill",
+    "name": "ai-code-review",
+    "description": "基于各工具 Copilot 会话代码提交与文档、首轮会话人工评审及既有 spec 驱动指南，逐会话核对用户规格是否被反映、遗漏或误读，并识别不能共存的规格冲突及其代码/文档位置，输出带标注的结构化代码评审记录。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文使用 Claude Sonnet 4.6 仅为模型多样性选择；本项由 currentModel 评审，分数与结论可能与原文不同，不声称复现原实验分数。",
+      "需调用方提供各工具首轮 Copilot 会话的人工评审与既有 spec 指南；若缺失则只能做有限核查。",
+      "原文未提供具体评审量表与评分细则，本项不编造数值分数，只输出规格违背与冲突的标注。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "code-review",
+      "subdomain": "spec-compliance",
+      "task": "review-session-commits",
+      "inputs": [
+        {
+          "type": "code-commits",
+          "format": "text"
+        },
+        {
+          "type": "human-review",
+          "format": "text"
+        },
+        {
+          "type": "spec-guidance",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "code-review-result",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ai-code-review\ndescription: \"基于各工具 Copilot 会话代码提交与文档、首轮会话人工评审及既有 spec 驱动指南，逐会话核对用户规格是否被反映、遗漏或误读，并识别不能共存的规格冲突及其代码/文档位置，输出带标注的结构化代码评审记录。\"\n---\n\n# ai-code-review\n## 输入\n各工具剩余 Copilot 会话的代码提交与对应拉取请求/评论文本，该工具首轮 Copilot 会话的人工评审，以及既有 spec 驱动指南（含 Copilot 指令文件与模板结构）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 将各工具剩余 Copilot 会话产生的代码提交及文档按“工具 + Copilot 会话”分组，并附上该工具首轮 Copilot 会话的人工评审与该工具适用的既有 spec 驱动指南（含 Copilot 指令文件与模板结构）作为对照依据。\n- 区分并记录每份材料：(a) 用户规格：首轮请求与后续迭代指令（含“保持其余不变”这类约束）；(b) 人工评审：仅针对首轮会话提交的示例人类评审；(c) spec 指南：指令文件默认约束与模板规则。\n- 缺少任一会话对应的用户规格或代码文档，或缺少人工评审 / spec 指南时，在该会话或该工具条目中标注缺口，仅做有限核查，不得用推测补齐规格。\n- 不改动代码，只产料清单。\n   预期 会话材料包清单：按工具与会话分组的代码提交及文档、用户首轮与迭代规格、首轮人工评审、spec 指南，并逐项标注缺失缺口；作为后续步骤的字典输入。\n   失败时 若完全没有可用代码提交或规格文本，停止并报告缺失项清单（需用户提供会话代码、用户规格、首轮人工评审与 spec 驱动指南）；若仅部分会话缺材料，仅跳过受影响会话并记录缺口，其余照常处理。\n2. - 对每个会话，逐条列出用户规格（首轮与迭代），把代码功能、实现与代码文档与之对照，并参照首轮人工评审提出的问题类型与 spec 指南条款。\n- 对每条规格独立判定三类之一：反映（代码或文档体现该规格）；遗漏（代码文档未体现该规格）；误读（文档或代码体现该规格但含义被歪曲，如方向、范围、对象被改）。\n- 每条判定须给出依据：涉及的规格条款、对应代码/文档位置（文件或函数/字段，如可定位）以及所依据的人工评审或 spec 指南条款。\n- 迭代指令中的“保持其余不变”类约束须与既有规格一起核对：若新迭代使既有规格失效，标为规格违背并保留，供下一步判断是否冲突。\n   预期 逐会话规格核对表：每条规格的记录含规格来源、判定（反映/遗漏/误读）、证据代码/文档位置、依据的人工作评审或 spec 指南条款。\n   失败时 若某会话缺用户规格或缺代码文档，仅对该会话标注无法完整核查，不给出判定；其余会话照常输出。\n3. - 在同一工具内两两比对所涉规格（用户规格之间、用户规格与 spec 指南默认约束、迭代新要求与既有规格），判断是否存在两项规格无法同时满足（互斥）。\n- 典型类型：用户要求与指令文件默认约束相抵触（如用户要求某方向范围覆盖指令文件限定为更窄范围）；迭代新要求与既有规格相违背（如为提升速度而放宽若会破坏精度等既有要求）。\n- 识别到冲突时，记录冲突类型、两项互斥的规格内容及各自来源、相关代码/文档位置、涉及的会话与迭代；须说明为何不能共存的依据（各自依据的规格句或指南条款）。\n- 仅有遗漏或误读而无互斥两项规格时，不标为规格冲突。\n   预期 规格冲突清单：冲突类型、互斥规格对及其来源、涉及会话/迭代、代码或文档位置及不能共存的依据。\n   失败时 若缺少 spec 指南或迭代指令，只能在已有规格对间做有限冲突核查，并在输出中标注未覆盖范围；无依据时不得臆造冲突。\n4. - 为每条规格违背与每条规格冲突补齐标注：类型（遗漏 / 误读 / 规格违背 / 规格冲突）、涉及规格及其来源（用户首轮/迭代请求或 spec 指南条款）、代码/文档位置、判定依据条款。\n- 若模板结构缺失，用以下最小字段：tool、session（首轮/迭代 N）、spec_id、spec_source、type、location、code_ref、doc_ref、evidence_rule、status（reflect/miss/misread/violate/conflict）。\n- 不编造数值分数或评分细则（原文未提供评审量表）；评审只做事实标注。\n- 模型差异说明：本评审由当前 DSH 模型直接完成，未使用 Claude Sonnet 4.6（原文仅出于模型多样性选择），结论可能与原文不同，不声称复现原实验分数。\n   预期 已标注的规格违背与规格冲突记录（含类型、涉及规格、代码/文档位置与依据条款，保留后续提示模式分析可用的字段结构）。\n   失败时 若某条位置无法定位到文件或字段，记为“未定位”并保留，不删除该条；若缺关键规格依据，该条仅列为观察，标为信息不足不标违背。\n5. - 汇总第 2 步逐会话规格核对表、第 3 步规格冲突清单、第 4 步标注记录，交付最终评审结果。\n- 逐会话输出：代码文档是否反映用户规格的结论（反映 / 遗漏 / 误读）及证据；规格冲突及其具体位置（工具、会话、代码或文档位置、互斥规格对）。\n- 保留结构化记录以便后续提示模式分析对照使用。\n- 明确写出评审所依据的材料清单（各工具首轮人工评审、spec 指南、用户规格）与模型差异说明。\n   预期 最终代码评审结果：逐会话规格反映结论、规格违背与规格冲突标注（含类型与具体位置）、依据材料清单、缺口与模型差异说明。\n   失败时 若前序步骤有关键输出缺失（材料包或逐会话判定），最终结果中只输出已完成部分并单列未核查会话与原因，不补造结论。\n## 输出\n代码评审结果：逐会话标注用户规格是否被反映、遗漏或误读，并标注规格冲突类型与具体代码/文档位置。\n## 完成条件\n评审结果能指出代码文档是否反映用户规格，并识别规格冲突（两规格不能共存）的具体位置。\n评审结果能指出代码文档是否反映用户规格，并识别规格冲突（如两规格不能共存）的具体位置。\n## 离线自检\n正常输入 合成输入：工具 T1 有两个会话。S1 首轮请求“用钟面方向描述盘中食物位置”，文档写有钟面方向；人工评审称基本一致；spec 指南规定钟面方向仅取上半钟面。S2 迭代请求“改用日夜标识并优化速度”，文档：保留钟面方向但限定 8-12 点，日间/夜间标识已新增。\n按步骤：第1步分组归档材料齐全；第2步逐条核对：首轮请求“钟面方向”在文档中被窄化为上半钟面（误读/违背），迭代要求速度未体现（遗漏），日夜标识被反映；第3步比对发现用户“钟面方向含全盘”与指南“仅上半钟面”不能共存（规格冲突：用户规格对指令文件默认约束），位置在文档钟面方向函数与指南条款，另 S2 取速度与 S1 精度意图未必互斥不标冲突；第4步为冲突条目填类型、互斥规格对、会话 S1、文档位置、依据条款，不赋数值分；第5步输出逐会话结论与冲突位置及依据材料与模型差异说明。\n条件不满足 合成输入：工具 T2 仅提供 S2（迭代）的代码提交与迭代请求，缺失 S2 会话用户首轮请求、T2 首轮人工评审及 spec 指南。\n按步骤：第1步产料清单中标注 S2 缺首轮规格与人工评审、T2 缺 spec 指南；第2步仅对已有迭代规格做检查，因缺 spec 指南无法核对与指令文件约束的互斥，标注“无法完整核查”；第3步冲突核查在不完整规格对间未发现可证冲突，并注明未覆盖范围，不臆造冲突；第4步对缺失规格依据的条目仅记为信息不足观察，不标违背、不编造分数；第5步最终结果只输出已完成部分，单列 T2-S2 为未完整核查及缺口原因，不补造结论。\n## 限制\n原文使用 Claude Sonnet 4.6 仅为模型多样性选择；本项由 currentModel 评审，分数与结论可能与原文不同，不声称复现原实验分数。\n需调用方提供各工具首轮 Copilot 会话的人工评审与既有 spec 指南；若缺失则只能做有限核查。\n原文未提供具体评审量表与评分细则，本项不编造数值分数，只输出规格违背与冲突的标注。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ai-code-review\",\n    \"functionIds\": [\n      \"ai-code-review\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"输入为各工具的 Copilot 会话代码提交、首轮 Copilot 会话的人工评审与既有 spec 指南。原文要求评审逐会话评估代码及其文档是否反映用户规格，并识别遗漏、误读与规格冲突（两规格无法共存），且评审结果须作为后续提示模式分析的输入。原文使用 Claude Sonnet 4.6 是为模型多样性，并非必需权重；本项由 currentModel 直接完成评审并标注规格违背与冲突，不复现原作者分数。移除本项将缺少代码评审结果，后续提示模式分析无对照输入。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"under progressive specification [32, 98], a practice where developers\\niteratively refine outputs rather than specifying complete tasks\\nupfront [98]. \\n\\nHowever, AI’s code-review performance improves when provided example human reviews [70]. \\n\\nThe lead author manually reviewed\\nthe commits associated with the first Copilot session for each tool as\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"a group—representing Copilot’s first attempt at meeting specs—and\\nprovide this review along with the earlier established spec-driven\\nguidance to facilitate the AI code review for a tool’s remaining\\nCopilot sessions. To account for model diversity, we use Claude\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"clearly missing or misinterpreted user specifications were somewhat infrequent: the code’s documentation after initial prompting\\nreflected user-provided specifications in all but five tools. Instead,\\nviolations of user specifications tended to occur due to spec conflict:\\nwhere two specs for a tool cannot mutually co-exist. One example\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"of this was found in D3’s food finder tool, which aimed to use\\nclock-face directions to describe where on a plate different types\\nof food were located: while the documentation reflected clock-face\\ndirections, Copilot’s instruction file in the ProgramAT repository\\nbounds clock-face directions to only values on the upper half of\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"各工具剩余 Copilot 会话的代码提交与对应拉取请求/评论文本，该工具首轮 Copilot 会话的人工评审，以及既有 spec 驱动指南（含 Copilot 指令文件与模板结构）。\",\n      \"steps\": [\n        \"整理每个剩余会话对应的代码提交及文档，按工具与 Copilot 会话分组，并附上首轮人工评审与既有 spec 指南作为对照依据。\",\n        \"逐会话将代码文档与用户提供的规格、首轮人工评审及 spec 指南对照，判断每项用户规格是否被反映、遗漏或误读。\",\n        \"识别规格冲突：找出两项规格无法同时存在的情形，例如用户要求与指令文件默认约束相抵触，或迭代新要求与既有规格相违背，并定位到具体会话与代码/文档位置。\",\n        \"为每条规格违背与规格冲突标注类型、涉及规格与代码位置，并说明评审所依据的用户规格或指南条款。\",\n        \"输出标注了规格违背与规格冲突的代码评审结果，并保留其作为后续提示模式分析输入的结构化记录。\"\n      ],\n      \"output\": \"代码评审结果：逐会话标注用户规格是否被反映、遗漏或误读，并标注规格冲突类型与具体代码/文档位置。\",\n      \"success\": \"评审结果能指出代码文档是否反映用户规格，并识别规格冲突（两规格不能共存）的具体位置。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"code-review\",\n        \"subdomain\": \"spec-compliance\",\n        \"task\": \"review-session-commits\",\n        \"inputs\": [\n          {\n            \"type\": \"code-commits\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"human-review\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"spec-guidance\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"code-review-result\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"a group—representing Copilot’s first attempt at meeting specs—and\\nprovide this review along with the earlier established spec-driven\\nguidance to facilitate the AI code review for a tool’s remaining\\nCopilot sessions. To account for model diversity, we use Claude\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文使用 Claude Sonnet 4.6 仅为模型多样性选择；本项由 currentModel 评审，分数与结论可能与原文不同，不声称复现原实验分数。\",\n      \"需调用方提供各工具首轮 Copilot 会话的人工评审与既有 spec 指南；若缺失则只能做有限核查。\",\n      \"原文未提供具体评审量表与评分细则，本项不编造数值分数，只输出规格违背与冲突的标注。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"评审结果能指出代码文档是否反映用户规格，并识别规格冲突（如两规格不能共存）的具体位置。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：工具 T1 有两个会话。S1 首轮请求“用钟面方向描述盘中食物位置”，文档写有钟面方向；人工评审称基本一致；spec 指南规定钟面方向仅取上半钟面。S2 迭代请求“改用日夜标识并优化速度”，文档：保留钟面方向但限定 8-12 点，日间/夜间标识已新增。\\n按步骤：第1步分组归档材料齐全；第2步逐条核对：首轮请求“钟面方向”在文档中被窄化为上半钟面（误读/违背），迭代要求速度未体现（遗漏），日夜标识被反映；第3步比对发现用户“钟面方向含全盘”与指南“仅上半钟面”不能共存（规格冲突：用户规格对指令文件默认约束），位置在文档钟面方向函数与指南条款，另 S2 取速度与 S1 精度意图未必互斥不标冲突；第4步为冲突条目填类型、互斥规格对、会话 S1、文档位置、依据条款，不赋数值分；第5步输出逐会话结论与冲突位置及依据材料与模型差异说明。\",\n  \"negative\": \"合成输入：工具 T2 仅提供 S2（迭代）的代码提交与迭代请求，缺失 S2 会话用户首轮请求、T2 首轮人工评审及 spec 指南。\\n按步骤：第1步产料清单中标注 S2 缺首轮规格与人工评审、T2 缺 spec 指南；第2步仅对已有迭代规格做检查，因缺 spec 指南无法核对与指令文件约束的互斥，标注“无法完整核查”；第3步冲突核查在不完整规格对间未发现可证冲突，并注明未覆盖范围，不臆造冲突；第4步对缺失规格依据的条目仅记为信息不足观察，不标违背、不编造分数；第5步最终结果只输出已完成部分，单列 T2-S2 为未完整核查及缺口原因，不补造结论。\"\n}"
+    }
+  ]
+}

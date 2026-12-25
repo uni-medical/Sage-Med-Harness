@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2b425f359dc8bddeca5f014746f9fefdddb3dd0b57605a74118d995b5766d369",
+    "type": "skill",
+    "name": "resource-use-and-cost",
+    "description": "根据一次运行的轨迹与工具调用记录，以及 harness 报告的 token 与费用信息，汇总轮数、类型化工具调用数、token 量与费用，标注各项数字来源，显式说明通过 shell 或代码执行步骤到达工具服务器的情形下类型化调用被低估，并在同一服务路径内比较。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：harness 是否报告 token 与费用，以及实测 token 的计量方式。",
+      "未提供 harness 报告时仅能按实测 token 计算，需明确所依据的计量来源。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-audit",
+      "subdomain": "resource-accounting",
+      "task": "resource-and-cost-extraction",
+      "inputs": [
+        {
+          "type": "run-trace",
+          "format": "text"
+        },
+        {
+          "type": "tool-call-log",
+          "format": "json"
+        },
+        {
+          "type": "harness-token-report",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "resource-figures",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: resource-use-and-cost\ndescription: \"根据一次运行的轨迹与工具调用记录，以及 harness 报告的 token 与费用信息，汇总轮数、类型化工具调用数、token 量与费用，标注各项数字来源，显式说明通过 shell 或代码执行步骤到达工具服务器的情形下类型化调用被低估，并在同一服务路径内比较。\"\n---\n\n# resource-use-and-cost\n## 输入\n一次运行的轨迹与工具调用记录，以及 harness 报告的 token 与费用信息（如提供）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 1) 核对输入：一次运行的轨迹、工具调用记录，以及 harness 报告的 token 量与货币费用（如提供）。缺少轨迹或工具调用记录时停止本步，报告“缺少轨迹或工具调用记录”，不得用推测值补齐。\n2) 统计 agent 轮数：按轨迹中的模型交互轮次计数，来源标注“轨迹计数”。\n3) 统计类型化工具调用数：只计数以类型化工具调用形式出现在工具调用记录中的调用，来源标注“工具调用记录”。\n4) 判定是否低估：若轨迹中通过 shell 或代码执行步骤到达工具服务器（工具调用只出现在 shell 命令或代码执行步骤内部，而非类型化调用条目），则类型化工具调用数被低估，必须输出该提示；否则不输出该提示。\n5) 两种统计口径不得混算为同一类型化调用数；记录本运行的调用路径（类型化直连或经 shell/代码执行），作为后续比较的“服务路径”字段。\n   预期 轮次与调用统计记录：agent_turns（来自轨迹计数）、typed_tool_calls（来自工具调用记录，可能低估）、typed_underestimate_flag（布尔值及原因）、serving_path。\n   失败时 输入缺少轨迹或工具调用记录时停止流程并报告缺项；轨迹与调用记录无法对齐时只在报告中说明无法对齐的条目，不虚构轮数或调用数，其余已能统计的字段照常输出并标注局限。\n2. 1) 对每次运行从轨迹与工具调用记录计算 token 实测值：分别累计输入 token 与输出 token（仅使用记录中实际出现的 token 量字段），来源标注“实测 token”。\n2) 若实测值不可得，token 量标注“缺失”，不得估算。\n3) 该步只产出实测 token，不改动第1步的轮次与调用统计。\n   预期 实测 token 记录：measured_input_tokens、measured_output_tokens、measured_token_provenance=实测token 或 缺失。\n   失败时 记录中无 token 字段时，token 量记为“缺失”并报告，不停止其他字段的汇总；不得以字符数或轮数推算 token 量。\n3. 1) 读取 harness 报告的 token 与费用信息（如提供）。\n2) 若 harness 报告了 token 量，则 token 量取 harness 报告值，来源标注“harness 报告”；仅在 harness 未报告 token 量时，才取第2步的实测 token 计算值，来源标注“实测 token 计算”。\n3) 若 harness 报告了货币费用，则费用取 harness 报告值，来源标注“harness 报告”；若 harness 未报告费用，则货币费用记为“未报告（缺失）”，不得由 token 换算或编造，来源标注“缺失”。\n4) 每个数字必须同时携带来源标记。\n   预期 资源数值记录：token_volume（值及来源）、monetary_cost（值及来源）、currency_volume（来自第1步）、typed_tool_calls（来自第1步）。\n   失败时 harness 报告存在但格式无法解析时，token 量回退到第2步实测值并标注来源，费用记为缺失并报告该解析失败；harness 未报告且实测 token 缺失时，两项均记缺失，不编造。\n4. 1) 按第3步与第4步的已定值，把每次运行的资源数字汇总为一行记录：agent_turns、typed_tool_calls、token_volume、monetary_cost，每项附来源说明。\n2) 若第1步的 typed_underestimate_flag 为真，在该运行记录中显式写明“类型化工具调用被低估：该 harness 通过 shell 或代码执行步骤到达工具服务器”。\n3) 每一项资源数字独立呈现，不因某项缺失而省略其他项。\n   预期 每次运行的资源使用与费用记录：run_id、turns、typed_tool_calls、typed_underestimate_flag、token_volume、monetary_cost、每项来源说明、serving_path。\n   失败时 任一项缺值只在该项标“缺失”；若全部输入缺失则停止并报告缺项。\n5. 1) 比较前核对各运行的服务路径字段（第1步）：仅当参与比较的运行具有相同服务路径时，才在同一服务路径内进行比较；不同服务路径的运行不做直接比较，并说明口径差异原因。\n2) 在同一服务路径内的比较中注明数值来源一致性；来源不同的数值比较时显式揭示来源差异。\n3) 输出比较结论与口径说明。\n   预期 同服务路径比较结论：可比运行组、比较对象、口径说明及每条数值的来源标注。\n   失败时 服务路径未标注或不同的运行无法归入同一组时，不输出比较，只报告不可比口径与缺项。\n6. 1) 汇总交付：每次运行的轮数、类型化工具调用数、token 量、货币费用及各自来源说明；显式写出类型化调用被低估的提醒；写出比较口径限定（同一服务路径内比较）。\n2) 逐项检查来源标注齐全；费用缺失时写明“harness 未报告费用”，不给出编造金额。\n3) 输出最终资源使用与费用报告。\n   预期 最终资源使用与费用报告：逐运行的轮次、类型化工具调用数、token 量、货币费用、各项来源、低估提示与比较口径说明。\n   失败时 若任一项资源数字无来源，标“缺失”并在报告中显式说明；不得用推测值填满报告。\n## 输出\n每次运行的轮数、类型化工具调用数、token 量、货币费用及各自的来源说明。\n## 完成条件\n每项资源数字均标明来源（harness 报告或实测 token 计算）；类型化工具调用被低估的情形被显式说明；比较在同一服务路径内进行。\n每项资源数字都标明来源（harness 报告或实测 token 计算）；类型化工具调用被低估的情形被显式说明；比较在同一服务路径内进行。\n## 离线自检\n正常输入 合成正常输入：某次运行的轨迹显示 6 个 agent 轮次、4 个类型化工具调用（均直接为类型化调用，未经过 shell/代码执行），记录中有输入 12000、输出 3000 token；harness 报告 token 量 16000、货币费用 0.12 美元，并声明服务路径为“类型化直连”。按步骤得：轮数 6（轨迹计数）、类型化工具调用 4（工具调用记录）、低估提示不出现、token 量取 harness 报告 16000（来源 harness 报告）、费用 0.12 美元（来源 harness 报告）；与另一同样为类型化直连的运行在同一服务路径内比较。\n条件不满足 合成异常输入：某次运行的轨迹显示 3 个类型化工具调用，但存在 5 个通过 shell 步骤调用工具服务器的调用，记录中无 token 字段，harness 未报告 token 与费用，服务路径标注为“经 shell 到达”。按步骤得：类型化工具调用 3 且显式提示被低估（因经 shell 步骤到达）；token 量记为“缺失”，费用记为“未报告（缺失）”，均不编造；因服务路径为“经 shell 到达”且与“类型化直连”不同，不进行跨服务路径比较，只报告口径说明与缺项。\n## 限制\n待确认：harness 是否报告 token 与费用，以及实测 token 的计量方式。\n未提供 harness 报告时仅能按实测 token 计算，需明确所依据的计量来源。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"resource-use-and-cost\",\n    \"functionIds\": [\n      \"resource-use-and-cost\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"仅凭运行轨迹、工具调用记录与 harness 报告的 token/费用信息，由 currentModel 提取并汇总轮数、类型化工具调用数、token 量与费用，并标注来源、显式说明 shell/代码执行路径下类型化调用被低估、限定在同一服务路径内比较，无需外部调用；移除它会缺少资源使用与费用记录。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"scoring, by repeated evaluation with a panel of judges. \\n\\n5.8 Resource Use and Cost\\nFor each run we record the resources the investigation consumed: the number of agent turns, the number\\nof typed tool calls, token volume, and monetary cost, taken from the harness where it reports one and\\ncomputed from measured tokens otherwise.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"differently: a single step may carry many tool calls in one harness and roughly one in another. Typed\\ntool calls are undercounted for harnesses that reach the tool server through a shell or a code-execution\\nstep, since those calls are never typed. \\n\\nWe therefore state the provenance of each figure and compare\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"within a serving path rather than across accounting regimes.\\n\\n\\n\\nMIMIC data is\\nreached only through a credential-isolated tool server, so no system can bypass the governed tools to\\nread raw records. \\n\\nAccuracy is reported per\\nrun (micro); for a system evaluated on all 750 cases, this equals the scenario-macro average, but the two\\ndiffer for partial runs.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次运行的轨迹与工具调用记录，以及 harness 报告的 token 与费用信息（如提供）。\",\n      \"steps\": [\n        \"从轨迹统计 agent 轮数并与工具调用记录对齐。\",\n        \"从工具调用记录统计类型化工具调用数。\",\n        \"token 量与货币费用优先取 harness 报告值；无报告时由实测 token 计算，并标明每项数字的来源。\",\n        \"当 harness 通过 shell 或代码执行步骤到达工具服务器时，显式说明类型化工具调用被低估（这些调用未以类型化形式出现）。\",\n        \"在比较时仅在同一服务路径内比较，不跨记账制度比较，并在输出中说明口径。\",\n        \"输出每项资源数字及来源说明；不编造 harness 未提供的费用。\"\n      ],\n      \"output\": \"每次运行的轮数、类型化工具调用数、token 量、货币费用及各自的来源说明。\",\n      \"success\": \"每项资源数字均标明来源（harness 报告或实测 token 计算）；类型化工具调用被低估的情形被显式说明；比较在同一服务路径内进行。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-audit\",\n        \"subdomain\": \"resource-accounting\",\n        \"task\": \"resource-and-cost-extraction\",\n        \"inputs\": [\n          {\n            \"type\": \"run-trace\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"tool-call-log\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"harness-token-report\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"resource-figures\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"differently: a single step may carry many tool calls in one harness and roughly one in another. Typed\\ntool calls are undercounted for harnesses that reach the tool server through a shell or a code-execution\\nstep, since those calls are never typed. \\n\\nWe therefore state the provenance of each figure and compare\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：harness 是否报告 token 与费用，以及实测 token 的计量方式。\",\n      \"未提供 harness 报告时仅能按实测 token 计算，需明确所依据的计量来源。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每项资源数字都标明来源（harness 报告或实测 token 计算）；类型化工具调用被低估的情形被显式说明；比较在同一服务路径内进行。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：某次运行的轨迹显示 6 个 agent 轮次、4 个类型化工具调用（均直接为类型化调用，未经过 shell/代码执行），记录中有输入 12000、输出 3000 token；harness 报告 token 量 16000、货币费用 0.12 美元，并声明服务路径为“类型化直连”。按步骤得：轮数 6（轨迹计数）、类型化工具调用 4（工具调用记录）、低估提示不出现、token 量取 harness 报告 16000（来源 harness 报告）、费用 0.12 美元（来源 harness 报告）；与另一同样为类型化直连的运行在同一服务路径内比较。\",\n  \"negative\": \"合成异常输入：某次运行的轨迹显示 3 个类型化工具调用，但存在 5 个通过 shell 步骤调用工具服务器的调用，记录中无 token 字段，harness 未报告 token 与费用，服务路径标注为“经 shell 到达”。按步骤得：类型化工具调用 3 且显式提示被低估（因经 shell 步骤到达）；token 量记为“缺失”，费用记为“未报告（缺失）”，均不编造；因服务路径为“经 shell 到达”且与“类型化直连”不同，不进行跨服务路径比较，只报告口径说明与缺项。\"\n}"
+    }
+  ]
+}

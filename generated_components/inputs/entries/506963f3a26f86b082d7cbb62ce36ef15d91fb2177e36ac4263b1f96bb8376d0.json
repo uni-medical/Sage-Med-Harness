@@ -1,0 +1,123 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:523b85418d30bd592835767a7f9a6bc4cded4bef28de0f282223e1b5ec563b76",
+    "type": "skill",
+    "name": "maarta-perceptual-error-feedback",
+    "description": "基于教师/学生眼动注视矩阵与放射学报告，对齐并构建 thought graph 及子图，识别学生缺失发现，计算误差复杂度 Cerror 并按声明函数招募 PET，比较子图给出三类感知错误判定与证据，汇总为 JSON 反馈；支持通信开/关两模式对照。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：Chain-of-Thought 提示模板与三类错误的判定阈值（如“注视但持续时间过短”的持续时间界限）。",
+      "待确认：f(Cerror) 的具体函数形式（原文实验假设线性关系并指出还依赖模型规模，未给出确切函数；Cerror=0 招募数为 0 为原文明确规则）。",
+      "待确认：变换函数 f 的报告-注视对齐规则（原文仅给出符号 f，未给出实现细节）。",
+      "待确认：通信开启时 PET 间交换的信息具体内容与交换协议。",
+      "模型替代：原文实验使用 Llama 3.2-Instruct、Llama 3.2 11B-Vision-Instruct、Mistral 7B-Instruct-v0.3、GPT-4o 等模型；本项用当前 DeepSeek 模型直接推理，更换执行模型可能改变错误类型判定结果，不复现论文表中精度/召回等数值。",
+      "原文仅在 100 个随机样本上报告通信导致性能下降，未量化开启与关闭的逐条差异，验收以同一输入两态分别运行且输出可对照为准。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "radiology-education",
+      "subdomain": "perceptual-error-analysis",
+      "task": "thought-graph-build",
+      "inputs": [
+        {
+          "type": "gaze-matrix",
+          "format": "json"
+        },
+        {
+          "type": "radiology-report",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "thought-graph",
+          "format": "json"
+        },
+        {
+          "type": "subgraph-partition",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "radiology-education",
+      "subdomain": "perceptual-error-analysis",
+      "task": "error-complexity-recruit",
+      "inputs": [
+        {
+          "type": "thought-graph",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "error-complexity",
+          "format": "json"
+        },
+        {
+          "type": "pet-recruit-count",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "radiology-education",
+      "subdomain": "perceptual-error-analysis",
+      "task": "pet-gaze-comparison",
+      "inputs": [
+        {
+          "type": "subgraph-partition",
+          "format": "json"
+        },
+        {
+          "type": "communication-toggle",
+          "format": "configuration"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "error-type-judgment",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "radiology-education",
+      "subdomain": "perceptual-error-analysis",
+      "task": "feedback-consolidation",
+      "inputs": [
+        {
+          "type": "error-type-judgment",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "personalized-feedback",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: maarta-perceptual-error-feedback\ndescription: \"基于教师/学生眼动注视矩阵与放射学报告，对齐并构建 thought graph 及子图，识别学生缺失发现，计算误差复杂度 Cerror 并按声明函数招募 PET，比较子图给出三类感知错误判定与证据，汇总为 JSON 反馈；支持通信开/关两模式对照。\"\n---\n\n# maarta-perceptual-error-feedback\n## 输入\n教师与学生的眼动注视数据矩阵 DT、DS（时间步×注视特征，含空间坐标与持续时间）及放射学报告 RT、RS；学生缺失发现的诊断信息；宿主通信开关（启用/禁用 PET 间信息交换）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取输入：教师矩阵 DT 与学生矩阵 DS（第 i 行为时间步，列含时间戳/归一化时间、像素坐标 x,y 与归一化坐标 nx,ny、持续时间 dwell_ms）及报告 RT、RS（句子列表，每句含文本、可选时间戳），以及宿主通信开关 comm_enabled（布尔）。若提供空间配准（图像宽 W、高 H，或每步已含归一化坐标），直接采用；检测被注视为同一异常区域当且仅当满足全部条件：水平|nx_s−nx_t|≤区域半径 rx 且垂直|ny_s−ny_t|≤区域半径 ry（默认 rx=0.05、ry=0.05，可用显式传入的阈值替换）且注视时间段有重叠。按顺序执行报告-注视对齐变换 f：对每份注视矩阵保留有效注视步（非空坐标、持续时间>0），坐标缺失、负持续或时间戳无法排序的步列入无效注视为剔除；对报告每句，若报告提供句时间戳 [t_start,t_end]，则句子标记时间窗为 t_start≤注视时间戳≤t_end；若未提供时间戳，则按报告句子顺序与有效注视步的时间顺序等分时间窗——句子 k 分得连续区间 [floor((k−1)·N/m), floor(k·N/m)−1]，不足一句一注视时该句时间窗为空。按此规则输出对齐表 align_T、align_S，每行注明时间步、报告句序号、所属诊断发现标签（报告句子里的发现关键词，或句子序号作为 findings_id）、对应注视节点与落入/未落入原因。检查注意：未提供报告时间戳且报告句数大于有效注视步数时，标注“时间窗无法唯一确定”并仍按等分规则给出空窗标注，不得臆造，不因缺句停步。\n   预期 对角表 align_T、align_S：含逐步有效/无效注视及其剔除原因、每句报告时间窗、句号 findings_id 与匹配注视节点列表；另含对齐参数（是否使用报告时间戳、区域半径、等分窗结果）。\n   失败时 若 DT/DS/RT/RS 任一缺失、矩阵无有效注视图、报告为空或坐标/持续字段非数值，则停止整个流程并报告输入缺项；若仅个别注视步无效或某报告句时间窗为空，则记录原因、跳过该步/该句关联，其余照常推进，不编造坐标或时间戳。\n2. 以第 1 步对齐得到有效注视节点为顶点，按各自时间步顺序建立 thought graph：GT=(VT,ET) 表示教师，GS=(VS,ES) 表示学生。节点 v 包含 id、时间步、报告句号 findings_id、空间坐标（x,y 或归一化 nx,ny）与持续时间 dwell_ms。对同一份图按时间顺序在相邻有效注视节点之间添加有向边 (v_i→v_{i+1})，边记录时间步差和标签“transition”；跨报告句的相邻节点也保留转移边并标跨句。不要臆造除身体靖化之外的边属性。若某句没有匹配注视，则该发现没有对应注视节点，并保留空子图标记。输出 VT、ET、VS、ES 及节点/边统计量 |VT|、|ET|、|VS|、|ES|。\n   预期 GT、GS 两个有向图及其节点表（监测时间步、报告句号、坐标、持续时间 dwell_ms）与转移边表。\n   失败时 若某份图没有任何可建节点，则停止整个流程并报告该份注视无可用节点；若某发现仅缺节点而另一份正常，则保留空子图并继续，注明该发现无注视记录，不得用相近坐标补造节点。\n3. 按报告句的 findings_id（第 1 步所赋）将 GT 划分为子图集合 T_subs，将 GS 划分为子图集合 S_subs。每个子图由一个发现的全部匹配注视节点及这些节点间的时间相邻转移边组成，孤立节点构成单点无子图，空节点发现仍保留空子图。记录子图数量 nT=|T_subs|、nS=|S_subs|，每个子图附带 findings_id、对应报告原句与节点/边列表。若两份报告的 findings_id 命名不一致，先按规范化标签与报告原句在对应句上比对；不能把单纯因表述不同但语义相同的；若无法建立一一对应，则按各自 findings_id 集合比较并在缺项中列出未匹配的标签，不臆测映射。\n   预期 T_subs、S_subs（每个含 findings_id、对应报告句、节点列表、边列表）及 nT、nS。\n   失败时 若某份报告的所有发现都无法建立子图，则停止并报告报告标签缺失；若部分发现标签无法对齐，则记录未对齐标签、未能判定的 straddle 保持未决，不将其计作已确认缺失或已确认匹配。\n4. 逐条核对报告与子图，识别学生遗漏的教师诊断发现：对 T_subs 中每个 findings_id，若其不存在于 S_subs 的对应发现（或该发现在学生报告中明确未出现），将该教师发现列入 missed_findings，保存教师子图 gT 及其对应报告句；若学生报告句子缺失该发现但学生图中存在同发现注视，仍记为报告中缺失、并保留学生对应子图 gS（或空），由后续步判定。注意此处“缺失”以报告文本是否提出该诊断发现为准，不以学生是否有非空注视为准。计算 Δn=|nT−nS| 与 |missed_findings|；若因标签无法一对一匹配导致 Δn 与 missed_findings 不相同，同时报出 label_mismatch 提示，不强行改数。\n   预期 missed_findings 列表（每项含 findings_id、教师报告句、gT、可用的 gS 或空标记）、Δn=|nT−nS| 及 |missed_findings| 计数。\n   失败时 若 nT 或 nS 缺失（第 3 步未产出）则停止；若因标签无法匹配产生不一致，则保留两组计数的差异记录为未决缺项，仍按可确认的 missed_findings 运行后续，但不在最终 Cerror 之外臆造调整系数。\n5. 计算误差复杂度：Cerror=Δn·nS，其中 Δn=|nT−nS|，nS 为第 3 步学生子图数量。若 Cerror=0，则触发零招募规则：PET 招募数 Nagents=0，不分配任何 PET，不进入第 6~8 步的比较与汇总推理，直接输出空错因解释的 JSON，包含 Cerror=0、Δn、nS、nT、missed_findings 及“无感知错误需分析”的 empty_explanation。若 Cerror>0，则按已声明函数 f(Cerror) 计算 Nagents：默认采用线性草案 f(Cerror)=Cerror（即每个单位误差复杂度招募 1 个 PET，且 Cerror>0 时至少 = Cerror）；如调用方显式传入 f 参数（如斜率、帽上限或模型规模相关参数）则按其显式声明执行并记录所用函数。为每个 missed_findings 项分配一个 PET 标识（PET-1…PET-m），其持有对应 gT 与学生对应子图 gS（若学生无此发现，则 gS 为空子图并记录）；若 Nagents 与 |missed_findings| 不同，则按每个缺失发现一个 PET 的先例并保留 Nagents 供审计，在输出中分别报告 Nagents 与实际 PET 数。\n   预期 Cerror、Δn、nS、nT、Nagents、所用 f(Cerror) 声明；零复杂度时为零招募标志与空错因解释 JSON；否则为 PET 分配清单（PET_id、对应缺失发现、gT、gS）。\n   失败时 若第 3/4 步计数值缺失则停止；若 Cerror=0 则按规则完成零招募输出并正常结束，不进入后续比较；若 Cerror>0 但 f 参数非法（负数/非定帽形式未声明），使用默认线性并报告所用默认。\n6. 按宿主通信开关 comm_enabled 组织 PET 推理阶段并运行比较：对每个 PET（每个缺失发现）使用 Chain-of-Thought 逐步比较 gS 与 gT：1）覆盖：学生注视点是否落入教师注视为异常的区域（同第 1 步空间/时间重叠判据）；若 gS 为空或没有任何注视命中阈值区域，则初判为 missed fixation；2）若存在命中注視，比较持续时间：取该发现教师异常区域命中注意的平均或首席持续 dwell_T 与学生命中注視累计/首席 dwell_S，若学生 dwell_S 小于判定阈值即判 reduced fixation（阈值须显式给出，默认取教师命中注視平均持续时间的 50% 作为可配置阈值，若调用方传入阈值则用传入值，并在输出中记录“dwell_ratio 阈值”）；3）若注視命中且持续时间达到阈值，但学生仍未在报告中给出该发现，判 incomplete knowledge，并引用学生命中注視证据。若通信禁用，各 PET 仅凭自身 gS/gT 独立推理，不共享中间结果，输出每条判定附带逐条依据。若通信启用，允许每个 PET 在比较前交换本地证据摘要（含命中/未命中布尔、命中持续、与教师平均比值及发现 id），基于共享摘要（汇总全部 PET 布尔与持续摘要）各自推理，但不得改写输入，不交换最终标签以外的猜测，交换内容与规则须写入输出 communication_log。两种模式均可观察差异，同一输入下分别运行时保留两套输出供对照。对 gS 为空且教师命中区域存在时判 missed fixation 并给出“未见面发现注視”依据；所有未命中时明确仅三类中恰出一条判定。\n   预期 每个 PET 的结构化输出（PET_id、findings_id、error_type ∈ {missed_fixation, reduced_fixation, incomplete_knowledge}、gS/gT 对比证据：命中注視坐标与持续、异常区域累计/顶ける注視数、持续时间比、判定依据引用）。communication_log 记录通信开关值、交换的摘要字段，或无通信时的“独立推理”标记。\n   失败时 若 Cerror=0，则跳过本步并保留空解释；若某 PET 的 gS/gT 数据缺失不能用，则标记该 PET 为 insufficient_evidence（不从三类不实测臆判）、附缺项说明，其余 PET 继续；若通信开关字段缺失或非布尔，则默认按禁用运行并在输出注明假设 comm_enabled=false，不擅自启用共享。\n7. 逐条 PET 复核判定与证据完整性：每个缺失发现恰有一条 error_type 判定且只属于三类之一；检查并附上 gS/gT 对比依据字段（缺注視/注視但时间短/注視充分但知识较去向）：汇报异常区命中数（教师与学生）、各自命中平均持续与比、注視转移模式概要（节点时间顺序相关边摘要）。若学生子图无任何注視且无法判定属于缺時長或知识不足，则仅依第 6 步规则判 missed fixation；若 gS 空但教师区有持续数据不影响 missed 判定。若某条判定与证据字段存在内部不一致（如判 reduced 却没有学生命中注視），将其标记为 contradiction，不写回最终解释，转为缺项待查。记录每条推理为可读的 Chain-of-Thought 段落（比较->命中->持续->结论）并保留在 per_finding_reasoning 中供最终 JSON 追溯。\n   预期 复核后的 PET 结果表：每条恰一 error_type、证据字段、CoT 文本段落、是否 contradiction 标记；矛盾项清单。\n   失败时 若某条 PET 缺结果或判定不属于三类，则只跳过该条入汇总并记录缺项，其余有效 PET 照常汇总；若 contradiction 置位则不改写为猜测判定，向用户报告该条需人工/复推核查。\n8. 汇总为最终结果 F（JSON 输出）：病例级最终错误解释用逻辑 OR 汇总所有缺失发现的推理结论——即只要存在任意 PET 判定某类感知错误成立，即把该类列入病例级解释列表；若多个 PET 命中不同类别，则各类均列出并附对应发现与 PET_id；每个缺失发现保留各自的详细推理与 gS/gT 证据。JSON 顶层包含 case_id（若输入给出）、Cerror、delta_n、nT、nS、missed_findings、n_agents（Nagents 及实际 PET 数）、thought_graphs（GT/GS 节点含坐标与持续时间、转移 EDGES、子图划分与 findings 对齐）、communication（comm_enabled 与实际 log）、case_level_explanation、per_finding_detail（每条含 PET_id、findings_id、error_type、gS_vs_gT evidence、reasoning）。同时输出通信开/关两模式运行结果（comm_enabled=false 与 true 分别产出的 per_finding_detail/comm log/汇总）以便对照，不覆盖任一侧。所有结果都是合法 JSON；Cerror=0 时输出零招募、空错因解释及 thought_graphs，不输出 PET 明细。\n   预期 最终 JSON 结果 F：包含 Cerror、Δn、nT/nS、缺失发现列表、招募数、GT/GS 节点边与子图划分、通信开/关两模式对照结果、病例级逻辑 OR 错因解释与逐缺失发现详细推理证据。\n   失败时 若前述关键量（nT、nS、Δn、Cerror）缺失则停止并报告缺项；若个别发现因 contradiction 未入汇总，则在 F 的缺项区列出，不臆造解释；任何未决标签或非默认阈值均须显式写入结果以免误读。\n## 输出\nJSON 结果 F：病例级最终错误解释 + 每个缺失发现的结构化错误类型判定与 gS/gT 注视对比证据及详细推理；误差复杂度 Cerror、缺失发现列表、本次招募的 PET 数量；GT/GS 的节点（坐标+持续时间）、边（转移）及按诊断发现的子图划分。通信启用/禁用两种模式下分别产出的结果以供对照。\n## 完成条件\n任意新输入输出合法 JSON 且含病例级解释与逐缺失发现的详细推理，每条可追溯到对应 PET 判定；每个缺失发现恰有一条三类错误类型判定并附 gS/gT 对比依据；Cerror 与 Δn=|nT−nS|、nS 一致，Cerror=0 时招募数为 0，招募数随 Cerror 按声明函数变化；GT/GS 输出节点坐标+持续时间、转移边和子图划分且每子图对应明确诊断发现；同一输入在通信开/关两态分别运行且结果可观察差异。\n对任意新输入，输出为合法 JSON，包含病例级解释与逐缺失发现的详细推理，且每条解释可追溯到对应 PET 判定。\n对任意新输入，每个缺失发现都有且仅有一条错误类型判定，判定附有 gS 与 gT 的注视对比依据。\n对任意新输入，Cerror 与 Δn、nS 一致；Cerror=0 时招募数为 0；招募数随 Cerror 按所声明函数变化。\n对任意新输入，输出 GT、GS 的节点（坐标+持续时间）、边（转移）和子图划分，且每个子图对应一个明确诊断发现，可与报告句子对齐。\n同一输入在开关两种状态下可分别运行，且能观察到通信开启与关闭时分析结果不同。\n## 离线自检\n正常输入 合成匿名输入：教师报告 RT 含 2 句（findings: “右肺下叶 结节” 与 “心影增大”），学生报告 RS 含 1 句（仅 “心影增大”）；DT 含 6 个有效注視步，归一化坐标分句落在两区域、持续 300~400ms；DS 含 4 个有效注視步，均落在第二句区域、持续 350ms，未注视第一句区域。步骤 1-2 建立 GT(6 节点/5 边) 与 GS(4/3)；步骤 3 得 nT=2、nS=1；步骤 4 得 missed_findings=[右肺下叶结节]，学生对应 gS 为空，Δn=|2−1|=1；步骤 5 Cerror=1·1=1，线性 f 得 Nagents=1，分配 PET-1；步骤 6 按规则 gS 无 ∩ 命中点，判 missed_fixation，证据为 0 命中/教师命中 3 点持续 300~400ms，记录通信 flag；步骤 7 复核一致；步骤 8 汇总 case_level_explanation 含 missed_fixation（逻辑 OR），F 内保留开/关两模式对照、thought_graphs 与 Cerror=1、招募数=1。\n条件不满足 边界合成输入 A：RT 与 RS 均含同一组 2 条发现（findings 标签一致），DS/DT 各有对应注視步，则 nT=nS=2、missed_findings=[]、Δn=0、Cerror=0·2=0，按步骤 5 触发零招募：Nagents=0，不进入步骤 6~8 的 PET 比较，JSON 直接输出 Cerror=0、空错因解释、nT/nS、graph 结构与空 miss 列表，并保持通信开/关两模式均无 PET 明细。另边界合成输入 B：RT 有 “大面积实变” 学生 RS 有同一发现但 DS 中落在异常区的注視平均持续时间 60ms，而 DT 命中平均 200ms（默认阈值 50%=100ms），步骤 1-4 得 Δn=0 故 Cerror=0 仍按零招募规则输出空解释；若修改为 nT=2、nS=1、Cerror>0，该单条子图仅命中时间 60ms<100ms 且学生报告缺该发现，则 PET 判 reduced_fixation 并引 60/200=0.30 证据；若学生命中注視 130ms≥100ms 但报告缺，则判 incomplete_knowledge。通信启用模式下 PET 可在 communication_log 中互换命中与持续摘要，结果按同一证据规则输出并与禁用模式并列，不把未入档的阈值当默认。\n## 限制\n待确认：Chain-of-Thought 提示模板与三类错误的判定阈值（如“注视但持续时间过短”的持续时间界限）。\n待确认：f(Cerror) 的具体函数形式（原文实验假设线性关系并指出还依赖模型规模，未给出确切函数；Cerror=0 招募数为 0 为原文明确规则）。\n待确认：变换函数 f 的报告-注视对齐规则（原文仅给出符号 f，未给出实现细节）。\n待确认：通信开启时 PET 间交换的信息具体内容与交换协议。\n模型替代：原文实验使用 Llama 3.2-Instruct、Llama 3.2 11B-Vision-Instruct、Mistral 7B-Instruct-v0.3、GPT-4o 等模型；本项用当前 DeepSeek 模型直接推理，更换执行模型可能改变错误类型判定结果，不复现论文表中精度/召回等数值。\n原文仅在 100 个随机样本上报告通信导致性能下降，未量化开启与关闭的逐条差异，验收以同一输入两态分别运行且输出可对照为准。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"maarta-perceptual-error-feedback\",\n    \"functionIds\": [\n      \"error-feedback-consolidation\",\n      \"pet-communication-toggle\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"两个目标共用同一流程入口：同批输入的注视矩阵与报告先对齐为 thought graph 并划分子图，再计算误差复杂度、招募 PET 逐缺失发现比较 gS/gT 并给出 JSON 反馈；通信开关只是该流程内 PET 比较阶段是否互传信息的模式选择，同属一次分析且共用同一输出，拆成两个 Skill 会重复构建图与招募逻辑，移除本项两项结果均缺失。全部操作可由 currentModel 直接完成，无外部工具、子进程或网络调用。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"are aligned with gaze fixations using a transformation function f , which constructs thought graphs GT and GS . These graphs encode diagnostic reasoning as\\ndirected scene graphs, providing a more structured approach to prompt design.\\nThis process is visually represented in Figure 1A.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"of subgraphs nT and nS . The number of missed diagnostic findings is:\\n∆n = |nT − nS |\\n\\n\\n\\nEach subgraph in GT that is missed by the student is compared against\\nall subgraphs in GS , as the student’s cognitive process involves all available\\nsubgraphs. Therefore, the error complexity score is defined as:\\nCerror = ∆n · nS\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"It then compares this with the\\nteacher’s corresponding gaze subgraph gT ⊂ GT , assessing whether the student’s\\ngaze behavior aligns with expert attention patterns.\\nUsing Chain-of-Thought (COT) prompting, PET agents perform structured\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Agents Based on Number of Errors\\n66.43\\n75.00\\n78.00\\n75.00\\n0.13\\nAgents Based on Error Complexity Function\\n75.00\\n82.00\\n87.00\\n83.00\\n0.09\\nCommunication\\nWithout Communication\\n66.10\\n77.00\\n89.00\\n82.00\\n0.11\\nWith Communication\\n31.37\\n8.00\\n25.00\\n12.00\\n0.36\\n\\n\\n\\nThis suggests that the number of agents is not a simple linear function\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"教师与学生的眼动注视数据矩阵 DT、DS（时间步×注视特征，含空间坐标与持续时间）及放射学报告 RT、RS；学生缺失发现的诊断信息；宿主通信开关（启用/禁用 PET 间信息交换）。\",\n      \"steps\": [\n        \"读取 DT、DS（含坐标、持续时间与时间步）及 RT、RS，按显式声明的对齐规则将报告 RT 与教师注视、RS 与学生注视逐句对齐到同一时间步（原文仅以符号 f 表示，具体实现须在规程中声明）。\",\n        \"以对齐后的注视点为节点（带空间坐标与持续时间）、注视点间转移为有向边，构建教师 thought graph GT=(VT,ET) 与学生 thought graph GS=(VS,ES)。\",\n        \"按具体诊断发现把 GT、GS 划分为子图集合，记录子图数量 nT、nS，使每个子图对应一个报告句子/诊断发现。\",\n        \"逐条核对报告与子图，识别被学生遗漏的教师诊断发现（学生报告中缺失的教师子图），列出缺失发现列表；Δn=|nT−nS|。\",\n        \"计算误差复杂度 Cerror=Δn·nS；Cerror=0 时不招募任何 PET、不进入比较，输出空错因解释的 JSON；Cerror>0 时按声明的 f(Cerror) 确定并招募 PET 数量。\",\n        \"为每个缺失发现分配一个 PET，取其学生对应子图 gS 与教师子图 gT；按通信开关：禁用时各 PET 仅凭自身 gS/gT 独立推理、不交换中间结果；启用时允许各 PET 在比较过程中互传中间推断，两模式分别运行以可对照差异（交换内容与协议待声明）。\",\n        \"各 PET 用 Chain-of-Thought 提示逐步比较 gS 与 gT 的注视分布（是否注视异常区、持续时间、注视转移模式），判定错误类型：未注视异常区域（missed fixation）、注视但持续时间过短（reduced fixation，阈值待声明）、注视模式合理但知识不足（incomplete knowledge）；每条判定附 gS/gT 对比依据。\",\n        \"保留每个缺失发现的详细推理，并以逻辑 OR 方式汇总生成本病例的最终错误解释，组织为 JSON 结果 F（含病例级解释、逐缺失发现判定与证据、Cerror、缺失发现列表、招募数、GT/GS 节点边与子图划分）。\"\n      ],\n      \"output\": \"JSON 结果 F：病例级最终错误解释 + 每个缺失发现的结构化错误类型判定与 gS/gT 注视对比证据及详细推理；误差复杂度 Cerror、缺失发现列表、本次招募的 PET 数量；GT/GS 的节点（坐标+持续时间）、边（转移）及按诊断发现的子图划分。通信启用/禁用两种模式下分别产出的结果以供对照。\",\n      \"success\": \"任意新输入输出合法 JSON 且含病例级解释与逐缺失发现的详细推理，每条可追溯到对应 PET 判定；每个缺失发现恰有一条三类错误类型判定并附 gS/gT 对比依据；Cerror 与 Δn=|nT−nS|、nS 一致，Cerror=0 时招募数为 0，招募数随 Cerror 按声明函数变化；GT/GS 输出节点坐标+持续时间、转移边和子图划分且每子图对应明确诊断发现；同一输入在通信开/关两态分别运行且结果可观察差异。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"radiology-education\",\n        \"subdomain\": \"perceptual-error-analysis\",\n        \"task\": \"thought-graph-build\",\n        \"inputs\": [\n          {\n            \"type\": \"gaze-matrix\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"radiology-report\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"thought-graph\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"subgraph-partition\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"are aligned with gaze fixations using a transformation function f , which constructs thought graphs GT and GS . These graphs encode diagnostic reasoning as\\ndirected scene graphs, providing a more structured approach to prompt design.\\nThis process is visually represented in Figure 1A.\"\n        }\n      },\n      {\n        \"domain\": \"radiology-education\",\n        \"subdomain\": \"perceptual-error-analysis\",\n        \"task\": \"error-complexity-recruit\",\n        \"inputs\": [\n          {\n            \"type\": \"thought-graph\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"error-complexity\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"pet-recruit-count\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"of subgraphs nT and nS . The number of missed diagnostic findings is:\\n∆n = |nT − nS |\\n\\n\\n\\nEach subgraph in GT that is missed by the student is compared against\\nall subgraphs in GS , as the student’s cognitive process involves all available\\nsubgraphs. Therefore, the error complexity score is defined as:\\nCerror = ∆n · nS\"\n        }\n      },\n      {\n        \"domain\": \"radiology-education\",\n        \"subdomain\": \"perceptual-error-analysis\",\n        \"task\": \"pet-gaze-comparison\",\n        \"inputs\": [\n          {\n            \"type\": \"subgraph-partition\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"communication-toggle\",\n            \"format\": \"configuration\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"error-type-judgment\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"It then compares this with the\\nteacher’s corresponding gaze subgraph gT ⊂ GT , assessing whether the student’s\\ngaze behavior aligns with expert attention patterns.\\nUsing Chain-of-Thought (COT) prompting, PET agents perform structured\"\n        }\n      },\n      {\n        \"domain\": \"radiology-education\",\n        \"subdomain\": \"perceptual-error-analysis\",\n        \"task\": \"feedback-consolidation\",\n        \"inputs\": [\n          {\n            \"type\": \"error-type-judgment\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"personalized-feedback\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"of the reasoning behind the student’s diagnostic error. This enables an interpretable and targeted feedback mechanism, allowing the student to understand\\nand refine their perceptual strategies.\\nConsolidator LLM (Final Decision Aggregator): The reasoning for all\\nmissing findings is consolidated using a logical OR operation to generate the\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：Chain-of-Thought 提示模板与三类错误的判定阈值（如“注视但持续时间过短”的持续时间界限）。\",\n      \"待确认：f(Cerror) 的具体函数形式（原文实验假设线性关系并指出还依赖模型规模，未给出确切函数；Cerror=0 招募数为 0 为原文明确规则）。\",\n      \"待确认：变换函数 f 的报告-注视对齐规则（原文仅给出符号 f，未给出实现细节）。\",\n      \"待确认：通信开启时 PET 间交换的信息具体内容与交换协议。\",\n      \"模型替代：原文实验使用 Llama 3.2-Instruct、Llama 3.2 11B-Vision-Instruct、Mistral 7B-Instruct-v0.3、GPT-4o 等模型；本项用当前 DeepSeek 模型直接推理，更换执行模型可能改变错误类型判定结果，不复现论文表中精度/召回等数值。\",\n      \"原文仅在 100 个随机样本上报告通信导致性能下降，未量化开启与关闭的逐条差异，验收以同一输入两态分别运行且输出可对照为准。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新输入，输出为合法 JSON，包含病例级解释与逐缺失发现的详细推理，且每条解释可追溯到对应 PET 判定。\\n对任意新输入，每个缺失发现都有且仅有一条错误类型判定，判定附有 gS 与 gT 的注视对比依据。\\n对任意新输入，Cerror 与 Δn、nS 一致；Cerror=0 时招募数为 0；招募数随 Cerror 按所声明函数变化。\\n对任意新输入，输出 GT、GS 的节点（坐标+持续时间）、边（转移）和子图划分，且每个子图对应一个明确诊断发现，可与报告句子对齐。\",\n      \"同一输入在开关两种状态下可分别运行，且能观察到通信开启与关闭时分析结果不同。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成匿名输入：教师报告 RT 含 2 句（findings: “右肺下叶 结节” 与 “心影增大”），学生报告 RS 含 1 句（仅 “心影增大”）；DT 含 6 个有效注視步，归一化坐标分句落在两区域、持续 300~400ms；DS 含 4 个有效注視步，均落在第二句区域、持续 350ms，未注视第一句区域。步骤 1-2 建立 GT(6 节点/5 边) 与 GS(4/3)；步骤 3 得 nT=2、nS=1；步骤 4 得 missed_findings=[右肺下叶结节]，学生对应 gS 为空，Δn=|2−1|=1；步骤 5 Cerror=1·1=1，线性 f 得 Nagents=1，分配 PET-1；步骤 6 按规则 gS 无 ∩ 命中点，判 missed_fixation，证据为 0 命中/教师命中 3 点持续 300~400ms，记录通信 flag；步骤 7 复核一致；步骤 8 汇总 case_level_explanation 含 missed_fixation（逻辑 OR），F 内保留开/关两模式对照、thought_graphs 与 Cerror=1、招募数=1。\",\n  \"negative\": \"边界合成输入 A：RT 与 RS 均含同一组 2 条发现（findings 标签一致），DS/DT 各有对应注視步，则 nT=nS=2、missed_findings=[]、Δn=0、Cerror=0·2=0，按步骤 5 触发零招募：Nagents=0，不进入步骤 6~8 的 PET 比较，JSON 直接输出 Cerror=0、空错因解释、nT/nS、graph 结构与空 miss 列表，并保持通信开/关两模式均无 PET 明细。另边界合成输入 B：RT 有 “大面积实变” 学生 RS 有同一发现但 DS 中落在异常区的注視平均持续时间 60ms，而 DT 命中平均 200ms（默认阈值 50%=100ms），步骤 1-4 得 Δn=0 故 Cerror=0 仍按零招募规则输出空解释；若修改为 nT=2、nS=1、Cerror>0，该单条子图仅命中时间 60ms<100ms 且学生报告缺该发现，则 PET 判 reduced_fixation 并引 60/200=0.30 证据；若学生命中注視 130ms≥100ms 但报告缺，则判 incomplete_knowledge。通信启用模式下 PET 可在 communication_log 中互换命中与持续摘要，结果按同一证据规则输出并与禁用模式并列，不把未入档的阈值当默认。\"\n}"
+    }
+  ]
+}

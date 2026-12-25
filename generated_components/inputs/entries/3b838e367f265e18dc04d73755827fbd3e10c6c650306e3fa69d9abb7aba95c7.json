@@ -1,0 +1,70 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:fd4a8099e30a5f06753da1aaca72f19e1e428029227866a2a0ad432265a277c7",
+    "name": "py-cmd-search-concepts-e95980f7c988",
+    "source": {
+      "repository": "https://github.com/hongyuchen1/OMOP_Codelists_Finder",
+      "revision": "b6b4853f40a8c80f30f9bd9a5307aa8660d3ed09"
+    },
+    "description": "py-cmd-search-concepts-e95980f7c988 --json <JSON 对象> · def cmd_search_concepts(ctx: Ctx, args: argparse.Namespace) -> Dict[str, Any]: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "cmd_search_concepts",
+        "inputs": [
+          {
+            "type": "Ctx",
+            "format": "ctx"
+          },
+          {
+            "type": "argparse.Namespace",
+            "format": "args"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, Any]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-informatics",
+      "subdomain": "vocabulary-retrieval",
+      "task": "search-concepts",
+      "inputs": [
+        {
+          "type": "concept-query",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "concept-candidates",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "omop-vocabulary"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/hongyuchen1/OMOP_Codelists_Finder\",\n  \"revision\": \"b6b4853f40a8c80f30f9bd9a5307aa8660d3ed09\",\n  \"directory\": \"\",\n  \"bin\": \"py-cmd-search-concepts-e95980f7c988\",\n  \"python\": {\n    \"path\": \"server/vocab_tool.py\",\n    \"sha256\": \"f7f7e6e36bd380e84b02893261e78519dd000a30396f5f8d7a648067da4f1ffc\",\n    \"name\": \"cmd_search_concepts\",\n    \"signature\": \"def cmd_search_concepts(ctx: Ctx, args: argparse.Namespace) -> Dict[str, Any]:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"ctx\",\n        \"annotation\": \"Ctx\",\n        \"required\": true\n      },\n      {\n        \"name\": \"args\",\n        \"annotation\": \"argparse.Namespace\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"Dict[str, Any]\"\n  },\n  \"project\": {\n    \"entry\": \"server/vocab_tool.py\",\n    \"root\": \"server\",\n    \"files\": [\n      {\n        \"path\": \"server/vocab_tool.py\",\n        \"sha256\": \"f7f7e6e36bd380e84b02893261e78519dd000a30396f5f8d7a648067da4f1ffc\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"duckdb\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"psycopg\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

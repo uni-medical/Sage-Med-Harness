@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/29c3b311ceee4674207467b0",
+  "entryVersion": "0e52afbc9c9dc8ffee49d8460036e10e59e200265b1f7e4ddd6871d6a9a0cca0",
+  "description": "本插件是 Cordis 的 contextMemory 运行控制（memory-access-gate），只对合成累计推理记忆的读取路径做门控，不生成报告或 EDV 结论，也不接入真实业务数据。它通过 systemPrompt.section('memory-access-gate-memory') 接入宿主提示组装，并注册唯一控制工具 memory-access-gate-control：configure 按会话设置 flag='enable'|'remove' 与合成记忆（kind 仅允许 tool-conclusion|edv-validation，text 为非空字符串；非法条目报参数错误，省略 memory 沿用已有记忆）；request 发出 plan 或 team-assembly 请求事件（requestId 非空），为下一次 systemPrompt 组装准备门控；inspect 返回当前 flag、记忆条数、待处理请求与最近一次组装轨迹 trace；clear 清理该会话状态。当 plan/team-assembly 请求在 systemPrompt 组装时到达且门控启用：enable 注入合成记忆文本，trace 记 injected=true、read=true、blocked=false、completed=true；remove 不注入记忆文本，trace 记 injected=false、read=false、blocked=true、completed=true，规划/组队仍继续组装且原生提示内容不受影响。无对应请求时不注入也不写 trace；缺少 flag 时阻断并记 missingFlag=true。门控停用（纯函数 gateEnabled=false）时 flag 不再影响注入，remove 仍读取记忆，作为反例对照。会话状态按 session id 隔离，会话 id 依次从显式 sessionId、exec.agent.session.id、assemble 上下文字段或 default 桶解析；插件卸载时通过 ctx.effect 清理内存状态。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "fbf18ed5564cbd865bec1389e951528d12651b492f32e3c315f5b35d4a876cec"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "87ae3659e097b928ff6c4df69422740c8d2ae35f680ddc0b5909e16323e376c7"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "484766bf10cc16fb81298b8ec57d45e579d82ad40f1f21061137243a9c78d8f6"
+    }
+  ]
+}

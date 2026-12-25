@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:51df08c0263b432c9b55a5eb2fb5aa9d2655236b17b47f5b0fc037a1a7434365",
+    "type": "skill",
+    "name": "heldout-prediction-grading",
+    "description": "对 agent 提交的 submission.csv 用任务特定评测器打分，将原始指标归一化到统一的 0–1 更高更好尺度（失败记 0），记录每对 agent–任务的状态、原始指标、归一化分数、墙钟运行时间与 token 用量，并聚合交付。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：各任务的具体评测指标与归一化映射细节",
+      "隐藏标签与评测器须与任务胶囊分离，由用户实际提供并验证"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "bioml",
+      "subdomain": "evaluation",
+      "task": "heldout-grading",
+      "inputs": [
+        {
+          "type": "submission-csv",
+          "format": "csv"
+        },
+        {
+          "type": "hidden-labels",
+          "format": "tabular"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "score-record",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: heldout-prediction-grading\ndescription: \"对 agent 提交的 submission.csv 用任务特定评测器打分，将原始指标归一化到统一的 0–1 更高更好尺度（失败记 0），记录每对 agent–任务的状态、原始指标、归一化分数、墙钟运行时间与 token 用量，并聚合交付。\"\n---\n\n# heldout-prediction-grading\n## 输入\nagent 提交的 submission.csv、对应任务的隐藏测试标签与任务特定评测器、墙钟运行时间与 token 用量记录。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入核对：取 agent 提交的 submission.csv（第-步交付的计划输入）、对应任务的隐藏测试标签与任务特定评测器定义、墙钟运行时间与 token 用量。\n- 逐项检查提交文件存在且结构可读（列名、形状、类型与 sample_submission.csv 契约一致）、预测值全部为有限数（不含 NaN/Inf）、标识与行序与隐藏标签完全匹配（无缺失、错配或多行）。\n- 记录 submission_status：提交可读且结构有效记 present，否则记 missing 或 format_error。\n- 逐类判定首个命中即止：提交缺失记 No sub.；墙钟运行时间达到/超过任务声明的预算且无有效提交记 Timeout（否则记 missing output）；结构或列/形状/类型无效记 Format；标识或行序不符记 ID mm；存在非有限预测记 NaN/Inf。\n- 隐藏标签或评测器定义缺失时停止该任务评测并报告缺项，不猜测。\n   预期 提交状态记录：agent_id、task_id、submission_status（present/missing/format_error）、failure_category（No sub./Timeout/missing output/Format/ID mm/NaN/Inf/无）、wall_clock_seconds、token_usage；结构有效或失败原因明确。\n   失败时 任一提交文件不可读、隐藏标签缺失或评测器定义缺失：停止该任务评测，记录 submission_status 与 failure_category（标签/评测器缺失记 missing_label_or_evaluator），向用户报告缺项；其余任务继续。\n2. 用任务特定评测器计算原始指标：仅在提交通过结构、标识/行序、有限性检查时，将 submission.csv 预测与隐藏标签按标识对齐调用任务声明的评测器，得到原始指标 raw_metric 与指标名 metric。\n- 可选加强校验（如追加了更强的公开检查须在报告中声明，不得改变论文规则）：不预置阈值。\n- 评测器调用失败、返回空/异常或标签对齐仍不成立时，记 evaluator_success=false、failure_category=Evaluator error，raw_metric 记 null。\n   预期 第2步产出：agent_id、task_id、metric、raw_metric、evaluator_success；缺项或评测失败时 raw_metric=null、evaluator_success=false 并带 failure_category。\n   失败时 评测器不可用、返回空/异常、标签不可对齐：该任务 evaluator_success=false、raw_metric=null，failure_category=Evaluator error，继续处理其他任务并在最终报告缺项；不得用猜测指标填充。\n3. 按统一尺度归一化（必须在前述有效评测成功后执行）。逐项规则：\n- 指标为 Pearson 或 Spearman 相关（区间[-1,1]）：normalized_score=(raw_metric+1)/2，使 [-1,1] 线性映射到 [0,1]，更高更好；Spearman/Pearson 拼写按二者同一规则处理。\n- 指标原本定义在 [0,1]（如准确率、F1、AUC 等）：normalized_score=raw_metric 保持不变。\n- 常数回归预测导致相关无定义（Pearson/Spearman 无法计算）：evaluator_success=false、failure_category=Constant、normalized_score=0，记入失败并注明 raw_metric=null。\n- 不属于 [-1,1] 相关也非 [0,1] 的指标：把其尺度说明列为缺项，不自行平移缩放。\n- 归一化结果须在 [0,1] 内；raw_metric 与 normalized_score 并存可核对。已在 [0,1] 的指标不重映射。\n   预期 第3步产出：normalized_score（0–1）、metric、raw_metric、evaluator_success、failure_category（含 Constant）；失败任务 normalized_score=0，其余任务记录归一化分数。\n   失败时 若归一化计算出越界、指标类型不明或无法按其定义区间映射：停止该任务的归一化，标明缺项（不臆造映射），在最终聚合中该任务按失败记 0；其余任务继续。\n4. 逐对 agent–任务记录并聚合交付：\n- 每条记录字段：agent_id、task_id、submission_status、evaluator_success、raw_metric（可核对）、normalized_score（0–1）、wall_clock_runtime、token_usage、failure_category。\n- 聚合：分母为全部任务数，失败任务（No sub./Timeout/missing output/Format/ID mm/NaN/Inf/Constant/Evaluator error/缺项）在 all-task 平均中均计入 0；另给出成功任务条件均值（仅 valid evaluator 成功的任务）以及 success/failure 分类计数。\n- 成功/失败状态、原始指标、归一化分数分别独立判定后写入，不得由一项推断另一项；分数可按 ×100 报告并在文中注明。\n- 最终输出 leaderboard、逐对记录表、失败分布、运行时间与 token 汇总。\n   预期 最终交付：每个 agent–任务对的提交状态、评测成功与否、原始指标、归一化分数、运行时间与 token 记录；惩罚的 all-task 平均、成功条件均值、成功/失败计数与失败类别分布，可逐条核对。\n   失败时 如任一任务记录缺字段或聚合输入不一致：标注该记录缺项并不计入猜测补值，报告受影响的任务与字段，其余记录照常交付。\n## 输出\n每对 agent–任务的提交状态、评测成功与否、原始指标、归一化分数、墙钟运行时间与 token 用量记录。\n## 完成条件\n每对 agent–任务都有归一化到 0–1 的分数记录；失败任务在聚合中记 0；原始指标与归一化分数均可核对。\n每个 agent–任务对都有归一化到 0–1 的分数记录；失败任务在聚合中记 0；原始指标与归一化分数均可核对\n## 离线自检\n正常输入 匿名合成正例（替身数据，仅用于离线自检）：agent A 在任务 T1 提交 submission.csv，无 NaN/Inf、列与形状符合 sample_submission、标识与行序与隐藏标签完全匹配，墙钟 1200s、token 3400；任务评测器为 Pearson 相关，隐藏标签与预测齐全，评测成功 raw=0.60；按第3步 (−) normalized_score=(0.60+1)/2=0.80。T2 为 [0,1] 准确率指标，提交有效 raw=0.72->normalized_score=0.72，均保留原值。聚合 all-task avg=(0.80+0.72)/2=0.76，成功数 2、失败数 0。\n条件不满足 边界与缺条件反例（匿名合成替身数据，仅用于离线自检）：agent B 在 T1 预测全部为常数、任务为 Pearson 相关，隐藏标签正常 -> 评测器相关系数无定义，按第3步 Evaluator_success=false、failure_category=Constant、normalized_score=0（raw_metric=null）；在 T2 标识与行序错配 -> 第1步记 ID mm，不进入评测器与归一化，normalized_score=0；在 T3 出现 NaN -> NaN/Inf，归一化 0；T4 墙钟超过声明的两小时预算且无提交 -> Timeout，0；T5 隐藏标签文件缺失 -> 停止该任务评测并报缺项，不猜值，聚合中按 0。最终 all-task avg=(0+0+0+0+0)/5=0，成功任务条件均值因无成功任务而不可定义（报告 N/A），并逐条给出失败类别与缺项。\n## 限制\n待确认：各任务的具体评测指标与归一化映射细节\n隐藏标签与评测器须与任务胶囊分离，由用户实际提供并验证\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"heldout-prediction-grading\",\n    \"functionIds\": [\n      \"heldout-prediction-grading\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"本项对 agent 提交的 submission.csv 用任务特定评测器打分并统一归一化，产出每对 agent–任务的状态、原始指标、归一化分数、运行时间与 token 记录；移除它则没有可核对的分数记录。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Scores share a common 0-to-1 scale: Pearson/Spearman correlations are linearly\\nmapped from [−1, 1], whereas metrics already in [0, 1] remain unchanged for unified score reporting.\\nThe main experiment compares 18 harness–backbone configurations: seven Minimal backends, seven\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"each agent–task pair, we record submission status, evaluator success, raw metric, normalized score,\\nwall-clock runtime, and token usage. Normalized scores lie on a 0-to-1 scale and are reported ×100\\nin the text. The two-hour budget balances completed-workflow coverage and repeated-evaluation cost.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"wall-clock/compute limits, bounded repairs, and full logs of attempts, submissions, errors, and token\\nusage; resource limits are declared and fixed per comparison (App. \\n\\nConstant regression predictions have undefined correlation, scoring 0 in aggregates;\\nApp. A3.8 describes task-level evaluation, grading, metric selection, and score normalization rules.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"agent 提交的 submission.csv、对应任务的隐藏测试标签与任务特定评测器、墙钟运行时间与 token 用量记录。\",\n      \"steps\": [\n        \"核对 submission.csv 与隐藏标签的标识与行序是否匹配，不匹配则评测失败。\",\n        \"用任务特定评测器计算原始指标。\",\n        \"按统一尺度归一化：Pearson/Spearman 相关从 [−1,1] 线性映射，已在 [0,1] 的指标保持不变；常数回归预测的相关无定义记 0。\",\n        \"记录提交状态、评测成功与否、原始指标、归一化分数、墙钟运行时间与 token 用量；失败记 0 分。\"\n      ],\n      \"output\": \"每对 agent–任务的提交状态、评测成功与否、原始指标、归一化分数、墙钟运行时间与 token 用量记录。\",\n      \"success\": \"每对 agent–任务都有归一化到 0–1 的分数记录；失败任务在聚合中记 0；原始指标与归一化分数均可核对。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"bioml\",\n        \"subdomain\": \"evaluation\",\n        \"task\": \"heldout-grading\",\n        \"inputs\": [\n          {\n            \"type\": \"submission-csv\",\n            \"format\": \"csv\"\n          },\n          {\n            \"type\": \"hidden-labels\",\n            \"format\": \"tabular\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"score-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"each agent–task pair, we record submission status, evaluator success, raw metric, normalized score,\\nwall-clock runtime, and token usage. Normalized scores lie on a 0-to-1 scale and are reported ×100\\nin the text. The two-hour budget balances completed-workflow coverage and repeated-evaluation cost.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：各任务的具体评测指标与归一化映射细节\",\n      \"隐藏标签与评测器须与任务胶囊分离，由用户实际提供并验证\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个 agent–任务对都有归一化到 0–1 的分数记录；失败任务在聚合中记 0；原始指标与归一化分数均可核对\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成正例（替身数据，仅用于离线自检）：agent A 在任务 T1 提交 submission.csv，无 NaN/Inf、列与形状符合 sample_submission、标识与行序与隐藏标签完全匹配，墙钟 1200s、token 3400；任务评测器为 Pearson 相关，隐藏标签与预测齐全，评测成功 raw=0.60；按第3步 (−) normalized_score=(0.60+1)/2=0.80。T2 为 [0,1] 准确率指标，提交有效 raw=0.72->normalized_score=0.72，均保留原值。聚合 all-task avg=(0.80+0.72)/2=0.76，成功数 2、失败数 0。\",\n  \"negative\": \"边界与缺条件反例（匿名合成替身数据，仅用于离线自检）：agent B 在 T1 预测全部为常数、任务为 Pearson 相关，隐藏标签正常 -> 评测器相关系数无定义，按第3步 Evaluator_success=false、failure_category=Constant、normalized_score=0（raw_metric=null）；在 T2 标识与行序错配 -> 第1步记 ID mm，不进入评测器与归一化，normalized_score=0；在 T3 出现 NaN -> NaN/Inf，归一化 0；T4 墙钟超过声明的两小时预算且无提交 -> Timeout，0；T5 隐藏标签文件缺失 -> 停止该任务评测并报缺项，不猜值，聚合中按 0。最终 all-task avg=(0+0+0+0+0)/5=0，成功任务条件均值因无成功任务而不可定义（报告 N/A），并逐条给出失败类别与缺项。\"\n}"
+    }
+  ]
+}

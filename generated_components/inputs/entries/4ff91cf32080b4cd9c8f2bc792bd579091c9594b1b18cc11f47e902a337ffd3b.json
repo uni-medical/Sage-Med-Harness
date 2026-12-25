@@ -1,0 +1,56 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:36bd683c4247d238943a49a9ddf6db074ee5c6b9e3a2fd136e6a72454d4b3dd5",
+    "type": "skill",
+    "name": "multistep-navigation-subset",
+    "description": "从一组带金标准ICD-10-CM编码的出院小结中筛选多步导航子集（至少含一个第19章S/T或第20章V/W/X/Y编码），并统计笔记数、两章编码实例数、跨章笔记数、含Y92编码笔记数及含第7位扩展编码笔记数；使用前需先确认金标准编码格式是否统一。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "S/T、V/W/X/Y 按首字母判定，Y92 与第 7 位字符扩展按编码形态判定；若金标准编码书写格式不统一，需要用户确认判定依据。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "icd-coding-subset",
+      "task": "multistep-navigation-subset",
+      "inputs": [
+        {
+          "type": "clinical-note",
+          "format": "text"
+        },
+        {
+          "type": "gold-code-set",
+          "format": "list"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "subset-scale-statistics",
+          "format": "table"
+        },
+        {
+          "type": "multistep-note-subset",
+          "format": "list"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: multistep-navigation-subset\ndescription: \"从一组带金标准ICD-10-CM编码的出院小结中筛选多步导航子集（至少含一个第19章S/T或第20章V/W/X/Y编码），并统计笔记数、两章编码实例数、跨章笔记数、含Y92编码笔记数及含第7位扩展编码笔记数；使用前需先确认金标准编码格式是否统一。\"\n---\n\n# multistep-navigation-subset\n## 输入\n一组带金标准编码的出院小结。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 将输入的一组带金标准编码的出院小结逐份读取；每份笔记包含一个唯一标识和其金标准编码集合。对每条金标准编码先做规范化：去除首尾空白，字母统一为大写，保留小数点及其后的字符与任何第7位字符，不丢弃、不重排、不去重原集合中的条目（除非同一笔记内完全相同的字符串重复出现，此时只计一次，并在输出中报告去重情况）。随后按首字母判定所属章：首字母属于{S,T}记为第19章（Injury and Poisoning）；首字母属于{V,W,X,Y}记为第20章（External Causes）；其余首字母记为其他章。去重检查通过后，若某份笔记的金标准编码集合中至少有一条属于第19章或第20章，则保留该笔记进入多步导航子集；否则剔除。若发现金标准编码书写格式不统一（例如小写、缺小数、带多余前缀、空格分隔等导致首字母或形态判定歧义），则在开始筛选前停止，向用户报告存在歧义的编码样例并请其确认判定依据，不得自行猜测。\n   预期 步骤1产出：多步导航子集笔记列表（每份含笔记标识及其规范化后的全部金标准编码），以及附加的规模统计字段中第19章编码实例数（n19）与第20章编码实例数（n20）；被剔除笔记不进入后续统计。\n   失败时 若输入为空、缺少笔记标识或金标准编码集合缺失，停止流程并报告缺项；若金标准编码格式不统一导致章归属或形态判定歧义，停止筛选并向用户报告歧义样例，请其确认S/T、V/W/X/Y按首字母、Y92与第7位扩展按编码形态的判定依据后再继续。\n2. 基于步骤1得到的多步导航子集计算规模：笔记数N=子集中笔记的份数；第19章编码实例数n19=子集内所有笔记的金标准编码中首字母属于{S,T}的编码条数；第20章编码实例数n20=子集内所有笔记的金标准编码中首字母属于{V,W,X,Y}的编码条数；两章合计实例数= n19+n20，应与子集内所有章节为19或20的编码条数逐一核对一致。编码实例只统计属于第19章或第20章的编码，其他章的编码不计入实例数但保留在笔记的金标准编码中。\n   预期 步骤2产出：规模统计对象{笔记数N, 第19章编码实例数n19, 第19章编码实例数n20, 两章合计实例数n19+n20}。\n   失败时 若计数与子集内容不一致（例如实例数与逐条核对结果不符），停止流程并报告不一致的笔记标识，不得输出未核对的统计值。\n3. 基于步骤1得到的多步导航子集，逐份笔记判断其金标准编码是否同时包含至少一条第19章编码（首字母S或T）和至少一条第20章编码（首字母V/W/X/Y）。两者都含则将该笔记计为跨两章笔记；只含其中一章或都不含（后者不可能在子集中出现）则不计。统计跨两章笔记数n_both。该判定为每份笔记独立的布尔条件，不得由笔记数或编码实例数推断。\n   预期 步骤3产出：跨章统计{跨两章笔记数n_both, 跨两章笔记标识列表}。\n   失败时 若某份笔记因编码格式歧义无法判定章归属，停止该笔记的跨章判定并在全部输出中标注缺项，不得以猜测补齐；其余可判定笔记的统计照常给出并注明未完成部分。\n4. 基于步骤1得到的多步导航子集，逐份笔记做两项独立的布尔判断：(a) 金标准编码中是否至少有一条Y92 place-of-occurrence编码：在规范化编码中，去掉小数点后前匹配目录级字符为Y92，即编码以Y92开头且后面可跟小数点和/或扩展字符（例如Y92、Y92.0、Y92.0XX等均视为含Y92编码；判定锚定在编码起始处而不是任意位置出现）。含至少一条则计为含Y92编码笔记，否则不计，得到n_y92。(b) 金标准编码中是否至少有一条具有第7位字符扩展的编码：ICD-10-CM编码的完整形态为目录级3位字母数字加小数点后1位或更多位，共7位时即存在第7位字符；在规范化编码中去掉小数点后若字符总长度达到7位（即小数点后第4位存在）则该条编码含第7位扩展，笔记中至少一条满足则计为含第7位扩展编码笔记，否则不计，得到n_ext。两项判断互不借用：a满足不推出b满足，反之亦然。\n   预期 步骤4产出：形态统计{Y92编码笔记数n_y92, 含第7位扩展编码笔记数n_ext}及对应笔记标识列表。\n   失败时 若某条编码因书写格式导致无法确定其小数点后字符序列（从而无法判断是否第7位扩展）或Y92判定歧义，停止该条所属笔记的该项判定，在输出中标注缺项，不得猜测；其余可判定项照常统计并注明未覆盖范围。\n5. 汇总并输出最终交付物：多步导航子集（每份笔记含标识及其规范化后的金标准编码，并标注所属章、是否跨两章、是否含Y92、是否含第7位扩展），以及全部规模统计：笔记数N、第19章编码实例数n19、第20章编码实例数n20、两章合计实例数、跨两章笔记数n_both、含Y92编码笔记数n_y92、含第7位扩展编码笔记数n_ext。输出前执行自检不变项：子集中每份笔记的金标准编码上确实至少存在一条首字母属于{S,T,V,W,X,Y}的编码；n19与n20之和等于子集内两章编码实例总数；n_both、n_y92、n_ext均不超过N；若输入中含其他章编码，它们未被计入实例数但未被从子集中删除。若前述任一步存在缺项或歧义停判，则汇总输出中明确列出缺项范围与未完成统计，不得用猜测值填满全部字段。\n   预期 步骤5产出：最终交付的多步导航子集及规模统计（笔记数、各章编码实例数、跨两章笔记数、含Y92编码笔记数、含第7位扩展编码笔记数），满足子集内每份笔记至少含一个第19章或第20章金标准编码且计数与子集内容一致。\n   失败时 若不变项自检不通过（如发现子集笔记不含S/T/V/W/X/Y编码，或计数与子集内容矛盾），停止交付，报告不一致项及受影响笔记标识，要求返回步骤1至4定位后再输出。\n## 输出\n多步导航子集及其规模统计（笔记数、各章编码实例数、跨章/Y92/第7位扩展计数）。\n## 完成条件\n子集中每份笔记至少含一个 Chapter 19 或 Chapter 20 金标准编码，且给出的计数与子集内容一致。\n子集中每份笔记至少含一个 Chapter 19 或 Chapter 20 金标准编码，且给出的计数与子集内容一致。\n## 离线自检\n正常输入 合成输入：3份匿名笔记。笔记A（id=A1）金标准编码为{S06.0, Y92.0, W18.0XXA}；笔记B（id=B1）金标准编码为{T14.0, E11.9}；笔记C（id=C1）金标准编码为{I10.9, J18.90}。按步骤推演：步骤1规范化后按首字母判章，A含第19章S06.0和两章中的第20章Y92.0、W18.0XXA，保留；B含第19章T14.0，保留；C首字母I、J均非集合，剔除。子集={A1,B1}。步骤2：N=2，n19=1(S06.0)+1(T14.0)=2，n20=2(Y92.0,W18.0XXA)，合计4。步骤3：A同时含19与20章计跨章，B仅含19章不计，n_both=1。步骤4：A含Y92.0故n_y92记A；A含W18.0XXA（去小数点7位）故n_ext记A；B的T14.0为5位无扩展、不含Y92，均不计；得n_y92=1，n_ext=1。步骤5输出子集与统计{N=2,n19=2,n20=2,合计4,n_both=1,n_y92=1,n_ext=1}，自检不变项均满足。\n条件不满足 合成异常与边界输入并行验证。情形一（跨章与扩展的否定边界）：2份匿名笔记，笔记D（id=D1）金标准编码为{S82.90XA, Y92.0}，笔记E（id=E1）金标准编码为{T20.2}。推演：子集={D1,E1}，N=2，n19=2，n20=2，合计4；D同时含19与20章故n_both=1，E仅含19章不计；D含Y92.0故n_y92=1；D含S82.90XA（去小数点7位）故n_ext=1，E的T20.2为5位不计；输出n_both=1,n_y92=1,n_ext=1，自检不变项满足。情形二（格式不统一/歧义）：笔记F（id=F1）金标准编码为{\"y 92 0\", \"S06\"}，首字母与小数点形态无法可靠判定为有效编码或扩展位，触发步骤1格式不统一分支：停止筛选，向用户报告F1的歧义编码样例并请其确认判定依据，不输出统计。情形三（输入缺项）：若某笔记缺少金标准编码集合，步骤1停止并报告缺项，不进入后续统计。\n## 限制\nS/T、V/W/X/Y 按首字母判定，Y92 与第 7 位字符扩展按编码形态判定；若金标准编码书写格式不统一，需要用户确认判定依据。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"multistep-navigation-subset\",\n    \"functionIds\": [\n      \"multistep-navigation-subset\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按金标准编码是否含 Chapter 19 S/T 或 Chapter 20 V/W/X/Y 筛选多步导航子集，并统计跨两章笔记数、含 Y92 的笔记数、含第 7 位字符扩展的笔记数及各章编码实例数。输入为已给定的笔记与金标准，无需外部服务，属独立规程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We additionally curate a multi-step navigation subset of notes with at least one groundtruth code from Chapter 19 (Injury and Poisoning; S/T codes) or Chapter 20 (External\\nCauses; V/W/X/Y codes), yielding 153 notes\\nand 480 instances from these chapters. Chapter 19/20 was selected as the ICD-10-CM guidelines require multiple distinct but consistent\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"codes, making multi-step navigation an objective property of the gold annotation rather than\\na subjective judgment. The subset includes 117\\nnotes spanning both chapters, 123 with a Y92\\nplace-of-occurrence code, and 142 with a 7thcharacter extension.\\n\\n\\nEvaluated ICD Systems\\n\\nWe evaluate three coding systems (Figure 1):\\nDiscriminative. PLM-ICD (Huang et al.,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一组带金标准编码的出院小结。\",\n      \"steps\": [\n        \"逐份笔记检查其金标准编码集合是否至少含一个 Chapter 19（S/T 编码）或 Chapter 20（V/W/X/Y 编码）编码，保留满足条件的笔记构成子集。\",\n        \"统计子集笔记数，以及 Chapter 19 与 Chapter 20 各自的编码实例数。\",\n        \"统计金标准同时跨 Chapter 19 与 Chapter 20 的笔记数。\",\n        \"统计金标准含 Y92 place-of-occurrence 编码的笔记数，以及含第 7 位字符扩展编码的笔记数。\",\n        \"输出该子集及规模统计。\"\n      ],\n      \"output\": \"多步导航子集及其规模统计（笔记数、各章编码实例数、跨章/Y92/第7位扩展计数）。\",\n      \"success\": \"子集中每份笔记至少含一个 Chapter 19 或 Chapter 20 金标准编码，且给出的计数与子集内容一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evaluation\",\n        \"subdomain\": \"icd-coding-subset\",\n        \"task\": \"multistep-navigation-subset\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-note\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"gold-code-set\",\n            \"format\": \"list\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"subset-scale-statistics\",\n            \"format\": \"table\"\n          },\n          {\n            \"type\": \"multistep-note-subset\",\n            \"format\": \"list\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We additionally curate a multi-step navigation subset of notes with at least one groundtruth code from Chapter 19 (Injury and Poisoning; S/T codes) or Chapter 20 (External\\nCauses; V/W/X/Y codes), yielding 153 notes\\nand 480 instances from these chapters. Chapter 19/20 was selected as the ICD-10-CM guidelines require multiple distinct but consistent\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"S/T、V/W/X/Y 按首字母判定，Y92 与第 7 位字符扩展按编码形态判定；若金标准编码书写格式不统一，需要用户确认判定依据。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"子集中每份笔记至少含一个 Chapter 19 或 Chapter 20 金标准编码，且给出的计数与子集内容一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：3份匿名笔记。笔记A（id=A1）金标准编码为{S06.0, Y92.0, W18.0XXA}；笔记B（id=B1）金标准编码为{T14.0, E11.9}；笔记C（id=C1）金标准编码为{I10.9, J18.90}。按步骤推演：步骤1规范化后按首字母判章，A含第19章S06.0和两章中的第20章Y92.0、W18.0XXA，保留；B含第19章T14.0，保留；C首字母I、J均非集合，剔除。子集={A1,B1}。步骤2：N=2，n19=1(S06.0)+1(T14.0)=2，n20=2(Y92.0,W18.0XXA)，合计4。步骤3：A同时含19与20章计跨章，B仅含19章不计，n_both=1。步骤4：A含Y92.0故n_y92记A；A含W18.0XXA（去小数点7位）故n_ext记A；B的T14.0为5位无扩展、不含Y92，均不计；得n_y92=1，n_ext=1。步骤5输出子集与统计{N=2,n19=2,n20=2,合计4,n_both=1,n_y92=1,n_ext=1}，自检不变项均满足。\",\n  \"negative\": \"合成异常与边界输入并行验证。情形一（跨章与扩展的否定边界）：2份匿名笔记，笔记D（id=D1）金标准编码为{S82.90XA, Y92.0}，笔记E（id=E1）金标准编码为{T20.2}。推演：子集={D1,E1}，N=2，n19=2，n20=2，合计4；D同时含19与20章故n_both=1，E仅含19章不计；D含Y92.0故n_y92=1；D含S82.90XA（去小数点7位）故n_ext=1，E的T20.2为5位不计；输出n_both=1,n_y92=1,n_ext=1，自检不变项满足。情形二（格式不统一/歧义）：笔记F（id=F1）金标准编码为{\\\"y 92 0\\\", \\\"S06\\\"}，首字母与小数点形态无法可靠判定为有效编码或扩展位，触发步骤1格式不统一分支：停止筛选，向用户报告F1的歧义编码样例并请其确认判定依据，不输出统计。情形三（输入缺项）：若某笔记缺少金标准编码集合，步骤1停止并报告缺项，不进入后续统计。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/14b090dd94466586723e90cf",
+  "entryVersion": "ee6fd1e0c29884fd3a2eb12382d34e63b6f4082a54f6da84ddcd4f58bd0a23b8",
+  "description": "本插件实现原文“Deterministic Multi-Agent Execution”所描述的确定性执行图编排：当 TLR 式路由动作需要多代理协作时，插件按严格层级、前馈无环拓扑把任务从编排器单向分发到隔离的终端代理。具体接口与行为如下：纯函数 compileExecutionGraph 根据路由动作与可用代理编译执行图，并保证图满足前馈无环、层级严格；detectCycle 用 DFS 检测环路；scheduleGraph 计算无环拓扑，并按许可时间预算裁剪，且每个节点受 cfg.budgetMs 与 cfg.maxNodes 上界约束；orchestration 由宿主 Hook 挂载，不替换原生服务；ctx.on('agent/created') 登记本插件托管的 Agent；ctx.on('session/event') 在 turn/end 监听路由结果，命中后写入待派发任务、按图中边关系唤醒对应会话，并由 agent.followup 驱动终端代理回合，每个会话状态隔离，可自动触发后续回合数有上限，结束时清理；ctx.effect 登记定时器与清理逻辑，保证卸载时不残留；系统提示通过 systemPrompt 的带前缀段落注入执行约束。未命中路由时不派发任何隔离代理，保持宿主基线行为不变。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b863555980b271835c6c55028d97acbea244a7a6999e7b45ba39eef7ad22a2bb"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "13db369989bacd958c77dc2aea2131a2f825b37cb847435fe19f5f7c7e0fe7ca"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "9a97297e09c5442ea5f0748e8590498f4b54eca7c1d71a9c513fc34a3ac5a6b2"
+    }
+  ]
+}

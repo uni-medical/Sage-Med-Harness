@@ -1,0 +1,80 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:4d53ab5345c2933fd64800282b2f81a66f22ce57a74eabc491feb9dde9dac619",
+    "name": "py-score-absolute-fb4161427c10",
+    "source": {
+      "repository": "https://github.com/SNOWTEAM2023/Cognivia",
+      "revision": "1000743bdad72529488933fff78156347fe1c14e"
+    },
+    "description": "py-score-absolute-fb4161427c10 --json <JSON 对象> · def score_absolute(client: OpenAI, thought: str, answer: str, context: str = \"\") -> tuple[int, int, int]: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "score_absolute",
+        "inputs": [
+          {
+            "type": "OpenAI",
+            "format": "client"
+          },
+          {
+            "type": "str",
+            "format": "thought"
+          },
+          {
+            "type": "str",
+            "format": "answer"
+          },
+          {
+            "type": "str",
+            "format": "context"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "tuple[int, int, int]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health",
+      "subdomain": "response-evaluation",
+      "task": "existing-criteria-llm-judge-scoring",
+      "inputs": [
+        {
+          "type": "question-text",
+          "format": "text"
+        },
+        {
+          "type": "response-text",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "existing-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/SNOWTEAM2023/Cognivia\",\n  \"revision\": \"1000743bdad72529488933fff78156347fe1c14e\",\n  \"directory\": \"\",\n  \"bin\": \"py-score-absolute-fb4161427c10\",\n  \"python\": {\n    \"path\": \"src/evaluation_with_existing_criteria.py\",\n    \"sha256\": \"8ef31dab3c7b56ac2df534398ba694d194edd6ee83ec738e807e18d1f0ea3efe\",\n    \"name\": \"score_absolute\",\n    \"signature\": \"def score_absolute(client: OpenAI, thought: str, answer: str, context: str = \\\"\\\") -> tuple[int, int, int]:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"client\",\n        \"annotation\": \"OpenAI\",\n        \"required\": true\n      },\n      {\n        \"name\": \"thought\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"answer\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"context\",\n        \"annotation\": \"str\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"tuple[int, int, int]\"\n  },\n  \"project\": {\n    \"entry\": \"src/evaluation_with_existing_criteria.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/evaluation_with_existing_criteria.py\",\n        \"sha256\": \"8ef31dab3c7b56ac2df534398ba694d194edd6ee83ec738e807e18d1f0ea3efe\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4a7afc2b2662b4e7278bed66375c6589d4b115ce5796d71a6dadd836256afb0a\",\n          \"requirement\": \"openai>=1.0.0\"\n        }\n      },\n      {\n        \"module\": \"openpyxl\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4a7afc2b2662b4e7278bed66375c6589d4b115ce5796d71a6dadd836256afb0a\",\n          \"requirement\": \"openpyxl>=3.0\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4a7afc2b2662b4e7278bed66375c6589d4b115ce5796d71a6dadd836256afb0a\",\n          \"requirement\": \"pandas>=1.3\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4a7afc2b2662b4e7278bed66375c6589d4b115ce5796d71a6dadd836256afb0a\",\n          \"requirement\": \"tqdm>=4.64\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

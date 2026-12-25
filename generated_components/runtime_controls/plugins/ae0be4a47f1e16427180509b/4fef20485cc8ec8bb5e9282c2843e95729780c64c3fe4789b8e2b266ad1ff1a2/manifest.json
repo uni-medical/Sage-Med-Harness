@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ae0be4a47f1e16427180509b",
+  "entryVersion": "4fef20485cc8ec8bb5e9282c2843e95729780c64c3fe4789b8e2b266ad1ff1a2",
+  "description": "本插件实现原文的导师干预门控：注册工具 medTutorGateSubmitIntervention，接收合成干预请求（meaningfulNeed、reason、来自既有导师能力的 prompt 结构），由导出纯函数 evaluateIntervention 判定是否触发。仅当 meaningfulNeed 为 true、原因归类为原文五类之一（遗漏关键信息、对话僵局、过早收尾、沟通破裂、专业性顾虑）且提示结构合法（reflective_question 或 brief_hint，至少覆盖聚焦式病史采集、诊断推理或总结确认、共情或关系沟通之一域，disclosesDiagnosticAnswer=false）时，返回合成 tutor-prompt-event（displayed=true），并以 appendPluginRecord 向会话写入 plugin:tutor-intervention-gate/audit 触发记录（含原始触发原因、原因类别、提示文本、提示类型与域、eventId、sessionId）。任一条件不满足时不触发导师、不返回提示、不写触发记录。插件通过 ctx.on('session/event') 维护并清理按会话隔离的轮级干预状态（turn/start、turn/end 时清除）；无会话的正路径返回 session_missing 并保持无副作用。本插件不生成提示文本，也不进行临床判断。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "161dfa351045eb625eb4fc8db82b529a57684adca09f19c7dc2ba2bc4d88be74"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "a387760b7e488f3b5fea26a1a36123cf11d8d10188bf49cb9015972d11e0366b"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a76d28cca956769a6eadd02791669d4b4adfc7cb4f27fa88ca32e405ee5066cd"
+    }
+  ]
+}

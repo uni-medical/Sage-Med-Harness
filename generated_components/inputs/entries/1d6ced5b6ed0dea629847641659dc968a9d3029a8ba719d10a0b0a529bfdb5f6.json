@@ -1,0 +1,63 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:96190423581028eb8c6d914eb98b371039938cec0c1feb516e1cce9e163147f9",
+    "type": "skill",
+    "name": "skill-evolution-from-failures",
+    "description": "离线技能演化：对给定参考集上的预测与轨迹筛选失败样本，由当前模型充当教师提取可追溯的文本技能候选，经语义相似度过滤后并入技能库（只增不减），适合在新输入上复用技能演化产物。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原方法中参考集运行代理依赖乳腺钼靶工具套件（mammography-tool-suite，已skipOnly），故本组合产出的失败轨迹缺少工具观察，需补充工具入口后才能完整执行；且共享技能演化功能与前置代理评估同批输入，权威实现须由程序协调曾选代理输出。",
+      "教师LLM G原文用DeepSeek-V4-Flash（passageId 35）；本次由当前DSH模型代替为教师文本生成，不声称复现其生成的技能或原论文结果。",
+      "待确认：技能演化提示的精确内容（原文Appendix F.2未给）、语义相似度过滤的具体阈值与相似度度量、每轮新增技能上限（原文实验设为10）与迭代轮数（原文最大1轮）。",
+      "参考集Dref从训练集随机采样100例且带真实标签（passageId 30、35），需与测试集分离；本方法不训练模型权重，仅产出并持久化文本技能库。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "agentic-learning",
+      "subdomain": "skill-evolution",
+      "task": "failure-trajectory-distillation",
+      "inputs": [
+        {
+          "type": "labeled-reference-dataset",
+          "format": "jsonl"
+        },
+        {
+          "type": "skill-bank",
+          "format": "text"
+        },
+        {
+          "type": "reasoning-trajectory",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "skill-bank",
+          "format": "text"
+        },
+        {
+          "type": "candidate-skills",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: skill-evolution-from-failures\ndescription: \"离线技能演化：对给定参考集上的预测与轨迹筛选失败样本，由当前模型充当教师提取可追溯的文本技能候选，经语义相似度过滤后并入技能库（只增不减），适合在新输入上复用技能演化产物。\"\n---\n\n# skill-evolution-from-failures\n## 输入\n带标签参考数据集Dref={(x_j,y_j)}_{j=1..N}（与测试集分离），当前技能库S(r)（初始为空），以及代理在Dref上运行得到的预测ŷ_j^(r)与轨迹τ_j^(r)。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 对每个参考样本 j=1..N 独立比较预测 ŷ_j^(r) 与真实标签 y_j：二者不等则判定该样本失败，将 (τ_j^(r), x_j, y_j) 加入失败集合 T_fail^(r)；二者相等则不加入。注意：失败的唯一条件是 ŷ_j^(r) ≠ y_j，与轨迹 τ_j^(r) 是否包含工具观察无关——若本组合中代理轨迹缺少乳腺钼靶工具观察（该工具套件不可用），该轨迹仍可进入 T_fail^(r)，但须在产物中标记“轨迹不完整（缺工具观察）”并保留该标记直至最终技能库。判定完成后统计 |T_fail^(r)| 与失败样本的索引列表。\n   预期 失败集合 T_fail^(r)：每条含失败样本索引 j、预测 ŷ_j^(r)、真实标签 y_j、轨迹 τ_j^(r)、以及“轨迹是否完整（有无工具观察）”标志；另附 |T_fail^(r)| 与全部参考样本的索引列表。\n   失败时 若 Dref 与预测数组长度不一致或存在缺失预测/标签的样本，停止并报告缺少的样本索引；若 T_fail^(r) 为空，则本轮无候选，直接进入停止判断（见第5步），不报错。\n2. 若 |T_fail^(r)| = 0：置候选集合 S_e^(r) = ∅，不做任何教师生成，直接转至第5步（本轮无新增）。若 |T_fail^(r)| > 0：当前模型作为教师 G，阅读全部 T_fail^(r)（可分批读取但须整体考虑全部失败样本后再归纳），提取可复用文本技能候选 S_e^(r)。候选技能须捕获三类内容：(1) 可复用推理策略；(2) 工具使用模式（何时调用哪个工具、如何解读其输出）；(3) 对反复失败模式的纠正。每条候选必须为纯文本且不得是任务特定答案或模型权重更新，并各自标明 source_ids = 其依据的失败样本索引子集（非空）；允许多条候选共享同一失败样本。每轮最多生成 10 条候选技能（本轮设定的硬上限）。原文未给出该技能演化提示的确切措辞，本步骤按上述描述要求执行，不虚构提示原文，也不声称复现原论文教师模型的输出。\n   预期 候选技能集合 S_e^(r)：每条含 skill_text（纯文本技能）、trace_source_ids（失败样本索引非空列表）、status = “pending_filter”；若 |T_fail^(r)|=0 则为空集合并标记。\n   失败时 若生成结果中任一条缺少 skill_text 或 trace_source_ids 为空，丢弃该条并在本轮报告中记录“不可追溯候选被剔除”；若成功生成条数超过 10，仅保留前 10 条并记录截断；若模型调用失败或未返回任何候选而 T_fail^(r) 非空，则置 S_e^(r)=∅，记录“本轮生成失败”，转第5步，不中止整个流程。\n3. 对 S_e^(r) 逐条做语义相似度过滤，去除彼此冗余或与现有技能库 S^(r) 冗余的候选。原文未给出相似度度量与阈值，以下为约定默认：以当前模型对候选与已有技能两两判断语义是否等价或同一可复用策略的复述，去重规则为严格大于阈值（相似度 ≥ 0.85 视为重复）。按顺序处理：先把现有 S^(r) 全部条目放入保留参照集；依次查看每条候选——若与该参照集中的任一条语义重复则丢弃并记录 duplicate_of；否则将其保留并加入参照集（因此后条若与前条候选重复也会被过滤）。最终剩余者构成新增技能集合 ΔS^(r)。\n   预期 新增技能集合 ΔS^(r)：每条含 skill_text、trace_source_ids、相似度过滤记录（保留/丢弃原因）；及被过滤候选的冗余清单。\n   失败时 若过滤判断无法完成（模型未返回判定），保留未判定的候选并标记“过滤待定”，不伪造相似度分数；其余已判定的照常处理。\n4. 技能库只增不减：置 S^(r+1) = S^(r) ∪ ΔS^(r)。每条新技能写入唯一 id、正文 skill_text、trace_source_ids（作为可追溯依据），并保留其轨迹完整性标志；已有技能条目的正文与追溯信息不得修改或删除。随后判定停止：若 r 已达最大迭代轮数（原文实验设为 1，即已完成第 0 轮后不再进入第 1 轮），或本轮 ΔS^(r) 为空（无新增），则停止并交付 S^(r+1)；否则 r ← r+1 并回到第1步继续下一轮（需新的预测 ŷ_j^(r) 与轨迹 τ_j^(r) 才能进行下一轮，缺少时告知用户需要先在参考集重跑代理）。\n   预期 更新后的技能库 S^(r+1)（含全部新旧技能，只增不减）与停止标志（达到轮数上限或 ΔS^(r)=∅），并列出每条技能的来源失败样本索引。\n   失败时 若技能库合并时发现 id 重复，则为新条目分配新 id 并记录，不覆盖已有条目；若需要继续下一轮但缺少该轮的参考集预测与轨迹，则停止并报告缺少第 r+1 轮代理评估结果，不进入下一轮。\n5. 最终交付：输出更新后的技能库 S^(r+1)，包含每条技能的 skill_text（纯文本）、trace_source_ids（可追溯至被分析的失败轨迹）、来源轮次与轨迹完整性标志；并附本轮演化摘要（参考集规模、|T_fail^(r)|、候选条数、被过滤冗余条数、新增条数、是否因无失败或无新增提前停止、隔离/限制声明：本组合缺乳腺钼靶工具观察故失败轨迹不完整；教师由当前 DSH 模型承担，不复现原论文教师模型的生成结果与实验分数）。本方法不训练模型权重，只产出并持久化文本技能库。\n   预期 交付物：(1) 技能库 S^(r+1) 完整文本清单；(2) 演化摘要（上述各计数与停止原因）；(3) 已知限制与缺项声明。\n   失败时 若技能库为空且 T_fail^(r) 为空（无失败样本），仍交付空技能库与摘要，说明因无失败轨迹而无技能生成；若存在“过滤待定”或“生成失败”标记，在交付中明示，不以猜测补齐。\n## 输出\n更新后的技能库S(r+1)，内含从失败轨迹提炼的可复用文本技能（推理策略、工具使用模式、对反复失败模式的纠正），每条可追溯至被分析的失败轨迹。\n## 完成条件\n新增技能均为文本形式且可追溯至失败轨迹；重复运行后冗余技能被过滤；技能库只增不减。\n技能库中新增的技能均为文本形式，且每条可追溯到被分析的失败轨迹；重复运行后冗余技能被过滤，技能库只增不减。\n## 离线自检\n正常输入 合成输入：Dref 含 4 个无隐私合成样本（j=1..4），S^(0)=∅；代理预测 ŷ^(0)=[0, 1, 1, 0]，真实标签 y=[0, 1, 0, 1]。第1步比较得 T_fail^(0)={j=3 (ŷ=1≠y=0), j=4 (ŷ=0≠y=1)}，j=1,2 预测正确不入集。第2步教师对两条失败轨迹生成 3 条候选：c1“先跨视图比对再定级”（source 3,4）；c2“c1 的换说法版本”（source 3）；c3“对边界病例复核对侧视图”（source 4），均 pending_filter。第3步约定阈值 0.85 过滤：c1 与空库无重复保留；c2 与 c1 语义等价（相似度 ≥0.85）丢弃；c3 与 c1 语义不同保留。得 ΔS^(0)={c1, c3}。第4步 S^(1) 含 c1、c3，均带 trace_source_ids，r=0 达最大轮数 1 故停止。第5步交付 S^(1) 及摘要（|T_fail|=2，候选 3，过滤 1，新增 2，轨迹含完整性标志，教师为当前模型）。\n条件不满足 合成输入：Dref 含 3 个无隐私合成样本，S^(0) 已有 1 条旧技能 s0；代理预测与标签全部相等（ŷ^(0)=[0,1,0]=y）。第1步得 T_fail^(0)=∅，且因轨迹缺工具观察而带不完整标志。第2步因 |T_fail^(0)|=0 直接置候选 S_e^(0)=∅，不调用教师生成。第3步无候选，ΔS^(0)=∅。第4步 S^(1)=S^(0)∪∅，仅保留旧技能 s0，只增不减；本轮无新增，按“ΔS^(r)=∅ 则停止”提前结束。第5步交付仅含 s0 的技能库与摘要，并说明无失败轨迹、未生成新技能、原论文技能的复现性限制不适用且不得冒充已生成；不报错。另一边界：若某条候选 trace_source_ids 为空，则第2步即丢弃并记录，不进入过滤阶段。\n## 限制\n原方法中参考集运行代理依赖乳腺钼靶工具套件（mammography-tool-suite，已skipOnly），故本组合产出的失败轨迹缺少工具观察，需补充工具入口后才能完整执行；且共享技能演化功能与前置代理评估同批输入，权威实现须由程序协调曾选代理输出。\n教师LLM G原文用DeepSeek-V4-Flash（passageId 35）；本次由当前DSH模型代替为教师文本生成，不声称复现其生成的技能或原论文结果。\n待确认：技能演化提示的精确内容（原文Appendix F.2未给）、语义相似度过滤的具体阈值与相似度度量、每轮新增技能上限（原文实验设为10）与迭代轮数（原文最大1轮）。\n参考集Dref从训练集随机采样100例且带真实标签（passageId 30、35），需与测试集分离；本方法不训练模型权重，仅产出并持久化文本技能库。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"skill-evolution-from-failures\",\n    \"functionIds\": [\n      \"skill-evolution-from-failures\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文技能演化为离线多步流程：在参考集运行代理、收集失败轨迹、由教师LLM生成候选技能、语义相似度过滤并并库迭代；choices中该功能唯一可用入口为skill/generate。失败轨迹的产出依赖mammoclaw-agentic-assessment（items中已列，但该代理无可用钼靶工具，使其轨迹不完整）；当前DSH模型承担教师LLM文本生成，不复现原文DeepSeek-V4-Flash实验分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Importantly, these skills are not trained parameters or task-specific model\\nupdates; they are reusable textual policies mined from prior failures and injected\\ninto the agent context at inference time. Skill evolution proceeds on a labeled\\nreference dataset held out from test evaluation,\\nN\\n\\nDref = {(xj , yj )}j=1 .\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Let S (0) denote the initial skill bank, which is empty in our case. At evolution\\nround r, MammoClaw evaluates the reference set using S (r) , producing predictions\\n(r)\\n(r)\\nŷj and reasoning trajectories τj . Failed trajectories are collected into\\nn\\no\\n(r)\\n(r)\\n(r)\\nTfail = (τj , xj , yj ) ŷj ̸= yj .\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"A teacher model G analyzes all the failed trajectories together to generate\\ncandidate skills,\\n \\n \\n(r)\\nSe(r) = G Tfail ,\\nusing a dedicated skill-evolution prompt (see Appendix F.2). The generated\\nskills (see Appendix G) capture reusable reasoning strategies, tool-use patterns,\\nand corrections for recurring failure modes. After semantic-similarity filtering\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"removes redundant candidates, the remaining novel skills ∆S (r) are incorporated\\ninto the skill bank:\\nS (r+1) = S (r) ∪ ∆S (r) .\\n\\n\\n\\nImplementation. We evaluate our framework on Mammo-Bench [2] for two\\nmammography assessment tasks: BI-RADS assessment and breast density assessment. We use Qwen3.5-35B-A3B [16] as the underlying agent backbone and\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"带标签参考数据集Dref={(x_j,y_j)}_{j=1..N}（与测试集分离），当前技能库S(r)（初始为空），以及代理在Dref上运行得到的预测ŷ_j^(r)与轨迹τ_j^(r)。\",\n      \"steps\": [\n        \"初始化S(0)为空；对演化轮次r=0,1,...,在参考集上运行代理评估（需获得每例预测ŷ_j^(r)与轨迹τ_j^(r)）；本组合中代理行为受工具缺口限制，按实际可得记录。\",\n        \"将预测错误的样本集合T_fail^(r)={(τ_j^(r),x_j,y_j)|ŷ_j^(r)≠y_j}收集起来；若T_fail^(r)为空则本轮无候选，直接转至下一轮或结束。\",\n        \"教师模型G分析全部T_fail^(r)，按专用技能演化提示（原文Appendix F.2格式未给，需按约定的可复用策略/工具使用模式/反复失败纠正的描述要求）生成候选技能集合S_e^(r)=G(T_fail^(r))；每轮最多生成原文约定的新技能上限（原文设为最多10条）。\",\n        \"对候选技能执行语义相似度过滤，去除彼此或与现有S(r)冗余的候选，得到新增技能ΔS(r)；阈值原文未给出，需按约定阈值执行。\",\n        \"更新技能库S(r+1)=S(r)∪ΔS(r)（只增不减）；若达到迭代上限（原文最大1轮）或无新增，则停止并输出S(r+1)。\"\n      ],\n      \"output\": \"更新后的技能库S(r+1)，内含从失败轨迹提炼的可复用文本技能（推理策略、工具使用模式、对反复失败模式的纠正），每条可追溯至被分析的失败轨迹。\",\n      \"success\": \"新增技能均为文本形式且可追溯至失败轨迹；重复运行后冗余技能被过滤；技能库只增不减。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"agentic-learning\",\n        \"subdomain\": \"skill-evolution\",\n        \"task\": \"failure-trajectory-distillation\",\n        \"inputs\": [\n          {\n            \"type\": \"labeled-reference-dataset\",\n            \"format\": \"jsonl\"\n          },\n          {\n            \"type\": \"skill-bank\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"reasoning-trajectory\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"skill-bank\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"candidate-skills\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"A teacher model G analyzes all the failed trajectories together to generate\\ncandidate skills,\\n \\n \\n(r)\\nSe(r) = G Tfail ,\\nusing a dedicated skill-evolution prompt (see Appendix F.2). The generated\\nskills (see Appendix G) capture reusable reasoning strategies, tool-use patterns,\\nand corrections for recurring failure modes. After semantic-similarity filtering\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:mammoclaw-agentic-assessment\",\n        \"condition\": null,\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Let S (0) denote the initial skill bank, which is empty in our case. At evolution\\nround r, MammoClaw evaluates the reference set using S (r) , producing predictions\\n(r)\\n(r)\\nŷj and reasoning trajectories τj . Failed trajectories are collected into\\nn\\no\\n(r)\\n(r)\\n(r)\\nTfail = (τj , xj , yj ) ŷj ̸= yj .\"\n        }\n      }\n    ],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原方法中参考集运行代理依赖乳腺钼靶工具套件（mammography-tool-suite，已skipOnly），故本组合产出的失败轨迹缺少工具观察，需补充工具入口后才能完整执行；且共享技能演化功能与前置代理评估同批输入，权威实现须由程序协调曾选代理输出。\",\n      \"教师LLM G原文用DeepSeek-V4-Flash（passageId 35）；本次由当前DSH模型代替为教师文本生成，不声称复现其生成的技能或原论文结果。\",\n      \"待确认：技能演化提示的精确内容（原文Appendix F.2未给）、语义相似度过滤的具体阈值与相似度度量、每轮新增技能上限（原文实验设为10）与迭代轮数（原文最大1轮）。\",\n      \"参考集Dref从训练集随机采样100例且带真实标签（passageId 30、35），需与测试集分离；本方法不训练模型权重，仅产出并持久化文本技能库。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"技能库中新增的技能均为文本形式，且每条可追溯到被分析的失败轨迹；重复运行后冗余技能被过滤，技能库只增不减。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：Dref 含 4 个无隐私合成样本（j=1..4），S^(0)=∅；代理预测 ŷ^(0)=[0, 1, 1, 0]，真实标签 y=[0, 1, 0, 1]。第1步比较得 T_fail^(0)={j=3 (ŷ=1≠y=0), j=4 (ŷ=0≠y=1)}，j=1,2 预测正确不入集。第2步教师对两条失败轨迹生成 3 条候选：c1“先跨视图比对再定级”（source 3,4）；c2“c1 的换说法版本”（source 3）；c3“对边界病例复核对侧视图”（source 4），均 pending_filter。第3步约定阈值 0.85 过滤：c1 与空库无重复保留；c2 与 c1 语义等价（相似度 ≥0.85）丢弃；c3 与 c1 语义不同保留。得 ΔS^(0)={c1, c3}。第4步 S^(1) 含 c1、c3，均带 trace_source_ids，r=0 达最大轮数 1 故停止。第5步交付 S^(1) 及摘要（|T_fail|=2，候选 3，过滤 1，新增 2，轨迹含完整性标志，教师为当前模型）。\",\n  \"negative\": \"合成输入：Dref 含 3 个无隐私合成样本，S^(0) 已有 1 条旧技能 s0；代理预测与标签全部相等（ŷ^(0)=[0,1,0]=y）。第1步得 T_fail^(0)=∅，且因轨迹缺工具观察而带不完整标志。第2步因 |T_fail^(0)|=0 直接置候选 S_e^(0)=∅，不调用教师生成。第3步无候选，ΔS^(0)=∅。第4步 S^(1)=S^(0)∪∅，仅保留旧技能 s0，只增不减；本轮无新增，按“ΔS^(r)=∅ 则停止”提前结束。第5步交付仅含 s0 的技能库与摘要，并说明无失败轨迹、未生成新技能、原论文技能的复现性限制不适用且不得冒充已生成；不报错。另一边界：若某条候选 trace_source_ids 为空，则第2步即丢弃并记录，不进入过滤阶段。\"\n}"
+    }
+  ]
+}

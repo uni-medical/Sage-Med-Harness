@@ -1,0 +1,63 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:83ceb15d8d5398edbc02247ce261c3c8dca257c8d09fd3caaa3c71c5855efb66",
+    "name": "py-main-b2efb16f406d",
+    "source": {
+      "repository": "https://github.com/DeveloperNomis/MICCAI-Medical-Agent",
+      "revision": "52034291ae2cced4eaca1d9ce05d05e6db1813ca"
+    },
+    "description": "py-main-b2efb16f406d --json <JSON 对象> · def main():\n    print(\"=== Loading expected cases ===\") ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "main",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging",
+      "subdomain": "failure-analysis",
+      "task": "assign-earliest-failure-stage",
+      "inputs": [
+        {
+          "type": "prediction-json",
+          "format": "jsonl"
+        },
+        {
+          "type": "ground-truth",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "failure-attribution",
+          "format": "json"
+        },
+        {
+          "type": "failure-table",
+          "format": "txt"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/DeveloperNomis/MICCAI-Medical-Agent\",\n  \"revision\": \"52034291ae2cced4eaca1d9ce05d05e6db1813ca\",\n  \"directory\": \"\",\n  \"bin\": \"py-main-b2efb16f406d\",\n  \"python\": {\n    \"path\": \"code/evaluation/final_evaluate_agent_failure_attribution.py\",\n    \"sha256\": \"e6d0854783ca2c55994f89ba769761228e8db99b4c19111202d96f64d17bd38a\",\n    \"name\": \"main\",\n    \"signature\": \"def main():\\n    print(\\\"=== Loading expected cases ===\\\")\",\n    \"description\": \"\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  }\n}"
+    }
+  ]
+}

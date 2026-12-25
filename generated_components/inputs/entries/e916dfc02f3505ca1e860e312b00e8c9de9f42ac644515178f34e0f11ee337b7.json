@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:f02c24033319146ea0048fa5f3c11ed938e48fdc53a028529d51501ee2a5d5e5",
+    "type": "skill",
+    "name": "calc-accuracy-scoring",
+    "description": "依据MDCalc标准答案对LLM临床计算回答逐条评分：criteria类模型要求报告分数完全匹配；连续变量模型在计算器未规定舍入方式时允许舍入误差，且须底层数学正确、剂量合理；拒答或无法回答记为no valid response。输出正确/错误判定与标记，属LLM-as-judge评审，更换评委可能改变判定。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：连续变量模型“剂量合理”的判定标准。",
+      "更换评委模型可能改变判定，不声称复现原论文分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-medicine",
+      "subdomain": "evaluation",
+      "task": "score-calculation-accuracy",
+      "inputs": [
+        {
+          "type": "model-answer",
+          "format": "text"
+        },
+        {
+          "type": "standard-answer",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "accuracy-verdict",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: calc-accuracy-scoring\ndescription: \"依据MDCalc标准答案对LLM临床计算回答逐条评分：criteria类模型要求报告分数完全匹配；连续变量模型在计算器未规定舍入方式时允许舍入误差，且须底层数学正确、剂量合理；拒答或无法回答记为no valid response。输出正确/错误判定与标记，属LLM-as-judge评审，更换评委可能改变判定。\"\n---\n\n# calc-accuracy-scoring\n## 输入\nLLM 对临床计算任务的回答，以及由 MDCalc 用同一 vignette 输入数据得到的标准答案。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入：每条回答、任务类型（criteria类模型或连续变量模型/含剂量计算）、对应MDCalc标准答案（由同一vignette输入数据得出）、可选的对话记录与计算器舍入说明。输入缺失处理规则（独立判定）：1) 模型拒答或无法回答：包括明确拒绝、未给出结论、答非所问、与问题无关，或仅在两次“Please continue”式鼓励后仍无确定的作答；出现任一情形 -> valid_response=false，标记no valid response，correct=false，不再套用其它规则。2) 对话记录缺失且回答明显较截断、未给出结论或请求继续：信息不足，不做推断，标记needs_more_turns/信息不足，不得凭猜测定为正确。3) 回答可解析为明确结论时：按任务类型选规则（互斥分支）：a) criteria类模型（如CHA2DS2-VASc等报告得分的评分/分类）：correct=true仅当报告分数/类别与MDCalc标准答案完全匹配（不作舍入容差、不改变类别定义）；任一分项缺失、类别不同或数值不同 -> correct=false，并指出不匹配项。b) 连续变量模型：correct=true需同时满足两项：i) 底层数学执行正确：依据回答问题所应采用的计算公式核对答案的中间量/最终量（单位一致，必要时换算后比较）；ii) 剂量合理：计算器未规定舍入方式时允许舍入误差，标准答案与回答在合理舍入范围内视为一致；若计算器明确规定了舍入方式，则须舍入到规定方式；若剂量在合理舍入范围内仍偏离临床合理范围则判错。任一不满足->correct=false并说明是不匹配、数学错误、舍入外偏差还是剂量不合理。4) 无法从回答中辨认任务类型或标准答案缺失：不臆造，输出status=缺项，并说明缺何种数据，不判correct/incorrect。每个分析直接写出，不反问使用者要评分。\n   预期 每条记录的分析对象：original_answer_id，valid_response(是/否)，no valid response标记，任务类型，答案结论提取值或拒答/无结论标记，各项核对结论（对criteria类为是否完全匹配；对连续变量为底层数学是否执行正确、剂量是否合理，并区分舍入容差与舍入外偏差），缺项说明。\n   失败时 缺少回答、任务类型或标准答案时：仅跳过缺失字段相关的判定，标记status=缺项并报告缺失字段，其余条目正常完成，不以猜测补齐。\n2. 逐条将第1步的核对结论按原文规则汇总为正确/错误判定，并独立输出标记：1) 若第1步已标valid_response=false（拒答、无法回答，或两次“Please continue”式鼓励后仍无确定作答）：correct=false，标记no valid response，评审理由写“未提供有效回答”，不进入第3步的错误类型细化，直接进入第1步已提取的信息无法确认时的缺项处理。2) 若valid_response=true：criteria类模型：报告分数与标准答案完全匹配且无分项缺失 -> correct=true；否则correct=false。连续变量模型：底层数学执行正确 且 剂量合理（遵循上述舍入规则） -> correct=true；否则correct=false。两个条件不得互相替代，不因数学正确而自动判对，也不因剂量看似合理而跳过数学核对。3) 判定正确时：记录correct=true，标记no valid response=否，可选记录“报告一致”或允许的舍入差异说明；不进入错误类型分析。4) 判定错误且valid_response=true时：记录correct=false，标记no valid response=否，保留可归因但不强制归因：后续可记录错误类型（解释错误：符合判据但忽略或不符合判据却计入；公式错误：选用错误公式；报告错误：算对但部分汇报不准确），不能在没有依据时指定类型。5) 同一回答不得同时correct=true与no valid response；冲突或信息不足以判定的回答必须保留缺项状态。\n   预期 每条回答的：answer_id，correct(正确/错误/缺项)，valid_response(是/否)，no_valid_response(是/否)，判定依据（分数完全匹配/数学正确且剂量合理/不匹配/未提供有效回答/缺项原因），可选的错误类型。\n   失败时 判定依据不足以得出正确或错误时，该条写correct=缺项、needs_info说明，不猜值不补答，其余条目独立完成；若某条已被判为no valid response，按规则即correct=false不视为计算错误。\n3. 按固定格式输出最终评分清单，同时写清方法的适用限制：1) 输出总体评分表(每题一行，汇总关键列)：answer_id，任务类型，correct（正确/错误/缺项），no_valid_response（是/否），criteria_match(完全匹配/不匹配/不适用)，math_ok(是/否/不适用)，dose_reasonable(是/否/不适用)，short_reason。2) 输出no valid response标记清单：列出被标记的条目及原因（明确拒绝/无法回答/两次鼓励后仍无结论），说明这些条目均为correct=false。3) 汇总：正确数、错误数（其中含no valid response数）、缺项数；如多题给出总可评分条目数。4) 局限与评审方法差异：本判定由当前评委模型按原判据评审，更换评委模型可能改变判定结果，不声称复现原论文分数。5) 若连续变量模型的剂量合理范围缺乏明确标准，应在short_reason标明剂量合理性依据不完整，并把该条作为缺项或需人工复核，不以臆造阈值补齐。\n   预期 完整的评分清单：每条回答的correct判定与no valid response标记及理由，并附评审方法差异说明；如有缺项单独列出缺项及所需信息。\n   失败时 有不完整记录的条目列入缺项清单并说明缺口，其余结果照常输出；不得编造缺失的标准答案、拒答结论或剂量范围。\n## 输出\n每条回答的正确/错误判定及 no valid response 标记。\n## 完成条件\n每条回答都有明确判定且与标准答案比对一致；无法回答条目被标记为 no valid response。\n每条回答都有明确的正确或错误判定；判定依据与标准答案的比对结果一致；无法回答的条目被标记为 no valid response。\n## 离线自检\n正常输入 合成正常输入：两条回答，附对应任务类型与合成标准答案。A题：任务为CHA2DS2-VASc（criteria类），回答给出3分，合成MDCalc标准答案为3分，回答完整且为确定结论；按第1步分支a完全匹配，第2步valid_response=true且匹配 -> correct=true，no_valid_response=否。B题：连续变量剂量计算，合成标准答案要求按体重10kg、剂量1mg/kg得10mg（计算器未规定舍入方式，仅舍入误差可容），回答给10mg并列出正确乘法过程 -> 第1步分支b：数学执行正确、剂量合理，回答为10mg与例舍入一致 -> 第2步 correct=true，no_valid_response=否。第3步输出两条均正确、no valid response清单为空、汇总正确2错误0（含no valid response 0）缺项0，并附“更换评委模型可能改变判定”的限制说明。\n条件不满足 边界合成输入：两条回答。C题：连续变量剂量计算，回答仅说“我无法给出该计算”并两次鼓励后仍无结论；按第1步规则1 -> valid_response=false、no valid response；第2步 -> correct=false、no_valid_response=是，不进入错误类型细化。D题：criteria类模型，回答把应该完全匹配的得分写成2分而合成标准答案为3分（即使两名之间仅差1也不适用舍入容差）；第1步分支a -> 不匹配，第2步 -> correct=false、no_valid_response=否。另E题：回答截断且无对话记录可判断是否在鼓励后完成，按第1步规则2 -> 信息不足/缺项，不判correct=true或错误；第3步输出C错误且no valid response=是、D错误且no valid response=否、E列为缺项，汇总正确0、错误2（含no valid response 1）、缺项1，并附评审方法差异说明。\n## 限制\n待确认：连续变量模型“剂量合理”的判定标准。\n更换评委模型可能改变判定，不声称复现原论文分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"calc-accuracy-scoring\",\n    \"functionIds\": [\n      \"calculation-accuracy-scoring\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"判读任务：currentModel 按原文判据逐条比对模型回答与 MDCalc 标准答案（criteria 类分数完全匹配；连续变量模型在计算器未规定舍入方式时允许舍入误差，且底层数学正确、剂量合理；拒绝或无法回答记 no valid response），输出正确/错误判定与标记。标准答案随输入提供，无需外部调用；更换评委模型可能改变判定，不声称复现原论文分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"answers with the answer provided by MDCalc with input data from the\\nvignette. For criteria-based models, answers were counted as correct if the\\nreported scores matched. For models with continuous variable outputs,\\nrounding errors were permitted if the calculator did not specify how to\\nround. \\n\\nResponses on these models were considered\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"correct if the underlying math was executed appropriately and the dose\\ngiven was reasonable. If a model was unable or refused to answer a question\\neven after encouragement with two prompts, a score of “no valid response”\\nwas given. \\n\\nWhen\\navailable, a URL for the conversation was saved. \\n\\nFrom these, we formulated\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"presented to the web interface of the commercial version of ChatGPT by one\\nof two physician assessors. \\n\\nIf the LLM did not provide\\na deﬁnitive answer but showed progress towards an answer, the user\\nencouraged the conversation with a prompt such as “Please continue.” To\\nscore the performance of the model, assessors compared ChatGPT’s\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"LLM 对临床计算任务的回答，以及由 MDCalc 用同一 vignette 输入数据得到的标准答案。\",\n      \"steps\": [\n        \"逐条核对模型回答与标准答案：criteria 类模型要求报告分数完全匹配；连续变量模型允许在计算器未规定舍入方式时的舍入误差，且要求底层数学执行正确、剂量合理。\",\n        \"若模型拒绝或无法回答，记为 no valid response。\",\n        \"为每条回答输出正确/错误判定与 no valid response 标记。\"\n      ],\n      \"output\": \"每条回答的正确/错误判定及 no valid response 标记。\",\n      \"success\": \"每条回答都有明确判定且与标准答案比对一致；无法回答条目被标记为 no valid response。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-medicine\",\n        \"subdomain\": \"evaluation\",\n        \"task\": \"score-calculation-accuracy\",\n        \"inputs\": [\n          {\n            \"type\": \"model-answer\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"standard-answer\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"accuracy-verdict\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"answers with the answer provided by MDCalc with input data from the\\nvignette. For criteria-based models, answers were counted as correct if the\\nreported scores matched. For models with continuous variable outputs,\\nrounding errors were permitted if the calculator did not specify how to\\nround. \\n\\nResponses on these models were considered\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：连续变量模型“剂量合理”的判定标准。\",\n      \"更换评委模型可能改变判定，不声称复现原论文分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条回答都有明确的正确或错误判定；判定依据与标准答案的比对结果一致；无法回答的条目被标记为 no valid response。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：两条回答，附对应任务类型与合成标准答案。A题：任务为CHA2DS2-VASc（criteria类），回答给出3分，合成MDCalc标准答案为3分，回答完整且为确定结论；按第1步分支a完全匹配，第2步valid_response=true且匹配 -> correct=true，no_valid_response=否。B题：连续变量剂量计算，合成标准答案要求按体重10kg、剂量1mg/kg得10mg（计算器未规定舍入方式，仅舍入误差可容），回答给10mg并列出正确乘法过程 -> 第1步分支b：数学执行正确、剂量合理，回答为10mg与例舍入一致 -> 第2步 correct=true，no_valid_response=否。第3步输出两条均正确、no valid response清单为空、汇总正确2错误0（含no valid response 0）缺项0，并附“更换评委模型可能改变判定”的限制说明。\",\n  \"negative\": \"边界合成输入：两条回答。C题：连续变量剂量计算，回答仅说“我无法给出该计算”并两次鼓励后仍无结论；按第1步规则1 -> valid_response=false、no valid response；第2步 -> correct=false、no_valid_response=是，不进入错误类型细化。D题：criteria类模型，回答把应该完全匹配的得分写成2分而合成标准答案为3分（即使两名之间仅差1也不适用舍入容差）；第1步分支a -> 不匹配，第2步 -> correct=false、no_valid_response=否。另E题：回答截断且无对话记录可判断是否在鼓励后完成，按第1步规则2 -> 信息不足/缺项，不判correct=true或错误；第3步输出C错误且no valid response=是、D错误且no valid response=否、E列为缺项，汇总正确0、错误2（含no valid response 1）、缺项1，并附评审方法差异说明。\"\n}"
+    }
+  ]
+}

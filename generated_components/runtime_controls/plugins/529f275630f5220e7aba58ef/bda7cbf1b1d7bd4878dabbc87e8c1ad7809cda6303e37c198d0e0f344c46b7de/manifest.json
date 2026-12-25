@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/529f275630f5220e7aba58ef",
+  "entryVersion": "bda7cbf1b1d7bd4878dabbc87e8c1ad7809cda6303e37c198d0e0f344c46b7de",
+  "description": "本插件在 Cordis/DSH 上实现评价反馈闭环（evaluationFeedback）叠加层：通过 ctx.on('session/event') 观察轨迹、工具调用与终态评价信号，在外部提供 Y*/参考结果或等价评价信号（score/isCorrect/feedback）且提供患者上下文或嵌入时，用内联反思模板提取 Actor 程序性经验 Eact 与 Summarizer 证据/噪声经验 Esum，并以患者近期事件嵌入（显式向量或确定性文本哈希向量）写入经验库（同一嵌入更新）。无参考信号时只读不写。推理读取当前患者嵌入，取最相似 topK 条（默认1，可配置），把 Esum/Eact 注入 systemPrompt 专属动态分段，仅影响后续 Actor/Summarizer 条件。提供工具 med_eval_feedback（evaluate/retrieve/inspect）以便宿主或自测触发同一处理逻辑；不替代原生服务、不写临床决策、不伪造真值。导出纯函数供 node:test 验证。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ad67b2039b2b651e0453ade9716d2d4f9e29c2c4ceb9c11c3cb80087dba1e7ee"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4602813b1586abf9a28b017b498091f3d90014e960cc7fea20268a35cd8a5949"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "52c268b35deddaa5c423d3770a6b5d911e6e710e859ea3492b59b170eb3a77ca"
+    }
+  ]
+}

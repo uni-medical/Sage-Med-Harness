@@ -1,0 +1,79 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9bdcc64dd6ba51b5a9a53d161f6541b202d16c09d70ff47e43ec6d0f7b9dbf16",
+    "type": "skill",
+    "name": "evaluate-standardization-reference",
+    "description": "按专家标准化参考记录对方法输出的标准化元数据做逐字段精确匹配计分。输入为成对的方法输出记录、专家参考记录及字段类别标注（ontology 约束/非 ontology 约束，可省略而改用模板约束类型），可选第二种方法输出用于去重配对检验。交付分字段类别的字段级 precision、recall 及 95% 置信区间，以及去重计分下的 recall 与配对显著性检验结果。不调用外部工具。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "95% 置信区间的具体计算方法与假设检验所用统计量（原文只给出 pt 值与区间数值）未明示，需按材料定义补足后再复算。",
+      "字段类别标注需由使用者随记录提供；未给出时无法按类别分列计分。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "metadata-evaluation",
+      "subdomain": "standardization-scoring",
+      "task": "field-level-matching",
+      "inputs": [
+        {
+          "type": "method-output-record",
+          "format": "attribute-value-list"
+        },
+        {
+          "type": "expert-reference-record",
+          "format": "attribute-value-list"
+        },
+        {
+          "type": "field-category-label",
+          "format": "kebab-case"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "field-level-metrics",
+          "format": "kebab-case"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "metadata-evaluation",
+      "subdomain": "standardization-scoring",
+      "task": "deduplicated-statistical-test",
+      "inputs": [
+        {
+          "type": "method-output-record",
+          "format": "attribute-value-list"
+        },
+        {
+          "type": "expert-reference-record",
+          "format": "attribute-value-list"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "deduplicated-metrics",
+          "format": "kebab-case"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: evaluate-standardization-reference\ndescription: \"按专家标准化参考记录对方法输出的标准化元数据做逐字段精确匹配计分。输入为成对的方法输出记录、专家参考记录及字段类别标注（ontology 约束/非 ontology 约束，可省略而改用模板约束类型），可选第二种方法输出用于去重配对检验。交付分字段类别的字段级 precision、recall 及 95% 置信区间，以及去重计分下的 recall 与配对显著性检验结果。不调用外部工具。\"\n---\n\n# evaluate-standardization-reference\n## 输入\n成对的方法输出标准化记录与专家标准化参考记录，以及各字段的类别标注（ontology 约束字段：可取值由 ontology 或 ontology 分支定义；非 ontology 约束字段：期望值由模板规定为枚举、数据类型或模式）；仅评估时应为每条参考记录提供该模板字段列表与约束类型\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入与规则确认：读取审阅数量 etc. 成对记录（每条 = 方法输出记录 + 专家标准化参考记录），以及字段模板：每条记录需提供其模板字段列表与约束类型。\n- 字段类别定义：ontology 约束字段 = 可取值由 ontology 或 ontology 分支定义的字段；非 ontology 约束字段 = 期望值直接在模板中规定的字段（枚举、数据类型、模式）。\n- 若输入显式给出字段类别标注，则直接使用；若未给出，则按该记录模板中每个字段的约束类型（ontology/ontology 分支 vs 枚举/数据类型/模式）推导；若两者都没有，该字段类别未知，不可归入任何类别：对这些字段停用并不计分类别别别、记入“未标注字段”清单在结果中报告，并在 failure 说明。\n- ontological 约束字段计分依据：取术语标签字符串（label），不使用 ontology 标识符或 URI。\n- 每条记录若输出或参考任一侧缺失该模板字段值即按空值处理。\n规则不依赖任何外部服务；若输入中没有约束类型列则不能完成分类计分，先报告缺口再继续处理可分类部分或整体拒绝。\n   预期 确认后的成对记录与字段模板/类别映射：pairs 列表（pair_id、method_output 记录、reference 记录）、field_category（每字段 ontology 约束/非 ontology 约束/未标注），以及未标注字段清单 field_label_gaps。\n   失败时 若成对记录缺失成对关系、参考记录缺失或字段模板字段列表缺失，停止并报告缺项（无法计分）；若仅个别字段类别无法确定，跳过这些字段并保留到未标注清单，其余字段照常计分。\n2. 逐字段配对与归类（对每对记录、按该记录的模板字段列表逐字段比较）：\n- 比较规则：字符串精确比较且区分大小写（完全相等才匹配）；ontology 约束字段比较术语标签字符串而非 ontology 标识符或 URI。\n- 单字段互斥归类：\n  1）真阳性 TP：方法与参考双方均填充且值完全一致；\n  2）假阳性 FP（插入）：方法填充、参考为空；\n  3）假阴性 FN（遗漏）：方法留空、参考有值；\n  4）替换：双方均填充但值不一致（区分 TR 与 FN 同时代入）；\n  5）真阴性 TN：双方均为空，不进入任何计数。\n- 判定空值：空字符串或缺失字段视为留空；有值则按填充。\n- 上述每一条比较结果的归类仅由该字段自身两侧值决定，不受其他字段或类别影响。\n- 注：达 ONTOLOGY 约束 vs 非 ONTOLOGY 约束的字段仅影响聚合分列，不影响逐字段匹配规则。\n   预期 逐字段归类表 field_results：每行含 pair_id、field、category、method_value、reference_value、label（TP / FP_插入 / FN_遗漏 / 替换 / TN_双方空 / 未标注跳过），以及去重用的参考字段–值对 reference_field_value。\n   失败时 若某对记录字段列表与其模板不一致，报告该对并跳过该对计分；单个字段缺一侧值时按留空处理不报错；不设默认值。\n3. 按字段类别累计并计分（对 field_results 中每个已归类类别分别汇总）：\n- 真阳性 TP = 类别内 label=TP 的条数；假阳性 FP = 类别内“FP_插入”条数 + 类别内“替换”条数；假阴性 FN = 类别内“FN_遗漏”条数 + 类别内“替换”条数。\n- precision = TP / (TP + FP)，recall = TP / (TP + FN)。\n- 分母为 0 时该指标不可定义：记 null 并标注“分母为 0”，不填 0 也不做其它推断。\n- 注意：替换同时计入 FP 与 FN 两侧，因此同一替换会导致 precision 与 recall 各减一计数边。该规则对两个类别分别独立执行：ontology 约束类别与非 ontology 约束类别各自呈现。\n- 对“未标注类别”不重新聚合进两个正式类别。\n   预期 类别分数表 category_scores：每个类别（ontology 约束/非 ontology 约束）一行，含 pair 范围的 TP、FP、FN 计数与 precision、recall 值（分母为 0 时记 null 与原因）。\n   失败时 若某一类别全无记录字段，则该类别各行标记为缺失并需在结果中注明；其他类别照常计算。若所有类别分母皆为 0，则本步只给出缺项，不给出任何数值。\n4. 95% 置信区间（对字段级汇总的每个 precision 与 recall 分别计算，两类类别分开）：\n给出的计数（n=TP+FP 对 precision，n=TP+FN 对 recall，x=TP）计算 95% 置信区间：采用 Wilson 得分区间（p̂=x/n，z=1.96，中心 (p̂ + z²/(2n))/(1 + z²/n)，半宽 z·sqrt(p̂(1−p̂)/n + z²/(4n²))/(1 + z²/n)，截断到 [0,1]），区间下界与上界以点估计 p̂（见第3步）为中心的两段给出。\n- 原文仅说明报告 95% 置信区间而未明示置信区间的具体算法与假设检验统计量（gaps 中已列）：此处采 Wilson 得分法作为可用默认，并在产物中显式标注“置信区间算法为 Wilson 得分法，原文未明示，可复算验”。\n- 在每个区间旁同时报告 n 与 p̂；n=0 时区间记 null。\n- 字段级两份区间均报告，但字段级不进行假设检验。\n- 若使用者提供其自有验证过的区间计算方法，应以该方法为准并在结果中标注算法来源。\n   预期 字段级置信区间表 field_level_intervals：每类别行含 precision 与 recall 的点估计、95% 区间（[lower, upper]）、n、所用算法标注（Wilson 得分法 / 用户指定）。\n   失败时 若某指标 n=0 或点估计为 null，该指标区间记 null 并标注原因；其余指标照常报出。\n5. 去重计分与两类方法配对显著性检验（只对去重计分做假设检验，不去重字段级不做）：\n- 去重方法：按不同的“参考标准字段–值对”去重，即对每个不同的 reference_field_value 只保留一个观测。对该去重集合先统计其 recall（能被方法复现的参考字段–值对 / 全部不同参考字段–值对），此处仅报告 recall：不报告 precision（按原文去重计分用 averaging 记录值影响，逐步仅对 recall 计分并作假设检验）；若使用者希望去重 precision 须自行注明并另报，默认不产出。\n- 去重 recall 95% 置信区间同样按第4步 Wilson 得分法给出，并标注同一算法来源说明。\n- 配对显著性检验：只有在提供第二种方法并共享同一参考标准时进行。按相同参考字段–值对（相同 reference_field_value）配对两组方法的方法决策：对每个不同参考字段–值对记录“方法A是否复现（0/1）”与“方法B是否复现（0/1）”。\n  判定：仅 A 复现且 B 落空 → 计 b；仅 B 复现且 A 落空 → 计 c；其余（双方均复现或双方均漏）为不争或不考虑。\n  检验量：McNemar 检验 χ² = (b − c)² / (b + c)（若 b+c=0 则不能检验，报告“无配对差异可估”）；给出 χ² 与基于 χ²(1 自由度)的 p 值。\n- 若只提供单一方法（无 B）则跳过检验并在产物中标明“仅单一方法，无显著性检验”。\n- 注：原文仅说明假设检验在去重得分上进行、按相同参考字段–值对配对，未明示统计量（gaps 已列），因此本步显式标注所用统计量为 McNemar 检验，采为可复算默认。\n   预期 去重结果表 dedup_scores：每个不同参考字段–值对一行（reference_field_value, A_reproduced, B_reproduced 若 B 存在）；方法论汇总：去重 recall 点估计与 95% 区间（n=不同参考字段–值对数）、配对检验（b、c、χ²、自由度=1、p 值，或无检验原因说明）、两项算法来源标注。\n   失败时 若没有供第二个方法则检验输出记“仅单一方法，无显著性检验”并继续；若 b+c=0 则 χ² 与 p 值记 null 并说明无配对差异；若去重后不同参考字段–值对为空（n=0），去重 recall 记 null 并报告缺项。\n6. 汇总输出交付：将第3、4、5步的结果合并成最终结构化结果：\n1）字段级计分（分两类类别：ontology 约束字段与非 ontology 约束字段）：各类别 precision 与 recall 的点估计、计数（TP、FP、FN）与 95% 置信区间（含 n、区间算法来源标注）；分母为 0 的指标显式记 null 与原因。\n2）去重计分：去重 recall（点估计 + 95% 置信区间 + 不同参考字段–值对数 n）与配对显著性检验结果（有第二种方法时 b、c、χ²、自由度、p 值；否则标注无检验原因）。\n3）随之附上第1步未标注字段清单 field_label_gaps、第2步逐字段归类表 field_results、以及所有算法来源/缺口说明（置信区间算法与检验统计量在原文未明示、采为可复算默认）。\n输出顺序固定，便于独立复核。全部计算为确定性，使用者可凭 field_results 复算 TP/FP/FN 与 precision/recall。\n   预期 最终交付 evaluation_result 对象：含 category_scores（含区间）、field_level_intervals、dedup_scores及统计检验、field_results逐字段表、field_label_gaps及算法来源与缺口说明。\n   失败时 若前序某必备部分缺失（如二维没有类别可算、或全部分母为0），交付中保留其缺失原因说明，其余已有成果照常交付，不自行猜测或补值。\n## 输出\n按字段类别（ontology 约束 / 非 ontology 约束）分列的字段级 precision 与 recall 及其 95% 置信区间；以及去重计分下的 recall 与显著性检验结果。\n## 完成条件\n每对记录中每个字段都可归为真阳性、假阳性、假阴性或替换之一，precision 与 recall 可由计数按定义复算；去重计分由不同的参考字段–值对配对计算得到。\n对任意一对输出记录与参考记录，逐字段匹配结果可复算：每个字段被归为真阳性、假阳性、假阴性或替换之一，precision 与 recall 由这些计数按定义导出，去重计分按不同字段–值对去重后计算。\n## 离线自检\n正常输入 合成正常输入：两条成对记录。记录1字段A（ontology 约束，标签“amyloid”），A 方法输出“amyloid”，参考“amyloid”；字段B（非 ontology 约束，枚举），B 方法输出“x”，参考空；字段C（ontology 约束），C 方法输出“x”，参考“X”（区分大小写，不等）；字段D（非 ontology），D 方法输出空，参考“yes”。记录2字段A，方法输出“amyloid”，参考“amyloid”；字段B，方法输出“x”，参考空；字段C，方法输出“X”，参考“X”；字段D，方法输出“yes”，参考“yes”。\n- 逐字段：记录1 A=TP，B=FP插入，C=替换（FP+FN各1），D=FN遗漏；记录2 A=TP，B=FP插入，C=TP，D=TP。\n- 汇总：ontology类别 TP=3、FP=1（替换）、FN=1（替换）；precision=3/4=0.75、recall=3/4=0.75（n=4）。非 ontology类别 TP=1、FP=2（两条记录B各为插入）、FN=1（记录1D遗漏）；precision=1/3≈0.333、recall=1/2=0.5。按第4步 Wilson 得分法给出各自 95% 区间（n 分别为 4 与 3、2）。\n- 去重：不同参考字段–值对为（A,amyloid）、（C,X）、（D,yes）=3 个，去重 recall=3/3=1.0（区间 n=3）。若提供方法B并如合成输入给 B 输出在上述三个对上分别复现/未复现/复现，则计 b 与 c 后按 McNemar 检验给出 χ²=(b−c)²/(b+c) 与 p。\n条件不满足 边界/缺条件合成输入：记录1字段A（ontology）、字段B（无类别标注且模板未给约束类型）。字段A 方法输出空，参考“amyloid”；字段B 方法输出“x”，参考“y”。\n- 按第1步：字段B 无类别判据 → 记入 field_label_gaps，不参与任何类别计分。\n- 字段A：方法留空、参考有值 → FN（遗漏），ontology 类别 TP=0、FP=0、FN=1，n_recall=1；recall=0.0，区间按 Wilson 得分法（n=1）给出；precision 分母 TP+FP=0 → 记 null 并标“分母为 0”，不填 0。\n- 去重：不同参考字段–值对只有（A,amyloid）=1 个，去重 recall=0.0；若无第二方法则检验跳过并标注原因；若进一步合入记录2使该类别 TP+FP、TP+FN 均为 0，则所有对应指标均记 null，仅输出缺项说明而不超出所报数据猜测数值。\n## 限制\n95% 置信区间的具体计算方法与假设检验所用统计量（原文只给出 pt 值与区间数值）未明示，需按材料定义补足后再复算。\n字段类别标注需由使用者随记录提供；未给出时无法按类别分列计分。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"evaluate-standardization-reference\",\n    \"functionIds\": [\n      \"evaluate-standardization-against-reference\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它将缺少对标准化的输出记录与专家标准化参考记录逐字段精确匹配、按字段类别分列 precision 与 recall 并做去重计分与显著性检验的独立计分能力。该计分为纯计算，由当前模型直接完成。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We compared each method’s output with the reference standard field by field. Exact, case-sensitive matching was\\nused because text fields in the HuBMAP metadata specifications define the required representation of values.\\nOntology-constrained fields and fields with permissible values require values to match the specified labels, while other\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the field and the reference-standard and asserted values matched. A false positive occurred when the method asserted\\na value for a field that was blank in the reference-standard record (an insertion), whereas a false negative occurred\\nwhen the method left a field blank for which the reference-standard record specified a value. When the method asserted\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Deduplicated scoring reduces the influence\\nof recurring values through averaging. \\n\\nWe report 95% confidence intervals for both units\\nof analysis but perform hypothesis testing only on deduplicated scores because repeated field–value pairs make fieldlevel observations non-independent. \\n\\nRecall is paired by distinct\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"成对的方法输出标准化记录与专家标准化参考记录，以及各字段的类别标注（ontology 约束字段：可取值由 ontology 或 ontology 分支定义；非 ontology 约束字段：期望值由模板规定为枚举、数据类型或模式）；仅评估时应为每条参考记录提供该模板字段列表与约束类型\",\n      \"steps\": [\n        \"逐字段配对：对每对输出记录与参考记录，按模板字段逐字段比较；比较为精确、区分大小写的字符串匹配，ontology 约束字段以术语标签字符串计较，而非 ontology 标识符或 URI。\",\n        \"按 ontology 约束与 ontology 约束字段类别分别归类每个字段为真阳性（双方均填充且值一致）、假阳性（方法填充而参考为空，即插入）、假阴性（方法留空而参考有值，即遗漏）、替换（方法值不同于参考值，同时计为假阳性与假阴性）。\",\n        \"按各字段类别累计真阳性、假阳性、假阴性的计数，按定义计算 precision = 真阳性 / (真阳性 + 假阳性) 与 recall = 真阳性 / (真阳性 + 假阴性)。\",\n        \"对字段级结果与去重结果分别给出 95% 置信区间。\",\n        \"去重计分：按不同的参考标准字段–值对去重，对每种字段类别的去重结果计算 recall 及两类方法之间按相同参考字段–值对配对的差异与显著性检验；不去重字段级数据上只报告区间。\",\n        \"汇总输出各类别的字段级 precision/recall 与区间、去重 recall 与显著性检验结果。\"\n      ],\n      \"output\": \"按字段类别（ontology 约束 / 非 ontology 约束）分列的字段级 precision 与 recall 及其 95% 置信区间；以及去重计分下的 recall 与显著性检验结果。\",\n      \"success\": \"每对记录中每个字段都可归为真阳性、假阳性、假阴性或替换之一，precision 与 recall 可由计数按定义复算；去重计分由不同的参考字段–值对配对计算得到。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"metadata-evaluation\",\n        \"subdomain\": \"standardization-scoring\",\n        \"task\": \"field-level-matching\",\n        \"inputs\": [\n          {\n            \"type\": \"method-output-record\",\n            \"format\": \"attribute-value-list\"\n          },\n          {\n            \"type\": \"expert-reference-record\",\n            \"format\": \"attribute-value-list\"\n          },\n          {\n            \"type\": \"field-category-label\",\n            \"format\": \"kebab-case\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"field-level-metrics\",\n            \"format\": \"kebab-case\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"text fields may define patterns that values must follow. \\n\\nFor ontology-constrained fields, the scored values were label strings rather than\\nontology identifiers or URIs. \\n\\nThus, the metrics measure agreement with\\nthe expert-curated reference records.\\n\\n\\nA true positive occurred when both records populated\"\n        }\n      },\n      {\n        \"domain\": \"metadata-evaluation\",\n        \"subdomain\": \"standardization-scoring\",\n        \"task\": \"deduplicated-statistical-test\",\n        \"inputs\": [\n          {\n            \"type\": \"method-output-record\",\n            \"format\": \"attribute-value-list\"\n          },\n          {\n            \"type\": \"expert-reference-record\",\n            \"format\": \"attribute-value-list\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"deduplicated-metrics\",\n            \"format\": \"kebab-case\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Deduplicated scoring reduces the influence\\nof recurring values through averaging. \\n\\nWe report 95% confidence intervals for both units\\nof analysis but perform hypothesis testing only on deduplicated scores because repeated field–value pairs make fieldlevel observations non-independent. \\n\\nRecall is paired by distinct\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"95% 置信区间的具体计算方法与假设检验所用统计量（原文只给出 pt 值与区间数值）未明示，需按材料定义补足后再复算。\",\n      \"字段类别标注需由使用者随记录提供；未给出时无法按类别分列计分。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意一对输出记录与参考记录，逐字段匹配结果可复算：每个字段被归为真阳性、假阳性、假阴性或替换之一，precision 与 recall 由这些计数按定义导出，去重计分按不同字段–值对去重后计算。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：两条成对记录。记录1字段A（ontology 约束，标签“amyloid”），A 方法输出“amyloid”，参考“amyloid”；字段B（非 ontology 约束，枚举），B 方法输出“x”，参考空；字段C（ontology 约束），C 方法输出“x”，参考“X”（区分大小写，不等）；字段D（非 ontology），D 方法输出空，参考“yes”。记录2字段A，方法输出“amyloid”，参考“amyloid”；字段B，方法输出“x”，参考空；字段C，方法输出“X”，参考“X”；字段D，方法输出“yes”，参考“yes”。\\n- 逐字段：记录1 A=TP，B=FP插入，C=替换（FP+FN各1），D=FN遗漏；记录2 A=TP，B=FP插入，C=TP，D=TP。\\n- 汇总：ontology类别 TP=3、FP=1（替换）、FN=1（替换）；precision=3/4=0.75、recall=3/4=0.75（n=4）。非 ontology类别 TP=1、FP=2（两条记录B各为插入）、FN=1（记录1D遗漏）；precision=1/3≈0.333、recall=1/2=0.5。按第4步 Wilson 得分法给出各自 95% 区间（n 分别为 4 与 3、2）。\\n- 去重：不同参考字段–值对为（A,amyloid）、（C,X）、（D,yes）=3 个，去重 recall=3/3=1.0（区间 n=3）。若提供方法B并如合成输入给 B 输出在上述三个对上分别复现/未复现/复现，则计 b 与 c 后按 McNemar 检验给出 χ²=(b−c)²/(b+c) 与 p。\",\n  \"negative\": \"边界/缺条件合成输入：记录1字段A（ontology）、字段B（无类别标注且模板未给约束类型）。字段A 方法输出空，参考“amyloid”；字段B 方法输出“x”，参考“y”。\\n- 按第1步：字段B 无类别判据 → 记入 field_label_gaps，不参与任何类别计分。\\n- 字段A：方法留空、参考有值 → FN（遗漏），ontology 类别 TP=0、FP=0、FN=1，n_recall=1；recall=0.0，区间按 Wilson 得分法（n=1）给出；precision 分母 TP+FP=0 → 记 null 并标“分母为 0”，不填 0。\\n- 去重：不同参考字段–值对只有（A,amyloid）=1 个，去重 recall=0.0；若无第二方法则检验跳过并标注原因；若进一步合入记录2使该类别 TP+FP、TP+FN 均为 0，则所有对应指标均记 null，仅输出缺项说明而不超出所报数据猜测数值。\"\n}"
+    }
+  ]
+}

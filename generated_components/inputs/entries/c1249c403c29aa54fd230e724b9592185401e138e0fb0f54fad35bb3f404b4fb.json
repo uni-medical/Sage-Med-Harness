@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:c06e089b99567a215ae4a1e898cf984c9fe2046ab2f0f59eca00cea9ed28c04e",
+    "name": "py-text-scores-9660774de262",
+    "source": {
+      "repository": "https://github.com/Pureeeee/PathNavigate_",
+      "revision": "4fbb75d8fedb57ad474e359d0292b5530e511d2b"
+    },
+    "description": "py-text-scores-9660774de262 --json <JSON 对象> · def text_scores(gts, preds): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "text_scores",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "gts"
+          },
+          {
+            "type": "unknown",
+            "format": "preds"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "benchmark-evaluation",
+      "task": "text-overlap-scores",
+      "inputs": [
+        {
+          "type": "text-list",
+          "format": "list"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metric-report",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Pureeeee/PathNavigate_\",\n  \"revision\": \"4fbb75d8fedb57ad474e359d0292b5530e511d2b\",\n  \"directory\": \"\",\n  \"bin\": \"py-text-scores-9660774de262\",\n  \"python\": {\n    \"path\": \"scripts/eval_wsivqa.py\",\n    \"sha256\": \"7c2f774dc215a493867c95fc8898dab7ae98f0e6f4cd8053fc486d294363ad8e\",\n    \"name\": \"text_scores\",\n    \"signature\": \"def text_scores(gts, preds):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"gts\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"preds\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"scripts/eval_wsivqa.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"data_processing/__init__.py\",\n        \"sha256\": \"01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b\"\n      },\n      {\n        \"path\": \"data_processing/utils.py\",\n        \"sha256\": \"68c4b3a09af13d225aa165f9aadd9b1b1b97d49acfe7de192c1ea54c3e5e0a20\"\n      },\n      {\n        \"path\": \"scripts/eval_wsivqa.py\",\n        \"sha256\": \"7c2f774dc215a493867c95fc8898dab7ae98f0e6f4cd8053fc486d294363ad8e\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pycocoevalcap\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"1017f38d268c66c68817cd207b3a47d525bf6c2014ce4cf5804495a10bb26f27\",\n          \"requirement\": \"pycocoevalcap\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

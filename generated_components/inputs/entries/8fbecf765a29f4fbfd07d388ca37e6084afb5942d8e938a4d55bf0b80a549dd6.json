@@ -1,0 +1,73 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:88915d9c03176c0635461e93e071d40ef5960365b1fc3ea8b3f30988874fd802",
+    "name": "py-run-pipeline-5a3b1022d0c8",
+    "source": {
+      "repository": "https://github.com/xlwang208/VLM-SC-Med",
+      "revision": "afd0e10854562bc46cc70cdd428b3b6f291fa433"
+    },
+    "description": "py-run-pipeline-5a3b1022d0c8 --help · __main__ ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "py-run-pipeline-5a3b1022d0c8",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-data",
+      "subdomain": "semantic-curation",
+      "task": "evidence-reconciling",
+      "inputs": [
+        {
+          "type": "series-jsonl",
+          "format": "jsonl"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "curated-series",
+          "format": "jsonl"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/914b4eb2ebb97fa656c06eb9",
+      "condition": "未启用 --no-consistency 时，一致性后处理入口负责对 curted_label 做同日同患者序列检查并产出 final_consistency_label",
+      "target": {
+        "source": {
+          "repository": "https://github.com/xlwang208/VLM-SC-Med",
+          "revision": "afd0e10854562bc46cc70cdd428b3b6f291fa433"
+        },
+        "componentId": "user:914b4eb2ebb97fa656c06eb9"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "ual=visual,\n            seg=seg,\n            meta=meta,\n            report=report,\n            temperature=args.temperature,\n        )\n\n        it_out = dict(it)\n        it_out[\"curated_label\"] = obj[\"label\"]\n        it_out[\"curated_confidence\"] = obj[\"confidence\"]\n        it_out[\"curated_rationale\"] = obj.get(\"rationale\", \"\")\n        it_out[\"curated_overrides\"] = obj.get(\"overrides\", [])\n        it_out[\"llm_debug\"] = debug\n        out.append(it_out)\n\n    if not args.no_consistency:\n        out = enforce_study_level_consistency(out)\n\n    write_jsonl(Path(args.out_jsonl), out)\n\n\nif __name__ == \"__main__\":\n    main()\n\nscripts/run_pipeline_mock.py\n#!/usr/bin/env python3\nfrom __future__ import annotations\n\nimport argparse\nimport json\nfrom pathlib import Path\nfrom typing import Any, Dict, List\n\nfrom vlm_sc_med.consistency import enforce_study_level_consistency\n\n\ndef read_jsonl(p: Path) -> List[Dict[str, Any]]:\n    items = []\n    with p.open(\"r\", encoding=\"utf-8\") as f:\n        for line in f:\n            line = line.strip()\n            if not line:\n                continue\n            items.append(json.loads(line))\n    return i",
+        "quote": "it_out[\"llm_debug\"] = debug\n        out.append(it_out)\n\n    if not args.no_consistency:\n        out = enforce_study_level_consistency(out)\n\n    write_jsonl(Path(args.out_jsonl), out)\n\n\nif __name__ == \"__main__\":\n    main()\n\nscripts/run_pipeline_mock.py\n#!/usr/bin/env python3\nfrom __future__ import annotations\n\nimport argparse\nimport json"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/xlwang208/VLM-SC-Med\",\n  \"revision\": \"afd0e10854562bc46cc70cdd428b3b6f291fa433\",\n  \"directory\": \"\",\n  \"bin\": \"py-run-pipeline-5a3b1022d0c8\",\n  \"python\": {\n    \"path\": \"scripts/run_pipeline.py\",\n    \"sha256\": \"f92617d65523e09208c3d67ced164d35bf76bb034ce621386c6437b722ba6ee5\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"scripts/run_pipeline.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"scripts/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"scripts/run_pipeline.py\",\n        \"sha256\": \"f92617d65523e09208c3d67ced164d35bf76bb034ce621386c6437b722ba6ee5\"\n      },\n      {\n        \"path\": \"src/vlm_sc_med/__init__.py\",\n        \"sha256\": \"563166402f5ca39af6f1669156e72b9beb7e71ec320f7aee795d38b4ad37bafb\"\n      },\n      {\n        \"path\": \"src/vlm_sc_med/consistency.py\",\n        \"sha256\": \"7aa6cd09d5f6a86a3447bd54e75fb455f670f7c71dc0637f33a76990cca9cb4b\"\n      },\n      {\n        \"path\": \"src/vlm_sc_med/llm_client.py\",\n        \"sha256\": \"20bba755ee58199554c33c1244efca6f3e46cc6371667d293887915657c24595\"\n      },\n      {\n        \"path\": \"src/vlm_sc_med/reconcile.py\",\n        \"sha256\": \"44e9525b2b433de46f13fb4353221fefbb34bc4357dad2f21ff4bb2b7bba5188\"\n      }\n    ],\n    \"srcRoot\": \"src\",\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c1d1482aec3462ad83ed074c16a548d2082046b0b320b2ad913756eb731a2578\",\n          \"requirement\": \"openai>=1.0.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

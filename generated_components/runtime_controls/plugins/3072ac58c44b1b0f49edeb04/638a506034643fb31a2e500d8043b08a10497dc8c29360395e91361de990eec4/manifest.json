@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3072ac58c44b1b0f49edeb04",
+  "entryVersion": "638a506034643fb31a2e500d8043b08a10497dc8c29360395e91361de990eec4",
+  "description": "本插件实现 evaluationFeedback 角色的候选经验准入机制，取材于材料中 HealthJev/JevGate 在每次完成 case/episode 后筛选候选 lesson、仅让通过者进入 L3 可复用经验库并供后续检索的推理期做法。挂载：inject 仅含 tools 与 systemPrompt；注册工具 jevGateSubmitCandidate 接收候选经验（lesson 必填；可选 task/caseId/kind/support/confidence/sensitive/flaggedError/sessionId/waitForTurnEnd）。在 Agent 回合内默认 waitForTurnEnd=true，由 ctx.on('session/event') 的 turn/end 监听器统一 flush；裸调或显式 waitForTurnEnd=false 时即时判定。准入引擎按可配置规则打分并硬拒绝：通过者写入 L3 经验库，拒绝者不进入；插件前缀 section jevGate-l3-experience 在每次 ctx.systemPrompt.assemble 时动态插入已准入 lesson，使后续提示立即可见检索变化。enabled:false 时无筛选、候选直接入库并进入提示，构成关闭筛选的对照。提供自有服务 jevGate，支持提交/延迟 flush、读取库与提示、统计、移除条目、清空、注册/重置自定义准入判定器及运行时启停。默认判定器为确定性代理而非 Kev-9B 权重；可用 config.evaluator 或服务注入适配器，判定器异常或无效返回按拒绝处理。库默认插件级共享（libraryScope:'global'）以对应材料跨 case/task 可复用库；设 'session' 可严格隔离会话。不包含候选蒸馏、离线训练、网络/子进程/文件访问或领域答案。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "129d710db300c88c5c7d4c5836cc122338295b5f2db403f55e24c4aa0f61b9dc"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "566360d99129781462cb1e5c423e6247cd190315343b0f9912b99329a9efef5c"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "5d7bed33a303f8a1bb7c72c6fea6bdfb7c8764d8a8ad2b9376c0a55c8e873fd1"
+    }
+  ]
+}

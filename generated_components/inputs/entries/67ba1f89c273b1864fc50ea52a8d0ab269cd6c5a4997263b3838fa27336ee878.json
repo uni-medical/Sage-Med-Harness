@@ -1,0 +1,128 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e952d7b044316b3811a89a9ba7399733a8e06ff9e97a7fd790e023dd87f628ff",
+    "type": "skill",
+    "name": "index-source-verify-skill",
+    "description": "在文献/资源清单与 LLM 生成的下载 URL 上，编排跨源检索与补检、下载 URL 获取与批量下载、逐个校验来源 URL，记录耗时与内存后构建本地索引，交付可用索引、经校验来源链接及错误 URL/检索失败记录。适用于需要对 LLM 输出做来源可靠性与索引可用性校验的分析任务。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "索引构建所用的软件与存储位置未定，需确认后补齐索引构建步骤",
+      "URL 校验方式（网络检索接口与校验标准）未明确，需在实现时约定",
+      "检索失败后的重试次数与纠错策略原文未给出"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "resource-retrieval",
+      "subdomain": "index-build",
+      "task": "source-verification",
+      "inputs": [
+        {
+          "type": "resource-list"
+        },
+        {
+          "type": "llm-generated-download-url"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "source-verified-link"
+        },
+        {
+          "type": "failed-source-record"
+        },
+        {
+          "type": "local-index"
+        }
+      ],
+      "database": [
+        "ldecal-index"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:openags/paper-search-mcp/paper-search-0145eb6b",
+      "condition": "缺少它则无法按文献清单执行论文检索与下载，索引缺少条目来源",
+      "target": {
+        "source": {
+          "repository": "https://github.com/openags/paper-search-mcp",
+          "revision": "eabccbc40672844ce5824b36b9d6fa8b5c3300a1"
+        },
+        "componentId": "openags/paper-search-mcp:cli:paper-search"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nCrucially, this variability is due to the inherent non-determinism of\nLLM outputs, not to the reproducibility of the workflow itself:\n\n\n\nNo reuse allowed without permission.\n\n\n\nThis not only substantially\nprolonged the analysis time and cost (as building an index is typically a time-consuming\nand memory-intensive process) but also elevated the risk of errors: download URLs\nprovided by the LLM were often incorrect (particularly for less commonly used references),\nand web searches could encounter reliability issues. \n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nBeyond accuracy, we also evaluated average inference cost per task. \n\nThis observation suggests\nthat, despite reduced accuracy under extreme input-scale conditions, ToolsGenie 2.0\nmaintains favorable cost characteristics at the system level.\n\n\n\n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nThese characteristics\nhighligh",
+        "quote": "and memory-intensive process) but also elevated the risk of errors: download URLs\nprovided by the LLM were often incorrect (particularly for less commonly used references),\nand web searches could encounter reliability issues. \n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission."
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:openags/paper-search-mcp/search_pubmed",
+      "condition": "清单含 PubMed 文献或 paper-search 未检回时调用",
+      "target": {
+        "source": {
+          "repository": "https://github.com/openags/paper-search-mcp",
+          "revision": "eabccbc40672844ce5824b36b9d6fa8b5c3300a1"
+        },
+        "componentId": "openags/paper-search-mcp:mcp:python:paper-search-mcp"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nCrucially, this variability is due to the inherent non-determinism of\nLLM outputs, not to the reproducibility of the workflow itself:\n\n\n\nNo reuse allowed without permission.\n\n\n\nThis not only substantially\nprolonged the analysis time and cost (as building an index is typically a time-consuming\nand memory-intensive process) but also elevated the risk of errors: download URLs\nprovided by the LLM were often incorrect (particularly for less commonly used references),\nand web searches could encounter reliability issues. \n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nBeyond accuracy, we also evaluated average inference cost per task. \n\nThis observation suggests\nthat, despite reduced accuracy under extreme input-scale conditions, ToolsGenie 2.0\nmaintains favorable cost characteristics at the system level.\n\n\n\n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nThese characteristics\nhighligh",
+        "quote": "and memory-intensive process) but also elevated the risk of errors: download URLs\nprovided by the LLM were often incorrect (particularly for less commonly used references),\nand web searches could encounter reliability issues. \n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission."
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/fourdn_get_download_url",
+      "condition": "需要为 4DN 文件类来源获取下载 URL 时调用",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nCrucially, this variability is due to the inherent non-determinism of\nLLM outputs, not to the reproducibility of the workflow itself:\n\n\n\nNo reuse allowed without permission.\n\n\n\nThis not only substantially\nprolonged the analysis time and cost (as building an index is typically a time-consuming\nand memory-intensive process) but also elevated the risk of errors: download URLs\nprovided by the LLM were often incorrect (particularly for less commonly used references),\nand web searches could encounter reliability issues. \n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nBeyond accuracy, we also evaluated average inference cost per task. \n\nThis observation suggests\nthat, despite reduced accuracy under extreme input-scale conditions, ToolsGenie 2.0\nmaintains favorable cost characteristics at the system level.\n\n\n\n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nThese characteristics\nhighligh",
+        "quote": "and memory-intensive process) but also elevated the risk of errors: download URLs\nprovided by the LLM were often incorrect (particularly for less commonly used references),\nand web searches could encounter reliability issues. \n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission."
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:ammawla/encode-toolkit/encode_batch_download",
+      "condition": "清单含 ENCODE 基因组数据等需批量检索下载的资源时调用",
+      "target": {
+        "source": {
+          "repository": "https://github.com/ammawla/encode-toolkit",
+          "revision": "36836c8725fd4d20d9c851ce314f5151aea5f57c"
+        },
+        "componentId": "ammawla/encode-toolkit:mcp:npm:encode-toolkit"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nCrucially, this variability is due to the inherent non-determinism of\nLLM outputs, not to the reproducibility of the workflow itself:\n\n\n\nNo reuse allowed without permission.\n\n\n\nThis not only substantially\nprolonged the analysis time and cost (as building an index is typically a time-consuming\nand memory-intensive process) but also elevated the risk of errors: download URLs\nprovided by the LLM were often incorrect (particularly for less commonly used references),\nand web searches could encounter reliability issues. \n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nBeyond accuracy, we also evaluated average inference cost per task. \n\nThis observation suggests\nthat, despite reduced accuracy under extreme input-scale conditions, ToolsGenie 2.0\nmaintains favorable cost characteristics at the system level.\n\n\n\n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission.\n\n\n\nThese characteristics\nhighligh",
+        "quote": "and memory-intensive process) but also elevated the risk of errors: download URLs\nprovided by the LLM were often incorrect (particularly for less commonly used references),\nand web searches could encounter reliability issues. \n\nNo reuse allowed without permission.\n\n\n\nNo reuse allowed without permission."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: index-source-verify-skill\ndescription: \"在文献/资源清单与 LLM 生成的下载 URL 上，编排跨源检索与补检、下载 URL 获取与批量下载、逐个校验来源 URL，记录耗时与内存后构建本地索引，交付可用索引、经校验来源链接及错误 URL/检索失败记录。适用于需要对 LLM 输出做来源可靠性与索引可用性校验的分析任务。\"\n---\n\n# index-source-verify-skill\n## 输入\n分析任务所需的文献/资源清单，以及 LLM 生成的下载 URL 列表\n## 固定工具映射\nbin:index-source-verify-paper-search 必需 cli:openags/paper-search-mcp/paper-search-0145eb6b eabccbc40672844ce5824b36b9d6fa8b5c3300a1 bash paper-search\ntool:index-source-verify-pubmed 可选 mcp:openags/paper-search-mcp/search_pubmed eabccbc40672844ce5824b36b9d6fa8b5c3300a1 mcp__paper-search-mcp-afa3dfd7__search_pubmed\ntool:index-source-verify-fourdndl 可选 mcp:mims-harvard/tooluniverse/fourdn_get_download_url 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__FourDN_get_download_url\ntool:index-source-verify-encodedl 可选 mcp:ammawla/encode-toolkit/encode_batch_download 36836c8725fd4d20d9c851ce314f5151aea5f57c mcp__encode-toolkit-5af52b0f__encode_batch_download\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 收集分析任务输入：用户提供的文献/资源清单（含条目名称、标识符/URL/检索查询）与 LLM 生成的下载 URL 列表（每项含条目、LLM 给出的 URL）。若清单某项既无 URL 也无可检索查询，或 LLM 下载 URL 列表为空，则标记为「输入缺失」并停止该步；URL 列表缺失只影响后续校验步。将清单拆分为：学术论文条目（将调用 paper-search 检索/下载）、基因组合数据类条目（将调用 ENCODE 批量检索下载），并在 action 中保留原始条目与 URL 原文供后续记录错误 URL。\n   预期 规范化输入：资源清单（分类标注 paper/ geno 条目、原始 URL 或查询）、LLM 下载 URL 列表（条目-URL 对）、缺项清单（如有）。\n   失败时 清单或查询字段缺失、URL 列表为空或条目无法归类时，停止对应条目的后续处理并在缺项清单中记录；其余条目照常处理。\n2. 执行跨源检索与下载：\n- 对论文条目，按清单查询调用 paper-search（始终，条件为存在论文条目），从结果读取命中条目与下载结果；若某条检索无结果或报错，记录为「检索失败」并转用 Search PubMed 按相同查询补检（条件为 paper-search 失败或无命中）；仍失败则记录为最终检索失败。\n- 对基因组合数据条目，按格式/assay/物种等清单条件调用 ENCODE 批量检索下载到本地指定目录，记录下载文件路径；若工具返回空或报错，记录「批量下载失败」。\n- 对每个需下载 URL 的条目，调用 4DN Get Download URL 按文件访问号获取下载 URL 与 DRS API 端点，记录返回的获取地址。\n所有外部返回均以工具实际输出为准，不模拟回执。\n   调用条件 清单中存在学术论文条目时始终调用 调用 bash paper-search 按清单中每个论文条目的原始查询/标识符传入（参数名以工具自身说明为准），接收检索命中列表与下载结果，输出到本地下载目录\n   调用条件 paper-search 对某条返回空、报错或无匹配记录时调用，按同一查询补检 PubMed 元数据 调用 mcp__paper-search-mcp-afa3dfd7__search_pubmed 查询词为失败条目的标题/标识符（参数名以工具自身说明为准），接收论文元数据\n   调用条件 清单中存在基因组合数据类条目时调用，按格式、assay、物种等清单条件批量检索下载到本地目录 调用 mcp__encode-toolkit-5af52b0f__encode_batch_download 过滤条件来自清单条目（文件格式、assay、物种等，参数名以工具自身说明为准），目标目录为本任务本地下载目录\n   调用条件 条目需下载 URL 或需比对 LLM 提供的 URL 时调用 调用 mcp__tooluniverse-7d627abe__FourDN_get_download_url 文件访问号来自清单条目或资源标识（参数名以工具自身说明为准），返回下载 URL 与 DRS API 端点\n   预期 来源获取结果表：每条目的检索/下载状态（成功/失败）、实际可用的下载 URL 或获取地址、本地下载文件路径、PubMed 补检结果；失败清单含检索失败记录。\n   失败时 任一工具不可用、返回空、异常或超时时，记录对应条目的检索失败并保留缺项报告；不虚构地址，其余条目继续；失败条目不得进入索引时注明原因。\n3. 逐个校验 LLM 提供的下载 URL：\n- 对 LLM 提供的每个 URL 做访问性校验（联网请求可解析/可达）与内容匹配校验（响应内容或元数据是否与目标来源名称/标识符一致）。\n- 判定为错误 URL（不可达、超时、内容不匹配）时：记录原始错误 URL 与错误原因；触发重新检索（回到第2步已获取的来源结果或重新调用对应获取工具），以核验后的地址替换候选结果，并保留原始错误 URL 记录。\n- 判定为正确的 URL：记录为经校验来源链接。\n- 若重检后仍无法获得可靠地址，记录为未解决错误，不猜测补值。\n网络检索接口与校验标准原文未明确，此处约定为：HTTP 可获取且内容与目标来源匹配，重试次数采用可配置上限（默认1次重检）；原文未给出重试次数依据。\n   调用条件 LLM 提供的 URL 校验失败或需比对时，调用以获取权威下载 URL 与端点并重检 调用 mcp__tooluniverse-7d627abe__FourDN_get_download_url 按被校验条目的文件访问号/资源标识传入（参数名以工具自身说明为准），返回下载 URL 与 DRS API 端点用于比对与替换\n   预期 URL 校验表：每个 LLM URL 的校验结论（可用/错误）、原始错误 URL 记录与纠正后地址、经校验来源链接清单。\n   失败时 某 URL 校验请求异常、超时或重检仍失败时，记录错误 URL 与未解决状态并向用户报告；不影响其他已校验条目的结果。\n4. 依据清单与下载结果构建本地索引，并记录耗时与内存消耗：\n- 在本地存储位置（由任务配置/用户指定，原文未指定存储位置需确认）对成功获取的论文与数据条目建立可检索索引；索引构建为时间与内存密集步骤，记录开始/结束时间与峰值内存。\n- 仅纳入已成功获取且通过校验的来源；未通过校验或检索失败的条目单独列出并从索引中排除或标注不可用。\n- 若索引构建软件未配置或存储不可写，报告缺项并停止索引构建，但保留前面的校验结果。\n   预期 本地索引（含条目元数据与本地文件路径）、索引构建耗时与内存消耗记录、排除/不可用条目清单。\n   失败时 索引构建软件/存储位置不可用或内存不足导致构建失败时，报告缺项、已消耗时间与内存记录，停止该步；已完成的校验结果仍交付。\n5. 汇总并交付最终输出：\n- 输出可用索引（含经校验来源链接映射）、经校验来源链接清单、LLM 原始错误 URL 记录（含纠正后地址或未解决标记）、检索/批量下载失败记录、索引构建耗时与内存消耗记录。\n- 核对完整性：逐条确认每个来源 URL 均有校验结论；所有失败与错误均在记录中可见，未解决项明确标注。\n- 若存在无法获取的条或索引未完成，在结果中明示缺项与原因，不编造成功结论。\n   预期 最终交付包：可用索引、经校验来源链接、错误 URL 与检索失败记录、资源消耗记录及缺项说明。\n   失败时 若索引缺失或任何条目的校验结论不完整，向用户报告缺失范围与对应原因，仅交付已完成且经核验的部分。\n## 输出\n可用的索引、经校验的来源链接，以及错误 URL 与检索失败的记录\n## 完成条件\n索引构建完成；每个来源 URL 均经校验，错误 URL 与检索失败被识别并记录\n索引构建完成；每个来源 URL 均经校验，错误 URL 与检索失败被识别并记录\n## 离线自检\n正常输入 合成正常输入：资源清单含2条论文条目（均给出明确查询）与1条基因数据条目（含格式/assay/物种），LLM 给出3个下载URL；paper-search 命中并下载（替身返回值，仅用于离线自检），ENCODE 批量下载成功返回本地路径，4DN 为论文返回有效访问号与下载URL。第3步中LLM的3个URL均HTTP可达且内容匹配 -> 全部判定正确，形成经校验来源链接；第4步在本地构建索引并记录耗时/内存（替身返回值）；第5步交付可用索引与经校验链接、无错误URL记录。\n条件不满足 合成异常输入：资源清单含1条论文（paper-search 返回空）与1条 LLM 给出的下载URL不可达且内容与目标不匹配的条目；paper-search 空结果触发 Search PubMed 补检（替身返回值）仍无命中，记为检索失败；错误URL记录原始地址与原因，调用4DN 重试1次后仍返回异常（替身返回值），标记未解决错误不补猜测；第4步索引仅纳入成功获取且校验通过的条，排除失败条目并记录耗时/内存；第5步输出缺项报告与检索失败/错误URL记录，其余经校验链接照常交付。\n## 限制\n索引构建所用的软件与存储位置未定，需确认后补齐索引构建步骤\nURL 校验方式（网络检索接口与校验标准）未明确，需在实现时约定\n检索失败后的重试次数与纠错策略原文未给出\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"index-source-verify-skill\",\n    \"functionIds\": [\n      \"index-build-and-source-verify\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文指出构建索引时间与内存密集，且 LLM 给出的下载 URL 常错、网络检索可能失败；需由新建 Skill 编排文献/数据检索（复用 catalog:21/catalog:19/catalog:27）、下载 URL 获取（catalog:25）与索引构建后的来源校验，并对错误 URL 与检索失败做记录纠正。移除它则无法完成索引构建与来源可靠性校验。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and memory-intensive process) but also elevated the risk of errors: download URLs\\nprovided by the LLM were often incorrect (particularly for less commonly used references),\\nand web searches could encounter reliability issues. \\n\\nNo reuse allowed without permission.\\n\\n\\n\\nNo reuse allowed without permission.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"No reuse allowed without permission.\\n\\n\\n\\nCrucially, this variability is due to the inherent non-determinism of\\nLLM outputs, not to the reproducibility of the workflow itself:\\n\\n\\n\\nNo reuse allowed without permission.\\n\\n\\n\\nThis not only substantially\\nprolonged the analysis time and cost (as building an index is typically a time-consuming\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"分析任务所需的文献/资源清单，以及 LLM 生成的下载 URL 列表\",\n      \"steps\": [\n        \"调用 paper-search（bin:index-source-verify-paper-search）按清单检索并下载学术论文；对无法检索的条目调用 Search PubMed（tool:index-source-verify-pubmed）补充检索\",\n        \"对需要下载 URL 的条目调用 4DN Get Download URL（tool:index-source-verify-fourdndl）获取下载地址；对基因组合数据类资源调用 Batch Search and Download（tool:index-source-verify-encodedl）批量检索下载到本地目录\",\n        \"逐个校验 LLM 提供的下载 URL：访问性/内容是否与目标来源匹配；错误 URL 触发重新检索并纠正，记录原始错误 URL\",\n        \"依据清单与下载结果构建本地索引；记录索引构建耗时与内存消耗\",\n        \"汇总校验结果与失败的检索/下载条目，输出可用索引、经校验来源链接以及错误 URL/检索失败记录\"\n      ],\n      \"output\": \"可用的索引、经校验的来源链接，以及错误 URL 与检索失败的记录\",\n      \"success\": \"索引构建完成；每个来源 URL 均经校验，错误 URL 与检索失败被识别并记录\",\n      \"toolRefs\": [\n        \"bin:index-source-verify-paper-search\",\n        \"tool:index-source-verify-pubmed\",\n        \"tool:index-source-verify-fourdndl\",\n        \"tool:index-source-verify-encodedl\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"resource-retrieval\",\n        \"subdomain\": \"index-build\",\n        \"task\": \"source-verification\",\n        \"inputs\": [\n          {\n            \"type\": \"resource-list\"\n          },\n          {\n            \"type\": \"llm-generated-download-url\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"source-verified-link\"\n          },\n          {\n            \"type\": \"failed-source-record\"\n          },\n          {\n            \"type\": \"local-index\"\n          }\n        ],\n        \"database\": [\n          \"ldecal-index\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and memory-intensive process) but also elevated the risk of errors: download URLs\\nprovided by the LLM were often incorrect (particularly for less commonly used references),\\nand web searches could encounter reliability issues. \\n\\nNo reuse allowed without permission.\\n\\n\\n\\nNo reuse allowed without permission.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:index-source-verify-paper-search\",\n        \"condition\": \"缺少它则无法按文献清单执行论文检索与下载，索引缺少条目来源\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and memory-intensive process) but also elevated the risk of errors: download URLs\\nprovided by the LLM were often incorrect (particularly for less commonly used references),\\nand web searches could encounter reliability issues. \\n\\nNo reuse allowed without permission.\\n\\n\\n\\nNo reuse allowed without permission.\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:index-source-verify-pubmed\",\n        \"condition\": \"清单含 PubMed 文献或 paper-search 未检回时调用\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and memory-intensive process) but also elevated the risk of errors: download URLs\\nprovided by the LLM were often incorrect (particularly for less commonly used references),\\nand web searches could encounter reliability issues. \\n\\nNo reuse allowed without permission.\\n\\n\\n\\nNo reuse allowed without permission.\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:index-source-verify-fourdndl\",\n        \"condition\": \"需要为 4DN 文件类来源获取下载 URL 时调用\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and memory-intensive process) but also elevated the risk of errors: download URLs\\nprovided by the LLM were often incorrect (particularly for less commonly used references),\\nand web searches could encounter reliability issues. \\n\\nNo reuse allowed without permission.\\n\\n\\n\\nNo reuse allowed without permission.\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:index-source-verify-encodedl\",\n        \"condition\": \"清单含 ENCODE 基因组数据等需批量检索下载的资源时调用\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and memory-intensive process) but also elevated the risk of errors: download URLs\\nprovided by the LLM were often incorrect (particularly for less commonly used references),\\nand web searches could encounter reliability issues. \\n\\nNo reuse allowed without permission.\\n\\n\\n\\nNo reuse allowed without permission.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:index-source-verify-paper-search\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and memory-intensive process) but also elevated the risk of errors: download URLs\\nprovided by the LLM were often incorrect (particularly for less commonly used references),\\nand web searches could encounter reliability issues. \\n\\nNo reuse allowed without permission.\\n\\n\\n\\nNo reuse allowed without permission.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:index-source-verify-pubmed\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and memory-intensive process) but also elevated the risk of errors: download URLs\\nprovided by the LLM were often incorrect (particularly for less commonly used references),\\nand web searches could encounter reliability issues. \\n\\nNo reuse allowed without permission.\\n\\n\\n\\nNo reuse allowed without permission.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:index-source-verify-fourdndl\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and memory-intensive process) but also elevated the risk of errors: download URLs\\nprovided by the LLM were often incorrect (particularly for less commonly used references),\\nand web searches could encounter reliability issues. \\n\\nNo reuse allowed without permission.\\n\\n\\n\\nNo reuse allowed without permission.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:index-source-verify-encodedl\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and memory-intensive process) but also elevated the risk of errors: download URLs\\nprovided by the LLM were often incorrect (particularly for less commonly used references),\\nand web searches could encounter reliability issues. \\n\\nNo reuse allowed without permission.\\n\\n\\n\\nNo reuse allowed without permission.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"索引构建所用的软件与存储位置未定，需确认后补齐索引构建步骤\",\n      \"URL 校验方式（网络检索接口与校验标准）未明确，需在实现时约定\",\n      \"检索失败后的重试次数与纠错策略原文未给出\"\n    ],\n    \"requires\": [\n      \"index-source-verify-paper-search\"\n    ],\n    \"expected\": [\n      \"索引构建完成；每个来源 URL 均经校验，错误 URL 与检索失败被识别并记录\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:index-source-verify-paper-search\",\n      \"entryId\": \"cli:openags/paper-search-mcp/paper-search-0145eb6b\",\n      \"version\": \"eabccbc40672844ce5824b36b9d6fa8b5c3300a1\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"paper-search\"\n    },\n    {\n      \"ref\": \"tool:index-source-verify-pubmed\",\n      \"entryId\": \"mcp:openags/paper-search-mcp/search_pubmed\",\n      \"version\": \"eabccbc40672844ce5824b36b9d6fa8b5c3300a1\",\n      \"required\": false,\n      \"tool\": \"mcp__paper-search-mcp-afa3dfd7__search_pubmed\"\n    },\n    {\n      \"ref\": \"tool:index-source-verify-fourdndl\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/fourdn_get_download_url\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__FourDN_get_download_url\"\n    },\n    {\n      \"ref\": \"tool:index-source-verify-encodedl\",\n      \"entryId\": \"mcp:ammawla/encode-toolkit/encode_batch_download\",\n      \"version\": \"36836c8725fd4d20d9c851ce314f5151aea5f57c\",\n      \"required\": false,\n      \"tool\": \"mcp__encode-toolkit-5af52b0f__encode_batch_download\"\n    }\n  ],\n  \"positive\": \"合成正常输入：资源清单含2条论文条目（均给出明确查询）与1条基因数据条目（含格式/assay/物种），LLM 给出3个下载URL；paper-search 命中并下载（替身返回值，仅用于离线自检），ENCODE 批量下载成功返回本地路径，4DN 为论文返回有效访问号与下载URL。第3步中LLM的3个URL均HTTP可达且内容匹配 -> 全部判定正确，形成经校验来源链接；第4步在本地构建索引并记录耗时/内存（替身返回值）；第5步交付可用索引与经校验链接、无错误URL记录。\",\n  \"negative\": \"合成异常输入：资源清单含1条论文（paper-search 返回空）与1条 LLM 给出的下载URL不可达且内容与目标不匹配的条目；paper-search 空结果触发 Search PubMed 补检（替身返回值）仍无命中，记为检索失败；错误URL记录原始地址与原因，调用4DN 重试1次后仍返回异常（替身返回值），标记未解决错误不补猜测；第4步索引仅纳入成功获取且校验通过的条，排除失败条目并记录耗时/内存；第5步输出缺项报告与检索失败/错误URL记录，其余经校验链接照常交付。\"\n}"
+    }
+  ]
+}

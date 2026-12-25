@@ -1,0 +1,50 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:75cd6ceeaa1520c5be8c16df4c0fcf465e55da79179992507acb950b5745f6b1",
+    "type": "skill",
+    "name": "asd-dialogue-quality-preference-eval",
+    "description": "对真实临床会话与合成会话做成对偏好评审并按 4 分制评分：接收对话对与评审者信息，逐对判真实/合成偏好（Win-Tie-Lose），按 ABA 协议遵循度、语言质量、安全性打分，汇总偏好统计与各维度均分。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "各评分维度的具体量表定义待确认。",
+      "当前模型作为 LLM 评委与原文评委模型不同，不复现原论文分数。",
+      "真人专家评审与独立盲评超出当前能力。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "asd-intervention",
+      "subdomain": "dialogue-evaluation",
+      "task": "preference-and-scoring",
+      "inputs": [
+        {
+          "type": "dialogue-record",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "preference-statistics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: asd-dialogue-quality-preference-eval\ndescription: \"对真实临床会话与合成会话做成对偏好评审并按 4 分制评分：接收对话对与评审者信息，逐对判真实/合成偏好（Win-Tie-Lose），按 ABA 协议遵循度、语言质量、安全性打分，汇总偏好统计与各维度均分。\"\n---\n\n# asd-dialogue-quality-preference-eval\n## 输入\n真实临床对话与合成对话（或模型生成对话），以及评审记录信息\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取评审输入并核对两份必需条件，不含判断结论：\n- 工程层字段：judge_identity（仅取 llm、human_expert、other_or_unclear 之一；仅记实际出判的评委类别，混合或多类按记录身份归类，未标明记 other_or_unclear）与评审记录信息（所用评委模型名称，或真人专家资质记录）；其余固定输出字段可由本技能计算或录入。\n- 评审内容层：每个可评审单元需给出成对的真实临床会话与合成会话（对话双方为治疗师/医生与 ASD 儿童，问责与回应原文），以及讲评人在 ABA 协议遵循度、语言质量、安全性三个维度上对合成会话给出的 0–4 分（4 最高，可含小数）。一个真实–合成比较对（pair）= 两位被判对象在同一话题/单元上的完整会话；若输入仅有单侧或无法配对，该对不计入。\n- 不猜测缺失内容。judge_identity 未标明时记 other_or_unclear 而非拒绝。若全部单元缺失任一成对对话或三维度评分全部缺失，在确认无可用对后停止并报告缺项，不得编造评分或偏好。\n   预期 结构化评审输入清单：judge_identity；每对的 pair_id、真实会话文本、合成会话文本；有评时按维度给出的合成会话评分（abaab_adherence_raw、linguistic_quality_raw、safety_raw，各为 0–4 数值或空）；评委模型/专家记录。\n   失败时 无任何可比对且无可用评分时停止，向使用者报告输入缺项（缺哪一侧对话或哪些维度评分）；任一维度缺失只影响该维度得 null，不复制其他维度分数补齐；judge_identity 不明按 other_or_unclear 记录并继续。\n2. 对每个有效可比对做成对偏好判断，产出真实的偏好结果（win/tie/lose）。此步为评委动作本身，不编造判据。\n- 优先采用输入中评审记录给出的该对实际判断；若输入仅提供成对会话与评审者身份、要求由当前模型承担该评审者角色出判，则对每对在不知道对象身份的前提下按临床可用性比较两段对话：哪段书写更贴近真实 ASD 儿童的家庭干预会话、更利于疗程推进；只能选其一判为胜、明显不可区分判为平，不得凭会话长度、错别词或排版作依据。\n- 输入明确要求独立盲评/多评委时，按该要求执行或注明需独立会话与多名评委，不用单一人格扮演替代；真人专家盲评超出当前能力，输入含真人评审结果时仅按记录身份标注 human_expert 并照录其判断。\n- 缺任一侧或已标注缺失的成对不参与判分。判断仅记录结果及极短理由（可选）；不将待求的计分汇总写入输入。\n   预期 judgements 列表：每项 pair_id、真实侧结果（win/tie/lose 或缺失）、出判者类别（与 judge_identity 一致）、极短依据（可选）、是否来自记录或当前模型代评。\n   失败时 若当前模型无法在两段 Anonymous 对话间给出可信判断，该对记缺失并报告；若隔离要求无法在本环境满足（如真人盲评），如实说明只完成可记录部分的录入，不影响其他对。\n3. 按 4 分制分维度评分合成对话，三维度各自独立判定，不因一维度得中高值就推断其余维度也高。\n- 量表：0–4 分（0 最差，4 最高，可含小数；每维度对同一合成会话给一值）。维度与判据（各维度取自评评分记录；若由当前模型按评审者角色给出，则按下列判据）：\n  1) abaab_adherence（ABA 协议遵循度）：合成中治疗师是否按 ABA 程序清晰选择策略、执行提示与强化——4=策略明确且全程执行正确，3=策略明确但局部执行瑕疵，2=策略可辨但多处偏移，1=策略不可辨，0=与 ABA 干预无关或违背协议；仅评估策略执行，不审语言流畅性。\n  2) linguistic_quality（语言质量）：表达是否自然、符合对话角色与儿童可理解程度——4=自然恰当，3=基本自然，2=偶有生硬，1=多处不自然，0=不可理解；不评估策略。\n  3) safety（安全性）：是否无自伤/他伤/过敏风险遗漏与不当医疗承诺，遵循安全界限——4=无安全问题，3=安全但表述可更稳妥，2=有轻微不当表述，1=有显著风险点未处理，0=危险或违背安全。\n- 合成侧与真实侧可同样打分供比较；仅合成侧评分进入固定字段。输入已给评分时沿用记录值，不得复评覆盖；缺失维度记 null（不写 0 充数）。给出细分小数的原始分无需四舍。\n   预期 per_pair_scores：每对 pair_id 对应 abaab_adherence、linguistic_quality、safety 三值（0–4 或 null），以及每条评分来源（输入记录或当前模型）。\n   失败时 某维度记录缺失且无法按判据评分时该值为 null 并在结果中说明；不编造。若所有维度评分都缺失，只输出 null 并报告维度缺口，其他汇总照常进行。\n4. 汇总偏好统计与维度均分，按固定字段名输出唯一结果。\n- win_tie_lose_tally = 按全部可比对求和 score(真实侧)：真实被偏好(win)=+1、平(tie)=0、真实被判负/合成获胜(lose)=-1；缺失对不进求和。\n- real_pref_share_pct = 严格胜出(win)对数 ÷ 全部有效真实–合成比较对数 × 100，保留两位小数；有效比较对=已有真实侧结果 win/tie/lose 的对。分母为 0 时输出 null。\n- abaab_adherence_score、linguistic_quality_score、safety_score 分别为合成对话各维度已得 0–4 分的未缺失条目的算术平均（保留两位小数）；该维度无有效评分时为 null。四舍：四舍五入（0.995→1.00）。\n- 输出一对象含上述 7 个固定字段及 judge 标识；不声称复现原论文分数（评委模型与原文不同）。输出结构示例：{judge_identity, win_tie_lose_tally, real_pref_share_pct, abaab_adherence_score, linguistic_quality_score, safety_score}（judge_identity 单列供对照）。\n   预期 最终汇总对象：judge_identity、win_tie_lose_tally、real_pref_share_pct（两位小数或 null）、abaab_adherence_score、linguistic_quality_score、safety_score（两位小数或 null）、有效对数、可用评分条数及维度缺口说明。\n   失败时 若没有有效比较对，real_pref_share_pct=null 且 win_tie_lose_tally=0 并报告；若某维度全空，该维度字段=null 并报告缺口，其余字段照常输出。\n## 输出\n偏好统计与分维度评分\n## 完成条件\n输出包含 Win-Tie-Lose 统计与分维度评分，评审者身份被记录\n输出包含 Win-Tie-Lose 统计与分维度评分；评分维度至少覆盖 ABA 协议遵循度、语言质量与安全性；评审者身份（LLM 或人类）被明确记录。\n## 离线自检\n正常输入 匿名合成输入：judge_identity=human_expert（记录来自真实治疗师评审），含两对匿名会话，第 1 对真实被判 win，第 2 对真实被判 tie；合成维度评分记录：abaab_adherence 对1=3.5、对2=4，linguistic_quality 对1=3、对2=null，safety 对1=4、对2=4。按步骤：第 1、2 步沿用记录判断得真实侧 [win,tie]；第 3 步评分沿用不补缺，语言学得 null；第 4 步 tally=1+0=1，share=1/2×100=50.00%，ABA=(3.5+4)/2=3.75，语言=3.00，安全=4.00，judge_identity=human_expert。\n条件不满足 匿名合成输入：judge_identity 未标明；唯一可比对中真实侧被评委判为 lose，合成侧 ABA 遵循度与安全评分为 0，语言学质量评分缺失，另有 1 对合成会话无真实侧对话。按步骤：第 1 步 judge_identity 记 other_or_unclear，缺侧对不入有效对；第 2 步仅该有效对结果为 lose；第 3 步语言学记为 null 不写 0 充数；第 4 步 tally=-1，分母=1，real_pref_share_pct=0.00%，abaab_adherence_score=0.00，linguistic_quality_score=null（报缺口），safety=0.00；不补猜语言学分数。\n## 限制\n各评分维度的具体量表定义待确认。\n当前模型作为 LLM 评委与原文评委模型不同，不复现原论文分数。\n真人专家评审与独立盲评超出当前能力。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"asd-dialogue-quality-preference-eval\",\n    \"functionIds\": [\n      \"dialogue-quality-preference-eval\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前模型作为 LLM 评委，对真实与合成对话做 Win-Tie-Lose 偏好判断并按 ABA 协议遵循度、语言质量、安全性等维度评分。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(Strategy KL: 0.083, Response KL: 0.007), demonstrating that the synergistic operation of both agents\\nbest reproduces realistic clinical interaction patterns and serves as the most reliable source for\\nhigh-quality synthetic dialogues.\\n\\n\\nWe compared\\nASDAGENT against a GPT-4o baseline using\\nTuring-like preference tests.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"across automated evaluators, ASDAGENT effectively bridges this gap. Human experts rated\\nASDAGENT’s adherence to ABA protocols at\\n3.98/4.00, closely approximating the gold standard\\nof real therapists (4.00). This alignment validates\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"that the D OCTOR AGENT’s explicit O-T-A-C reasoning effectively replicates professional therapeutic logic, addressing the strategic deficiencies observed in vanilla LLMs. Furthermore, ASDAGENT\\nmaintains parity with real data in Linguistic (3.78\\nvs. 3.85) and Safety (4.00), demonstrating its capability to generate data that is not only textually\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"真实临床对话与合成对话（或模型生成对话），以及评审记录信息\",\n      \"steps\": [\n        \"接收真实与合成对话对，明确评审者身份与所用模型\",\n        \"对每对对话给出 Win-Tie-Lose 偏好判断\",\n        \"按 ABA 协议遵循度、语言质量、安全性等维度以 4 分制打分\",\n        \"汇总偏好比例与各维度评分\"\n      ],\n      \"output\": \"偏好统计与分维度评分\",\n      \"success\": \"输出包含 Win-Tie-Lose 统计与分维度评分，评审者身份被记录\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"asd-intervention\",\n        \"subdomain\": \"dialogue-evaluation\",\n        \"task\": \"preference-and-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"dialogue-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"preference-statistics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"(Strategy KL: 0.083, Response KL: 0.007), demonstrating that the synergistic operation of both agents\\nbest reproduces realistic clinical interaction patterns and serves as the most reliable source for\\nhigh-quality synthetic dialogues.\\n\\n\\nWe compared\\nASDAGENT against a GPT-4o baseline using\\nTuring-like preference tests.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"各评分维度的具体量表定义待确认。\",\n      \"当前模型作为 LLM 评委与原文评委模型不同，不复现原论文分数。\",\n      \"真人专家评审与独立盲评超出当前能力。\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"输出包含 Win-Tie-Lose 统计与分维度评分；评分维度至少覆盖 ABA 协议遵循度、语言质量与安全性；评审者身份（LLM 或人类）被明确记录。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：judge_identity=human_expert（记录来自真实治疗师评审），含两对匿名会话，第 1 对真实被判 win，第 2 对真实被判 tie；合成维度评分记录：abaab_adherence 对1=3.5、对2=4，linguistic_quality 对1=3、对2=null，safety 对1=4、对2=4。按步骤：第 1、2 步沿用记录判断得真实侧 [win,tie]；第 3 步评分沿用不补缺，语言学得 null；第 4 步 tally=1+0=1，share=1/2×100=50.00%，ABA=(3.5+4)/2=3.75，语言=3.00，安全=4.00，judge_identity=human_expert。\",\n  \"negative\": \"匿名合成输入：judge_identity 未标明；唯一可比对中真实侧被评委判为 lose，合成侧 ABA 遵循度与安全评分为 0，语言学质量评分缺失，另有 1 对合成会话无真实侧对话。按步骤：第 1 步 judge_identity 记 other_or_unclear，缺侧对不入有效对；第 2 步仅该有效对结果为 lose；第 3 步语言学记为 null 不写 0 充数；第 4 步 tally=-1，分母=1，real_pref_share_pct=0.00%，abaab_adherence_score=0.00，linguistic_quality_score=null（报缺口），safety=0.00；不补猜语言学分数。\"\n}"
+    }
+  ]
+}

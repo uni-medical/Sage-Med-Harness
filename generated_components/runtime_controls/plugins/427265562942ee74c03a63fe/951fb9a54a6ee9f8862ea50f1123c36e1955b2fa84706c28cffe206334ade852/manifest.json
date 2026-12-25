@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/427265562942ee74c03a63fe",
+  "entryVersion": "951fb9a54a6ee9f8862ea50f1123c36e1955b2fa84706c28cffe206334ade852",
+  "description": "插件 medctx-evidence-memory（replaces=[]，默认叠加模式）只负责已派发子代理迭代内的上下文记忆。它注册工具 medctx-submit-evidence，接收任务 x、候选假设 y、当前子问题集合 Qi 及每个 q 的 top-k 检索文档；校验 Qi 唯一且每个 q 都有检索条目，过滤无可用文本的文档，按 excerpt→text→content 提取文本，再按 q 综合成证据报告 Ri，并按会话作用域保存到内存。无会话的裸调用使用隔离默认域。插件注册 systemPrompt 动态 section medctx-evidence-ri，每次 assemble 时按同一作用域读取当前 Ri 并注入下一步上下文；迭代更新 Qi 后再次提交会替换该作用域的旧 Ri。它不执行 CP Judger 判定、子代理派发、最大轮次或无歧义终止、最终报告聚合，也不自行计算语义相似度或调用外部检索工具，且不设额外容量、淘汰或相似度阈值。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "299b930c5c1f29dc5b29b031986b696a33a19022f06899fb8d42fb682f4bbca7"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "2a7540dbaa161896876923c0f95ad300e4bb3148d17911135071e4134ea50358"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "1af0946e374a482acac78159662d1e62efdb98d31675f28c3f6b0a11fe340391"
+    }
+  ]
+}

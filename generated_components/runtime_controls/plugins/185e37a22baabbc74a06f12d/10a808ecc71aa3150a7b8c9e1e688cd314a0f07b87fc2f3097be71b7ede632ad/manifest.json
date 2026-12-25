@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/185e37a22baabbc74a06f12d",
+  "entryVersion": "10a808ecc71aa3150a7b8c9e1e688cd314a0f07b87fc2f3097be71b7ede632ad",
+  "description": "verify-threshold-feedback 是评估反馈型单目标插件：监听真实 session/event，并在工具调用入口复用同一处理逻辑，对已经独立验证过的合成候选按原文唯一阈值 θ=0.90 做严格大于判定。准确率高于 0.90 时只接纳该候选并写入会话级共享库；不高于 0.90（含恰为 0.90 边界）时不接纳，而把逐题错误轨迹包装成结构化反馈排入下一轮输入，并在存在真实会话时追加到会话供下一回合提示可见。插件不执行候选验证，也不维护跨轮最佳候选。提供 evaluate、read、next-input 三个带插件前缀的工具，供调用方提交评估结果、读取共享库与待回送反馈，以及在下轮通过 next-input 一次性取出反馈。共享库与待回送反馈按会话 id 隔离，无会话裸调使用独立默认状态；插件卸载时清理状态。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f52c9e06500c515a52247f4646aede55535fdbb75e6a6ff584405d9f97f8b273"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "06a329b015481e007b18a69f66afce67ed454a8e4c886efaf68bfa49eb16a0a2"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "8c12ab236a2711912c0f87b85e6598d6ca3df696ff1bd0c49b3ad39b99bcdafc"
+    }
+  ]
+}

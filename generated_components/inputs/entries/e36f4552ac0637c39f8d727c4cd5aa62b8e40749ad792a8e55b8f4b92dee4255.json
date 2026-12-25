@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:84b84fcb949122b7a7c57e58243dcf0dad447e4e1bd97d8354e98bd5e093d542",
+    "type": "skill",
+    "name": "united-prompt-context-builder",
+    "description": "在初始化阶段收集并校验格式化规则、术语表、同音词消歧指引与严格行保留要求，构建统一的提示上下文，登记符号到实现的映射并按原有键序序列化为检查点；随后按科室应用同一套格式化、术语与消歧规则处理多轮医疗对话，逐行保留原始行与分段边界，并以严格只追加策略保存带版本历史。适用于需要跨录音与科室保持一致文本处理的新输入。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：同音词消歧规则和术语表的具体来源与格式未在材料中给出。",
+      "术语表与同音词规则仅为论文示例，不复现原实验数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-dialogue",
+      "subdomain": "prompt-context",
+      "task": "prompt-context-assembly",
+      "inputs": [
+        {
+          "type": "dialogue-transcript",
+          "format": "text"
+        },
+        {
+          "type": "domain-terms",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "prompt-context",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: united-prompt-context-builder\ndescription: \"在初始化阶段收集并校验格式化规则、术语表、同音词消歧指引与严格行保留要求，构建统一的提示上下文，登记符号到实现的映射并按原有键序序列化为检查点；随后按科室应用同一套格式化、术语与消歧规则处理多轮医疗对话，逐行保留原始行与分段边界，并以严格只追加策略保存带版本历史。适用于需要跨录音与科室保持一致文本处理的新输入。\"\n---\n\n# united-prompt-context-builder\n## 输入\n多轮医疗对话录音或文本记录、科室信息、格式化规则、术语表与同音词消歧指引。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从用户提供的材料与其中声明的目录/记录读取格式化规则、术语表、同音词消歧指引与严格行保留要求，并记录各自来源标识（文件/条目/版本）与格式；同音词消歧指引与术语表的来源和格式在本流程中未预先给定，须由用户材料明确提供，缺失则列为待确认缺项，不得自行编造规则。逐项登记为带版本的历史条目，已有条目永久保留；采用严格只追加策略：仅追加新条目与新版本号，不覆写、不删除既有条目，以确保领域资源保留完整版本历史。\n   预期 规则原始集合：格式化规则、术语表、同音词消歧指引、严格行保留要求四类条目，每条含来源标识、格式说明与版本号；以及一份待确认缺项清单（当某类来源/格式未给出时列出）。\n   失败时 任一必需类别的来源或格式缺失时，不停止整体流程，将该项记入待确认缺项清单并报告用户；不得用猜测值补齐缺失规则。\n2. 将四类规则（格式化规则、术语、同音词消歧指引、严格行保留要求）合并为一份一致的统一提示上下文，使同一输入在不同录音与科室下都采用同一套格式化、术语与消歧处理及行保留要求。构建符号到实现的映射登记表，并在初始化阶段将登记表与统一提示上下文序列化为检查点文件：所有序列化数据使用 UTF-8 编码，键按固定顺序输出，确保相同逻辑状态产生相同检查点哈希；检查点用于跨运行保留符号到实现的映射。权重、模型调用与 GPU 等外部计算环境不属于本步骤必需输入。\n   预期 统一提示上下文对象（含四类规则合并结果与行保留要求）与符号到实现映射登记表，及其 UTF-8、键序固定的检查点文件（可复算哈希）。\n   失败时 若四类规则无法合并为不冲突的一致上下文（如同一术语存在互斥定义），停止后续处理并报告冲突条目与来源；若符号到实现的映射存在不可解析项，停止并报告缺项。\n3. 对输入的医疗对话录音或文本记录按所属科室应用第2步产出的统一提示上下文，执行同一套格式化、术语与同音词消歧处理。处理须遵循严格行保留要求：逐行保留原始行内容与原有行序、分段边界，不增删行、不合并或拆分分段；科室信息只用于标识与归档该次处理配置，不改变格式、术语与消歧规则，从而保证同一输入在不同录音与科室下得到一致处理。批次配置中的来源元数据与分段边界须记录并版本化，供跨下游分析保持一致。\n   预期 按科室处理后的带行保留的多轮对话文本，保持逐行对应原始行与分段边界；附本次批次配置记录（含来源元数据与分段边界）。\n   失败时 若输入缺少分段边界或某行无法在保留原始行的前提下完成消歧，则停止该段并在报告中标记不可判定位置与原因，其余段落照常完成，不得删除或改写原始行。\n4. 处理完成后，将本次产生的配置、科室应用记录与对话文本结果以只追加方式写入领域资源历史：仅追加新版本条目与版本号，不覆写或删除既有条目，维持完整版本历史。既有条目永久保留。核对历史追加后检查点（第2步产物）与统一提示上下文仍与既有条目一致，不因追加而改变既有映射。\n   预期 统一格式化的提示上下文、按科室处理后的带行保留对话文本，以及追加后的版本化历史记录。\n   失败时 若追加操作需改动或删除既有条目，则拒绝该次写入并报告冲突条目；已完成的核对输出仍可交付。\n## 输出\n统一格式化的提示上下文与按科室处理后的带行保留的对话文本。\n## 完成条件\n同一输入在不同录音与科室下得到一致的格式、术语与同音词消歧处理，且行保留要求被遵守。\n同一份输入在不同录音和科室下得到一致的格式、术语和同音词消歧处理，且行保留要求被遵守。\n## 离线自检\n正常输入 合成输入：用户提供四类规则（格式化：每行保留原句；术语：将“同音示例”映射到标准术语；消歧指引：按上下文标记歧义候选；行保留：逐行对应原行与分段）并注明来源与格式。初始化得到四类条目与空待确认清单；第2步合并为统一提示上下文并序列化检查点（UTF-8、键序固定，重复运行哈希一致）；第3步对科室A与科室B的两段同一文本应用同一上下文，产出处理文本，逐行与原始行及分段一一对应；第4步以只追加方式记录新版本，既有条目保持。\n条件不满足 合成输入：用户只给出了格式化规则，未提供术语表与同音词消歧指引的来源与格式。第1步将这两类记入待确认缺项清单并报告，不以默认值补齐；第2步因缺失必要类别无法合并出完整一致上下文，停止后续处理并列出缺项；若强行仅用已给规则处理，也须在输出中显式标注术语与消歧未执行、原始行仍逐行保留。\n## 限制\n待确认：同音词消歧规则和术语表的具体来源与格式未在材料中给出。\n术语表与同音词规则仅为论文示例，不复现原实验数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"united-prompt-context-builder\",\n    \"functionIds\": [\n      \"unified-prompt-context-formatting\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除该项则缺少初始化阶段拼装统一提示上下文（格式化规则、术语、同音词消歧指引与严格行保留要求）的独立操作；四条需求均为文本处理任务，由已获准的当前模型直接执行。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The registry is constructed during initialization and serialized into checkpoint\\nfiles to preserve the symbolic-to-implementation mapping across runs. \\n\\nThis unified prompt context\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"provides consistent formatting rules, terminology and homophone-resolution guidance, and strict linepreservation requirements to ensure stable behavior across recordings and departments. \\n\\nExisting entries are preserved permanently, and the system adheres to a strict\\nappend-only update policy to maintain a complete versioned history of domain resources.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"多轮医疗对话录音或文本记录、科室信息、格式化规则、术语表与同音词消歧指引。\",\n      \"steps\": [\n        \"在初始化阶段收集格式化规则、术语表、同音词消歧指引与严格行保留要求，确认来源与格式。\",\n        \"将上述规则合并为一致的统一提示上下文，登记并序列化符号到实现的映射以在跨运行间保持一致。\",\n        \"对输入录音按科室应用同一套格式化、术语与同音词消歧处理，并逐行保留原始行与分段边界。\",\n        \"对已有条目按只追加策略保留历史版本，不覆盖既有规则与术语条目。\"\n      ],\n      \"output\": \"统一格式化的提示上下文与按科室处理后的带行保留的对话文本。\",\n      \"success\": \"同一输入在不同录音与科室下得到一致的格式、术语与同音词消歧处理，且行保留要求被遵守。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-dialogue\",\n        \"subdomain\": \"prompt-context\",\n        \"task\": \"prompt-context-assembly\",\n        \"inputs\": [\n          {\n            \"type\": \"dialogue-transcript\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"domain-terms\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"prompt-context\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"provides consistent formatting rules, terminology and homophone-resolution guidance, and strict linepreservation requirements to ensure stable behavior across recordings and departments. \\n\\nExisting entries are preserved permanently, and the system adheres to a strict\\nappend-only update policy to maintain a complete versioned history of domain resources.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：同音词消歧规则和术语表的具体来源与格式未在材料中给出。\",\n      \"术语表与同音词规则仅为论文示例，不复现原实验数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"同一份输入在不同录音和科室下得到一致的格式、术语和同音词消歧处理，且行保留要求被遵守。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：用户提供四类规则（格式化：每行保留原句；术语：将“同音示例”映射到标准术语；消歧指引：按上下文标记歧义候选；行保留：逐行对应原行与分段）并注明来源与格式。初始化得到四类条目与空待确认清单；第2步合并为统一提示上下文并序列化检查点（UTF-8、键序固定，重复运行哈希一致）；第3步对科室A与科室B的两段同一文本应用同一上下文，产出处理文本，逐行与原始行及分段一一对应；第4步以只追加方式记录新版本，既有条目保持。\",\n  \"negative\": \"合成输入：用户只给出了格式化规则，未提供术语表与同音词消歧指引的来源与格式。第1步将这两类记入待确认缺项清单并报告，不以默认值补齐；第2步因缺失必要类别无法合并出完整一致上下文，停止后续处理并列出缺项；若强行仅用已给规则处理，也须在输出中显式标注术语与消歧未执行、原始行仍逐行保留。\"\n}"
+    }
+  ]
+}

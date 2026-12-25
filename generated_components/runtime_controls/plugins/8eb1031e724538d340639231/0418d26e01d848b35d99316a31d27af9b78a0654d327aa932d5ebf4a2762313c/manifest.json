@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8eb1031e724538d340639231",
+  "entryVersion": "0418d26e01d848b35d99316a31d27af9b78a0654d327aa932d5ebf4a2762313c",
+  "description": "本插件实现 external-campaign-control 的运行时编排控制。它注册两个真实宿主工具：external-campaign-switch 用于设置插件实例级控制开关 {on:boolean}（初始关闭，也可由 config.on 显式开启），external-campaign-dispatch 接收抽象外部教育主题和合成目标会话标识。控制开启时，插件把外部触发映射为 proactive-education-event / maria-education-dialogue-init，并通过 ctx.agents.create 与 agent.followup 将对应主题送入既有对话生成回合；本插件不生成最终教育文案、不作临床判断、不绕过回复前审查，也不等待 P 阈值或排期条件。控制停用或未提供触发时拒绝且不发起。插件同时监听宿主 session/event 中 type 为 external/education-campaign 的抽象事件，事件 payload 可含 topic 与 targetSessionId，缺目标时回退到 session.id，并与工具共用同一决策函数。仅处理合成主题与合成标识。tests.mjs 包含顶层 positive/negative 单元测试、纯逻辑边界测试及真实宿主 runtimeCheck。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "681d0ddd3fd7b58af78de2efe6033f431cdc05e65a05d9a68cadf8ff12a3d64a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "2a5f3354cb8c653006753c79536b9c30eb15bde26cb8a6abb3f6cd57f76d1e39"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "09cfe35917d650396dbd84dc1acb06c4bf86ca0e6a77c328ba90196f0f8b6b23"
+    }
+  ]
+}

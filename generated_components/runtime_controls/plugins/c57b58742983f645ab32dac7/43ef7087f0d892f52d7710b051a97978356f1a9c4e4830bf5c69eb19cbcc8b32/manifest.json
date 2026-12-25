@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c57b58742983f645ab32dac7",
+  "entryVersion": "43ef7087f0d892f52d7710b051a97978356f1a9c4e4830bf5c69eb19cbcc8b32",
+  "description": "本插件（instruction-pacing-wait-control）只实现原文的“指令等待门控”：等待监测确认完成或完成时限到期后，才推进到下一条指令。插件挂载 session/event，并注册工具 instruction-pacing-control。启用时，宿主用合成 instructionState（每条指令只有不透明 id 与宿主给定的 timeLimit，不含临床文本）初始化；若尚未出现任一完成事件，插件保持当前指令并返回 control=hold。仅当收到匹配当前指令 id 的抽象事件 monitoring-confirmed-completion 或 completion-time-expired 时，插件才恰好推进一条并返回 control=progress；末条后返回 complete。停用（controlSwitch.active=false、插件 config.active 缺省或不为 true）时，插件不介入，返回 control=disabled、intervened=false、mayHostProgress=true，由宿主原有路径决定推进，可与启用时对照。状态维护与事件消费共用纯函数 reducePacingInput 这一路径，按会话 id 隔离；无会话的裸工具调用使用隔离默认状态。session/event 只识别 event.type=medPacingControl/abstract-event，event.data 与工具输入同形。插件不修改指令文本或临床内容，不做动作识别、不自行计时、不计算默认完成时限，不接入真实业务系统或个人记录。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "2244e66811884f6e3af90348b7cf119c7a7d3e7707dab8aab7b9c90c5673771e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8e5898ab74d1189343988b688c2d7ed26c9770816ecf302def585939d691ad11"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a8d954d76a952d0cc423a45fe7c6bc4e6d89d8573de424524d0afe1070043fc3"
+    }
+  ]
+}

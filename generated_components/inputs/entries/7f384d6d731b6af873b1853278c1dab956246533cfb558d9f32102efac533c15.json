@@ -1,0 +1,67 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:572850cf29408e92b9b6102a7921edf8d0882a7c151e6aab18019080b54f9c3f",
+    "type": "skill",
+    "name": "review-lifted-step-check-skill",
+    "description": "对排名第一的路线集合按是否含审查提升步骤分组，依据用户指定的可报告性口径统计两组比例，并借助已绑定的 Fisher 精确检验取得双侧 P 值；同时标注可报告性口径待确认及所选路线检查的推断边界。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：可报告性的具体定义。",
+      "需要审查提升步骤的标记信息，未提供时无法分组。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "audit-eval",
+      "subdomain": "review-lifted-check",
+      "task": "reportability-comparison",
+      "inputs": [
+        {
+          "type": "rank1-route-list",
+          "format": "review-lifted-mark"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "reportability-comparison",
+          "format": "rates-fisher-p"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/statistics_test",
+      "condition": "统计两组可报告性计数表后调用 Fisher 精确检验得双侧 P 值",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "erent kinds, so the original codes overlap at\nthe route level. \n\nFigure 5 places this distribution alongside three real audit cases, one each from families A, B\nand D. \n\na,\nOperational grouping of the 497 audit-failed routes of GPT-5.6 Sol (standard) on Retro*-190.\n\n\nOf the 40\nrank-1 routes audited, nine passed Audit@1 and 31 failed.\n\n\nThese records ensure decision provenance and\nreplayability. \n\nThe operation tools fall into three groups, organized by the type of evidence they provide to the\nLLM.\n\n\nThey do not change the independent audit’s pass/fail verdict on a\nroute.\n\n\nAmong rank-1 routes, audit reportability was similar with\nand without a review-lifted step (70.3% versus 74.5%; Fisher two-sided P = 0.687); this\nselected-route check does not establish that every upward correction recovers a genuine false\nnegative.\n\n\nContext compaction and trajectory logging. \n\nCompaction deletes no audit evidence: it moves large amounts of information that may no\nlonger be relevant out of the LLM context window and replaces it with links to the corresponding\ndisk locations, which the LLM can retrieve at any time through ",
+        "quote": "The operation tools fall into three groups, organized by the type of evidence they provide to the\nLLM.\n\n\nThey do not change the independent audit’s pass/fail verdict on a\nroute.\n\n\nAmong rank-1 routes, audit reportability was similar with\nand without a review-lifted step (70.3% versus 74.5%; Fisher two-sided P = 0.687); this"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: review-lifted-step-check-skill\ndescription: \"对排名第一的路线集合按是否含审查提升步骤分组，依据用户指定的可报告性口径统计两组比例，并借助已绑定的 Fisher 精确检验取得双侧 P 值；同时标注可报告性口径待确认及所选路线检查的推断边界。\"\n---\n\n# review-lifted-step-check-skill\n## 输入\n排名第一的路线集合，其中部分含审查提升步骤（review-lifted step）的标记信息。\n## 固定工具映射\ntool:review-lifted-fisher-test 可选 mcp:mims-harvard/tooluniverse/statistics_test 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__Statistics_test\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 读取排名第一的路线集合，每条路线含唯一标识、可报告性判定字段与审查提升步骤标记（review-lifted step，表示该路线包含经审查提升的步骤）。\n- 按标记是否存在将路线分为两组：含审查提升步骤组、不含审查提升步骤组；标记缺失的路线列为未分组并单独计数，不得猜测归入任一组。\n- 先确认可报告性口径：原文仅报告“可报告性”数值，未给出判定定义。若使用者明确给出判定规则，则按该规则逐条判定每条路线可报告/不可报告；若未提供，则视为口径未确认，不执行比例与检验计算，只交付分组后的路线清单与未分组计数，并报告“可报告性定义待确认”。\n- 不得用审计通过/不通过、审计是否留下记录等未经确认的替代口径自行判定可报告性。\n   预期 分组产物：含审查提升步骤组路线清单、不含审查提升步骤组路线清单、未分组路线清单及各自路线数；若口径已确认，另含每条路线的可报告/不可报告判定与两组可报告计数（可报告数/总数）。\n   失败时 路线集合为空、缺少路线标识或缺少全部标记信息时，报告缺项并停止，不生成比例。仅部分路线缺标记时，保留这些路线为未分组并继续其余步骤，输出中注明未分组数量。可报告性口径未确认时，比例与检验两项输出缺项并报告待确认，不虚构定义。\n2. - 仅在第1步已确认可报告性口径时执行：按两组的可报告计数与不可报告计数构成 2×2 计数表（含组：可报告 a、不可报告 b；不含组：可报告 c、不可报告 d）。\n- 计算两组可报告性比例：含组 a/(a+b)，不含组 c/(c+d)；分母为 0 的组比例记为“不可计算”，不得以 0% 或 100% 填充。\n- 原文报告的参照结果为含组 70.3% 对不含组 74.5%（仅作数值对照，不参与本数据计算）。若未分组路线超过 0 条，比例仅基于已分组路线并注明被排除数量。\n   预期 两组可报告性比例及对应分子分母（含审查提升步骤组、不含组）；可选附与 70.3% / 74.5% 参照的并列展示，不据此下结论。\n   失败时 口径未确认或任一组为空时，本步停止并报告缺项（口径待确认或该组无路线）；仅单组为空时另一组比例仍可计算并输出，检验部分标记为不可计算。\n3. - 仅当两组均非空时调用已绑定的 Fisher 精确检验，对 2×2 计数表计算双侧 P 值；以该工具返回的 P 值为准，不自行手算替代。\n- 凡任一行的合计为 0（某组无路线）时，不调用工具，记双侧 P 值为“不可计算”。\n   调用条件 第2步两组计数表均齐备且两组路线总数均大于 0 时调用一次。 调用 mcp__tooluniverse-7d627abe__Statistics_test 向 Fisher 精确检验传入第2步产生的 2×2 可报告性计数表：含审查提升步骤组可报告数、含组不可报告数、不含组可报告数、不含组不可报告数，并指定双侧检验；具体参数名以该工具自身说明为准。\n   预期 Fisher 双侧 P 值（数值）或“不可计算”标记。\n   失败时 工具不可用、返回空或异常时，停止检验部分，双侧 P 值记为“检验失败”并报告具体错误，不用近似公式替代；比例输出照常完成。\n4. - 汇总输出结构化结果：含审查提升步骤组的可报告性比例（分子/分母）、不含审查提升步骤组的可报告性比例、未分组路线数、Fisher 双侧 P 值（或原因标记）。\n- 原文参照结果（70.3% 对 74.5%，Fisher 双侧 P = 0.687）仅可作为参照标注，不得作为本数据的结论。\n- 若第1步口径未确认或检验失败，逐项标注缺项原因，其余已得项照常交付，严禁填补猜测数值。\n   预期 最终对比结果表：两组可报告性比例、Fisher 双侧 P 值、未分组计数及各项可计算状态。\n   失败时 任何必需项缺失时，在结果中逐项标注缺失原因（口径待确认、组为空、检验失败或未分组路线），不省略也不猜测。\n5. - 检查所选路线是否恢复真实假阴性时，要求输入中提供真实假阴性的独立判定依据及恢复情况记录；若未提供，仅输出“未提供真实假阴性恢复情况，无法完成该检查”，不得根据可报告性或审计结果推断。\n- 无论是否提供该记录，最终交付均须明确写出边界声明：所选路线检查不能证明每次向上修正都恢复真实假阴性。\n- 汇总全部产出，确保包含两组比例、Fisher 双侧 P 值、边界声明及缺项标注。\n   预期 最终交付：两组可报告性比例、Fisher 双侧 P 值、所选路线恢复检查状态（已完成/缺依据无法完成）以及边界声明。\n   失败时 缺少真实假阴性恢复记录时，该项输出“无法完成”，其余结果照常交付并标注缺项。\n## 输出\n含/不含审查提升步骤的可报告性对比结果与 Fisher 检验 P 值。\n## 完成条件\n对任意新路线集合，输出两组可报告性比例与 Fisher 双侧 P 值；并标明所选路线检查不能证明每次向上修正都恢复真实假阴性。\n对任意新路线集合，输出两组可报告性比例与 Fisher 双侧 P 值；并标明所选路线检查不能证明每次向上修正都恢复真实假阴性。\n## 离线自检\n正常输入 合成输入：8 条匿名路线，均含审查提升标记字段。未给可报告性口径与真实假阴性恢复记录。假设使用者补充口径“同一路线经独立复核后可重新提交即算可报告”，并给出 4 条含组路线（3 可报告、1 不可）与 4 条不含组路线（2 可报告、2 不可）。第1步分组：含组 4、不含组 4、未分组 0；口径已确认，判定与计数如上。第2步比例：含组 3/4=75.0%，不含组 2/4=50.0%。第3步调用 Fisher 精确检验，记工具返回双侧 P 值（属离线替身返回值，仅用于自检），如 P=0.4914。第4步汇总两组比例与双侧 P 值并并列参照 70.3%/74.5% 与 P=0.687。第5步因未给真实假阴性恢复记录，输出“无法完成该检查”，并写明“所选路线检查不能证明每次向上修正都恢复真实假阴性”。\n条件不满足 合成输入：6 条匿名路线，其中 2 条缺少审查提升步骤标记，且未提供可报告性口径，也无真实假阴性恢复记录。第1步分组：含组 2 条、不含组 2 条、未分组 2 条（单独计数）；口径未确认，不判定可报告性，输出“可报告性定义待确认”。第2、3步不执行，两组比例与 Fisher 双侧 P 值均标为“缺项/不可计算”，第3步不调用工具。第4步交付分组清单与未分组计数，并逐项标注缺项原因，不填补数值。第5步输出恢复检查“无法完成”，并保留边界声明“所选路线检查不能证明每次向上修正都恢复真实假阴性”。\n## 限制\n待确认：可报告性的具体定义。\n需要审查提升步骤的标记信息，未提供时无法分组。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"review-lifted-step-check-skill\",\n    \"functionIds\": [\n      \"review-lifted-step-check\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"当前模型按审查提升步骤标记将排名第一路线分为两组，统计可报告性比例，并调用 catalog:45 的 Fisher 精确检验得双侧 P 值，同时注明所选路线检查不能证明每次向上修正都恢复真实假阴性。原文未定义可报告性具体口径，需标注待确认。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The operation tools fall into three groups, organized by the type of evidence they provide to the\\nLLM.\\n\\n\\nThey do not change the independent audit’s pass/fail verdict on a\\nroute.\\n\\n\\nAmong rank-1 routes, audit reportability was similar with\\nand without a review-lifted step (70.3% versus 74.5%; Fisher two-sided P = 0.687); this\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"selected-route check does not establish that every upward correction recovers a genuine false\\nnegative.\\n\\n\\nContext compaction and trajectory logging. \\n\\nCompaction deletes no audit evidence: it moves large amounts of information that may no\\nlonger be relevant out of the LLM context window and replaces it with links to the corresponding\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"排名第一的路线集合，其中部分含审查提升步骤（review-lifted step）的标记信息。\",\n      \"steps\": [\n        \"读取排名第一的路线集合及审查提升步骤标记，按含与不含审查提升步骤分为两组。\",\n        \"按可报告性口径统计两组可报告性比例（原文报告 70.3% 对 74.5% 的口径，具体定义待确认）。\",\n        \"调用 Fisher 精确检验工具对两组计数表计算双侧 P 值。\",\n        \"输出两组可报告性比例与 Fisher 双侧 P 值。\",\n        \"检查所选路线是否恢复真实假阴性，并明确注明所选路线检查不能证明每次向上修正都恢复真实假阴性。\"\n      ],\n      \"output\": \"含/不含审查提升步骤的可报告性对比结果与 Fisher 检验 P 值。\",\n      \"success\": \"对任意新路线集合，输出两组可报告性比例与 Fisher 双侧 P 值；并标明所选路线检查不能证明每次向上修正都恢复真实假阴性。\",\n      \"toolRefs\": [\n        \"tool:review-lifted-fisher-test\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"audit-eval\",\n        \"subdomain\": \"review-lifted-check\",\n        \"task\": \"reportability-comparison\",\n        \"inputs\": [\n          {\n            \"type\": \"rank1-route-list\",\n            \"format\": \"review-lifted-mark\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"reportability-comparison\",\n            \"format\": \"rates-fisher-p\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The operation tools fall into three groups, organized by the type of evidence they provide to the\\nLLM.\\n\\n\\nThey do not change the independent audit’s pass/fail verdict on a\\nroute.\\n\\n\\nAmong rank-1 routes, audit reportability was similar with\\nand without a review-lifted step (70.3% versus 74.5%; Fisher two-sided P = 0.687); this\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:review-lifted-fisher-test\",\n        \"condition\": \"统计两组可报告性计数表后调用 Fisher 精确检验得双侧 P 值\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The operation tools fall into three groups, organized by the type of evidence they provide to the\\nLLM.\\n\\n\\nThey do not change the independent audit’s pass/fail verdict on a\\nroute.\\n\\n\\nAmong rank-1 routes, audit reportability was similar with\\nand without a review-lifted step (70.3% versus 74.5%; Fisher two-sided P = 0.687); this\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:review-lifted-fisher-test\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The operation tools fall into three groups, organized by the type of evidence they provide to the\\nLLM.\\n\\n\\nThey do not change the independent audit’s pass/fail verdict on a\\nroute.\\n\\n\\nAmong rank-1 routes, audit reportability was similar with\\nand without a review-lifted step (70.3% versus 74.5%; Fisher two-sided P = 0.687); this\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：可报告性的具体定义。\",\n      \"需要审查提升步骤的标记信息，未提供时无法分组。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新路线集合，输出两组可报告性比例与 Fisher 双侧 P 值；并标明所选路线检查不能证明每次向上修正都恢复真实假阴性。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:review-lifted-fisher-test\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/statistics_test\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__Statistics_test\"\n    }\n  ],\n  \"positive\": \"合成输入：8 条匿名路线，均含审查提升标记字段。未给可报告性口径与真实假阴性恢复记录。假设使用者补充口径“同一路线经独立复核后可重新提交即算可报告”，并给出 4 条含组路线（3 可报告、1 不可）与 4 条不含组路线（2 可报告、2 不可）。第1步分组：含组 4、不含组 4、未分组 0；口径已确认，判定与计数如上。第2步比例：含组 3/4=75.0%，不含组 2/4=50.0%。第3步调用 Fisher 精确检验，记工具返回双侧 P 值（属离线替身返回值，仅用于自检），如 P=0.4914。第4步汇总两组比例与双侧 P 值并并列参照 70.3%/74.5% 与 P=0.687。第5步因未给真实假阴性恢复记录，输出“无法完成该检查”，并写明“所选路线检查不能证明每次向上修正都恢复真实假阴性”。\",\n  \"negative\": \"合成输入：6 条匿名路线，其中 2 条缺少审查提升步骤标记，且未提供可报告性口径，也无真实假阴性恢复记录。第1步分组：含组 2 条、不含组 2 条、未分组 2 条（单独计数）；口径未确认，不判定可报告性，输出“可报告性定义待确认”。第2、3步不执行，两组比例与 Fisher 双侧 P 值均标为“缺项/不可计算”，第3步不调用工具。第4步交付分组清单与未分组计数，并逐项标注缺项原因，不填补数值。第5步输出恢复检查“无法完成”，并保留边界声明“所选路线检查不能证明每次向上修正都恢复真实假阴性”。\"\n}"
+    }
+  ]
+}

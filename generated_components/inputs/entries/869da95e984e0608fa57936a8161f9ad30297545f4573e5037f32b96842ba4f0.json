@@ -1,0 +1,66 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:3b38f9c4e757763094e0e5d424eee448a8592a42b7278f48473e1279c3e739a6",
+    "name": "py-filter-the-ontology-9d70861389f6",
+    "source": {
+      "repository": "https://github.com/MiRL-IITM/medpao-agent",
+      "revision": "306088c73cf5ea29d27c3ace71a63a439357df2d"
+    },
+    "description": "py-filter-the-ontology-9d70861389f6 --json <JSON 对象> · def filter_the_ontology(mappe_ontologies)->list: Filter the mapped ontologies into PRIMARY and SECONDARY literals for a concept \nbased on abnormality, severity and anatomy.\n\nArgs:\n    mappe_ontologies (dict): Dictionary of concepts and their mapped ontologies\n    \nReturns:\n    list: Filte",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Filter the mapped ontologies into PRIMARY and SECONDARY literals for a concept \nbased on abnormality, severity and anatomy.\n\nArgs:\n    mappe_ontologies (dict): Dictionary of concepts and their mapped ontologies\n    \nReturns:\n    list: Filte",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "mappe_ontologies"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "list"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "ontology",
+      "task": "ontology-filtering",
+      "inputs": [
+        {
+          "type": "ontylogeny-mapping",
+          "format": "csv"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "filtered-ontology",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "snomedct"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MiRL-IITM/medpao-agent\",\n  \"revision\": \"306088c73cf5ea29d27c3ace71a63a439357df2d\",\n  \"directory\": \"\",\n  \"bin\": \"py-filter-the-ontology-9d70861389f6\",\n  \"python\": {\n    \"path\": \"tools/filter_ontologies.py\",\n    \"sha256\": \"ed9e5ab80d8190d7c6f1f730a561016c8ed0f21179d7fa0e8784422928a2da4a\",\n    \"name\": \"filter_the_ontology\",\n    \"signature\": \"def filter_the_ontology(mappe_ontologies)->list:\",\n    \"description\": \"Filter the mapped ontologies into PRIMARY and SECONDARY literals for a concept \\nbased on abnormality, severity and anatomy.\\n\\nArgs:\\n    mappe_ontologies (dict): Dictionary of concepts and their mapped ontologies\\n    \\nReturns:\\n    list: Filte\",\n    \"parameters\": [\n      {\n        \"name\": \"mappe_ontologies\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"list\"\n  },\n  \"project\": {\n    \"entry\": \"tools/filter_ontologies.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"tools/filter_ontologies.py\",\n        \"sha256\": \"ed9e5ab80d8190d7c6f1f730a561016c8ed0f21179d7fa0e8784422928a2da4a\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"dspy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"huggingface_hub\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"nltk\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

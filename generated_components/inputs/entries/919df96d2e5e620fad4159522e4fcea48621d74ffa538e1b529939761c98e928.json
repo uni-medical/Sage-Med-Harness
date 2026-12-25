@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2706e89b40e5480e472325228a420e660cdbdf1972f442cb1b634aa8cc9dcb6b",
+    "type": "skill",
+    "name": "hypothesis-generation-workflow",
+    "description": "结合用户研究问题、EDA 报告中的数据集信号与知识图谱检索上下文，生成带来源引用的候选假设：预测性假设和机制性/知识图谱派生假设。适用于上游已提供 EDA 报告与图谱检索结果的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：每轮生成的假设数量与多样性要求"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical-data-science",
+      "subdomain": "hypothesis-generation",
+      "task": "candidate-hypothesis-generation",
+      "inputs": [
+        {
+          "type": "research-quesion",
+          "format": "text"
+        },
+        {
+          "type": "exploratory-report",
+          "format": "md"
+        },
+        {
+          "type": "graph-knowledge-result",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "candidate-hypothesis-set",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "knowledge-graph"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: hypothesis-generation-workflow\ndescription: \"结合用户研究问题、EDA 报告中的数据集信号与知识图谱检索上下文，生成带来源引用的候选假设：预测性假设和机制性/知识图谱派生假设。适用于上游已提供 EDA 报告与图谱检索结果的场景。\"\n---\n\n# hypothesis-generation-workflow\n## 输入\n用户的研究问题、上游 EDA 报告（含清洗后数据集信号）与知识图谱检索结果\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 汇集第1步所需的三类输入：用户研究问题、EDA报告、知识图谱检索结果。\n- 逐类检查存在性与可用性：研究问题需能读出目标（分析对象、目标变量或类标签、感兴趣的关系）；EDA报告需含可引用的数据集信号（特征分布、缺失、类别不平衡、相关性、离群值、清洗后结构等任一条目）；图谱检索结果需含可引用的实体及其关系或病程上下文。\n- 三类输入全部可用时进入第2步；任一类缺失或为空时仍按顺序完成后续步骤中的可完成部分，对缺类依据的假设类型标注“缺项”，不得补造缺失依据。\n- 只读取已有材料，不要求用户补做上游EDA或图谱查询。\n   预期 输入清单：研究问题要点、EDA可引用信号条目、图谱可引用关系条目；以及缺失类别标记（若有）。\n   失败时 若研究问题缺失或完全无法确定目标变量，则无法生成任何假设，停止流程并报告缺少研究问题。若仅EDA报告或图谱检索结果缺失，继续执行但标记相应依据缺项，最终只保留有据可依的假设类型。\n2. 从EDA报告中提炼数据集派生信号，每条写成“成分/特征 → 观测到的信号类型与具体值或描述”的可引用条目，例如相关性对、类别不平衡比例、缺失模式、分布差异、离群点情况。只摘录报告实际写出的内容，不推算报告没有的数值。标记每条信号能否形成可由数据建模检验的预测关系。若与第1步所得研究问题要点对应的信号不存在，记录该缺口，不臆造信号。\n   预期 数据集信号表：每条含信号主体（特征/成分/组别）、信号类型、报告中的具体依据；以及可检验预测关系标记。\n   失败时 若EDA报告存在但不含任何可引用的结构或质量信号，则标记数据集信号为缺项，第3步不生成预测性假设；其余步骤照常进行并报告该缺口。\n3. 基于研究问题与第2步的数据集信号，生成预测性假设（可由机器学习建模指标如AUC、交叉验证表现检验的预测关系）。每条预测性假设必须同时写出：研究问题中的目标对象、引用的数据集信号条目、可检验的预测关系陈述。若同一信号存在多个方向可能，分别写出并标明方向，不得只保留一个方向。不重复生成语义相同的假设。若第1步或第2步标记EDA信号缺项，则本条为空集并注记原因。\n   预期 预测性假设列表：每条含假设陈述、引用的研究问题要素、引用的数据集信号依据。\n   失败时 若没有任何可检验的预测关系可从现有信号得出，返回空列表并说明缺少的数据依据，不编造信号。\n4. 基于第1步的图谱上下文生成机制性/知识图谱派生假设（以后续以数据集佐证或富集证据评估）。每条必须写出：涉及实体之间的关联关系、病程或通路上下文（引自图谱检索结果），以及该机制如何回应研究问题。只使用图谱检索结果中实际出现的关系，不补造图谱里没有的边。若某条机制关系能同时被第2步的数据集信号支持或对比，则一并注明该数据依据。每条假设须注明“机制性/知识图谱派生”类型及来源依据。若图谱检索结果缺项，则本条为空集并注记原因。\n   预期 机制性/知识图谱派生假设列表：每条含假设陈述、图谱实体关系与病程上下文依据、可选的数据信号对照。\n   失败时 若图谱检索结果中不存在可用于研究问题的实体关系，返回空列表并说明缺口；不编造关系。\n5. 合并第3步与第4步得到的候选假设，逐条完成类型标注与来源引用的完整性核定，并输出最终候选假设集合：\n- 类型标注：仅依据研究问题与数据集信号者标“预测性”；依据图谱实体关联/病程上下文者标“机制性/知识图谱派生”。同时引用了两类依据的，可按其主要检验路径分别归入两类各写一条，不得混合成一条未标明类型的假设。\n- 来源引用：每条须同时写明研究问题要素、数据集信号条目（预测性必需）、图谱上下文条目（机制性必需）。\n- 去重：陈述相同或仅换措辞的条目合并并保留全部引用。\n- 缺项处理：若任一类依据缺失，只输出有据可依的类型，并单列缺项说明。\n- 每条数量与多样性要求未在输入中指定时，不自行设定固定条数下限，如实输出全部有据可依的互不重复假设。\n- 输出时同时给出候选假设集合与每条的类型、依据引用。\n   预期 候选假设集合：每条含假设陈述、假设类型（预测性 或 机制性/知识图谱派生）、研究问题引用、数据集信号引用、图谱上下文引用；以及缺项说明（若有）。\n   失败时 若最终没有任何一条同时具备陈述、类型标注与相应来源引用的候选假设，则报告未能生成候选假设并列出缺失的依据类别，不输出无依据条目。\n## 输出\n一组带类型标注的候选假设集合，每条引用研究问题、数据集信号与知识图谱上下文\n## 完成条件\n生成的候选假设同时引用了用户研究问题、数据集信号与知识图谱上下文；每条标注了预测性或机制性/知识图谱派生类型。\n生成的候选假设同时引用了用户研究问题、数据集信号与知识图谱上下文；假设被标注为预测性或机制性/知识图谱派生类型。\n## 离线自检\n正常输入 合成输入：研究问题为“特征X是否与目标Y相关”；EDA报告写有“X与Y的相关系数r=0.42，Y类不平衡比1:3”；图谱检索结果含“实体A参与通路P，与病程B存在关联”。第1步确认三类输入齐备。第2步得出信号条目：X-Y相关性r=0.42（可检验）、Y不平衡1:3。第3步生成预测性假设“X升高与Y类别相关”，引用研究问题与r=0.42信号。第4步生成机制性假设“A经通路P影响病程B”，引用图谱关系。第5步去重后输出两条：一条标预测性，一条标机制性/知识图谱派生，均含研究问题、数据集信号或图谱上下文引用。\n条件不满足 合成边界输入：研究问题与EDA报告给出信号“X与Y相关r=0.42”，但图谱检索结果为空。第1步标记图谱上下文缺项，其余两类可用。第2步与第3步正常生成预测性假设一条。第4步因图谱缺项返回空列表。第5步只输出该条预测性假设并注明缺项说明“图谱上下文缺失，未生成机制性/知识图谱派生假设”；不编造图谱关系，不补造信号。若研究问题本身缺失，则在第1步即停止并报告无法生成假设。\n## 限制\n待确认：每轮生成的假设数量与多样性要求\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"hypothesis-generation-workflow\",\n    \"functionIds\": [\n      \"hypothesis-generation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文要求将用户研究问题与数据集派生信号、知识图谱上下文结合生成候选假设，并按预测性假设与机制性/知识图谱派生假设区分类型。currentModel 可直接依据 EDA 报告与图谱检索知识完成生成，无需专用外部接口；移除它会缺少带类型的候选假设集合这项独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"candidate hypotheses by combining the user’s research\\nquestion with dataset-derived signals and knowledge graph\\ncontext. \\n\\nPredictive hypotheses are assessed using machine learning\\nperformance metrics, while mechanistic or knowledgegraph-derived hypotheses are assessed using dataset-based\\ncorroboration and enrichment evidence. The execution\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"EcoXAI then performs the fully autonomous research loop:\\nusing the knowledge graph and prior experiments, if available,\\nit provides a diverse set of hypotheses, then evaluates each\\nhypothesis until the entire set is exhausted, and repeats this\\ncycle until either token budget or number of hypotheses loops\\nis reached.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户的研究问题、上游 EDA 报告（含清洗后数据集信号）与知识图谱检索结果\",\n      \"steps\": [\n        \"汇集用户研究问题、EDA 报告中的关键信号与知识图谱检索到的关系知识。\",\n        \"基于数据集信号与图谱上下文生成预测性假设（可由数据建模检验的预测关系）。\",\n        \"基于图谱关联关系生成机制性/知识图谱派生假设（以实体关系与病程上下文为据）。\",\n        \"为每条假设标注类型（预测性 或 机制性/知识图谱派生）并写明其依据的数据集信号与图谱上下文。\",\n        \"输出互不重复的候选假设集合，标注来源引用。\"\n      ],\n      \"output\": \"一组带类型标注的候选假设集合，每条引用研究问题、数据集信号与知识图谱上下文\",\n      \"success\": \"生成的候选假设同时引用了用户研究问题、数据集信号与知识图谱上下文；每条标注了预测性或机制性/知识图谱派生类型。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical-data-science\",\n        \"subdomain\": \"hypothesis-generation\",\n        \"task\": \"candidate-hypothesis-generation\",\n        \"inputs\": [\n          {\n            \"type\": \"research-quesion\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"exploratory-report\",\n            \"format\": \"md\"\n          },\n          {\n            \"type\": \"graph-knowledge-result\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"candidate-hypothesis-set\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [\n          \"knowledge-graph\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"candidate hypotheses by combining the user’s research\\nquestion with dataset-derived signals and knowledge graph\\ncontext. \\n\\nPredictive hypotheses are assessed using machine learning\\nperformance metrics, while mechanistic or knowledgegraph-derived hypotheses are assessed using dataset-based\\ncorroboration and enrichment evidence. The execution\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：每轮生成的假设数量与多样性要求\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"生成的候选假设同时引用了用户研究问题、数据集信号与知识图谱上下文；假设被标注为预测性或机制性/知识图谱派生类型。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：研究问题为“特征X是否与目标Y相关”；EDA报告写有“X与Y的相关系数r=0.42，Y类不平衡比1:3”；图谱检索结果含“实体A参与通路P，与病程B存在关联”。第1步确认三类输入齐备。第2步得出信号条目：X-Y相关性r=0.42（可检验）、Y不平衡1:3。第3步生成预测性假设“X升高与Y类别相关”，引用研究问题与r=0.42信号。第4步生成机制性假设“A经通路P影响病程B”，引用图谱关系。第5步去重后输出两条：一条标预测性，一条标机制性/知识图谱派生，均含研究问题、数据集信号或图谱上下文引用。\",\n  \"negative\": \"合成边界输入：研究问题与EDA报告给出信号“X与Y相关r=0.42”，但图谱检索结果为空。第1步标记图谱上下文缺项，其余两类可用。第2步与第3步正常生成预测性假设一条。第4步因图谱缺项返回空列表。第5步只输出该条预测性假设并注明缺项说明“图谱上下文缺失，未生成机制性/知识图谱派生假设”；不编造图谱关系，不补造信号。若研究问题本身缺失，则在第1步即停止并报告无法生成假设。\"\n}"
+    }
+  ]
+}

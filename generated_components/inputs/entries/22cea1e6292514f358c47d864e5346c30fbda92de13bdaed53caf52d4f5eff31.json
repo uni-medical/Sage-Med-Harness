@@ -1,0 +1,84 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:e0e84678aa1229fc9b6a2360011819033aa3f6fa2722eaa222b8d02cd514e2da",
+    "name": "py-doctoragentopensource-run-f5ff137f36db",
+    "source": {
+      "repository": "https://github.com/univanxx/3mdbench",
+      "revision": "97cfbd4193dfe404d24d51d0e7dbd333faf95f67"
+    },
+    "description": "py-doctoragentopensource-run-f5ff137f36db --json {\"init\":{...},\"args\":{...}} ·     def run(self, inp, img, step_num): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "DoctorAgentOpenSource.run",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "init/model"
+          },
+          {
+            "type": "unknown",
+            "format": "init/processor"
+          },
+          {
+            "type": "unknown",
+            "format": "args/inp"
+          },
+          {
+            "type": "unknown",
+            "format": "args/img"
+          },
+          {
+            "type": "unknown",
+            "format": "args/step_num"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-consultation",
+      "subdomain": "doctor-agent",
+      "task": "generate-doctor-utterance",
+      "inputs": [
+        {
+          "type": "clinical-text",
+          "format": "text"
+        },
+        {
+          "type": "medical-image",
+          "format": "image"
+        },
+        {
+          "type": "step-index",
+          "format": "integer"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "docter-utterance",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/univanxx/3mdbench\",\n  \"revision\": \"97cfbd4193dfe404d24d51d0e7dbd333faf95f67\",\n  \"directory\": \"\",\n  \"bin\": \"py-doctoragentopensource-run-f5ff137f36db\",\n  \"python\": {\n    \"path\": \"agents/doctor_agent.py\",\n    \"sha256\": \"24eb54698c94331a6bb39eb43455dcdfa8a28e237bf0a4054731c33c3be350bf\",\n    \"name\": \"DoctorAgentOpenSource.run\",\n    \"signature\": \"    def run(self, inp, img, step_num):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"inp\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"img\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"step_num\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, model, processor):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"model\",\n          \"annotation\": \"\",\n          \"required\": true\n        },\n        {\n          \"name\": \"processor\",\n          \"annotation\": \"\",\n          \"required\": true\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"agents/doctor_agent.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"agents/doctor_agent.py\",\n        \"sha256\": \"24eb54698c94331a6bb39eb43455dcdfa8a28e237bf0a4054731c33c3be350bf\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"httpx\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"c275e6b6d4535dcc7e13792c7bc2f9a65f667e9b185812283a128756a67e377b\",\n          \"requirement\": \"httpx==0.28.1\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"c275e6b6d4535dcc7e13792c7bc2f9a65f667e9b185812283a128756a67e377b\",\n          \"requirement\": \"openai==1.65.2\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

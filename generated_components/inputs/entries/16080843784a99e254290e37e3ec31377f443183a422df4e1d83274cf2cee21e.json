@@ -1,0 +1,48 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e8f5f6fa66d9dbcafdf3334d4aa40a4bec8443c96c3677ea44f311cbac19ac59",
+    "type": "skill",
+    "name": "supervised-topic-classifier",
+    "description": "对单条用户消息做监督式主题分类：以定性分析专家身份，从给定的 15 个主题类别中选出最能代表该消息首要关切的一个，只返回该主题标签字符串。适用于需将任意一条新消息归入这 15 类之一的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "给定 15 个主题类别按原文由用户或上游无监督抽取步骤提供；本项不强制依赖 unsupervsed-topic-extractor，因原文分类提示以给定类别列表为输入。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "qualitative-analysis",
+      "subdomain": "topic-modeling",
+      "task": "classify-message",
+      "inputs": [
+        {
+          "type": "user-message",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "topic-label",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: supervised-topic-classifier\ndescription: \"对单条用户消息做监督式主题分类：以定性分析专家身份，从给定的 15 个主题类别中选出最能代表该消息首要关切的一个，只返回该主题标签字符串。适用于需将任意一条新消息归入这 15 类之一的场景。\"\n---\n\n# supervised-topic-classifier\n## 输入\n一条用户消息文本，以及给定的 15 个主题类别（Anxiety and Worry、Sleep Issues、Relationship Challenges、Mental Health Management、Physical Health and Pain、Work and Career Stress、Emotional Well-being、Family Dynamics、Motivation and Productivity、Financial Concerns、Coping with Loss、Self-esteem and Confidence、Social Anxiety、Gratitude and Positivity、Health Anxiety）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 角色：定性分析专家。\n- 输入：一条用户消息文本（字符串）。若消息为空或只有空白/无实质主题内容，无法分类，报告输入缺失或内容不足并停止。\n- 阅读消息，识别其首要关切或主题（primary concern or theme）：消息集中表达的核心困扰、问题或关注点，而非附带提及的次要词语。\n- 记录该首要关切的一句话概括，作为下一步对照的中间结果。\n   预期 首要关切概括（一句话，描述该消息集中表达的核心主题）。\n   失败时 消息缺失、为空或仅为无实质内容的字符时，视为输入不足：停止流程，向用户报告缺少可分类的用户消息文本，不猜测标签。\n2. - 将首要关切依次与以下 15 个主题类别逐一对照，取最能代表该消息首要关切的类别：\n1) Anxiety and Worry：对工作、关系或生活不确定性的焦虑与担忧，包括担心被评判、感到不堪重负及焦虑对日常生活的影响。\n2) Sleep Issues：睡眠困难，包括失眠、难以保持睡眠，以及睡眠不佳对情绪和精力水平的影响。\n3) Relationship Challenges：个人关系中的问题，包括分手、感到不被赏识、担心被伴侣替代或觉得自己对伴侣不够好。\n4) Mental Health Management：寻求管理心理健康的途径，如 5-4-3-2-1 技术、写日记、感恩练习等干预。\n5) Physical Health and Pain：慢性疼痛、疲劳及纤维肌痛等具体健康状况对日常功能和情绪的影响。\n6) Work and Career Stress：与工作有关的压力，包括失业、经济不安全感和在工作中表现良好的压力。\n7) Emotinal Well-being：感到低落、悲伤或情绪耗竭，常无明确原因，表现为维持情绪健康的普遍困扰。\n8) Family Dynamics：照护压力、家庭冲突，以及来自家庭成员的支助或其缺失。\n9) Motivation and Productivity：动力挣扎、拖延，以及完成任务或保持生产力的困难。\n10) Financial Concerns：经济压力，担心账单、债务及经济不安全对心理的影响。\n11) Coping with Loss：处理哀伤与丧失，无论是亲人去世还是重要关系的结束。\n12) Self-esteem and Confidence：低自尊感、与他人比较及提高自信的愿望。\n13) Social Anxiety：社交焦虑经历，尤其涉及社交互动或公开演讲的情境。\n14) Gratitude and Positivity：练习感恩、关注生活积极方面以改善心理健康。\n15) Health Anxiety：对健康的担忧，担心症状和患重病的可能，并加重总体焦虑水平。\n- 选择规则：只选一个最能代表首要关切的类别，不多选也不少选；若消息同时涉及多类，以第 1 步识别的首要关觉为准，不因次要提及而改选。\n- 记录所选类别的标准标签原文（逐字照抄，含上方所列拼写形式）。\n   预期 所选主题类别的标准标签字符串（15 个之一）。\n   失败时 15 个类别中无法找到能代表该消息首要关切的类别、或首要关切不能确定时，报告“无法归入给定主题，需人工复核”，不强行指派类别。\n3. - 核验对象：第 2 步选出的标签字符串。\n- 检查点：\n  1) 仅一个类别的标签，未用逗号、斜线、“and/or”等形式并列多个。\n  2) 标签与 15 个给定类别之一逐字一致（大小写、拼写形式照标准列表保留，例如 Anxiety and Worry、Emotinal Well-being、Motivation and Productivity、Coping with Loss、Gratitude and Positivity），未自行改写或扩写。\n  3) 标签内不含逗号以外的说明文字、编号、引号。\n- 若检查不通过：若并列了多类，回到首要关觉重新选一个；若拼写不一致，改为标准标签；修正后重新执行本检查。通过后的标签作为最终待输字符。\n   预期 通过核验的唯一标准主题标签字符串。\n   失败时 经修正仍无法得到唯一且逐字一致的标准标签（如另有不属 15 类的内容）时，停止并报告缺项与已发现的差异，不输出不规范标签。\n4. - 仅返回第 3 步核验通过的主题标签字符串，不附加任何解释、标点、编号、引号、前言或后缀。\n- 输出内容严格等于 15 个标准标签之一，如 \"Anxiety and Worry\" 或 \"Sleep Issues\"（输出时不加引号）。\n   预期 最终交付：单个主题标签字符串，为 15 个给定类别之一。\n   失败时 若前步未得到合规标签（输入不足、无法归类或核验未通过），不输出任何任务标签，仅按前步报告缺项或无法归类。\n## 输出\n单个主题标签字符串（例如 'Anxiety and Worry' 或 'Sleep Issues'）。\n## 完成条件\n输出仅为 15 个给定主题标签之一，且不含任何额外文字或解释。\n输出仅为 15 个给定主题标签之一，且不含任何额外文字或解释。\n## 离线自检\n正常输入 合成输入：一条匿名用户消息“最近总躺在床下睡不着，翻来覆去几个小时，白天没精神”。第 1 步识别首要关觉为睡眠困难；第 2 步对照 15 类，仅“Sleep Issues”直接描述失眠、难以睡眠及其对精力水平的影响，白天没精神属其次要后果；第 3 步确认其为唯一标签且与标准拼写一致；第 4 步只输出：Sleep Issues。\n条件不满足 合成边界输入：一条匿名消息为空字符串，或仅含标点且无实质主题内容；或消息首要关觉为“对上课积分排名规则不满”而 15 个类别（均围绕焦虑、睡眠、关系、健康、工作、财务、丧失、自尊、社交、感恩等）无一能代表该关觉。前一种情况第 1 步报告输入不足并停止；后一种情况第 2 步报告无法归入给定主题、需人工复核并停止；两种情况均不强行输出任一标签。又例：一条消息“工作和睡眠都糟得不行”，第 2 步只选最能代表其首要关觉的那一个类（如首要为工作压力则选 Work and Career Stress），第 3 步拒绝并列两类，确保输出仍为单一标准标签。\n## 限制\n给定 15 个主题类别按原文由用户或上游无监督抽取步骤提供；本项不强制依赖 unsupervsed-topic-extractor，因原文分类提示以给定类别列表为输入。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"supervised-topic-classifier\",\n    \"functionIds\": [\n      \"topic-classification-supervised\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"将单条用户消息归入给定 15 个主题中恰好一个最相关类别并只返回主题标签字符串，是纯文本分类判读任务，可由 currentModel 以定性分析专家身份直接完成，无需外部进程或工具；目录无覆盖该流程的组件。移除它则缺少单条消息的主题分类结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"serious illness, contributing to overall anxiety levels.\\\"]\\n\\n\\n(“Supervised”)\\nTopic\\nclassification\\n\\nYou are an expert qualitative analyst.\\nGiven a user message, classify it into exactly ONE of the following 15 topics.\\nChoose the single most relevant category that best represents the primary concern or theme\\nof the message.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"You must select exactly one topic - no more, no less.\\nReturn only the topic label as a single string, nothing else.\\n\\n\\nReturn only the topic label (e.g., 'Anxiety and Worry' or 'Sleep Issues').\\\"\\n\\nSupplementary Table 5. Prompts for topic classification. This table displays the system prompts for an\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一条用户消息文本，以及给定的 15 个主题类别（Anxiety and Worry、Sleep Issues、Relationship Challenges、Mental Health Management、Physical Health and Pain、Work and Career Stress、Emotional Well-being、Family Dynamics、Motivation and Productivity、Financial Concerns、Coping with Loss、Self-esteem and Confidence、Social Anxiety、Gratitude and Positivity、Health Anxiety）。\",\n      \"steps\": [\n        \"以定性分析专家身份读取单条用户消息，识别其首要关切或主题。\",\n        \"将该消息与给定的 15 个主题类别逐一对照，选出最能代表消息首要关切的恰好一个类别。\",\n        \"确认只选一个主题，不多选也不少选，标签字符串与给定 15 个类别之一逐字一致。\",\n        \"仅返回该主题标签字符串，不附加任何解释或其他文字。\"\n      ],\n      \"output\": \"单个主题标签字符串（例如 'Anxiety and Worry' 或 'Sleep Issues'）。\",\n      \"success\": \"输出仅为 15 个给定主题标签之一，且不含任何额外文字或解释。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"qualitative-analysis\",\n        \"subdomain\": \"topic-modeling\",\n        \"task\": \"classify-message\",\n        \"inputs\": [\n          {\n            \"type\": \"user-message\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"topic-label\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"serious illness, contributing to overall anxiety levels.\\\"]\\n\\n\\n(“Supervised”)\\nTopic\\nclassification\\n\\nYou are an expert qualitative analyst.\\nGiven a user message, classify it into exactly ONE of the following 15 topics.\\nChoose the single most relevant category that best represents the primary concern or theme\\nof the message.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"给定 15 个主题类别按原文由用户或上游无监督抽取步骤提供；本项不强制依赖 unsupervsed-topic-extractor，因原文分类提示以给定类别列表为输入。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出仅为 15 个给定主题标签之一，且不含任何额外文字或解释。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：一条匿名用户消息“最近总躺在床下睡不着，翻来覆去几个小时，白天没精神”。第 1 步识别首要关觉为睡眠困难；第 2 步对照 15 类，仅“Sleep Issues”直接描述失眠、难以睡眠及其对精力水平的影响，白天没精神属其次要后果；第 3 步确认其为唯一标签且与标准拼写一致；第 4 步只输出：Sleep Issues。\",\n  \"negative\": \"合成边界输入：一条匿名消息为空字符串，或仅含标点且无实质主题内容；或消息首要关觉为“对上课积分排名规则不满”而 15 个类别（均围绕焦虑、睡眠、关系、健康、工作、财务、丧失、自尊、社交、感恩等）无一能代表该关觉。前一种情况第 1 步报告输入不足并停止；后一种情况第 2 步报告无法归入给定主题、需人工复核并停止；两种情况均不强行输出任一标签。又例：一条消息“工作和睡眠都糟得不行”，第 2 步只选最能代表其首要关觉的那一个类（如首要为工作压力则选 Work and Career Stress），第 3 步拒绝并列两类，确保输出仍为单一标准标签。\"\n}"
+    }
+  ]
+}

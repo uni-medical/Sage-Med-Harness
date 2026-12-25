@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ad95894938822c64e29f9adfd74266561f7f6de4da2ec88de3e520941836c7ba",
+    "type": "skill",
+    "name": "dosing-error-ape-scoring-workflow",
+    "description": "依据推荐与参考医嘱的结构化剂量/时间字段推算总日剂量（TDD），逐给药事件计算绝对百分比误差 APE，并以 APE > 25% 标记超容差。适用于万古霉素住院给药事件的剂量推荐质量评分。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：参考医嘱的结构化剂量与时间字段来源（原文从 EHR 医嘱读取，passageIds 69）。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "vancomycin",
+      "subdomain": "scoring",
+      "task": "ape-scoring",
+      "inputs": [
+        {
+          "type": "recommed-dose"
+        },
+        {
+          "type": "reference-order-dose"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ape-score"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: dosing-error-ape-scoring-workflow\ndescription: \"依据推荐与参考医嘱的结构化剂量/时间字段推算总日剂量（TDD），逐给药事件计算绝对百分比误差 APE，并以 APE > 25% 标记超容差。适用于万古霉素住院给药事件的剂量推荐质量评分。\"\n---\n\n# dosing-error-ape-scoring-workflow\n## 输入\n系统给出的推荐总日剂量与间隔，以及参考（治疗药师）医嘱的结构化剂量与时间字段。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取第0步传入的输入：推荐方案（剂量、剂量单位、给药间隔、间隔单位）与参考医嘱（结构化剂量字段与时间字段）。\n1) 参考剂量与参考间隔的直接读取：若参考医嘱直接给出单次剂量与给药间隔（含单位或可解释的给药时间表达，如每12小时、每24小时），据此折算参考单次剂量与参考间隔（小时）。若只给出每次给药的时间点或多个给药时间字段，则按时间点折算给药间隔（相邻间隔一致时取该间隔；不一致时按各时间点当日的实际给药次数折算 TDD，不擅自取均值或默认间隔）。\n2) 推荐总日剂量 TDD_rec：优先使用系统直接给出的推荐总日剂量；若只给出单次剂量与间隔，则 TDD_rec = 单次剂量 × (24 ÷ 间隔小时)，剂量单位须与参考一致，不一致时仅做单位换算不得改变数值含义。\n3) 参考总日剂量 TDD_ref：参考当日每次单次剂量之和（即参考单次剂量 × 当日给药次数），或参考单次剂量 × (24 ÷ 参考间隔小时)。\n4) 输入缺失或单位/间隔无法解释时，不猜测默认值，标记为不可评分（unscorable）并记录缺项。\n- 结构校验：TDD_ref 必须为正数；TDD_rec 必须为非负有限数且单位与 TDD_ref 一致。\n   预期 结构化剂量流水：每个给药事件的 event_id、TDD_rec、TDD_ref（单位一致）、参考间隔与解释依据、以及“可评分/不可评分（缺项原因）”标记。\n   失败时 若某事件缺少参考剂量或间隔字段、剂量单位无法换算、TDD_ref ≤ 0 或 TDD_rec 缺失/非有限，则该事件标记为不可评分并向用户报告缺项原因，不为其计算 APE；其余事件继续处理。\n2. 对第1步中每个标记为可评分的事件，读取 TDD_rec 与 TDD_ref（同一剂量单位），按公式计算绝对百分比误差：APE = |TDD_rec − TDD_ref| / TDD_ref。\n- 结果以无量纲的比例或百分数表示，明确标为 APE_pct = APE × 100（%）。\n- 取值约定：TDD_rec 等于 TDD_ref 时 APE = 0；TDD_ref 为正当分母保证计算确定。\n- 不截断、不四舍到固定小数以外（可保留足够精度，展示时可说明小数位）。\n- 不可评分事件跳过，不产生 APE 数值，保持标记。\n   预期 AP E 数值表：每个可评分事件得到 ape_ratio 与 ape_pct（%），不可评分事件列出缺项标记。\n   失败时 如果某可评分事件计算时出现单位不一致未能换算（TDD_rec 与 TDD_ref 不可比）、分母非正或数值溢出，则该事件转为不可评分并报告原因；其余事件照常计算。\n3. 对第2步每个取得 APE 的事件，按严格大于阈值判定：若 APE > 25%（即 APE_pct > 25，严格“>”，等于 25% 或小于 25% 均不属于超容差），标记 out_of_tolerance = true；否则 out_of_tolerance = false。\n- 不可评分事件不赋予 APE 与超容差结论，标记为不可评分并保留缺项说明。\n- 该阈值 25% 是容差带上限，不是 ≥；边界 APE = 25% 视为容差内。\n- 逐事件独立判断，某事件是否超容差不影响其他事件。\n   预期 逐事件超容差标记表：event_id、ape_pct、out_of_tolerance（true/false）或不可评分标记。\n   失败时 若事件尚未取得 APE（不可评分），不标记超容差、不猜测；其余事件正常判断并继续。该步本身不因个别事件不可评分而整体失败。\n4. 汇总并输出最终结果（第1–3步的产物），对每个给药事件给出：event_id、TDD_rec、TDD_ref、ape_pct（%）、out_of_tolerance（true/false）或不可评分标记与原因。\n- 同时给出汇总统计（可选但应给出）：可评分事件总数、超容差事件数、超容差比例、平均 APE；仅对可评分事件统计，并明确分母。\n- 若输入含多套系统/条件（如高自主与低自主、有无指南、推荐方案来源），按事件或条件分别保留各自输出，不混并。\n- 输出须便于独立验收：每个事件都有 APE 数值，APE > 25% 的事件被标记超容差，APE 与公式一致。\n   预期 文档/数据结果表：每个给药事件的 APE 数值与是否超容差标记（含不可评分项与原因），以及可评分事件的平均 APE、超容差数量与比例等汇总统计。\n   失败时 若无任何可评分事件，最终结果只输出不可评分清单与原因，不编造 APE 或汇总值；若只有部分事件不可评分，正常输出其余事件结果并在报告中列出不可评分项。\n## 输出\n每个给药事件的 APE 数值与是否超容差标记。\n## 完成条件\n每个事件都有 APE 数值；APE > 25% 的事件被标记为超容差；APE 计算与公式一致。\n每个事件都有 APE 数值；APER > 25% 的事件被标记为超容差；APER 计算与公式一致。\n## 离线自检\n正常输入 合成正常输入：事件E1：推荐单次1250 mg q12h(24/12=2次/日)，TDD_rec=2500 mg/day；参考单次1000 mg q12h，TDD_ref=2000 mg/day。由第1步TDD换算，第2步APE=|2500−2000|/2000=0.25，即25.0%；第3步严格APE>25%不成立（等于25%），out_of_tolerance=false。事件E2：推荐单次750 mg而参考1250 mg q12h（TDD_ref=2500 mg/day），TDD_rec=1500，APE=|1500−2500|/2500=0.40=40.0%，>25%，out_of_tolerance=true。汇总：可评分2例，超容差1例（50%），平均APE=32.5%。\n条件不满足 合成缺条件输入：事件E3参考医嘱只有“vancomycin 按医嘱”缺结构化剂量字段，或参考间隔不可解释；第1步标记不可评分，第2步不计算APE，第3步不给超容差结论，第4步只输出缺项原因。事件E4参考剂量为0（TDD_ref=0）不合法，同样不可评分。事件E5参考单次1000 mg q24h（TDD_ref=1000 mg/day），推荐500 mg q12h（TDD_rec=1000 mg/day），APE=0，out_of_tolerance=false。整体输出：E3、E4列入不可评分清单，E5正常给出APE=0%与非超容差，其余事件照常处理，不以猜测值补齐缺失事件。\n## 限制\n待确认：参考医嘱的结构化剂量与时间字段来源（原文从 EHR 医嘱读取，passageIds 69）。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"dosing-error-ape-scoring-workflow\",\n    \"functionIds\": [\n      \"dosing-error-ape-scoring\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"无目录组件提供 APE 计算与超容差标记；规则明确（APE = |推荐总日剂量 − 参考总日剂量| / 参考总日剂量，以 25% 为容差带，APE > 25% 标记超容差），可由当前模型直接读取相对结构化剂量与时间字段并计算；移除它将缺少该评分结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"dose ordered that day. The configurations ran in a daily batch after the reference order had been\\nwritten, so laboratory results that posted later that day were visible to them. \\n\\nThe reference dose and\\ninterval were read from the structured dose and timing fields of the order. For each event, absolute\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"percentage error (APE) was the absolute difference between the recommended and the reference\\ntotal daily dose (TDD), divided by the reference. \\n\\nTo characterize the nature and frequency of potentially unsafe recommendations, pharmacists\\nreviewed a random sample of out-of-tolerance recommendations (APE > 25%). Each reviewed\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"系统给出的推荐总日剂量与间隔，以及参考（治疗药师）医嘱的结构化剂量与时间字段。\",\n      \"steps\": [\n        \"从参考医嘱的结构化剂量与时间字段读取参考剂量与间隔，并由推荐剂量与间隔计算推荐总日剂量。\",\n        \"对每个给药事件计算 APE = |推荐总日剂量 − 参考总日剂量| / 参考总日剂量。\",\n        \"将 APE > 25% 的事件标记为超容差。\",\n        \"输出每个事件的 APE 数值与是否超容差标记。\"\n      ],\n      \"output\": \"每个给药事件的 APE 数值与是否超容差标记。\",\n      \"success\": \"每个事件都有 APE 数值；APE > 25% 的事件被标记为超容差；APE 计算与公式一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"vancomycin\",\n        \"subdomain\": \"scoring\",\n        \"task\": \"ape-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"recommed-dose\"\n          },\n          {\n            \"type\": \"reference-order-dose\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"ape-score\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"percentage error (APE) was the absolute difference between the recommended and the reference\\ntotal daily dose (TDD), divided by the reference. \\n\\nTo characterize the nature and frequency of potentially unsafe recommendations, pharmacists\\nreviewed a random sample of out-of-tolerance recommendations (APE > 25%). Each reviewed\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：参考医嘱的结构化剂量与时间字段来源（原文从 EHR 医嘱读取，passageIds 69）。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个事件都有 APE 数值；APER > 25% 的事件被标记为超容差；APER 计算与公式一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：事件E1：推荐单次1250 mg q12h(24/12=2次/日)，TDD_rec=2500 mg/day；参考单次1000 mg q12h，TDD_ref=2000 mg/day。由第1步TDD换算，第2步APE=|2500−2000|/2000=0.25，即25.0%；第3步严格APE>25%不成立（等于25%），out_of_tolerance=false。事件E2：推荐单次750 mg而参考1250 mg q12h（TDD_ref=2500 mg/day），TDD_rec=1500，APE=|1500−2500|/2500=0.40=40.0%，>25%，out_of_tolerance=true。汇总：可评分2例，超容差1例（50%），平均APE=32.5%。\",\n  \"negative\": \"合成缺条件输入：事件E3参考医嘱只有“vancomycin 按医嘱”缺结构化剂量字段，或参考间隔不可解释；第1步标记不可评分，第2步不计算APE，第3步不给超容差结论，第4步只输出缺项原因。事件E4参考剂量为0（TDD_ref=0）不合法，同样不可评分。事件E5参考单次1000 mg q24h（TDD_ref=1000 mg/day），推荐500 mg q12h（TDD_rec=1000 mg/day），APE=0，out_of_tolerance=false。整体输出：E3、E4列入不可评分清单，E5正常给出APE=0%与非超容差，其余事件照常处理，不以猜测值补齐缺失事件。\"\n}"
+    }
+  ]
+}

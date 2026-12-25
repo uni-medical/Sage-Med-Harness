@@ -1,0 +1,74 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:bd9c23a27cf5f925399b75165daf933c58eb89ec2ebb99f6f8a5f40e80b9d388",
+    "name": "py-doctor-agent-a-single-disease-evaluator-071412b10bdf",
+    "source": {
+      "repository": "https://github.com/shenshaowei/RE-MCDF",
+      "revision": "dda5cc6f7bb9b633a3a838bc301daebea7bdd3c7"
+    },
+    "description": "py-doctor-agent-a-single-disease-evaluator-071412b10bdf --json {\"init\":{...},\"args\":{...}} ·     def agent_a_single_disease_evaluator(self, diseases_with_evidence, emr_context): 智能体A：单疾病证据评估专家（批量版）\n一次性评估多个疾病的证据强度，考虑具体连接路径",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "智能体A：单疾病证据评估专家（批量版）\n一次性评估多个疾病的证据强度，考虑具体连接路径",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "init/chat_model"
+          },
+          {
+            "type": "unknown",
+            "format": "args/diseases_with_evidence"
+          },
+          {
+            "type": "unknown",
+            "format": "args/emr_context"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-diagnosis",
+      "subdomain": "single-disease-evaluation",
+      "task": "evidence-consistency",
+      "inputs": [
+        {
+          "type": "diseases-with-evidence",
+          "format": "json"
+        },
+        {
+          "type": "emr-context",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evidence-scores",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "medical-knowledge-graph"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/shenshaowei/RE-MCDF\",\n  \"revision\": \"dda5cc6f7bb9b633a3a838bc301daebea7bdd3c7\",\n  \"directory\": \"\",\n  \"bin\": \"py-doctor-agent-a-single-disease-evaluator-071412b10bdf\",\n  \"python\": {\n    \"path\": \"src/main/doctor.py\",\n    \"sha256\": \"73186678a8a5498b476597880a64bbb33f8a030bdbf4c47ef2afd5830f7f2460\",\n    \"name\": \"Doctor.agent_a_single_disease_evaluator\",\n    \"signature\": \"    def agent_a_single_disease_evaluator(self, diseases_with_evidence, emr_context):\",\n    \"description\": \"智能体A：单疾病证据评估专家（批量版）\\n一次性评估多个疾病的证据强度，考虑具体连接路径\",\n    \"parameters\": [\n      {\n        \"name\": \"diseases_with_evidence\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"emr_context\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, chat_model):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"chat_model\",\n          \"annotation\": \"\",\n          \"required\": true\n        }\n      ]\n    }\n  }\n}"
+    }
+  ]
+}

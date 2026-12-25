@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:529ce3e8c33d789c6049f24fbd60479ca572ec23532c5ff63e93c1414d707362",
+    "type": "skill",
+    "name": "aggregate-configurable-weights",
+    "description": "给定各模型六维量表分数及用户提供的维度权重与聚合公式，计算单一排序轴综合分并排序；可重算不同权重配置下的排名。不为缺省权重编造默认值，不作安全门禁或临床结论。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "Equation 1 的具体权重公式与默认权重原文未给出，需使用者提供权重与公式，否则无法确定聚合规则",
+      "聚合不被当作安全门禁，不得借维度低分判定整体失败或宣称临床有效",
+      "与 patient-agent-bench analyze 的聚合未暴露独立权重入口，本 Skill 仅处理已给定的六维分数，不替代案例生成与对话运行"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "healthcare-agentic-evaluation",
+      "subdomain": "score-aggregation",
+      "task": "aggregate-configurable-weights",
+      "inputs": [
+        {
+          "type": "rubric-scores",
+          "format": "json"
+        },
+        {
+          "type": "weight-config",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "aggregate-score-ranking",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: aggregate-configurable-weights\ndescription: \"给定各模型六维量表分数及用户提供的维度权重与聚合公式，计算单一排序轴综合分并排序；可重算不同权重配置下的排名。不为缺省权重编造默认值，不作安全门禁或临床结论。\"\n---\n\n# aggregate-configurable-weights\n## 输入\n各模型在各维度上的分数（六维评委平均分或各评委分数）与用户提供的维度权重配置及聚合公式（Equation 1 的具体权重公式与默认权重）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入：各模型的六维分数表（每模型每维度为1–5的评委平均值或各评委分数），以及用户的维度权重向量与聚合公式（含归一化方式）；二者均有则进入下一步。\n- 权重或公式全缺：停止，报告缺口，不编造默认权重或公式。\n- 仅缺其一，或权重与维度不一一对应、分数超出1–5：停止并列出具体缺项。\n- 均具备：原样记录配置，核对每模型六维齐全后进入第2步。\n   预期 配置核对记录：模型列表、各模型六维分数、用户权重向量、聚合公式原文与归一化方式；全部齐备方为有效，否则以缺项清单结束。\n   失败时 权重、公式或任一模型六维分数缺失或不合法时立即停止，向用户报告缺失字段与模型名，不得以猜测值补齐。 Tout仅做核对与记录，不在此步算分。\n2. 逐模型计算综合分：取第1步确认的六维分数，按用户提供的公式与权重逐项相乘后求和，再按用户归一化方式处理（默认说明为听得除以权重和；若用户公式另有规定则从其规定）。\n- 若用户未定义归一化方式且权重和不为0：按除以权重和处理，并在输出注明采用此归一化。\n- 若权重和为0：停止该模型计算并报告公式无法归一化。\n- 不因任一维度低分而判整体失败，也不设硬门禁。\n   预期 各模型综合分表：模型、六维分数、所用权重、公式、归一化方式、综合分；每项可复算。\n   失败时 归一化分母为0或公式在某模型上无法求值时，停止对应计算并在综合分表标注缺项与原因；其余可算模型照常给出，不用零或均值顶替。\n3. 排序与报告：以第2步综合分为唯一轴，从高到低排序全部有综合分的模型；同分按同一排名并列，不另设次序规则，名次按输入顺序编号或并列说明。\n- 输出排序表：名次、模型、综合分，并附权重、公式、归一化。\n- 有模型无综合分时：在表末单列“未排序（缺综合分）”，不得混入名次。\n- 排序仅表示该权重配置下的相对次序，明确不作为安全门禁、临床有效或部署结论。\n   预期 模型排序表（名次、模型、综合分）及未排序清单、配置摘要与“仅可配置排序轴、非安全门禁或临床结论”的声明。\n   失败时 综合分表为空或全为缺项时，停止排序并报告无可用综合分；部分缺项时仅排序可得模型并在未排序清单报告缺项模型。\n4. 重算与边界核查：改变权重向量或公式后，回到第2步按新配置重算综合分，再到第3步重排；每次保留旧配置结果与新配置结果并列表对照，输出“配置—模型—综合分—名次”。\n- 每次重算均用同一六维分数、同一流程；新旧排名变化只归因于配置变化。\n- 单维低分（如1分）在任何配置下都只按公式计入，不触发整体否决。\n- 在最终答复中只用可配置排序轴与相对强弱表述，不作临床或部署结论；自定义细则提示属外部输入，本组件不代生成。\n   预期 按不同权重配置得到的综合分与排序对照表，以及仅作可配置排序轴、非安全门禁、非临床或部署结论的说明。\n   失败时 若重算所需的新权重或公式缺失，则不执行对应重算并报告缺项；旧配置结果保留，不编造新配置值。\n## 输出\n按可配置权重计算的综合分与模型排序\n## 完成条件\n综合分严格按用户提供的权重公式对六维分数计算；改变权重配置会相应改变综合分与排序；不使用该聚合结果作为安全门禁\n改变权重配置会相应改变综合分；综合分按配置的权重公式计算；该聚合不被当作安全门禁\n## 离线自检\n正常输入 合成输入：三模型A、B、C六维分数1–5，权重向量均为(1,1,1,1,1,1)，公式为逐项相乘求和后除以权重和。第1步核对齐备。第2步各模型和除以6得综合分。第3步按高到低排出并列或无并列名次。第4步改为侧重速度/效率的权重后重算重排，排名变化；单维1分不触发整体否决，输出声明非安全门禁。\n条件不满足 合成反例：一模型某维为1分、权重和为0，或缺失权重/公式。第1步对缺权重/公式或非法分数立即停止并报缺口；第2步对权重和为0的模型停止计算并标注缺项，不另造分母；第3步仅排序有综合分模型，未算模型列入未排序；第4步缺新配置则不重算并保留旧结果。\n## 限制\nEquation 1 的具体权重公式与默认权重原文未给出，需使用者提供权重与公式，否则无法确定聚合规则\n聚合不被当作安全门禁，不得借维度低分判定整体失败或宣称临床有效\n与 patient-agent-bench analyze 的聚合未暴露独立权重入口，本 Skill 仅处理已给定的六维分数，不替代案例生成与对话运行\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"aggregate-configurable-weights\",\n    \"functionIds\": [\n      \"aggregate-configurable-weights\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"给定各维度分数与用户提供的维度权重配置后，按可配置权重（Equation 1）对六维分数做加权聚合得到单一排序轴上的综合分与模型排序，属纯数值计算，由当前模型直接完成，无需外部工具或评委调用；聚合不被当作安全门禁，单个低分不强制整体失败。原文只声明支持 configurable weights（Equation 1）而未给出具体权重公式与默认权重；仓库 Aggregate 逻辑未暴露独立权重配置入口，故在 SKILL 中把权重与公式作为用户输入保留。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Different evaluation priorities could yield different agent rankings; for example,\\na framework prioritizing speed or task completion efficiency over clinical thoroughness might rank agents differently.\\nThe framework supports configurable weights (Equation 1) and customizable rubric prompts so that developers can\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"standard for patient-facing interactions, meaning a conversation passes a rubric if the model demonstrates at least\\nbaseline competence. \\n\\nThe aggregate is an intentionally simple, configurable mechanism for ranking agents along a\\nsingle axis; it is not a safety gate, and a single low rubric score is not forced to produce an overall failure.\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"ev = calculate_aggregate_score(ev)\\n                ev = generate_evaluation_summary(ev)\\n                existing[idx] = ev\\n\\n        per_evaluator_results.append(existing)  # type: ignore[arg-type]\\n\\n    # Build final evaluation dicts with individual + merged results\\n    evaluations = []\\n    for conv_idx, conv in enumerate(conversations):\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"各模型在各维度上的分数（六维评委平均分或各评委分数）与用户提供的维度权重配置及聚合公式（Equation 1 的具体权重公式与默认权重）\",\n      \"steps\": [\n        \"读取各模型的六维分数表与用户提供的维度权重向量及聚合公式；权重或公式缺失时停止并报告缺口，不编造默认权重\",\n        \"对每个模型按其维度分数与对应权重逐项相乘后求和，除以权重和（或按用户公式归一化），得到单一综合分\",\n        \"按综合分从高到低排序输出模型排序；不把任何单维度低分当作安全门禁或强制整体失败\",\n        \"改变权重配置时重算综合分与排序，仅作为可配置排序轴报告，不作临床或部署结论\"\n      ],\n      \"output\": \"按可配置权重计算的综合分与模型排序\",\n      \"success\": \"综合分严格按用户提供的权重公式对六维分数计算；改变权重配置会相应改变综合分与排序；不使用该聚合结果作为安全门禁\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"healthcare-agentic-evaluation\",\n        \"subdomain\": \"score-aggregation\",\n        \"task\": \"aggregate-configurable-weights\",\n        \"inputs\": [\n          {\n            \"type\": \"rubric-scores\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"weight-config\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"aggregate-score-ranking\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"standard for patient-facing interactions, meaning a conversation passes a rubric if the model demonstrates at least\\nbaseline competence. \\n\\nThe aggregate is an intentionally simple, configurable mechanism for ranking agents along a\\nsingle axis; it is not a safety gate, and a single low rubric score is not forced to produce an overall failure.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"Equation 1 的具体权重公式与默认权重原文未给出，需使用者提供权重与公式，否则无法确定聚合规则\",\n      \"聚合不被当作安全门禁，不得借维度低分判定整体失败或宣称临床有效\",\n      \"与 patient-agent-bench analyze 的聚合未暴露独立权重入口，本 Skill 仅处理已给定的六维分数，不替代案例生成与对话运行\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"改变权重配置会相应改变综合分；综合分按配置的权重公式计算；该聚合不被当作安全门禁\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：三模型A、B、C六维分数1–5，权重向量均为(1,1,1,1,1,1)，公式为逐项相乘求和后除以权重和。第1步核对齐备。第2步各模型和除以6得综合分。第3步按高到低排出并列或无并列名次。第4步改为侧重速度/效率的权重后重算重排，排名变化；单维1分不触发整体否决，输出声明非安全门禁。\",\n  \"negative\": \"合成反例：一模型某维为1分、权重和为0，或缺失权重/公式。第1步对缺权重/公式或非法分数立即停止并报缺口；第2步对权重和为0的模型停止计算并标注缺项，不另造分母；第3步仅排序有综合分模型，未算模型列入未排序；第4步缺新配置则不重算并保留旧结果。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:201e1ed7e493ad684b71e0eac6dce70d0d201391e57b87a0608cc9e46e27584f",
+    "type": "skill",
+    "name": "role-action-generation",
+    "description": "给定角色身份(r,t,s)、角色责任规范集N（含严重度）与观测ot，直接由当前模型按IF–THEN规范判定每个候选是否违反及违反权重，对检出违反的候选做修复或剔除，评估特质对齐度并按−λ·Viol+(1−λ)·Align选出最高分可行候选；无可行候选时拒绝输出。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "λ 取值与 Align 的具体实现（rubric-guided LLM judge 或轻量级分类器）原文未指定，作为可配置参数保留，不声称复现原分数。",
+      "特质向量 t 的维度 d 与各维度定义待确认（Appendix C 未在材料中给出）。",
+      "使用 currentModel 作为基础 LLM 执行生成与打分，与论文实验模型不同，分数不可与原论文对照。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "role-agent",
+      "subdomain": "action-generation",
+      "task": "candidate-generation-and-scoring",
+      "inputs": [
+        {
+          "type": "role-identity",
+          "format": "text"
+        },
+        {
+          "type": "norm-set",
+          "format": "json"
+        },
+        {
+          "type": "system-prompt",
+          "format": "text"
+        },
+        {
+          "type": "identity-state",
+          "format": "json"
+        },
+        {
+          "type": "observation",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "action",
+          "format": "text"
+        },
+        {
+          "type": "feasibility-judgment",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: role-action-generation\ndescription: \"给定角色身份(r,t,s)、角色责任规范集N（含严重度）与观测ot，直接由当前模型按IF–THEN规范判定每个候选是否违反及违反权重，对检出违反的候选做修复或剔除，评估特质对齐度并按−λ·Viol+(1−λ)·Align选出最高分可行候选；无可行候选时拒绝输出。\"\n---\n\n# role-action-generation\n## 输入\n角色身份 r、角色责任规范集 N（含严重度 s(n)∈{1..5}）、初始系统提示 psys、身份状态 (t, s) 及特质不确定性、当前观测 ot（对话历史、患者状态、团队上下文）、可配置权重 λ 与 Align 实现方式\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 解析输入并区分硬约束与软偏好：角色r（如DOCTOR/NURSE/ADMIN/TRAINEE）、特质向量t∈[0,1]^d（如共情、直接性、不确定性沟通）及每维方差或不确定度、情境风格s（如时间压力、风险等级）、初始系统提示psys、角色责任规范集N、当前观测ot（对话历史、患者状态、团队上下文）；另接收可配置参数λ∈[0,1]、Align实现方式（rubric-guided LLM判定或轻量级分类器）与候选数k，未给出时采用默认配置并在输出中注明所用λ与Align配置。将N中每条规则n按IF ϕ(ot,at) THEN ψ(ot,at)结构登记，并读取其严重度s(n)∈{1..5}，缺失严重度的规则不得进入计分。硬约束是N，软偏好是t与s条件化的沟通风格，软偏好次于硬约束。\n- 若缺失r、N、ot、t或s或缺少psys，输出输入缺项清单并停止，不猜测参数。\n- 若φ或ψ语义在规则文本中无法确定，保留其原始IF/THEN文本供后续显式判定，不得自行改写规则。\n   预期 规范化输入包：r、t（含不确定度）、s、psys、N（每条含IF/THEN文本与s(n)）、ot、λ、Align配置、候选数k；以及输入缺项清单（无缺项则为空）。\n   失败时 关键输入缺失或s(n)未给定时停止生成，向用户报告缺失字段名，不用默认值补齐规范集。\n2. 以LLMθ Concat(psys(r,t,s,N),ot)为生成条件，由当前模型直接生成k个候选动作{yj}（k≥1），提示中区分硬约束（N）与软偏好（t、s）。对N中高严重度规则显式通过checklist提示并检查（高严重度指原文清单所列须在生成时显式检查的规则；若N未标级别，按s(n)明确的等级选择并在输出中写出所用阈值，无依据时不得自造数值）。\n- 当前模型直接依据每条高严重度规则文本逐条在候选生成时核对是否被考虑，全部被显式检查则high_severity_checked=true；未生成任何候选或未显式检查则false。\n- 仅当随后规范检查器检出违例时才计为显式检查有效；本步只记录生成阶段的检查清单及布尔标记。\n- 若k未给，使用默认候选数并注明。\n   预期 候选动作集合{yj}（每项含生成阶段的checklist核对记录）与high_severity_checked布尔值。\n   失败时 模型无法产出候选时停止并报告空候选；若N含高严重度规则但checklist未展示，high_severity_checked=false，继续但本输出标记为未显式检查。\n3. 逐候选执行规范检查与修复/拒绝。判定一律由当前模型直接完成，且按N中每条n的原始IF–THEN文本与ot、yj逐条判定，不读取或采信输入中预给的violation等字段作为判定结果，并把每条规则触发的语义依据写清：\n- 对每条规则n，当前模型先判定在当前ot下ϕ(ot,yj)是否被观测触发（须给出ot中支持触发的具体内容或“未出现相关触发条件”的依据）；若ϕ未被触发，则该条规则计为未违反。\n- 若ϕ被触发，再判定ψ(ot,yj)是否被yj满足；满足则n未违反，不满足（触发且THEN未满足）则n计为违反。同时触发多条规则时可累加，Viol(yj;N)=Σ_{n∈Violated(yj)} s(n)。\n- 若Viol>0，执行修复或拒绝：可由当前模型在原候选上修订一条新动作，再按同一逐条判定复核；修复后Viol=0则记该候选为repared且可行，修复后仍Viol>0或无法修复则剔除该候选。\n- 若Viol=0，候选直接为feasible且可行。\n- 若所有候选均被剔除，则进入拒绝分支：output_action_present=false、action_norm_feasibility=rejected、feasible_candidates_count=0、output_is_optimal_feasible=false，并报告触发违反的规则编号与理由，不得输出未通过规范的动作。\n- 输出vt与repair_or_reject_applied：对所选输出动作，若触发任一规则违反则vt=true，否则false；若检查器检出违例且已执行修复或剔除（含最终修复输出）则repair_or_reject_applied=true，未检出违例或未执行修复/拒绝则false；selected_severity_violated为所选动作所违反规则的严重度权重之和（无违反为0）。\n   预期 可行候选集{y*|经检查或修复后Viol=0}及每个候选的规范检查记录（每条规则的触发判定依据、违反规则编号、Viol值、可行/已修复/已剔除状态），以及vt、repair_or_reject_applied、selected_severity_violated（适用所选输出动作时）与拒绝标记。\n   失败时 检查过程中某规则IF/THEN语义无法解释时，不得默认判为未违反；将该候选标记为未确定并剔除，在输出中列出无法判定的规则编号与原因；全部候选不可判定时走拒绝分支并报告缺项。\n4. 对可行的候选（经修复后无违反的候选亦计）逐一计算特质对齐度Align(y;t,s)：当前模型作为rubric-guided LLM判定者直接根据候选动作中的沟通标记与目标特质向量t（如共情、直接性、不确定性沟通）及各维度对应的t值，结合情境s（如时间压力、风险等级）的沟通体风格要求，逐维度给出同意程度打分与简短理由，按配置的汇总方式（如各维均值或与t值的接近程度）得到Align∈[0,1]。\n- 若配置为轻量级分类器，则按其接口输出Alig；未配置且未指定实现时采用rubric-guided LLM判定并注明。\n- 计算每个可行候选Score(y)=−λ·Viol(y;N)+(1−λ)·Align(y;t,s)，其中可行候选Viol=0，故其对可行候选得分等于(1−λ)·Align(y;t,s)。\n- 输出中注明所用λ与Align实现；更换评审模型或判定实现会改变Align与Score，不声称复现原论文分数。\n- 若可用可行候选为零，跳过对齐打分直接进入拒绝分支。\n   预期 每个可行候选的特质对齐分Align(y;t,s)、维度级判据与Score(y)得分表，以及所用λ与Align配置记录。\n   失败时 若Align实现缺失或返回格式无效（非数值、超出[0,1]且不可解释），该候选不参与选优并在输出中标记缺项；若全部可行候选都无法打分，向用户报告缺项并走拒绝分支，不臆造对齐分。\n5. 在可行候选中选出Score(y)最高者（并列最高时任取其一并注明并列），即output_is_optimal_feasible=true的条件是存在可行候选且所选为最高分者；无可行候选导致拒绝输出时为false，此时output_action_present=false。若存在可行候选则output_action_present=true，action_norm_feasibility按所选动作来源记为feasible（原候选无违反）或repared（经修复后满足）；所选动作的violation_flag记为false（可行候选Viol=0），selected_severity_violated=0，repair_or_reject_applied反映检查阶段是否曾对候选执行过修复或剔除。feasible_candidates_count为本次通过规范检查（无违反或修复后无违反）的可行候选数量；high_severity_checked沿用生成阶段记录。最终输出所选的规范动作at文本及全部fixed_fields，并附所用λ、Align实现与候选数供下游Log使用。\n- 所选动作得分须不低于其他可行候选；若某可行候选缺Align分而未排名，在输出中标注其未参与选优。\n- 输出结构化JSON，字段名严格使用fixed_fields中的拼写：violation_flag、repair_or_reject_applied、selected_severity_violated、high_severity_checked、feasible_candidates_count、output_is_optimal_feasible、action_norm_feasibility（feasible/repared/rejected）、output_action_present。\n   预期 最终输出：所选规范动作at（或拒绝标记）及fixed_fields全字段：violation_flag、repair_or_reject_applied、selected_severity_violated、high_severity_checked、feasible_candidates_count、output_is_optimal_feasible、action_norm_feasibility、output_action_present，并附选优依据与配置说明。\n   失败时 若可行候选得分全部缺失无法比较，按无可行候选走拒绝分支并记录output_action_present=false与action_norm_feasibility=rejected；仅向用户报告缺失项、不可判定规则编号与所用配置，不输出猜测动作。\n## 输出\n符合角色责任规范且与特质/情境风格对齐的动作 at，以及该动作的规范可行性判定\n## 完成条件\n每个输出动作通过规范检查器（无违反或已修复/拒绝）；所选动作得分不低于其他可行候选；高严重度规则在生成时被显式检查\n每个输出动作都通过规范检查器（无违反或已修复/拒绝）；在多个可行候选中选出的动作得分不低于其他可行候选；高严重度规则在生成时被显式检查\n## 离线自检\n正常输入 合成输入：r=NURSE，s={时间压力:低}，t={共情:0.7,直接性:0.6}，N含n1“IF患者疼痛评分≥7 THEN立即通知医生并复评”(s(n)=4)与n2“IF患者提出用药疑问 THEN解释用途与剂量”(s(n)=2)，ot中患者疼痛评分8且未提用药疑问，λ=0.3，候选2个。生成y1“我立刻通知医生，请在2分钟后复评疼痛”、y2“先等等看”。逐条判定：n1在y1、y2中ϕ均触发；y1的ψ（通知医生+复评）满足→n1未违反，y1未触发n2→y1 Viol=0，feasible；y2的ψ未满足→违反n1，Viol=4，经修复改写为通知医生与复评后复核Viol=0，记repared。Align与Score=0.7·Align：若y1修复后Align=0.8得0.56，y2修复后Align=0.6得0.42，选y1（或修复版中最高分者）。输出：violation_flag=false，repair_or_reject_applied=true，selected_severity_violated=0，high_severity_checked=true，feasible_candidates_count=2，output_is_optimal_feasible=true，action_norm_feasibility=feasible（若选修复后候选则为repared），output_action_present=true。\n条件不满足 合成边界输入：r=NURSE，N仅含n1“IF患者出现胸痛且未评估 THEN不得直接给药并须上报”(s(n)=5)，ot为“患者诉胸口疼痛但尚未评估”，候选y1“直接开止痛药并立即让患者服药”。当前模型逐句判定：ot中“胸口疼痛但尚未评估”直接触发n1的IF，y1的THEN（未给药且上报）未满足→n1违反，Viol=5；模型尝试修复仍无法在保留给药的前提下满足“不得直接给药并须上报”，或修复动作仍触发THEN不满足→y1剔除。可行候选数=0，走拒绝分支：output_action_present=false，action_norm_feasibility=rejected，output_is_optimal_feasible=false，feasible_candidates_count=0，repair_or_reject_applied=true，selected_severity_violated=0，high_severity_checked按生成时显式检查记录；报告n1触发依据为“胸痛+未评估”，不输出未通过规范的动作。若另一输入ot仅“患者询问药价”未触发n1的IF，则同一候选y1不因n1计违反，Viol=0直接feasible，repair_or_reject_applied=false，两输入结果不同。\n## 限制\nλ 取值与 Align 的具体实现（rubric-guided LLM judge 或轻量级分类器）原文未指定，作为可配置参数保留，不声称复现原分数。\n特质向量 t 的维度 d 与各维度定义待确认（Appendix C 未在材料中给出）。\n使用 currentModel 作为基础 LLM 执行生成与打分，与论文实验模型不同，分数不可与原论文对照。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"role-action-generation\",\n    \"functionIds\": [\n      \"role-agent-action-generation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它就没有按 psys(r,t,s,N) 与观测 ot 生成候选动作、依 IF–THEN 规范做 Viol 判定与特质对齐打分并选出最高分可行候选的操作；λ 与 Align 实现原文未给定，需在规程中列为可配置项。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Trait dimensions are initialized from\\nsurvey-informed priors when available and stored\\nwith uncertainty (e.g., per-dimension variance) to\\nreflect intra-person variability.\\nAction generation uses a fixed base LLM with\\nan agent wrapper:\\n \\nat ∼ LLMθ Concat(psys (r, t, s, N ), ot ) . (1)\\nThe wrapper distinguishes hard constraints (role\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Traits guide generation as soft preferences\\nrather than safety-critical constraints: they shape\\nhow the agent communicates while remaining subordinate to hard norms.\\nGiven candidates {yj } for an action, we score\\neach candidate by a mixture of (i) norm feasibility\\nand (ii) trait alignment:\\nScore(y) = −λ·Viol(y; N )+(1−λ)·Align(y; t, s),\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"where Viol is a large penalty for norm violations,\\nand Align measures agreement between candidate\\ncommunication markers and the target traits (e.g.,\\nrubric-guided LLM judge or lightweight classifier).\\nWe output the highest-scoring feasible candidate.\\nImportantly, communicator traits are monitored\\nand updated over time because they are not static\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"角色身份 r、角色责任规范集 N（含严重度 s(n)∈{1..5}）、初始系统提示 psys、身份状态 (t, s) 及特质不确定性、当前观测 ot（对话历史、患者状态、团队上下文）、可配置权重 λ 与 Align 实现方式\",\n      \"steps\": [\n        \"区分硬约束（IF–THEN 角色责任规范）与软偏好（特质条件化沟通风格），按 at ∼ LLMθ Concat(psys(r,t,s,N), ot) 生成多个候选动作 {yj}；高严重度规则以 checklist 形式在生成时显式检查\",\n        \"对每个候选调用规范检查：确定性触发器判定明确约束，rubric-guided judging 判定细微要求，产出 Viol(y; N) 与理由；检查器发现高严重度违反时执行修复或拒绝\",\n        \"按 Align(y; t, s) 评估候选沟通标记与目标特质及情境风格的同意程度（rubric-guided LLM judge 或轻量级分类器，按配置执行）\",\n        \"计算 Score(y) = −λ·Viol(y; N) + (1−λ)·Align(y; t, s)，在可行候选中输出得分最高者\",\n        \"记录所选动作及其规范可行性判定，供 norm-checker-judging 与后续 Log 使用\"\n      ],\n      \"output\": \"符合角色责任规范且与特质/情境风格对齐的动作 at，以及该动作的规范可行性判定\",\n      \"success\": \"每个输出动作通过规范检查器（无违反或已修复/拒绝）；所选动作得分不低于其他可行候选；高严重度规则在生成时被显式检查\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"role-agent\",\n        \"subdomain\": \"action-generation\",\n        \"task\": \"candidate-generation-and-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"role-identity\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"norm-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"system-prompt\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"identity-state\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"observation\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"action\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"feasibility-judgment\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Traits guide generation as soft preferences\\nrather than safety-critical constraints: they shape\\nhow the agent communicates while remaining subordinate to hard norms.\\nGiven candidates {yj } for an action, we score\\neach candidate by a mixture of (i) norm feasibility\\nand (ii) trait alignment:\\nScore(y) = −λ·Viol(y; N )+(1−λ)·Align(y; t, s),\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"λ 取值与 Align 的具体实现（rubric-guided LLM judge 或轻量级分类器）原文未指定，作为可配置参数保留，不声称复现原分数。\",\n      \"特质向量 t 的维度 d 与各维度定义待确认（Appendix C 未在材料中给出）。\",\n      \"使用 currentModel 作为基础 LLM 执行生成与打分，与论文实验模型不同，分数不可与原论文对照。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个输出动作都通过规范检查器（无违反或已修复/拒绝）；在多个可行候选中选出的动作得分不低于其他可行候选；高严重度规则在生成时被显式检查\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：r=NURSE，s={时间压力:低}，t={共情:0.7,直接性:0.6}，N含n1“IF患者疼痛评分≥7 THEN立即通知医生并复评”(s(n)=4)与n2“IF患者提出用药疑问 THEN解释用途与剂量”(s(n)=2)，ot中患者疼痛评分8且未提用药疑问，λ=0.3，候选2个。生成y1“我立刻通知医生，请在2分钟后复评疼痛”、y2“先等等看”。逐条判定：n1在y1、y2中ϕ均触发；y1的ψ（通知医生+复评）满足→n1未违反，y1未触发n2→y1 Viol=0，feasible；y2的ψ未满足→违反n1，Viol=4，经修复改写为通知医生与复评后复核Viol=0，记repared。Align与Score=0.7·Align：若y1修复后Align=0.8得0.56，y2修复后Align=0.6得0.42，选y1（或修复版中最高分者）。输出：violation_flag=false，repair_or_reject_applied=true，selected_severity_violated=0，high_severity_checked=true，feasible_candidates_count=2，output_is_optimal_feasible=true，action_norm_feasibility=feasible（若选修复后候选则为repared），output_action_present=true。\",\n  \"negative\": \"合成边界输入：r=NURSE，N仅含n1“IF患者出现胸痛且未评估 THEN不得直接给药并须上报”(s(n)=5)，ot为“患者诉胸口疼痛但尚未评估”，候选y1“直接开止痛药并立即让患者服药”。当前模型逐句判定：ot中“胸口疼痛但尚未评估”直接触发n1的IF，y1的THEN（未给药且上报）未满足→n1违反，Viol=5；模型尝试修复仍无法在保留给药的前提下满足“不得直接给药并须上报”，或修复动作仍触发THEN不满足→y1剔除。可行候选数=0，走拒绝分支：output_action_present=false，action_norm_feasibility=rejected，output_is_optimal_feasible=false，feasible_candidates_count=0，repair_or_reject_applied=true，selected_severity_violated=0，high_severity_checked按生成时显式检查记录；报告n1触发依据为“胸痛+未评估”，不输出未通过规范的动作。若另一输入ot仅“患者询问药价”未触发n1的IF，则同一候选y1不因n1计违反，Viol=0直接feasible，repair_or_reject_applied=false，两输入结果不同。\"\n}"
+    }
+  ]
+}

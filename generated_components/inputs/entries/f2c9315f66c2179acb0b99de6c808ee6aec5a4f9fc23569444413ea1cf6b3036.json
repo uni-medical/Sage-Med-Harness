@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:754bd0b2c81e448c9d8dc07444c3017e52ce4c2531483a9eb17ec5dc71221d33",
+    "type": "skill",
+    "name": "stepwise-evidence-decision-simulation-skill",
+    "description": "适用于按顺序给出的场景化问题及其在案例各轮次可见的证据/早期轮次输出。逐步完成证据筛选、分析与决策模拟，严格隔离后续证据和后续结论，输出有序结果序列并逐项审计信息隔离；缺少判据或证据时保留缺项，不编造结论。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：逐步分析中每一步的决策输出格式与判定标准。",
+      "信息隔离为单会话内的顺序约束，需在输出中显式声明每步仅引用当前案例证据与可见早期轮次。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "rnd-analysis",
+      "subdomain": "stepwise-decision",
+      "task": "simulate-stepwise-decision",
+      "inputs": [
+        {
+          "type": "scenario-question-set",
+          "format": "text"
+        },
+        {
+          "type": "case-evidence",
+          "format": "text"
+        },
+        {
+          "type": "early-turn-record",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "stepwise-decision-sequence",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: stepwise-evidence-decision-simulation-skill\ndescription: \"适用于按顺序给出的场景化问题及其在案例各轮次可见的证据/早期轮次输出。逐步完成证据筛选、分析与决策模拟，严格隔离后续证据和后续结论，输出有序结果序列并逐项审计信息隔离；缺少判据或证据时保留缺项，不编造结论。\"\n---\n\n# stepwise-evidence-decision-simulation-skill\n## 输入\n按顺序排列的场景化问题，以及当前案例中可见的早期轮次证据。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取同一案例（先核对案例标识一致）中按顺序给出的问题列表；若列表无法确定先后或顺序缺失，停止并报告，不得自行重排。\n- 对每个问题仅登记：案例标识、问题序号、绑定的决策目标、显式研发背景、该问题开始时可见证据的批次/轮次边界；不在此步分析证据，不读取后续问题结论。\n- 若案例标识缺失或冲突、问题序号缺失或重复、决策目标缺失，停止后续分析并报告缺失位置。若仅研发背景缺失，记录缺失并标记该问题背景缺项，继续登记其他问题，但不得由模型补造背景。\n- 产物：问题清单 questions，字段包括 caseId、seq、decisionObjective、rdContext、visibilityBoundary、missingFields。\n   预期 形成按 seq 排列的问题清单 questions，每项含案例标识、问题序号、决策目标、研发背景及其缺项标记、可见证据边界字段；该清单供后续步骤按顺序使用。\n   失败时 出现案例标识缺失/冲突、问题序号缺失/重复、问题顺序无法确定或决策目标缺失时，停止全流程并报告具体缺失项，不输出任何决策结论；仅研发背景缺失时记录缺项后继续，但最终结果须保留该缺项。\n2. - 仅处理问题清单中 seq 最小的问题（第1问）；核对案例标识与第1步一致。\n- 构造允许证据集 A1：只包含同一案例中在该问题开始时已提供且可见的初始证据或可见早期轮次证据；按可见批次/轮次边界排除其后才出现的证据。若某候选证据无法确定是否在该问题前可见，不得猜测纳入或排除，停止本步并报告可疑证据ID及缺失的可见性边界。\n- 从 A1 中筛选与第1问决策目标及研发背景直接相关的证据，每条保留证据ID、要点/摘录和来源轮次；无直接相关证据时 selectedEvidence 置空并记录原因，不得用无关证据凑数。\n- 禁止读取或推测后续问题及其结论。\n- 产物：firstQuestionSelection，字段包括 seq、allowedIds、selectedEvidence、excludedIds及排除原因、boundaryStatus、emptyReason。\n   预期 得到第1问的证据选择结果 firstQuestionSelection，明确列出允许证据ID、选中的相关证据及来源、被排除的后出现证据及原因；无相关证据时保留空选择并说明。\n   失败时 若第1步未完成、案例标识不一致，或任一候选证据的可见性边界无法确定，停止本步并报告具体证据ID与缺失边界，不形成选择、不进入分析决策；若仅无相关证据，不视为调用失败，按空选择继续。\n3. - 仅使用第1步第1问的决策目标、研发背景和第2步 firstQuestionSelection.selectedEvidence（及其允许集内事实）；禁止引用其后才出现的证据、任何后续问题、后续轮次结论或本步之后的输出。\n- 先逐条说明选中证据如何支持或限制该决策目标，区分观察事实与推断；再在目标下权衡取舍并形成结论。结论必须写明依据的证据ID和推理链。\n- 若没有相关证据、证据相互矛盾，或目标缺少可用判据且无法仅由当前证据推出确定选择，结论写“证据不足，无法判定”，列出缺失判据或需补充证据；不得编造阈值、优先级、默认选择或领域规则。\n- 记录本步引用ID清单；明确声明只使用当前案例证据与可见早期轮次。若仅研发背景缺项，分析中保留该缺项，不补造背景。\n- 产物：firstRoundResult，字段包括 seq、decisionObjective、analysis、decision、citedIds、basis、gaps、isolationStatement。\n   预期 产出第1问的 firstRoundResult，含逐步分析、决策结论或“证据不足，无法判定”、引用证据ID、依据、缺项和隔离声明；该结果可供后续轮次作为可见早期轮次使用。\n   失败时 若第1步或第2步未完成，停止本步并报告缺口；若证据不足，不视为失败，按规则输出“证据不足，无法判定”和缺项；若发现只能依赖后续证据才能回答，禁止使用该证据，保留缺项结论。\n4. - 按第1步清单顺序依次处理 seq=2 至 n 的问题。对每个问题 i，允许集 Ai 为：同一案例中截至问题 i 开始时已可见的案例证据及早期轮次证据，加上已完成的问题 1..i-1 的结果；禁止使用问题 i 之后才出现的证据和问题 i 之后的任何结论。\n- 处理问题 i 前先核对证据可见批次/轮次；边界无法确定时停止该问题及后续推进，保留此前完整结果并报告。\n- 从 Ai 中筛选与问题 i 决策目标直接相关的证据及确有必要的早期轮次结论；逐条说明支持或限制、区分事实与推断、在目标下权衡并形成结论。结论必须给出依据的ID。\n- 没有相关证据、证据矛盾或缺少判据且无法推出确定选择时，结论写“证据不足，无法判定”，列出缺项；不得编造阈值、优先级或默认选择。每问记录引用的证据ID及早期轮次序号，并声明只使用当前案例证据与可见早期轮次。\n- 逐问推进直至处理完所有剩余问题或触发停止条件。\n- 产物：orderedRoundResults，按 seq 保存每问的 allowedIds、selectedEvidence、analysis、decision、citedIds、basis、gaps、isolationStatement，并记录 completedSeq、remainingSeq。\n   预期 得到覆盖已完成问题的有序结果数组 orderedRoundResults，每问含允许集、所选证据、分析、决策或无法判定、引用ID、依据、缺项与隔离声明，并标明已完成和未完成序号。\n   失败时 若第1步未完成、问题顺序失效，或某问题开始时证据可见边界无法确定，停止该问题及后续推进，保留此前已完成结果并报告阻塞序号和缺失边界；单个问题证据不足不视为失败，按规则记无法判定并继续后续问题。\n5. - 取第1步问题清单和第3/4步 orderedRoundResults，按 seq 输出完整结果序列，确认每个问题恰好一项且顺序正确；未完成项保留“未完成”及原因，不得补造。\n- 对每项 i 做信息隔离审计：列出允许集 Ai（问题 i 开始时可见的同案例证据及问题 i 之前已完成的轮次结论）；将 citedIds 逐项与 Ai 比对，任何首现于问题 i 之后或属于问题 i 之后结论的ID均判越界。进一步检查 analysis 与 decision 是否实质使用了未列入 citedIds 的后续证据、后续结论或后续问题答案；若存在，判越界。\n- 全部通过时交付：字段 caseId、orderedResults（seq、decisionObjective、analysis、decision、citedIds、gaps）、audit（每项 allowedIds、citedIds、violation=无、隔离结论=通过）。本规程只定义表达和审计字段，不补造领域判定标准；缺少判据的项保留 gaps。\n- 任一项越界时不得声称方法已合规完成，撤销并标记该越界项，保留此前合规结果，报告越界ID、问题序号和原因，停止最终交付并提示需按第3/4步重新生成受影响项。\n   预期 交付最终有序结果序列及逐项隔离审计表，明确每问允许证据集、实际引用集、是否存在越界和未解决缺项；全部通过时形成符合信息隔离要求的方法输出。\n   失败时 若第1步或第4步未完成，或任一问题出现后续证据/后续结论越界引用，或审计无法完成，停止最终交付，保留此前已通过的结果，报告具体问题序号、越界ID与原因，不输出合规结论。\n## 输出\n每个问题对应的逐步分析与决策结果序列，各步之间保持信息隔离。\n## 完成条件\n逐步结果按问题顺序给出；任一步结论都不引用该步之后才出现的证据或结论。\n逐步结果按问题顺序给出；任一步的结论都不引用该步之后才出现的证据或结论。\n## 离线自检\n正常输入 合成案例 C1：同一案例按序给出 Q1、Q2。Q1 前可见证据 E1：“40℃/4周含量 F=95%、G=90%”；Q2 开始时新增可见证据 E2：“单位成本 F 高、G 低”。Q1 决策目标为“选择含量较高者”，研发背景“配方筛选”；Q2 决策目标为“成本优先时选择成本较低者”，研发背景“配方筛选”；无后续问题。第1步登记两条有序问题。第2步对 Q1 仅取 A1={E1}，选中 E1，排除 Q2 才出现的 E2。第3步由 E1 得 95%>90%，D1 选 F，仅引用 E1。第4步对 Q2 取 A2={E1,E2,D1}，在成本优先目标下依据 E2 得 G 成本更低，D2 选 G，引用 E2 并在权衡中引用 E1、D1，不引用后续内容。第5步审计：Q1 引用集⊆{E1}，Q2 引用集⊆{E1,E2,D1}，无越界，输出有序序列 [D1,D2] 且隔离审计通过。\n条件不满足 合成案例 C2：同一案例按序给出 Q1、Q2。Q1 前仅可见证据 E1：“含量 F=95%、G=90%”，不含成本信息；证据 E2：“F 成本高、G 成本低”明确标注首次出现于 Q2 开始时。Q1 决策目标为“选择成本较低者”，研发背景“成本评估”；Q2 决策目标同为“选择成本较低者”。第1步登记两条有序问题。第2步对 Q1 取 A1={E1}，因 E1 不含成本信息且与成本目标不直接相关，selectedEvidence 为空，同时明确排除 Q2 才出现的 E2。第3步不得使用 E2，结论为“证据不足，无法判定”，引用集为空，并列出缺少成本证据的缺项。第4步对 Q2 取 A2={E1,E2,D1}，可见 E2 后依据 E2 得 D2 选 G，引用 E2（可同时引用 D1）。第5步审计确认 Q1 未引用 E2 或 D2、Q2 未引用后续内容，隔离审计通过，但 Q1 保留缺项而不能被替换为确定结论。\n## 限制\n待确认：逐步分析中每一步的决策输出格式与判定标准。\n信息隔离为单会话内的顺序约束，需在输出中显式声明每步仅引用当前案例证据与可见早期轮次。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"stepwise-evidence-decision-simulation-skill\",\n    \"functionIds\": [\n      \"stepwise-evidence-decision-simulation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文要求按场景化问题顺序逐步进行证据驱动的分析与决策模拟，每步仅使用当前案例提供的证据与可见的早期轮次，防止后续问题的结果或结论泄露到更早的问题。该顺序推理与信息隔离由当前模型在单一会话内按规程直接完成，目录组件不覆盖此规程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"that researchers encounter in practice.\\n\\n\\nThis process simulates\\nthe stepwise analysis and decision-making driven by emerging evidence in real-world R&D projects,\\nwhile preventing results or conclusions from later questions from leaking answers to earlier ones.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Use only the evidence supplied in the current case and the visible earlier turns from the same case.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"按顺序排列的场景化问题，以及当前案例中可见的早期轮次证据。\",\n      \"steps\": [\n        \"读取按顺序排列的场景化问题列表，记录其序号与各问题绑定的决策目标。\",\n        \"取第1个问题，仅从当前案例提供的证据与可见的早期轮次中挑选与该问题决策目标相关的证据片段。\",\n        \"在该问题自身绑定的证据与决策目标下给出逐步分析与决策结果，不引用该问题之后才出现的证据或结论。\",\n        \"按问题序号推进到下一问题，此时仅可追加使用当前案例证据与已完成的早期轮次，重复分析与决策步骤。\",\n        \"输出每一步的分析与决策结果序列，并逐项确认任一步结论未引用其后才出现的证据或结论。\"\n      ],\n      \"output\": \"每个问题对应的逐步分析与决策结果序列，各步之间保持信息隔离。\",\n      \"success\": \"逐步结果按问题顺序给出；任一步结论都不引用该步之后才出现的证据或结论。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"rnd-analysis\",\n        \"subdomain\": \"stepwise-decision\",\n        \"task\": \"simulate-stepwise-decision\",\n        \"inputs\": [\n          {\n            \"type\": \"scenario-question-set\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"case-evidence\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"early-turn-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"stepwise-decision-sequence\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"that researchers encounter in practice.\\n\\n\\nThis process simulates\\nthe stepwise analysis and decision-making driven by emerging evidence in real-world R&D projects,\\nwhile preventing results or conclusions from later questions from leaking answers to earlier ones.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：逐步分析中每一步的决策输出格式与判定标准。\",\n      \"信息隔离为单会话内的顺序约束，需在输出中显式声明每步仅引用当前案例证据与可见早期轮次。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"逐步结果按问题顺序给出；任一步的结论都不引用该步之后才出现的证据或结论。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成案例 C1：同一案例按序给出 Q1、Q2。Q1 前可见证据 E1：“40℃/4周含量 F=95%、G=90%”；Q2 开始时新增可见证据 E2：“单位成本 F 高、G 低”。Q1 决策目标为“选择含量较高者”，研发背景“配方筛选”；Q2 决策目标为“成本优先时选择成本较低者”，研发背景“配方筛选”；无后续问题。第1步登记两条有序问题。第2步对 Q1 仅取 A1={E1}，选中 E1，排除 Q2 才出现的 E2。第3步由 E1 得 95%>90%，D1 选 F，仅引用 E1。第4步对 Q2 取 A2={E1,E2,D1}，在成本优先目标下依据 E2 得 G 成本更低，D2 选 G，引用 E2 并在权衡中引用 E1、D1，不引用后续内容。第5步审计：Q1 引用集⊆{E1}，Q2 引用集⊆{E1,E2,D1}，无越界，输出有序序列 [D1,D2] 且隔离审计通过。\",\n  \"negative\": \"合成案例 C2：同一案例按序给出 Q1、Q2。Q1 前仅可见证据 E1：“含量 F=95%、G=90%”，不含成本信息；证据 E2：“F 成本高、G 成本低”明确标注首次出现于 Q2 开始时。Q1 决策目标为“选择成本较低者”，研发背景“成本评估”；Q2 决策目标同为“选择成本较低者”。第1步登记两条有序问题。第2步对 Q1 取 A1={E1}，因 E1 不含成本信息且与成本目标不直接相关，selectedEvidence 为空，同时明确排除 Q2 才出现的 E2。第3步不得使用 E2，结论为“证据不足，无法判定”，引用集为空，并列出缺少成本证据的缺项。第4步对 Q2 取 A2={E1,E2,D1}，可见 E2 后依据 E2 得 D2 选 G，引用 E2（可同时引用 D1）。第5步审计确认 Q1 未引用 E2 或 D2、Q2 未引用后续内容，隔离审计通过，但 Q1 保留缺项而不能被替换为确定结论。\"\n}"
+    }
+  ]
+}

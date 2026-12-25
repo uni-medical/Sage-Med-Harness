@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/fde0bef4744c3e21903cc1f0",
+  "entryVersion": "cbf69738bcb2ec88f276b47b727cf59a873efa44c10ca30057365c1c01b98c5e",
+  "description": "单文件 DSH 编排插件 round-limit-consensus-control，只实现原文的多轮共识/轮次控制：宿主会话通过 round-limit-consensus-control.report 工具提交每轮合成共识布尔值与选项票数；插件监听 turn/end，若已达成共识则停止，未达成共识且未到最大轮次则向托管的 agent 通过 followup 触发下一轮，达到最大轮次仍未达成共识则按多数规则汇总选项并在唯一最高票时发出 final 事件，若最高票平局则只发出 Reflector 裁决请求事件，不自行选择任一选项。默认最大轮次为原文的 15，可由 config.maxRounds 显式覆盖。纯决策与校验函数 decideRoundControl、validateReport 已导出供单测。所有状态按 sessionId 隔离，终止后清理。不生成共识或票数，不做专科选择、摘要、知识注入或临床判断。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0664af8e99359e708b61e286ad572485ba1cb43010ed4dc48a46a6f54c757b94"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8eb63d37d7ddabe5b1c9931a8f7f1e6a6efbc80218605c589ed4736a92685de7"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "e6bfaf89971dcca14608eebf5e5896076791f5c647eed3aefa6286a4946a972a"
+    }
+  ]
+}

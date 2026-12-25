@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5e7640ccbc293176c4d220a8",
+  "entryVersion": "d4cf73e318ee1554e0c5ce6e31c9b3609c2cc4f39042be0a4c207f90ae867298",
+  "description": "本插件在 Cordis 运行期监听宿主 session/event，只处理抽象阶段事件与合成回合计数，不涉及临床判断。核心纯逻辑按原文交互回合协议在同一合成阶段内计算：模型调用 finalize_decision 时立即终止；否则每个 turn/end 计为一轮，第 60 轮到达时立即终止；先发生的事件先触发，已终止的回合不再接受后续回合更新。终止时状态写入 terminated、reason 与 turnCount，并通过宿主事件 stageEpisodeTermination/terminated 发出终止信号；同时提供 stageEpisodeTerminationRuntime 服务，queryGate(sessionId, stageId) 返回 allowed/terminated/reason/turnCount，作为查询工具准入闸门与宿主可见状态入口，handleStageEvent 与 session/event 监听共用同一处理路径。可通过 config.enabled === false 停用插件：此时不建立或更新阶段状态，终止条件不会阻断查询。插件不注册模型工具，避免改变原结构化提交接口。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "1d5df9d7167e642b9e0b58f500f8f5463b78f1cab55ebe80baf4049261fc49ba"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "392827943fbcea51d76e537e75bb93fcc719893933d88b2740279aad6531929f"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a9de8e116843d7c23612698201854f6598e8e733820db911cfa8ab0521ed2fb9"
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c5243e96107b300dd90ccbc581d8695479297e384326ec330340c3beb35af3af",
+    "type": "skill",
+    "name": "counseling-eval-skill",
+    "description": "按CTRS 6项技能（0–6分）和修改版PANAS 20项情绪（1–5分）评估counselor与AI client的多轮咨询对话及client的intake form、态度与初始发言，通过已绑定的两个汇总CLI产出分项得分、平均分、前后正/负情绪与变化方向。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "CTRS 6 项的具体条目、评分细则与 PANAS 情绪项清单原文指向 Appendix D.1、D.3，材料中未给出，需补齐后才能逐项判读。",
+      "原文评分为 GPT-4o 等 LLM 评委；换用 currentModel 评审可能改变分数，不声称复现原论文分数。",
+      "bin:5/bin:6 的入口为脚本 __main__，参数经 --json 传入（input_path/save_path，result_foler/criteria_list）。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "counseling",
+      "subdomain": "skill-assessment",
+      "task": "score-ctrs-criteria",
+      "inputs": [
+        {
+          "type": "counseling-dialogue",
+          "format": "json"
+        },
+        {
+          "type": "intake-form",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ctrs-scores",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "counseling",
+      "subdomain": "affect-evaluation",
+      "task": "score-panas-change",
+      "inputs": [
+        {
+          "type": "intake-form",
+          "format": "json"
+        },
+        {
+          "type": "counseling-dialogue",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "panas-prediction",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/03d18b81956bec758d97318a",
+      "condition": "缺少该 CLI 时，无法把 20 项情绪的 prediction 按 attitude 汇总为正/负情绪均值。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/coding-groot/cactus",
+          "revision": "da8cafc3d7dacbbf6073bc52a92dc09e46a398a3"
+        },
+        "componentId": "user:03d18b81956bec758d97318a"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "(pool.starmap(run_therapy_session, args_list)):\n            print(f\"Generating example {i} out of {total}\")\n\nsrc/calculate_panas_score.py\nimport argparse\nimport json\nfrom copy import deepcopy\n\n\ndef parse_args():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--input_path\", type=str)\n    parser.add_argument(\"--save_path\", type=str, required=True)\n    args = parser.parse_args()\n    return args\n\n\ndef load_data(input_path):\n    with open(input_path, 'r') as json_file:\n        data = json.load(json_file)\n\n    return data\n\n\ndef calculate_score(data):\n    criteria_list = [\n        \"Interested\", \"Excited\", \"Strong\", \"Enthusiastic\", \"Proud\",\n        \"Alert\", \"Inspired\", \"Determined\", \"Attentive\", \"Active\",\n        \"Distressed\", \"Upset\", \"Guilty\", \"Scared\", \"Hostile\",\n        \"Irritable\", \"Ashamed\", \"Nervous\", \"Jittery\", \"Afraid\"\n    ]\n    score_dict = {}\n\n    for cri in criteria_list:\n        score_dict[cri] = []\n\n    score_per_attitude = {\n        'positive': deepcopy(score_dict),\n        'neutral': deepcopy(score_dict),\n        'negative': deepcopy(score_dict)\n    }\n\n    for i in range(len(data))",
+        "quote": "return args\n\n\ndef load_data(input_path):\n    with open(input_path, 'r') as json_file:\n        data = json.load(json_file)\n\n    return data\n\n\ndef calculate_score(data):\n    criteria_list = [\n        \"Interested\", \"Excited\", \"Strong\", \"Enthusiastic\", \"Proud\",\n        \"Alert\", \"Inspired\", \"Determined\", \"Attentive\", \"Active\","
+      }
+    },
+    {
+      "type": "requires",
+      "to": "cli:user/added/99907a482894cb39644ed5b1",
+      "condition": "缺少该 CLI 时，无法按 criteria_list 汇总各 CTRS 标准的平均分。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/coding-groot/cactus",
+          "revision": "da8cafc3d7dacbbf6073bc52a92dc09e46a398a3"
+        },
+        "componentId": "user:99907a482894cb39644ed5b1"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "    data = load_data(args.input_path)\n    avg_score_dict = calculate_score(data)\n\n    save_file(args, avg_score_dict)\n\nsrc/get_score.py\nimport argparse\nimport json\n\n\ndef parse_args():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--result_foler\", type=str)\n    parser.add_argument('--criteria_list', type=str, nargs='+', help='List of criteria')\n    args = parser.parse_args()\n\n    return args\n\n\ndef get_scoring(args):\n    criteria_list = args.criteria_list[0].split(\" \")\n\n    total_results = {}\n    for criteria in criteria_list:\n        with open(f\"{args.result_foler}/score_{criteria}.json\", \"r\") as f:\n            dataset = json.load(f)\n\n        avg_score = 0\n        for data in dataset:\n            try:\n                score = int(data[\"score\"].split(\",\")[0])\n            except Exception as e:\n                print(e)\n                score = 0\n            avg_score += score\n\n        total_results[criteria] = avg_score / len(dataset)\n\n    for criteria in criteria_list:\n        print(f\"{criteria} : {round(total_results[criteria], 2)}\")\n\n\nif __name__ == \"__main__\":\n    args = parse_args()\n    get_s",
+        "quote": "return args\n\n\ndef get_scoring(args):\n    criteria_list = args.criteria_list[0].split(\" \")\n\n    total_results = {}\n    for criteria in criteria_list:\n        with open(f\"{args.result_foler}/score_{criteria}.json\", \"r\") as f:\n            dataset = json.load(f)\n\n        avg_score = 0\n        for data in dataset:\n            try:"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: counseling-eval-skill\ndescription: \"按CTRS 6项技能（0–6分）和修改版PANAS 20项情绪（1–5分）评估counselor与AI client的多轮咨询对话及client的intake form、态度与初始发言，通过已绑定的两个汇总CLI产出分项得分、平均分、前后正/负情绪与变化方向。\"\n---\n\n# counseling-eval-skill\n## 输入\ncounselor 与 AI client 的多轮咨询对话，以及 client 的 intake form、态度与初始发言\n## 固定工具映射\nbin:calculate-panas-score-cli 必需 cli:user/added/03d18b81956bec758d97318a eb7e286289cd90ea2c79587ec08dff9f65e14a2f433e4575befd1c56d8d789e6 bash py-calculate-panas-score-abbb7aa1fd15\nbin:get-scoring-cli 必需 cli:user/added/99907a482894cb39644ed5b1 eee9f9866ab57ef0b50d6e540a742d0888f5eac9e637c50476826712fe422a00 bash py-get-score-1016c6d3a9fe\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 读取每段咨询对话及对应client的intake form、态度（attitude）与初始发言，核对对话是否为多轮且含counselor与AI client的发言。记录不满足格式要求的实例。\n   预期 每段对话的规范化输入与格式检查记录。\n   失败时 若某段对话缺少对话文本、intake form、态度或初始发言，记录缺项并跳过该段的后续评分，继续处理其余对话。\n2. 按CTRS对3项通用咨询技能（Strategy、Understanding、Interpersonal Effectiveness、Collaboration中适用项）逐项给0–6分，并写明判据。原文的CTRS完整条目与评分细则在Appendix D.1，材料未给出，需保留缺口说明。\n   预期 3项通用咨询技能的分项得分（0–6分）与判据。\n   失败时 若某项判据不足或因材料缺少Appendix D.1细则无法判定，记录缺项且不编造分数，跳过受影响的输出，其余项照常评分。\n3. 按CTRS对3项CBT专项技能（Guided Discovery、Focus等适用项）逐项给0–6分，并写明判据。材料未给出Appendix D.1细则之处保留缺项说明。\n   预期 3项CBT专项技能的分项得分（0–6分）与判据。\n   失败时 若某项判据不足或细则缺失，记录缺项且不编造分数，跳过受影响的输出，其余项照常评分。\n4. 将6项分项得分按criterion、score形式写入score_<criterion>.json，逐文件确认写入完成后，调用bin:get-scoring-cli，以criteria_list传入6项标准名，读取各标准平均分并汇总。\n   调用条件 6项score_<criterion>.json均写入并确认后 调用 bash py-get-score-1016c6d3a9fe --json '{\"criteria_list\": <6项CTRS标准名列表>, \"result_foler\": <写入score_<criterion>.json的目录>}'（参数名以工具自身说明为准）\n   预期 各标准平均分及CTRS汇总文本。\n   失败时 若文件写入失败或bin:get-scoring-cli不可用、返回空或异常，停止汇总并向用户报告缺项，不伪造平均分。\n5. 对同一对话，按修改版PANAS依据intake form推演咨询前正/负情绪（各10项，1–5分），依据咨询后对话预测咨询后情绪并逐项记录与变化方向（正情绪升高、负情绪降低视为更有效）。\n   预期 咨询前后各20项情绪得分及变化方向。\n   失败时 若intake form或咨询后对话不足，记录缺项并跳过对应PANAS输出，其余输出照常完成。\n6. 将20项情绪得分写入prediction字段的prediction JSON，逐条确认字段与attitude后调用bin:calculate-panas-score-cli，得到按attitude汇总的正/负情绪均值。\n   调用条件 20项情绪得分均已写入prediction JSON并确认字段与attitude后 调用 bash py-calculate-panas-score-abbb7aa1fd15 --json '{\"input_path\": <prediction JSON路径>, \"save_path\": <汇总结果保存路径>}'（参数名以工具自身说明为准）\n   预期 按attitude汇总的正/负情绪均值JSON。\n   失败时 若字段缺失或bin:calculate-panas-score-cli不可用、返回空或异常，停止该汇总并报告缺项，不猜测均值。\n7. 汇总输出每段对话的6项CTRS分项得分与平均分，以及咨询前后正、负情绪分数与变化方向，并注明所用评委模型及换用模型会改变分数、不复现原论文分数。\n   预期 每段对话的CTRS 6项分项得分与汇总，以及正/负情绪前后分数与变化方向。\n   失败时 若前述任一步存在缺项，在最终输出中标注对应缺失，不用猜测值补齐。\n## 输出\ncounselor 的通用咨询技能与 CBT 专项技能评分，以及客户咨询前后正/负情绪变化结果\n## 完成条件\n每段对话均给出 6 项 CTRS 标准的分项得分与汇总，以及咨询前后正、负情绪分数及变化方向\n每段对话均给出 6 项 CTRS 标准的分项得分与汇总，以及咨询前后正、负情绪分数及变化方向\n## 离线自检\n正常输入 合成正常输入：一段完整的counselor–AI client多轮对话，附intake form、attitude与初始发言。6项CTRS均以0–6分独立判分并写入score_<criterion>.json；bin:get-scoring-cli返回6项平均分。PANAS 20项1–5分写入prediction JSON，bin:calculate-panas-score-cli按attitude返回正/负情绪均值；最终输出分项得分、汇总与前后情绪变化方向。\n条件不满足 合成异常输入：对话缺少intake form或attitude，或CTRS某项因Appendix D.1细则缺失无法判定。记录该缺项并跳过受影响的CTRS或PANAS输出，其余项照常完成；若score_<criterion>.json写入失败或绑定CLI返回空/异常，停止对应汇总并报告缺项，不编造分数或均值。\n## 限制\nCTRS 6 项的具体条目、评分细则与 PANAS 情绪项清单原文指向 Appendix D.1、D.3，材料中未给出，需补齐后才能逐项判读。\n原文评分为 GPT-4o 等 LLM 评委；换用 currentModel 评审可能改变分数，不声称复现原论文分数。\nbin:5/bin:6 的入口为脚本 __main__，参数经 --json 传入（input_path/save_path，result_foler/criteria_list）。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"counseling-eval-skill\",\n    \"functionIds\": [\n      \"evaluate-counseling-skills\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"currentModel 可直接按 CTRS 的 3 项通用咨询技能（Strategy、Understanding、Interpersonal Effectiveness、Collaboration 等）与 3 项 CBT 专项技能（Guided Discovery、Focus 等）对给定对话各 0–6 分评分，并按修改版 PANAS 对咨询前后正/负情绪（各 10 项、1–5 分）判读变化方向；移除它就没有把 CTRS 分项判断与 PANAS 变化方向转成评分与汇总文本的环节。数值汇总可由 bin:5/bin:6 承担。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"includes intake form, attitude, and initial utterance and consists of a total of 450 instances.3\\nThen, following the Cognitive Therapy Rating\\nScale (CTRS) (Aarons et al., 2012), we devise a\\nset of criteria to assess both general counseling and\\nCBT-specific skills. Finally, we modify the Positive\\nand Negative Affect Schedule (PANAS) (Watson\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the counselor agent’s counseling skills, we utilize\\nCTRS, recognized as the gold standard for measuring counseling effectiveness (Aarons et al., 2012).\\nCTRS includes criteria for evaluating both general\\ncounseling and CBT-specific skills. We select three\\ncriteria each for assessing general counseling skills\\nand CBT-specific skills, tailored to our context.4\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For each criterion, scores ranging from 0 to 6 are\\nassigned. The metrics to assess general counseling\\nskills are as follows:\\n\\n• Strategy: How appropriate and coherent\\nis the therapist’s strategy for promoting\\nchange in the client’s problematic behaviors\\nor thoughts?\\nPositive and Negative Affect Schedule. The\\neffectiveness of counseling can also be assessed\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"et al., 1988) to assess the effectiveness of counseling from the client’s perspective, measuring\\nchanges in the client’s positive/negative emotions\\nbefore/after counseling sessions. \\n\\n• Collaboration: To what extent does the therapist engage the client in collaborative goalsetting and decision-making?\\nAdditionally, the metrics to assess CBT-specific\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"skills are as follows:\\n• Guided Discovery: How effectively does the\\ntherapist use guided discovery techniques to\\nfacilitate client self-reflection and insight?\\n• Focus: How well does the therapist identify\\nand address the client’s key cognitions or behaviors that need change?\\n\\nCognitive Therapy Rating Scale. To evaluate\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Each of these components contains 10 items, and participants rate the extent to\\nwhich they have experienced each emotion on a\\nscale of 1 to 5.5 Total scores for positive and negative emotions are calculated based on the sum of\\nratings, respectively. Counseling is deemed more\\neffective if there is an increase in positive emotion\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"counselor 与 AI client 的多轮咨询对话，以及 client 的 intake form、态度与初始发言\",\n      \"steps\": [\n        \"读取每段对话及其 client 的 intake form、态度与初始发言，核对对话格式与轮数，记录不满足格式要求的实例。\",\n        \"按 CTRS 判据对 3 项通用咨询技能（Strategy、Understanding、Interpersonal Effectiveness、Collaboration 中适用项）逐项给 0–6 分并写明判据。\",\n        \"按 CTRS 判据对 3 项 CBT 专项技能（Guided Discovery、Focus 等适用项）逐项给 0–6 分并写明判据。\",\n        \"将 6 项分项得分按 criterion, score 形式写入 score_<criterion>.json，逐文件确认写入完成后再汇总，调用 bin:get-scoring-cli 得到各标准平均分。\",\n        \"对同一对话，按修改版 PANAS 依据 intake form 推演咨询前正/负情绪（各 10 项，1–5 分），依据咨询后对话预测咨询后情绪并逐项记录与变化方向。\",\n        \"将 20 项情绪得分写入 prediciton 字段的 prediction JSON，逐条确认字段与 attitude 后调用 bin:calculate-panas-score-cli，得到按 attitude 汇总的正/负情绪均值。\",\n        \"输出每段对话的 6 项 CTRS 分项得分与汇总，以及咨询前后正、负情绪分数与变化方向，注明所用评委模型及换用模型会改变分数、不复现原论文分数。\"\n      ],\n      \"output\": \"counselor 的通用咨询技能与 CBT 专项技能评分，以及客户咨询前后正/负情绪变化结果\",\n      \"success\": \"每段对话均给出 6 项 CTRS 标准的分项得分与汇总，以及咨询前后正、负情绪分数及变化方向\",\n      \"toolRefs\": [\n        \"bin:calculate-panas-score-cli\",\n        \"bin:get-scoring-cli\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"counseling\",\n        \"subdomain\": \"skill-assessment\",\n        \"task\": \"score-ctrs-criteria\",\n        \"inputs\": [\n          {\n            \"type\": \"counseling-dialogue\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"intake-form\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"ctrs-scores\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"formats or an insufficient number of turns. Subsequently, we utilize the Cognitive Therapy Rating\\nScale (CTRS), a real-world metric used to assess\\nthe quality of CBT-based counseling, for dataset\\nfiltering (Beck, 2020). We select three items each\\nfrom CTRS to evaluate general counseling skills\\nand CBT-specific skills, with each criterion scoring\"\n        }\n      },\n      {\n        \"domain\": \"counseling\",\n        \"subdomain\": \"affect-evaluation\",\n        \"task\": \"score-panas-change\",\n        \"inputs\": [\n          {\n            \"type\": \"intake-form\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"counseling-dialogue\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"panas-prediction\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each of these components contains 10 items, and participants rate the extent to\\nwhich they have experienced each emotion on a\\nscale of 1 to 5.5 Total scores for positive and negative emotions are calculated based on the sum of\\nratings, respectively. Counseling is deemed more\\neffective if there is an increase in positive emotion\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:calculate-panas-score-cli\",\n        \"condition\": \"缺少该 CLI 时，无法把 20 项情绪的 prediction 按 attitude 汇总为正/负情绪均值。\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"return args\\n\\n\\ndef load_data(input_path):\\n    with open(input_path, 'r') as json_file:\\n        data = json.load(json_file)\\n\\n    return data\\n\\n\\ndef calculate_score(data):\\n    criteria_list = [\\n        \\\"Interested\\\", \\\"Excited\\\", \\\"Strong\\\", \\\"Enthusiastic\\\", \\\"Proud\\\",\\n        \\\"Alert\\\", \\\"Inspired\\\", \\\"Determined\\\", \\\"Attentive\\\", \\\"Active\\\",\"\n        }\n      },\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:get-scoring-cli\",\n        \"condition\": \"缺少该 CLI 时，无法按 criteria_list 汇总各 CTRS 标准的平均分。\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"return args\\n\\n\\ndef get_scoring(args):\\n    criteria_list = args.criteria_list[0].split(\\\" \\\")\\n\\n    total_results = {}\\n    for criteria in criteria_list:\\n        with open(f\\\"{args.result_foler}/score_{criteria}.json\\\", \\\"r\\\") as f:\\n            dataset = json.load(f)\\n\\n        avg_score = 0\\n        for data in dataset:\\n            try:\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:calculate-panas-score-cli\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"return args\\n\\n\\ndef load_data(input_path):\\n    with open(input_path, 'r') as json_file:\\n        data = json.load(json_file)\\n\\n    return data\\n\\n\\ndef calculate_score(data):\\n    criteria_list = [\\n        \\\"Interested\\\", \\\"Excited\\\", \\\"Strong\\\", \\\"Enthusiastic\\\", \\\"Proud\\\",\\n        \\\"Alert\\\", \\\"Inspired\\\", \\\"Determined\\\", \\\"Attentive\\\", \\\"Active\\\",\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:get-scoring-cli\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"return args\\n\\n\\ndef get_scoring(args):\\n    criteria_list = args.criteria_list[0].split(\\\" \\\")\\n\\n    total_results = {}\\n    for criteria in criteria_list:\\n        with open(f\\\"{args.result_foler}/score_{criteria}.json\\\", \\\"r\\\") as f:\\n            dataset = json.load(f)\\n\\n        avg_score = 0\\n        for data in dataset:\\n            try:\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"CTRS 6 项的具体条目、评分细则与 PANAS 情绪项清单原文指向 Appendix D.1、D.3，材料中未给出，需补齐后才能逐项判读。\",\n      \"原文评分为 GPT-4o 等 LLM 评委；换用 currentModel 评审可能改变分数，不声称复现原论文分数。\",\n      \"bin:5/bin:6 的入口为脚本 __main__，参数经 --json 传入（input_path/save_path，result_foler/criteria_list）。\"\n    ],\n    \"requires\": [\n      \"calculate-panas-score-cli\",\n      \"get-scoring-cli\"\n    ],\n    \"expected\": [\n      \"每段对话均给出 6 项 CTRS 标准的分项得分与汇总，以及咨询前后正、负情绪分数及变化方向\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:calculate-panas-score-cli\",\n      \"entryId\": \"cli:user/added/03d18b81956bec758d97318a\",\n      \"version\": \"eb7e286289cd90ea2c79587ec08dff9f65e14a2f433e4575befd1c56d8d789e6\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-calculate-panas-score-abbb7aa1fd15\"\n    },\n    {\n      \"ref\": \"bin:get-scoring-cli\",\n      \"entryId\": \"cli:user/added/99907a482894cb39644ed5b1\",\n      \"version\": \"eee9f9866ab57ef0b50d6e540a742d0888f5eac9e637c50476826712fe422a00\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-get-score-1016c6d3a9fe\"\n    }\n  ],\n  \"positive\": \"合成正常输入：一段完整的counselor–AI client多轮对话，附intake form、attitude与初始发言。6项CTRS均以0–6分独立判分并写入score_<criterion>.json；bin:get-scoring-cli返回6项平均分。PANAS 20项1–5分写入prediction JSON，bin:calculate-panas-score-cli按attitude返回正/负情绪均值；最终输出分项得分、汇总与前后情绪变化方向。\",\n  \"negative\": \"合成异常输入：对话缺少intake form或attitude，或CTRS某项因Appendix D.1细则缺失无法判定。记录该缺项并跳过受影响的CTRS或PANAS输出，其余项照常完成；若score_<criterion>.json写入失败或绑定CLI返回空/异常，停止对应汇总并报告缺项，不编造分数或均值。\"\n}"
+    }
+  ]
+}

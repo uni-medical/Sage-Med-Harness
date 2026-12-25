@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ee24af255b9072f54721fe5f",
+  "entryVersion": "8fe2965367462189067d68ad31f52d88dfe276e4c11261f6ba0a1c1b60d48c4d",
+  "description": "本插件是 ReAct 多轮迭代的宿主级终止控制，只处理抽象会话运行事件，不执行具体业务动作。它通过全局 session/event Hook 观察每轮事件中的当前轮次、调用方给定的最大轮数和最终答案是否已产生：若已产生最终答案，或当前轮次严格超过最大轮数，则阻止后续迭代并调用该会话 Agent 的 cancel()，使宿主不再进入下一轮提示组装、动作选择、状态转移与新观察；两个条件都未满足时不干预，沿用宿主基线继续。最大轮数只取调用方提供值，缺失时返回并报告 maxRounds 缺失，不补造固定上限。插件提供带专属前缀的服务 reactIterationTermination（evaluate 与 intervene），与 Hook 共用同一判定与干预逻辑。状态按 session.id 隔离，插件卸载时清理映射。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "1833990b1c30de8b699d4148bc3423f3c1bb2dd0f9fe5ad4df941974c81a49ea"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "426722a4112295f6d1ce914810947a282d5b4c5172632350257cc86383c39e36"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "cb155733b1612805a679f2244b6ba6c4824e30d9bf7ad440bf98007d12014347"
+    }
+  ]
+}

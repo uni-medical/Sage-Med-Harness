@@ -1,0 +1,98 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:f017a0da67f0f21a869a231ec7f4cef747662b0873ceb14afa93a8fcfa63251a",
+    "name": "py-task5-869c9b3d0168",
+    "source": {
+      "repository": "https://github.com/ljwztc/MedChain",
+      "revision": "35ab53e3c601831a7bca181c72ecad6b12b55ff3"
+    },
+    "description": "py-task5-869c9b3d0168 --json <JSON 对象> · def task5(case_message=None, diagnosis=None, first_room=None, MDDB_path=None, env=\"answer\", feedback=None, RAG_symptom=None, top_3_case=None, RAG=None): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "task5",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "case_message"
+          },
+          {
+            "type": "unknown",
+            "format": "diagnosis"
+          },
+          {
+            "type": "unknown",
+            "format": "first_room"
+          },
+          {
+            "type": "unknown",
+            "format": "MDDB_path"
+          },
+          {
+            "type": "unknown",
+            "format": "env"
+          },
+          {
+            "type": "unknown",
+            "format": "feedback"
+          },
+          {
+            "type": "unknown",
+            "format": "RAG_symptom"
+          },
+          {
+            "type": "unknown",
+            "format": "top_3_case"
+          },
+          {
+            "type": "unknown",
+            "format": "RAG"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "clinical-decision",
+      "task": "treatment",
+      "inputs": [
+        {
+          "type": "clinical-case",
+          "format": "text"
+        },
+        {
+          "type": "clinical-diagnosis",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "treatment-plan",
+          "format": "text"
+        }
+      ],
+      "database": [
+        "medical-case-database"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ljwztc/MedChain\",\n  \"revision\": \"35ab53e3c601831a7bca181c72ecad6b12b55ff3\",\n  \"directory\": \"\",\n  \"bin\": \"py-task5-869c9b3d0168\",\n  \"python\": {\n    \"path\": \"task_framework/task5_treatment.py\",\n    \"sha256\": \"96b2c86d1fa9062fb859bcdb0af0766f869c955d77f81954c648bf6e64c237a2\",\n    \"name\": \"task5\",\n    \"signature\": \"def task5(case_message=None, diagnosis=None, first_room=None, MDDB_path=None, env=\\\"answer\\\", feedback=None, RAG_symptom=None, top_3_case=None, RAG=None):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"case_message\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"diagnosis\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"first_room\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"MDDB_path\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"env\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"feedback\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"RAG_symptom\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"top_3_case\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"RAG\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"task_framework/task5_treatment.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"task_framework/task5_treatment.py\",\n        \"sha256\": \"96b2c86d1fa9062fb859bcdb0af0766f869c955d77f81954c648bf6e64c237a2\"\n      },\n      {\n        \"path\": \"utils/RAG_Judgement.py\",\n        \"sha256\": \"8eaa66516a8085167ac5b4c3f2ce2da36ea3e9287090cec7c62d0d01a32e43be\"\n      },\n      {\n        \"path\": \"utils/funtion_api.py\",\n        \"sha256\": \"ffa40c1899960c8b1cdd6ac022446280f84791badf0d0774e43593683bfeb3e0\"\n      },\n      {\n        \"path\": \"utils/llm_api.py\",\n        \"sha256\": \"b7aa145f3bcee39c7fbd633ef1a16351537f4fc63f505faa7b36c73a44bb4458\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"anthropic\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openpyxl\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

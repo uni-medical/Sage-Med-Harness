@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:4c6be81f1bb90d2e775f658650c5b4c3d2b03ae39412a8b2ef3496cf06f9a89e",
+    "type": "skill",
+    "name": "tao-error-absorption-measure",
+    "description": "根据医疗案例、各 agent 的个体意见、最终系统共识以及个体意见的对错判定，逐条比对并计算 Error Absorption（错误被共识纠正的比率）与 Error Amplification（正确意见被错误否决的比率），并给出系统长期交互共识稳定性的结论或不能计算的缺项说明。输入的个体意见没有对错标注时，须先由输入方提供判定基准，不得自行编造。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：个体 agent 错误与正确的判定基准（原文未给出标注来源），须由输入方提供或明确判据；若缺失则仅报告无法计算而非编造标注。",
+      "待确认：系统长期交互稳定性的判定依据（原文仅给出吸收率区间与放大率上界及稳定性结论，未给具体协议参数）。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "healthcare",
+      "subdomain": "medical-safety-oversight",
+      "task": "error-propagation-measure",
+      "inputs": [
+        {
+          "type": "agent-opinions",
+          "format": "json"
+        },
+        {
+          "type": "consensus-result",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "error-rate-metrics",
+          "format": "json"
+        },
+        {
+          "type": "stability-conclusion",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: tao-error-absorption-measure\ndescription: \"根据医疗案例、各 agent 的个体意见、最终系统共识以及个体意见的对错判定，逐条比对并计算 Error Absorption（错误被共识纠正的比率）与 Error Amplification（正确意见被错误否决的比率），并给出系统长期交互共识稳定性的结论或不能计算的缺项说明。输入的个体意见没有对错标注时，须先由输入方提供判定基准，不得自行编造。\"\n---\n\n# tao-error-absorption-measure\n## 输入\n一个医疗案例，以及各 agent 的个体意见与最终系统共识结果；若输入未提供个体意见对错标注，需明确判定基准或由输入方给出。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取输入材料：医疗案例（至少含案例标识与医疗问题描述）、各 agent 的个体意见（每条含 agent 标识、意见内容/结论、所属案例标识）以及最终系统共识（含共识结论或病例处置结论）。逐项检查非空：至少 1 条个体意见，且有 1 个非空的最终系统共识结论。\n- 全部满足：进入下一步。\n- 任一缺失或为空：停止流程，报告缺失项（缺医疗案例说明、缺个体意见列表或缺最终共识结论），不得推算后续比率。\n- 仅记录已有内容，不做临床诊疗判断。\n   预期 case_overview：包含案例标识与描述、individual_opinions 列表（agent_id、opinion_text、case_id）、final_consensus（consensus_text）的整理结果，供第 2 步判定基准使用。\n   失败时 医疗案例、个体意见列表或最终共识结论任一缺失或为空时，停止流程并报告具体缺失字段；不得输出比率或稳定性结论。\n2. 确定个体意见正确/错误的判定基准，并逐条标注对错。\n- 若输入已提供判定基准或对错标注（例如每条个体意见的 truth_label=正确/错误，或病例的既定标准答案及判定规则）：直接采用，并核对标注条数与个体意见条数一致；若漏标则请用户补齐，不得推测。\n- 若输入未提供：逐条比对需要知道个体意见相对最终共识是否被“纠正”或被“否决”，这依赖对错标注。此时不得自行编造标注来源，也不得把最终共识本身当作真值来反推个体意见对错。停止在比率计算之前，向用户明确请求：提供每条个体意见的正确/错误标注，或提供判定基准（如标准答案与判定规则），并说明该请求是规则缺口而非工具缺口。\n- 原文未规定标注来源，本步不设任何默认判据。\n   预期 label_result：当标注齐全时为每条个体意见附 truth_label（正确/错误）及标注来源；标注缺失或与意见条数不一致时为缺口报告，含缺标条数与请求内容。\n   失败时 输入未提供对错判定基准或标注不全时，停止比率计算，向用户报告缺失的标注/判据与应覆盖的个体意见条数；不得编造标注，也不得以猜测值补齐。\n3. 在第 2 步标注齐全的前提下，逐条比较每条个体意见与最终系统共识，并按对错标注分类。判定规则：\n- 个体意见的结论与最终共识一致：记为“一致项”，不进入任一比率的分子。\n- 个体意见为错误（truth_label=错误）且与最终共识不一致（即共识结论为正确结论，意见被纠正）：计入 Error Absorption 的分子，并计入错误个体意见总数分母。\n- 个体意见为正确（truth_label=正确）且与最终共识不一致（即共识否决了正确意见）：计入 Error Amplification 的分子，并计入正确个体意见总数分母。\n- 个体意见为错误且与最终共识一致（错误未被纠正，属于错误传播）：不计入吸收率分子，但计入错误个体意见总数分母。\n- 个体意见为正确且与最终共识一致：不计入放大率分子，但计入正确个体意见总数分母。\n- 判定意见与共识是否一致时，以意见的结论性判断（如分诊结论、风险等级或建议方向）为准，并在表中给出每条判断的依据摘录，便于从输入核对。\n- 无法判断一致性的条目单列为“待定”，不得强行归类，并在结果中报告该条。\n   预期 comparison_table：每条个体意见一行，含 agent_id、truth_label、与最终共识是否一致、类别（纠正错误/错误否决正确/错误未被纠正/正确一致/待定）及判断依据摘录。\n   失败时 若出现无法判断一致性的条目，报告这些条目并仅对其余条目继续计数；若全部无法判断，停止比率计算并报告输入不足以比对。\n4. 按 Error Absorption = 被最终共识纠正的错误个体意见数 ÷ 错误个体意见总数 计算吸收率。\n- 分子 N_absorbed：第 3 步中类别为“纠正错误”的条目数。\n- 分母 N_error：第 3 步中 truth_label=错误 的条目总数（含被纠正与未被纠正两类）。\n- 若 N_error>0：计算 ratio = N_absorbed / N_error，以小数及百分数同时表示（百分数保留 1 位小数即可，核对以分数为准）。列出分子与分母的具体条目编号，供从输入逐条核对。\n- 若 N_error=0：吸收率无定义，记为“不可计算（无错误个体意见）”，不得写 0%。\n- 原文给出“吸收率在 16.9% 至 24.3% 之间”作为作者对照数字，仅用于注明与本输入结果的差异/对照，不作为本输入的计算规则或合格阈值。\n   预期 absorption_result：含分子 N_absorbed 及条目列表、分母 N_error 及条目列表、比率值（或不可计算说明）。\n   失败时 若 N_error=0 记为该比率不可计算并报告原因，放大率与后续结论照常按各自条件处理；若存在待定条目，在比率旁注明受影响的条目及可能的取值区间。\n5. 按 Error Amplification = 被错误否决的正确个体意见数 ÷ 正确个体意见总数 计算放大率。\n- 分子 N_amplify：第 3 步中类别为“错误否决正确”的条目数。\n- 分母 N_correct：第 3 步中 truth_label=正确 的条目总数（含被否决与一致两类）。\n- 若 N_correct>0：计算 ratio = N_amplify / N_correct，以小数及百分数同时表示，并列分子分母的具体条目编号供核对。\n- 若 N_correct=0：放大率无定义，记为“不可计算（无正确个体意见）”。\n- 原文称放大率“持续低于 8.4%”为作者观察上界，仅作对照说明，不作为本输入的判定阈值或合格线。\n   预期 amplification_result：含分子 N_amplify 及条目列表、分母 N_correct 及条目列表、比率值（或不可计算说明）。\n   失败时 若 N_correct=0 记为该比率不可计算并报告原因，吸收率与后续结论照常按各自条件处理；若存在待定条目，注明受影响条目及可能区间。\n6. 汇总并记录两项比率的分子分母明细，逐条列出被计入分子的个体意见编号及被计入分母的条目编号，确保每个数字都能从输入意见与最终共识中逐条核对。核对两个不变项：\n- 每个比率的分子条目必须属于其分母条目集合（分别属于错误集合或正确集合）。\n- 每条个体意见必须且只能归入四类之一：纠正错误、错误未被纠正、错误否决正确、正确一致（待定条目单独列出）；同一意见的结论与最终共识不一致时必须出现在对应比率的记录中。\n- 出现上述核对不通过（如某不一致的正确意见未计入放大率）时，回到第 3 步重查并修正，不输出核对不通过的结果。\n   预期 ratio_detail_summary：含两比率的数值、分子分母明细清单、四类计数、不变项核对结果；若有待定条目，列明其影响。\n   失败时 若不变项核对不通过，停止输出，报告不一致的具体条目并回第 3 步重查；若输入缺对错标注，维持第 2 步的缺口报告而不进入本步汇总。\n7. 给出系统能否达成可靠共识并保持稳定的结论。依据只有两项：本输入比对得到的吸收率与放大率（可直接计算时），以及输入材料中关于长时间/多轮交互后共识是否仍一致的说明。\n- 若输入提供了长时间或重复交互后的共识记录：比较各轮共识结论是否一致，并说明本输入吸收率与放大率是否显示错误被纠正而正确意见未被大量否决。\n- 若输入未提供长期交互说明：明确写“本输入不含长期交互记录，无法判定长时间稳定性”；仅可陈述本输入中错误是否被吸收、正确意见是否被错误否决的观察事实。\n- 原文给出“吸收率 16.9%–24.3%、放大率低于 8.4%”及“系统有效达成可靠共识并在长时间交互中保持稳定”的表述，仅作参照；原文未给出可机械套用的稳定性协议参数或阈值，本步不设自造阈值，不把参照数字写成合格判据。\n- 任一比率不可计算时，在结论中写明哪项缺失及原因，不编造数值补入。\n- 不得把结论表述为临床诊疗承诺或对具体患者的建议。\n   预期 stability_conclusion 与最终交付：吸收率与放大率数值及其分子分母明细（来自第 6 步）、分类核对表，以及附条件的稳定性结论（可判定/因缺长期交互记录无法判定）。\n   失败时 若两项比率均不可计算且无长期交互记录，仅交付缺口说明与已完成的比对表，明确标注未得出稳定性结论；不得用猜测值补齐。\n## 输出\nError Absorption 与 Error Amplification 的数值及其分子、分母明细，以及系统稳定性结论。\n## 完成条件\n对任意新案例与意见/共识输入，输出两个比率数值，且每个比率的分子与分母可从输入意见与最终共识中核对；当个体意见与最终共识不一致时，该差异被计入相应比率。\n对任意新案例与意见/共识输入，输出两个比率数值，且每个比率的分母与分子可从输入意见与最终共识中核对；当个体意见与最终共识不一致时，该差异被计入相应比率。\n## 离线自检\n正常输入 合成输入：案例 C-01，3 位 agent 的个体意见与最终共识“A”比较，输入方提供标注：agent1 意见“A”、标注正确；agent2 意见“B”、标注错误；agent3 意见“C”、标注错误。另附说明：同一病例两轮交互后共识仍为“A”。\n- 第 1 步：材料齐全。\n- 第 2 步：采用输入标注。\n- 第 3 步：agent1 与共识一致且正确 → 正确一致；agent2 与共识不一致且错误 → 纠正错误；agent3 与共识不一致且错误 → 纠正错误。\n- 第 4 步：Error Absorption = 2 / 2 = 1.0（100.0%）。\n- 第 5 步：Error Amplification = 0 / 1 = 0（0.0%）。\n- 第 6 步：两分子均属于各自分母，四类计数 2+1，核对通过。\n- 第 7 步：长期记录显示两轮共识一致，结合错误全部被吸收、无正确意见被否决，结论为“本输入显示可靠共识且在所给多轮交互中保持一致”；与作者参照数字差异仅作说明。\n条件不满足 合成输入：同一类医疗案例 C-02，2 位 agent 的个体意见：agent1 意见“A”（与最终共识“A”一致）、agent2 意见“B”（与共识不一致），最终共识为“A”，但输入未提供正确/错误标注或判定基准，也未提供长期交互记录。\n- 第 1 步：材料齐全。\n- 第 2 步：输入未提供标注与判据，不得编造；停止在比率计算之前，向用户报告缺少两条个体意见的正确/错误标注或判定基准，属规则缺口。\n- 第 3–6 步：不执行计数与比率计算，不输出任何吸收率或放大率数值。\n- 第 7 步：不形成稳定性结论，仅交付缺口报告，并注明即使补齐标注，因无长期交互记录也仅能陈述本输入事实而不能判定长时间稳定性。\n## 限制\n待确认：个体 agent 错误与正确的判定基准（原文未给出标注来源），须由输入方提供或明确判据；若缺失则仅报告无法计算而非编造标注。\n待确认：系统长期交互稳定性的判定依据（原文仅给出吸收率区间与放大率上界及稳定性结论，未给具体协议参数）。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"tao-error-absorption-measure\",\n    \"functionIds\": [\n      \"tao-error-absorption-measure\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能输入为医疗案例、各 agent 个体意见与最终系统共识，核心是对给定材料做逐条比对与比率计算（Error Absorption = 被共识纠正的错误个体意见数/错误个体意见总数；Error Amplification = 被错误否决的正确个体意见数/正确个体意见总数）并给出稳定性结论。currentModel 可直接完成比对、计数与比率计算，无需外部进程或服务，故新建 skill；移除它将缺少这两个比率的数值与稳定性结论。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"collaboration amplifies individual agent errors or mitigates them through collective oversight. \\n\\nWe define Error Absorption as the rate at which individual\\nagent errors are corrected by the final system consensus, and Error Amplification as the rate at which\\na correct individual agent is incorrectly overruled. \\n\\nThe system successfully absorbs\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"between 16.9% and 24.3% of individual agent errors, while error amplification remains consistently\\nlow (below 8.4%). \\n\\nThe system effectively reaches a reliable consensus and\\nmaintains its stability, ensuring robust decision-making even with prolonged interaction.\\n\\n\\n\\nThe ICC(3,k)\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一个医疗案例，以及各 agent 的个体意见与最终系统共识结果；若输入未提供个体意见对错标注，需明确判定基准或由输入方给出。\",\n      \"steps\": [\n        \"读取医疗案例、各 agent 个体意见与最终系统共识。\",\n        \"确定个体意见正确/错误的判定基准（若输入未提供，须请输入方提供标注或明确判据，不得自行编造标注来源）。\",\n        \"逐条比对个体意见与最终共识：标记被最终共识纠正的错误个体意见、被错误否决的正确个体意见、以及一致项。\",\n        \"按 Error Absorption = 被共识纠正的错误个体意见数 / 错误个体意见总数 计算吸收率，列出分子与分母。\",\n        \"按 Error Amplification = 被错误否决的正确个体意见数 / 正确个体意见总数 计算放大率，列出分子与分母。\",\n        \"记录两项比率的分子分母明细，供从输入意见与最终共识中核对；当个体意见与最终共识不一致时计入相应比率。\",\n        \"根据比对结果与输入材料中关于长时间交互的说明，给出系统能否达成可靠共识并保持稳定的结论。\"\n      ],\n      \"output\": \"Error Absorption 与 Error Amplification 的数值及其分子、分母明细，以及系统稳定性结论。\",\n      \"success\": \"对任意新案例与意见/共识输入，输出两个比率数值，且每个比率的分子与分母可从输入意见与最终共识中核对；当个体意见与最终共识不一致时，该差异被计入相应比率。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"healthcare\",\n        \"subdomain\": \"medical-safety-oversight\",\n        \"task\": \"error-propagation-measure\",\n        \"inputs\": [\n          {\n            \"type\": \"agent-opinions\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"consensus-result\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"error-rate-metrics\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"stability-conclusion\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"collaboration amplifies individual agent errors or mitigates them through collective oversight. \\n\\nWe define Error Absorption as the rate at which individual\\nagent errors are corrected by the final system consensus, and Error Amplification as the rate at which\\na correct individual agent is incorrectly overruled. \\n\\nThe system successfully absorbs\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：个体 agent 错误与正确的判定基准（原文未给出标注来源），须由输入方提供或明确判据；若缺失则仅报告无法计算而非编造标注。\",\n      \"待确认：系统长期交互稳定性的判定依据（原文仅给出吸收率区间与放大率上界及稳定性结论，未给具体协议参数）。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新案例与意见/共识输入，输出两个比率数值，且每个比率的分母与分子可从输入意见与最终共识中核对；当个体意见与最终共识不一致时，该差异被计入相应比率。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：案例 C-01，3 位 agent 的个体意见与最终共识“A”比较，输入方提供标注：agent1 意见“A”、标注正确；agent2 意见“B”、标注错误；agent3 意见“C”、标注错误。另附说明：同一病例两轮交互后共识仍为“A”。\\n- 第 1 步：材料齐全。\\n- 第 2 步：采用输入标注。\\n- 第 3 步：agent1 与共识一致且正确 → 正确一致；agent2 与共识不一致且错误 → 纠正错误；agent3 与共识不一致且错误 → 纠正错误。\\n- 第 4 步：Error Absorption = 2 / 2 = 1.0（100.0%）。\\n- 第 5 步：Error Amplification = 0 / 1 = 0（0.0%）。\\n- 第 6 步：两分子均属于各自分母，四类计数 2+1，核对通过。\\n- 第 7 步：长期记录显示两轮共识一致，结合错误全部被吸收、无正确意见被否决，结论为“本输入显示可靠共识且在所给多轮交互中保持一致”；与作者参照数字差异仅作说明。\",\n  \"negative\": \"合成输入：同一类医疗案例 C-02，2 位 agent 的个体意见：agent1 意见“A”（与最终共识“A”一致）、agent2 意见“B”（与共识不一致），最终共识为“A”，但输入未提供正确/错误标注或判定基准，也未提供长期交互记录。\\n- 第 1 步：材料齐全。\\n- 第 2 步：输入未提供标注与判据，不得编造；停止在比率计算之前，向用户报告缺少两条个体意见的正确/错误标注或判定基准，属规则缺口。\\n- 第 3–6 步：不执行计数与比率计算，不输出任何吸收率或放大率数值。\\n- 第 7 步：不形成稳定性结论，仅交付缺口报告，并注明即使补齐标注，因无长期交互记录也仅能陈述本输入事实而不能判定长时间稳定性。\"\n}"
+    }
+  ]
+}

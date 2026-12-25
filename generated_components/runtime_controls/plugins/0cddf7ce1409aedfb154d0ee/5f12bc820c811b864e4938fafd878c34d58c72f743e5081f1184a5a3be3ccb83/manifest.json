@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0cddf7ce1409aedfb154d0ee",
+  "entryVersion": "5f12bc820c811b864e4938fafd878c34d58c72f743e5081f1184a5a3be3ccb83",
+  "description": "ClinVerse 可观察患者模拟器的应答级披露自检（permissions 角色，默认叠加）。注册两个带插件前缀的工具：medClinVerseDisclosureCheck 在应答返回医生前，将应答拆句并按病例提供的患者可报告信息单元、病例证据与已揭示状态逐句核对，返回 ok/revise/reject 决定、改写后的应答与违规清单；medClinVerseRegisterUnit 将新的可报告信息单元登记进病例证据并标记为已揭示（拒绝特权类别）。拦截规则由插件提供、病例数据由宿主经工具参数提供：隐藏诊断、未揭示检查结果、临床医生专属记录等越权陈述整条拒绝；尚未揭示或无依据的陈述逐句改写为占位文本。宿主没有截获可观察患者模拟器成稿应答的挂载点，因此本插件作为应答披露门控供调用方在交付前调用。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d257c9a28633066963fe5f2b5730d59255378ece907bd6d120a505993bb4b2ac"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "a38020c5ab2a74b41ea9ef375c9c808afaa7b3bf858d6de9f5284f0134f0c528"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "32db68cb0c4bb00a7eaf153a8f335a18ff7a10c1e82bb75fa0c5ab03f49ddeed"
+    }
+  ]
+}

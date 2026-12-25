@@ -1,0 +1,59 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:266c7c9622c907273d8f271b114f6558a53f319a4ec5aaf86010897a6ecbbd9a",
+    "name": "py-tool-call-eval-0ebaaf32ec65",
+    "source": {
+      "repository": "https://github.com/RoxanneWAAANG/MMedAgent-Bench",
+      "revision": "39d32c5d4e04292f420851e930ab753c38c422fb"
+    },
+    "description": "py-tool-call-eval-0ebaaf32ec65 --help · __main__ Tool-call evaluation for MMedAgent-Plus (paper: \"Tool-Calling Accuracy\").\n\nReplays each test dialogue turn by turn, lets the model respond to every user turn,\nparses the tool calls (`actions` / `API_name`) from each response, and compares t",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Tool-call evaluation for MMedAgent-Plus (paper: \"Tool-Calling Accuracy\").\n\nReplays each test dialogue turn by turn, lets the model respond to every user turn,\nparses the tool calls (`actions` / `API_name`) from each response, and compares t",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-agent",
+      "subdomain": "tool-orchestration",
+      "task": "tool-call-evaluation",
+      "inputs": [
+        {
+          "type": "dataset",
+          "format": "jsonl"
+        },
+        {
+          "type": "model",
+          "format": "checkpoint"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "report",
+          "format": "csv"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/RoxanneWAAANG/MMedAgent-Bench\",\n  \"revision\": \"39d32c5d4e04292f420851e930ab753c38c422fb\",\n  \"directory\": \"\",\n  \"bin\": \"py-tool-call-eval-0ebaaf32ec65\",\n  \"python\": {\n    \"path\": \"eval/tool_calling/tool_call_eval.py\",\n    \"sha256\": \"679dea92f8a35d5d1572c2af3b3b25e4b8de5f5d00ae57b551e0006087e8425c\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"Tool-call evaluation for MMedAgent-Plus (paper: \\\"Tool-Calling Accuracy\\\").\\n\\nReplays each test dialogue turn by turn, lets the model respond to every user turn,\\nparses the tool calls (`actions` / `API_name`) from each response, and compares t\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"eval/tool_calling/tool_call_eval.py\",\n    \"root\": \"eval/tool_calling\",\n    \"files\": [\n      {\n        \"path\": \"eval/tool_calling/tool_call_eval.py\",\n        \"sha256\": \"679dea92f8a35d5d1572c2af3b3b25e4b8de5f5d00ae57b551e0006087e8425c\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"33c0e43f8e3bfa380d2eb1b6eab22d358f57b874f055d9ef21ef58ae58df82ac\",\n          \"requirement\": \"numpy\"\n        }\n      },\n      {\n        \"module\": \"qwen_vl_utils\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"33c0e43f8e3bfa380d2eb1b6eab22d358f57b874f055d9ef21ef58ae58df82ac\",\n          \"requirement\": \"qwen-vl-utils\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"33c0e43f8e3bfa380d2eb1b6eab22d358f57b874f055d9ef21ef58ae58df82ac\",\n          \"requirement\": \"torch==2.4.0\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"33c0e43f8e3bfa380d2eb1b6eab22d358f57b874f055d9ef21ef58ae58df82ac\",\n          \"requirement\": \"tqdm\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"33c0e43f8e3bfa380d2eb1b6eab22d358f57b874f055d9ef21ef58ae58df82ac\",\n          \"requirement\": \"transformers==4.49.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:5353552782401adc5a348132fa470d4e3d80c5e5321a497936858e55b7fc5b17",
+    "name": "py-llmclient-chat-b4ce76790ad5",
+    "source": {
+      "repository": "https://github.com/MAGIC-AI4Med/MedSP1000",
+      "revision": "2806984cb331d6fedc2c0555e3c1c4a54171c77a"
+    },
+    "description": "py-llmclient-chat-b4ce76790ad5 --json {\"init\":{...},\"args\":{...}} ·     def chat(\n        self,\n        messages: Iterable[dict[str, str]],\n        *,\n        model: str | None = None,\n        request_label: str | None = None,\n        guided_schema: dict[str, Any] | None = None,\n        temperature: float | None = None,\n    ) -> str: ",
+    "requiredResources": [
+      {
+        "type": "service",
+        "name": "OPENAI_BASE_URL",
+        "required": true,
+        "configRef": "OPENAI_BASE_URL"
+      },
+      {
+        "type": "service",
+        "name": "OPENAI_API_KEY",
+        "required": true,
+        "configRef": "OPENAI_API_KEY"
+      }
+    ],
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "LLMClient.chat",
+        "inputs": [
+          {
+            "type": "dict[str, Any]",
+            "format": "init/config"
+          },
+          {
+            "type": "Iterable[dict[str, str]]",
+            "format": "args/messages"
+          },
+          {
+            "type": "str | None",
+            "format": "args/model"
+          },
+          {
+            "type": "str | None",
+            "format": "args/request_label"
+          },
+          {
+            "type": "dict[str, Any] | None",
+            "format": "args/guided_schema"
+          },
+          {
+            "type": "float | None",
+            "format": "args/temperature"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "str"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-simulation",
+      "subdomain": "llm-call",
+      "task": "send-chat-request",
+      "inputs": [
+        {
+          "type": "message-list",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "model-response",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/b00c3ffa58989c1f3a57178c",
+      "condition": "LLMClient 构造需已加载配置（凭据与模型端点），缺少它则 chat 无法发起请求",
+      "target": {
+        "source": {
+          "repository": "https://github.com/MAGIC-AI4Med/MedSP1000",
+          "revision": "2806984cb331d6fedc2c0555e3c1c4a54171c77a"
+        },
+        "componentId": "user:b00c3ffa58989c1f3a57178c"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "calls.json` 里保存的原始 user_prompt 和 metadata，\n唯一变量是 evaluator system prompt（来自 simulate.prompts.build_evaluator_system_prompt）。\n新输出落到 <run_dir>/<out_name>/，不动原 final_evaluation.json。\n\"\"\"\n\nfrom __future__ import annotations\n\nimport argparse\nimport json\nimport os\nfrom pathlib import Path\n\nfor _var in (\"ALL_PROXY\", \"all_proxy\"):\n    os.environ.pop(_var, None)\n\nfrom simulate.agents import EvaluatorAgent\nfrom simulate.api import LLMClient, load_config\nfrom simulate.case_loader import load_case\nfrom simulate.controller import _count_evaluation_items\nfrom simulate.prompts import build_evaluator_system_prompt\n\n\nSHAREABLE_FILES = (\n    \"turns.json\",\n    \"execution_log.json\",\n    \"execution_log.jsonl\",\n    \"transcript.json\",\n    \"action_history.json\",\n    \"materials.json\",\n    \"run_models.json\",\n    \"summary.md\",\n)\n\n\ndef register_as_run(\n    orig_run_dir: Path,\n    eval_rerun_dir: Path,\n    parsed_output: dict,\n    out_name: str,\n) -> Path:\n    \"\"\"把回放结果伪装成一个兄弟 run，让 dashboard 自动发现。\n\n    关键点：顶层 final_evaluation.json 用 parsed_output（即模型按 ACGME 6 维度的\n    原始输出），绕过 simulate/agents.py 仍是旧 8 类的 _normalize_evaluation_payload。\n    \"\"\"\n    parent = orig",
+        "quote": "from simulate.api import LLMClient, load_config\nfrom simulate.case_loader import load_case\nfrom simulate.controller import _count_evaluation_items\nfrom simulate.prompts import build_evaluator_system_prompt\n\n\nSHAREABLE_FILES = (\n    \"turns.json\",\n    \"execution_log.json\",\n    \"execution_log.jsonl\",\n    \"transcript.json\",\n    \"action_history.json\","
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MAGIC-AI4Med/MedSP1000\",\n  \"revision\": \"2806984cb331d6fedc2c0555e3c1c4a54171c77a\",\n  \"directory\": \"\",\n  \"bin\": \"py-llmclient-chat-b4ce76790ad5\",\n  \"python\": {\n    \"path\": \"src/simulate/api.py\",\n    \"sha256\": \"0806d6596b9ccf9cf2a65be156c1bf0a36a5e40130c2424ebd069f84461de4aa\",\n    \"name\": \"LLMClient.chat\",\n    \"signature\": \"    def chat(\\n        self,\\n        messages: Iterable[dict[str, str]],\\n        *,\\n        model: str | None = None,\\n        request_label: str | None = None,\\n        guided_schema: dict[str, Any] | None = None,\\n        temperature: float | None = None,\\n    ) -> str:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"messages\",\n        \"annotation\": \"Iterable[dict[str, str]]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model\",\n        \"annotation\": \"str | None\",\n        \"required\": false\n      },\n      {\n        \"name\": \"request_label\",\n        \"annotation\": \"str | None\",\n        \"required\": false\n      },\n      {\n        \"name\": \"guided_schema\",\n        \"annotation\": \"dict[str, Any] | None\",\n        \"required\": false\n      },\n      {\n        \"name\": \"temperature\",\n        \"annotation\": \"float | None\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"str\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, config: dict[str, Any]):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"config\",\n          \"annotation\": \"dict[str, Any]\",\n          \"required\": true\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"src/simulate/api.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/simulate/__init__.py\",\n        \"sha256\": \"2d0dfb65249b0396508510927b08956b51727fb434e1d7098ebb217aec2f18f1\"\n      },\n      {\n        \"path\": \"src/simulate/agents.py\",\n        \"sha256\": \"4946a23eebaeaf830b1ed02e5727d8e2d59e64a2f422da2b222edc4b5849b416\"\n      },\n      {\n        \"path\": \"src/simulate/api.py\",\n        \"sha256\": \"0806d6596b9ccf9cf2a65be156c1bf0a36a5e40130c2424ebd069f84461de4aa\"\n      },\n      {\n        \"path\": \"src/simulate/case_loader.py\",\n        \"sha256\": \"3d746aa9ee525bedbc9d92ced9e068cfe37195457f3c9ff16b97137b83c8e58c\"\n      },\n      {\n        \"path\": \"src/simulate/console.py\",\n        \"sha256\": \"ccba904e68096fd61a16e137579f77832f81526efba4d3eebda9cee27e7f4c85\"\n      },\n      {\n        \"path\": \"src/simulate/controller.py\",\n        \"sha256\": \"f378be5c0f9e756b98afe654ebcfb6f45b43ceee891fb06b9b0ff3c62e2cc3c0\"\n      },\n      {\n        \"path\": \"src/simulate/prompts.py\",\n        \"sha256\": \"6c4169cab163333c7ef75769dfe9aa9ea654bafed4ea142ec0bf79fce63c6ae9\"\n      },\n      {\n        \"path\": \"src/simulate/sim_types.py\",\n        \"sha256\": \"67a1eaf7e5cea3592965f6649795d88e70d99cd6a3f2e0554f719a04ed79b8c6\"\n      },\n      {\n        \"path\": \"src/simulate/test_time.py\",\n        \"sha256\": \"a795b7aa8e7674593c63c6169c2bcbd2e16f5084172c81b8c286413df779c317\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"openai\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"55dcd0bb67dea14bf8f38d95e5a18da62f65efa8e0d7a90affaa1194bba377c8\",\n          \"requirement\": \"openai==1.109.1\"\n        }\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  },\n  \"requiredResources\": [\n    {\n      \"type\": \"service\",\n      \"name\": \"OPENAI_BASE_URL\",\n      \"required\": true,\n      \"configRef\": \"OPENAI_BASE_URL\"\n    },\n    {\n      \"type\": \"service\",\n      \"name\": \"OPENAI_API_KEY\",\n      \"required\": true,\n      \"configRef\": \"OPENAI_API_KEY\"\n    }\n  ]\n}"
+    }
+  ]
+}

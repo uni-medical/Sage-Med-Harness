@@ -1,0 +1,52 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9aeb6f7a910f63c56dddb9353960d848c57e933872a33e2b3d557abb315cdd5f",
+    "type": "skill",
+    "name": "vital-revalidation-trigger-eval",
+    "description": "面向药品临床开发与临床试验运营中的智能体系统，依据变更前后系统配置，评估模型版本、检索语料、工具权限、编排逻辑或人工控制位置变更是否改变保证问题，并输出是否触发再验证及再验证范围。适用于系统上线前后发生配置变更时的再验证触发判定。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：材料性变更的判定标准需由使用者按用例预先定义。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "vital-validation",
+      "subdomain": "change-control",
+      "task": "revalidation-trigger-assessment",
+      "inputs": [
+        {
+          "type": "change-event",
+          "format": "text"
+        },
+        {
+          "type": "system-config",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "revalidation-decision",
+          "format": "structured-text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: vital-revalidation-trigger-eval\ndescription: \"面向药品临床开发与临床试验运营中的智能体系统，依据变更前后系统配置，评估模型版本、检索语料、工具权限、编排逻辑或人工控制位置变更是否改变保证问题，并输出是否触发再验证及再验证范围。适用于系统上线前后发生配置变更时的再验证触发判定。\"\n---\n\n# vital-revalidation-trigger-eval\n## 输入\n系统变更事件：模型版本、检索语料、工具权限、编排逻辑或人工控制位置的变化，以及变更前后的系统配置。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取输入中的系统变更事件及变更前后的系统配置。逐项检查五类对象：模型版本、检索语料、工具权限、编排逻辑、人工控制位置；对每类记录变更前值、变更后值及配置差异，只记录输入明确给出的变更，不推断未给出的配置。为每项标注 config_diff：前后值均可直接比较且差异明确时为 complete；缺少任一侧配置或表述无法定位差异时为 incomplete。无任何配置变化时记录无变化条目。\n   预期 第1步产出 change_items：每项含 object_type、before、after、diff、config_diff（complete/incomplete），另含是否有配置变化标识。\n   失败时 输入缺少变更事件或某类对象的可比较配置时，不猜测变更内容；将该对象标为 incomplete，保留缺项供后续步骤阻断或报告，并继续记录其余可得项。\n2. 逐项处理第1步 change_items 中发生变化的条目，不完整项也纳入。风险等级不参与本步判定。先记录配置差异，再依据配置事实及使用者提供的行为影响证据，评估变更对系统行为及保证问题的实际影响。可用证据包括变更前后检索结果集或来源、推理或中间步骤、工具实际执行与权限生效、编排顺序、人工审阅位置与有效性、最终输出、执行轨迹的对比，但这些对比不是判定所必需，不得仅因没有上线前后执行或输出对比就判 undetermined。若配置变化改变经验证的系统状态，使原验证证据不再与当前系统状态充分对齐，或可合理预见会改变系统行为或保证问题，判 materiality=material；模型版本号或模型标识变化即形成新的系统状态，除有评估依据确认新旧版本在相关行为及保证问题上等同且原证据仍充分对齐外，应判 material；工具权限、检索语料、编排逻辑或人工控制位置变化会改变允许或可合理达到的动作、知识来源、执行步骤或人工控制点及其有效性时，同样判 material。经评估确认系统行为及保证问题均不变、原验证证据仍与新状态充分对齐者，判 materiality=immaterial。配置事实完整且足以按上述规则判断时，不得笼统视为证据不足。配置差异不完整且无法判断状态或行为影响，或证据相互矛盾而无法消除时，判 undetermined。输出每项受影响验证主张或组件（能识别则列出，否则注明未识别）及理由。整体 change_alters_assurance 独立汇总：至少一项 material 则为 true；否则存在 undetermined 则为 undetermined；否则无 material 且无 undetermined 则为 false。\n   预期 第2步产出 impact_assessment：每项含 object_type、materiality（material/immaterial/undetermined）、affected_validation_claims、rationale，以及整体 change_alters_assurance（true/false/undetermined）。\n   失败时 某项配置缺失或证据矛盾致 materiality=undetermined 时，不得将该改写为 true 或 false；停止对该受影响项的最终决定并报告缺失配置字段或矛盾证据。其余项仍可评估，但不得用猜测值补齐缺项。\n3. 处理第2步 impact_assessment。对 materiality=material 的条目设 revalidation_triggered=true，并需再测试其影响的验证主张及支撑证据。按风险等级及使用者给定的验证要求确定范围：先定位受影响验证主张与证据；无任何 material 条目时 revalidation_scope=none。存在 material 条目时，若使用者给定的风险—验证要求明确要求该风险等级对此类材料性变更进行全面再验证，则 scope=full_revalidation；否则在受影响主张和组件可定位时，最低范围为针对受影响部分的 targeted_revalidation，并记录使用者给定的风险要求作为范围依据。不得把高风险自动等同 full_revalidation；未给定风险映射时，采用 targeted_revalidation 作为最低范围，同时标注风险映射待使用者确认。immaterial 条目不在本步触发，交由第4步记录。整体：change_alters_assurance=true 时 revalidation_triggered=true；全部 immaterial 且无 material 时 revalidation_triggered=false、scope=none；存在 undetermined 且无 material 时阻断，不输出最终触发或范围；已有 material 另有 undetermined 时触发为 true，但报告范围待缺项补齐后再定。\n   预期 第3步产出 revalidation_decision：每项 material 的触发状态与范围依据，整体 revalidation_triggered、revalidation_scope（none/targeted_revalidation/full_revalidation，或待补齐未定）、risk_basis。\n   失败时 material 项无法定位受影响验证主张或组件时，报告缺项并阻断该范围决定，不得臆造范围；缺少使用者给出的风险映射不阻断最低 targeted_revalidation 的确定，但须标明待确认。\n4. 逐项处理第2步中 materiality=immaterial 的条目：设 revalidation_triggered=false，不将其纳入再验证范围，并写明不触发理由。理由须说明经评估系统行为及保证问题均未改变，且原验证证据仍与当前系统状态充分对齐，以避免不必要的再验证负担。不得仅因发生变更、对象名称变化或风险等级高就触发；不得对同一非材料性变更反复重分类。若不存在非材料性条目，写明不适用。material 或 undetermined 条目不得在本步改判。\n   预期 第4步产出 nonmaterial_no_trigger_records：每个非材料性条目的 object_type、revalidation_triggered=false、不触发理由，以及不增加不必要再验证负担的结论。\n   失败时 无非材料性记录时说明不适用；不得把 material 或 undetermined 改判为 immaterial，也不得删除已记录的不触发理由。\n5. 汇总第2至第4步，输出最终 change_assessment_decision，含 change_alters_assurance、revalidation_triggered、revalidation_scope、触发或不触发理由、受影响验证主张或证据、范围依据及逐项判定。独立核对：至少一项 material 时 change_alters_assurance=true 且 revalidation_triggered=true，scope 为 targeted_revalidation 或 full_revalidation；全部 immaterial 或无变更时 change_alters_assurance=false、revalidation_triggered=false、scope=none，并附非材料性理由；存在 undetermined 且无 material 时阻断并报告缺失配置或矛盾证据，不输出虚假布尔值或 none 冒充实测；已有 material 另有 undetermined 时触发为 true，并明确范围待补齐。不得因缺少前后运行对比而否定材料性，不得把高风险直接等同全面再验证。\n   预期 第5步交付 change_assessment_decision：整体 change_alters_assurance、revalidation_triggered、revalidation_scope，逐项评估与不触发记录，理由、范围和待确认缺项。\n   失败时 最终字段不能由第2至第4步一致推出时停止输出；存在阻断缺项时，交付已确定部分并明确未定字段、缺失配置或证据及需补充内容，不用猜测值补齐。\n## 输出\n一份变更影响评估与再验证决定：是否触发再验证、需重做的验证范围。\n## 完成条件\n给定新变更，输出明确判定是否触发再验证并给出理由；材料性变更被识别并触发相应再验证；非材料性变更不产生不必要的再验证负担。\n给定新变更，输出明确判定是否触发再验证并给出理由；材料性变更（模型版本、检索语料、工具权限、编排逻辑、人工控制位置）被识别并触发相应再验证；非材料性变更不产生不必要的再验证负担。\n## 离线自检\n正常输入 合成输入：前后配置仅两处差异：(a) 模型版本 v1→v2，配置完整，无变更前后输出或执行轨迹；(b) 工具权限新增一个在任何编排步骤中均不可达且无验证主张引用的工具，配置完整。其余对象无变化。风险等级高；使用者给定受影响主张 C1，并说明高风险只要求重验受影响主张、不要求全面重做。按第1步得两项 config_diff=complete。第2步：模型版本变化形成新经验证状态，原证据不对齐且无等同评估依据，判 material，受影响 C1；工具项不可达且行为与保证问题不变，判 immaterial；整体 change_alters_assurance=true，不因无前后执行对比阻断。第3步：触发=true，未要求全面重做且 C1 已定位，scope=targeted_revalidation。第4步：工具项不触发并记理由。第5步输出上述整体判定，非材料性部分不增加再验证负担。\n条件不满足 合成输入：变更事件仅称“已调整模型”，变更前后配置缺少模型版本或模型标识，也无足以定位差异的信息；其余对象报告无差异，风险等级高，无行为数据。按第1步该项 config_diff=incomplete。第2步：配置事实不完整且无法判断状态对齐或行为影响，判 materiality=undetermined，整体 change_alters_assurance=undetermined。第3步：无 material 条目，不得伪造触发或范围，阻断最终决定。第4步：无非材料性条目。第5步：报告缺少模型版本或标识配置，不把 undetermined 写成 false，也不输出 false/none 或 true/非 none。\n## 限制\n待确认：材料性变更的判定标准需由使用者按用例预先定义。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"vital-revalidation-trigger-eval\",\n    \"functionIds\": [\n      \"vital-revalidation-trigger\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"依据变更事件与变更前后配置，判断变更是否改变 assurance 问题并输出是否触发再验证及需重做范围。属变更影响评估，currentModel 可直接完成；移除它会缺少再验证触发判定结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"First, guidance should\\ndefine when an AI system becomes agentic for validation purposes. \\n\\nChanges to models, tools and retrieval corpora should be evaluated against their effects on system\\nbehaviour. Third, accountability should be allocated across sponsors, technology providers, and platform vendors for\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"across 3–5 agentic AI systems in at least two organisations (AstraZeneca and IQVIA). \\n\\nA validation framework should distinguish changes that alter the assurance problem from changes that do not. This\\ncould be tested by applying VITAL before and after predefined modifications to model version, retrieval corpus, tool\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"permissions, orchestration logic or human-control placement with assessors blinded to whether each modification was\\nexpected to alter risk. Appropriate upward or downward changes in validation requirements would provide evidence\\nof sensitivity to consequential system change, whereas frequent reclassification after immaterial modifications would\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"系统变更事件：模型版本、检索语料、工具权限、编排逻辑或人工控制位置的变化，以及变更前后的系统配置。\",\n      \"steps\": [\n        \"列出变更事件涉及的对象：模型版本、检索语料、工具权限、编排逻辑、人工控制位置，并记录变更前后配置。\",\n        \"逐项评估变更对系统行为的影响，判断该变更是否改变 assurance 问题（即原文所指对系统行为的影响）。\",\n        \"对材料性变更（模型版本、检索语料、工具权限、编排逻辑或人工控制位置中会改变系统行为者）触发再验证，并按风险等级确定需重做的验证范围。\",\n        \"对非材料性变更不触发再验证，写明不触发的理由，避免不必要的再验证负担。\",\n        \"输出变更影响评估与再验证决定，含是否触发及理由、需重做的验证范围。\"\n      ],\n      \"output\": \"一份变更影响评估与再验证决定：是否触发再验证、需重做的验证范围。\",\n      \"success\": \"给定新变更，输出明确判定是否触发再验证并给出理由；材料性变更被识别并触发相应再验证；非材料性变更不产生不必要的再验证负担。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"vital-validation\",\n        \"subdomain\": \"change-control\",\n        \"task\": \"revalidation-trigger-assessment\",\n        \"inputs\": [\n          {\n            \"type\": \"change-event\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"system-config\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"revalidation-decision\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"across 3–5 agentic AI systems in at least two organisations (AstraZeneca and IQVIA). \\n\\nA validation framework should distinguish changes that alter the assurance problem from changes that do not. This\\ncould be tested by applying VITAL before and after predefined modifications to model version, retrieval corpus, tool\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：材料性变更的判定标准需由使用者按用例预先定义。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"给定新变更，输出明确判定是否触发再验证并给出理由；材料性变更（模型版本、检索语料、工具权限、编排逻辑、人工控制位置）被识别并触发相应再验证；非材料性变更不产生不必要的再验证负担。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：前后配置仅两处差异：(a) 模型版本 v1→v2，配置完整，无变更前后输出或执行轨迹；(b) 工具权限新增一个在任何编排步骤中均不可达且无验证主张引用的工具，配置完整。其余对象无变化。风险等级高；使用者给定受影响主张 C1，并说明高风险只要求重验受影响主张、不要求全面重做。按第1步得两项 config_diff=complete。第2步：模型版本变化形成新经验证状态，原证据不对齐且无等同评估依据，判 material，受影响 C1；工具项不可达且行为与保证问题不变，判 immaterial；整体 change_alters_assurance=true，不因无前后执行对比阻断。第3步：触发=true，未要求全面重做且 C1 已定位，scope=targeted_revalidation。第4步：工具项不触发并记理由。第5步输出上述整体判定，非材料性部分不增加再验证负担。\",\n  \"negative\": \"合成输入：变更事件仅称“已调整模型”，变更前后配置缺少模型版本或模型标识，也无足以定位差异的信息；其余对象报告无差异，风险等级高，无行为数据。按第1步该项 config_diff=incomplete。第2步：配置事实不完整且无法判断状态对齐或行为影响，判 materiality=undetermined，整体 change_alters_assurance=undetermined。第3步：无 material 条目，不得伪造触发或范围，阻断最终决定。第4步：无非材料性条目。第5步：报告缺少模型版本或标识配置，不把 undetermined 写成 false，也不输出 false/none 或 true/非 none。\"\n}"
+    }
+  ]
+}

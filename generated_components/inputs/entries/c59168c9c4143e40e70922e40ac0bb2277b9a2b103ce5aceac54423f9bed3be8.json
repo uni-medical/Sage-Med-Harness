@@ -1,0 +1,109 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9bf3b2d3c908dd4a755de12efdf7473f445017192ce5634942ea3dd8d0bf9826",
+    "type": "skill",
+    "name": "meditor-routing-diagnostics",
+    "description": "基于用户提供的医学多选题预计算专家artifact（yA、yB、金标及可选的MEDitor/路由选择与模块调用计数），执行MEDitor路由诊断：按yA=yB划分一致（Shallow Path）与不一致（Deep Path）子集，统计一致率、Deep Path调用率、不一致子集上的Acc@Dis与max(Acc@DisA,Acc@DisB)对比、No Routing与Routing的模块调用成本对比及不可恢复错误分解（AW/All、Cov@Dis、Oracle上限）。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "Oracle上限与Cov@Dis的精确计算口径原文仅给定义性描述（“Oracle is the accuracy ceiling of the current disagreement-only, candidate-constrained protocol”），需由使用者确认：Oracle在一致子集是否正确沿用共识答案、在不一致子集是否等于Cov@Dis与完整MEDitor的合成。",
+      "AW/All中“All”的分母口径原文未明确区分全体题或一致子集，需按使用者定义确认。",
+      "模块调用成本按No Routing归一化为100%的相对计算量核算，缺少各模块实际算力/耗时权重时仅给相对比较。",
+      "当前模型作为统计执行者，输入为使用者提告的预计算artifact而非论文默认专家（UltraMedical-8B/Huatuo-8B），结果不复现论文报告数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-qa",
+      "subdomain": "routing-diagnostics",
+      "task": "agreement-disagreement-stratification",
+      "inputs": [
+        {
+          "type": "expert-artifact",
+          "format": "json"
+        },
+        {
+          "type": "gold-label",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "routing-diagnostics-report",
+          "format": "markdown"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-qa",
+      "subdomain": "routing-diagnostics",
+      "task": "acc-dis-comparison",
+      "inputs": [
+        {
+          "type": "expert-artifact",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "acc-dis-table",
+          "format": "markdown"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-qa",
+      "subdomain": "routing-diagnostics",
+      "task": "module-call-cost-accounting",
+      "inputs": [
+        {
+          "type": "routing-policy",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cost-comparison-table",
+          "format": "markdown"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-qa",
+      "subdomain": "routing-diagnostics",
+      "task": "error-decomposition",
+      "inputs": [
+        {
+          "type": "expert-artifact",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "error-decomposition-table",
+          "format": "markdown"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: meditor-routing-diagnostics\ndescription: \"基于用户提供的医学多选题预计算专家artifact（yA、yB、金标及可选的MEDitor/路由选择与模块调用计数），执行MEDitor路由诊断：按yA=yB划分一致（Shallow Path）与不一致（Deep Path）子集，统计一致率、Deep Path调用率、不一致子集上的Acc@Dis与max(Acc@DisA,Acc@DisB)对比、No Routing与Routing的模块调用成本对比及不可恢复错误分解（AW/All、Cov@Dis、Oracle上限）。\"\n---\n\n# meditor-routing-diagnostics\n## 输入\n用户提供的一批医学多项选择题及其预计算专家artifact：每题的专家A、B候选选项yA、yB（及可选Δe）与金标；可选Deep Path与No Routing的模块调用计数口径。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从用户输入读取一批多选题及其预计算专家artifact，建立统一题集（仅限用户提供的这批题；不要求也不支持另加或排除特定基准）。强制必需字段：题目标识、专家A候选 yA、专家B候选 yB、金标 G。可选字段：Deep Path产物（MEDitor候选/弃权标记及用于判定选择的字段）、No Routing与Routing下EGC/Debate/Judge等模块的调用计数或耗时、Δe。校验：题集非空；每题yA、yB、G均可识别；不得缺字段或字段类型不一致。逐题权威判定：yA=yB划入一致子集（Shallow Path）；yA≠yB划入不一致子集（Deep Path）。该划分严格只由yA与yB是否相等决定，与金标、Δe、成本或任何阈值无关。记录：总题数N、一致题数N_agree、不一致题数N_dis，以及每个子集内逐题的yA/yB/G与可选字段。不得对题集做筛选、重加权或按基准名作特例处理。若Δe或MEDitor路由选择等可选字段缺失，只标注缺口，不据此改变yA=yB划分，也不向用户补要原文未声明持有的中间结果。\n   预期 题集划分表stratification：N、N_agree、N_dis及每题的yA、yB、G、归属子集（agree/disagree）与可选字段状态；被标注为缺失的可选字段清单为空或保留缺口说明。\n   失败时 若无输入artifact、关键字段缺失或无法解析，停止并报告缺失的题号与字段；不得继续估算划分。若只有optional字段缺失，划分照常完成并记录缺口。\n2. 用第1步的划分表计算总体路由指标。一致率= N_agree / N；Deep Path调用率= N_dis / N。两者均由N>0的整批题数直接求得，逐题按第1步的yA=yB或yA≠yB判定，不设额外阈值。N_dis=0时Deep Path调用率为0，并在后续各不一致子集指标上标注分母为0；N_agree=0时一致率为0，并标注一致子集相关统计无样本。\n   预期 路由组成指标routing_summary：N、N_agree、N_dis、一致率、Deep Path调用率（含N_agree=0或N_dis=0时的零/无样本标注）。\n   失败时 若N=0或划分不完整，停止并报告无法计算一致率与调用率；不得用0率补齐。\n3. 固定不一致子集Dis={题|yA≠yB}，在该子集上逐题比较答案，分别计算：- 专家A正确：yA=G；专家B正确：yB=G。- Acc@DisA=N_dis_A/N_dis，Acc@DisB=N_dis_B/N_dis，其中N_dis_A、N_dis_B分别为专家A、B在Dis内答对的题数。- Acc@DisB的定义与Acc@DisB不可混用。若输入给出MEDitor在不一致子集的预测结果（如最终候选或弃权标记），按该预计算产物判定其终答；仅当该产物明确给出终期预测时，计算Acc@Dis=N_dis_MEDitor/N_dis。若产物仅给出yA、yB等未输出MEDitor终答，则Acc@Dis不计算并列出所需终端判定字段作为缺项。不得臆逐试算或改写MEDitor回答。Best single expert = max(Acc@DisA, Acc@DisB)；若两者相等则该值即该值。比较MEDitor与Best single expert，可用Acc@Dis−Best、相对差(+)或百分比；不设无原文依据的显著性阈值。若N_dis=0，三项均不定义，标注无样本而不报0值。\n   预期 不一致子集精度诊断disagreement_accuracy：N_dis、N_dis_A、N_dis_B、Acc@DisA、Acc@DisB、Best_single_expert=max(Acc@DisA, Acc@DisB)，以及在有MEDitor终答产物时的Acc@Dis与逐项对比（含N_dis=0或产物缺失的显式无样本/缺项标注）。\n   失败时 若第1步划分不完整或N_dis=0，停止该子集精度输出并报告无样本；若欠缺MEDitor终答产物，仅跳过Acc@Dis及与之相关的对比，仍输出Acc@DisA、Acc@DisB与max值。不得估猜MEDitor终答。\n4. 按两种策略核算模块调用成本，二者使用同一套模块计量（用户提供的计数或耗时即可；无实际权重时只作相对比较）。(1) No Routing：按每题调用一次EGC/Debate/Judge的方式归一化为100%（或记录每题各一次的计数）。(2) Routing：EGC/Debate/Judge仅在yA≠yB（不一致）题上调用；一致题走Shallow Path，不产生这些模块调用。先核验用户给定的Routing模块调用计数是否恰对齐Dis子集：若一致题出现EGC/Debate/Judge调用或Dis内应调用而缺失，报告与yA=yB一致性不一致并不得静默摊平。期望相对计算量 Routing_rel = (N_dis/N)×100%（当三模块等权归一化口径时），并按用户提供的实际计数总额或加权总额分别计算No Routing与Routing的绝对值及比值 Routing/No Routing。节省比例较对：1−Routing_rel/100% 应等于 N_dis/N（等价于一致率N_agree/N）。以第2步N_agree/N_dis复算并要求对称：若输入提供真实逐题计数，优先报告实际计数及其与(N_dis/N)的理论差，注明差异来源。输出No Routing与Routing各模块调用量及总计算量对比表。\n   预期 模块成本对比表module_cost：No Routing各模块与合计（归一化100%）、Routing各模块与合计及相对百分比、Routing/No Routing比值、节省比例、以及用N_dis/N复算的一致性校验结果。\n   失败时 若没有可用的调用计数或耗时，停止成本结论并报告缺计量口径；仅输出基于N_dis/N的理论相对量并显式标注为理论而非实测。若实际计数与不一致率不一致，报告不一致并保留原始计数与理论值两栏，不得改填。\n5. 把不可恢复错误分解为两类结构性原因：(1) 共享专家错误终止于Shallow Path：一致子集内，专家yA=yB但(Q≠G)即题目被一致回答错误。AW/All按原文定义是全体题数中的agree-but-wrong比例，分子=一致且错的题数，分母=N（全体）。All口径是否也要求按一致子集作分母，需由用户确认：默认报告AW/All时同时给出分子计数与分母N；若用户定义All为一致子集样本，则用N_agree为分母并在输出中显式标注异口径，不隐式替换。(2) 不一致子集内金标不在候选中：Cov@Dis = 在yA≠yB题中至少一位专家提出金标的题数 / N_dis；即等价于(yA=G)∨(yB=G)的题数占N_dis的比例。其补集是{yA≠yB 且 yA≠G 且 yB≠G}，即{gold不在{yA,yB}}，属于候选受限决策空间之外的不可恢复题。Oracle＝当前仅在不一致时触发、候选受限协议的理论精度上限：按原文概念作分解给出，需确认其精确合成口径（常见合成=一致子集准确率对N_agree的贡献+N_dis×Cov@Dis对全体N的贡献；当用户未确认时显式标注假设与所用公式）；同时可报告Cov@Dis本身。不得把Oracle混同于Acc@Dis或MEDitor实际精度。统计量均为比例百分数或小数（注明口径）。\n   预期 错误分解表error_decomposition：一致但错题数W_agree与AW/All（分子、分母N及口径）、Agreement子集准确率、不一致子集中至少一专家含金标题数、Cov@Dis、缺口率1−Cov@Dis、Oracle上限及所用公式/假设标注。\n   失败时 若一致或disagree子集缺少金标G而无法判定，对应错误计数置为缺项并报告，不估计。若Oracle合成口径未由用户确认，仍报告AW/All与Cov@Dis，但Oracle项显式标注为带假设公式的值而非用户确认值。\n6. 核对Oracle与Cov@Dis的计算口径是否由用户明确给出，逐项处理：(a) Oracle上限：原文只给出定义性描述（当前仅在不一致时触发、候选受限协议的理论精度上限），未给出唯一数值公式。若用户明确给出口径则按用户口径复算；若未给，显式标注假设：一致子集沿用共识答案、不一致子集由Cov@Dis决定候选可达性，并报告按该假设的公式 Oracle_assumed = [N_agree内一致正确题数 + 至少一专家含金标的不一致题数] / N（或按用户确认的加权定义改写）。该公式的每一项须可逐题复算。(b) AW/All四分口径中的“All”分母：确认是全体题N还是一致子集N_agree；若未确认，输出同时报告以N为分母的AW/All_all并按旁下载体标注以N_agree为分母的AW/All_agree，不作隐式选择。已确认的口径须在报告中写明并引用该确认，不把未确认的假设说成原文规定。\n   预期 口径核对记录calibration_notes：Oracle公式及是否经用户确认、AW/All分母口径及选定值、每个未确认项的显式假设标注。\n   失败时 若用户未回应口径，流程仍完成并带假设标注；不停止其他不受影响的统计。若用户给出与原文定义矛盾的口径，先报告不一致，保留原定义与用户口径举证供用户裁定。\n7. 汇总并输出最终路由诊断报告，必须包含第1–6步全部产物且可按字段回溯：(1) 一致子集与不一致子集划分表（含N、N_agree、N_dis、逐题yA、yB、G及归属）；(2) 一致率与Deep Path调用率（第2步）；(3) 不一致子集Acc@Dis（若可评）、Acc@DisA、Acc@DisB与max(Acc@DisA,Acc@DisB)对比（第3步）；(4) No Routing vs Routing模块调用成本对比表（第4步，含理论与实际计数、节省比例一致性校验）；(5) 不可恢复错误分解表：AW/All（含分母口径）、Cov@Dis、Oracle上限（含公式与假设标注）（第5–6步）；(6) 全部未确认口径/缺项清单。校验员须能独立复核：划分严格仅由yA=yB判定；每个统计量由输入artifact复算得到；Routing相对No Routing的成本节省比例等于不一致率即1−N_agree/N；离散比例以分数与百分比同时标注。报告仅反映用户提供的artifact与口径，不声称复现文献报告数值。\n   预期 最终交付meditor-routing-diagnostics报告：stratification、routing_summary、disagreement_accuracy、module_cost、error_decomposition、calibration_notes六部分齐备；每项字段可与前6步一致复算。\n   失败时 若任一部分因缺项或无样本不能计算，最终报告该部分显式标“不可计算/无样本”并说明缺项，其余部分照常交付；不得用估计值或空表补齐缺项。校验不一致时停止并将差异与原始输入同时报告。\n## 输出\n路由诊断报告：一致子集与不一致子集划分、一致率、Deep Path调用率、Acc@Dis（MEDitor）与max(Acc@DisA,Acc@DisB)对比、No Routing与Routing模块调用成本对比、AW/All、Cov@Dis与Oracle上限错误分解表。\n## 完成条件\n对任意新题集，划分严格由yA=yB判定，各统计量可由输入artifact复算，且No Routing与Routing的成本差异与不一致率一致。\n对任意新题集，划分严格由 yA=yB 判定，各统计量可由输入 artifact 复算，且 No Routing 与 Routing 的成本差异与不一致率一致。\n## 离线自检\n正常输入 合成正常输入（10题）：5题yA=yB（其中4题yA=yB=G、1题共识错即yA=yB≠G），5题yA≠yB（其中3题至少一位专家含G、2题两专家均错）；另提供MEDitor在5道不一致题上的4个终答及EGC/Debate/Judge计数（No Routing每题各1次=10；Routing仅在不一致题各1次=5）。逐步推得：步骤1 N=10，N_agree=5，N_dis=5；步骤2 一致率=50%，Deep Path调用率=50%；步骤3 在不一致子集上，设Acc@DisA、Acc@DisB分别由yA=G、yB=G计数得（题设A对3/5=60%、B对2/5=40%），Best single expert=max(60%,40%)=60%，MEDitor终答4/5=80%，Acc@Dis=80%高于Best 60%；步骤4 No Routing归一化100%，Routing=50%，节省50%=不一致率，模块计数对齐一致/不一致划分；步骤5 AW/All=1/10=10%（All=N），Cov@Dis=3/5=60%，缺口率40%；步骤6 Oracle按假设口径=一致子集正确4+N_dis×Cov@Dis(5×3/5=3)之和7 /10=70%，并显式标注假设；同时报告若All取N_agree时的旁口径10/5=20%。步骤7六部分齐备。\n条件不满足 合成边界输入（8题）：全部满足yA=yB（4题yA=yB=G、4题共识错），N_dis=0；不提供MEDitor终答，也不提供模块调用计数。逐步推得：步骤1 N=8，N_agree=8，N_dis=0；步骤2 一致率=100%，Deep Path调用率=0%；步骤3 标记不一致子集无样本，Acc@DisA、Acc@DisB、max与Acc@Dis均不定义而不报0；步骤4 无调用计数，报告仅依N_dis/N=0/8得理论Routing节省比例=100%即不一致率，并标注为理论非实测；步骤5 W_agree=4，AW/All=4/8=50%（All=N；若用户All=一致子集口径则旁出4/8=100%口径提示），Cov@Dis因N_dis=0无定义、标注无样本，Oracle在候选受限口径下只能依一致子集贡献报告，不造不一致子集贡献；步骤6 显式标注Oracle与Cov@Dis均受N_dis=0与未确认口径限制；步骤7 报告划分、组成、成本理论值与错误分解，并把不一致子集相关统计标“不可计算/无样本”，其余照常交付。\n## 限制\nOracle上限与Cov@Dis的精确计算口径原文仅给定义性描述（“Oracle is the accuracy ceiling of the current disagreement-only, candidate-constrained protocol”），需由使用者确认：Oracle在一致子集是否正确沿用共识答案、在不一致子集是否等于Cov@Dis与完整MEDitor的合成。\nAW/All中“All”的分母口径原文未明确区分全体题或一致子集，需按使用者定义确认。\n模块调用成本按No Routing归一化为100%的相对计算量核算，缺少各模块实际算力/耗时权重时仅给相对比较。\n当前模型作为统计执行者，输入为使用者提告的预计算artifact而非论文默认专家（UltraMedical-8B/Huatuo-8B），结果不复现论文报告数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"meditor-routing-diagnostics\",\n    \"functionIds\": [\n      \"meditor-routing-diagnostics\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"无目录组件、仓库命令或MCP可对预计算专家artifact做一致/不一致分层、Acc@Dis对比与模块调用成本核算，需新建Skill，由当前模型直接完成全部统计与报告。移除它会缺少分层划分、Deep Path调用率、Acc@Dis对比、成本对比与错误分解等独立结果。当前模型仅作为统计执行者，数值取决于用户输入的artifact而非论文实验模型，故不复现论文中报告的具体数值。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"stratification. MedXpertQA-Text is included in\\nthe main accuracy comparison but excluded from\\nthis routing-specific analysis. On these four benchmarks, disagreement provides a useful triage signal,\\nconcentrating expensive Deep Path resources on\\nthe subset with elevated error risk. The experts\\nreach a consensus on 44.9%–76.2% of queries,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"which are resolved via the low-cost Shallow Path\\nand bypass EGC, debate, and judging calls. Consequently, the computationally intensive Deep Path\\nis invoked for only 23.8%–55.1% of instances.\\nBeyond aggregate accuracy, we examine what\\nthe routing signal captures.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Using the precomputed expert artifacts, we partition each benchmark into an agreement subset routed to the Shallow Path and a disagreement subset routed to\\nthe Deep Path. Figure 3a) shows a pronounced\\ndifficulty gap: agreement cases are handled reliably, whereas disagreement cases are substantially harder. Figure 3b) reports Acc@Dis on this\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"fixed disagreement subset and compares MEDitor\\nagainst the better of the two experts, defined per\\ndataset as max(Acc@DisA , Acc@DisB ). Across\\nthe four standard benchmarks, MEDitor consistently improves on contested instances, suggesting\\nthat evidence-grounded coordination and candidateconstrained judging help select the better-supported\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"hypothesis rather than re-solving the question. Figure 3c) compares module-call cost under two policies: No Routing sends every instance through\\nEGC/debate/judge, whereas Routing invokes these\\nmodules only for disagreement cases.\\nTable 4 separates two structural sources of unrecoverable error. Shared expert errors terminate\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"concentrates on disputed instances. b) Accuracy on the fixed disagreement subset (Acc@Dis), defined by precomputed expert predictions yA ̸= yB . “Best single expert” is computed per dataset as max(Acc@DisA , Acc@DisB )\\non the same subset. MEDitor consistently improves Acc@Dis via Evidence-Grounded, candidate-constrained\\narbitration.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户提供的一批医学多项选择题及其预计算专家artifact：每题的专家A、B候选选项yA、yB（及可选Δe）与金标；可选Deep Path与No Routing的模块调用计数口径。\",\n      \"steps\": [\n        \"读取artifact，逐题判定：yA=yB划入一致子集（Shallow Path），yA≠yB划入不一致子集（Deep Path）；记录每子集题数。\",\n        \"统计一致率（一致题数/总题数）与Deep Path调用率（不一致题数/总题数）。\",\n        \"在不一致子集上计算MEDitor的Acc@Dis，并分别计算两位专家在该子集的Acc@DisA、Acc@DisB；计算max(Acc@DisA, Acc@DisB)并与Acc@Dis对比。\",\n        \"核算模块调用成本：No Routing按每题各调用一次EGC/Debate/Judge归一化，Routing仅对不一致题调用；报告Routing相对No Routing的期望计算量，并核对节省比例与不一致率一致。\",\n        \"分解不可恢复错误：统计一致子集中专家共识但答错的AW/All（是否含All口径依用户提供定义确认），在不一致子集计算Cov@Dis（至少一位专家候选含金标的比例），并给出Oracle上限。\",\n        \"按实际使用者提供的口径核对Oracle上限与Cov@Dis的精确计算方式（原文仅给定义性描述），口径未确认时明确标注假设。\",\n        \"输出路由诊断报告：一致/不一致子集划分、Deep Path调用率、Acc@Dis对比、模块调用成本对比与错误分解表。\"\n      ],\n      \"output\": \"路由诊断报告：一致子集与不一致子集划分、一致率、Deep Path调用率、Acc@Dis（MEDitor）与max(Acc@DisA,Acc@DisB)对比、No Routing与Routing模块调用成本对比、AW/All、Cov@Dis与Oracle上限错误分解表。\",\n      \"success\": \"对任意新题集，划分严格由yA=yB判定，各统计量可由输入artifact复算，且No Routing与Routing的成本差异与不一致率一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-qa\",\n        \"subdomain\": \"routing-diagnostics\",\n        \"task\": \"agreement-disagreement-stratification\",\n        \"inputs\": [\n          {\n            \"type\": \"expert-artifact\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"gold-label\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"routing-diagnostics-report\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Using the precomputed expert artifacts, we partition each benchmark into an agreement subset routed to the Shallow Path and a disagreement subset routed to\\nthe Deep Path. Figure 3a) shows a pronounced\\ndifficulty gap: agreement cases are handled reliably, whereas disagreement cases are substantially harder. Figure 3b) reports Acc@Dis on this\"\n        }\n      },\n      {\n        \"domain\": \"medical-qa\",\n        \"subdomain\": \"routing-diagnostics\",\n        \"task\": \"acc-dis-comparison\",\n        \"inputs\": [\n          {\n            \"type\": \"expert-artifact\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"acc-dis-table\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"fixed disagreement subset and compares MEDitor\\nagainst the better of the two experts, defined per\\ndataset as max(Acc@DisA , Acc@DisB ). Across\\nthe four standard benchmarks, MEDitor consistently improves on contested instances, suggesting\\nthat evidence-grounded coordination and candidateconstrained judging help select the better-supported\"\n        }\n      },\n      {\n        \"domain\": \"medical-qa\",\n        \"subdomain\": \"routing-diagnostics\",\n        \"task\": \"module-call-cost-accounting\",\n        \"inputs\": [\n          {\n            \"type\": \"routing-policy\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"cost-comparison-table\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"hypothesis rather than re-solving the question. Figure 3c) compares module-call cost under two policies: No Routing sends every instance through\\nEGC/debate/judge, whereas Routing invokes these\\nmodules only for disagreement cases.\\nTable 4 separates two structural sources of unrecoverable error. Shared expert errors terminate\"\n        }\n      },\n      {\n        \"domain\": \"medical-qa\",\n        \"subdomain\": \"routing-diagnostics\",\n        \"task\": \"error-decomposition\",\n        \"inputs\": [\n          {\n            \"type\": \"expert-artifact\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"error-decomposition-table\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and Oracle is the accuracy ceiling of the current\\ndisagreement-only, candidate-constrained protocol.\\n\\nwhose gold answer is absent from {yA , yB } fall\\noutside the candidate-constrained decision space.\\nTogether, these two terms yield oracle ceilings\\nof 75.95–87.27% across the four routing-analysis\\nbenchmarks.\\n4.6 Ablation studies\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"Oracle上限与Cov@Dis的精确计算口径原文仅给定义性描述（“Oracle is the accuracy ceiling of the current disagreement-only, candidate-constrained protocol”），需由使用者确认：Oracle在一致子集是否正确沿用共识答案、在不一致子集是否等于Cov@Dis与完整MEDitor的合成。\",\n      \"AW/All中“All”的分母口径原文未明确区分全体题或一致子集，需按使用者定义确认。\",\n      \"模块调用成本按No Routing归一化为100%的相对计算量核算，缺少各模块实际算力/耗时权重时仅给相对比较。\",\n      \"当前模型作为统计执行者，输入为使用者提告的预计算artifact而非论文默认专家（UltraMedical-8B/Huatuo-8B），结果不复现论文报告数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新题集，划分严格由 yA=yB 判定，各统计量可由输入 artifact 复算，且 No Routing 与 Routing 的成本差异与不一致率一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（10题）：5题yA=yB（其中4题yA=yB=G、1题共识错即yA=yB≠G），5题yA≠yB（其中3题至少一位专家含G、2题两专家均错）；另提供MEDitor在5道不一致题上的4个终答及EGC/Debate/Judge计数（No Routing每题各1次=10；Routing仅在不一致题各1次=5）。逐步推得：步骤1 N=10，N_agree=5，N_dis=5；步骤2 一致率=50%，Deep Path调用率=50%；步骤3 在不一致子集上，设Acc@DisA、Acc@DisB分别由yA=G、yB=G计数得（题设A对3/5=60%、B对2/5=40%），Best single expert=max(60%,40%)=60%，MEDitor终答4/5=80%，Acc@Dis=80%高于Best 60%；步骤4 No Routing归一化100%，Routing=50%，节省50%=不一致率，模块计数对齐一致/不一致划分；步骤5 AW/All=1/10=10%（All=N），Cov@Dis=3/5=60%，缺口率40%；步骤6 Oracle按假设口径=一致子集正确4+N_dis×Cov@Dis(5×3/5=3)之和7 /10=70%，并显式标注假设；同时报告若All取N_agree时的旁口径10/5=20%。步骤7六部分齐备。\",\n  \"negative\": \"合成边界输入（8题）：全部满足yA=yB（4题yA=yB=G、4题共识错），N_dis=0；不提供MEDitor终答，也不提供模块调用计数。逐步推得：步骤1 N=8，N_agree=8，N_dis=0；步骤2 一致率=100%，Deep Path调用率=0%；步骤3 标记不一致子集无样本，Acc@DisA、Acc@DisB、max与Acc@Dis均不定义而不报0；步骤4 无调用计数，报告仅依N_dis/N=0/8得理论Routing节省比例=100%即不一致率，并标注为理论非实测；步骤5 W_agree=4，AW/All=4/8=50%（All=N；若用户All=一致子集口径则旁出4/8=100%口径提示），Cov@Dis因N_dis=0无定义、标注无样本，Oracle在候选受限口径下只能依一致子集贡献报告，不造不一致子集贡献；步骤6 显式标注Oracle与Cov@Dis均受N_dis=0与未确认口径限制；步骤7 报告划分、组成、成本理论值与错误分解，并把不一致子集相关统计标“不可计算/无样本”，其余照常交付。\"\n}"
+    }
+  ]
+}

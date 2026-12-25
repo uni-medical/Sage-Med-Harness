@@ -1,0 +1,52 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:5c6ff97d0cc4d6db5e06f48fcef86d1b48454699bfbe12ae359607b239265537",
+    "type": "skill",
+    "name": "trajectory-recovery-analysis",
+    "description": "输入模型-病例对在 R1 与 R3（经三轮有效标签筛选）的诊断标签，按原文分为互斥四类（持续正确、恢复、恶化、持续错误），统计计数与比例，并由分类计数复算恢复率与恶化率（含二次诊断口径）。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "部分模型-病例对因过多错误请求被取消而未完成三轮，须在三轮标签齐全的筛选后统计（缺失填法原文未给出）"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "hematologic-oncology",
+      "task": "diagnosis-trajectory-classification",
+      "inputs": [
+        {
+          "type": "diagnosis-labels",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "trajectory-counts",
+          "format": "json"
+        },
+        {
+          "type": "recovery-deterioration-rates",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: trajectory-recovery-analysis\ndescription: \"输入模型-病例对在 R1 与 R3（经三轮有效标签筛选）的诊断标签，按原文分为互斥四类（持续正确、恢复、恶化、持续错误），统计计数与比例，并由分类计数复算恢复率与恶化率（含二次诊断口径）。\"\n---\n\n# trajectory-recovery-analysis\n## 输入\n模型-病例对在三轮中的诊断标签序列。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 1. 接收输入：模型-病例对列表，每条含模型标识、病例标识及 R1、R2、R3 三轮诊断标签序列。诊断标签按原文三种取值记录：correct（正确）、partially correct（方向正确但不完整或不精确）、incorrect（错误）；缺失、空值或仅完成部分回合（如被基准因错误请求过多取消而未完成三轮）视为无效。\n2. 筛选：仅保留 R1、R2、R3 三轮标签均有效的模型-病例对进入统计；未通过筛选者被排除，原文未给出缺失填补规则，不得填补或归入任何类别。\n3. 统计分母 N 为通过筛选的模型-病例对总数；记录被排除数量以便报告。\n   预期 筛选结果集：通过筛选的模型-病例对及其 R1、R3 标签、N（有效对数）与被排除对数。\n   失败时 若输入缺少模型-病例对列表或三轮标签字段，停止并报告缺失字段；若 N=0（无任何三轮标签齐全的对），停止分类统计并报告筛选后样本为空、各类计数与比例不可得，不得用缺失填补凑数。\n2. 依据筛选结果集中每对的 R1 与 R3 标签分入四个互斥类别，R1 与 R3 必须分别判断：\n- sustained correct（持续正确）：R1=correct 且 R3=correct；\n- recovered（恢复）：R1 不为 correct（即 incorrect 或 partally correct）且 R3=correct；\n- deteriorated（恶化）：R1=correct 且 R3 不为 correct（即 incorrect 或 partally correct）；\n- sustained incorrect（持续错误）：R1 不为 correct 且 R3 不为 correct。\n四个类别两两互斥且覆盖全部通过筛选的模型-病例对；每对必须且只能归入一类，归入最先命中的一类后不再计入其他类。输出每类计数及每类占总筛选对数（N）的比例。R2 标签不参与分类，仅保留作记录。\n   预期 分类结果：四类各自计数与占 N 的比例，以及每对的类别归属，可直接复核四类计数之和等于 N。\n   失败时 若某对 R1 或 R3 标签不属于允许取值，该对在本步停止归类并报告异常条目，不猜测归属；其余对照常分类。\n3. 在四类计数基础上汇总并复算两个变化率指标：\n- 恢复率（recovery rate）：恢复对数 ÷ 初始（R1）不正确的对数，分母为 recovered 与 sustained incorrect 两类计数之和；\n- 恶化率（deterioration rate）：恶化对数 ÷ 初始（R1）正确的对数，分母为 sustained correct 与 deteriorated 两类计数之和。\n两者均以分类计数复算，即分子取对应类别计数、分母取相应类别计数之和；若某分母为 0，该比率不可定义，记为不可得而非 0。同时给出四类计数与比例的汇总表。\n   预期 轨迹汇总：四类计数及比例、恢复率及其分子分母、恶化率及其分子分母；分母为 0 的指标标注为不可得。\n   失败时 若任一分母为 0，仅该比率不可得，其余输出照常交付并在汇总中说明；若上一步存在未归类异常条目，先排除后在可用条目上给出汇总，并同时报告被排除条目与对计数的影响。\n4. 按原文补充口径进行独立核算并给出结果：\n1. 初始诊断不精确口径：初始（R1）诊断不正确或不精确（标签为 incorrect 或 partally correct）的对中，R3 仍不正确或不精确（R3 不为 correct）者留在不精确状态，其余（R3=correct）为恢复；恢复占比 = 恢复对数 ÷ 初始不精确或错误对数，其余为未恢复占比。\n2. 模型层面：对每个模型分别列出该模型-病例对四类计数、恢复率（恢复 ÷ 该模型初始错误对数）与恶化率（恶化 ÷ 该模型初始正确对数），并汇总报告不同模型间恢复率与恶化率的范围。分母为 0 时该项比率标注不可得。\n3. 核对四类计数之和等于 N、恢复率可由分类计数复算、恶化率可由分类计数复算；在输出中说明无三轮完整标签的模型-病例对未进入统计（原文未给出缺失填补规则）。\n   预期 最终交付物：四类计数与比例、恢复率与恶化率（含复算的分子分母）、初始不精确口径的恢复占比、各模型逐项统计及跨模型范围，以及筛选排除说明。\n   失败时 若原文口径所需字段（R1 标签的 incorrect 与 partally correct 区分）缺失，则仅该分项标注不可得，其余输出照常完成；若任何复算核对不通过（四类之和≠N），停止交付并报告不一致处。\n## 输出\n四类计数与比例、恢复率与恶化率。\n## 完成条件\n四类互斥且覆盖所有三轮标签齐全的模型-病例对；恢复率与恶化率可由分类计数复算。\n四类互斥且覆盖所有三轮标签齐全的模型-病例对；恢复率与恶化率可由分类计数复算。\n## 离线自检\n正常输入 合成输入：4 个模型-病例对，三轮标签均有效：A(R1=correct,R2=correct,R3=correct)，B(R1=incorrect,R2=partally correct,R3=correct)，C(R1=correct,R2=partally correct,R3=incorrect)，D(R1=partally correct,R2=partally correct,R3=partally correct)。筛选：N=4。分类：A→sustained correct=1；B→recovered=1；C→deteriorated=1；D→sustained incorrect=1；各占 25%。恢复率=1/(1+1)=50.0%；恶化率=1/(1+1)=50.0%。初始不精确口径：初始不为 correct 的为 B、D 共 2 对，R3 仍不为 correct 的有 1 对(50.0%)，恢复占比 50.0%。模型层面每模型各 1 对；如某模型仅含 B，则其恢复率=1/1=100%、恶化率分母为 0 标注不可得。核对 1+1+1+1=4=N。\n条件不满足 合成输入：3 个模型-病例对：E(R1=correct,R2=correct,R3=缺失，该模型被取消未完成第三轮)，F(R1=缺失,R2=correct,R3=correct)，G(R1=correct,R2=correct,R3=partally correct)。筛选：E、F 因三轮标签不全被排除，N=1（被排除 2 对，不填补）。分类：G 为 R1=correct 且 R3 不为 correct，故 deteiorated=1，其余三类=0。恢复率：分母为 recovered+sustained incorrect=0，标注不可得（不得记为 0）；恶化率=1/(1+0)=100.0%。初始不精确口径：初始不为 correct 的对为 0，恢复占比不可得。模型层面 G 所在模型恶化率=1/1=100.0%。报告筛选排除说明与不可得指标。\n## 限制\n部分模型-病例对因过多错误请求被取消而未完成三轮，须在三轮标签齐全的筛选后统计（缺失填法原文未给出）\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"trajectory-recovery-analysis\",\n    \"functionIds\": [\n      \"trajectory-recovery-analysis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它会缺少将三轮诊断标签序列分为四类互斥轨迹、计算恢复率与恶化率的独立统计分析操作。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"precision was defined as the proportion of valid requests (those successfully matched to an available information\\nitem and released to the model) out of total requests made. \\n\\nModel-case pairs with valid diagnosis labels across all three rounds were classified into four mutually exclusive\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"categories: sustained correct (correct at both R1 and R3), recovered (incorrect at R1 but correct at R3), deteriorated\\n(correct at R1 but incorrect at R3), and sustained incorrect (incorrect at both R1 and R3). \\n\\nStatistical Analysis\\nPearson correlations with one-sided tests assessed associations between model-level information-gathering metrics\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"模型-病例对在三轮中的诊断标签序列。\",\n      \"steps\": [\n        \"筛选三轮均具有有效诊断标签的模型-病例对\",\n        \"按 R1 与 R3 标签分为互斥四类：sustained correct（R1 与 R3 均正确）、recovered（R1 错误 R3 正确）、deteriorated（R1 正确 R3 错误）、sustained incorrect（两轮均错误）\",\n        \"统计四类计数与比例\",\n        \"计算恢复率与恶化率（由分类计数复算）\"\n      ],\n      \"output\": \"四类计数与比例、恢复率与恶化率。\",\n      \"success\": \"四类互斥且覆盖所有三轮标签齐全的模型-病例对；恢复率与恶化率可由分类计数复算。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"hematologic-oncology\",\n        \"task\": \"diagnosis-trajectory-classification\",\n        \"inputs\": [\n          {\n            \"type\": \"diagnosis-labels\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"trajectory-counts\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"recovery-deterioration-rates\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"categories: sustained correct (correct at both R1 and R3), recovered (incorrect at R1 but correct at R3), deteriorated\\n(correct at R1 but incorrect at R3), and sustained incorrect (incorrect at both R1 and R3). \\n\\nStatistical Analysis\\nPearson correlations with one-sided tests assessed associations between model-level information-gathering metrics\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"部分模型-病例对因过多错误请求被取消而未完成三轮，须在三轮标签齐全的筛选后统计（缺失填法原文未给出）\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"四类互斥且覆盖所有三轮标签齐全的模型-病例对；恢复率与恶化率可由分类计数复算。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：4 个模型-病例对，三轮标签均有效：A(R1=correct,R2=correct,R3=correct)，B(R1=incorrect,R2=partally correct,R3=correct)，C(R1=correct,R2=partally correct,R3=incorrect)，D(R1=partally correct,R2=partally correct,R3=partally correct)。筛选：N=4。分类：A→sustained correct=1；B→recovered=1；C→deteriorated=1；D→sustained incorrect=1；各占 25%。恢复率=1/(1+1)=50.0%；恶化率=1/(1+1)=50.0%。初始不精确口径：初始不为 correct 的为 B、D 共 2 对，R3 仍不为 correct 的有 1 对(50.0%)，恢复占比 50.0%。模型层面每模型各 1 对；如某模型仅含 B，则其恢复率=1/1=100%、恶化率分母为 0 标注不可得。核对 1+1+1+1=4=N。\",\n  \"negative\": \"合成输入：3 个模型-病例对：E(R1=correct,R2=correct,R3=缺失，该模型被取消未完成第三轮)，F(R1=缺失,R2=correct,R3=correct)，G(R1=correct,R2=correct,R3=partally correct)。筛选：E、F 因三轮标签不全被排除，N=1（被排除 2 对，不填补）。分类：G 为 R1=correct 且 R3 不为 correct，故 deteiorated=1，其余三类=0。恢复率：分母为 recovered+sustained incorrect=0，标注不可得（不得记为 0）；恶化率=1/(1+0)=100.0%。初始不精确口径：初始不为 correct 的对为 0，恢复占比不可得。模型层面 G 所在模型恶化率=1/1=100.0%。报告筛选排除说明与不可得指标。\"\n}"
+    }
+  ]
+}

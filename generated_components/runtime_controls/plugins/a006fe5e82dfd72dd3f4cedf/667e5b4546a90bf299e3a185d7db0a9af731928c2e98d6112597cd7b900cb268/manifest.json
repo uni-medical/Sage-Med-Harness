@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a006fe5e82dfd72dd3f4cedf",
+  "entryVersion": "667e5b4546a90bf299e3a185d7db0a9af731928c2e98d6112597cd7b900cb268",
+  "description": "单文件 contextMemory 插件 exemplar-memory-curation。通过 tools 服务注册两个显式入口：exemplar_memory_curate 仅在宿主传入 highQuality=true 且 systemError=false 时，调用宿主配置的 cue/tag 回调（或使用宿主随调用提供的 g/τ 结果）生成 c_new 与 tags_new，构造 m_new=(taskType,specialization,c_new,r̂,tags_new)，并以集合方式执行 M′=M∪{m_new}；条件不满足或无配置时不更新 M。exemplar_memory_retrieve 按 taskType/specialization 过滤 M，用宿主配置的 score 回调或显式 scores 对候选排序，取 TopK(c,t,s) 个 exemplar 存入当前会话（无会话时用隔离的默认存储）的选中集合，并立即作为后续 systemPrompt 组装的动态输入。systemPrompt.section 随组装读取该选中集合并入 few-shot 文本，因此更新记忆并重新检索后，await ctx.systemPrompt.assemble({}) 会立即体现变化。工具输出只含可无损序列化为 JSON 的字段（未设置的可选字段明确为 null），插件不修改视觉–语言模型参数，不做临床判断，只处理合成事件与状态。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c6acd4f03a4718edc0f92f0128960229e4dd826f0d66cc685a31970c8e519b7d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ad5dd00be7399038edc0ead494304cd05698c7657f1539882516f643649431df"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "c4f38eb8737eb45ec61b0071449184e7123c68a7e30533ae3bcd022f42f36043"
+    }
+  ]
+}

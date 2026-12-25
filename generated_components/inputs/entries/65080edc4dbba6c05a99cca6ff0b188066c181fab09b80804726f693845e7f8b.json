@@ -1,0 +1,74 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c467316dcd901a69d37eec6bdd1a8e4c977b5edd0736a9aa3bacdc837a2d9c8f",
+    "type": "skill",
+    "name": "synthetic-patient-notes-workflow",
+    "description": "依据 NCCN NSCLC 指南全文、目标指南路径与真实记录样例生成合成患者记录，先做 Structured 填充与路径一致性丢弃、再做 Unstructured 直接生成，随后由模型再生路径并在位置无关二选一中保留目标路径被选中的 (x̂, ŷ) 数据集。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：生成合成数据所用 LLM（原文用 GPT-4.1，评估 GPT-4.1 时用 GPT-5 minimal-reasoning）与执行二选一的 LLM 及其位置无关格式的具体呈现方式；当前以本会话模型执行，不复现原分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "synthetic-data",
+      "subdomain": "clinical-notes",
+      "task": "synthetic-note-generation",
+      "inputs": [
+        {
+          "type": "guideline-tree",
+          "format": "json"
+        },
+        {
+          "type": "clinical-note-examples",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "synthetic-patient-notes",
+          "format": "json"
+        },
+        {
+          "type": "guideline-pathway",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/nccn_get_patient_guideline",
+      "condition": null,
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "or meta-classification.\n\n\nGenerating x̂ Two complementary strategies are\nused: Structured Generation fills empty structured fields conditioned on the generated path and\nfull clinical guidelines, performs consistency checks by\nreconstructing implied paths (discarding mismatched\ncases), then generates unstructured notes from structured data, target path, guidelines, and real clinical note examples. Unstructured Generation bypasses structured fields, generating synthetic notes\ndirectly from target paths, guidelines, and clinical note examples. Synthetic datasets were generated with GPT-4.1, except for those used to evaluate GPT-4.1, which were produced by GPT-5 under\nminimal-reasoning conditions.\n\n\n\nEvaluation Preliminaries\nTo evaluate model performance, we employ two complementary metrics:\n1. Path Overlap: Measures the proportion of\nnodes in predicted paths that are repeated, relative to the total nodes in all compared paths.\nThis captures consistency of decision sequences\nwith the full derivation in Appendix B\n\n\n\nTreatment Match: A binary score indicating\nwhether the final predicted treatment matches\nthe ground tr",
+        "quote": "Unstructured Generation bypasses structured fields, generating synthetic notes\ndirectly from target paths, guidelines, and clinical note examples. Synthetic datasets were generated with GPT-4.1, except for those used to evaluate GPT-4.1, which were produced by GPT-5 under\nminimal-reasoning conditions.\n\n\n\nEvaluation Preliminaries"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: synthetic-patient-notes-workflow\ndescription: \"依据 NCCN NSCLC 指南全文、目标指南路径与真实记录样例生成合成患者记录，先做 Structured 填充与路径一致性丢弃、再做 Unstructured 直接生成，随后由模型再生路径并在位置无关二选一中保留目标路径被选中的 (x̂, ŷ) 数据集。\"\n---\n\n# synthetic-patient-notes-workflow\n## 输入\n目标指南路径 ŷ*、NCCN 临床指南全文、真实临床记录样例，以及生成模型对 x̂ 的路径预测 ŷ。\n## 固定工具映射\ntool:nccn-guideline-retrieval 可选 mcp:mims-harvard/tooluniverse/nccn_get_patient_guideline 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__NCCN_get_patient_guideline\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 通过已绑定工具取得 NCCN NSCLC 指南全文与目录，作为后续生成的结构化字段与路径节点的唯一依据；不重造指南正文。\n- 生成准则：Structured 流程先从指南与目标路径 ŷ* 的节点取结构化字段模板（字段名、取值域均来自指南，不自行新增临床字段）；Unstructured 流程直接从目标路径 ŷ*、指南全文与真实记录样例出发。\n- 检查输入完整性：ŷ*（有序节点列表且末节点为终端治疗节点）、指南全文/目录、至少一条真实记录样例任一缺失，则停止并向用户报告缺项，不得用记忆中的指南内容补齐。\n- 外部工具返回空、异常或超时：停止并向用户报告工具不可用与缺项，不产出任何合成记录。\n- 模型差异：原文结构化数据生成/弃例采用 GPT-4.1；评测 GPT-4.1 时用 GPT-5 minimal-reasoning。本步骤以当前 DSH 模型直接执行，不复现原实验分数。\n- 待确认项：二选一所用 LLM 与位置无关格式的具体呈现方式原文未写明，若用户未另行指定，按第 4 步的对称 A/B 形式执行并在结果中标注该缺项。\n   调用条件 始终 调用 mcp__tooluniverse-7d627abe__NCCN_get_patient_guideline --query/检索入口: 传入“NCCN NSCLC 临床指南全文与目录”检索要求；--patient_record/路径条件: 传入目标指南路径 ŷ* 的节点序列；参数名以工具自身说明为准，缺失则先按工具说明补参。\n   预期 获得 NCCN 指南全文、目录与目标路径 ŷ* 的节点/字段对应表（指南全文文本、目录条目、节点名到结构化字段模板的映射），并记录所选生成策略（Structured/Unstructured）。\n   失败时 工具不可用、返回空/异常或指南全文/目录、ŷ*、真实样例任一缺失时停止流程，向用户报告缺项（缺指南正文、缺目标路径或工具不可用），不产出合成记录。\n2. - Structured 生成：条件于目标路径 ŷ* 与指南全文，按第 1 步节点字段模板逐字段填充，得到结构化字段集 S；不填指南中不存在的字段。\n- Structured 一致性检查：由填充后的 S 结合指南全文重建隐含路径 y_rebuild（仅沿 S 中各字段在子树中唯一可判定分支推进，直至终端治疗节点；条件不足出现多个可能节点时不选定，视为无法唯一重建）。\n- 路径匹配判据：y_rebuild 与 ŷ* 节点序列完全一致（同序、同节点身份、同终端治疗节点）记为匹配；否则记为不匹配。不匹配案例直接丢弃，S 与该病例的结构化数据一律不进入后续步骤与数据集，并记录丢弃。\n- 非结构化记录生成：对每个通过一致性检查的 S，结合结构化数据 S、目标路径 ŷ*、指南全文与真实记录样例，由当前 DSH 模型生成非结构化合成记录 x̂（保留真实记录样例的叙述格式，不新增目标路径之外的临床分支结论）。\n- Unstructured 生成：跳过结构化字段与一致性检查，直接由目标路径 ŷ*、指南全文与真实记录样例生成非结构化记录 x̂。\n- 每例必须能对应到目标路径：若生成的 x̂ 无法对应到 ŷ*，该例不进入待标注集合并记录。\n- 模型差异同第 1 步：以当前实际生成模型标注，不复现原分数。\n   预期 合成患者记录候选集：每条含 x̂（非结构化记录）、对应条件 S（Structured 流程）与关联的目标路径 ŷ* 标识；Structured 流程另附丢弃统计（s≤不一致的丢弃例）。\n   失败时 某例结构化字段填充缺必需字段或无法唯一重建隐含路径时，该例按不匹配丢弃并记录，不中断其余病例；若全部病例被丢弃或生成模型不可用，报告缺项并停止，不得伪造记录以补齐。\n3. - 对第 2 步每条 x̂，令生成模型由 x̂ 与指南全文直接推断路径 ŷ（有序节点序列，末端为终端治疗节点）；只依据 x̂ 与指南，不得参照 ŷ*。\n- 匹配判定：ŷ 与 ŷ* 节点序列完全一致（同序、同节点身份、同终端治疗节点）时，直接接受 (x̂, ŷ)，记标注方式为“直接再生匹配”，不进入二选一。\n- 不匹配时保留 ŷ 作为预测路径，连同 x̂、ŷ*、ŷ 送入第 4 步二选一；不得提前接受或丢弃。\n- 匹配为确定性节点比对，不使用 LLM 判定路径相似度。\n- 若模型无法给出有序节点路径（空、异常或缺少终端治疗节点），该例不满足再生条件，仍保留 ŷ 为空标记进入二选一时不得被选中；向用户报告该例再生失败。\n   预期 路径标注集合：每条含 x̂、ŷ（预测路径）、ŷ*、是否直接匹配标志；直接匹配项为已接受的 (x̂, ŷ) 配对。\n   失败时 某例 ŷ 为空/异常/缺少终端节点时记录再生失败，该例不可作为直接匹配项，并把再生自身异常向用户报告；若所有病例均再生失败，报告缺项并停止，不猜测路径。\n4. - 输入为第 3 步中未直接匹配的 (x̂, ŷ*, ŷ)。对每例执行位置无关二选一：把待比较的两条路径分别置入位置 A 与位置 B，执行两个互为镜像的呈现（(A=ŷ*, B=ŷ) 与 (A=ŷ, B=ŷ*)），每次仅向评审者给出 x̂、路径 A、路径 B 与指南全文，不标注哪条为目标、不标注谁生成，选项顺序与随机数无关；同一病例算作 1 个样本，不以两次呈现重复计样本。\n- 二选一判据（当前 DSH 模型直接作答评审）：以 x̂ 为患者依据，判断 A、B 中哪条路径更符合指南且更契合 x̂ 的临床事实；只输出“A”或“B”（两选一不得弃权、不得并列）。\n- 位置无关汇总：两次呈现都选中同一路径内容（即都指向目标 ŷ* 或都指向预测 ŷ）时，结论为该路径；两次结论相互矛盾（一次 A 一次 B 对应不同路径内容）时，位置无关二选一不成立，按“未选中目标”处理并丢弃该例，记录矛盾。\n- 保留判据：位置无关结论为目标路径 ŷ* 时，保留该例，输出 (x̂, ŷ=ŷ*)，标注来源为“二选一选中目标路径”；结论为预测路径 ŷ 或矛盾时丢弃该例，不进入数据集并记录。\n- 不变项：已在第 3 步直接接受的配对原样保留，不因二选一结果改动；二选一只作用于未直接匹配项。\n- 输出数据集：由第 3 步直接匹配项与第 4 步二选一保留项合并组成，每条记录对应目标路径 ŷ*；交付字段含 x̂、被接受的 ŷ（=ŷ*）、标注方式标志。\n- 模型差异与缺项声明：二选一评审由当前 DSH 模型执行，不作为与原 LLM 评委同分复现的结论；若原文未给出的二选一呈现格式被用户指定，则按指定格式并在交付中注明变更。\n   预期 最终合成患者记录数据集：(x̂, ŷ=ŷ*) 配对清单，每条含 x̂ 文本、被接受路径、来源标志（直接再生匹配 / 二选一选中目标路径），以及丢弃记录统计（不匹配丢弃、二选一放弃、矛盾）。\n   失败时 二选一评审输出非 A/B、空或异常时该例不得被保留，记录失败并向用户报告该例无法完成验证；若某呈现顺序缺失时，报告该例位置无关判定未完成，不擅自按单次结果接受。\n## 输出\n与目标指南路径配对的合成患者记录 x̂ 数据集。\n## 完成条件\n每条合成记录都能对应到给定的目标路径；Structured 流程中重建路径与目标路径不匹配的案例被丢弃，不进入数据集；数据集中每条记录都满足模型从 x̂ 正确再生 ŷ，或二选一中选中了目标路径。\n每条合成记录都能对应到给定的目标路径；Structured 流程中重建路径与目标路径不匹配的案例被丢弃，不进入数据集。\n数据集中每条记录都满足：要么模型从 x̂ 正确再生了 ŷ，要么 LLM 在二选一中选中了目标路径。\n## 离线自检\n正常输入 匿名合成输入：目标路径 ŷ*=[i, m, t]（i 分期节点、m 分子检测分支、t 终端治疗节点），附 N(NCCN NSCLC)指南全文与目录、若干匿名真实记录样例片段。第 1 步取回指南全文与字段模板。第 2 步 Structured：填充字段 S 满足 i、m 且重建路径恰为 [i, m, t]，通过一致性；据 S、ŷ*、指南与样例生成非结构化记录 x̂1；另生成 x̂2 对应路径 [i, m2, t2]，若重建得 [i, m2, t2] 则同保留，若为 [i, m3, t] 则匹配失败被丢弃。第 3 步由 x̂1 再生 ŷ=[i, m, t]，与 ŷ* 完全一致，直接接受 (x̂1, ŷ*)；x̂2 再生得 [i, m2, t2] 不等于 ŷ*，进入第 4 步。第 4 步两次镜像呈现均选中 ŷ* 时保留 (x̂2, ŷ*=ŷ*)，若两次结论矛盾则丢弃。最终数据集为直接匹配项与二选一保留项合并。\n条件不满足 匿名合成边界输入：目标路径 ŷ*=[i, m, t]；另一病例结构化字段填充后重建路径为 [i, m2, t3]，仅部分节点与 ŷ* 重合，第 2 步一致性检查判定不匹配，整个病例被丢弃，不进入第 4 步二选一，也不进入数据集。第二类边界：某 x̂ 产生的预测路径 ŷ 为空/缺终端治疗节点，第 3 步不视为直接匹配，第 4 步中不得被选中，记录再生失败。第三类边界：第 4 步两次镜像呈现一次选 ŷ*（A=ŷ* 时的 A）一次选 ŷ（A=ŷ 时的 A），位置无关结论矛盾，该例不保留，报告矛盾并计入丢弃统计；若指南检索返回空或超时，第 1 步直接停止并报告缺项，不生成任何记录。\n## 限制\n待确认：生成合成数据所用 LLM（原文用 GPT-4.1，评估 GPT-4.1 时用 GPT-5 minimal-reasoning）与执行二选一的 LLM 及其位置无关格式的具体呈现方式；当前以本会话模型执行，不复现原分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"synthetic-patient-notes-workflow\",\n    \"functionIds\": [\n      \"generate-synthetic-patient-notes\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"当前模型可按 Structured 或 Unstructured 策略生成合成患者记录 x̂，做重建路径一致性检查并丢弃不匹配案例，再在位置无关格式下于预测路径与目标路径间二选一，仅保留目标路径被选中的案例；指南文本来自 nccn-guideline-retrieval。以当前模型替代原文 GPT-4.1/GPT-5，不复现原实验分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"used: Structured Generation fills empty structured fields conditioned on the generated path and\\nfull clinical guidelines, performs consistency checks by\\nreconstructing implied paths (discarding mismatched\\ncases), then generates unstructured notes from structured data, target path, guidelines, and real clinical note examples.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Unstructured Generation bypasses structured fields, generating synthetic notes\\ndirectly from target paths, guidelines, and clinical note examples. Synthetic datasets were generated with GPT-4.1, except for those used to evaluate GPT-4.1, which were produced by GPT-5 under\\nminimal-reasoning conditions.\\n\\n\\n\\nEvaluation Preliminaries\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"If the prediction matches the target\\nPath Overlap captures the model’s ability to navigate path, we accept the pair directly. Otherwise, the\\nthe guideline-adherent decision process even if the fi- LLM chooses between predicted and target paths in\\nnal treatment is not fully correct, reflecting potential position-agnostic format, and we retain only cases\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"目标指南路径 ŷ*、NCCN 临床指南全文、真实临床记录样例，以及生成模型对 x̂ 的路径预测 ŷ。\",\n      \"steps\": [\n        \"通过 nccn-guideline-retrieval 取得 NCCN 指南全文与目录，作为生成条件。\",\n        \"按所选策略生成合成记录 x̂：Structured 先条件于目标路径与指南填充结构化字段，重建隐含路径并在与目标路径不匹配时丢弃该案例，再据结构化数据、目标路径、指南与真实记录样例生成非结构化记录；Unstructured 直接由目标路径、指南与真实记录样例生成。\",\n        \"对每条 x̂ 由生成模型产生路径 ŷ；若 ŷ 与目标路径匹配则直接接受 (x̂, ŷ)；否则在当前模型中以位置无关格式于 ŷ 与目标路径间二选一，仅保留目标路径被选中的案例。\",\n        \"输出与目标指南路径配对的合成患者记录数据集 (x̂, ŷ)。\"\n      ],\n      \"output\": \"与目标指南路径配对的合成患者记录 x̂ 数据集。\",\n      \"success\": \"每条合成记录都能对应到给定的目标路径；Structured 流程中重建路径与目标路径不匹配的案例被丢弃，不进入数据集；数据集中每条记录都满足模型从 x̂ 正确再生 ŷ，或二选一中选中了目标路径。\",\n      \"toolRefs\": [\n        \"tool:nccn-guideline-retrieval\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"synthetic-data\",\n        \"subdomain\": \"clinical-notes\",\n        \"task\": \"synthetic-note-generation\",\n        \"inputs\": [\n          {\n            \"type\": \"guideline-tree\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"clinical-note-examples\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"synthetic-patient-notes\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"guideline-pathway\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"used: Structured Generation fills empty structured fields conditioned on the generated path and\\nfull clinical guidelines, performs consistency checks by\\nreconstructing implied paths (discarding mismatched\\ncases), then generates unstructured notes from structured data, target path, guidelines, and real clinical note examples.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:nccn-guideline-retrieval\",\n        \"condition\": null,\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Unstructured Generation bypasses structured fields, generating synthetic notes\\ndirectly from target paths, guidelines, and clinical note examples. Synthetic datasets were generated with GPT-4.1, except for those used to evaluate GPT-4.1, which were produced by GPT-5 under\\nminimal-reasoning conditions.\\n\\n\\n\\nEvaluation Preliminaries\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:nccn-guideline-retrieval\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Unstructured Generation bypasses structured fields, generating synthetic notes\\ndirectly from target paths, guidelines, and clinical note examples. Synthetic datasets were generated with GPT-4.1, except for those used to evaluate GPT-4.1, which were produced by GPT-5 under\\nminimal-reasoning conditions.\\n\\n\\n\\nEvaluation Preliminaries\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：生成合成数据所用 LLM（原文用 GPT-4.1，评估 GPT-4.1 时用 GPT-5 minimal-reasoning）与执行二选一的 LLM 及其位置无关格式的具体呈现方式；当前以本会话模型执行，不复现原分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条合成记录都能对应到给定的目标路径；Structured 流程中重建路径与目标路径不匹配的案例被丢弃，不进入数据集。\\n数据集中每条记录都满足：要么模型从 x̂ 正确再生了 ŷ，要么 LLM 在二选一中选中了目标路径。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:nccn-guideline-retrieval\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/nccn_get_patient_guideline\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__NCCN_get_patient_guideline\"\n    }\n  ],\n  \"positive\": \"匿名合成输入：目标路径 ŷ*=[i, m, t]（i 分期节点、m 分子检测分支、t 终端治疗节点），附 N(NCCN NSCLC)指南全文与目录、若干匿名真实记录样例片段。第 1 步取回指南全文与字段模板。第 2 步 Structured：填充字段 S 满足 i、m 且重建路径恰为 [i, m, t]，通过一致性；据 S、ŷ*、指南与样例生成非结构化记录 x̂1；另生成 x̂2 对应路径 [i, m2, t2]，若重建得 [i, m2, t2] 则同保留，若为 [i, m3, t] 则匹配失败被丢弃。第 3 步由 x̂1 再生 ŷ=[i, m, t]，与 ŷ* 完全一致，直接接受 (x̂1, ŷ*)；x̂2 再生得 [i, m2, t2] 不等于 ŷ*，进入第 4 步。第 4 步两次镜像呈现均选中 ŷ* 时保留 (x̂2, ŷ*=ŷ*)，若两次结论矛盾则丢弃。最终数据集为直接匹配项与二选一保留项合并。\",\n  \"negative\": \"匿名合成边界输入：目标路径 ŷ*=[i, m, t]；另一病例结构化字段填充后重建路径为 [i, m2, t3]，仅部分节点与 ŷ* 重合，第 2 步一致性检查判定不匹配，整个病例被丢弃，不进入第 4 步二选一，也不进入数据集。第二类边界：某 x̂ 产生的预测路径 ŷ 为空/缺终端治疗节点，第 3 步不视为直接匹配，第 4 步中不得被选中，记录再生失败。第三类边界：第 4 步两次镜像呈现一次选 ŷ*（A=ŷ* 时的 A）一次选 ŷ（A=ŷ 时的 A），位置无关结论矛盾，该例不保留，报告矛盾并计入丢弃统计；若指南检索返回空或超时，第 1 步直接停止并报告缺项，不生成任何记录。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/1d9849aab502904f731f04ed",
+  "entryVersion": "f99e95715c763a12ccd57ca66926d94abb6efcabb21bb4db88ccadc7b6ceacb4",
+  "description": "本插件以默认叠加方式实现 targetSpec 指定的 contextMemory 机制：会话级保存研究上下文（背景知识、假设、实验设计）与工具/函数调用产生的统计结果，并在每次系统提示组装时以独立动态段（前缀 scChatCtxMem）注入，使后续回答锚定于已保存统计与上下文。不会替换原生会话持久化或 agent 循环，不改动既有 prompt 段。宿主入口：inject 仅含 systemPrompt/tools；`ctx.systemPrompt.section` 动态返回注入文本，`await ctx.systemPrompt.assemble({})` 每次都能立即反映状态变化；工具 `scchat-ctxmem-save-context`（研究上下文，可由对象/JSON 字符串输入，逐字段校验）与 `scchat-ctxmem-record-stats`（统计结果，可多条，不可被省略/空键覆盖）；状态按 session id 隔离。原文的函数调用/检索增强只被当作外部事件来源，不在本插件内模拟 LLM 或外部检索。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "446485de87e48f60c02cf824f26acc97786f0b0fb8d9e27c94daeb83f256accc"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "7456db052a2ee45805dee7ae038f2d2f2f772dee4eaa83d89bbd2edbc44aa21e"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "f7757924fec6e1b13922f1f786f00c88eed4befd3f88202b01532cb412f68bd9"
+    }
+  ]
+}

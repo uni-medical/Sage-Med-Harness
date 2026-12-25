@@ -1,0 +1,99 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:7bcce2d82b6bfaa28a82c4f5a74cf7f174626abd06c61582c6de03afc800eafd",
+    "type": "skill",
+    "name": "civic-triplet-significance-classification",
+    "description": "对每个 CIViC 三元组（变异、癌种、治疗）的每个 Evidence Type-significance 对，依据 MCP 检索返回的 Evidence Items/Assertions 与 CIViC URL，判定为 Supparts、Does not Support/Contradicting 或 No Evidence；再按 Evidence Type 对非 No Evidence 的 significance 标签做 micro 平均汇总。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：三元组数据集的来源与规模。",
+      "三元组标签判定由当前模型完成；原文报告的 GPT-5 误差模式不作为复现目标，也不声称复现原数值。",
+      "原文示例中唯一有证据的 predictive sensitivity 对判为 Supparts、其余对判为 No Evidence；在统计汇总时需按 Evidence Type 逐对给出三类标签。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical-curation",
+      "subdomain": "evidence-significance",
+      "task": "significance-label-classification",
+      "inputs": [
+        {
+          "type": "civic-triplet",
+          "format": "json"
+        },
+        {
+          "type": "evidence-type",
+          "format": "text"
+        },
+        {
+          "type": "significance-labels",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "triplet-classificaton-labels",
+          "format": "json"
+        },
+        {
+          "type": "micro-average-summary",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "civic"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/civic_search_evidence_items",
+      "condition": "判定三元组的 Evidence Type-significance 标签需要先按疾病/治疗/分子谱/证据类型取回 CIViC Evidence Items，缺少它无法获得判定依据。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": " is fast and memory‑light, making it a good fit for Cloudflare Workers despite more complex matchers offering higher accuracy.\n\n\nIt selects the get_variant_evidence tool and supplies the necessary parameters. \n\nThe LLM then uses only this returned CIViC content to compose an information-rich answer, linking back to the specific CIViC entries and source publications provided in the MCP response. \n\nTo assess how effectively LLMs can retrieve and interpret current CIViC information through the MCP server, we compared GPT-5’s performance with and without the MCP server on the same set of 100 randomly selected triplets from CIViC Evidence Items. \n\nThese three outcomes served as the class labels for evaluation, allowing us to distinguish between positive evidence, contradictory evidence, and absence of evidence. As an illustration, the benchmark triplet AREG expression in colorectal cancer treated with panitumumab has CIViC predictive evidence supporting sensitivity, so the expected output marks predictive sensitivity/response as “Support",
+        "quote": "To assess how effectively LLMs can retrieve and interpret current CIViC information through the MCP server, we compared GPT-5’s performance with and without the MCP server on the same set of 100 randomly selected triplets from CIViC Evidence Items."
+      }
+    },
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/civic_search_assertions",
+      "condition": "三元组的标签判定需要高层断言记录时，缺少 Assertions 检索无法获得断言级依据。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "iC content to compose an information-rich answer, linking back to the specific CIViC entries and source publications provided in the MCP response. \n\nTo assess how effectively LLMs can retrieve and interpret current CIViC information through the MCP server, we compared GPT-5’s performance with and without the MCP server on the same set of 100 randomly selected triplets from CIViC Evidence Items. \n\nThese three outcomes served as the class labels for evaluation, allowing us to distinguish between positive evidence, contradictory evidence, and absence of evidence. As an illustration, the benchmark triplet AREG expression in colorectal cancer treated with panitumumab has CIViC predictive evidence supporting sensitivity, so the expected output marks predictive sensitivity/response as “Supports” and all remaining evidence type-significance pairs as “No Evidence” (Fig. \n\nEach triplet could have multiple associated Evidence Types and significances. Performance ",
+        "quote": "These three outcomes served as the class labels for evaluation, allowing us to distinguish between positive evidence, contradictory evidence, and absence of evidence."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: civic-triplet-significance-classification\ndescription: \"对每个 CIViC 三元组（变异、癌种、治疗）的每个 Evidence Type-significance 对，依据 MCP 检索返回的 Evidence Items/Assertions 与 CIViC URL，判定为 Supparts、Does not Support/Contradicting 或 No Evidence；再按 Evidence Type 对非 No Evidence 的 significance 标签做 micro 平均汇总。\"\n---\n\n# civic-triplet-significance-classification\n## 输入\n一组 CIViC 三元组（变异、癌种、治疗）及每个三元组对应的 Evidence Type 与 significance 标签集合。\n## 固定工具映射\ntool:civic-evidence-item-search 必需 mcp:mims-harvard/tooluniverse/civic_search_evidence_items 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__civic_search_evidence_items\ntool:civic-assertion-search 必需 mcp:mims-harvard/tooluniverse/civic_search_assertions 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__civic_search_assertions\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 对三元组列表中的每个三元组（变异、癌种、治疗），需要 Evidence Items 时调用 Evidence Item 检索工具取回记录：参数为变异名（工具内置预计算别名表按字符 bigram 上的 Dice 系数取最高分别名）、癌种、治疗，以及需要检索或核对的疾病、治疗、分子谱或证据类型。需要高层整合结论时，调用 Assertion 检索工具取回与三元组关联的变异/分子谱及 Assertions。保留返回的每条记录及其 CIViC URL（Evidence Item 另保留 PubMed ID）与随响应给出的字段定义。\n- 调用成功：逐条记录按返回的 Evidence Type、significance（如 predictive sensitivity/response、resistance 相对的种类）与 URL 整理成三元组证据清单。\n- 工具不可用、返回为空或异常：不得凭记忆补充 CIViC 内容，对应三元组标记为检索失败，后续不得为它编造“Supports”或“Does not Support/Contradicting”标签。\n- 数据来源与规模：三元组集合由外部基准提供（如 100 个随机抽自 CIViC Evidence Items 的三元组），原文未规定其他规模或来源；当前输入未给出时按用户提供集合处理并注明来源未定。\n- 只使用返回内容中的 CIViC 断言，每条结论附可核对的 CIViC URL。\n   调用条件 需要取回某三元组的 Evidence Items（含字段定义、PubMed ID 与 CIViC URL）时调用 调用 mcp__tooluniverse-7d627abe__civic_search_evidence_items 按三元组取值：变异名（预计算别名表经 Dice 系数 over character bigrams 取最高分）、癌种、治疗，以及对应疾病/治疗/分子谱/证据类型；具体参数名以工具自身说明为准\n   调用条件 需要取回某三元组的高层 CIViC Assertions 及其关联变异/分子谱时调用 调用 mcp__tooluniverse-7d627abe__civic_search_assertions 按三元组取值：变异名（别名标准化同上）、癌种、治疗及关联变异/分子谱；具体参数名以工具自身说明为准\n   预期 每个三元组的证据清单 evidence_list：每条含记录类型（Evidence Item 或 Assertion）、变异、癌种、治疗、Evidence Type、significance、CIViC URL、证据条目的 PubMed ID；检索失败的三元组单独登记为 retrieval_failed。\n   失败时 若工具不可用、配置缺失、返回空或异常，登记该三元组为检索失败并报告缺项（工具不可用/无匹配/返回异常），停止该三元组的后续标签判定，其余三元组照常进行；不得用返回内容之外的 CIViC 断言补齐，不得伪造工具调用成功。\n2. 对每个检索成功三元组的每个 Evidence Type-significance 组合独立判定三类标签之一：\n- Supparts：返回的 Evidence Item/Assertion 中明确存在该三元组在该 Evidence Type-significance 对上支持（positive evidence）的记录，例如 AREG expression 在结直肠癌、帕尼单抗（panitumumab）下预测敏感性的记录。\n- Does not Support/Contradicting：返回的记录明确表明该三元组在该 Evidence Type-significance 对上与证据相矛盾（contradictory evidence），如预测耐药（resistance）而非敏感，或显式否定证据。\n- No Evidence：返回的记录中不存在该 Evidence Type-significance 对的任何证据（absence of evidence）。\n- 三类标签互斥且穷尽；一条证据可决定一个 pair，其余未出现的 pair 一律判 No Evidence。\n- 判定必须基于返回字段（Evidence Type 与 significance 字段值、PubMed ID、CIViC URL）而非模型先验记忆；原文未给出更细的临床语义判据，按字面字段匹配即可。\n   预期 每组三元组的 pair_labels：对每个 Evidence Type-significance 给出三类标签之一，并附支持该判定的 CIViC URL（无证据时注明未在返回中出现）。\n   失败时 某三元组 retrieval_failed 时不产出任何标签，登记为缺项；返回字段缺失（无 Evidence Type 或 significance）的 pair 标记字段不足，不猜标签。其余 pair 照常判定。\n3. 把每个三元组的判定结果按三元组输出，格式为三元组（变异、癌种、治疗）→ 每个 Evidence Type-significance 对 → 标签与依据 URL。若同一三元组对应多个关联 pair，逐一列出，不得只报其中一个。输出中的每条 CIViC 结论必须带可核对的 CIViC URL。\n   预期 逐三元组的标签表：triplet_label_table，每行含（变异、癌种、治疗、Evidence Type、significance 对、标签、CIViC URL）；仅检索成功且存在意义字段的 pair 有标签。\n   失败时 若某三元组无任何可用 pair，只注明该三元组缺项，继续输出其余三元组。\n4. 按 Evidence Type 分别统计该类型下所有关联 significance 标签判定的正确性，并做 micro 平均：\n- 对每个 Evidence Type 汇总其下所有 significance 对，微平均准确率 = 判对的对数 / 该类型下的总对数；不等权各 significance 或各三元组。\n- micro-F1：在该类型内把三类标签合并为单一宏 F1 的微平均计算；原文只说明按 Evidence Type 做 micro 平均，具体 F1 公式原文没有逐字给出，采用标准的 micro-F1 = 2·TP/(2·TP+FP+FN) 对该类型下的对计算；如原文另有更细定义，以返回标签为对象计算。\n- 汇总单位是“每个 Evidence Type”，不是跨类型一个总平均。\n   预期 按 Evidence Type 的 micro 平均指标表 micro_metrics_by_evidence_type：每类型给出总对数、准确与误差计数、micro 准确率、micro-F1。\n   失败时 某 Evidence Type 下无可统计的对时不产生该类型指标，不补 0 值冒充；列出缺少输入的 Evidence Type。\n5. 在汇总前排除 No Evidence 标签，避免虚高全局指标并掩盖错误。\n- 统计 micro 指标时，只把标签非 No Evidence 的判定（Supports 与 Does not Support/Contradicting）纳入分母与计数。\n- 被排除的 No Evidence 对仍完整列在第3步的三元组标签表中，可供核对，只是不进入第4/5步的 micro 平均。\n- 若某 Evidence Type 下排除 No Evidence 后无剩余对，该类型标记为“无可统计非 No Evidence 对”，不报指标。\n   预期 过滤后的统计集合 filtered_metrics_set，以及带说明的已排除 No Evidence 计数。\n   失败时 若某类型未提供或无法判定非 No Evidence 对，则注明该类型不可统计并跳过其指标，不改变其余类型的统计。\n6. 逐 Evidence Type 输出最终结果：每个 Evidence Type 的 micro 平均准确率与 micro-F1（已排除 No Evidence，且注明所依据的三元组集合及其来源/规模）；每条结论附对应 CIViC URL，Evidence Item 结论另附 PubMed ID。同时提交第3步的逐三元组标签表作为可核验明细，并列出信息不足项（如来源规模未定、字段缺失、某模型误差模式不作为复现目标）。\n   预期 最终交付物：triplet_label_table + micro_metrics_by_evidence_type（按 Evidence Type 输出、排除 No Evidence 的 micro 准确率与 micro-F1）+ 三元组集合说明与 CIViC URL/PubMed ID 引用。\n   失败时 只要逐 Evidence Type 的 micro 指标均已计算则交付；若某些类型因无对或工具失败无法计算，交付其余类型并明确列出缺项类型与原因，禁止用推算值替代。\n## 输出\n每个三元组在各 Evidence Type-significance 对上的三类标签判定结果，以及按 Evidence Type 汇总且排除 No Evidence 的 micro 平均指标。\n## 完成条件\n每个三元组的每个 Evidence Type-significance 对都给出支持、矛盾、无证据三类标签之一，汇总指标按 Evidence Type 做 micro 平均且不含 No Evidence 标签。\n每个三元组的每个 Evidence Type-significance 对都给出三类标签之一，汇总指标按 Evidence Type 做 micro 平均且不含 No Evidence 标签。\n## 离线自检\n正常输入 合成正常输入（匿名）：三元组 T1=(某基因表达、癌种X、治疗Y)，合成替身返回一个 Evidence Item：Evidence Type=predictive，significance=sensitivity/response，附 CIViC URL 与 PubMed ID；其余 pair（如 predictive resisance）未返回记录。步骤1得到证据清单；步骤2把 predictive sensitivity/response 判为 Supparts，其余 pair 判为 No Evidence；步骤3逐对列标签与 URL；步骤4/5按 Evidence Type=predictive 统计，仅纳入 Supparts 对（排除 No Evidence），报 micro 准确率=1 与 micro-F1=1。\n条件不满足 合成边界输入：三元组 T2 的 Evidence Item 检索工具返回空，或 T2 记录缺少 significance 字段。步骤1登记 T2 为 retrieval_failed；步骤2不产出任何标签、不编造 Supparts/Does not Support；步骤3仅输出缺项说明；步骤4/5无可用对，不补 0 值；步骤6交付其余三元组结果并列出 T2 的缺项原因（返回空/字段不足）。\n## 限制\n待确认：三元组数据集的来源与规模。\n三元组标签判定由当前模型完成；原文报告的 GPT-5 误差模式不作为复现目标，也不声称复现原数值。\n原文示例中唯一有证据的 predictive sensitivity 对判为 Supparts、其余对判为 No Evidence；在统计汇总时需按 Evidence Type 逐对给出三类标签。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"civic-triplet-significance-classification\",\n    \"functionIds\": [\n      \"evidence-significance-classification\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"对每个 CIViC 三元组按 Evidence Type-significance 对判定支持、矛盾或无证据，再按 Evidence Type 做 micro 平均并排除 No Evidence 标签；判定与算分由当前模型直接完成，证据条目/断言检索调用已选 MCP 工具。目录无覆盖该分类与汇总规程的 Skill，故新建；移除它会缺少三元组标签判定与 micro 平均汇总这一独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To assess how effectively LLMs can retrieve and interpret current CIViC information through the MCP server, we compared GPT-5’s performance with and without the MCP server on the same set of 100 randomly selected triplets from CIViC Evidence Items.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"These three outcomes served as the class labels for evaluation, allowing us to distinguish between positive evidence, contradictory evidence, and absence of evidence.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Each triplet could have multiple associated Evidence Types and significances. Performance was evaluated at the significance-label level and then summarized at the level of each Evidence Type by micro-averaging across all associated significance labels within that type.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We excluded the common “No Evidence” label to avoid inflating global metrics and obscuring errors. \\n\\nThe high error rate for GPT-5 alone was not schema-related: every response followed the expected answer format.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一组 CIViC 三元组（变异、癌种、治疗）及每个三元组对应的 Evidence Type 与 significance 标签集合。\",\n      \"steps\": [\n        \"对每个三元组，按疾病、治疗、分子谱或证据类型调用 catalog:2 取回 Evidence Items，并在需要 Assertions 时调用 catalog:5 取回 Assertions，作为判定依据；返回的字段定义与 CIViC URL 一并保留。\",\n        \"对每个三元组中每个 Evidence Type 与 significance 的组合，判定其属于支持（Supports）、矛盾（Does not Support/Contradicting）或无证据三类标签之一。\",\n        \"为每个三元组的 Evidence Type-significance 对给出三类标签判定结果。\",\n        \"按每个 Evidence Type，对该类型下所有关联的 significance 标签判定做 micro 平均汇总。\",\n        \"排除常见的 No Evidence 标签后再统计汇总指标，避免虚高全局指标。\",\n        \"逐 Evidence Type 输出 micro 平均指标，并注明所使用的三元组集合。\"\n      ],\n      \"output\": \"每个三元组在各 Evidence Type-significance 对上的三类标签判定结果，以及按 Evidence Type 汇总且排除 No Evidence 的 micro 平均指标。\",\n      \"success\": \"每个三元组的每个 Evidence Type-significance 对都给出支持、矛盾、无证据三类标签之一，汇总指标按 Evidence Type 做 micro 平均且不含 No Evidence 标签。\",\n      \"toolRefs\": [\n        \"tool:civic-evidence-item-search\",\n        \"tool:civic-assertion-search\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical-curation\",\n        \"subdomain\": \"evidence-significance\",\n        \"task\": \"significance-label-classification\",\n        \"inputs\": [\n          {\n            \"type\": \"civic-triplet\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"evidence-type\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"significance-labels\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"triplet-classificaton-labels\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"micro-average-summary\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [\n          \"civic\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each triplet could have multiple associated Evidence Types and significances. Performance was evaluated at the significance-label level and then summarized at the level of each Evidence Type by micro-averaging across all associated significance labels within that type.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:civic-evidence-item-search\",\n        \"condition\": \"判定三元组的 Evidence Type-significance 标签需要先按疾病/治疗/分子谱/证据类型取回 CIViC Evidence Items，缺少它无法获得判定依据。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"To assess how effectively LLMs can retrieve and interpret current CIViC information through the MCP server, we compared GPT-5’s performance with and without the MCP server on the same set of 100 randomly selected triplets from CIViC Evidence Items.\"\n        }\n      },\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:civic-assertion-search\",\n        \"condition\": \"三元组的标签判定需要高层断言记录时，缺少 Assertions 检索无法获得断言级依据。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"These three outcomes served as the class labels for evaluation, allowing us to distinguish between positive evidence, contradictory evidence, and absence of evidence.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:civic-evidence-item-search\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"To assess how effectively LLMs can retrieve and interpret current CIViC information through the MCP server, we compared GPT-5’s performance with and without the MCP server on the same set of 100 randomly selected triplets from CIViC Evidence Items.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:civic-assertion-search\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We chose the Dice–Sørensen coefficient because it is fast and memory‑light, making it a good fit for Cloudflare Workers despite more complex matchers offering higher accuracy.\\n\\n\\nIt selects the get_variant_evidence tool and supplies the necessary parameters.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：三元组数据集的来源与规模。\",\n      \"三元组标签判定由当前模型完成；原文报告的 GPT-5 误差模式不作为复现目标，也不声称复现原数值。\",\n      \"原文示例中唯一有证据的 predictive sensitivity 对判为 Supparts、其余对判为 No Evidence；在统计汇总时需按 Evidence Type 逐对给出三类标签。\"\n    ],\n    \"requires\": [\n      \"civic-evidence-item-search\",\n      \"civic-assertion-search\"\n    ],\n    \"expected\": [\n      \"每个三元组的每个 Evidence Type-significance 对都给出三类标签之一，汇总指标按 Evidence Type 做 micro 平均且不含 No Evidence 标签。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:civic-evidence-item-search\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/civic_search_evidence_items\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__civic_search_evidence_items\"\n    },\n    {\n      \"ref\": \"tool:civic-assertion-search\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/civic_search_assertions\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__civic_search_assertions\"\n    }\n  ],\n  \"positive\": \"合成正常输入（匿名）：三元组 T1=(某基因表达、癌种X、治疗Y)，合成替身返回一个 Evidence Item：Evidence Type=predictive，significance=sensitivity/response，附 CIViC URL 与 PubMed ID；其余 pair（如 predictive resisance）未返回记录。步骤1得到证据清单；步骤2把 predictive sensitivity/response 判为 Supparts，其余 pair 判为 No Evidence；步骤3逐对列标签与 URL；步骤4/5按 Evidence Type=predictive 统计，仅纳入 Supparts 对（排除 No Evidence），报 micro 准确率=1 与 micro-F1=1。\",\n  \"negative\": \"合成边界输入：三元组 T2 的 Evidence Item 检索工具返回空，或 T2 记录缺少 significance 字段。步骤1登记 T2 为 retrieval_failed；步骤2不产出任何标签、不编造 Supparts/Does not Support；步骤3仅输出缺项说明；步骤4/5无可用对，不补 0 值；步骤6交付其余三元组结果并列出 T2 的缺项原因（返回空/字段不足）。\"\n}"
+    }
+  ]
+}

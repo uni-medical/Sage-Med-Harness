@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e3438f648f28fc3d9ef25e9d",
+  "entryVersion": "a025c9a2f0299cf19ae1068f8d9c0b542bb94cee52096607ac1ed5add67d3bbf",
+  "description": "本插件实现 SCRIBE same-pool 检索的路由白名单防护。它以 Cordis tools 钩子挂在工具执行前：从工具调用参数（对象或 JSON 字符串）的自有 route 字段读取要访问的路由；若参数不含 route 字段，则视为非受控工具调用，保持原行为。默认只放行原文列出的 plain search、title、abstract、year 四类路由此之外的路由一律返回拒绝原因，工具不会进入 execute，因而不会产生取数；被放行的路由此正常进入宿主检索工具，并写入本插件的路由访问记录。防护关闭时，同一被禁路由可直接进入工具执行，且访问记录可见该路由。默认启用；独立开关可由安装配置 guardEnabled 或服务 samePoolRouteGuard.setEnabled(value) 控制；该服务还提供 isEnabled、records、clear。路由访问记录只为实际进入检索的请求写入，因此启用时被阻断的路由不出现在访问记录与返回结果中。插件不实现取数、不联网，只为宿主已注册的检索工具提供执行前拦截。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "28463c3cb2ac2b6fa645f0cd5af651d6d20be4afb091698aa7262d54079bfd26"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "9a961d91f1249d1e686dd7e0125a086714f3ac775165f11768300c30bb0e7991"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "34c66e5bc76da35c834479c93dbc57f2dcef1454787c1a091a96176dde44aaad"
+    }
+  ]
+}

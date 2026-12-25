@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/013a620469b3903178e8c944",
+  "entryVersion": "0c1d448d7de71b399d26535739a70aa421093935997baef44b19aef9cec58a29",
+  "description": "本插件实现原文中「观察即评估动作结果、更新内部知识并细化后续步骤」的通用运行控制。它通过 ctx.on('session/event') 监听 tool/call 与 tool/result：先用 tool/call 记录动作名，再用 tool/result 的 toolCallId 关联，并以宿主提供的 isError 布尔值区分动作成功或失败；不接触临床内容、业务系统或个人记录。插件只维护抽象的合成状态：knowledge 包含 attempts、completed、failures 和 lastOutcome，plan 包含 stepCount、mode、action 与 instructions。成功结果会推进计划，失败结果会生成调整指引；状态读取与门控共用同一状态路径。插件提供自有服务 agentObservationFeedbackControl（record/read/gate/setEnabled/clear）和宿主工具 agent-observation-feedback（read/gate），供后续规划读取更新后的计划；当处于启用状态且上一动作失败时，gate 会拦截对同名动作的原样重复。独立启停由 apply 配置项的 enabel/enabled 默认值以及服务 setEnabled(sessionId, boolean) 控制；停用时插件不更新内部知识、不细化计划，门控保持放行。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "175141dba2180a674d263773e45f6f34e1c83aebb91a845e426af86cd4f5eac3"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1a4b812198f7d3ef7e31af6cd246fc7e2c3f5682ca4e95510870fd6ba0f239a9"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d4b29fa24bdf67d6f61a90a8976304a12ed5e6a444f846251f038a3115c791d4"
+    }
+  ]
+}

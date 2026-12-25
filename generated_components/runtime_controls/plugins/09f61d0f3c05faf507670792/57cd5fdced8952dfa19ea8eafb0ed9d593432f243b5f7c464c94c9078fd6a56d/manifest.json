@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/09f61d0f3c05faf507670792",
+  "entryVersion": "57cd5fdced8952dfa19ea8eafb0ed9d593432f243b5f7c464c94c9078fd6a56d",
+  "description": "本插件实现 plan-approval-gate 权限门控：它以按会话隔离的合成计划状态保存 planId、版本、操作序列、审阅阶段和已落地操作。Plan 上游通过宿主服务 planApprovalGate.presentPlan 提交计划后，状态为 pending-review；只有宿主侧真实用户调用 planApprovalGate.submitApproval（必须携带当前 planId 与 version）后，状态才转为 approved。插件通过 ctx.tools 的同步工具守卫拦截 Node Agent 的 planApprovalGate_groundNodes 调用：未批准、处于修订请求中或 planId 不匹配时拒绝；批准后放行，并在合成状态中标记计划操作已落地。用户修改请求由 planApprovalGate.requestRevision 记录，状态转为 revision-requested，同时清空落地记录并使原批准失效；Revision Agent 随后用 planApprovalGate_applyRevision（仅在存在该请求且 planId 匹配时放行）提交修改后的操作，版本递增并回到 pending-review，必须对新版本重新批准后才能落地。其他工具调用不受影响。审批没有模型可直接调用的工具入口，以免当前模型伪造批准；服务方法均接受 sessionId 以隔离会话，不带会话信息的工具调用使用独立的默认状态。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7f21c17aed001b46b62fe44238e8d71e973601f15617d53072476d32cc56609c"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f6179c40d20e52f518f00a2403cd65e4b760b9b397b2fb5d1bd6ca5ab8fb56b0"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ba282c451dd3082b0644df12d7af50c64e774ad5641c19a81a8695757fa1dd9e"
+    }
+  ]
+}

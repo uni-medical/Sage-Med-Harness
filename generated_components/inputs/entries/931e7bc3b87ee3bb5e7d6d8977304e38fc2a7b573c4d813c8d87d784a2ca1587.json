@@ -1,0 +1,102 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:9574bcd2b835a5fee303638050c5a53a03789a0dad266a103b09fc56425b435f",
+    "name": "py-process-file-reliability-b7c73aeb4960",
+    "source": {
+      "repository": "https://github.com/clinical-mcp/pheno-extract-ai",
+      "revision": "bc608409b8ddeb27ff046b6b74f3c908bbe58500"
+    },
+    "description": "py-process-file-reliability-b7c73aeb4960 --json <JSON 对象> · def process_file_reliability(\n    filepath: str,\n    client: Client,\n    hpo_tool: Any,\n    num_runs: int,\n    extract_passes: int,\n    min_phenotypes_per_run: int,\n    max_retries_per_run: int,\n    mode: str,\n    model: str = \"grok-4-1-fast-reasoning\" Process a single file with reliability testing.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Process a single file with reliability testing.",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "filepath"
+          },
+          {
+            "type": "Client",
+            "format": "client"
+          },
+          {
+            "type": "Any",
+            "format": "hpo_tool"
+          },
+          {
+            "type": "int",
+            "format": "num_runs"
+          },
+          {
+            "type": "int",
+            "format": "extract_passes"
+          },
+          {
+            "type": "int",
+            "format": "min_phenotypes_per_run"
+          },
+          {
+            "type": "int",
+            "format": "max_retries_per_run"
+          },
+          {
+            "type": "str",
+            "format": "mode"
+          },
+          {
+            "type": "str",
+            "format": "model"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-genetics",
+      "subdomain": "phenotype-extraction",
+      "task": "multi-run-extraction-and-usage-logging",
+      "inputs": [
+        {
+          "type": "clinical-note",
+          "format": "text"
+        },
+        {
+          "type": "hpo-json",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "hpo-term-rows",
+          "format": "json"
+        },
+        {
+          "type": "token-usage-log",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "hpo"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/clinical-mcp/pheno-extract-ai\",\n  \"revision\": \"bc608409b8ddeb27ff046b6b74f3c908bbe58500\",\n  \"directory\": \"\",\n  \"bin\": \"py-process-file-reliability-b7c73aeb4960\",\n  \"python\": {\n    \"path\": \"extraction_scripts/grok_with_tools.py\",\n    \"sha256\": \"06b322224ec9c7650d5363c564e03b493f980b32a6c389f31ab3d6a4537377d3\",\n    \"name\": \"process_file_reliability\",\n    \"signature\": \"def process_file_reliability(\\n    filepath: str,\\n    client: Client,\\n    hpo_tool: Any,\\n    num_runs: int,\\n    extract_passes: int,\\n    min_phenotypes_per_run: int,\\n    max_retries_per_run: int,\\n    mode: str,\\n    model: str = \\\"grok-4-1-fast-reasoning\\\"\",\n    \"description\": \"Process a single file with reliability testing.\",\n    \"parameters\": [\n      {\n        \"name\": \"filepath\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"client\",\n        \"annotation\": \"Client\",\n        \"required\": true\n      },\n      {\n        \"name\": \"hpo_tool\",\n        \"annotation\": \"Any\",\n        \"required\": true\n      },\n      {\n        \"name\": \"num_runs\",\n        \"annotation\": \"int\",\n        \"required\": true\n      },\n      {\n        \"name\": \"extract_passes\",\n        \"annotation\": \"int\",\n        \"required\": true\n      },\n      {\n        \"name\": \"min_phenotypes_per_run\",\n        \"annotation\": \"int\",\n        \"required\": true\n      },\n      {\n        \"name\": \"max_retries_per_run\",\n        \"annotation\": \"int\",\n        \"required\": true\n      },\n      {\n        \"name\": \"mode\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model\",\n        \"annotation\": \"str\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"extraction_scripts/grok_with_tools.py\",\n    \"root\": \"extraction_scripts\",\n    \"files\": [\n      {\n        \"path\": \"extraction_scripts/grok_with_tools.py\",\n        \"sha256\": \"06b322224ec9c7650d5363c564e03b493f980b32a6c389f31ab3d6a4537377d3\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"xai_sdk\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"ccbe3748884463b1268af8c1ed093267b6d87eea7588eb7bb976066b9a12825a\",\n          \"requirement\": \"xai-sdk\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

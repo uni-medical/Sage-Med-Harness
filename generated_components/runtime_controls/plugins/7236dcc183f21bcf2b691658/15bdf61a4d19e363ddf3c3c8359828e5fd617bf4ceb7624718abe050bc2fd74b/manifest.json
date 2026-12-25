@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7236dcc183f21bcf2b691658",
+  "entryVersion": "15bdf61a4d19e363ddf3c3c8359828e5fd617bf4ceb7624718abe050bc2fd74b",
+  "description": "本插件实现 best-validation-incumbent 会话级控制：接收合成候选清单及其在运行配置给定验证集与目标函数下的有限数值效用，按会话与策略分别保存当前验证最优候选及其效用；仅当新效用严格大于当前最优时替换，平局或更低不替换，候选中的语义偏好等字段不参与判断。运行配置可通过插件配置或工具调用显式提供 validationSet 与 targetFunction，缺参时拒绝并返回缺少的配置名，未给默认值。工具 bestValidationIncumbent_submit 返回是否替换、原因与当前最佳记录；systemPrompt 动态分段 bestValidationIncumbent-best 随状态立即更新，供后续步骤与最终交付读取。未调用工具时维持空状态，不计算评估指标、不作医学判断。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "fc1a7d07e3326cb09c0814b20eedfaa95c4775a6182c56ec19c792f0226b0d9b"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "431dbb4e136fdf168ac5c1f356db731375583c3abbdac2e1f9b38c63624ecb6b"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "2a38fa3c3c3ab79698e9b5749f6c6b13f988df6a51e369c8d5d0b4580b08512c"
+    }
+  ]
+}

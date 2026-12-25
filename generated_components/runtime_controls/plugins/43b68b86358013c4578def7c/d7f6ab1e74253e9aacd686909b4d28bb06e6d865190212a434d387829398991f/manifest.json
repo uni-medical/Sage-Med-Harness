@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/43b68b86358013c4578def7c",
+  "entryVersion": "d7f6ab1e74253e9aacd686909b4d28bb06e6d865190212a434d387829398991f",
+  "description": "本插件为 Cordis/DSH 运行时插件，实现原文提出的 Over-Evidence 监控子代理：在推理每一步读取 DR 模型的响应文本，推断其是否给出计划答案并缓存该答案；若新答案与缓存相同（规范化后），或该方法无新答案，则连续未更新计数加一；若新答案与缓存不同，则更新缓存并计数归零。跨步状态按 session id 隔离。当连续未更新轮数超过预设阈值（原文未给具体数值，默认 3，可配置）时，监控终止工具交互并以缓存答案作为最终输出。实现通过 ctx.on('session/event', ..., { global: true }) 监听宿主发布的步骤完成事件（step/end，回退 turn/end），对命中会话写入插件级拦截标记并记录终止状态；该标记可由 ctx.tools.execute 与 ctx.reflect.get('overEvidenceMonitor') 查询（terminated/cachedAnswer/unupdatedTurns）。同时注册自有工具 'over-evidence-monitor'（监控状态查询与显式步进），工具会话回退到隔离默认状态，不影响其他会话。apply 返回 void，不接管原生服务、不注册条件工具、不发起网络或子进程。单元测试用 node:test 覆盖纯函数步进、规范化比较、阈值边界、会话隔离；runtimeCheck 经真实 ctx 驱动并核验真实宿主事件产生的状态变化。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8e45fd5565c4eb1dc624dc74ef0745a28e3859d38cd7e74845d1280b7329252f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "de7351014a44d7e9453e0590332b6c046f7e85afd76e1c57ccb3da879b892e86"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "fa92def8b5f41808fb4f0d72255a2051dfd0b825723a443d7f1ead1d110339e3"
+    }
+  ]
+}

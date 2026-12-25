@@ -1,0 +1,59 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:9f6186fb790b0cd115adbfef4639ae635bf2a13f9a883f306828a840dddee1c2",
+    "name": "py-final-answer-eval-4795ed68cf37",
+    "source": {
+      "repository": "https://github.com/RoxanneWAAANG/MMedAgent-Bench",
+      "revision": "39d32c5d4e04292f420851e930ab753c38c422fb"
+    },
+    "description": "py-final-answer-eval-4795ed68cf37 --help · __main__ Final-answer evaluation for MMedAgent-Plus (paper: \"Final Answer Quality\").\n\nFor every tool-use episode in the test set, the dialogue is replayed up to the\ninjected tool output, the agent generates its final response, and an OpenAI judge\nsc",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Final-answer evaluation for MMedAgent-Plus (paper: \"Final Answer Quality\").\n\nFor every tool-use episode in the test set, the dialogue is replayed up to the\ninjected tool output, the agent generates its final response, and an OpenAI judge\nsc",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-agent",
+      "subdomain": "response-synthesis-evaluation",
+      "task": "llm-as-judge-scoring",
+      "inputs": [
+        {
+          "type": "dataset",
+          "format": "jsonl"
+        },
+        {
+          "type": "model",
+          "format": "checkpoint"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/RoxanneWAAANG/MMedAgent-Bench\",\n  \"revision\": \"39d32c5d4e04292f420851e930ab753c38c422fb\",\n  \"directory\": \"\",\n  \"bin\": \"py-final-answer-eval-4795ed68cf37\",\n  \"python\": {\n    \"path\": \"eval/final_answer/final_answer_eval.py\",\n    \"sha256\": \"3cec810add7e330e681247fca60885cc5840f90babf7a91b715f771ff800ad9d\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"Final-answer evaluation for MMedAgent-Plus (paper: \\\"Final Answer Quality\\\").\\n\\nFor every tool-use episode in the test set, the dialogue is replayed up to the\\ninjected tool output, the agent generates its final response, and an OpenAI judge\\nsc\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"eval/final_answer/final_answer_eval.py\",\n    \"root\": \"eval/final_answer\",\n    \"files\": [\n      {\n        \"path\": \"eval/final_answer/final_answer_eval.py\",\n        \"sha256\": \"3cec810add7e330e681247fca60885cc5840f90babf7a91b715f771ff800ad9d\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"33c0e43f8e3bfa380d2eb1b6eab22d358f57b874f055d9ef21ef58ae58df82ac\",\n          \"requirement\": \"openai>=1.40\"\n        }\n      },\n      {\n        \"module\": \"qwen_vl_utils\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"33c0e43f8e3bfa380d2eb1b6eab22d358f57b874f055d9ef21ef58ae58df82ac\",\n          \"requirement\": \"qwen-vl-utils\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"33c0e43f8e3bfa380d2eb1b6eab22d358f57b874f055d9ef21ef58ae58df82ac\",\n          \"requirement\": \"torch==2.4.0\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"33c0e43f8e3bfa380d2eb1b6eab22d358f57b874f055d9ef21ef58ae58df82ac\",\n          \"requirement\": \"tqdm\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"33c0e43f8e3bfa380d2eb1b6eab22d358f57b874f055d9ef21ef58ae58df82ac\",\n          \"requirement\": \"transformers==4.49.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

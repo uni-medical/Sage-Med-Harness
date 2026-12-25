@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8ac5968a6b1cc5eaa86ec5ee",
+  "entryVersion": "783e31a309b54976fe35e1321816e19138e4f16aebc9986e061210e958a9b32a",
+  "description": "本插件只实现 targetSpec 指定的 cached-risk-score-reuse 控制：从宿主或工具调用传入的合成批筛风险概率缓存（objectId 到 [0,1] 概率）中读取缓存值。当下游请求来自 dashboard、report-summary、audit 或 detail，且该对象的缓存有效时，直接把缓存概率作为风险分数，不触发风险预测重算，并只返回或调度请求实际需要的下游步骤。其中只有 fullReportRequired=true 时，才调度 existing-downstream-report-flow 的 full-report-generation，不生成报告或临床内容。缓存缺失或值非法时停止处理并报告 cache-missing 或 cache-invalid，不回退重算；规则停用时，决策函数返回 rerun-required，风险分数不取自缓存。插件注册同名宿主工具 cached-risk-score-reuse，同时监听 session/event，以处理带 cachedRiskScoreReuse 标记或类型为 cached-risk-score-reuse/consumer-request 的合成 consumer-request 事件；工具与监听器共用 planCachedRiskReuse 纯函数。只有配置了可选 config.reportGenerationTool（已有下游报告工具名）时，插件才通过 ctx.tools.execute 实际触发该工具；未配置时只输出调度决策。输入仅为合成事件与合成概率，不接入真实业务系统或个人记录。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0d5e55be3d1b0982a796e7aaa90cbd9c5979206b7eb3af41f1fcf9486eab1052"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4128114c9a02c40b711d23afdcbc6f2b9ee74ce6c0ab82cee935d4df555581c7"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "1a637a8e5a9107c4f9c767c60983117a0662056541cbc25b02f42b8b7344254a"
+    }
+  ]
+}

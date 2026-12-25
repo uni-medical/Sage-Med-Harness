@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c29084b317bd4c89c2f9da2e",
+  "entryVersion": "f549a7253cf432a16ef5ebdcf2cc5dc4302ab2d9fe9449b81ff5b71d59aa2205",
+  "description": "实现 HealthFlow 治理式经验记忆的跨任务角色（context-memory）：持久经验记录含 memory_type（safeguard/workflow/dataset_anchor/code_snippet）、routing_category、applicability_scope、task_family、dataset_signature、schema_tags、risk_tags、confidence 与来源终局；规划前由 ctx.systemPrompt.section 按类型门控、结构兼容性加权归一化打分、全局预算 K=6 与每类预算 Ktype=2 截断、同类型同路由同范围冲突去重后注入有界规划上下文；任务终局后由纯函数反思：按终局类别限制可写回类型（failed 仅 safeguard；recovered 为 safeguard 加经修正轨迹支撑的 workflow/code_snippet 子集；success 四类不限），对既有项验证、增强/减弱置信度或退役，未选中或冲突落败不退役。插件另注册 save_experience / recover_memory 工具供调用方回写终局评价与记忆，并导出核心纯函数供测试。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "cfd6ee1b87a452574369e69154070ea86d746f45890f5c9e1f0d28edb447f2db"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8c419d7e6f87b1c1d91a0ae11c6525ac506d7304532e001bc4333c529ad81094"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "9bfaaa0e6b9052713b47cad9af85f81fd451a3936f157213c9886aec9c525766"
+    }
+  ]
+}

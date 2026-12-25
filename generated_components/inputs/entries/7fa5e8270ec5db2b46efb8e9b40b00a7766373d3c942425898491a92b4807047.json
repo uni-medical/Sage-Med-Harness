@@ -1,0 +1,87 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9da6a9d91cab4fbf0ea42c1e75592fdc806a262b132a5aae15fddf2ba2345891",
+    "type": "skill",
+    "name": "parent-turn-guidance",
+    "description": "在家长回合开始时，检查上一轮家长发言是否属于blame、correction或复杂语言，命中则生成风险导向反馈；再结合话题、孩子兴趣与语言能力，从12个方向中不重复选取方向，生成2–3条英文引导与示例话语并以简洁版式呈现；最后用翻译样本库中最相似的3条样本作few-shot，将每条引导与示例译为韩文。原文用gpt-4-0613，本Skill由当前模型直接完成，不复现原模型分数。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：三类负面模式（blame、correction、复杂语言）的完整判据与反馈类别的完整定义表，原文仅给出名称与部分示例。",
+      "待确认：12 个引导方向对应的完整定义表（原文仅列名称并指向 Table 2）。",
+      "原文未给出可做相似度检索的翻译样本库内容，需由使用方提供样本库后才能执行 3 条 few-shot 检索翻译。",
+      "原文使用 gpt-4-0613 生成引导与翻译；当前 DSH 模型替代属模型差异，不复现原实验分数。",
+      "原文未给出 Wrap Up 触发次数阈值数值（仅述达到三次以上往复时触发），需确认具体阈值。",
+      "该 Skill 仅输出文本，屏幕呈现、与回合按钮的衔接由宿主界面完成，原文未说明界面接入方式。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "communication-mediation",
+      "subdomain": "parent-conversation-guidance",
+      "task": "review-and-translate",
+      "inputs": [
+        {
+          "type": "dialogue-record",
+          "format": "text"
+        },
+        {
+          "type": "child-profile",
+          "format": "text"
+        },
+        {
+          "type": "english-guidance",
+          "format": "text"
+        },
+        {
+          "type": "translation-samples",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "parent-guidance",
+          "format": "text"
+        },
+        {
+          "type": "korean-translation",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "communication-mediation",
+      "subdomain": "parent-conversation-guidance",
+      "task": "speech-pattern-inspection",
+      "inputs": [
+        {
+          "type": "parent-utterance",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "feedback-alert",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: parent-turn-guidance\ndescription: \"在家长回合开始时，检查上一轮家长发言是否属于blame、correction或复杂语言，命中则生成风险导向反馈；再结合话题、孩子兴趣与语言能力，从12个方向中不重复选取方向，生成2–3条英文引导与示例话语并以简洁版式呈现；最后用翻译样本库中最相似的3条样本作few-shot，将每条引导与示例译为韩文。原文用gpt-4-0613，本Skill由当前模型直接完成，不复现原模型分数。\"\n---\n\n# parent-turn-guidance\n## 输入\n当前对话记录（含上一轮家长发言）、所选话题、孩子档案中的兴趣与语言能力信息、LLM 生成的英文家长引导与示例话语、可用于韩文翻译的翻译样本库\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入当前对话记录、所选话题、孩子档案中的兴趣与语言能力。检查进入本家长回合前最近一条上一轮家长发言。\n- 若记录可读但尚无上一轮家长发言（如选话题后的第一个家长回合），不视为失败，按未命中处理：feedback_hit=false，不生成反馈，继续后续步骤。\n- 若整份对话记录缺失或不可读，报告缺少可检查的对话记录，不臆造命中或反馈；话题与孩子档案仍可用时按未命中继续，否则中止并报告缺项。\n- 命中判据：blame=批评或负面评价孩子；correction=强迫性纠正孩子回应或称其错误；complex language=使用超出孩子档案所示语言能力的长句或复杂句。原文未提供完整定义表，按此判据并结合档案判断，并记录定义缺口。\n- 命中任一类别时，生成一条简洁英文反馈，主要说明该说法对对话及孩子的潜在影响和风险，而非单纯禁止某说法；同时命中多类则逐项列出并合并为一条，不设优先级。输出feedback_hit、categories、feedback_text。\n   预期 负面模式检查结果：feedback_hit（布尔）、categories（命中的类别列表）、feedback_text（命中时的英文风险反馈；未命中为null），并记录是否无上一轮家长发言或定义表缺失。\n   失败时 无上一轮家长发言不属于失败；对话记录缺失时只报告缺项，不伪造反馈，必要时跳过反馈并继续。若无法可靠判定某句是否命中，标为未确定并说明依据不足，不输出确定反馈；若连话题与孩子档案也不可用则中止并报告缺项。\n2. 读取第1步的feedback_hit、categories、对话上下文、所选话题和孩子档案。从12个预设方向中为每条引导选择最合适方向：Ask for Elaboration、Show Encouragement、Suggest Choices、Encourage Self-Disclosure、Ask for Intentions、Extend Topic、Open Up、Show Empathy、Pique Interest、Provide Clues、Suggest Coping Strategies、Wrap Up。\n- feedback_hit=true时选2个方向，feedback_hit=false时选3个方向，所选方向不得重复。\n- 按对话上下文、话题及孩子兴趣和语言能力选择；原文未提供各方向完整定义表，仅按方向名称的通常含义与上下文判断并记录定义缺口。\n- Wrap Up始终保留为可选方向：当上下文显示对话准备收尾或一方想结束时，可按其通常含义与上下文选中；不得臆造次数阈值，也不得永久排除该方向。\n   预期 selected_directions：与feedback_hit对应的2个或3个互不重复方向，并注明选择所依据的对话、话题或档案信息；记录方向定义表缺失。\n   失败时 若无法选出所需数量且与上下文相关的不重复方向，停止该步并报告方向选择依据不足；不得用重复方向凑数、臆造次数阈值或永久禁用Wrap Up。\n3. 依据第2步selected_directions、第1步feedback_hit、所选话题、孩子兴趣与语言能力及对话上下文，为每个方向生成1条英文家长引导指南和1条可直接说出的英文示例话语。\n- 数量固定：feedback_hit=true生成2条（与第1步反馈同屏）；feedback_hit=false生成3条。\n- 每条需与当前话题和对话上下文相关，示例话语符合孩子语言能力；使用孩子姓名等个人信息前须确认输入中已有，不得编造。\n- 输出guides_en列表，每项含direction、guide_en、example_en。原文使用gpt-4-0613，当前由本模型直接生成，属模型差异，不复现原分数。\n   预期 guides_en：2条或3条英文引导，每项含direction（来自第2步）、guide_en（引导指南）、example_en（家长可说的示例话语）。\n   失败时 若无法为某个方向生成与上下文相关且符合孩子语言能力的引导或示例，如实报告该条缺失，不得用无关、重复或超出孩子能力的句子补位；其余已生成条目保留。\n4. 将第1步反馈（若有）和第3步guides_en排版为家长回合屏幕可读的简洁纯文本，便于快速扫读。\n- 有反馈时先输出[反馈]后接类别与feedback_text，再输出“引导 (2)”；无反馈时省略反馈块，直接输出“引导 (3)”。\n- 每条引导使用要点格式，依次给出方向、英文引导指南、英文示例话语，控制为短句；不添加长段落或无关说明。\n- 此步只做英文版式组织，韩文位置留待第5步合并。最终屏幕呈现由宿主界面负责。\n   预期 display_text_en：含反馈块（仅命中时）与2或3条方向明确的引导及示例话语的简洁英文版式。\n   失败时 若没有可排版的引导，报告缺失，不得用占位文本或虚构内容冒充；已有反馈与引导仍按实际内容输出。\n5. 读取第3步每条guide_en和example_en，以及输入中的翻译样本库。\n- 先校验样本库有效英韩对数量；少于3条或库缺失时，记录“有效翻译样本不足3条”，无法执行3条最相似样本的few-shot翻译，不伪造样本，也不输出绕过该流程的韩文。\n- 对每条英文文本分别与全部有效样本做语义相似度比较（原文未指定具体相似度算法，本步由当前模型直接完成，属实现差异），降序取最相似的3条作为few-shot提示。若第3名与第4名或边界多条并列，任取并列样本补足3条并记录并列说明，继续翻译；并列不得导致不输出韩文。\n- 将3组英韩样本与目标英文组成提示，由当前模型译为韩文，保持语义、称呼和面向家长的简洁口吻与样本风格一致。为每条引导与示例附上选中的3条样本、tie_note及ko译文。\n- 将韩文译文合并入第4步版式，每条英文引导与示例下方附对应韩文，交付完整屏幕文本。\n   预期 final_display：第4步英文反馈与引导版式，且每条英文引导与示例均附韩文译文；同时保留每条翻译所用的3条最相似样本、并列说明（若有）及翻译样本不足时的缺项标记。\n   失败时 样本库不足3条有效英韩对时，仅跳过韩文翻译并报告缺少的样本数量，保留英文反馈和引导及示例照常交付；单条翻译失败时保留该条英文并报告韩文缺失，不用猜测或假样本补齐。\n## 输出\n家长回合屏幕上显示的对话引导（含示例话语）以及（若命中）针对上一轮发言的反馈提示；每条均附韩文家长引导与示例话语\n## 完成条件\n每条引导都对应一个明确的引导方向，且示例话语与当前话题和对话上下文相关；若上一轮家长发言命中负面模式，则同屏出现对应类别的反馈；引导与反馈均为简短可扫读格式；每条引导与示例话语都输出韩文译文，且翻译时使用了 3 条相似样本作为提示\n每条引导都对应一个明确的引导方向，且示例话语与当前话题和对话上下文相关；若上一轮家长发言命中负面模式，则同屏出现对应类别的反馈；引导与反馈均为简短可扫读格式\n每条引导与示例话语都输出韩文译文，且翻译时使用了 3 条相似样本作为提示\n## 离线自检\n正常输入 合成输入：话题“After school”；孩子Minho，兴趣足球，语言能力为简单短句；对话记录可读，上一轮家长发言为“You always get it wrong—how can you not know that?”，孩子回应“No... stop.”；翻译样本库有5条有效英韩对。\n- 第1步：该发言命中blame（负面评价）与correction（称错误并强迫纠正），feedback_hit=true，生成一条说明孩子可能感到受挫、表达意愿下降的简洁风险反馈。\n- 第2步：需2个不重复方向；结合孩子说“stop”与准备收尾的上下文，选Show Empathy与Wrap Up（按通常含义与上下文选中，不依赖次数阈值）。\n- 第3步：生成2条引导及2条英文示例，分别用于共情和询问是否结束。\n- 第4步：输出[反馈]加引导(2)，每条含方向、引导指南与示例。\n- 第5步：对每条引导与示例分别取3条最相似样本；其中一条目标第3、4名并列，任取并列者补足并记录并列说明后继续翻译。最终每条引导与示例均附韩文译文，与反馈、2条引导同屏交付。\n条件不满足 合成输入：话题“Bedtime”；孩子Sora，兴趣画画，语言能力较低；对话记录可读但仅为选定话题后的首个家长回合，尚无上一轮家长发言；翻译样本库只有2条有效英韩对。\n- 第1步：无上一轮家长发言，不视为失败，按未命中处理：feedback_hit=false、不生成反馈，继续流程。\n- 第2步：未命中需3个不重复方向，结合话题与档案选Pique Interest、Suggest Choices、Show Encouragement。\n- 第3步：生成3条英文引导与示例。\n- 第4步：输出引导(3)，无反馈块。\n- 第5步：有效样本仅2条，无法取足3条最相似样本，报告“有效翻译样本不足3条”，不伪造样本、不输出韩文；已完成的无反馈英文3条引导与示例仍交付，韩文译文标记缺失。\n## 限制\n待确认：三类负面模式（blame、correction、复杂语言）的完整判据与反馈类别的完整定义表，原文仅给出名称与部分示例。\n待确认：12 个引导方向对应的完整定义表（原文仅列名称并指向 Table 2）。\n原文未给出可做相似度检索的翻译样本库内容，需由使用方提供样本库后才能执行 3 条 few-shot 检索翻译。\n原文使用 gpt-4-0613 生成引导与翻译；当前 DSH 模型替代属模型差异，不复现原实验分数。\n原文未给出 Wrap Up 触发次数阈值数值（仅述达到三次以上往复时触发），需确认具体阈值。\n该 Skill 仅输出文本，屏幕呈现、与回合按钮的衔接由宿主界面完成，原文未说明界面接入方式。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"parent-turn-guidance\",\n    \"functionIds\": [\n      \"parent-turn-guidance\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"两个目标各自独立、均可由当前模型一次性完成（家长回合引导与韩文翻译、晚间纯文本会话日志与自省问卷），彼此无共享入口也无运行期工具依赖，故各保留一个新建 Skill 主项。移除 parent-turn-guidance 会缺少家长回合的负面模式反馈、12 方向引导生成与韩文译文三项独立结果。原文用 gpt-4-0613 生成引导与翻译，当前模型替代属模型差异，不复现原实验分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The system generates contextual guidance for both parents (Figure 4) and children’s (Figure 5) turns, considering the dialogue\\nA\\nmessages as an input. \\n\\nWhen a parent turn starts,\\nB in Figure 4) first checks the previous parent mesthe inspector (○\\nsage if it falls under any of the three feedback categories: (1) blame\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To avoid generating duplicate guides, we provided 12 predefined\\nguide directions—Ask for Elaboration, Show Encouragement, Suggest Choices, Encourage Self-Disclosure, Ask for Intentions, Extend\\nTopic, Open Up, Show Empathy, Pique Interest, Provide Clues, Suggest\\nCoping Strategies, and Wrap Up (See Table 2 for descriptions)—and\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"you feel when running on the soccer field?” can be generated from\\nthe guide “Ask Emma how she feel when playing soccer.”\\nAs we planned to deploy AACessTalk to parent-MVA child\\ndyads in South Korea, we also incorporated translation steps in\\nF and ○\\nG in Figure 4). \\n\\nTo ensure\\nthat the model generates translation in consistent quality and style,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Therapy (PCIT) [40], we outlined three types of negative conversational patterns that parents should avoid (see Table 3). When such\\nresponses are detected during conversations, the corresponding\\nfeedback is shown in the next turn to avoid disrupting the conversation between parents and children. \\n\\nTherefore, rather than instructing parents\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"当前对话记录（含上一轮家长发言）、所选话题、孩子档案中的兴趣与语言能力信息、LLM 生成的英文家长引导与示例话语、可用于韩文翻译的翻译样本库\",\n      \"steps\": [\n        \"以当前对话记录为输入，检查上一轮家长发言是否属于三类负面模式：blame（批评或负面评价孩子回应）、correction（ compulsively 纠正孩子回应或称其错误）、复杂语言（complex language）；若命中，在家长下一次回合生成对应类别的反馈提示，以告知潜在影响与风险而非单纯禁止特定说法。\",\n        \"结合对话上下文从 12 个预设引导方向（Ask for Elaboration、Show Encouragement、Suggest Choices、Encourage Self-Disclosure、Ask for Intentions、Extend Topic、Open Up、Show Empathy、Pique Interest、Provide Clues、Suggest Coping Strategies、Wrap Up）中为每条引导选出最合适的方向，避免重复引导。\",\n        \"结合当前话题、孩子档案中的兴趣与语言能力及对话上下文，按所选方向生成 2–3 条家长可用的对话引导与示例话语；若上一轮命中负面模式，则同屏只给反馈与两条引导；Wrap Up 仅在往复达到原文所述阈值后触发。\",\n        \"以简洁可扫读的格式呈现生成的引导、示例话语及（若命中）对应反馈，保证家长回合屏幕上可读。\",\n        \"对每条引导与示例话语做韩文翻译：用相似度检索从翻译样本库取与英文输入最相似的 3 条样本作为 few-shot 提示，再由模型输出韩文译文，以保持翻译风格与质量一致。\"\n      ],\n      \"output\": \"家长回合屏幕上显示的对话引导（含示例话语）以及（若命中）针对上一轮发言的反馈提示；每条均附韩文家长引导与示例话语\",\n      \"success\": \"每条引导都对应一个明确的引导方向，且示例话语与当前话题和对话上下文相关；若上一轮家长发言命中负面模式，则同屏出现对应类别的反馈；引导与反馈均为简短可扫读格式；每条引导与示例话语都输出韩文译文，且翻译时使用了 3 条相似样本作为提示\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"communication-mediation\",\n        \"subdomain\": \"parent-conversation-guidance\",\n        \"task\": \"review-and-translate\",\n        \"inputs\": [\n          {\n            \"type\": \"dialogue-record\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"child-profile\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"english-guidance\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"translation-samples\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"parent-guidance\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"korean-translation\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The system generates contextual guidance for both parents (Figure 4) and children’s (Figure 5) turns, considering the dialogue\\nA\\nmessages as an input. \\n\\nWhen a parent turn starts,\\nB in Figure 4) first checks the previous parent mesthe inspector (○\\nsage if it falls under any of the three feedback categories: (1) blame\"\n        }\n      },\n      {\n        \"domain\": \"communication-mediation\",\n        \"subdomain\": \"parent-conversation-guidance\",\n        \"task\": \"speech-pattern-inspection\",\n        \"inputs\": [\n          {\n            \"type\": \"parent-utterance\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"feedback-alert\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Therapy (PCIT) [40], we outlined three types of negative conversational patterns that parents should avoid (see Table 3). When such\\nresponses are detected during conversations, the corresponding\\nfeedback is shown in the next turn to avoid disrupting the conversation between parents and children. \\n\\nTherefore, rather than instructing parents\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：三类负面模式（blame、correction、复杂语言）的完整判据与反馈类别的完整定义表，原文仅给出名称与部分示例。\",\n      \"待确认：12 个引导方向对应的完整定义表（原文仅列名称并指向 Table 2）。\",\n      \"原文未给出可做相似度检索的翻译样本库内容，需由使用方提供样本库后才能执行 3 条 few-shot 检索翻译。\",\n      \"原文使用 gpt-4-0613 生成引导与翻译；当前 DSH 模型替代属模型差异，不复现原实验分数。\",\n      \"原文未给出 Wrap Up 触发次数阈值数值（仅述达到三次以上往复时触发），需确认具体阈值。\",\n      \"该 Skill 仅输出文本，屏幕呈现、与回合按钮的衔接由宿主界面完成，原文未说明界面接入方式。\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"每条引导都对应一个明确的引导方向，且示例话语与当前话题和对话上下文相关；若上一轮家长发言命中负面模式，则同屏出现对应类别的反馈；引导与反馈均为简短可扫读格式\\n每条引导与示例话语都输出韩文译文，且翻译时使用了 3 条相似样本作为提示\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：话题“After school”；孩子Minho，兴趣足球，语言能力为简单短句；对话记录可读，上一轮家长发言为“You always get it wrong—how can you not know that?”，孩子回应“No... stop.”；翻译样本库有5条有效英韩对。\\n- 第1步：该发言命中blame（负面评价）与correction（称错误并强迫纠正），feedback_hit=true，生成一条说明孩子可能感到受挫、表达意愿下降的简洁风险反馈。\\n- 第2步：需2个不重复方向；结合孩子说“stop”与准备收尾的上下文，选Show Empathy与Wrap Up（按通常含义与上下文选中，不依赖次数阈值）。\\n- 第3步：生成2条引导及2条英文示例，分别用于共情和询问是否结束。\\n- 第4步：输出[反馈]加引导(2)，每条含方向、引导指南与示例。\\n- 第5步：对每条引导与示例分别取3条最相似样本；其中一条目标第3、4名并列，任取并列者补足并记录并列说明后继续翻译。最终每条引导与示例均附韩文译文，与反馈、2条引导同屏交付。\",\n  \"negative\": \"合成输入：话题“Bedtime”；孩子Sora，兴趣画画，语言能力较低；对话记录可读但仅为选定话题后的首个家长回合，尚无上一轮家长发言；翻译样本库只有2条有效英韩对。\\n- 第1步：无上一轮家长发言，不视为失败，按未命中处理：feedback_hit=false、不生成反馈，继续流程。\\n- 第2步：未命中需3个不重复方向，结合话题与档案选Pique Interest、Suggest Choices、Show Encouragement。\\n- 第3步：生成3条英文引导与示例。\\n- 第4步：输出引导(3)，无反馈块。\\n- 第5步：有效样本仅2条，无法取足3条最相似样本，报告“有效翻译样本不足3条”，不伪造样本、不输出韩文；已完成的无反馈英文3条引导与示例仍交付，韩文译文标记缺失。\"\n}"
+    }
+  ]
+}

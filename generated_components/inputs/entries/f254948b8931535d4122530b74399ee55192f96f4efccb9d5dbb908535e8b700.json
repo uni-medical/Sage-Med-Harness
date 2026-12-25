@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c1f238b27c4acb8e9da401841b54746511491c475a0147aa00e709f36c18889f",
+    "type": "skill",
+    "name": "ase-ontology-definition-skill",
+    "description": "面向儿童院外心脏骤停急救记录的肾上腺素不良安全事件（ASE）本体构建：依据所给临床指南与专家共识，为给药延迟、给药过量、给药不足三类事件抽取带出处的阈值、前提条件与概念依赖，输出可转为有向计算图的 ASE 本体及待确认清单。适用于后续安全事件检测规则制定；未经临床专家审核不得作为临床决策依据。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "具体阈值与判据需目标临床场景与指南确定，并由临床专家依据指南与专家共识校验（passageIds 38,39,40,41），不可编造。",
+      "输出中的阈值与规则属本体草拟，未经临床专家审核前不得作为临床决策依据。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-safety",
+      "subdomain": "medication-error",
+      "task": "ase-ontology-authoring",
+      "inputs": [
+        {
+          "type": "clinical-guideline",
+          "format": "text"
+        },
+        {
+          "type": "expert-consensus",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ase-ontology",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ase-ontology-definition-skill\ndescription: \"面向儿童院外心脏骤停急救记录的肾上腺素不良安全事件（ASE）本体构建：依据所给临床指南与专家共识，为给药延迟、给药过量、给药不足三类事件抽取带出处的阈值、前提条件与概念依赖，输出可转为有向计算图的 ASE 本体及待确认清单。适用于后续安全事件检测规则制定；未经临床专家审核不得作为临床决策依据。\"\n---\n\n# ase-ontology-definition-skill\n## 输入\n临床指南（如 PALS/AHA 指南文本）与专家共识、既往 ASE 分类定义，以及目标 ASE 类型清单。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 核对输入完整性：仅接受三类材料——（a）临床指南文本（如儿童高级生命支持/PALS 相关指南）；（b）专家共识文本；（c）目标 ASE 类型清单。若三类齐全，进入后续步骤。若缺少任一类，不推断任何阈值或判据，记录缺失材料名称，并对受影响类别标注“待确认”，其余类别仍可在已有材料范围内处理。确定目标 ASE 类型（如给药延迟、给药过量、给药不足）。\n   预期 输入核对表：列出已提供的指南、专家共识、ASE 类型清单三类的有无状态、缺失项名称，以及确定的目标 ASE 类型清单。\n   失败时 任一类材料缺失时，不推断阈值或判据，明确记录缺失材料及受影响的 ASE 类别，向用户报告缺项；其余可依据已有材料的处理照常完成。\n2. 对目标清单中的每类 ASE，从所给指南与专家共识中逐字摘取直接定义该类事件的判据（例如“首剂肾上腺素在到达后或心脏骤停开始后若干分钟给予”这类表述），每条判据附上来源材料名与原文摘句作为证据出处。仅记录材料中明文出现的判据，不得以论文示例数值或常识替代；材料未给出某类 ASE 判据时，该类标注“判据待确认”。\n   预期 ASE 判据表：每类 ASE 的判据原文摘句、来源材料名与出处位置；无判据者标注“判据待确认”。\n   失败时 某类 ASE 在材料中无直接定义判据时，该类标注“判据待确认”并记录缺失，不臆造判据，其余类别照常完成。\n3. 为每类 ASE 写出前提条件（如适用人群、给药指征、事件成立所需条件，例如“所有儿童无脉心脏骤停均应给予肾上腺素”这类明文前提），并注明证据出处。材料中未明文确认的前提，明确标为“待确认”，不得默认补充。注意：原文中部分条件以“且”连接（如到达之后 且 心脏骤停开始之后），须保留原逻辑关系，不得擅自改为“或”。\n   预期 前提条件表：每类 ASE 的前提条件及出处；未被材料确认的前提标注“待确认”。\n   失败时 某类 ASE 的前提条件无法从材料确认时，标注“待确认”并记录，不阻断其余前提与判据的整理。\n4. 从材料中摘取时间阈值与错误剂量阈值，区分 severe ASE、mild ASE 与 no ASE 三类分级，仅记录材料明文给出的数值与比较符号（如“≥”“≤”及其倍率、百分比），并注明出处。若材料未给出 no ASE 的显式阈值，仅按“未满足 mild 或 severe 条件”的否定关系记录，并标注为待确认。不得复现论文示例数值代替材料阈值。\n   预期 阈值分级表：每类 ASE 的 severe、mild 判据与数值、比较符号及出处；缺失或未显式定义的分级标注“待确认”。\n   失败时 材料未给出某分级阈值时，标注“待确认”并记录缺失；不编造数值，其余分级照常整理。\n5. 将概念列为节点（如患者年龄与体重、推荐剂量、给药时刻、到达时刻、心脏骤停开始时刻、实际用药剂量、判定节点），并显式声明节点间依赖关系（如患者体重→推荐剂量→实际剂量比较→过量/不足判定；到达时刻与心脏骤停开始时刻与给药时刻→延迟判定），整理为有向图，节点命名与阈值表一致，确保每条边有依据可追溯。\n   预期 ASE 有向图：节点列表（含概念定义与出处）与有向边列表（含依赖关系说明及出处），以及节点/边到 ASE 类型的对应。\n   失败时 若某节点的取值或依赖关系在材料中无依据，将该节点或边标为“待确认”并记录，不臆造边。\n6. 输出完整 ASE 本体（概念、依赖关系、阈值与判定规则，每条硬阈值附出处）及对应有向计算图，并单列每类 ASE 仍待确认的阈值、前提或判据。明确声明：输出阈值与规则属本体草拟，未经临床专家审核前不得作为临床决策依据。\n   预期 最终交付物：ASE 本体文档（概念、依赖关系、三类 ASE 的阈值与判定规则、出处）、有向计算图、待确认清单及使用限制声明。\n   失败时 若仍有待确认项，在交付中完整列出并说明其影响范围；不得以猜测值补齐。仅在材料全面不足以致无法形成任何带出处的判据时，停止并报告缺项。\n## 输出\n一份 ASE 本体（概念、依赖关系、阈值与判定规则）及其有向计算图，硬阈值均附出处，未确认项单列。\n## 完成条件\n每类 ASE 均有带出处的显式阈值与前提条件，或显式标注为待确认；有向图节点与依赖关系明确，可直接转为后续可执行规则。\n每类 ASE 均有显式阈值与前提条件；本体可转为有向图且节点间依赖关系明确。\n## 离线自检\n正常输入 合成输入：一份虚构的 PALS 指南摘录（写明儿童非创伤性心脏骤停均应给予肾上腺素，推荐剂量 0.01 mg/kg，首剂在到达后 5 分钟内给予为mild、10 分钟内为severe 等明文阈值）、一份专家共识摘录、ASE 类型清单（延迟、过量、不足）。逐步推行：第1步确认三类材料齐全；第2步每类摘得带出处的判据；第3步写出前提条件（含“到达之后且骤停开始之后”的“且”关系）；第4步生成每类 severe/mild/no 分级阈值表并附出处与比较符号；第5步建立体重→推荐剂量→实际剂量等节点与有向边；第6步输出本体、有向图、待确认清单与限制声明。\n条件不满足 合成输入：仅提供专家共识与 ASE 类型清单（含延迟与过量），缺临床指南文本。第1步记录缺失“临床指南文本”，不对缺失材料的阈值作推断；第2-4步仅从共识中摘取明文判据与前提，凡共识未给阈值者标注“待确认”，不编造数值；第5步对被标为待确认的依赖边同样标注；第6步交付本体时将待确认项单列并声明未经临床专家审核不得用于临床决策。\n## 限制\n具体阈值与判据需目标临床场景与指南确定，并由临床专家依据指南与专家共识校验（passageIds 38,39,40,41），不可编造。\n输出中的阈值与规则属本体草拟，未经临床专家审核前不得作为临床决策依据。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ase-ontology-definition-skill\",\n    \"functionIds\": [\n      \"ase-ontology-definition\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前模型依据临床指南与专家共识逐类 ASE 定义前提条件、约束、时间与剂量阈值，区分 severe/mild/no ASE，整理为含概念与依赖关系的有向图；移除它会缺少本体定义这一独立产出，后续安全事件检测没有可执行规则。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Firstly, an ontology of epinephrine errors is defined by clinician experts using established clinical guidelines, and this ontology is converted into a directed graph. Secondly, an LLM is used to retrieve initial nodes in the graph - such as patient age and weight from an unstructured patient chart.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To demonstrate the capabilities of the SAFE–AI framework, we created an ontology to formalize epinephrine ASEs. In previous work [16,17] we created a classification system that defined epinephrine ASE as failure to administer when indicated, a delay to administer epinephrine within 10 minutes of arrival, and administering at least a 10x overdose or 50% under\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Using expert consensus and rules developed in prior studies, we developed a specific ontology including specific time thresholds and erroneous doses that represent ASEs with the potential to negatively impact patient outcomes.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We defined thresholds for severe ASE, mild ASE, and no ASE (Table 1), and included the generated ontologies for overdose, underdose, and delay in administration (Fig 1).\\n10.1371/journal.pdig.0001174.t001Table 1\\nCriteria for severe epinephrine adverse safety events (ASEs).\\nASE Type Criteria for Mild ASE Criteria for Severe ASE\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Epinephrine overdose Administration of ≥ 2 times the recommended epinephrine dose (0.01 mg/kg) Administration of ≥ 10 times the recommended epinephrine dose (0.01 mg/kg)\\nEpinephrine underdose Administration of ≤ 80% of the recommended epinephrine dose (0.01 mg/kg) Administration of ≤ 50% of the recommended epinephrine dose (0.01 mg/kg)\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"临床指南（如 PALS/AHA 指南文本）与专家共识、既往 ASE 分类定义，以及目标 ASE 类型清单。\",\n      \"steps\": [\n        \"检查输入是否同时包含指南文本、专家共识与 ASE 类型清单；缺任一项时不推断阈值，记录缺失并停止对应类别。\",\n        \"对每类 ASE（如给药过量、给药不足、给药延迟）从指南与共识逐字摘取直接定义的判据，写入证据出处。\",\n        \"为每类 ASE 写出前提条件（如给药指征、适用人群），无法从材料确认的前提明确标为待确认。\",\n        \"从材料摘取时间阈值与错误剂量阈值，区分 severe ASE、mild ASE 与 no ASE，仅记材料明文给出的数值，不复现论文示例数值代替。\",\n        \"将概念列为节点并显式声明节点间依赖关系（如患者年龄与体重、推荐剂量、给药时刻、到达时刻到判定节点），整理为有向图。\",\n        \"输出本体与有向图，并列出每类 ASE 仍待确认的阈值、前提或判据。\"\n      ],\n      \"output\": \"一份 ASE 本体（概念、依赖关系、阈值与判定规则）及其有向计算图，硬阈值均附出处，未确认项单列。\",\n      \"success\": \"每类 ASE 均有带出处的显式阈值与前提条件，或显式标注为待确认；有向图节点与依赖关系明确，可直接转为后续可执行规则。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-safety\",\n        \"subdomain\": \"medication-error\",\n        \"task\": \"ase-ontology-authoring\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-guideline\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"expert-consensus\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"ase-ontology\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Firstly, an ontology of epinephrine errors is defined by clinician experts using established clinical guidelines, and this ontology is converted into a directed graph. Secondly, an LLM is used to retrieve initial nodes in the graph - such as patient age and weight from an unstructured patient chart.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"具体阈值与判据需目标临床场景与指南确定，并由临床专家依据指南与专家共识校验（passageIds 38,39,40,41），不可编造。\",\n      \"输出中的阈值与规则属本体草拟，未经临床专家审核前不得作为临床决策依据。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每类 ASE 均有显式阈值与前提条件；本体可转为有向图且节点间依赖关系明确。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：一份虚构的 PALS 指南摘录（写明儿童非创伤性心脏骤停均应给予肾上腺素，推荐剂量 0.01 mg/kg，首剂在到达后 5 分钟内给予为mild、10 分钟内为severe 等明文阈值）、一份专家共识摘录、ASE 类型清单（延迟、过量、不足）。逐步推行：第1步确认三类材料齐全；第2步每类摘得带出处的判据；第3步写出前提条件（含“到达之后且骤停开始之后”的“且”关系）；第4步生成每类 severe/mild/no 分级阈值表并附出处与比较符号；第5步建立体重→推荐剂量→实际剂量等节点与有向边；第6步输出本体、有向图、待确认清单与限制声明。\",\n  \"negative\": \"合成输入：仅提供专家共识与 ASE 类型清单（含延迟与过量），缺临床指南文本。第1步记录缺失“临床指南文本”，不对缺失材料的阈值作推断；第2-4步仅从共识中摘取明文判据与前提，凡共识未给阈值者标注“待确认”，不编造数值；第5步对被标为待确认的依赖边同样标注；第6步交付本体时将待确认项单列并声明未经临床专家审核不得用于临床决策。\"\n}"
+    }
+  ]
+}

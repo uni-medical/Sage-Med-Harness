@@ -1,0 +1,52 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:078e17c73d99fdefa3ada063205ad9ebc9da3a7fdbe57150d366666b9236a304",
+    "type": "skill",
+    "name": "nl2sql-synonym-robustness-evaluation",
+    "description": "对同一生物医学实体以不同同义词、缩写或别名表达的问题，在被测 agentic NL2SQL 系统依显式同义词提示生成 SQL 后，由当前模型扮演两个独立语言模型确定过滤列、输出列与过滤值，分歧时由编排者裁决，再与人工参考映射比对，逐题判正确/错误并给出缺列、列角色错或过滤值映射错原因。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要被测 agentic NL2SQL 系统与人工定义参考列/角色/值；原文未指定具体模型，双模型与 orchestrator 待确认，当前由 currentModel 单模型承担，是否需独立采样待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical",
+      "subdomain": "nl2sql-evaluation",
+      "task": "synonym-robustness-scoring",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "question-set"
+        },
+        {
+          "type": "text",
+          "format": "sql-output"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "labels",
+          "format": "correct-incorrect"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: nl2sql-synonym-robustness-evaluation\ndescription: \"对同一生物医学实体以不同同义词、缩写或别名表达的问题，在被测 agentic NL2SQL 系统依显式同义词提示生成 SQL 后，由当前模型扮演两个独立语言模型确定过滤列、输出列与过滤值，分歧时由编排者裁决，再与人工参考映射比对，逐题判正确/错误并给出缺列、列角色错或过滤值映射错原因。\"\n---\n\n# nl2sql-synonym-robustness-evaluation\n## 输入\n同一生物医学实体以不同可接受名称表达的问题集、agentic NL2SQL 系统及其在显式同义词提示下生成的 SQL、人工定义的参考过滤列/输出列/过滤值，以及每个问题的 schema。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：需被测 agentic NL2SQL 系统、显式同义词提示、问题集中的每个问题文本及其表达实体的同义词/缩写/别名、对应数据库 schema（表与列）。若缺少被测系统、其返回的 SQL 或 schema，停止本步骤并报告缺项。\n- 组装的提示须显式要求系统在生成 SQL 前考虑生物医学同义词、缩写和别名，并按数据库字段选择精确匹配还是子串匹配；保留原文这一提示措辞。\n- 对每个问题调用被测系统，记录其完整输出（SQL 或最终字段映射）。原文未指定具体模型或接口，诊断中如有系统提供结果可直接使用；不得以角色扮演代替缺少的系统输出。\n- 若题目本身也限定某个 NL2SQL 模型要求原样复现，则只记该模型缺口，不改变判定规则。\n   预期 逐题记录：问题 ID、问题文本、同义词/缩写/别名、schema、显式提示文本，以及被测系统针对每题的原始输出（SQL 或字段映射）或该项缺失标记。\n   失败时 缺少被测系统、问题、schema 或系统输出任一项时，停止该题（不影响其他已具备输入的题），报告具体缺项名称及受影响问题 ID，不伪造系统输出。\n2. - 对每道题，由当前模型分别承担语言模型 A 与语言模型 B，做两次独立识别（不得由一次角色扮演同时给出两份）；若当前环境能提供真正独立会话则优先。两份各输入：问题文本、同义词/缩写/别名、schema。\n- 每份识别输出：过滤列（列名+对应过滤值）、输出列（请求返回的列）；问题中的每个过滤值与每个请求输出必须明确指派到列。原文未指定映射规范或模型，此项沿用问题已确定的同义词集合，不新增。\n- 程序化比较两份映射：过滤列集合、输出列集合及过滤列到值的指派是否完全一致。完全一致即定为最终字段映射；仅当两份在任一过滤列、输出列或过滤值指派上不一致时，进入编排者裁决，单方不得自行宣称最终映射。\n- 两份中缺失某必备项或无法确定列时，记未识别项，不得凭空补列。\n   预期 每题两份独立映射（A、B）：过滤列→过滤值、输出列；比较结果（一致/不一致）；一致时为最终字段映射，不一致时标记待裁决。\n   失败时 某题两份识别均未产出有效映射时，标记该项不可判并跳过编排，报告题号与缺失字段；其余题照常进行。\n3. - 仅当第 2 步两份映射不一致时，由当前模型承担编排者（orchestrator），审阅两份解释与问题/schema/同义词信息，产出最终字段映射（过滤列→过滤值、输出列各一项）。\n- 两份一致时，编排者不做裁决，直接沿用第 2 步一致结果；不要为统一而改写。\n- 若两份在某一项上存在含义冲突且编排者无法凭问题与 schema 唯一确定，记该字段为未确定，不得强取一方。\n   预期 每题最终字段映射：过滤列→过滤值、输出列；并注明来源（一致沿用/编排者裁定/未确定缺项）。\n   失败时 编排者无法消解冲突时，该题标记未确定缺项并报告冲突项及两份原文，不输出猜测列或值；其他题不受影响。\n4. - 输入：人工定义的参考映射（必含题号对应的必选过滤列→过滤值、请求输出列），以及第 3 步逐题最终字段映射。缺少人工参考时该题记为缺参考，不能评分。\n- 判定规则（逐题独立）：输出判为正确，仅当全部必选过滤列、全部请求输出列均出现在最终映射，各列在过滤/输出角色上与参考完全一致，且每条过滤值都指派到参考所列的过滤列。三项条件（列全有、角色全对、过滤值指派全对）全部满足才正确。\n- 否则判错误，并按优先级或并列方式给出具体原因：a) 缺列——任何必选列（过滤或输出）未出现；b) 列角色错——列出现但被当作输出而参考为过滤，或反之；c) 过滤值映射错——过滤列存在但参考的过滤值被指派给别的列或值不匹配。一个错误可同时列出多种原因；判定错误时须至少列出一项。\n- 输出逐题结论（correct/incorrect）与原因列表；参考为人工定义，结论以参考比对为准，不按被测系统是否返回一致结果打分（一致性属另一指标）。\n   预期 逐题判定记录：题号、结论（正确/错误/无法判定）、错误原因（缺列的列名、角色错的列名及错配角色、过滤值映射错的值与原/错配列）。全部题项汇总为交付输出。\n   失败时 某题人工参考缺失或最终映射未确定时，记该题无法判定并报告缺项；其余题照常完成判定，不用猜测值补齐。\n## 输出\n每个问题的正确/错误判定及错误原因（缺列、列角色错、过滤值映射错）。\n## 完成条件\n每个问题有正确/错误判定；错误时指出缺列、列角色错或过滤值映射错；判定依据人工定义的参考。\n每个问题有正确/错误判定；错误时指出缺列、列角色错或过滤值映射错；判定依据人工定义的参考。\n## 离线自检\n正常输入 合成：schema 表 D(drug_id, drug_name, indication)；问题“以不同名称询问治疗 hypertension 的 metformin”；同义词提示要求考虑别名并按字段选匹配。被测系统输出 SQL 提到 drug_name='metformin'。第2步两份独立映射均给出过滤列 drug_name→metformin、输出列 drug_id，一致；第3步沿用一致结果。人工参考同为过滤 drug_name→metformin、输出 drug_id；三项条件全满足，第4步判正确，无错误原因。\n条件不满足 合成：同表 D，问题“用 metformin 的别名（GLP inhibitor/格列汀）查相关药物”，被测系统输出 SQL 未提 drug_name。第2步两份映射分别给出过滤列 drug_name→格列汀 与 输出列 drug_name/drug_id，不一致；第3步编排者裁定过滤列 drug_name→格列汀、输出列 drug_id。人工参考为过滤列 drug_name→格列汀、输出列 drug_id：一致则正确；若参考过滤列为 drug_name→metformin 而映射给 drug_name 的值为格列汀，则第4步判错误且过滤值映射错。另：某题两份映射均给输出列 drug_name、参考为过滤列 drug_name，第4步判错误并报列角色错；若参考为过滤列 drug_name+drug_id 而映射只含 drug_name，判错误并报缺列 drug_id。\n## 限制\n需要被测 agentic NL2SQL 系统与人工定义参考列/角色/值；原文未指定具体模型，双模型与 orchestrator 待确认，当前由 currentModel 单模型承担，是否需独立采样待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"nl2sql-synonym-robustness-evaluation\",\n    \"functionIds\": [\n      \"nl2sql-synonym-robustness-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"目录 MCP 的 check_sql/run_sql 仅做语法校验与执行，不覆盖同义词提示、双模型字段映射、orchestrator 裁决与人工参考比对；评测规程为文本推理与判读，可由 currentModel 直接完成。移除它将缺少 agentic NL2SQL 在同义词表达下的正确/错误判定及错误原因。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We evaluated whether agentic NL2SQL systems returned consistent results when the same\\nbiomedical entity was expressed using different accepted names. \\n\\nThe NL2SQL prompt explicitly instructed each system to consider biomedical synonyms,\\nabbreviations and aliases before generating SQL and to choose exact or substring matching\\naccording to the database field.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The questions covered different database columns, filter values, requested outputs\\nand query structures. \\n\\nFor each question, two language models independently identified which database columns\\nshould be used as filters, which columns should be returned and which values should be assigned to the filter columns. \\n\\nWhen they disagreed,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"An output was scored as correct only when all required database columns, their roles as filters\\nor requested outputs, and the filter values assigned to those columns matched the manually\\ndefined reference.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"同一生物医学实体以不同可接受名称表达的问题集、agentic NL2SQL 系统及其在显式同义词提示下生成的 SQL、人工定义的参考过滤列/输出列/过滤值，以及每个问题的 schema。\",\n      \"steps\": [\n        \"按原文提示要求被测系统考虑同义词、缩写和别名后再生成 SQL，并按字段选择精确或子串匹配。\",\n        \"对每个问题，由两个独立语言模型分别确定过滤列、输出列和过滤值；不一致时由 orchestrator 审阅两种解释产出最终字段映射。\",\n        \"将最终映射与人工参考比对：所需列、列角色（过滤/输出）与过滤值分配全部一致则判正确，否则判错误。\",\n        \"对错误项指出具体原因：缺列、列角色错或过滤值映射错。\"\n      ],\n      \"output\": \"每个问题的正确/错误判定及错误原因（缺列、列角色错、过滤值映射错）。\",\n      \"success\": \"每个问题有正确/错误判定；错误时指出缺列、列角色错或过滤值映射错；判定依据人工定义的参考。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical\",\n        \"subdomain\": \"nl2sql-evaluation\",\n        \"task\": \"synonym-robustness-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"question-set\"\n          },\n          {\n            \"type\": \"text\",\n            \"format\": \"sql-output\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"labels\",\n            \"format\": \"correct-incorrect\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We evaluated whether agentic NL2SQL systems returned consistent results when the same\\nbiomedical entity was expressed using different accepted names. \\n\\nThe NL2SQL prompt explicitly instructed each system to consider biomedical synonyms,\\nabbreviations and aliases before generating SQL and to choose exact or substring matching\\naccording to the database field.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要被测 agentic NL2SQL 系统与人工定义参考列/角色/值；原文未指定具体模型，双模型与 orchestrator 待确认，当前由 currentModel 单模型承担，是否需独立采样待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个问题有正确/错误判定；错误时指出缺列、列角色错或过滤值映射错；判定依据人工定义的参考。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成：schema 表 D(drug_id, drug_name, indication)；问题“以不同名称询问治疗 hypertension 的 metformin”；同义词提示要求考虑别名并按字段选匹配。被测系统输出 SQL 提到 drug_name='metformin'。第2步两份独立映射均给出过滤列 drug_name→metformin、输出列 drug_id，一致；第3步沿用一致结果。人工参考同为过滤 drug_name→metformin、输出 drug_id；三项条件全满足，第4步判正确，无错误原因。\",\n  \"negative\": \"合成：同表 D，问题“用 metformin 的别名（GLP inhibitor/格列汀）查相关药物”，被测系统输出 SQL 未提 drug_name。第2步两份映射分别给出过滤列 drug_name→格列汀 与 输出列 drug_name/drug_id，不一致；第3步编排者裁定过滤列 drug_name→格列汀、输出列 drug_id。人工参考为过滤列 drug_name→格列汀、输出列 drug_id：一致则正确；若参考过滤列为 drug_name→metformin 而映射给 drug_name 的值为格列汀，则第4步判错误且过滤值映射错。另：某题两份映射均给输出列 drug_name、参考为过滤列 drug_name，第4步判错误并报列角色错；若参考为过滤列 drug_name+drug_id 而映射只含 drug_name，判错误并报缺列 drug_id。\"\n}"
+    }
+  ]
+}

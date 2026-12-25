@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:b3cfaccfa68b112d31e8f0d2f43678064f8a66bbd8d820b61893802703a38985",
+    "type": "skill",
+    "name": "mcq-evaluate-workflow",
+    "description": "对多条 MCQ 的 agent 回答与标准答案逐题比对，以 accuracy 为主指标，同时计算 precision 与 recall，并按题目/选项类别细分，输出指标和逐题记录。适用于用户已同时提供回答与标准答案、需要评估多选题作答质量的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文只用 accuracy、precision、recall 三指标，未给精确计算口径（如多选/空答处理、微平均/宏平均），需按所给描述补齐",
+      "部分错误选项由 LLM 生成可能科学上合理，指标可能受此影响"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "scientific-evaluation",
+      "subdomain": "answer-evaluation",
+      "task": "compute-mcq-metrics",
+      "inputs": [
+        {
+          "type": "agent-mcq-answer",
+          "format": "json"
+        },
+        {
+          "type": "answer-key",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "mcq-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: mcq-evaluate-workflow\ndescription: \"对多条 MCQ 的 agent 回答与标准答案逐题比对，以 accuracy 为主指标，同时计算 precision 与 recall，并按题目/选项类别细分，输出指标和逐题记录。适用于用户已同时提供回答与标准答案、需要评估多选题作答质量的场景。\"\n---\n\n# mcq-evaluate-workflow\n## 输入\nagent 对多条 MCQ 的回答（所选选项）及对应标准答案\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取每条 MCQ 的 agent 回答（所选项列表）与对应标准答案（正确选项列表），按题目 ID 配对。解析回答与答案中的选项标识，统一格式（去空白、统一字母大小写等）；若某条回答出现无法识别为选项的文本，记入 unparsable，不猜测其选项。若发现条目缺少标准答案或回答缺失，按原样记入缺失。不要因某一选项评估不完整而停止其他条目。\n   预期 逐题配对清单：题目 ID、agent 所选项列表、标准正确选项列表、解析状态（parsed/unparsable）、缺失标记。\n   失败时 若用户未提供完整的回答—标准答案配对输入，停止并报告缺失字段；若个别条目缺标准答案或无法解析，仅标记该条不参与指标计算，其余条目照常处理。\n2. 对每条可解析的 MCQ 逐题比对：计算命中数 TP = |回答选项列表 ∩ 标准答案选项列表|、回答声称数 predicted = |回答选项列表|、标准答案数 actual = |标准答案选项列表|。空回答或未作答记为 predicted = 0。逐题 precision_i = TP / predicted（若 predicted = 0 则记 0），recall_i = TP / actual（若 actual = 0 则该项缺规则，记录为未定义，不强行赋分）。若严格单正确选项且回答为多选，除标准选项外其余均按错误计入 predicted 但不增加 TP。逐题记录 TP、predicted、actual、正确选项是否全选中且无错选。\n   预期 逐题比对记录：题目 ID、TP、predicted、actual、precision_i、recall_i、是否完全正确（回答选项集合等于标准答案集合）。\n   失败时 若某条标准答案为空导致 recall 未定义，记录该条为缺定义，不参与 recall 汇总，其他条与指标照常计算；不因单条异常中止。\n3. 在逐题记录上统计指标：accuracy 为主指标，计算公式为完全正确的题目数 / 有效题目数（回答选项集合等于标准答案集合的题目数除以参与评估的题目量）。precision 与 recall 以微平均（micro-average）为主：情绪化公式 precision = ΣTP / Σpredicted，recall = ΣTP / Σactual；同时报告宏平均（macro-average）作为补充：precision_macro = mean(precision_i)，recall_macro = mean(recall_i)。多选/空答已在前一步逐题记入 TP 与分母，不做额外惩罚。\n   预期 汇总指标：accuracy、precision（micro）、recall（micro）、precision_macro、recall_macro、有效题目数与无效/未定义题目数。\n   失败时 若有效题目数为 0，停止指标汇总并报告输入无可评估题目；若 Σpredicted 或 Σactual 为 0 导致对应微平均舍入为 0 时，标注该指标未定义并报告原因，其他可计算的指标照常输出。\n4. 按题目类别或选项类别对逐题记录分组，分别重算 accuracy、precision、recall，并以表格或结构化清单输出分组指标及逐题比对记录。输出格式只负责呈现已得结果，不改变计算口径。说明：因错误选项由 LLM 生成，部分看似科学合理，precision 与 recall 用于反映这种情况；若采用不同平均口径，必须明确标注为微平均或宏平均。\n   预期 最终交付物：accuracy、precision、recall 三项指标（含微平均）、可选按题目/选项类别细分的指标表、逐题比对记录（题目 ID、回答、标准答案、TP、是否完全正确等）。\n   失败时 若部分条目因缺标准答案或无法解析未参与计算，在最终输出中列出这些条目的清单及原因，不猜测补值；其余指标照常交付。\n## 输出\nMCQ 的 accuracy、precision、recall 指标\n## 完成条件\n输出 accuracy 及 precision、recall 三项指标，且与标准答案逐题比对得出\n输出 accuracy 及 precision、recall 三项指标，且与标准答案逐题比对得出\n## 离线自检\n正常输入 合成输入（匿名）：4 道单正确选项 MCQ。题目1 回答 B、标准答案 B；题目2 回答 A、标准答案 A；题目3 回答 B、标准答案 C；题目4 回答 A、标准答案 B。逐题：1 TP=1 predicted=1 actual=1 precision=1 recall=1 完全正确=是；2 TP=1 precision=1 recall=1 完全正确=是；3 TP=0 precision=0 recall=0 完全正确=否；4 TP=0 precision=0 recall=0 完全正确=否。汇总：accuracy = 完全正确 2/4 = 0.5；ΣTP=2 Σpredicted=4 Σactual=4，precision micro = 0.5，recall micro = 0.5；macro precision = (1+1+0+0)/4 = 0.5，macro recall = 0.5。逐题记录含 4 条。\n条件不满足 合成边界输入（匿名）：题目 A 回答为多选 [B, D]、标准答案 [B]，TP=1 predicted=2 actual=1，precision=0.5、recall=1.0、完全正确=否（多选了错误项）；题目 B 回答为空 []、标准答案 [C]，TP=0 predicted=0 actual=1，precision=0、recall=0、完全正确=否（空答，recall 仍按 0/1 计入）；题目 C 标准答案为空（缺定义），recall 未定义，不参与 recall 汇总；题目 D 回答含无法解析文本“不确定”，标记 unparsable，不参与指标。有效题目为 2（题目 A、B）：accuracy = 0/2 = 0；ΣTP = 1，Σpredicted = 2 → precision micro = 0.5；recall micro = 1/2（分母仅含标准答案非空的题目 A、B，题目 C 未定义、题目 D 未解析）→ 若以题目 A、B 的 actual 和为 1+1=2，recall micro = 1/2 = 0.5。宏平均仅基于计算了该项的题目。最终输出中列出题目 C、D 的缺定义/未解析原因，不猜测补值。\n## 限制\n原文只用 accuracy、precision、recall 三指标，未给精确计算口径（如多选/空答处理、微平均/宏平均），需按所给描述补齐\n部分错误选项由 LLM 生成可能科学上合理，指标可能受此影响\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"mcq-evaluate-workflow\",\n    \"functionIds\": [\n      \"mcq-evaluate\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能是将 agent 所选选项与标准答案逐题比对并统计 accuracy/precision/recall，由 currentModel 直接完成，无外部入口。移除它将缺少 MCQ 指标。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"present and no contradictions occur, while additional non-conflicting findings are not penalized. An\\nillustration of agent evaluation on open-ended questions is presented in Figure 1(c).\\nFor MCQs, we report accuracy as the primary metric. Although all choices are generated solely from\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the structural representation of validated insights (including their summary, experimental details,\\nand grounding text), some options marked as incorrect may still appear scientifically plausible due\\nto being LLM-generated. To account for such scenarios, we also report precision and recall.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"agent 对多条 MCQ 的回答（所选选项）及对应标准答案\",\n      \"steps\": [\n        \"读取 agent 回答与标准答案，逐题比对所选选项\",\n        \"统计 accuracy 为主指标，并计算 precision、recall 以处理部分错误选项科学上看似合理的情况\",\n        \"汇总三类指标，必要时按题目/选项类别细分\",\n        \"输出指标与逐题比对记录\"\n      ],\n      \"output\": \"MCQ 的 accuracy、precision、recall 指标\",\n      \"success\": \"输出 accuracy 及 precision、recall 三项指标，且与标准答案逐题比对得出\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"scientific-evaluation\",\n        \"subdomain\": \"answer-evaluation\",\n        \"task\": \"compute-mcq-metrics\",\n        \"inputs\": [\n          {\n            \"type\": \"agent-mcq-answer\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"answer-key\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"mcq-metrics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"present and no contradictions occur, while additional non-conflicting findings are not penalized. An\\nillustration of agent evaluation on open-ended questions is presented in Figure 1(c).\\nFor MCQs, we report accuracy as the primary metric. Although all choices are generated solely from\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文只用 accuracy、precision、recall 三指标，未给精确计算口径（如多选/空答处理、微平均/宏平均），需按所给描述补齐\",\n      \"部分错误选项由 LLM 生成可能科学上合理，指标可能受此影响\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出 accuracy 及 precision、recall 三项指标，且与标准答案逐题比对得出\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入（匿名）：4 道单正确选项 MCQ。题目1 回答 B、标准答案 B；题目2 回答 A、标准答案 A；题目3 回答 B、标准答案 C；题目4 回答 A、标准答案 B。逐题：1 TP=1 predicted=1 actual=1 precision=1 recall=1 完全正确=是；2 TP=1 precision=1 recall=1 完全正确=是；3 TP=0 precision=0 recall=0 完全正确=否；4 TP=0 precision=0 recall=0 完全正确=否。汇总：accuracy = 完全正确 2/4 = 0.5；ΣTP=2 Σpredicted=4 Σactual=4，precision micro = 0.5，recall micro = 0.5；macro precision = (1+1+0+0)/4 = 0.5，macro recall = 0.5。逐题记录含 4 条。\",\n  \"negative\": \"合成边界输入（匿名）：题目 A 回答为多选 [B, D]、标准答案 [B]，TP=1 predicted=2 actual=1，precision=0.5、recall=1.0、完全正确=否（多选了错误项）；题目 B 回答为空 []、标准答案 [C]，TP=0 predicted=0 actual=1，precision=0、recall=0、完全正确=否（空答，recall 仍按 0/1 计入）；题目 C 标准答案为空（缺定义），recall 未定义，不参与 recall 汇总；题目 D 回答含无法解析文本“不确定”，标记 unparsable，不参与指标。有效题目为 2（题目 A、B）：accuracy = 0/2 = 0；ΣTP = 1，Σpredicted = 2 → precision micro = 0.5；recall micro = 1/2（分母仅含标准答案非空的题目 A、B，题目 C 未定义、题目 D 未解析）→ 若以题目 A、B 的 actual 和为 1+1=2，recall micro = 1/2 = 0.5。宏平均仅基于计算了该项的题目。最终输出中列出题目 C、D 的缺定义/未解析原因，不猜测补值。\"\n}"
+    }
+  ]
+}

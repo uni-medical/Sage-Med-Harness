@@ -1,0 +1,59 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:9f91c3708a4ba4876cb3891ee4a40d51633f706b87632fdefe268ec3d48f1b6f",
+    "name": "py-main-b8ac7fbadf4e",
+    "source": {
+      "repository": "https://github.com/geteff1/ClinDiag",
+      "revision": "09dd1595c455d2828fd2a617e276801406146936"
+    },
+    "description": "py-main-b8ac7fbadf4e --json <JSON 对象> · def main():\r\n    args = parse_args() ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "main",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-diagnosis",
+      "subdomain": "multi-agent-collab",
+      "task": "collaborative-diagnosis-dialogue",
+      "inputs": [
+        {
+          "type": "patient-initial-presentation",
+          "format": "text"
+        },
+        {
+          "type": "patient-medical-record",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "multi-agent-diagnosis",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/geteff1/ClinDiag\",\n  \"revision\": \"09dd1595c455d2828fd2a617e276801406146936\",\n  \"directory\": \"\",\n  \"bin\": \"py-main-b8ac7fbadf4e\",\n  \"python\": {\n    \"path\": \"code/trial_multidoctor.py\",\n    \"sha256\": \"4b8379b7cd668713f21aaf6ca53f907f3457657d6d670a13c5d00572f845e138\",\n    \"name\": \"main\",\n    \"signature\": \"def main():\\r\\n    args = parse_args()\",\n    \"description\": \"\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"code/trial_multidoctor.py\",\n    \"root\": \"code\",\n    \"files\": [\n      {\n        \"path\": \"code/trial_multidoctor.py\",\n        \"sha256\": \"4b8379b7cd668713f21aaf6ca53f907f3457657d6d670a13c5d00572f845e138\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"autogen\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"e984363ee98257c21ceda7262f4cae3448fa11a7634e0e94204d9f207fca7a4c\",\n          \"requirement\": \"tqdm\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

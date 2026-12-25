@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/af30c66b245cf62fc165bbd2",
+  "entryVersion": "8bbe1dffd06751aebd5f80d0166b58d74a0ce79c600ce7d8f39bdaf47b73211d",
+  "description": "本插件实现 evaluationFeedback 门控：在 DSH 会话中接收设计代理的候选反证提议（候选 ID、当前主假设、测试描述、null/alternative 子假设、候选理由、自我批评修订信息、显式相关性判定 relevant 及可选 score/reason），生成 relevant/not-relevant 反馈状态，并供执行交接读取以决定是否允许启动 ReAct 实现阶段。提供 evalFeedback.submitProposal、evalFeedback.requestExecutionHandoff、evalFeedback.clearFeedback 三个工具及 evalFeedbackGate 服务；状态按 session id 隔离，无会话调用使用隔离默认状态。session/event 监听 tool/result，从 message.content 中解析完整候选 JSON 并计算入态；未通过、缺失或不一致反馈一律不允许交接。插件不生成/改写候选、不查询数据、不做统计检验、不计算 p/e 值、不设证据阈值、不决定主假设最终接受或拒绝；可见原文未定义评分算法与阈值，插件不硬编码示例 0.8，而要求显式 relevant 布尔判定，可选 score/reason 仅记录不参与判定。默认叠加，不替换宿主原生服务。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "4a2dcdafda2b687e574cadfcfdc6c563580fb37f2e8bde111fece9e613f3d8e0"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "66d17b7f12d5f4824c45273dfb6b27cfda124960dceb0092e35ab3426fe371e0"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "3cc2b1cd99bfcc54bf021532596b774b559c049f7c360e2968687d3304c3ab63"
+    }
+  ]
+}

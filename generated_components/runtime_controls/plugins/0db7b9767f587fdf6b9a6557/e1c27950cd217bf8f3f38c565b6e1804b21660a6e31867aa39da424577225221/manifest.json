@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0db7b9767f587fdf6b9a6557",
+  "entryVersion": "e1c27950cd217bf8f3f38c565b6e1804b21660a6e31867aa39da424577225221",
+  "description": "本插件实现论文第 2.1、3.1 节的委托权限交集门控：用纯函数 resolveDelegatedScope 取用户授权作用域与 Agent 服务身份作用域的交集，并按任务衰减得到有效作用域，同时绑定 actor 与 subject 归因；再用纯函数 permitToolCall 对目标工具调用做允许/拒绝判定。插件以带自有前缀的 permissions 门控工具（medPermDelegateIssue、medPermGate、medPermAuditRead）及作用域交集判断接入工具执行路径，放行路径由该门控工具在工具执行前显式断言，拒绝时不调用受控工具并返回作用域错误与可审计归因。判定结果通过会话插件审计记录（plugin:medPermissions/addit）写回会话审计流，不伪造原生生命周期事件。插件不承接原生沙箱策略与审批服务的实现，仅叠加一道默认放行路径上的交集门控；未传入用户或 Agent 作用域、令牌过期、判定出错时一律拒绝。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d929d7c11d2a20eb309c573baf9bf3fb665f74925582d1889f2ab2cda7aec207"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5425fbe654ef958b57a40b5112b5a1dda2a47afde6bf84eec2d76a6377923321"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "8c929f83984152eda9c69c13801a90831d8c1c99986300c693eb0a46aa80e5a5"
+    }
+  ]
+}

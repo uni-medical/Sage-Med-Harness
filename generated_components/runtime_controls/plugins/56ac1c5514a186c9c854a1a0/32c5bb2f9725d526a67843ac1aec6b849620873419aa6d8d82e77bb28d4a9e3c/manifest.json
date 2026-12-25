@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/56ac1c5514a186c9c854a1a0",
+  "entryVersion": "32c5bb2f9725d526a67843ac1aec6b849620873419aa6d8d82e77bb28d4a9e3c",
+  "description": "本插件实现 Assessment 周期追加控制（仅抽象合成状态）：按会话监听宿主 session/event 中的抽象 assessmentWindow，或经工具 assessment-window-append 的 offer-window 输入窗口；维护窗口计数与最近 k_a 个 work/trend 窗口。累计满 k_a 且开关启用时，生成合成轨迹摘要 z_t 与数值趋势反转关键事件 e_t，分别追加到本会话 M_traj 与 M_event，并立即通过 systemPrompt 动态段暴露给后续预测/洞察阶段读取；未到周期时只计数，开关停用时在检查点跳过，均不生成不追加。工具支持 configure(kA,enabled)、set-enabled、offer-window；k_a 无默认值，必须由 config.kA 或 configure 显式给出正整数，缺失时拒绝窗口操作；开关默认停用。不调用外部模型、不接触真实业务或个人记录、不作临床判断。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "350ee1bb0e8a6e756f585f464fed725c166bae4bbc11574e40b46e43fcb0a0be"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8398712ebe6a81ef3b9e27cfcb9e60a092dcd382aa67edd33647c1bed99dd875"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "84230eaba928ac41732f8a6651ac4edce610e67d56fbc92dcf34e209554bcdf5"
+    }
+  ]
+}

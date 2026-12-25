@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/cb7c1adb4bc32a1977dca46f",
+  "entryVersion": "618db3356955ab1d07cfa5b4b8907b6ec98e89db691958e7ad1fa7d320d74b4b",
+  "description": "本插件按原文 Algorithm 1 提供跨步循环终止控制：注册编排服务 agentLoopTerminationControl（start/onThought/onToolResult/getState/release/clearAll），按会话维护合成状态 step（初值 0）、tmax、初始 memory 与初始 current_state。每轮收到 thought 时先检查 step<tmax：若循环已不活跃则立即生成 timeout_response；否则调用宿主 canGenerateFinalAnswer，为真则调用 generateFinalAnswer 并立即终止（不进入 SelectTool、PrepareToolInput、Execute 及 memory/current_state 更新与 step 递增）；为假则返回继续并等待工具结果。收到工具结果时追加 {thought, tool, tool_result} 到 memory，调用宿主 observe 更新 current_state，step 加一后重查 step<tmax：到达上界则立即生成 timeout_response，不再允许下一轮 M.Reason 或工具步骤；否则放行下一轮。终止结果提供请求固定字段 termination_kind/termination_kild（同值别名）、tool_step_count、every_step_has_thought_tool_result、final_answer_present、timeout_response_present，以及 final_answer、timeout_response、step_records。纯函数 isLoopActive、nextTerminationAction、everyStepHasThoughtToolResult、buildAudit 与 createTerminationControl 一并导出供单元测试。apply 用 ctx.provide 注册服务，并通过 ctx.on('session/event', ..., {global:true}) 在 turn/end 清理会话状态；采用默认叠加，不替换原生 AgentLoop 或 AgentFactory。调用方须显式提供 tmax、初始 current_state 及模型回调。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "126392e1641281980bfc80d9d38d4192a6baeb76775464d6b8da23d4936e2df8"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8773f26caf7ccdd2f8f972fc222d9d8b677aef4e88019d2bd8464752af09fce3"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "69dc5d03d86f5aee633c18940ab6c9f6c4c11b9d2440655b9c44f5b8247ea67d"
+    }
+  ]
+}

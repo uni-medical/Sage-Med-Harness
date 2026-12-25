@@ -1,0 +1,67 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:2d225f0be077910d837797410a6bc721ce6e856aeaeb0a20a82c96502217fb13",
+    "name": "py-get-voice-service-13c5b1e00c43",
+    "source": {
+      "repository": "https://github.com/Hadi-Hsn/CareConnect",
+      "revision": "ec46f6a8c50a0d7e16f9da2c5e1f8e199bbc701a"
+    },
+    "description": "py-get-voice-service-13c5b1e00c43 --json <JSON 对象> · def get_voice_service() -> VoiceService: Get or create the voice service instance.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Get or create the voice service instance.",
+        "inputs": [],
+        "outputs": [
+          {
+            "type": "VoiceService"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "healthcare-logistics",
+      "subdomain": "multimodal-interface",
+      "task": "speech-to-text-and-text-to-speech",
+      "inputs": [
+        {
+          "type": "audio",
+          "format": "webm"
+        },
+        {
+          "type": "text",
+          "format": "plain"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "text",
+          "format": "plain"
+        },
+        {
+          "type": "audio",
+          "format": "mp3"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Hadi-Hsn/CareConnect\",\n  \"revision\": \"ec46f6a8c50a0d7e16f9da2c5e1f8e199bbc701a\",\n  \"directory\": \"\",\n  \"bin\": \"py-get-voice-service-13c5b1e00c43\",\n  \"python\": {\n    \"path\": \"backend/app/services/voice_service.py\",\n    \"sha256\": \"ad225f63b99efc46b431e9f80824ab8b6104850b1bc04397220a8fd7d111f402\",\n    \"name\": \"get_voice_service\",\n    \"signature\": \"def get_voice_service() -> VoiceService:\",\n    \"description\": \"Get or create the voice service instance.\",\n    \"parameters\": [],\n    \"returns\": \"VoiceService\"\n  },\n  \"project\": {\n    \"entry\": \"backend/app/services/voice_service.py\",\n    \"root\": \"backend\",\n    \"files\": [\n      {\n        \"path\": \"backend/app/__init__.py\",\n        \"sha256\": \"16d6fd7921933103f4e2bd2d10474f410232fc5743abea34d650df8ecc55b97c\"\n      },\n      {\n        \"path\": \"backend/app/core/config.py\",\n        \"sha256\": \"20edb2e7c90fc91104866c40ce213d37e176f8722146793ef67d227025056be8\"\n      },\n      {\n        \"path\": \"backend/app/services/voice_service.py\",\n        \"sha256\": \"ad225f63b99efc46b431e9f80824ab8b6104850b1bc04397220a8fd7d111f402\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"backend/pyproject.toml\",\n          \"sha256\": \"40dd9f8109bbb988431ec23ab85b57ffae3592d4e92e3a0748b25d650dcd0c99\",\n          \"requirement\": \"openai==1.54.0\"\n        }\n      },\n      {\n        \"module\": \"pydantic\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"backend/pyproject.toml\",\n          \"sha256\": \"40dd9f8109bbb988431ec23ab85b57ffae3592d4e92e3a0748b25d650dcd0c99\",\n          \"requirement\": \"pydantic==2.5.3\"\n        }\n      },\n      {\n        \"module\": \"pydantic_settings\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"backend/pyproject.toml\",\n          \"sha256\": \"40dd9f8109bbb988431ec23ab85b57ffae3592d4e92e3a0748b25d650dcd0c99\",\n          \"requirement\": \"pydantic-settings==2.1.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

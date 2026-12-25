@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/61186cb030b475ca4fc0b8af",
+  "entryVersion": "2fdc505b7b2002d4103a21fbe4f434082802d3222902de6723690da9328be120",
+  "description": "本插件实现 orchestration 角色的工具调用错误恢复机制（retry，原文 Executor 模块）：当某次工具调用返回错误（参数格式不合、临时失败等）时，在同一运行内对原始参数做最小适配（按工具声明的参数 Schema 进行参数名重排、类型转换、补默认值、去空白等），再派发一次同一工具调用；在每次运行范围内按工具调用维护重试计数与最近错误信息，超过上限 N 或错误不属于可重试白名单时不再拦截，按原失败路径放行。针对材料中出现的工具输入类型不匹配（如把 CIF 文件/文件路径直接喂给需要 CAS 号或特征文件的工具）、缺失输入、参数名拼写不一致（如看似 tool 名实为参数错位）与临时错误，机制提供可配置的适配器集合与可重试错误类型白名单。干预通过宿主服务以叠加方式实现：注册插件自有工具 retryDispatcher（由调用方/规划层显式用于包裹一次工具调用：先调用目标工具，失败且可重试时在同一调用内适配并重试，最终返回成功结果或原失败结果）以及插件自有编排状态服务 orcRetry（供宿主侧读取计数、配置上限与错误白名单、查询/清理状态）。适配器本身可被扩展，但参数适配只做格式规范，不猜测业务语义；不评价领域结果正确性，不替代规划器选择下一步工具。原文中开关对照（Without Retry / With Retry）通过配置 enabled=false 复现。原文未给出重试上限与可重试错误枚举的具体取值，默认值由运行方按场景设定并已在 limitations 中注明。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "e48dcedc0f6dcdd81f481e356de633419d89a6affe46e510b4fe2b8548a31dc7"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5f229cbdff1f007b8aedf21280429d5b5bdf68954de5015e80ae5f43d50bb5d5"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "5b24c11ddcd98c4af67ed84ab051efe582fd7a204e7990549afa2af143e79ad8"
+    }
+  ]
+}

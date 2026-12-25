@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/74ab0c7cf22fbe8576e58664",
+  "entryVersion": "cffd152849a78a9ec037fce7c520aced0edcc5ec8071b261e79a1c7983fb5fe4",
+  "description": "本插件是 DSH 的叠加式上下文记忆控制，不替换原生会话持久化服务。它实现原文 MemorySaver 所述的跨连续请求保存和恢复合成会话状态、解析后续查询指代，并用启停开关做对照。插件通过 systemPrompt 分段在每次组装提示时，按会话键读取已保存的合成状态；通过带唯一前缀的工具 sessionStateRestoreControl 接收状态更新、后续查询、开关切换和清理。开关开启时，update 动作保存抽象交互记录，并把旧 pending 解析结果作废；followup 动作只把显式 {{ref:id}} 指代解析为唯一匹配文本，将先前交互和解析后查询注入提示。开关关闭时，update 不保存，followup 和提示分段都不读取或注入旧状态，指代保持原样。无已保存状态时同样不注入，返回未解析。会话键优先取 agent.session 的 id，其次取显式 sessionId，否则用隔离默认键。插件只处理抽象事件和合成文本，不作临床判断，不产生实验步骤，也不访问外部网络、文件或真实业务系统。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "3d603a867b55b9eb7b30c6f57695373ba9c08d42a75b1b0b93f14822499ec7f4"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d549a17aaddbdd13ba742ec7e3d5c391ecd028de9ea1fa804bd18f3a808da0ba"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "7322d160720d9c30f7d02aac6e40e09d319ed26b3d72c352d055fbcdb0379d98"
+    }
+  ]
+}

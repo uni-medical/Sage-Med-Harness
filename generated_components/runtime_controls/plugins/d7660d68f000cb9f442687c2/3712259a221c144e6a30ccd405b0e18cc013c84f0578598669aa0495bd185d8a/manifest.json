@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d7660d68f000cb9f442687c2",
+  "entryVersion": "3712259a221c144e6a30ccd405b0e18cc013c84f0578598669aa0495bd185d8a",
+  "description": "实现原文 examination 阶段反馈屏蔽门控。插件监听 session/event（可识别 examPhaseFeedbackShield/*、session/phase、session/agent-set），并提供 examPhaseFeedbackShield 服务及两个工具：examPhaseFeedbackShieldControl 用于设置会话阶段、代理集合、结束检查、提交最终评估结果、读取或清理合成会话状态；examPhaseFeedbackShieldRouteOutput 是学生面向输出的实际路由入口，并经 ctx.tools.guard 同步守卫。examination 阶段仅放行患者代理输出且原样返回其 payload，导师、过程监测、现场评估器与最终评估器输出被拒绝；learning 阶段全部按既有路径放行。final evaluation 仅在本会话 examination 结束事件之后接受并写入合成后台记录，标记 generatedInBackground=true、visibleToStudent=false；结束前拒绝记录且不在学生输出路径展示。插件不生成评估内容、不改写患者回答、不做临床判断。测试含顶层 positive/negative 单元测试及真实宿主 runtimeCheck。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "1a2df3e3188dbe402292c950bae3aabcee92f23c3778bea9c547d4ca17307e3e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "45195a773b1825c4bb46626634d19a300d3bb27e123762a974e0e62736223f33"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "94c0256b45a7b7ae64149721f593471a1109dc727032ad50493b18b45ceb35ae"
+    }
+  ]
+}

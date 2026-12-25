@@ -1,0 +1,59 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ca003d09948c024250485258334a614c0e8a970f1ad2bf895d64755771a83805",
+    "type": "skill",
+    "name": "hypothesis-generation",
+    "description": "依据生物医学背景知识文本与任务指令生成候选假设；支持 zero-shot 与 5-shot few-shot（随机采样或相似度检索示例，限 2023 年 1 月前训练集），输出单条假设并注明提示格式、示例来源与采样方式。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：zero-shot 与 few-shot 的提示模板及输出格式规范原文未给出。",
+      "待确认：few-shot 示例的来源语料与相似度检索方式原文未细化。",
+      "保存的 few-shot 示例由用户提供或前步产出，本项不自行获取文献。",
+      "当前 DSH 模型替代论文实验中的被评模型，生成结果可能与原实验不同。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical",
+      "subdomain": "hypothesis-generation",
+      "task": "text-completion",
+      "inputs": [
+        {
+          "type": "background-knowledge",
+          "format": "text"
+        },
+        {
+          "type": "task-instruction",
+          "format": "text"
+        },
+        {
+          "type": "few-shot-examples",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "candidate-hypothesis",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: hypothesis-generation\ndescription: \"依据生物医学背景知识文本与任务指令生成候选假设；支持 zero-shot 与 5-shot few-shot（随机采样或相似度检索示例，限 2023 年 1 月前训练集），输出单条假设并注明提示格式、示例来源与采样方式。\"\n---\n\n# hypothesis-generation\n## 输入\n一段生物医学背景知识文本、任务指令，以及可选提示格式（zero-shot 或 few-shot）与 few-shot 示例（5 条，取自 2023 年 1 月前训练集，可为随机采样或按相似度检索）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 1) 从用户输入读取背景知识文本 Xi（生物医学论文背景段落）、任务指令 I、可选提示格式（zero-shot / few-shot）及可选 few-shot 示例（应为 5 条，每条含背景 Xj 与假设 Yj，且标注来源语料及发表时间）。\n- 背景文本为空、缺失或明显非文本材料 → 记失败，不生成假设。\n- 提示格式未指定 → 按 zero-shot 处理，并在最终输出注明“提示格式=zero-shot（用户未指定）”。\n- 提示格式=zero-shot → 不使用示例，进入第 3 步。\n- 提示格式=few-shot → 必须同时具备：①恰好 5 条示例；②每条示例来源为训练集（或明确早于 2023 年 1 月的语料）；③示例附带明确的发表/来源时间且全部早于 2023 年 1 月（未标注时间视为不可确认，不得推定早于）；④注明或可判定采样方式：随机采样或相似度检索。任一不满足 → 本步失败，停止流程，报告缺失项（如“few-shot 需要 5 条 2023 年 1 月前训练集示例并注明采样方式”）；不得自行编造、补写或推断示例。\n   预期 规范化输入记录：背景 Xi、指令 I、提示格式（zero-shot / few-shot / 用户未指定按 zero-shot）、few-shot 时的 5 条示例（背景+假设+来源+发表时间）与采样方式。\n   失败时 背景缺失或非有效文本 → 停止并报告“缺少背景知识文本 Xi”；few-shot 但示例数≠5、缺来源/发表时间、无法确认早于 2023 年 1 月或采样方式不明 → 停止流程，报告缺失项，不进入生成，不编造示例。\n2. 1) 若提示格式为 few-shot → 对第 1 步已核实的 5 条示例逐条检查：每条含非空背景 Xj 与假设 Yj，且满足早于 2023 年 1 月训练集条件；确认采样方式为随机采样或相似度检索之一并保留标注。若显式说明采用相似度检索但缺少可用于检索的背景-示例相似关系判定依据 → 记录为“相似度检索方式未细化，示例按用户所给排列使用”的缺项说明，不自行发明检索算法或阈值。\n2) 若提示格式为 zero-shot → 不执行示例核验。\n3) 若任一 few-shot 示例不可用且无法通过遗漏提示达到 5-shot → 失败并报告具体不合格示例编号与原因。\n   预期 示例校验记录：zero-shot 时为空；few-shot 时含 5 条通过核验的示例清单及采样方式（随机采样 / 相似度检索），以及相似度检索未细化时的缺项说明。\n   失败时 存在不合格示例或无法确认 5 条均为 2023 年 1 月前训练集示例 → 停止，报告不合格示例编号与原因；few-shot 示例不足时不得降级为更少示例或 zero-shot 而不告知，须报告缺项。\n3. 按所选格式组装提示：\n- zero-shot：提示 = 任务指令 I + 背景知识 Xi（明示“仅依据指令与背景生成一条假设”）。\n- few-shot：提示 = 任务指令 I + 5 条“(背景 Xj, 假设 Yj)”示例按原文格式排列（示例来自第 2 步核验清单）+ 当前背景 Xi。\n统一输出格式规定：仅输出一条假设文本；不得输出多条、编号列表、评分或分析方法说明。\n   预期 组装完成的提示文本 prompt，含任务指令、背景知识及（few-shot 时）5 条示例。\n   失败时 指令 I 或背景 Xi 无法与示例组合成有效提示（如二者为空）→ 停止并报告缺失字段；提示无法组装时不得跳过生成步骤。\n4. 当前模型作为生成者（非被评模型）直接完成文本补全：依据提示中的指令与背景知识，补全一条假设文本 Yi（单一、完整、可验证的假设陈述）。生成时不引入提示之外的外部知识、不检索外部文献、不输出多条候选。若模型无法依据所给指令与背景形成有效假设（如背景信息不足以支撑任何假设）→ 记失败并报告原因。\n   预期 候选假设文本 Yi（一条）。\n   失败时 无法生成有效单条假设或输出为空 → 本步失败，停止并报告“未能依据背景与指令生成假设”，不得用多条候选或编造内容绕过。\n5. 1) 核对生成结果：只包含一条假设文本，符合第 3 步规定的输出格式（无多余条目、无评分、无与指令不符的格式）。不符合 → 仅保留第一条并使其满足单条格式，或按 failure 报告；不得输出多于一条假设。\n2) 若第 1 步为用户未指定提示格式 → 注明“提示格式=zero-shot（未指定）”。few-shot 时注明采样方式（随机采样 或 相似度检索）及示例来源（2023 年 1 月前训练集），相似度检索未细化时保留该缺项说明。\n3) 输出最终交付：单条候选假设文本 + 所用提示格式 + 示例来源与采样方式说明（zero-shot 时注明无示例）。\n   预期 最终交付物：候选假设文本（单条）、提示格式（zero-shot / few-shot）、few-shot 时的示例来源与采样方式说明（及相似度检索缺项说明）。\n   失败时 输出缺少假设文本、或无法满足单条格式 → 报告失败与原因；提示格式/采样方式说明缺失时不得猜测补齐，须标注缺项。\n## 输出\n针对输入背景生成的候选假设文本，附带所用提示格式与示例来源方式说明\n## 完成条件\n对每条新背景输入输出一条假设文本，且输出格式与提示规定的格式一致；few-shot 仅在具备 5 条 2023 年 1 月前训练集示例且注明采样方式时使用。\n对每条新背景输入都输出一条假设文本，且输出格式与提示中规定的格式一致。\n## 离线自检\n正常输入 合成输入：背景 Xi=某队列中IL-6水平与纤维化程度呈正相关的段落；指令 I=“依据背景提出一个可验证的生物医学假设”；未指定提示格式。第1步：可执行，提示格式按 zero-shot 并注明用户未指定。第2步：zero-shot 不执行示例校验。第3步：组装 I+Xi 提示并规定仅输出一条假设文本。第4步：模型生成单条假设，如“在所述队列中，IL-6水平的升高可能是驱动组织纤维化进展的因素之一”。第5步：核对为单条、格式一致，交付假设文本 + 提示格式=zero-shot（未指定）+ 说明无示例。预期结果：单条假设文本及格式说明，满足 success。\n条件不满足 合成输入：背景 Xi=某段落；指令 I=“依据背景提出一个假设”；提示格式=few-shot；用户提供 4 条示例，其中 1 条未标注发表时间。第1步：few-shot 但示例数=4≠5 且存在无法确认早于 2023 年 1 月的示例 → 失败，停止，报告缺失项（需 5 条 2023 年 1 月前训练集示例并注明采样方式及发表时间），不编造示例、不放宽为 4-shot、不擅自转为 zero-shot。预期结果：仅输出缺项与拒绝说明，不产生假设文本。\n## 限制\n待确认：zero-shot 与 few-shot 的提示模板及输出格式规范原文未给出。\n待确认：few-shot 示例的来源语料与相似度检索方式原文未细化。\n保存的 few-shot 示例由用户提供或前步产出，本项不自行获取文献。\n当前 DSH 模型替代论文实验中的被评模型，生成结果可能与原实验不同。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"hypothesis-generation\",\n    \"functionIds\": [\n      \"hypothesis-generation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文把假设生成形式化为文本补全任务：给定指令 I 与背景知识 Xi，令模型 M 输出假设 Yi，提示可选 zero-shot 或 few-shot（5-shot，示例取自 2023 年 1 月前训练集，随机采样或相似度检索选取）。该流程输入为背景文本、指令与可选示例，输出为候选假设文本，全部可由当前 DSH 模型直接完成，无需外部工具或专用权重；移除它将缺少按背景生成候选假设这一独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"proposition capabilities of LLMs, we formalize this process as a text completion task. Given\\ndataset D, an instruction I, and text pairs ( Xi , Yi )in=1 containing background knowledge\\nand corresponding hypotheses extracted from medical papers, our objective is to assess\\nmodel M by having it generate hypotheses based on the task instruction and background\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"publication dates for each models in Appendix C.2.\\nPrompts and Finetuning To ensure a consistent output format across different models, we\\ncreate prompts in two formats: zero-shot and few-shot examples. We adopt a 5-shot format,\\nselecting examples from the training set before January 2023 using both randomly sampled\\nand similarity retrieval methods.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一段生物医学背景知识文本、任务指令，以及可选提示格式（zero-shot 或 few-shot）与 few-shot 示例（5 条，取自 2023 年 1 月前训练集，可为随机采样或按相似度检索）\",\n      \"steps\": [\n        \"读取背景知识文本与任务指令；若未指定提示格式，按 zero-shot 处理并在输出中注明所用格式。\",\n        \"若为 few-shot，确认示例数为 5 条且来源发表时间早于 2023 年 1 月，并注明是随机采样还是相似度检索；若用户未提供示例，则无法执行 few-shot，明确报出而不是自行编造示例。\",\n        \"按所选格式组装提示：zero-shot 仅含指令与背景；few-shot 将 5 条“(背景, 假设)”示例按原文格式排列后接上当前背景与指令。\",\n        \"由当前模型依据指令与背景补全生成一条假设文本。\",\n        \"核对输出格式与提示规定一致并只返回一条假设文本。\"\n      ],\n      \"output\": \"针对输入背景生成的候选假设文本，附带所用提示格式与示例来源方式说明\",\n      \"success\": \"对每条新背景输入输出一条假设文本，且输出格式与提示规定的格式一致；few-shot 仅在具备 5 条 2023 年 1 月前训练集示例且注明采样方式时使用。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical\",\n        \"subdomain\": \"hypothesis-generation\",\n        \"task\": \"text-completion\",\n        \"inputs\": [\n          {\n            \"type\": \"background-knowledge\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"task-instruction\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"few-shot-examples\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"candidate-hypothesis\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"proposition capabilities of LLMs, we formalize this process as a text completion task. Given\\ndataset D, an instruction I, and text pairs ( Xi , Yi )in=1 containing background knowledge\\nand corresponding hypotheses extracted from medical papers, our objective is to assess\\nmodel M by having it generate hypotheses based on the task instruction and background\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：zero-shot 与 few-shot 的提示模板及输出格式规范原文未给出。\",\n      \"待确认：few-shot 示例的来源语料与相似度检索方式原文未细化。\",\n      \"保存的 few-shot 示例由用户提供或前步产出，本项不自行获取文献。\",\n      \"当前 DSH 模型替代论文实验中的被评模型，生成结果可能与原实验不同。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每条新背景输入都输出一条假设文本，且输出格式与提示中规定的格式一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：背景 Xi=某队列中IL-6水平与纤维化程度呈正相关的段落；指令 I=“依据背景提出一个可验证的生物医学假设”；未指定提示格式。第1步：可执行，提示格式按 zero-shot 并注明用户未指定。第2步：zero-shot 不执行示例校验。第3步：组装 I+Xi 提示并规定仅输出一条假设文本。第4步：模型生成单条假设，如“在所述队列中，IL-6水平的升高可能是驱动组织纤维化进展的因素之一”。第5步：核对为单条、格式一致，交付假设文本 + 提示格式=zero-shot（未指定）+ 说明无示例。预期结果：单条假设文本及格式说明，满足 success。\",\n  \"negative\": \"合成输入：背景 Xi=某段落；指令 I=“依据背景提出一个假设”；提示格式=few-shot；用户提供 4 条示例，其中 1 条未标注发表时间。第1步：few-shot 但示例数=4≠5 且存在无法确认早于 2023 年 1 月的示例 → 失败，停止，报告缺失项（需 5 条 2023 年 1 月前训练集示例并注明采样方式及发表时间），不编造示例、不放宽为 4-shot、不擅自转为 zero-shot。预期结果：仅输出缺项与拒绝说明，不产生假设文本。\"\n}"
+    }
+  ]
+}

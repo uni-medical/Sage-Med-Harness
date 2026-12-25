@@ -1,0 +1,76 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:42bd8c4b8a0b4c65a2701bd587fe1808184f6e9c7fd35169020b049d092609b9",
+    "name": "py-process-validation-metrics-c57dc7a12365",
+    "source": {
+      "repository": "https://github.com/Quark-Medical/ATPO",
+      "revision": "25af83688c06917f94245a4db06be7d0924c090c"
+    },
+    "description": "py-process-validation-metrics-c57dc7a12365 --json <JSON 对象> · def process_validation_metrics(\n    data_sources: list[str], sample_inputs: list[str], infos_dict: dict[str, list[Any]], seed: int = 42\n) -> dict[str, dict[str, dict[str, float]]]: Process validation metrics into a structured format with statistical analysis.\n\nThis function organizes validation metrics by data source and prompt, then computes\nvarious statistical measures including means, standard deviations, best/wors",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Process validation metrics into a structured format with statistical analysis.\n\nThis function organizes validation metrics by data source and prompt, then computes\nvarious statistical measures including means, standard deviations, best/wors",
+        "inputs": [
+          {
+            "type": "list[str]",
+            "format": "data_sources"
+          },
+          {
+            "type": "list[str]",
+            "format": "sample_inputs"
+          },
+          {
+            "type": "dict[str, list[Any]]",
+            "format": "infos_dict"
+          },
+          {
+            "type": "int",
+            "format": "seed"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "dict[str, dict[str, dict[str, float]]]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "medical-dialogue",
+      "task": "accuracy-metrics",
+      "inputs": [
+        {
+          "type": "batch",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metrics",
+          "format": "number"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Quark-Medical/ATPO\",\n  \"revision\": \"25af83688c06917f94245a4db06be7d0924c090c\",\n  \"directory\": \"\",\n  \"bin\": \"py-process-validation-metrics-c57dc7a12365\",\n  \"python\": {\n    \"path\": \"codes/recipe/atpo/mt_metric_utils.py\",\n    \"sha256\": \"c91ffeedff63a78ba193731c13f338148674191ef16d09aa2a19604f7677a4ba\",\n    \"name\": \"process_validation_metrics\",\n    \"signature\": \"def process_validation_metrics(\\n    data_sources: list[str], sample_inputs: list[str], infos_dict: dict[str, list[Any]], seed: int = 42\\n) -> dict[str, dict[str, dict[str, float]]]:\",\n    \"description\": \"Process validation metrics into a structured format with statistical analysis.\\n\\nThis function organizes validation metrics by data source and prompt, then computes\\nvarious statistical measures including means, standard deviations, best/wors\",\n    \"parameters\": [\n      {\n        \"name\": \"data_sources\",\n        \"annotation\": \"list[str]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"sample_inputs\",\n        \"annotation\": \"list[str]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"infos_dict\",\n        \"annotation\": \"dict[str, list[Any]]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"seed\",\n        \"annotation\": \"int\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"dict[str, dict[str, dict[str, float]]]\"\n  },\n  \"project\": {\n    \"entry\": \"codes/recipe/atpo/mt_metric_utils.py\",\n    \"root\": \"codes\",\n    \"files\": [\n      {\n        \"path\": \"codes/recipe/atpo/mt_metric_utils.py\",\n        \"sha256\": \"c91ffeedff63a78ba193731c13f338148674191ef16d09aa2a19604f7677a4ba\"\n      },\n      {\n        \"path\": \"codes/verl/__init__.py\",\n        \"sha256\": \"460f7935f55be0b28ef0fb03b220d8587d07c1a6128d3881eaa6c16d041aad80\"\n      },\n      {\n        \"path\": \"codes/verl/models/__init__.py\",\n        \"sha256\": \"e65abd77db034b4f29eb1268c24867f84919dbce22e28d1997e563ed1d94179c\"\n      },\n      {\n        \"path\": \"codes/verl/models/transformers/__init__.py\",\n        \"sha256\": \"e65abd77db034b4f29eb1268c24867f84919dbce22e28d1997e563ed1d94179c\"\n      },\n      {\n        \"path\": \"codes/verl/models/transformers/npu_patch.py\",\n        \"sha256\": \"02703ff1858bf7a3a5a4fe1f2be17d8ec99b90a2e102bdaee000f85366941df0\"\n      },\n      {\n        \"path\": \"codes/verl/protocol.py\",\n        \"sha256\": \"ce778fdd9322be9cf2535316a043e8e521cd5b725cf24f58692a324c386d47d0\"\n      },\n      {\n        \"path\": \"codes/verl/utils/__init__.py\",\n        \"sha256\": \"c604a1da44cf67e3e6fcc8cbc550d00ad6f4809360cd39a82ad83dce6d948ee5\"\n      },\n      {\n        \"path\": \"codes/verl/utils/config.py\",\n        \"sha256\": \"bf29d213beba3bc4018c7e90bc5725e284e99ed2c8d9471bf46118375dc1bb55\"\n      },\n      {\n        \"path\": \"codes/verl/utils/device.py\",\n        \"sha256\": \"c1524b64573baaea6973ec3b177bb843537c412940d534546a28d3a9c6397cba\"\n      },\n      {\n        \"path\": \"codes/verl/utils/import_utils.py\",\n        \"sha256\": \"090c3de33b12a6d10b58603341d483d30cc8e2e8de16e4011733769dd4f487ae\"\n      },\n      {\n        \"path\": \"codes/verl/utils/logging_utils.py\",\n        \"sha256\": \"72f6abe76274ecee5812c90879dc8f0b40e68d105c91da32a8923b8862320294\"\n      },\n      {\n        \"path\": \"codes/verl/utils/metric/__init__.py\",\n        \"sha256\": \"0446c5125e52e296b4f3e54f766f0d0b9c5544648f02e6fecc1d83ea450be5e6\"\n      },\n      {\n        \"path\": \"codes/verl/utils/metric/utils.py\",\n        \"sha256\": \"de2265da8b27ae1045f87f76df12b38cf382c8ef233f3f947fea64c09773989c\"\n      },\n      {\n        \"path\": \"codes/verl/utils/py_functional.py\",\n        \"sha256\": \"ee83f3a7053f755266bca0cde0bd68b93b1a629a3171ae806c1fb8efedde7553\"\n      },\n      {\n        \"path\": \"codes/verl/utils/tokenizer.py\",\n        \"sha256\": \"b81a09a2ac5a4e8fd3df37712b19d336d4174f40903b76ab817453282fab6205\"\n      },\n      {\n        \"path\": \"codes/verl/utils/torch_functional.py\",\n        \"sha256\": \"7133e257bc12afd3a527c9bd706418f39f740d43def556f4c5b9f8525108dece\"\n      },\n      {\n        \"path\": \"codes/verl/version/version\",\n        \"sha256\": \"7b6e9c0674e9ae9146a75bfcac31470d581f6e0f0f0e67919b37a67f1e849359\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"flash_attn\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"codes/requirements.txt\",\n          \"sha256\": \"caf91d6a0939d81705ee7b0698c0eaf7e5568c920a0376cb6370bd97c4a1cb5e\",\n          \"requirement\": \"flash-attn\"\n        }\n      },\n      {\n        \"module\": \"hydra\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"modelscope\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"codes/requirements.txt\",\n          \"sha256\": \"caf91d6a0939d81705ee7b0698c0eaf7e5568c920a0376cb6370bd97c4a1cb5e\",\n          \"requirement\": \"numpy<2.0.0\"\n        }\n      },\n      {\n        \"module\": \"omegaconf\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"packaging\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"codes/requirements.txt\",\n          \"sha256\": \"caf91d6a0939d81705ee7b0698c0eaf7e5568c920a0376cb6370bd97c4a1cb5e\",\n          \"requirement\": \"packaging>=20.0\"\n        }\n      },\n      {\n        \"module\": \"ray\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"codes/requirements.txt\",\n          \"sha256\": \"caf91d6a0939d81705ee7b0698c0eaf7e5568c920a0376cb6370bd97c4a1cb5e\",\n          \"requirement\": \"ray[default]\"\n        }\n      },\n      {\n        \"module\": \"tensordict\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"codes/requirements.txt\",\n          \"sha256\": \"caf91d6a0939d81705ee7b0698c0eaf7e5568c920a0376cb6370bd97c4a1cb5e\",\n          \"requirement\": \"tensordict>=0.8.0,<=0.9.1,!=0.9.0\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch_npu\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"codes/requirements.txt\",\n          \"sha256\": \"caf91d6a0939d81705ee7b0698c0eaf7e5568c920a0376cb6370bd97c4a1cb5e\",\n          \"requirement\": \"transformers\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

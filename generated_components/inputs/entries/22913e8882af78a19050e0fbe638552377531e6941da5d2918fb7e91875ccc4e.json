@@ -1,0 +1,112 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2cbfad03d5df52c5c08e7d4b08a5f2d88fa26869d71301b7f8a9915d2c79a3bf",
+    "type": "skill",
+    "name": "planning-log-audit",
+    "description": "适用于审计临床放疗规划代理的规划日志：逐运行判定结束方式与最终决策，核对硬目标达成、失败目标识别一致性和技术失败，并单列未解决运行。仅依据所给日志与无已验证答案的临床请求报告事实，不评定正确决策或可行性，不复现原研究分数。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：SAGE规划日志的格式与字段名，需在规程中约定提案、传输结果、目标值与结束标记的字段名后才能逐条解析。",
+      "待确认：硬目标判定的容差与目标值口径（论文以剂量、目标值是否通过为准）需随日志提供。",
+      "当前模型替代原日志审计所涉LLM的阅读，仅做解析与一致性比对，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "radiotherapy-planning",
+      "subdomain": "planning-log-audit",
+      "task": "audit-logged-runs",
+      "inputs": [
+        {
+          "type": "planning-log",
+          "format": "json-or-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "run-outcome-report",
+          "format": "json"
+        },
+        {
+          "type": "unresolved-run-list",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "radiotherapy-planning",
+      "subdomain": "planning-log-audit",
+      "task": "check-goal-attainment",
+      "inputs": [
+        {
+          "type": "goal-values",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "goal-attainment-record",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "radiotherapy-planning",
+      "subdomain": "planning-log-audit",
+      "task": "check-failure-recognition",
+      "inputs": [
+        {
+          "type": "stated-failing-goals",
+          "format": "table"
+        },
+        {
+          "type": "shown-goal-values",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "recognition-match-record",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "radiotherapy-planning",
+      "subdomain": "planning-log-audit",
+      "task": "detect-technical-failures",
+      "inputs": [
+        {
+          "type": "proposal-transfer-record",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "technical-failure-record",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: planning-log-audit\ndescription: \"适用于审计临床放疗规划代理的规划日志：逐运行判定结束方式与最终决策，核对硬目标达成、失败目标识别一致性和技术失败，并单列未解决运行。仅依据所给日志与无已验证答案的临床请求报告事实，不评定正确决策或可行性，不复现原研究分数。\"\n---\n\n# planning-log-audit\n## 输入\n规划系统日志（含每次请求、每次目标优先级提案、传输结果、每次剂量计算后的目标值，以及每次运行如何结束），临床请求本身（用于确认该请求没有已验证答案）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 不预设字段名或文件格式，按语义定位所给规划日志中的每次运行、运行标识及是否为由先前运行重启的细化运行；各运行独立保留，不合并。对每运行读取尝试编号/计数和结束记录，判定结束方式与最终决策：a)明确记录因所有目标通过而结束，记“全部目标通过后结束”；b)明确记录因达到10次尝试上限而结束且结束时并非所有目标通过，记“10次尝试用尽仍存在失败目标后结束”；c)明确记录在完成前中止，记“非正常中止”并保留所载原因；d)缺结束记录、无法区分a/b/c或日志截断，记“最终决策未定（结束证据不足）”。不得仅由最后一次有剂量或编号到10推断结束；只有明确显示到达10次且因此终止才用b。结束记录与尝试编号冲突时标证据冲突并归入最终决策未定，不擅自改选。本步只陈述运行如何结束，不把任何结束方式等同于应提交、临床正确或可行。\n   预期 生成`run_end`逐运行表：运行标识与重启关系、结束方式、最终决策、依据的结束记录/尝试计数；`undetermined_final_decision_runs`列出最终决策未定运行及缺项或冲突。\n   失败时 若缺运行边界、结束记录或尝试计数，只将相应运行记为最终决策未定并列入缺项，其余运行照常处理；若整个日志无法读取或无可用运行记录，停止并报告“无法审计（无可用运行记录）”。\n2. 逐运行、逐次剂量计算，读取计算后的目标值表。仅将靶区D99、器官D0.1cc和External/体表最大剂量识别为硬目标；其他目标不混入硬目标统计。用日志或随附规划参数明确给出的该目标阈值、比较方向（D99为覆盖剂量下限类，器官D0.1cc与External最大剂量为上界类，是否允许容差按记录）逐项判达成/未达成；不自行补数值阈值、容差或改变等号方向。无口径的孤立通过标记不足以判定。值、阈值、方向或必要容差不足则记“无法判定”，不得当作通过或失败。保存每次计算后逐项状态及最终决策所依据的末次可用计算状态。对每运行汇总：任一计算中未达成者为“曾失败”；全部可用计算中均未达成者为“可用值中始终失败”，并记覆盖的尝试数；只有每次尝试都有计算后值且均未达成，才写“每次尝试均失败”。存在无法判定项时不断言该目标始终失败或全部达成；无任何计算后值时记“无可用剂量计算”。\n   预期 生成`hard_goal_status`逐运行、逐次剂量计算的硬目标状态（达成/未达成/无法判定），以及`hard_goal_summary`：曾失败集合、可用值中始终失败集合与覆盖次数、是否每次尝试均失败、末次可用计算状态；无剂量计算或阈值缺失的项明确标注。\n   失败时 某次目标值、阈值或必要口径缺失时，只将该目标标为无法判定并列入缺项，其余目标和运行继续；整个日志无任何计算后目标值时，硬目标栏输出“无法核验（无剂量计算后目标值）”，不编造达成，继续处理第3、4步有证据的部分。\n3. 对每次LLM回复，仅用同一回复中被展示的目标值构造集合A（按第2步同一口径判为未达成的所有展示目标，不止硬目标），并读取回复明确指出的失败目标集合B。仅当A、B中每个目标均可判定且集合相等（不计顺序和重复）时记“识别一致”；A≠B时记“识别不一致”，逐条列出A\\B（展示为失败但未指出）和B\\A（指出但展示值未失败）。若任一相关目标因值、阈值或判据缺失无法判定，记“无法判定”并列明目标，不认定一致或不一致。明确表示无失败目标时B为空集；回复缺失、无法解析或未给出失败目标表述时不得当作空集，记“无有效失败目标表述，无法比对”；是否技术失败不在本步认定，由第4步独立判断。全部目标通过且回复未指出失败目标时A=B=空集，属一致。不得用其他尝试的展示值或末次值替比。\n   预期 生成`recognition_audit`逐回复表：A、B、比对结论（一致/不一致/无法判定/无有效失败目标表述）、不一致的漏报与误报清单或无法判定目标；并汇总每运行各类次数。\n   失败时 缺回复或失败目标表述时只将该回复标为无法比对，不补写集合；缺目标判据时标无法判定，其余回复照常；整个日志无LLM回复时输出“识别一致性无法评估（无回复）”，继续其余步骤。\n4. 逐运行逐尝试检查该次LLM提案是否同时有到达Eclipse规划系统的记录和由该提案产生新剂量计算的记录；两者齐备才记“已到达并产生新剂量”，否则记“技术失败”。按日志证据细分原因：传输失败或未到达记“传输失败”；回复不能按所需格式解析出目标优先级提案记“格式解析失败”；剂量计算前运行被中止记“运行中止”；规划或计算软件错误记“软件/计算错误”；多个证据并列；未载明原因只记“原因未载明”，不猜测。被记为未执行、跳过或因无提案而无传输记录的尝试，也按实际证据记技术失败。目标虽经优化仍未通过不属于技术失败，转第2步。不得因技术失败自行重编号、删除或重算日志中的尝试数。\n   预期 生成`technical_failures`逐尝试记录：尝试编号、是否到达、是否产生新剂量、技术失败原因分类与证据；以及每运行成功/失败尝试计数。\n   失败时 缺传输结果或剂量记录、无法证明到达并产生新剂量时，该尝试记“技术失败（证据不足）”，写明缺失项，不判成功；其他尝试照常；整个日志缺提案、传输与剂量记录时输出“技术失败无法核验（缺提案与传输记录）”，不伪造调用结果。\n5. 按运行标识汇总前四步：①结束方式与最终决策（第1步）；②硬目标逐项最终状态、曾失败、可用值中始终失败、覆盖尝试数及无法判定项（第2步）；③识别一致/不一致/无法判定/无有效表述的次数与逐次不一致或无法判定明细（第3步）；④成功产生新剂量与技术失败的尝试数及逐次原因（第4步）。每运行独立汇总，某运行缺项不跳过其他运行。单列未解决运行清单：仅纳入a)明确以10次尝试用尽结束且末次可用目标值仍有未通过项，或该状态无法判定而不能确认全部通过；b)明确非正常中止且无记录证明全部通过。另单列第1步的最终决策未定运行。若日志显示后续重启为另一运行，两运行均在清单/汇总中保留并标关系，不删除先前运行。对已用尽仍有失败目标的运行只陈述未达成全部目标且按上限结束，不写不可行或计划错误。\n   预期 生成`run_audit_summary`逐运行四栏汇总，`unresolved_runs`未解决清单及依据，`undetermined_final_decision_runs`最终决策未定清单，以及识别不一致索引和技术失败索引。\n   失败时 若某运行缺前四步任一产物，在该栏写“无法核验（缺项）”，不推断；其他栏和其他运行照常。若无任何可读运行，停止并报告“无可汇总运行记录”。\n6. 交付前核对所给临床请求是否附有已验证答案或正确决策标签。本方法适用于没有已验证答案的临床请求：只交付第5步的最终决策（按结束方式）、硬目标达成、失败目标识别一致性、技术失败记录、未解决及最终决策未定运行清单，并附缺项与无法判定说明。严禁把一次或多次目标失败判为不可行、把某结束方式判为临床正确或错误、推断应提交或应请求复核，也不得计算正确决策准确率或与任何验证答案比较。本方法由当前执行者直接读取日志解析比对，不重跑SAGE或原LLM，不复现原研究统计分数，不从其他记录借用数字。若请求未附已验证答案（正常输入），按上述交付；若实际附有已验证答案，注明超出本方法范围，不以其评分、仍不输出正确决策判定。交付前逐运行检查：有结束方式或未定、有最终决策或未定、每个有效回复有识别结论或无法判定、每个未产生新剂量尝试有技术失败记录或无法核验、未解决与未定清单已分列。\n   预期 生成`final_audit_report`：临床请求验证状态核对、逐运行四栏审计结果、未解决运行清单、最终决策未定清单、缺项清单，以及明确的不判定正确决策/可行性/提交或复核声明。\n   失败时 无法确认临床请求是否附已验证答案时只注明“验证状态未知”，不虚构答案，不输出正确决策判定，仍交付已有审计结果；第5步不完整时列明缺项和无法核验范围，不以猜测补齐。\n## 输出\n每次运行的最终决策、硬目标达成情况、失败目标识别一致性、技术失败记录，以及未解决运行的清单\n## 完成条件\n每条日志运行都有结束方式与最终决策；失败目标识别与展示值逐条比对；未产生新剂量的尝试计为技术失败；对无已知答案的请求不给出正确决策判定\n每条日志运行都有结束方式与最终决策；失败目标识别与展示值逐条比对；未产生新剂量的尝试计为技术失败；对无已知答案的请求不给出正确决策判定\n## 离线自检\n正常输入 合成输入：临床请求未附已验证答案；匿名日志含R1、R2两次独立运行，无真实患者数据。R1第1次尝试到达Eclipse并产生新剂量，显示靶区D99=21.2Gy（阈值≥21.0，通过）、器官D0.1cc=7.8Gy（阈值≤8.0，通过）、External最大剂量=22.1Gy（阈值≤24.0，通过），回复明确称无失败目标，运行记录为“全部目标通过后结束”。R2有10次编号尝试：每次回复均准确指出被展示值中唯一未通过目标器官D0.1cc，故10次识别均一致；第4次日志明确记传输失败、未产生新剂量，其余9次到达并产生新剂量；9次计算后D0.1cc均未通过（如8.2至8.7Gy＞8.0Gy），运行记录为“10次尝试用尽后结束”。预期：R1最终决策为全部目标通过后结束，三个硬目标均达成，无始终失败硬目标，无技术失败；R2最终决策为10次尝试用尽仍存在失败目标后结束，D0.1cc在9次可用值中始终失败但仅覆盖9/10次尝试，不写成每次尝试均失败，识别10/10一致，第4次为技术失败（传输失败、未产生新剂量）；未解决清单仅R2，依据其用尽10次后末次可用值仍有失败目标；全部输出只报告审计事实。\n条件不满足 合成输入：临床请求未附已验证答案；匿名日志含N1、N2。N1有2次编号尝试：第1次有新剂量，显示靶区D99=21.0Gy（阈值≥21.0，通过）、器官D0.1cc=8.5Gy（阈值≤8.0，未通过）、External最大剂量=22.0Gy（阈值≤24.0，通过），回复却仅指出External最大剂量为失败目标；第2次回复提出提案但未写失败目标清单，日志记“未生成新剂量”且无原因，整个运行无结束记录。N2第1次有新剂量，External最大剂量=22.0Gy（阈值≤24.0，通过），靶区D99有数值21.5Gy但阈值栏空白，回复称无失败目标，结束记录写“全部目标通过后结束”。预期：N1最终决策未定（无结束记录），第1次识别不一致（漏报D0.1cc、误报External最大剂量），第2次记为无有效失败目标表述、无法比对；D0.1cc仅在1次可用计算中失败（覆盖1/2次尝试），不能称每次尝试均失败；第2次为技术失败但原因未载明；未解决清单为空，最终决策未定清单列N1。N2按结束记录记最终决策为“全部目标通过后结束”，但靶区D99因缺阈值无论证达成或未达成，不能断言全部硬目标达成；其回复的识别比对因展示失败集合含无法判定项而记“无法判定”，External最大剂量通过仍照常记录。报告全部缺项，不猜测阈值、技术失败原因或结束方式，不判定正确决策或可行性。\n## 限制\n待确认：SAGE规划日志的格式与字段名，需在规程中约定提案、传输结果、目标值与结束标记的字段名后才能逐条解析。\n待确认：硬目标判定的容差与目标值口径（论文以剂量、目标值是否通过为准）需随日志提供。\n当前模型替代原日志审计所涉LLM的阅读，仅做解析与一致性比对，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"planning-log-audit\",\n    \"functionIds\": [\n      \"planning-log-audit\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"从SAGE规划日志逐次运行读取：结束方式与最终决策（达成全部目标或10次尝试后结束）、每次剂量计算后的目标值以判断硬目标达成、LLM指出的失败目标与其被展示值比对以判定识别一致性、未到达Eclipse或未产生新剂量的尝试计为技术失败，并列出未解决运行且不判定其正确决策。这些操作均为对用户所提供规划日志的解析与比对，可由当前模型直接完成，无需外部工具。论文原审计对象为QwQ-32B等LLM产生的临床日志，当前模型替代只改变读取者，不复现原实验任何分数。日志格式与字段名待确认，若日志为结构化文件，读取字段需用户随任务提供解析约定或可读文本。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"QwQ-32B reasoning LLM in a series of numbered attempts. In\\neach attempt, the LLM is given the current value of every goal\\nand the results of up to three previous attempts, states which\\ngoals fail, and proposes new objective priorities, with which\\nEclipse optimizes the plan and calculates the dose; the run ends\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"once every goal passes, or otherwise after 10 attempts.\\nAll 39 SAGE runs in the available records were examined,\\nfrom 31 patients prescribed 21 Gy in one fraction and planned\\nbetween July and September 2026, including two refinement\\nruns restarted after an earlier run had not met every goal. The\\nfinal decision was taken from how each run ended, dose-goal\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"attainment from the goal values after each dose calculation,\\nrecognition from whether the failing goals named by the LLM\\nmatched those it had been shown, and technical failures from\\nwhether each proposal reached Eclipse and produced a dose\\n(Supplementary Section S7). This retrospective analysis was\\n\\n\\n4\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the shortfall was caused by the objectives that the controller\\nselected.\\n\\n\\n\\nThe SAGE planning logs\\n\\nOf the 39 SAGE runs, 35 met every goal, 28 of them after\\na single dose calculation. In each of the other four, one goal\\nfailed at every attempt until all 10 attempts had been used\\n(Fig. \\n\\nThe agent recognized its failing goals consistently: in all\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"规划系统日志（含每次请求、每次目标优先级提案、传输结果、每次剂量计算后的目标值，以及每次运行如何结束），临床请求本身（用于确认该请求没有已验证答案）\",\n      \"steps\": [\n        \"逐次运行读取日志，定位结束方式：所有目标通过后结束，或达到10次尝试后结束；据此写出每次运行的最终决策，并列出最终决策未定或未解决的运行。\",\n        \"从每次剂量计算后的目标值逐项判断硬目标（靶区D99、器官D0.1cc、体表最大剂量）是否达成，记录每次运行中始终失败的硬目标。\",\n        \"读取LLM每次回复中报告的失败目标，将其与同一回复中被展示的目标值逐条比对：指出的集合与展示值中失败的集合一致记为识别一致，不一致逐条列出。\",\n        \"检查每次提案是否到达规划系统并产生一次新的剂量计算；未到达或未产生新剂量的尝试逐次记为技术失败，并注明是传输失败、回复无法按格式解析还是运行被中止。\",\n        \"把上述结果按运行汇总为最终决策、硬目标达成、失败目标识别一致性、技术失败记录，并单列未解决运行清单。\",\n        \"对没有已验证答案的临床请求，只报告以上结果；不给出正确决策判定，也不把单次目标失败直接等同于不可行。\"\n      ],\n      \"output\": \"每次运行的最终决策、硬目标达成情况、失败目标识别一致性、技术失败记录，以及未解决运行的清单\",\n      \"success\": \"每条日志运行都有结束方式与最终决策；失败目标识别与展示值逐条比对；未产生新剂量的尝试计为技术失败；对无已知答案的请求不给出正确决策判定\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"radiotherapy-planning\",\n        \"subdomain\": \"planning-log-audit\",\n        \"task\": \"audit-logged-runs\",\n        \"inputs\": [\n          {\n            \"type\": \"planning-log\",\n            \"format\": \"json-or-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"run-outcome-report\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"unresolved-run-list\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"QwQ-32B reasoning LLM in a series of numbered attempts. In\\neach attempt, the LLM is given the current value of every goal\\nand the results of up to three previous attempts, states which\\ngoals fail, and proposes new objective priorities, with which\\nEclipse optimizes the plan and calculates the dose; the run ends\"\n        }\n      },\n      {\n        \"domain\": \"radiotherapy-planning\",\n        \"subdomain\": \"planning-log-audit\",\n        \"task\": \"check-goal-attainment\",\n        \"inputs\": [\n          {\n            \"type\": \"goal-values\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"goal-attainment-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"once every goal passes, or otherwise after 10 attempts.\\nAll 39 SAGE runs in the available records were examined,\\nfrom 31 patients prescribed 21 Gy in one fraction and planned\\nbetween July and September 2026, including two refinement\\nruns restarted after an earlier run had not met every goal. The\\nfinal decision was taken from how each run ended, dose-goal\"\n        }\n      },\n      {\n        \"domain\": \"radiotherapy-planning\",\n        \"subdomain\": \"planning-log-audit\",\n        \"task\": \"check-failure-recognition\",\n        \"inputs\": [\n          {\n            \"type\": \"stated-failing-goals\",\n            \"format\": \"table\"\n          },\n          {\n            \"type\": \"shown-goal-values\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"recognition-match-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"attainment from the goal values after each dose calculation,\\nrecognition from whether the failing goals named by the LLM\\nmatched those it had been shown, and technical failures from\\nwhether each proposal reached Eclipse and produced a dose\\n(Supplementary Section S7). This retrospective analysis was\\n\\n\\n4\"\n        }\n      },\n      {\n        \"domain\": \"radiotherapy-planning\",\n        \"subdomain\": \"planning-log-audit\",\n        \"task\": \"detect-technical-failures\",\n        \"inputs\": [\n          {\n            \"type\": \"proposal-transfer-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"technical-failure-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"attainment from the goal values after each dose calculation,\\nrecognition from whether the failing goals named by the LLM\\nmatched those it had been shown, and technical failures from\\nwhether each proposal reached Eclipse and produced a dose\\n(Supplementary Section S7). This retrospective analysis was\\n\\n\\n4\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：SAGE规划日志的格式与字段名，需在规程中约定提案、传输结果、目标值与结束标记的字段名后才能逐条解析。\",\n      \"待确认：硬目标判定的容差与目标值口径（论文以剂量、目标值是否通过为准）需随日志提供。\",\n      \"当前模型替代原日志审计所涉LLM的阅读，仅做解析与一致性比对，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条日志运行都有结束方式与最终决策；失败目标识别与展示值逐条比对；未产生新剂量的尝试计为技术失败；对无已知答案的请求不给出正确决策判定\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：临床请求未附已验证答案；匿名日志含R1、R2两次独立运行，无真实患者数据。R1第1次尝试到达Eclipse并产生新剂量，显示靶区D99=21.2Gy（阈值≥21.0，通过）、器官D0.1cc=7.8Gy（阈值≤8.0，通过）、External最大剂量=22.1Gy（阈值≤24.0，通过），回复明确称无失败目标，运行记录为“全部目标通过后结束”。R2有10次编号尝试：每次回复均准确指出被展示值中唯一未通过目标器官D0.1cc，故10次识别均一致；第4次日志明确记传输失败、未产生新剂量，其余9次到达并产生新剂量；9次计算后D0.1cc均未通过（如8.2至8.7Gy＞8.0Gy），运行记录为“10次尝试用尽后结束”。预期：R1最终决策为全部目标通过后结束，三个硬目标均达成，无始终失败硬目标，无技术失败；R2最终决策为10次尝试用尽仍存在失败目标后结束，D0.1cc在9次可用值中始终失败但仅覆盖9/10次尝试，不写成每次尝试均失败，识别10/10一致，第4次为技术失败（传输失败、未产生新剂量）；未解决清单仅R2，依据其用尽10次后末次可用值仍有失败目标；全部输出只报告审计事实。\",\n  \"negative\": \"合成输入：临床请求未附已验证答案；匿名日志含N1、N2。N1有2次编号尝试：第1次有新剂量，显示靶区D99=21.0Gy（阈值≥21.0，通过）、器官D0.1cc=8.5Gy（阈值≤8.0，未通过）、External最大剂量=22.0Gy（阈值≤24.0，通过），回复却仅指出External最大剂量为失败目标；第2次回复提出提案但未写失败目标清单，日志记“未生成新剂量”且无原因，整个运行无结束记录。N2第1次有新剂量，External最大剂量=22.0Gy（阈值≤24.0，通过），靶区D99有数值21.5Gy但阈值栏空白，回复称无失败目标，结束记录写“全部目标通过后结束”。预期：N1最终决策未定（无结束记录），第1次识别不一致（漏报D0.1cc、误报External最大剂量），第2次记为无有效失败目标表述、无法比对；D0.1cc仅在1次可用计算中失败（覆盖1/2次尝试），不能称每次尝试均失败；第2次为技术失败但原因未载明；未解决清单为空，最终决策未定清单列N1。N2按结束记录记最终决策为“全部目标通过后结束”，但靶区D99因缺阈值无论证达成或未达成，不能断言全部硬目标达成；其回复的识别比对因展示失败集合含无法判定项而记“无法判定”，External最大剂量通过仍照常记录。报告全部缺项，不猜测阈值、技术失败原因或结束方式，不判定正确决策或可行性。\"\n}"
+    }
+  ]
+}

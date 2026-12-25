@@ -1,0 +1,62 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:94734fa931d6fda43d3e8a579c94687c036819a93e72ae1d7334f46241660c38",
+    "type": "skill",
+    "name": "mas-supervisor-inference",
+    "description": "实现临床实验证据有效性判定的多代理推理：supervisor 依据目标与候选文档生成计划 zplan，单轮并行分派证据类别子代理读取全文并返回结构化证据 e=(S,M)，汇总证据画像并给出唯一最终有效性类别 y，交付可审计轨迹 τsup。适用于新文档输入下的证据有效性判定。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文用经 GRPO 训练的 supervisor 权重 πθ 与共享 base model 的冻结子代理；此处由当前 DSH 模型直接承担编排与子代理角色提示推理，模型差异下不复现原实验分数。",
+      "原文限定单轮工具调用；多轮扩展行为待确认。",
+      "子代理对文档全文的读取按其标识直接进行，输入中须提供文档标识对应的全文。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical",
+      "subdomain": "evidence-assessment",
+      "task": "supervisor-delegation",
+      "inputs": [
+        {
+          "type": "document-identifier",
+          "format": "text"
+        },
+        {
+          "type": "full-text",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "tool-call-set",
+          "format": "json"
+        },
+        {
+          "type": "evidence-profile",
+          "format": "json"
+        },
+        {
+          "type": "validity-label",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: mas-supervisor-inference\ndescription: \"实现临床实验证据有效性判定的多代理推理：supervisor 依据目标与候选文档生成计划 zplan，单轮并行分派证据类别子代理读取全文并返回结构化证据 e=(S,M)，汇总证据画像并给出唯一最终有效性类别 y，交付可审计轨迹 τsup。适用于新文档输入下的证据有效性判定。\"\n---\n\n# mas-supervisor-inference\n## 输入\n全局输入上下文 x=(g, d, Dabs)，其中 g 为任务目标、d 为待判定文档、Dabs 为候选文档标识集合；文档全文 Djfull；证据类别 schema A 及各类别对应的子类型集合。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 从输入读取全局上下文 x=(g, d, Dabs)：g 为任务目标（判断文档中的实验证据是否支持有效性及成立条件），d 为待判定文档条目（可含摘要、题名等，仅作背景，不作为得出全文证据的依据），Dabs 为候选文档标识集合；每个文档标识 idj 对应全文 Djfull。\n- 解析文档标识：能对应到全文 Djfull 的标识进入 Dabs_full；在 Dabs 中不存在或找不到全文的标识记录为缺口，不进入调用池，也不得凭空生成全文。\n- 解析证据类别集合 A：每类 ak 有固定名称与子类型集合（S 的取值域）及类别说明；原文列举的类别包括 Model Systems、Rescue、Expression 等，完整 schema 以标签名和子类型为准，类别名不完整或缺失时以实际给定名称为准并记为缺项。\n- 原文排除与冲突或矛盾证据相关的类别（如 Disputed、Refuted），不进 A。\n- 若 A 为空或 Dabs_full 为空：仍可继续后续步骤但不得进行工具调用，并在最终结果中标注缺口。\n- 输出解析结果供第2步使用。\n   预期 输入解析对象：{g, d, A（类别名->子类型集合与说明）, Dabs_full（标识->全文Djfull）, 缺失标识与缺项列表}。\n   失败时 x 缺 g、d 或 Dabs；或 Dabs 中标识无法解析到全文、A 为空、类别缺子类型说明时：流程不中止，把这些项写入缺项列表并在最终结果中如实报告，不得臆造全文或用其他文档替代。\n2. - 由当前 DSH 模型在 supervisor 角色下读取解析后的 x=(g, d, Dabs_full) 与 A，写出规划推理 zplan：判断该文档需要核查哪些证据类别、为何选择这些类别、需对哪些文档标识派发子代理（可指明类别与文档的对应关系）。\n- zplan 只描述计划与理由，不得把尚未由子代理给出的证据结论写入 zplan。\n- 原文限定单轮工具调用：zplan 只规划本轮一批并行调用，不规划多轮交互。\n- 类别清单或候选标识为空时，zplan 如实说明无可用调用并进入后续步骤。\n   预期 zplan：规划推理文本，含类别选择理由与拟调用说明（拟调用非最终调用，最终调用在第3步形成）。\n   失败时 无法形成任何规划（如 x 与 A 解析均失败）时：在轨迹中记录 zplan 缺失及原因，继续第3步但在第7步输出缺项报告。\n3. - 依据 zplan 选择单轮并行工具调用集合 C={c1,...,cm}，每项 c=(ak, idj)，要求 ak∈A 且 idj∈Dabs_full。\n- 调用格式必须可解析为 (agent 类型, 文档标识) 二元组；不得产生无法解析或畸形的工具块（原文以 nerr 计畸形块，要求 nerr=0）。\n- 同一类别对同一文档原则上不重复派发；原文约束为单轮，不得形成第二轮调用。\n- 调用列表可为空（若无不适合发），但须在后续结果中说明理由。\n- 原文要求 supervisor 通过离散工具调用按证据类别分派给对应子代理，调用与观测一一对应。\n- 输出 C 供第4步逐项调用子代理。\n   预期 C：可解析工具调用列表，每项含字段 agent（ak，类别名）与 doc_id（idj，文档标识），按单轮批次排列。failed_calls 记录格式错误的候选块（应为0）。\n   失败时 若出现 ak∉A 或 idj∉Dabs_full 的调用：丢弃该调用并记入 failed_calls 与缺口报告，合法调用照常进入第4步；若全部畸形或越界则 C 为空并在第7步报告 nerr>0 的缺项。\n4. - 对 C 中每个调用 c=(ak, idj)，由当前 DSH 模型以该类别 ak 的专责子代理角色（角色提示取自 A 中 ak 的类别说明与子类型集合）执行：轨迹 τsub=(g, d, Djfull), zreason, e。\n- 子代理必须实际读取 idj 对应的全文 Djfull（full-text visibility），不得仅凭摘要或 d 作答；全文读取作为执行条件写入 zreason 依据。\n- 子代理产生局部推理 zreason，并返回结构化证据对象 e=(S, M)：S 为证据子类型标签，取自 ak 的子类型集合；M 为简短证据摘要/说明（含文中依据）。若该类别在文档中不存在对应证据，S 取该类别的“未发现/无此证据”子类型（若子类型集合未给出该取值，记为缺项并明示无证据依据，不得虚构标签）。\n- 每个调用恰好对应一个观测 o=(S, M)，类别与调用 ak 一致，无漏配；子代理实例在推理时保持冻结：不更新任何权重、仅按所属类别提示作答，所有子代理共享同一 base model（当前 DSH 会话模型）。\n- 观测集合 O={o1,...,om} 按 C 的次序排列，记录每个 o 的 agent 类型、doc_id 与 e。\n- 原文明确：推理时子代理为共享同一 base model 的冻结实例，不使用 GRPO 训练权重；模型差异导致不复现原实验分数。\n   预期 观测集合 O：每项含 agent（ak）、doc_id（idj）、e={S, M} 与 zreason 摘要；每个调用与观测一一对应、类别一致。\n   失败时 若某调用找不到对应全文 Djfull：该调用不产出观测并记入缺口（doc_read_fulltext 不满足），其余调用完成；若子代理输出的 e 缺 S 或 M、不可解析或类别错配：该观测记为无效并报告，不得用猜测标签补齐；工具与角色由当前模型直接扮演，不存在外部服务不可用问题，但不得把未读全文的作答计为有效观测。\n5. - 汇总 O 中各子代理的结构化证据观测，结合 x=(g, d, Dabs_full) 与 zplan，由当前 DSH 模型在 supervisor 角色下生成综合推理 zsynth：核对各证据类别对文档的支持情况、证据间的冲突与缺口，构造证据画像（predicted evidence profile）。\n- 输出唯一最终有效性类别标签 y：依据证据画像综合判断文档中实验证据的有效性（是否支持所声称的实验结论成立及其条件）；y 取一个明确的类别标签，不得输出多个互相矛盾的标签，也不得缺省。\n- 原文要求唯一预测标签；若 O 为空或关键类别全部缺失，只可依据已有材料给出保守判断，并在 zsynth 中明确说明证据缺口及其对结论的影响，不得伪造子代理观测。\n- 组装最终轨迹 τsup=(x, zplan, C, O, zsynth, y)，逐项交付：工具调用列表（agent 与 doc_id）、每项调用的结构化证据观测 e=(S,M)、zsynth 与唯一最终标签 y，并注明与原实验条件差异（使用当前 DSH 模型而非 GRPO 训练的 Qwen3-4B supervisor，子代理共享同一 base model 且冻结；单轮调用约束）。\n- 工具调用格式错误计数 nerr 若有则一并报告。\n   预期 τsup：完整提交轨迹，含 x、zplan、C、O={e=(S,M)}、zsynth、唯一 y、缺口列表与条件说明。\n   失败时 若 zsynth 无法形成或 y 不唯一（多于一个类别标签）：必须修正为单一标签或在确实无法判定时停止并报告；若 O 缺项导致某类别证据无法判定，仅影响该类别相关结论，在最终结果中标注该类别缺口并保留其余输出，禁止以猜测值补齐。\n## 输出\nsupervisor 轨迹 τsup=(x, zplan, C, O, zsynth, y)，含工具调用集合、子代理结构化证据观测、证据画像与最终有效性标签 y。\n## 完成条件\n对任意新输入输出可解析的工具调用列表（每项含 agent 类型与文档 id）、每个被调用子代理返回的结构化证据对象，以及一个最终有效性类别标签；调用与观测一一对应，无格式错误的工具块。\n对任意新输入，输出包含可解析的工具调用列表（每项含 agent 类型与文档 id）、每个被调用子代理返回的结构化证据对象，以及一个最终有效性类别标签；调用与观测一一对应，无格式错误的工具块。\n## 离线自检\n正常输入 合成输入：g=判定该实验证据是否支持候选药物的有效性；d=匿名文档摘要；Dabs={doc1}，doc1 全文含 Model Systems 类（S=动物模型匹配，M=说明了疾病模型与给药方式）与 Expression 类（S=未发现表达证据，M=全文未检测相关标志物）；A 含 Model Systems、Expression 两类及各自子类型。第1步解析得 A 与 Dabs_full={doc1}；第2步 zplan 说明拟调用两类；第3步 C=[(Model Systems, doc1),(Expression, doc1)]，nerr=0；第4步子代理各读 doc1 全文，返回 O=[(Model Systems→e=(动物模型匹配,M1)), (Expression→e=(未发现表达证据,M2))]，调用与观测一一对应、类别一致；第5步汇总两者，zsynth 指出模型证据有支持而表达证据缺失，输出唯一 y 并组装 τsup。\n条件不满足 合成边界输入：同上 g 与 d，Dabs={doc1, doc2}，但 doc2 的全文缺失，且 A 中某类别无子类型说明；zplan 拟调用 doc2。第3步对 doc2 的调用因 idj 不在 Dabs_full 被丢弃并记入缺口与 failed_calls（若保留则 nerr 计数），doc1 调用合法进入第4步。第4步 doc1 观测有效，doc2 无观测，failed_calls 满足 doc_read_fulltext 的前提被破坏并报告；某类别缺子类型说明时第4步不得虚构 S 标签，记为缺项。第5步仅依据 doc1 已有观测与缺口说明形成 zsynth，输出保守且唯一的 y，并在结果中逐项报告 doc2 缺全文、类别 schema 不完整与调用不完整的缺项，未完成部分不用猜测值补齐。\n## 限制\n原文用经 GRPO 训练的 supervisor 权重 πθ 与共享 base model 的冻结子代理；此处由当前 DSH 模型直接承担编排与子代理角色提示推理，模型差异下不复现原实验分数。\n原文限定单轮工具调用；多轮扩展行为待确认。\n子代理对文档全文的读取按其标识直接进行，输入中须提供文档标识对应的全文。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"mas-supervisor-inference\",\n    \"functionIds\": [\n      \"mas-supervisor-inference\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"覆盖 supervisor 推理编排：生成 zplan、发出单轮工具调用 c=(ak,idj)、收集子代理结构化证据 e=(S,M)、汇总证据画像并预测最终有效性 y。移除它，多代理推理流程将无交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"supervisor delegates the evaluation of specific evidence categories on full-text articles to LLM sub-agents through discrete tool calls:\\nc = (ak , idj ) ∈ A × Dabs ,\\n\\n\\n\\nwhere each call links a specific expert agent ak to a target\\ndocument identifier idj .\\n\\n\\nGiven a global input context x =\\n(g, d, Dabs ), the supervisor generates a trajectory:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"τsup = x, zplan , C, O, zsynth , y .\\n\\n\\ndetailed schema of the categories of experimental evidence\\ndefined by ClinGen’s SOP is summarised in Table 2.\\n\\nHere, zplan is the model’s reasoning before invoking the\\ntools C. \\n\\n, cm } denotes a batch of parallel\\ntool calls, while O = {o1 , . \\n\\n, om } represents the resulting\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"structured observations returned by the sub-agents. \\n\\nIn this study, we constrain our experiments to a single round of tool usage. \\n\\nFigure 2 illustrates the supervisor trajectory and its interaction\\nwith specialised sub-agents as tool environment.\\n\\n\\n\\nWe filtered the curated records to identify entries\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"by incorrect or incomplete sub-agent predictions during\\ntraining.\\nSub-Agent Trajectory. During inference, each invoked\\nsub-agent ak operates on a specific document instance with\\nfull-text visibility. Upon receiving a call c = (ak , idj ), the\\nsub-agent’s trajectory is defined as:\\n \\n \\nτsub = (g, d, Djfull ), zreason , e ,\\n(5)\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"where Djfull is the full text of the article specified by the\\nsupervisor in the tool argument. Each sub-agent generates\\na local reasoning trace zreason and returns a structured evidence object e which forms the observation o ∈ O, where\\ne = (S, M). \\n\\nThe process reward Rproc evaluates the quality of agent invocations. \\n\\nLonger convergence trajectories and\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"全局输入上下文 x=(g, d, Dabs)，其中 g 为任务目标、d 为待判定文档、Dabs 为候选文档标识集合；文档全文 Djfull；证据类别 schema A 及各类别对应的子类型集合。\",\n      \"steps\": [\n        \"读取 x=(g, d, Dabs)，解析文档标识与证据类别集合 A。\",\n        \"生成推理规划 zplan。\",\n        \"按 zplan 选择单轮并行工具调用集合 C={c1,...,cm}，每项 c=(ak,idj) 属于 A×Dabs。\",\n        \"对每个调用 c 读取目标文档全文 Djfull，以该类别对应的角色提示与子类型输出空间生成局部推理 zreason 并产出结构化证据对象 e=(S,M)；聚类成观测 O。\",\n        \"汇总 O 构造证据画像 Spred，输出结构化结果与最终有效性类别 y。\"\n      ],\n      \"output\": \"supervisor 轨迹 τsup=(x, zplan, C, O, zsynth, y)，含工具调用集合、子代理结构化证据观测、证据画像与最终有效性标签 y。\",\n      \"success\": \"对任意新输入输出可解析的工具调用列表（每项含 agent 类型与文档 id）、每个被调用子代理返回的结构化证据对象，以及一个最终有效性类别标签；调用与观测一一对应，无格式错误的工具块。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical\",\n        \"subdomain\": \"evidence-assessment\",\n        \"task\": \"supervisor-delegation\",\n        \"inputs\": [\n          {\n            \"type\": \"document-identifier\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"full-text\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"tool-call-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"evidence-profile\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"validity-label\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"supervisor delegates the evaluation of specific evidence categories on full-text articles to LLM sub-agents through discrete tool calls:\\nc = (ak , idj ) ∈ A × Dabs ,\\n\\n\\n\\nwhere each call links a specific expert agent ak to a target\\ndocument identifier idj .\\n\\n\\nGiven a global input context x =\\n(g, d, Dabs ), the supervisor generates a trajectory:\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文用经 GRPO 训练的 supervisor 权重 πθ 与共享 base model 的冻结子代理；此处由当前 DSH 模型直接承担编排与子代理角色提示推理，模型差异下不复现原实验分数。\",\n      \"原文限定单轮工具调用；多轮扩展行为待确认。\",\n      \"子代理对文档全文的读取按其标识直接进行，输入中须提供文档标识对应的全文。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新输入，输出包含可解析的工具调用列表（每项含 agent 类型与文档 id）、每个被调用子代理返回的结构化证据对象，以及一个最终有效性类别标签；调用与观测一一对应，无格式错误的工具块。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：g=判定该实验证据是否支持候选药物的有效性；d=匿名文档摘要；Dabs={doc1}，doc1 全文含 Model Systems 类（S=动物模型匹配，M=说明了疾病模型与给药方式）与 Expression 类（S=未发现表达证据，M=全文未检测相关标志物）；A 含 Model Systems、Expression 两类及各自子类型。第1步解析得 A 与 Dabs_full={doc1}；第2步 zplan 说明拟调用两类；第3步 C=[(Model Systems, doc1),(Expression, doc1)]，nerr=0；第4步子代理各读 doc1 全文，返回 O=[(Model Systems→e=(动物模型匹配,M1)), (Expression→e=(未发现表达证据,M2))]，调用与观测一一对应、类别一致；第5步汇总两者，zsynth 指出模型证据有支持而表达证据缺失，输出唯一 y 并组装 τsup。\",\n  \"negative\": \"合成边界输入：同上 g 与 d，Dabs={doc1, doc2}，但 doc2 的全文缺失，且 A 中某类别无子类型说明；zplan 拟调用 doc2。第3步对 doc2 的调用因 idj 不在 Dabs_full 被丢弃并记入缺口与 failed_calls（若保留则 nerr 计数），doc1 调用合法进入第4步。第4步 doc1 观测有效，doc2 无观测，failed_calls 满足 doc_read_fulltext 的前提被破坏并报告；某类别缺子类型说明时第4步不得虚构 S 标签，记为缺项。第5步仅依据 doc1 已有观测与缺口说明形成 zsynth，输出保守且唯一的 y，并在结果中逐项报告 doc2 缺全文、类别 schema 不完整与调用不完整的缺项，未完成部分不用猜测值补齐。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2f7d3795a2f04b875f999719bd2332612b95137184ba23f878ec077ed309b286",
+    "type": "skill",
+    "name": "evaluate-diagnosis-metrics",
+    "description": "按专家标注计算离散诊断预测的 accuracy、precision、recall、F1，并按 IoU 超过 0.3 或包含关系计算导航的 completeness 与 efficiency，另以 bootstrap 差的配对 Student t 检验比较模型；适用于在给定预测与标注上复现论文覆盖评估。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "bootstrap 重采样次数与显著性阈值原文仅给出 p<0.05，重采样次数未明确，待确认。",
+      "bin:22 load_annotation_data 仅加载标注，无指标计算入口；本项由 currentModel 直接计算，不声称复现原论文数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology-evaluation",
+      "subdomain": "diagnosis-metrics",
+      "task": "evaluate-predictions",
+      "inputs": [
+        {
+          "type": "diagnosis-predictions",
+          "format": "json"
+        },
+        {
+          "type": "expert-annotations",
+          "format": "csv"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evaluation-report",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: evaluate-diagnosis-metrics\ndescription: \"按专家标注计算离散诊断预测的 accuracy、precision、recall、F1，并按 IoU 超过 0.3 或包含关系计算导航的 completeness 与 efficiency，另以 bootstrap 差的配对 Student t 检验比较模型；适用于在给定预测与标注上复现论文覆盖评估。\"\n---\n\n# evaluate-diagnosis-metrics\n## 输入\n模型对一组 WSI 的诊断预测结果与对应的专家标注（如阳性淋巴结标注），以及模型导航所选区域与专家访问区域。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 对离散预测任务，按专家标注逐例判定真阳(TP:预测阳性且标注阳性)、假阳(FP:预测阳性且标注阴性)、真阴(TN:预测阴性且标注阴性)、假阴(FN:预测阴性且标注阳性)，再计算 accuracy=TP/(TP+FP+FN) 形式的正确率、precision=TP/(TP+FP)、recall(原文写法 recall=TP/(TP+FN)，召回率针对阳性病例)、F1=2·precision·recall/(precision+recall)。若某分母为 0 则该项记缺项，不用猜测值补齐。输出逐例混淆计数表及四项分类指标。\n   预期 分类评估表：每例 TP/FP/TN/FN 计数汇总，以及 accuracy、precision、recall、F1 数值与分母为0的缺项标记。\n   失败时 若预测与专家标注未一一对齐或存在缺失标注，则停止分类指标计算并报告缺失病例清单。\n2. 对导航行为，将预测框与专家访问区域逐对比较：若预测框与专家访问区域的交并比 IoU 超过预设阈值 0.3，或任一方框完全包含于另一方，则判为命中；否则为未命中。completeness 为专家访问区域被恢复的比例（被命中的专家访问区域数/专家访问区域总数），efficiency 为所选预测区域中临床相关（命中）的比例（命中预测框数/预测框总数）。分母为 0 时记为缺项。\n   预期 导航评估表：逐对命中判定、专家访问区域被恢复数量与比例（completeness）、命中预测框数量与比例（efficiency）。\n   失败时 若缺少专家访问区域或预测框格式不可解析，则跳过导航指标并报告缺失框/区域，不影响已完成分类指标。\n3. 如需模型间比较，对每个评估指标的预测-标注逐例结果进行 bootstrap 重采样，得到两模型性能差分布；再对差分布做配对 Student t 检验，原文显著性阈值 p<0.05。bootstrap 重采样次数原文未明确，执行时由用户给定；未给定则记录为待确认参数并报告该比较无法完成，不自行编造重采样次数。\n   预期 模型间比较结果表：各指标的性能差均值、配对 t 检验统计量与 p 值，是否 p<0.05，以及 bootstrap 重采样次数设置说明。\n   失败时 若未提供重采样次数或两模型样本未按病例配对，则跳过模型间比较并报告缺项；分类与导航指标仍按前两步正常输出。\n4. 将前述分类指标(accuracy、precision、recall、F1)、导航指标(completeness、efficiency)及可选模型间比较结果汇总为一份评估报告，列出每项指标的计算结果、分母与缺项说明，不声称复现原论文数值。\n   预期 评估报告：包含分类指标、导航指标、模型间比较（如有）及所有缺项说明的结构化汇总。\n   失败时 若分类或导航任一基础输入缺失，则在报告中明确缺项并说明对应指标未计算，其余可计算指标照常完成，不补造数值。\n## 输出\n分类指标（accuracy、precision、recall、F1）与导航指标（completeness、efficiency）的评估报告及模型间比较结果。\n## 完成条件\n对给定预测与标注可复现计算上述指标，指标定义与原文一致（召回率针对阳性病例），报告覆盖分类与导航两组指标。\n对给定预测与标注可复现计算上述指标，且指标定义与原文一致（如召回率针对阳性病例）。\n## 离线自检\n正常输入 合成输入：离散预测共3例，专家标注阳性2例。模型预测为[阳性,阴性,阳性]，对应标注为[阳性,阳性,阴性]。逐例判定为：例1 TP，例2 FN，例3 FP。计数 TP=1、FP=1、FN=1、TN=0。accuracy=1/(1+1+1)=0.333，precision=1/(1+1)=0.5，recall=1/(1+1)=0.5，F1=0.5。导航输入：2个专家访问区域和2个预测框。第1对 IoU=0.5（>0.3）判命中，第2对一方包含另一方也判命中。completeness=被恢复专家区域数/专家区域总数=1/2=0.5；efficiency=命中预测框数/预测框总数=1/2=0.5。若再提供bootstrap重采样次数，可按第3步计算配对t检验。\n条件不满足 合成边界输入：所有专家标注为阴性且模型全预测阴性（TP=0、FP=0、FN=0、TN=2）。accuracy 可算=1.0；precision 分母为0记缺项；recall 分母为0记缺项；F1因精度或召回缺项而记为缺项。导航输入：预测框与专家访问区域 IoU=0.2 且互不包含，则两对均未命中。若专家访问区域数为0，completeness 分母为0记缺项；若预测框数为2，则 efficiency=0/2=0。若模型间比较未提供 bootstrap 重采样次数，则第3步报告待确认参数并跳过比较；第1、2步的分类与导航指标照常输出，分类缺项与导航 zero-hit 均不得猜测补齐。\n## 限制\nbootstrap 重采样次数与显著性阈值原文仅给出 p<0.05，重采样次数未明确，待确认。\nbin:22 load_annotation_data 仅加载标注，无指标计算入口；本项由 currentModel 直接计算，不声称复现原论文数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"evaluate-diagnosis-metrics\",\n    \"functionIds\": [\n      \"evaluate-diagnosis-metrics\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按原文定义对预测与专家标注计算分类指标与导航完整度/效率并输出评估报告；移除它将缺少可复现的评估结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"pathologist’s path using two metrics (described in Methods): completeness, which represents the fraction of expert-viewed\\nregions recovered; and efficiency, which represents the proportion of selected regions that were clinically relevant. \\n\\nThis finding reinforces our data-centric approach: building effective pathology agents requires digitizing the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"that the model minimizes suggestions for irrelevant areas, thus potentially leading to a more streamlined and efficient\\ndiagnostic workflow. \\n\\nFor discrete prediction tasks, we report a suite of complementary classification metrics. \\n\\nIt provides an intuitive single-number summary of overall correctness and is easy to interpret across different tasks.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To complement accuracy, we report precision, recall, and their harmonic mean (F1-score), which together provide a\\nmore nuanced assessment of diagnostic performance under class imbalance.\\n\\n\\nThis is crucial in clinical contexts such as cancer detection, where missed diagnoses can delay treatment.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"High recall is essential in clinical contexts such as early cancer detection, where missing positive cases (false negatives)\\ncould delay treatment and lead to adverse outcomes.\\n4.7.2 Comparison to State-of-the-Art Models\\n\\nTo benchmark our agent, we compared its diagnostic performance on the CRC lymph node task against a panel of leading\\nVLMs (Figure 2c).\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"模型对一组 WSI 的诊断预测结果与对应的专家标注（如阳性淋巴结标注），以及模型导航所选区域与专家访问区域。\",\n      \"steps\": [\n        \"对离散预测任务按专家标注逐例判定真阳/假阳/真阴/假阴，计算准确率、精确率、召回率与 F1（召回率针对阳性病例）。\",\n        \"对导航行为按 IoU 阈值 0.3 或包含关系判定预测框是否命中专家访问区域，计算完整度（专家访问区域被恢复的比例）与效率（所选区域中临床相关区域的比例）。\",\n        \"如需模型间比较，以 bootstrap 取得性能差分布并做配对 Student t 检验，阈值 p<0.05。\",\n        \"汇总为评估报告。\"\n      ],\n      \"output\": \"分类指标（accuracy、precision、recall、F1）与导航指标（completeness、efficiency）的评估报告及模型间比较结果。\",\n      \"success\": \"对给定预测与标注可复现计算上述指标，指标定义与原文一致（召回率针对阳性病例），报告覆盖分类与导航两组指标。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"pathology-evaluation\",\n        \"subdomain\": \"diagnosis-metrics\",\n        \"task\": \"evaluate-predictions\",\n        \"inputs\": [\n          {\n            \"type\": \"diagnosis-predictions\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"expert-annotations\",\n            \"format\": \"csv\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evaluation-report\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"that the model minimizes suggestions for irrelevant areas, thus potentially leading to a more streamlined and efficient\\ndiagnostic workflow. \\n\\nFor discrete prediction tasks, we report a suite of complementary classification metrics. \\n\\nIt provides an intuitive single-number summary of overall correctness and is easy to interpret across different tasks.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"bootstrap 重采样次数与显著性阈值原文仅给出 p<0.05，重采样次数未明确，待确认。\",\n      \"bin:22 load_annotation_data 仅加载标注，无指标计算入口；本项由 currentModel 直接计算，不声称复现原论文数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对给定预测与标注可复现计算上述指标，且指标定义与原文一致（如召回率针对阳性病例）。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：离散预测共3例，专家标注阳性2例。模型预测为[阳性,阴性,阳性]，对应标注为[阳性,阳性,阴性]。逐例判定为：例1 TP，例2 FN，例3 FP。计数 TP=1、FP=1、FN=1、TN=0。accuracy=1/(1+1+1)=0.333，precision=1/(1+1)=0.5，recall=1/(1+1)=0.5，F1=0.5。导航输入：2个专家访问区域和2个预测框。第1对 IoU=0.5（>0.3）判命中，第2对一方包含另一方也判命中。completeness=被恢复专家区域数/专家区域总数=1/2=0.5；efficiency=命中预测框数/预测框总数=1/2=0.5。若再提供bootstrap重采样次数，可按第3步计算配对t检验。\",\n  \"negative\": \"合成边界输入：所有专家标注为阴性且模型全预测阴性（TP=0、FP=0、FN=0、TN=2）。accuracy 可算=1.0；precision 分母为0记缺项；recall 分母为0记缺项；F1因精度或召回缺项而记为缺项。导航输入：预测框与专家访问区域 IoU=0.2 且互不包含，则两对均未命中。若专家访问区域数为0，completeness 分母为0记缺项；若预测框数为2，则 efficiency=0/2=0。若模型间比较未提供 bootstrap 重采样次数，则第3步报告待确认参数并跳过比较；第1、2步的分类与导航指标照常输出，分类缺项与导航 zero-hit 均不得猜测补齐。\"\n}"
+    }
+  ]
+}

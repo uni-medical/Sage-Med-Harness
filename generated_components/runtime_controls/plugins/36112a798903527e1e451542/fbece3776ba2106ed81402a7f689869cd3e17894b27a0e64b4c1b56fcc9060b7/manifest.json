@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/36112a798903527e1e451542",
+  "entryVersion": "fbece3776ba2106ed81402a7f689869cd3e17894b27a0e64b4c1b56fcc9060b7",
+  "description": "本插件为 DSH 运行时执行编排单文件 ESM 插件，实现有界步骤循环与交叉校验开关。它仅以 ctx.on('session/event', ..., { global: true }) 叠加监听会话事件，不接管原生服务；消费步骤结果事件并读取宿主开关 RAD_DISABLE_CROSSCHECK。按当前步返回状态判定成功/失败：失败时若开关关闭（默认）且预期输出在磁盘存在且有效（由调用方提供的校验器判定），则覆盖为 SUCCESS 并在日志标注 override；否则按失败进行有界重试后中止。仅在当前步成功（含覆盖）后推进下一步，逐层记录原始结果与覆盖。纯函数 processStepEvent/checkOutputs/resolveSwitchValue/summariseStepLog 导出供本地测试。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5eefe44cd4ff62a7221296d3b08991a3fdd4ef968eba7f8d9383ba0068501770"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b9a402447f6e31d9819710238215ec6a009552e6fa697d918f9229a6ef9ce4b4"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "8846cc703d944d5ce75f1e14d5d2fe1fe346e232b2e374c3a666a4538c595bfb"
+    }
+  ]
+}

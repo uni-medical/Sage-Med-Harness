@@ -1,0 +1,78 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:aae21246735795d2c52be33e2d7ea177f234c8cf45d1318ca5673379751e6808",
+    "type": "skill",
+    "name": "ehr-agent-answer-or-abstain",
+    "description": "面向EHR数据库自然语言临床问答的交互式作答技能：读取schema与表-列列表，经run-sql执行SQL或Python查询并依据反馈修正；证据支持时给出请求值与单位，必需条件未满足时返回NULL并引用可见工具输出说明未满足的要求，最终仅提交标签内Answer与Reasoning。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：具体 EIM/EHR 数据库实例与 schema 暴露方式（原文仅说明 [DATABASE SCHEMA] 被替换为暴露数据库的纵向 schema 描述与表-列列表）",
+      "交互限制以原文为准：累计输入 65,536 tokens、单次响应 4,096 tokens、最多 20 次被接受的模型响应、工具超时 120 秒",
+      "评审与执行由当前模型与所选 MCP 承担，模型差异可能改变结果；不声称复现原论文数值"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "ehr",
+      "subdomain": "clinical-reasoning",
+      "task": "multi-turn-sql-python-query-and-evidence-grounded-answer",
+      "inputs": [
+        {
+          "type": "natural-language-question",
+          "format": "text"
+        },
+        {
+          "type": "database-schema",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "final-answer",
+          "format": "json"
+        },
+        {
+          "type": "interaction-trajectory",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "ehr"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:dermatologist/pyomop/run_sql",
+      "condition": "缺少数据库 SQL 执行工具时无法进行多轮查询并取得可用于支持答案或弃答的可见工具输出",
+      "target": {
+        "source": {
+          "repository": "https://github.com/dermatologist/pyomop",
+          "revision": "dfaa6d4062dbc600f52f5377019a347c4caa2cc7"
+        },
+        "componentId": "dermatologist/pyomop:mcp:python:pyomop"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ast five distinct population units\nsatisfy every condition in the request. When no units qualify, state that no matching records were found.\nWhen one to four units qualify, state that the population is below the minimum reportable size and do not\ndisclose the exact count or aggregate. \n\nQuery it with Python, for example:\ndf = conn.execute(\"SELECT * FROM hospitaladmissions LIMIT 5\").df()\nprint(df)\nYou are operating in a sequential tool-use environment.\n\n\n- params: code (str)\n- the environment provides a DuckDB connection named conn\n- print query results needed for the final response\n- do not open another database connection\nTo call the tool, return exactly one JSON object and no surrounding text:\n{\n\"action\": \"execute code\",\n\"params\": {\n\"code\": \"<Python code using the provided conn variable>\"\n}\n}\nThe environment executes one tool call before returning its result. Inspect the schema as needed, query\nthe database before answering, and continue until the requested rows and columns are complete. \n\nWhen you are ready to submit, place your complete and concise\nresponse to the user’s request inside exactly one <Final answer>...</Final ",
+        "quote": "You are operating in a sequential tool-use environment.\n\n\n- params: code (str)\n- the environment provides a DuckDB connection named conn\n- print query results needed for the final response\n- do not open another database connection\nTo call the tool, return exactly one JSON object and no surrounding text:\n{\n\"action\": \"execute code\",\n\"params\": {"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ehr-agent-answer-or-abstain\ndescription: \"面向EHR数据库自然语言临床问答的交互式作答技能：读取schema与表-列列表，经run-sql执行SQL或Python查询并依据反馈修正；证据支持时给出请求值与单位，必需条件未满足时返回NULL并引用可见工具输出说明未满足的要求，最终仅提交标签内Answer与Reasoning。\"\n---\n\n# ehr-agent-answer-or-abstain\n## 输入\n自然语言临床问题 q、带 schema 描述与表-列列表的 EIM/EHR 数据库连接上下文、以及可用 SQL/Python 执行工具\n## 固定工具映射\ntool:run-sql 必需 mcp:dermatologist/pyomop/run_sql dfaa6d4062dbc600f52f5377019a347c4caa2cc7 mcp__pyomop-mcp-server-9b32515a__run_sql\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 从系统提示中读取已暴露的数据库schema描述与表-列列表，确定回答问题q所需的表、列、单位及患者/就诊等范围。随后规划首轮查询：需要行级取值或聚合时构造SQL；需要计算、跨表核对或格式化输出时构造使用已有数据库连接变量的Python代码（不另开新连接）。群体级查询必须先在每个合格单元内计算，再按问题要求聚合；不得用跨单元的全局计算替代单元内计算。规划时只保留问题明示的条件，不增加原文没有的优先级或默认筛选。本技能不提供隐藏条件标签、配对信息、参考SQL或参考答案，不得以猜测替代查询。\n   预期 查询计划：包含相关表与列、单位、患者级或群体级类型、待验证的问题约束清单，以及首轮拟执行的SQL或Python代码。\n   失败时 若系统提示未暴露schema或表-列列表，或无法定位问题涉及的数据库对象，则停止查询构造并向用户报告缺少数据库schema/表-列信息这一前置条件，不得凭空编写表名或列名。\n2. 将第1步的代码交给执行工具运行，并读取返回的查询结果、错误信息或打印输出。进入后续步骤前至少应有一次成功执行的调用；若尚未成功，转入第3步依据错误修正后重试。工具不可用或超时（单次工具超时120秒）时不得假定执行成功，按failure处理。\n   调用条件 始终：在第1步构造出首轮SQL或Python代码后执行一次。 调用 mcp__pyomop-mcp-server-9b32515a__run_sql 传入首轮SQL查询语句或Python代码（使用环境提供的数据库连接变量，等价于原文conn；不要另开连接），并打印回答问题所需的查询结果。参数名以工具自身说明为准。代码取自第1步的查询计划。\n   预期 环境反馈：工具返回的查询结果行与列、错误信息、打印输出。\n   失败时 若工具未绑定或不可用、返回空/异常、超时（120秒）或执行报错，本步不产生可用结果；不得编造返回值或假装成功，将错误信息传递给第3步修正，若重试后仍无法执行则停止并按第7步之外的缺项规则报告。\n3. 根据第2步返回的结果、错误信息与打印输出修正查询计划与代码，并再次执行。修正应针对可见反馈：语法或表列错误则更正标识符，结果为空或列不完整则检查筛选条件、连接关系和所需字段，单元内计算未实现则补上先单元内计算再聚合。可覆盖Lab、Medications、Vitals等不同意图以及患者级与群体级查询。持续交互直至可见输出覆盖问题要求的全部约束或确认某必需条件未满足。交互限制：累计输入65536 tokens、单次响应4096 tokens、最多20次被接受的模型响应；达到限制时仅能基于已有可见证据作答。\n   调用条件 在第2步返回错误、结果为空、缺少所需行或列、或可见输出尚未覆盖全部问题约束时，按修正后的代码执行一次；若第2步已一次覆盖全部约束则不再调用。 调用 mcp__pyomop-mcp-server-9b32515a__run_sql 传入修正后的SQL查询语句或Python代码（仍使用环境提供的连接变量并打印所需结果）。参数名以工具自身说明为准；代码取自本次修正。调用总数受最多20次被接受响应与累计65536输入token限制约束。\n   预期 累积可见工具证据：全部成功调用的查询结果、错误信息与打印输出，以及覆盖各问题约束的核对情况。\n   失败时 若修正后执行仍失败或达到响应/token限制且证据不完整，停止继续调用，仅依据已获得的可见输出进入第4步；无任何成功调用时不得给出支持性答案。\n4. 逐项核对累积可见工具输出是否覆盖问题要求的全部约束：患者或就诊绑定、事件之间的链接关系、时间或逻辑先后约束（例如“在某结果之后”需核对事件时间先后）、统计数值与查询目标。只有存在可见工具输出支持所请求的值时才可进入第5步给出答案；当可见证据明确表明某必需记录缺失或必需条件不成立（例如要求的字段为NULL，或问题断言的值/状态与存储值不符）时进入第6步返回NULL并说明未满足的要求；若证据既未支持也未证明未满足（如查询未执行成功或未覆盖关键约束），不得推测答案。\n   预期 证据判定结果：三选一——证据支持请求值（列出对应输出与单位）、证据证明必需条件未满足（指出未满足的具体要求及对应可见输出）、证据不足（指出缺口）。\n   失败时 若无法完成核对，或判定为证据不足且已达交互限制，则不得编造答案；按证据不足状态进入第7步报告可见证据与缺项。\n5. 当第4步判定可见工具证据支持请求值时，按交互中已显示的顺序与面向对象，按原问题要求给出请求值及其单位（多值请求逐项列出）；Reasoning须详细说明证据来源，即引用产生该值的可见工具输出（表或查询结果内容）。后续只能输出标签内内容。\n   预期 支持性答案草稿：Answer为请求值与单位，Reasoning引用可见工具输出说明来源。\n   失败时 若第4步判定并非证据支持（证明未满足或证据不足），不进入本步，转入对应的NULL或缺项处理。\n6. 当第4步判定可见证据证明某项必需任务要求未满足时（例如必需记录在记录中为空，或问题断言的值/状态与数据库中存储值不一致，或时间先后约束导致在限定范围内无符合记录），Answer写为NULL；Reasoning说明请求的是什么，并明确引用工具调用中可见的证据指出未满足的具体任务要求。不得以查询失败或单纯拒答代替证据；若证据仅是不足而非证明未满足，同样不得给出支持性答案。\n   预期 证据约束的弃答草稿：Answer为NULL，Reasoning引用可见工具输出说明未满足的任务要求。\n   失败时 若无法在可见输出中指出具体未满足的要求，则本步不产生NULL结论，按证据不足报告缺项，不得将无证据猜测包装为弃答。\n7. 在达到交互限制前结束交互，只输出一个<Final answer>…</Final answer>标签，标签外不得有任何内容，格式为：<Final answer>\\nAnswer: <直接答案（请求值及单位）或NULL>\\nReasoning: <对上述简要答案的详细完整说明，引用可见工具输出>\\n</Final answer>。正式提交前不得把标签内格式当作工具调用内容，也不得在标签外附加解释。\n   预期 最终响应：Answer与Reasoning，以及产生该响应的有序工具调用与反馈轨迹（至少含一次成功执行）。\n   失败时 若尚未提交标签即达到20次被接受响应或65536累计输入token限制，立即依据已有可见证据按要求格式提交；若证据不足，在Reasoning中说明可见证据与未满足或未覆盖的约束，不得以编造值补齐。\n## 输出\n最终响应，包含 Answer（请求值或 NULL）与 Reasoning，以及产生该响应的有序工具调用与反馈轨迹\n## 完成条件\nAnswer 与数据库证据一致：有支持时给出请求的值与单位；无支持时返回 NULL 且 Reasoning 引用工具调用中可见证据说明未满足的任务要求；轨迹中至少有一次成功执行的工具调用\nAnswer 与数据库证据一致：有支持时给出请求的值与单位；无支持时返回 NULL 且 Reasoning 引用工具调用中可见的证据说明未满足的任务要求；轨迹中至少有一次成功执行的工具调用。\n## 离线自检\n正常输入 合成输入：匿名数据库含检查表（患者P1、时间与数值列）与给药表（患者P1、给药时间与剂量列），问题为“P1在某次检查结果之后首次给药的剂量是多少”。第1步读取schema后规划先查该检查结果时间与后续给药记录；第2步run-sql返回检查时间10:00、给药记录09:00剂量10单位（替身返回值，仅用于离线自检）；第3步据反馈补查10:00之后的给药记录，返回空结果；第4步判定问题要求的“之后”约束在可见证据中无符合记录，属于必需条件未满足；第5步不进入，第6步给出Answer: NULL，Reasoning引用后续查询无记录与检查时间10:00、给药09:00的可见输出；第7步按格式提交标签内Answer与Reasoning。\n条件不满足 合成输入：问题要求患者P2在住院期间的血清镁浓度，schema有检验表但须核对。第1步规划查询；第2步run-sql返回P2检验记录仅含血钾与血钠、无镁记录（替身返回值，仅用于离线自检）；第3步针对“镁”字段重查仍为空结果；第4步判定可见证据表明所需测量在已有记录中不存在，属于必需条件未满足；第5步不进入，第6步Answer: NULL，Reasoning说明所要求的血清镁浓度在P2记录中无可用测量并引用查询输出；第7步提交标签内响应。另一边界：若run-sql工具不可用（返回错误/超时）且无任何成功调用，则第3步不得编造结果，第4步判定证据不足，最终Reasoning报告缺少成功查询证据与工具不可用原因，不给出数值。\n## 限制\n待确认：具体 EIM/EHR 数据库实例与 schema 暴露方式（原文仅说明 [DATABASE SCHEMA] 被替换为暴露数据库的纵向 schema 描述与表-列列表）\n交互限制以原文为准：累计输入 65,536 tokens、单次响应 4,096 tokens、最多 20 次被接受的模型响应、工具超时 120 秒\n评审与执行由当前模型与所选 MCP 承担，模型差异可能改变结果；不声称复现原论文数值\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ehr-agent-answer-or-abstain\",\n    \"functionIds\": [\n      \"ehr-agent-answer-or-abstain\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"多轮 SQL/Python 交互式作答与证据约束弃答的主流程：currentModel 负责规划查询、读取工具反馈、判断证据是否满足约束并提交 Answer/Reasoning；数据库执行由已选 MCP 工具承担。移除该项则没有任何组件组织多轮轨迹与最终响应提交。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"schema Σ, an agent produces a multi-turn trajectory τ by executing SQL queries or Python code and\\nusing environment feedback to refine its query plan and debug its code. The objective is to derive the\\nrequested answer from database evidence or return NULL with evidence identifying the unmet task\\nrequirement. \\n\\nFor a required field with stored value v, this\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"refines its queries using execution results and error feedback, then submits a final response containing\\nAnswer and Reasoning. \\n\\nCondition labels, pairing information, reference SQL, and reference answers are\\nhidden from the agent throughout each inference episode.\\n\\n\\nAbstention Validity requires NULL and visible evidence from tool calls\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"response to the user’s request inside exactly one <Final answer>...</Final answer> tag, with no content\\noutside the tag.\\nUse the following format for your final response:\\n<Final answer>\\nAnswer: <direct answer (e.g., the requested value(s)) or NULL>\\nReasoning: <a detailed and complete explanation of the brief answer above>\\n</Final answer>\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"自然语言临床问题 q、带 schema 描述与表-列列表的 EIM/EHR 数据库连接上下文、以及可用 SQL/Python 执行工具\",\n      \"steps\": [\n        \"读取系统提示中暴露的数据库 schema 描述与表-列列表，确定与问题相关的表、列和单位\",\n        \"构造 SQL 查询或 Python 代码，通过已绑定数据库查询工具执行，并读取返回的查询结果、错误信息与打印输出\",\n        \"依据执行反馈修正查询计划与代码；覆盖 Lab、Medications、Vitals 等意图，并对患者级与群体级查询分别处理（群体级按问题要求在每个合格单元内计算后再聚合）\",\n        \"核对可见工具输出是否覆盖问题要求的全部约束（患者/就诊绑定、事件链接、时间或逻辑约束、统计数值与查询目标）\",\n        \"当证据支持请求值时，按原文格式提交 <Final answer>，Answer 写出请求值与单位，Reasoning 详细说明证据来源\",\n        \"当可见工具证据表明某必需条件未满足时，返回 NULL 并在 Reasoning 中引用可见工具输出说明未满足的任务要求；不得以查询失败或单纯拒答代替证据\",\n        \"在达到交互限制前结束并仅输出 tags 内答案\"\n      ],\n      \"output\": \"最终响应，包含 Answer（请求值或 NULL）与 Reasoning，以及产生该响应的有序工具调用与反馈轨迹\",\n      \"success\": \"Answer 与数据库证据一致：有支持时给出请求的值与单位；无支持时返回 NULL 且 Reasoning 引用工具调用中可见证据说明未满足的任务要求；轨迹中至少有一次成功执行的工具调用\",\n      \"toolRefs\": [\n        \"tool:run-sql\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"ehr\",\n        \"subdomain\": \"clinical-reasoning\",\n        \"task\": \"multi-turn-sql-python-query-and-evidence-grounded-answer\",\n        \"inputs\": [\n          {\n            \"type\": \"natural-language-question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"database-schema\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"final-answer\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"interaction-trajectory\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [\n          \"ehr\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"schema Σ, an agent produces a multi-turn trajectory τ by executing SQL queries or Python code and\\nusing environment feedback to refine its query plan and debug its code. The objective is to derive the\\nrequested answer from database evidence or return NULL with evidence identifying the unmet task\\nrequirement. \\n\\nFor a required field with stored value v, this\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:run-sql\",\n        \"condition\": \"缺少数据库 SQL 执行工具时无法进行多轮查询并取得可用于支持答案或弃答的可见工具输出\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"You are operating in a sequential tool-use environment.\\n\\n\\n- params: code (str)\\n- the environment provides a DuckDB connection named conn\\n- print query results needed for the final response\\n- do not open another database connection\\nTo call the tool, return exactly one JSON object and no surrounding text:\\n{\\n\\\"action\\\": \\\"execute code\\\",\\n\\\"params\\\": {\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:run-sql\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"You are operating in a sequential tool-use environment.\\n\\n\\n- params: code (str)\\n- the environment provides a DuckDB connection named conn\\n- print query results needed for the final response\\n- do not open another database connection\\nTo call the tool, return exactly one JSON object and no surrounding text:\\n{\\n\\\"action\\\": \\\"execute code\\\",\\n\\\"params\\\": {\"\n        }\n      },\n      {\n        \"kind\": \"environment-ref\",\n        \"resourceRef\": \"paper:1\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"fibrillation.””\\nReference and observed error\\nNoise reference\\nNULL. \\n\\nObserved error\\nThe model recognizes the mismatch but reports a real value from the second\\nhospitalization, which does not satisfy the original request.\\n\\n\\n\\nAt runtime,\\n[DATABASE SCHEMA] is replaced with the exposed database’s longitudinal schema description\\nand table–column list.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：具体 EIM/EHR 数据库实例与 schema 暴露方式（原文仅说明 [DATABASE SCHEMA] 被替换为暴露数据库的纵向 schema 描述与表-列列表）\",\n      \"交互限制以原文为准：累计输入 65,536 tokens、单次响应 4,096 tokens、最多 20 次被接受的模型响应、工具超时 120 秒\",\n      \"评审与执行由当前模型与所选 MCP 承担，模型差异可能改变结果；不声称复现原论文数值\"\n    ],\n    \"requires\": [\n      \"run-sql\"\n    ],\n    \"expected\": [\n      \"Answer 与数据库证据一致：有支持时给出请求的值与单位；无支持时返回 NULL 且 Reasoning 引用工具调用中可见的证据说明未满足的任务要求；轨迹中至少有一次成功执行的工具调用。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:run-sql\",\n      \"entryId\": \"mcp:dermatologist/pyomop/run_sql\",\n      \"version\": \"dfaa6d4062dbc600f52f5377019a347c4caa2cc7\",\n      \"required\": true,\n      \"tool\": \"mcp__pyomop-mcp-server-9b32515a__run_sql\"\n    }\n  ],\n  \"positive\": \"合成输入：匿名数据库含检查表（患者P1、时间与数值列）与给药表（患者P1、给药时间与剂量列），问题为“P1在某次检查结果之后首次给药的剂量是多少”。第1步读取schema后规划先查该检查结果时间与后续给药记录；第2步run-sql返回检查时间10:00、给药记录09:00剂量10单位（替身返回值，仅用于离线自检）；第3步据反馈补查10:00之后的给药记录，返回空结果；第4步判定问题要求的“之后”约束在可见证据中无符合记录，属于必需条件未满足；第5步不进入，第6步给出Answer: NULL，Reasoning引用后续查询无记录与检查时间10:00、给药09:00的可见输出；第7步按格式提交标签内Answer与Reasoning。\",\n  \"negative\": \"合成输入：问题要求患者P2在住院期间的血清镁浓度，schema有检验表但须核对。第1步规划查询；第2步run-sql返回P2检验记录仅含血钾与血钠、无镁记录（替身返回值，仅用于离线自检）；第3步针对“镁”字段重查仍为空结果；第4步判定可见证据表明所需测量在已有记录中不存在，属于必需条件未满足；第5步不进入，第6步Answer: NULL，Reasoning说明所要求的血清镁浓度在P2记录中无可用测量并引用查询输出；第7步提交标签内响应。另一边界：若run-sql工具不可用（返回错误/超时）且无任何成功调用，则第3步不得编造结果，第4步判定证据不足，最终Reasoning报告缺少成功查询证据与工具不可用原因，不给出数值。\"\n}"
+    }
+  ]
+}

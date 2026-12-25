@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:f84870968a5abbedee7ec7babd72386967c021ef75f3b836fe26a1371042834e",
+    "name": "py-coherereranker-rerank-0a146e2ac57f",
+    "source": {
+      "repository": "https://github.com/YangRui525/KG-Rank",
+      "revision": "48180b052afb66c5f1b1239f2a8fbd3f130aa06c"
+    },
+    "description": "py-coherereranker-rerank-0a146e2ac57f --json {\"init\":{...},\"args\":{...}} ·     def rerank(self, query, properties, top_n=10): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "CohereReranker.rerank",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "init/api_key"
+          },
+          {
+            "type": "unknown",
+            "format": "args/query"
+          },
+          {
+            "type": "unknown",
+            "format": "args/properties"
+          },
+          {
+            "type": "unknown",
+            "format": "args/top_n"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "open-domain-qa",
+      "subdomain": "cohere-rerank",
+      "task": "attribute-rerank",
+      "inputs": [
+        {
+          "type": "entity-attributes",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "reranked-propertes",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/YangRui525/KG-Rank\",\n  \"revision\": \"48180b052afb66c5f1b1239f2a8fbd3f130aa06c\",\n  \"directory\": \"\",\n  \"bin\": \"py-coherereranker-rerank-0a146e2ac57f\",\n  \"python\": {\n    \"path\": \"KG-Rank-WikiPedia/context_generator.py\",\n    \"sha256\": \"7427acc8d6a69ec693de87e0d3ebeb94c3ddfd0fde884987847de6f348c4d33f\",\n    \"name\": \"CohereReranker.rerank\",\n    \"signature\": \"    def rerank(self, query, properties, top_n=10):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"query\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"properties\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"top_n\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, api_key):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"api_key\",\n          \"annotation\": \"\",\n          \"required\": true\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"KG-Rank-WikiPedia/context_generator.py\",\n    \"root\": \"KG-Rank-WikiPedia\",\n    \"files\": [\n      {\n        \"path\": \"KG-Rank-WikiPedia/context_generator.py\",\n        \"sha256\": \"7427acc8d6a69ec693de87e0d3ebeb94c3ddfd0fde884987847de6f348c4d33f\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"bs4\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7b26bf81b7af01fa6bd2938d8c39cd1cda7696b86f54c83a3fb9f458998f2b8c\",\n          \"requirement\": \"bs4==0.0.2\"\n        }\n      },\n      {\n        \"module\": \"cohere\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7b26bf81b7af01fa6bd2938d8c39cd1cda7696b86f54c83a3fb9f458998f2b8c\",\n          \"requirement\": \"cohere==4.45\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7b26bf81b7af01fa6bd2938d8c39cd1cda7696b86f54c83a3fb9f458998f2b8c\",\n          \"requirement\": \"requests==2.31.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

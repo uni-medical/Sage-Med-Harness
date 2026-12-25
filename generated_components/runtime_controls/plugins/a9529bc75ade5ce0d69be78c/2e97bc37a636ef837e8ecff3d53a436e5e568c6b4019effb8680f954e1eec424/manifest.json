@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a9529bc75ade5ce0d69be78c",
+  "entryVersion": "2e97bc37a636ef837e8ecff3d53a436e5e568c6b4019effb8680f954e1eec424",
+  "description": "本插件是 DSH/Cordis 默认叠加式运行时控制，实现多模态规划器输出后的工具编排回环：按 session/event 或显式服务入口读取规划器结构化工具调用，解析单个或按序多个工具名和参数；控制开启时按规划器给定顺序通过 ctx.tools.execute 分派至宿主已注册的统一接口工具，逐次将返回输出以带插件专属标识的上下文条目写回同一会话，随后允许流程继续；控制关闭时不分派、不推进序列，也不写回工具输出。工具可用 config.toolMap 映射到宿主注册名，未配置映射时按规划器工具名直接调用。服务 medToolOrchestration 提供 handlePlannerOutput、setEnabled、getState、clearSession，支持显式启停和分会话查询清理；状态按 session id 隔离并在插件卸载时清理。本插件不合成自然语言回复、不调用规划器模型、不做数据构造或质量评测，验收只使用抽象事件和合成工具服务桩。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "bd9d0cd0a89eb294557732a48251ee6570f8ba5e19ad7ac764ba8f2876638d43"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f00bbdc1314e6a315d6b41100196dd77ebe3c2ee307d56123553f9f3a46e5e34"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d67cc1f8cbdd1ab3e4b13227c9773b7576f7731a809a5bf3815f59d739a06ad0"
+    }
+  ]
+}

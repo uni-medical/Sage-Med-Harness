@@ -1,0 +1,66 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3621f79524ffba0184fee87a9c3af9f8143aa5170decbe49a5b7bcd64ca71f6f",
+    "type": "skill",
+    "name": "rate-recommendation-metrics",
+    "description": "适用于结构化问卷或访谈回答（含四项满意度指标名称与定义、1–5评分、可选文字反馈）及被评健康计划推荐、用户健康档案、偏好与目标。逐项记录并校验Appropriateness、Usefulness与问卷另两项评分，原样保留反馈（未填为null），不做跨用户统计或阈值判断。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：原文 Table S8 列出四项满意度指标，本批可见原文仅展开 Appropriateness 与 Usefulness；另两项指标的名称与定义须由运行时结构化问卷提供，缺少时不得编造。",
+      "评分来源须为真实用户对实际体验或推荐的结构化问卷或访谈回答；不得以模拟用户评分或论文报告结果替代实际用户输入。",
+      "原文另使用跨用户统计方法计算中位数、p 值并对照成功阈值；本项按修订后需求仅记录单份问卷的四项评分与原样反馈，不执行跨用户统计或阈值判断。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "health-plans",
+      "subdomain": "satisfaction-rating",
+      "task": "satisfaction-rating-recording",
+      "inputs": [
+        {
+          "type": "satisfaction-rating",
+          "format": "json"
+        },
+        {
+          "type": "user-feedback",
+          "format": "text"
+        },
+        {
+          "type": "evaluated-recommendation",
+          "format": "text"
+        },
+        {
+          "type": "user-health-profile",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metric-summary",
+          "format": "json"
+        },
+        {
+          "type": "feedback-record",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: rate-recommendation-metrics\ndescription: \"适用于结构化问卷或访谈回答（含四项满意度指标名称与定义、1–5评分、可选文字反馈）及被评健康计划推荐、用户健康档案、偏好与目标。逐项记录并校验Appropriateness、Usefulness与问卷另两项评分，原样保留反馈（未填为null），不做跨用户统计或阈值判断。\"\n---\n\n# rate-recommendation-metrics\n## 输入\n一份结构化问卷或访谈回答：用户对四项满意度指标分别给出 1–5 评分，并可附可选文字反馈；同时提供被评的健康计划推荐及对应用户健康档案、偏好与健康目标。运行时的结构化问卷须提供四项指标的名称与定义，其中 Appropriateness 衡量推荐与用户健康档案的相关性，Usefulness 衡量推荐能否促进用户健康改善。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：一份结构化问卷或访谈回答（含四项满意度指标的名称、定义、逐项评分，以及可选文字反馈）、被评健康计划推荐、该用户健康档案、偏好与健康目标。\n- 核对回答来自真实用户对该推荐的实际体验；若输入明确是模拟用户评分、研究者代填或仅论文汇总结果，标记来源不符，不生成有效评分记录。\n- 核对四项满意度指标恰为四个不同名称且包含Appropriateness与Usefulness：Appropriateness衡量推荐与用户健康档案的相关性；Usefulness衡量推荐能否促进用户健康改善。其余两项的名称和定义必须由本次问卷提供，不得使用未提供的默认名称或定义。\n- 逐项检查每个指标的名称、定义、该用户1–5评分，以及评分与同一推荐、用户档案、偏好和健康目标的关联。空白或缺失的文字反馈不视为评分缺失。\n- 任一评分或必要定义缺失时，在missing_items中明确记录，不推断、不补造。\n   预期 第1步产物：输入核对结果，包含经确认的四项指标名称与定义、各指标评分及其与推荐和用户档案/偏好/目标的关联；missing_items列出缺失项。\n   失败时 若整份回答、推荐或用户档案无法读取，报告输入缺失并停止生成完整记录；若个别评分或定义缺失，保留其余可核验输入并记入missing_items，继续后续步骤，但最终不得视为完整成功，也不补齐缺失项。\n2. - 从第1步核对后的输入中，定位该用户对被评推荐的Appropriateness评分。\n- 校验该评分是1至5范围内的数值；保留用户给出的原始评分，不重新评分、不取整、不截断、不钳制。\n- 将该评分绑定到指标名Appropriateness和定义“推荐与用户健康档案的相关性”，并关联该被评推荐、该用户健康档案、偏好与健康目标。\n- 不得用其他指标评分替代，也不得根据健康档案自行推断或修改分数。评分缺失或超出1–5时，标记为缺失或无效，不推断。\n   预期 第2步产物：metric_ratings的Appropriateness条目，包含metric、definition、rating及对应推荐、用户档案/偏好/目标的关联（feedback待第5步写入）；或标记为缺失/无效。\n   失败时 若评分缺失或超出1–5，标记该项为缺失/无效，不钳制、不补造；继续处理其他指标，最终报告中说明该项未通过并标记记录不完整。\n3. - 从第1步核对后的输入中，定位该用户对被评推荐的Usefulness评分。\n- 校验该评分是1至5范围内的数值；保留用户给出的原始评分，不重新评分、不取整、不截断、不钳制。\n- 将该评分绑定到指标名Usefulness和定义“推荐能否促进用户健康改善”，并关联该被评推荐、该用户健康档案、偏好与健康目标。\n- 不得用其他指标评分替代，也不得根据健康档案自行推断或修改分数。评分缺失或超出1–5时，标记为缺失或无效，不推断。\n   预期 第3步产物：metric_ratings的Usefulness条目，包含metric、definition、rating及对应推荐、用户档案/偏好/目标的关联（feedback待第5步写入）；或标记为缺失/无效。\n   失败时 若评分缺失或超出1–5，标记该项为缺失/无效，不钳制、不补造；继续处理其他指标，最终报告中说明该项未通过并标记记录不完整。\n4. - 从第1步核对后的本次问卷中取出除Appropriateness与Usefulness外的两项满意度指标；必须恰为两项，不得自行命名、替换或补充。\n- 对这两项逐项采用问卷原文中的指标名称与定义；若某项未给出定义，记录定义缺失，不编造定义，也不借用其他指标的定义。\n- 对每项读取该用户对被评推荐的1–5原始评分，校验在1至5范围内，并与同一推荐、用户档案、偏好和健康目标关联；不重新评分、不取整、不钳制。\n- 评分缺失或越界时标记为缺失/无效；定义缺失时标记为定义缺失，均不推断。\n   预期 第4步产物：metric_ratings中问卷提供的其余两项条目，各含指标名称、问卷定义、原始评分及与推荐、用户档案/偏好/目标的关联（feedback待第5步写入）；缺失或无效项单独标记。\n   失败时 若问卷不能提供恰好两项其余指标的名称，报告结构缺失；若某项定义缺失，保留其已知名称与原始评分（如有）但标记定义缺失，不编造定义；若评分缺失或越界，标记为无效；继续处理其余可核验项，最终标记不完整。\n5. - 对第2至4步形成的四项指标条目，读取该用户针对每项指标填写的可选文字反馈。\n- 若反馈为非空文本（至少含一个非空白字符），feedback原样保留该字符串：不概括、不翻译、不改写、不纠正、不截断，也不附加评价；保留其与对应指标、推荐及用户的关联。\n- 若反馈为空字符串、仅含空白字符、缺失或为null，feedback记为null；不得记为数组，也不得臆造反馈。\n- feedback为null不影响该指标评分的有效性；评分仍按第2至4步结果保留，不得因无反馈而丢弃或判为无效。\n   预期 第5步产物：第2至4步四项条目的feedback字段，取值为原始非空字符串或null，并与对应指标、推荐和用户保持关联。\n   失败时 若反馈字段出现非文本的异常值，记录反馈异常，不强行生成文字；该指标评分仍保留，报告中说明异常并标记该反馈未完成。\n6. - 汇总生成最终记录：包含被评健康计划推荐、该用户健康档案、偏好、健康目标，以及metric_ratings数组；metric_ratings按Appropriateness、Usefulness、问卷其余两项的顺序列出四项，缺失项也标出，不删除证据。每项含指标名、定义、评分和feedback。\n- 逐项复核：评分均在1–5范围内；指标名称与定义一致且对应同一用户、同一推荐；feedback为原始字符串或null，不能是数组或空字符串；无缺失或无效项时才满足完整成功条件。\n- 不计算跨用户均值、p值、显著性检验或成功阈值判断，也不把四项合并为单一总分。\n- 全部四项通过时交付完整结果；任一项缺失、越界、定义缺失或结构不完整时，交付已核验部分并附missing_items/invalid_items，明确标记未完成，不宣称达到完整成功。\n   预期 最终记录：被评推荐、用户档案/偏好/目标、四项metric_ratings（含metric、definition、rating、feedback）及缺失/无效项。全部通过时四项评分均落在1–5且feedback均为字符串或null。\n   失败时 若任一项未通过，交付已获得并核验的记录和缺失/无效清单，明确说明未完成及原因；不得用猜测值补齐，不得把部分记录宣称为完整结果，也不输出跨用户统计或阈值结论。\n## 输出\n该用户按四项满意度指标逐项记录的 1–5 评分（Appropriateness、Usefulness 及问卷提供的另两项），以及原样保留的可选文字反馈记录，关联被评推荐与对应用户健康档案、偏好和健康目标。\n## 完成条件\n对任意一份新的完整问卷或访谈回答，四项指标均记录到落在 1–5 量表内的真实用户评分，且每项评分与被评推荐及对应用户档案按该指标定义一致；未填写文字反馈时仍形成有效记录，有反馈时原样保留。无需据此计算跨用户均值、p 值或判断是否达到论文中的成功阈值。\n对任意一份新的完整问卷或访谈回答，四项指标均有落在1–5量表范围内的评分，且每项评分与被评推荐及对应用户档案的对应指标一致；未填写文字反馈时仍形成有效记录，有反馈时原样保留。无需据此计算跨用户均值、p值或判断是否超过论文中的成功阈值。\n## 离线自检\n正常输入 合成正常输入（匿名）：用户U-01，推荐R-01（附U-01健康档案、偏好与目标）。运行时问卷提供四项：Appropriateness（推荐与健康档案相关性）、Usefulness（能否促进健康改善）、Clarity（问卷定义：内容是否清晰易懂）、Feasibility（问卷定义：是否可在日常执行）。四项评分依次为4、5、4、3；反馈：Appropriateness为“推荐与我的健康档案很相关”，Usefulness未填，Clarity为“表达清楚”，Feasibility仅为空白。按第1步核验齐全；第2至4步记录原始评分且均落在1–5；第5步将非空文本原样保留、未填或仅空白记为null；第6步形成完整四项metric_ratings，feedback依次为“推荐与我的健康档案很相关”、null、“表达清楚”、null，不计算均值、p值或阈值。\n条件不满足 合成缺条件输入（匿名）：用户U-02，推荐R-02；运行时问卷提供Appropriateness、Usefulness及第三项Clarity的名称和定义，第四项仅给出名称Feasibility和评分4而未提供定义；Appropriateness=4（反馈“合适”）、Usefulness=5（未填）、Clarity=3（未填）、Feasibility=4（反馈“可执行”）。第1步发现Feasibility必要定义缺失并记入missing_items；第2至4步记录前三项，对Feasibility保留已知名称与原始评分但标记定义缺失，不编造定义；第5步Appropriateness反馈保留“合适”，Usefulness与Clarity未填记为null，Feasibility反馈保留但该条目仍不完整；第6步交付已核验部分并报告缺项，明确未完成，不推断定义或评分，也不视为四项完整成功。\n## 限制\n待确认：原文 Table S8 列出四项满意度指标，本批可见原文仅展开 Appropriateness 与 Usefulness；另两项指标的名称与定义须由运行时结构化问卷提供，缺少时不得编造。\n评分来源须为真实用户对实际体验或推荐的结构化问卷或访谈回答；不得以模拟用户评分或论文报告结果替代实际用户输入。\n原文另使用跨用户统计方法计算中位数、p 值并对照成功阈值；本项按修订后需求仅记录单份问卷的四项评分与原样反馈，不执行跨用户统计或阈值判断。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"rate-recommendation-metrics\",\n    \"functionIds\": [\n      \"rate-recommendation-metrics\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"使用当前模型直接完成单份问卷或访谈回答的四项满意度指标评分记录与可选文字反馈原样保留，无需外部工具或专用模型。移除它将缺少单用户按 Appropriateness、Usefulness 等指标逐项记录的 1–5 评分及反馈记录。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"with the prototype and provided feedback in four satisfaction metrics (Table\\nS8): (1) Appropriateness measures the relevance of the recommendations to\\nusers’ health proﬁles54–56; (2) Usefulness: Assesses whether the recommendations can contribute to users’ health improvement57,58. \\n\\nAfter giving informed consent,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"user feedback was gathered via a structured questionnaire and interviews,\\nwith answers rated on a 1–5 scale for each metric.\\nSentiment analysis was performed by classifying user feedback as\\npositive, neutral, or negative using Claude 3.5 Sonnet61,62. \\n\\nThe model’s performance was assessed across seven capabilities63–70\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"plans based on users’ preferences, health goals, and contextual factors, such\\nas location and availability of resources. \\n\\nUsers\\nrated each category (1–5) and provided optional feedback. \\n\\n2 and Tables S4–S6 display a summary of the users’ rating and\\nfeedback across categories. \\n\\nOverall, these ﬁndings\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一份结构化问卷或访谈回答：用户对四项满意度指标分别给出 1–5 评分，并可附可选文字反馈；同时提供被评的健康计划推荐及对应用户健康档案、偏好与健康目标。运行时的结构化问卷须提供四项指标的名称与定义，其中 Appropriateness 衡量推荐与用户健康档案的相关性，Usefulness 衡量推荐能否促进用户健康改善。\",\n      \"steps\": [\n        \"接收并核对问卷或访谈回答、四项指标名称与定义、被评推荐及用户健康档案、偏好与健康目标；任一项评分或必要定义缺失时明确记录缺失，不推断、不补造。\",\n        \"按 Appropriateness 指标读取并记录该用户评分，确认评分落在 1–5 量表内且对应推荐与用户健康档案的相关性。\",\n        \"按 Usefulness 指标读取并记录该用户评分，确认评分落在 1–5 量表内且对应推荐能否促进用户健康改善。\",\n        \"按运行时结构化问卷提供的其余两项指标名称与定义，逐项读取并记录该用户 1–5 评分；问卷未提供定义时不得自行编造。\",\n        \"原样保留每条可选文字反馈并关联到对应指标、被评推荐及该用户；未填写文字反馈时记录为空，不臆造反馈内容。\",\n        \"汇总该用户四项指标的逐项评分与原样反馈，检查每项评分均在 1–5 量表内并与对应指标定义一致；不计算跨用户均值、p 值，也不设置或判断论文成功阈值。\"\n      ],\n      \"output\": \"该用户按四项满意度指标逐项记录的 1–5 评分（Appropriateness、Usefulness 及问卷提供的另两项），以及原样保留的可选文字反馈记录，关联被评推荐与对应用户健康档案、偏好和健康目标。\",\n      \"success\": \"对任意一份新的完整问卷或访谈回答，四项指标均记录到落在 1–5 量表内的真实用户评分，且每项评分与被评推荐及对应用户档案按该指标定义一致；未填写文字反馈时仍形成有效记录，有反馈时原样保留。无需据此计算跨用户均值、p 值或判断是否达到论文中的成功阈值。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"health-plans\",\n        \"subdomain\": \"satisfaction-rating\",\n        \"task\": \"satisfaction-rating-recording\",\n        \"inputs\": [\n          {\n            \"type\": \"satisfaction-rating\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"user-feedback\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"evaluated-recommendation\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"user-health-profile\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"metric-summary\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"feedback-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"with the prototype and provided feedback in four satisfaction metrics (Table\\nS8): (1) Appropriateness measures the relevance of the recommendations to\\nusers’ health proﬁles54–56; (2) Usefulness: Assesses whether the recommendations can contribute to users’ health improvement57,58. \\n\\nAfter giving informed consent,\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：原文 Table S8 列出四项满意度指标，本批可见原文仅展开 Appropriateness 与 Usefulness；另两项指标的名称与定义须由运行时结构化问卷提供，缺少时不得编造。\",\n      \"评分来源须为真实用户对实际体验或推荐的结构化问卷或访谈回答；不得以模拟用户评分或论文报告结果替代实际用户输入。\",\n      \"原文另使用跨用户统计方法计算中位数、p 值并对照成功阈值；本项按修订后需求仅记录单份问卷的四项评分与原样反馈，不执行跨用户统计或阈值判断。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意一份新的完整问卷或访谈回答，四项指标均有落在1–5量表范围内的评分，且每项评分与被评推荐及对应用户档案的对应指标一致；未填写文字反馈时仍形成有效记录，有反馈时原样保留。无需据此计算跨用户均值、p值或判断是否超过论文中的成功阈值。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（匿名）：用户U-01，推荐R-01（附U-01健康档案、偏好与目标）。运行时问卷提供四项：Appropriateness（推荐与健康档案相关性）、Usefulness（能否促进健康改善）、Clarity（问卷定义：内容是否清晰易懂）、Feasibility（问卷定义：是否可在日常执行）。四项评分依次为4、5、4、3；反馈：Appropriateness为“推荐与我的健康档案很相关”，Usefulness未填，Clarity为“表达清楚”，Feasibility仅为空白。按第1步核验齐全；第2至4步记录原始评分且均落在1–5；第5步将非空文本原样保留、未填或仅空白记为null；第6步形成完整四项metric_ratings，feedback依次为“推荐与我的健康档案很相关”、null、“表达清楚”、null，不计算均值、p值或阈值。\",\n  \"negative\": \"合成缺条件输入（匿名）：用户U-02，推荐R-02；运行时问卷提供Appropriateness、Usefulness及第三项Clarity的名称和定义，第四项仅给出名称Feasibility和评分4而未提供定义；Appropriateness=4（反馈“合适”）、Usefulness=5（未填）、Clarity=3（未填）、Feasibility=4（反馈“可执行”）。第1步发现Feasibility必要定义缺失并记入missing_items；第2至4步记录前三项，对Feasibility保留已知名称与原始评分但标记定义缺失，不编造定义；第5步Appropriateness反馈保留“合适”，Usefulness与Clarity未填记为null，Feasibility反馈保留但该条目仍不完整；第6步交付已核验部分并报告缺项，明确未完成，不推断定义或评分，也不视为四项完整成功。\"\n}"
+    }
+  ]
+}

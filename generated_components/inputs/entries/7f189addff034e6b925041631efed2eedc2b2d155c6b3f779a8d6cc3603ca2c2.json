@@ -1,0 +1,61 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:14a9231350138b07f07ce4179cec181243b656a7d33009d8cca272317bb2ae15",
+    "type": "skill",
+    "name": "calculator-impl-audit",
+    "description": "对 MedCalc-Bench 全部 55 个计算器实现与原始临床来源交叉核对，修复四类错误并补测，再用修正实现重算受影响样本标签。适用于计算器实现审计与参考标签修复。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需用户提供 MedCalc-Bench 仓库全部 55 个计算器实现及原始临床来源文档。",
+      "待确认：LLM 辅助代码分析所用模型与版本；当前使用 DSH 模型替代原文 GPT-5.2/Claude 模型。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-calculation",
+      "subdomain": "implementation-audit",
+      "task": "code-audit-and-label-repair",
+      "inputs": [
+        {
+          "type": "code",
+          "format": "python-implementations"
+        },
+        {
+          "type": "text",
+          "format": "clinical-source"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "code",
+          "format": "corrected-implementations"
+        },
+        {
+          "type": "text",
+          "format": "error-inventory"
+        },
+        {
+          "type": "dataset",
+          "format": "repaired-labels"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: calculator-impl-audit\ndescription: \"对 MedCalc-Bench 全部 55 个计算器实现与原始临床来源交叉核对，修复四类错误并补测，再用修正实现重算受影响样本标签。适用于计算器实现审计与参考标签修复。\"\n---\n\n# calculator-impl-audit\n## 输入\nMedCalc-Bench 仓库全部 55 个计算器实现代码、每个计算器对应的原始临床来源文档，以及受影响的 MedCalc-Bench 样本及其参考标签。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 起点：用户需提供 MedCalc-Bench 仓库全部 55 个计算器实现代码、每个计算器对应的原始临床来源（原发表论文、MDCalc 文档或临床指南），以及数据集原始参考标签。缺任一计算器实现或来源时不得编造其规则，该计算器记为缺口（不入 calc_count_total 的可计部分）。\n- 审计方法：逐个计算器读取实现，将公式系数、单位换算、分子量、评分项、逻辑、参数顺序、键名、文件路径、阈值、比较符号、精度与舍入逐项对照来源；来源明确写出的才算依据。\n- 四类归类：逻辑与公式（系数、单位换算、分子量、评分逻辑、缺失评分项）；运行时与实现（参数顺序、键名拼写、文件路径）；阈值与边界（边界分值、比较符号/单位阈值、量表缩放）；精度与舍入（中间舍入、有效数字偏一、显示公式符号）。\n- 每条错误记录：计算器、类别、来源判据、修正前取值、修正后取值。\n- 不预设错误清单：依据来源与实现实际差异判定，不得为凑数写入无来源的阈值或结论。\n- 约束：原文审计结合自动测试、人工复核与 LLM 辅助代码分析；本步骤由当前 DSH 模型直接审阅，替代原文模型组合仅作辅助，不等于复现原文模型结果。\n   预期 计算器审计记录：逐计算器核对表（55 个计算器的来源对应、有据/无据说明）与初始错误清单（每条含计算器、类别、来源判据、修正前值、修正后值）；缺口单列来源或实现缺失的计算器。\n   失败时 若缺少某计算器的实现或原始来源，该计算器标记为缺口并停止对该计算器的核对；仅对可核对的计算器产出审计记录，在报告中列出缺口清单及尚待确认的分析模型差异。\n2. - 起点：第 1 步审计记录与初始错误清单。\n- 为每个有来源的计算器编写测试套件：至少覆盖典型输入、各评分项/公式分支，以及来源界定的阈值边界例；对每条已识别错误写入能区分修正前后取值的断言；核心输出为规则型精确匹配或方程型容差（按数据集协议，原文保密为±5% 容差带）。\n- 对第 1 步清单逐条复核：确认差异确由来源与实现不一致引起，且断言能区分修正前后的值；断言或测试失败则返回第 1 步重新核对来源，不得为通过而编造阈值或改动来源规则。\n- 输出最终错误清单：每条含计算器、类别（四类之一）、来源判据、修正前后取值、对应断言。\n- 标注潜在传播：仅指出可能使参考标签系统性错误的条目（如键名拼写致某项恒为零、映射不匹配致某部分未计入），受污染样本由第 4 步重算确认，不在本步下结论。\n   预期 测试套件集（每个有来源的计算器对应一个测试文件及断言）与最终错误清单；后者沿用计算器、类别、判据、修正前后值、断言并标出潜在标签传播条目。\n   失败时 若某计算器无法写出可执行的断言或边界测试（缺少来源阈值依据），该计算器测试标记为缺口并在最终清单注明，不编造测试期望；其余计算器测试照常完成。\n3. - 按最终错误清单逐条修正实现：逻辑与公式错误改回来源公式/系数/单位换算/分子量/评分项；运行时与实现错误修正参数顺序、键名拼写、文件路径；阈值与边界错误改回来源阈值及比较符号；精度与舍入错误改为保留中间精度、按来源有效数字与舍入规则输出。\n- 修正项以来源为唯一判据；来源未明确给出的数值与舍入方式不修改、标为缺口。\n- 修正后对每个有测试套件且已修正的计算器重跑全部测试；全部通过才计入 suite_pass_count；未修正的计算器不计入 impl_fixed_count、suite_pass_count。\n- 记录逐条错误修正前后取值与实际测试结果，确认实现与来源一致后才将 impl_matches_source 视为 true。\n- 若失败：回到第 2 步修正对应测试/断言并重跑；仍因来源规则不足无法通过时，该计算器保留缺口并在报告写明原因。\n   预期 修正后计算器实现代码、逐条错误的修正前后取值与测试运行结果（每个计算器通过/失败/未修正），以及审计覆盖率统计（可计计算器数、已修正数、套件通过数、错误条数、四类中出现错误的类别数、与来源一致性判定）。\n   失败时 测试重跑失败时不得将计算器计入通过或声称与来源一致；保留失败记录并报告受影响的错误条目与计算器；若因来源依据不足无法修正，保留缺项不得猜测补齐；其余计算器照常完成。\n4. - 起点：第 3 步修正后实现与用户提供的原始数据集样本及参考标签。\n- 对每个受修正影响的计算器（第 3 步记录的已修正条目）及数据集中与该计算器相关的全部样本，用修正后实现重算参考分数；仅当某样本的参考标签由该受影响的错误计算器产出时，用新分值替换，否则保持原标签不变。\n- 逐计算器统计：受影响样本数、受影响样本范围（样本标识范围或数量）、标签修正前后值；未受影响样本标签保持不变。\n- 输出修正后的参考标签集（全量）与变更记录；并对受影响样本复核新参考分数与修正后实现计算结果一致。\n- 完成交付：修正后的计算器实现、每个计算器测试套件、按四类归类的错误清单（每条含计算器、类别、修正前后取值）、修正后参考标签集与受影响计算器/样本变更记录。\n   预期 修正后的参考标签集及样本变更记录（受影响计算器、类别、受影响样本数与范围、逐样本修正前后参考分数），与第 3 步实现、测试套件、错误清单合并为终交付。\n   失败时 若原始数据集标签缺失或某一受修正计算器的样本无法定位，则该计算器受影响样本数标记为未确认并在报告写明缺项，不凭猜测替换任何样本标签；未受影响样本标签照原样保留。若仅部分计算器受影响，仅报告这些并保持其余样本不变。\n## 输出\n修正后的计算器实现、每个计算器的测试套件、按四类归类的错误清单、修正后的参考标签集与受影响样本变更记录。\n## 完成条件\n每个计算器有测试套件且修正后通过；每条错误指明计算器、类别与修正前后取值；重算标签与修正后实现一致，未受影响样本标签不变。\n每个计算器都有对应测试套件且修正后通过；错误清单中每条都指明计算器、错误类别与修正前后取值；修正后的实现与原始临床来源一致。\n受影响样本的参考分数与修正后实现的计算结果一致；变更记录列出每个受影响计算器及受影响样本数；未受影响样本的标签保持不变。\n## 离线自检\n正常输入 匿名合成输入：3 个计算器。A（规则型）键名拼写 liver_diease 致肝病分值恒为 0，来源 liver_disease 分值应计；B（方程型）男性系数写成 0.7 而非来源 0.9；C 实现与来源一致；另 1 个来源缺失，入缺口。第 1 步核对出 A 属运行时与实现、B 属逻辑与公式，各含修正前后取值；calc_count_total 为 3。第 2 步为 A、B、C 写套件，对 A 写入带 liver_disease 输入断言分值恢复，B 写入可区分 0.7/0.9 的容差断言；A 的拼写错误判定会传播标签。第 3 步修正后三者套件均通过，impl_fixed_count=2，suite_pass_count=3，impl_matches_source=true，reported_error_count=2，errors_by_category=2（因一句两处错误各计入其所属类别），C 不计入。第 4 步：A 相关含肝病样本参考分数上升、其他样本不变；B 相关男性样本重算；变更记录列出 A、B 的受影响样本数；未受影响的 C 样本标签原样保留。\n条件不满足 边界/缺条件合成输入：D 计算器 BUN 阈值来源为 >19 mg/dL，实现比较写为 >20 mg/dL；测试套件用 BUN=20 恰落在阈值点上，来源规则下 20>19 成立应计分，修正前实现未计分，断言验证修正后对 BUN=20 输出新值。第 1 步分类为阈值与边界，记录修正前未计分、修正后计分。第 2 步编写含 BUN=20 边界断言；若来源未明确写 BUN=19 与 20 的归属单位即形成缺项，不自行增补阈值。第 3 步修正比较阈后套件通过。第 4 步将该计算器相关样本重算，记录受影响样本数。若该计算器来源文档缺失，则第 1 步即标记缺口不入 calc_count_total 可计部分，第 2、3 步跳过该计算器，报告中列出缺口，其余步骤照常完成。\n## 限制\n需用户提供 MedCalc-Bench 仓库全部 55 个计算器实现及原始临床来源文档。\n待确认：LLM 辅助代码分析所用模型与版本；当前使用 DSH 模型替代原文 GPT-5.2/Claude 模型。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"calculator-impl-audit\",\n    \"functionIds\": [\n      \"calculator-impl-audit\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"逐计算器与原始临床来源交叉核对、编写测试套件、识别四类错误、修正实现并重算受影响样本标签，均由当前模型直接完成，新建独立审计流程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"happens if you eliminate step 2 entirely?\\n\\n\\n\\nBenchmark Audit\\n\\n\\n\\nWe conducted a systematic review of all 55 calculator implementations in the MedCalc-Bench\\nrepository. Each implementation was cross-referenced against its primary clinical source (original\\npublication, MDCalc documentation, or clinical guideline). Test suites were written for each\\ncalculator.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Errors were identified through a combination of automated testing, manual review,\\nand LLM-assisted code analysis (GPT-5.2-Thinking, GPT-5.2-Pro, Claude Opus 4.5).\\n\\n\\n\\nError Taxonomy\\n\\nWe identified and fixed over 20 errors across four categories. Table 2 summarizes the findings.\\nTable 2: Calculator implementation errors by category.\\n\\n\\nLogic & formula errors\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Precision & rounding errors\\n\\n\\n\\nSteroid conversion intermediate rounding; significant digits\\nutility off-by-one; QTc Framingham formula display (÷ → +)\\n\\n\\n\\nImpact on Ground Truth\\n\\nSeveral of these errors propagate to ground-truth labels. For example, the CCI key typo\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"MedCalc-Bench 仓库全部 55 个计算器实现代码、每个计算器对应的原始临床来源文档，以及受影响的 MedCalc-Bench 样本及其参考标签。\",\n      \"steps\": [\n        \"逐计算器与原始论文、MDCalc 文档或临床指南交叉核对公式、系数、单位换算、评分项与阈值边界。\",\n        \"为每个计算器编写测试套件，并识别四类错误：逻辑与公式、运行时与实现、阈值与边界、精度与舍入。\",\n        \"修正实现并重跑测试套件，确认与原始临床来源一致。\",\n        \"用修正后的实现重算受影响样本的参考分数，替换被污染标签，列出受影响计算器与样本范围；未受影响样本标签保持不变。\"\n      ],\n      \"output\": \"修正后的计算器实现、每个计算器的测试套件、按四类归类的错误清单、修正后的参考标签集与受影响样本变更记录。\",\n      \"success\": \"每个计算器有测试套件且修正后通过；每条错误指明计算器、类别与修正前后取值；重算标签与修正后实现一致，未受影响样本标签不变。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-calculation\",\n        \"subdomain\": \"implementation-audit\",\n        \"task\": \"code-audit-and-label-repair\",\n        \"inputs\": [\n          {\n            \"type\": \"code\",\n            \"format\": \"python-implementations\"\n          },\n          {\n            \"type\": \"text\",\n            \"format\": \"clinical-source\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"code\",\n            \"format\": \"corrected-implementations\"\n          },\n          {\n            \"type\": \"text\",\n            \"format\": \"error-inventory\"\n          },\n          {\n            \"type\": \"dataset\",\n            \"format\": \"repaired-labels\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Errors were identified through a combination of automated testing, manual review,\\nand LLM-assisted code analysis (GPT-5.2-Thinking, GPT-5.2-Pro, Claude Opus 4.5).\\n\\n\\n\\nError Taxonomy\\n\\nWe identified and fixed over 20 errors across four categories. Table 2 summarizes the findings.\\nTable 2: Calculator implementation errors by category.\\n\\n\\nLogic & formula errors\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需用户提供 MedCalc-Bench 仓库全部 55 个计算器实现及原始临床来源文档。\",\n      \"待确认：LLM 辅助代码分析所用模型与版本；当前使用 DSH 模型替代原文 GPT-5.2/Claude 模型。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个计算器都有对应测试套件且修正后通过；错误清单中每条都指明计算器、错误类别与修正前后取值；修正后的实现与原始临床来源一致。\\n受影响样本的参考分数与修正后实现的计算结果一致；变更记录列出每个受影响计算器及受影响样本数；未受影响样本的标签保持不变。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：3 个计算器。A（规则型）键名拼写 liver_diease 致肝病分值恒为 0，来源 liver_disease 分值应计；B（方程型）男性系数写成 0.7 而非来源 0.9；C 实现与来源一致；另 1 个来源缺失，入缺口。第 1 步核对出 A 属运行时与实现、B 属逻辑与公式，各含修正前后取值；calc_count_total 为 3。第 2 步为 A、B、C 写套件，对 A 写入带 liver_disease 输入断言分值恢复，B 写入可区分 0.7/0.9 的容差断言；A 的拼写错误判定会传播标签。第 3 步修正后三者套件均通过，impl_fixed_count=2，suite_pass_count=3，impl_matches_source=true，reported_error_count=2，errors_by_category=2（因一句两处错误各计入其所属类别），C 不计入。第 4 步：A 相关含肝病样本参考分数上升、其他样本不变；B 相关男性样本重算；变更记录列出 A、B 的受影响样本数；未受影响的 C 样本标签原样保留。\",\n  \"negative\": \"边界/缺条件合成输入：D 计算器 BUN 阈值来源为 >19 mg/dL，实现比较写为 >20 mg/dL；测试套件用 BUN=20 恰落在阈值点上，来源规则下 20>19 成立应计分，修正前实现未计分，断言验证修正后对 BUN=20 输出新值。第 1 步分类为阈值与边界，记录修正前未计分、修正后计分。第 2 步编写含 BUN=20 边界断言；若来源未明确写 BUN=19 与 20 的归属单位即形成缺项，不自行增补阈值。第 3 步修正比较阈后套件通过。第 4 步将该计算器相关样本重算，记录受影响样本数。若该计算器来源文档缺失，则第 1 步即标记缺口不入 calc_count_total 可计部分，第 2、3 步跳过该计算器，报告中列出缺口，其余步骤照常完成。\"\n}"
+    }
+  ]
+}

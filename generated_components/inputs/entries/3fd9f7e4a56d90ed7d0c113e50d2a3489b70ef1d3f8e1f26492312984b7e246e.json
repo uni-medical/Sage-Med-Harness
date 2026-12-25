@@ -1,0 +1,84 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:b1a5a4cb082915196fc6f5172e7e08e32a3dc46cf206a4fa11a4123d948da97a",
+    "name": "py-analyze-roi-regions-5a6d9e16a9e3",
+    "source": {
+      "repository": "https://github.com/zhihuanglab/Pathology-CoT",
+      "revision": "5ae3d0499e1c4d694ab1682236277118e8b6bf25"
+    },
+    "description": "py-analyze-roi-regions-5a6d9e16a9e3 --json <JSON 对象> · def analyze_roi_regions(roi_images: list, output_dir: str, initial_messages: list = None, model_name: str = \"gpt-4o\", \n                       image_history_mode: str = \"current_only\", client: openai.OpenAI = None): Analyze each ROI region.\n\nimage_history_mode options:\n- \"current_only\": Only send current ROI image (default)\n- \"full_history\": Send all previous images in conversation history",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Analyze each ROI region.\n\nimage_history_mode options:\n- \"current_only\": Only send current ROI image (default)\n- \"full_history\": Send all previous images in conversation history",
+        "inputs": [
+          {
+            "type": "list",
+            "format": "roi_images"
+          },
+          {
+            "type": "str",
+            "format": "output_dir"
+          },
+          {
+            "type": "list",
+            "format": "initial_messages"
+          },
+          {
+            "type": "str",
+            "format": "model_name"
+          },
+          {
+            "type": "str",
+            "format": "image_history_mode"
+          },
+          {
+            "type": "openai.OpenAI",
+            "format": "client"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology-diagnostics",
+      "subdomain": "roi-reasoning",
+      "task": "analyze-roi-regions",
+      "inputs": [
+        {
+          "type": "roi-crop",
+          "format": "image"
+        },
+        {
+          "type": "task-context",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "roi-reasoning",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/zhihuanglab/Pathology-CoT\",\n  \"revision\": \"5ae3d0499e1c4d694ab1682236277118e8b6bf25\",\n  \"directory\": \"\",\n  \"bin\": \"py-analyze-roi-regions-5a6d9e16a9e3\",\n  \"python\": {\n    \"path\": \"pathology-o3/think_ln_classify.py\",\n    \"sha256\": \"931b4214734d4fbbcd0b929c9c5d71418a19bccff1f8cbc1697815f0af8c51fe\",\n    \"name\": \"analyze_roi_regions\",\n    \"signature\": \"def analyze_roi_regions(roi_images: list, output_dir: str, initial_messages: list = None, model_name: str = \\\"gpt-4o\\\", \\n                       image_history_mode: str = \\\"current_only\\\", client: openai.OpenAI = None):\",\n    \"description\": \"Analyze each ROI region.\\n\\nimage_history_mode options:\\n- \\\"current_only\\\": Only send current ROI image (default)\\n- \\\"full_history\\\": Send all previous images in conversation history\",\n    \"parameters\": [\n      {\n        \"name\": \"roi_images\",\n        \"annotation\": \"list\",\n        \"required\": true\n      },\n      {\n        \"name\": \"output_dir\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"initial_messages\",\n        \"annotation\": \"list\",\n        \"required\": false\n      },\n      {\n        \"name\": \"model_name\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"image_history_mode\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"client\",\n        \"annotation\": \"openai.OpenAI\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"pathology-o3/think_ln_classify.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"pathology-o3/think_ln_classify.py\",\n        \"sha256\": \"931b4214734d4fbbcd0b929c9c5d71418a19bccff1f8cbc1697815f0af8c51fe\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"reportlab\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

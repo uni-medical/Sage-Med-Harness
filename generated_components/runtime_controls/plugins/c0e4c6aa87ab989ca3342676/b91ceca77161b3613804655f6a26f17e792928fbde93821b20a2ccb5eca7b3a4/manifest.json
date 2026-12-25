@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c0e4c6aa87ab989ca3342676",
+  "entryVersion": "b91ceca77161b3613804655f6a26f17e792928fbde93821b20a2ccb5eca7b3a4",
+  "description": "本插件是 DSH/Cordis 的单文件编排插件（name=validation-repair-gate，inject=['tools']）：apply() 注册服务与工具 validationRepairGate，并以 ctx.on('session/event',...,{global:true}) 监听抽象验证失败事件 validationRepairGate/validation-failed。状态按会话隔离，工具裸调使用 isolated-default 作用域；每个工作流保存一个 blocked/released 状态。gateEnabled 为 true 时，收到验证失败事件先置 blocked，仅在已配置真实宿主工具 fixTool、recompileTool、handoffTool 时依次调用 fixTool（退回修正）、recompileTool（重新编译校验）以及通过后的 handoffTool（放行到执行入口）；重新编译 passed!==true 时保持 blocked 且不调用 handoffTool，不自动重试，需新的验证失败事件；缺少任一工具配置时保持 blocked 并在 missingConfig 中报告，不伪造调用。gateEnabled 为 false 时返回 pass-through（allowedToExecution=true）且不调用任何 port。service.configure/getConfig 提供公开配置接口。tests.mjs 含 node:test 纯逻辑正反例与真实宿主 runtimeCheck。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "bf55a1be10bc884a8947f7fe62b38e6fbd6dd34272fb3b6d37ba0bba110d32c3"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "7e91ea32158ab824576ea54b84e9b9462bd19222c638ac9cd6d23edd173c16e6"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "dc7437dcc67d9adf688568c3bbef70f9df37322680206ec9ec8a4a462b13baa0"
+    }
+  ]
+}

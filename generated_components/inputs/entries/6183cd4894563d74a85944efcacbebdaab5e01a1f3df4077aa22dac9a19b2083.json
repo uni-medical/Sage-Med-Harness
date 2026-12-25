@@ -1,0 +1,68 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:e990217974088712f33d5c65538ede6553513e65ed04e73ba64b1461fd3adfcd",
+    "name": "py-evaluation-ba36bb7c40ab",
+    "source": {
+      "repository": "https://github.com/constantjxyz/KERAP",
+      "revision": "368923665fabfa837ddd2b45f4f73a2fac55417b"
+    },
+    "description": "py-evaluation-ba36bb7c40ab --json <JSON 对象> · def evaluation(predictions, labels): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "evaluation",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "predictions"
+          },
+          {
+            "type": "unknown",
+            "format": "labels"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "diagnosis-prediction",
+      "task": "metric-computation",
+      "inputs": [
+        {
+          "type": "prediction",
+          "format": "boolean"
+        },
+        {
+          "type": "labels",
+          "format": "boolean"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evaluation-metrics",
+          "format": "table"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/constantjxyz/KERAP\",\n  \"revision\": \"368923665fabfa837ddd2b45f4f73a2fac55417b\",\n  \"directory\": \"\",\n  \"bin\": \"py-evaluation-ba36bb7c40ab\",\n  \"python\": {\n    \"path\": \"prediction/utils/evaluation.py\",\n    \"sha256\": \"decb05220003aaea1f8842abc543574cad7a7572884a4d95eda693e40d14f614\",\n    \"name\": \"evaluation\",\n    \"signature\": \"def evaluation(predictions, labels):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"predictions\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"labels\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"prediction/utils/evaluation.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"prediction/utils/evaluation.py\",\n        \"sha256\": \"decb05220003aaea1f8842abc543574cad7a7572884a4d95eda693e40d14f614\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"3743d50f2286fc85cc0e5ca8f61643147b215d24236a789e8e2c6b992fc0207b\",\n          \"requirement\": \"numpy==1.24.3\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"3743d50f2286fc85cc0e5ca8f61643147b215d24236a789e8e2c6b992fc0207b\",\n          \"requirement\": \"pandas==2.0.3\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

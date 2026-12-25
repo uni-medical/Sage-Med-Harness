@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e8167b0770633950960c9430d6d921b6aec343a46fd7b0e62cd0aedf4806753f",
+    "type": "skill",
+    "name": "meta-prompt-agent-dispatch",
+    "description": "对提供患者临床数据（如PS及可用其他模态）与任务类型的输入，执行Meta-Prompting方法：先由元代理评估数据是否足以直接预测，足够则直接给出风险概率，否则实例化专家代理细化任务后汇总预测，最终输出0–1风险概率与调度决策记录。当前模型直接执行，不依赖外部工具。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：可实例化的专家代理集合与触发条件。",
+      "以 currentModel 替代原文实验骨干模型，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "risk-prediction",
+      "task": "meta-prompt-dispatch",
+      "inputs": [
+        {
+          "type": "clinical-data",
+          "format": "patient-summary"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "probability",
+          "format": "decimal"
+        },
+        {
+          "type": "clinical-text",
+          "format": "dispatch-decision"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: meta-prompt-agent-dispatch\ndescription: \"对提供患者临床数据（如PS及可用其他模态）与任务类型的输入，执行Meta-Prompting方法：先由元代理评估数据是否足以直接预测，足够则直接给出风险概率，否则实例化专家代理细化任务后汇总预测，最终输出0–1风险概率与调度决策记录。当前模型直接执行，不依赖外部工具。\"\n---\n\n# meta-prompt-agent-dispatch\n## 输入\n患者的临床数据（PS，及可用的其他模态）与任务类型\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 元代理读取用户提供的患者临床数据与任务类型，逐模态记录可用性：列出每个模态名称、是否为患者总结PS、是否有实质内容（存在且与风险预测相关的关键信息，如人口学、生理指标、病情描述、结果相关线索）、是否缺失或为空。\n- 若未提供任务类型（如死亡率、再入院等风险预测目标），或未提供任何可用临床数据，无法评估：停止，报告缺任务类型或临床数据，不输出概率。\n- 否则进入第2步。\n   预期 病例数据清单：任务类型、各模态名称、是否有实质内容、缺失或空模态列表。\n   失败时 缺任务类型或全部模态为空：停止流程，向用户报告缺失的输入项，不编造数据，不给出风险概率。\n2. 元代理按以下互斥分支判断是否可直接预测（触发条件原文未给数值阈值，须按证据充分性判断并在记录中写明理由）：\n- 直接预测：数据清晰且足以对任务给出有依据的风险判断（如关键生理指标与病情线索已充分，无需专家补全）。\n- 实例化专家代理：数据不足或需细化（如仅PS而规则要求多模态评估、关键模态内容稀少或缺失、或需分模态细化任务）。\n- 记录决定为“直接预测”或“实例化专家代理”，写明理由及所依据或缺失的模态。\n- 仅当决定为实例化时执行第3步；决定为直接预测时跳过第3步，进入第4步。\n   预期 调度决定：类型（直接预测／实例化专家代理）、判断理由、依据或缺失的模态。\n   失败时 无法判断证据是否充分时，取保守分支“实例化专家代理”，并在理由中说明，不输出概率。\n3. 仅当第2步决定为“实例化专家代理”时执行：元代理根据第1步可用模态，为每个相关模态或子任务实例化一个专家代理，实例化内容写明：专家角色（该模态或子任务的分析者）、提供给它的患者数据（该模态内容；若为PS则给PS，其余按实际可用内容给，严禁编造缺失模态内容）、具体细化任务（该模态内与总任务相关的风险线索评估，要求给出0–1风险倾向或线索判断）、输出要求（给出该模态的独立判断及理由）；对缺失模态不实例化或显式标注“缺失，无专家输出”。\n- 收集各专家代理的结论后，元代理参考其结论细化总任务，并进入第4步。\n- 若没有任何专家代理产出有效结论（全部模态缺失或无法判断），停止并报告缺项，不输出概率。\n   预期 专家代理记录：每个专家代理的角色、输入模态、任务、结论（0–1倾向或线索判断及理由）；缺失模态标注。\n   失败时 无可用专家结论时停止并报告缺项；部分专家缺失时由其余结论汇总，记录中保留缺失标注。\n4. 元代理给出最终风险概率：\n- 直接预测分支：基于第1步数据与第2步理由，直接给出0–1之间的风险概率及简要依据。\n- 实例化分支：汇总第3步各专家结论为单一风险概率（参考各模态判断，说明整合方式与依据），并标注其来自细化任务后汇总。\n- 撰写调度决策记录，必须显式写明是“直接预测”还是“调用了专家代理”；调用了专家代理时列出所调用专家及其任务与结论。\n- 若判断结果高度不确定，仍给出概率或停止，但不得给临床诊疗承诺；需注明概率来自当前模型判断，非原实验骨干模型结果。\n   预期 最终风险概率（0–1）与调度决策记录（决定类型、专家调用内容或直接预测依据）。\n   失败时 无法得出任何有依据的概率时，停止，报告无法预测及缺项；不得以0.5等猜测值补齐而不说明。\n5. 元代理输出最终结果：呈现0–1风险概率与调度决策记录，记录中体现元代理是直接预测还是调用了专家代理；若有缺失模态或不确定项一并列明；不附加临床诊疗承诺与论文分数复现声明。\n   预期 交付：最终风险概率、调度决策记录（直接预测或专家调用详情）、缺失或不确定项说明。\n   失败时 若最终概率或调度记录任一缺失，报告缺项并停止，不交付不完整结果。\n## 输出\n最终风险概率及元代理的调度决策记录\n## 完成条件\n输出中体现元代理是直接预测还是调用了专家代理，并给出最终概率\n输出中体现元代理是直接预测还是调用了专家代理，并给出最终概率。\n## 离线自检\n正常输入 合成输入：任务类型为死亡率风险预测，数据含PS，内容为匿名患者“60岁男性，入ICU时低血压、尿量少、乳酸升高、需升压药”，无CXR与其他模态。第1步：任务已给，PS有实质内容，列出模态PS有内容、其他无。第2步：关键生理指标与病情线索充分，判断为直接预测，记录理由“PS已含病情与生理线索，可直接判断”。第3步跳过。第4步：得风险概率如0.78，调度记录写“直接预测，未调用专家代理，依据PS关键指标”。第5步交付概率与记录，标注模型差异。\n条件不满足 合成输入：任务类型为再入院风险预测，PS仅有“患者入院，一般情况尚可”，其余模态均为空。第1步：PS无实质关键内容，列缺失模态。第2步：数据不足以直接判断，决定“实例化专家代理”，标注缺失模态。第3步：因所有模态均无实质内容，无专家可实例化或专家无有效结论，停止并报告缺项，不输出概率。另边界：若仅PS为空而CXR报告有内容，则对CXR实例化专家代理，汇总其结论给出概率，并记录缺失PS，不编造PS内容。\n## 限制\n待确认：可实例化的专家代理集合与触发条件。\n以 currentModel 替代原文实验骨干模型，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"meta-prompt-agent-dispatch\",\n    \"functionIds\": [\n      \"meta-prompt-agent-dispatch\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文 Meta-Prompting 基线由元代理评估患者临床数据，决定直接给出预测或实例化其他专家代理细化任务后再输出最终预测。currentModel 可直接完成元代理的评估、调度与最终概率输出，无需外部工具；移除它会缺少调度决策记录与最终概率。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"allow the model to first generate a reasoning\\nstep, then use that reasoning to produce a prediction (Wei et al., 2022).\\n\\n\\n\\nMeta-Prompting: A baseline where a meta-agent\\nevaluates the data and either makes a prediction\\nor instantiates other expert agents to help refine\\nits task (Hou et al., 2022).\\n\\n\\n\\nTraj-CoA + Multimodal Judge: A baseline that\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Benchmark Study of LLM Agents for Multimodal Clinical Prediction Tasks\\n\\n\\n\\nComparison of Supervised, Single-Agent, and Multi-Agent architectures\\non the 4-modality dataset. \\n\\nMajority Vote\\nDebate\\nMeta-Prompt\\nTraj-CoA\\nMDAgents\\nMedAgents\\n\\n0.748 (0.727 - 0.768)\\n0.631 (0.607 - 0.656)\\n0.599 (0.573 - 0.625)\\n0.762 (0.743 - 0.780)\\n0.624 (0.601 - 0.647)\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者的临床数据（PS，及可用的其他模态）与任务类型\",\n      \"steps\": [\n        \"元代理读取患者临床数据与任务类型，评估数据是否足以直接判断。\",\n        \"若数据已足够清楚，元代理直接给出风险概率并记录\\\"直接预测\\\"。\",\n        \"若数据不足或需细化，元代理实例化其他专家代理分别处理相关部分，收集其结论后再汇总细化任务。\",\n        \"记录元代理是直接预测还是调用了专家代理及其调用内容。\",\n        \"输出最终 0–1 风险概率与调度决策记录。\"\n      ],\n      \"output\": \"最终风险概率及元代理的调度决策记录\",\n      \"success\": \"输出中体现元代理是直接预测还是调用了专家代理，并给出最终概率\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"risk-prediction\",\n        \"task\": \"meta-prompt-dispatch\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-data\",\n            \"format\": \"patient-summary\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"probability\",\n            \"format\": \"decimal\"\n          },\n          {\n            \"type\": \"clinical-text\",\n            \"format\": \"dispatch-decision\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"allow the model to first generate a reasoning\\nstep, then use that reasoning to produce a prediction (Wei et al., 2022).\\n\\n\\n\\nMeta-Prompting: A baseline where a meta-agent\\nevaluates the data and either makes a prediction\\nor instantiates other expert agents to help refine\\nits task (Hou et al., 2022).\\n\\n\\n\\nTraj-CoA + Multimodal Judge: A baseline that\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：可实例化的专家代理集合与触发条件。\",\n      \"以 currentModel 替代原文实验骨干模型，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出中体现元代理是直接预测还是调用了专家代理，并给出最终概率。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：任务类型为死亡率风险预测，数据含PS，内容为匿名患者“60岁男性，入ICU时低血压、尿量少、乳酸升高、需升压药”，无CXR与其他模态。第1步：任务已给，PS有实质内容，列出模态PS有内容、其他无。第2步：关键生理指标与病情线索充分，判断为直接预测，记录理由“PS已含病情与生理线索，可直接判断”。第3步跳过。第4步：得风险概率如0.78，调度记录写“直接预测，未调用专家代理，依据PS关键指标”。第5步交付概率与记录，标注模型差异。\",\n  \"negative\": \"合成输入：任务类型为再入院风险预测，PS仅有“患者入院，一般情况尚可”，其余模态均为空。第1步：PS无实质关键内容，列缺失模态。第2步：数据不足以直接判断，决定“实例化专家代理”，标注缺失模态。第3步：因所有模态均无实质内容，无专家可实例化或专家无有效结论，停止并报告缺项，不输出概率。另边界：若仅PS为空而CXR报告有内容，则对CXR实例化专家代理，汇总其结论给出概率，并记录缺失PS，不编造PS内容。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a115b1b6f17a873f10600d51",
+  "entryVersion": "778f0a84161d19701e492bd02f8364b7b3f699ffec76bd473fd179b18a13e2ed",
+  "description": "orchestration 角色默认叠加插件：在 DSH/Cordis 宿主中拦截一次 step/turn 内的工具调用错误返回，按原文“Recover from tool call errors (retry/fallback)”执行原地重试（retry）或回退（fallback：将失败证据标记为不可用并换用配置的替代工具），随后继续推进流程而不将错误直接上抛中断该步。纯函数 decideToolError 判定动作；宿主通过 ctx.tools.execute 中的包装器 observe 注册的 onToolCall/onToolError 中间件读取真实批次结果、重试或回退执行替代工具，并以 per-session/per-step 状态计数与上限控制；另提供 medOrchStep.drive（Agent 驱动辅助，followup + whendle 协议）与 medOrchStep.state 只读服务，以及 /medOrch 折叠命令查看触发统计。配置：maxRetries（默认1）、fallbackTools（工具名→替代工具列表）、onFallback（onFallback 动作）。无替换（replaces=[]），不挂载 AgentLoop、不设工厂、不注册条件工具。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5e0b28006b9bdad9e8bcc303e075e273cf5f9b1a2a95e86aae5d5ae75eed7881"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "775ac5eeba280bf204c065d14bba937bbd7bffa31014dec7b56c51291682da78"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "82b23eab3abadc75300408ec294afbdd83991e3807c7a06f7a1e261ff0ab6999"
+    }
+  ]
+}

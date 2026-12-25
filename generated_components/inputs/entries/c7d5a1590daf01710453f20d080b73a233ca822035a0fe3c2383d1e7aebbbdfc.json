@@ -1,0 +1,55 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:39147e2ee751901f6bda050ac069a444adba5218158b92b7fdeb2b4a2f2d5856",
+    "type": "skill",
+    "name": "persona-psychometric-alignment",
+    "description": "适用于输入一组患者 persona 与经临床验证的 AUD 表型队列、明确配对关系及同一已验证工具在同一特征上同时给出的连续分数和离散严重度类别时，按配对队列计算 Cohen's kappa（cohens_kappa）与 Spearman's rho（spearmans_rho），并列报告并定位到每对 persona—临床表型。仅反映给定工具下的对齐，不替代临床有效性验证，也不复现原论文的具体数值。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要临床验证的 AUD 表型队列作为对照输入。",
+      "待确认：验证工具的具体条目与严重度类别划分（连续分数与离散严重度类别的取值方式）。",
+      "统计量输出只表示在给定验证工具下的对齐全，不声称 persona 已获临床有效。",
+      "更换为当前模型执行数值计算不会改变 rho 等值，但不会复现论文中的对齐数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "psychotherapy",
+      "subdomain": "psychometric-validation",
+      "task": "persona-clinical-alignment",
+      "inputs": [
+        {
+          "type": "patient-persona-cohort",
+          "format": "json"
+        },
+        {
+          "type": "clinical-phenotype-cohort",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "alignment-statistics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: persona-psychometric-alignment\ndescription: \"适用于输入一组患者 persona 与经临床验证的 AUD 表型队列、明确配对关系及同一已验证工具在同一特征上同时给出的连续分数和离散严重度类别时，按配对队列计算 Cohen's kappa（cohens_kappa）与 Spearman's rho（spearmans_rho），并列报告并定位到每对 persona—临床表型。仅反映给定工具下的对齐，不替代临床有效性验证，也不复现原论文的具体数值。\"\n---\n\n# persona-psychometric-alignment\n## 输入\n患者 persona 队列、临床验证的 AUD 表型队列，以及验证工具条目（含连续分数与离散严重度类别）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 第1步（读取与配对）：读取患者 persona 队列、临床验证 AUD 表型队列、已验证工具条目及 persona↔临床表型匹配关系。分析单元定义为（已验证工具标识及版本，特征代码）；仅在同一单元、同一特征、同一工具版本下取数，禁止跨特征或跨版本拼接。配对优先采用显式匹配表；无显式表时，仅当 persona 与临床记录含唯一一致的表型匹配键时采用；不唯一则标“配对缺口”，不猜测。逐匹配对提取：persona_id、clinical_phenotype_id、persona 离散类别、临床离散类别、persona 连续分数、临床连续分数，并记录缺失情况。检查该工具是否对该特征同时提供连续分数与离散严重度类别；若否，标该单元未满足双统计触发条件并注明缺哪一种。不得自行补造类别、分数、量表或条目划分。\n   预期 第1步产出的《配对数据表》包含：各分析单元的工具标识及版本、特征代码、N 个匹配对；每对的 persona_id、clinical_phenotype_id、两项离散类别、两项连续分数、缺失标志；单元级双统计触发标志（满足／缺离散／缺连续／两者皆缺／配对不唯一／工具或特征不一致）。\n   失败时 若 persona 队列、临床队列、工具条目或匹配关系缺失，或配对键不唯一、跨工具、跨版本、跨特征无法对齐，停止受影响分析单元并报告具体缺项，不猜测配对、不生成统计量；其他可独立对齐的单元照常处理。\n2. 第2步（双统计计算）：仅当第1步确认同一已验证工具在同一特征上同时提供连续分数与离散严重度类别（双统计触发=满足）时进入本步；未满足则不执行双统计，记录所缺形式，不用单边结果冒充双字段完整结果。满足后两项按各自完备条件独立计算：\n- Cohen's kappa（固定输出字段 cohens_kappa）：每个匹配对 i 的离散类别为 a_i（persona）与 b_i（临床），N≥1。p_o=(1/N)Σ_i 1[a_i=b_i]。取双方类别并集，类别 k 在 persona、临床方分别计数 n_a,k、n_b,k；p_e=Σ_k(n_a,k/N)(n_b,k/N)。cohens_kappa=(p_o−p_e)/(1−p_e)。保留完整浮点值，不预先舍入，不截断。若任一匹配对缺离散类别、类别量表不可比或 p_e=1，则 cohens_kappa 不可计算并报告原因，不得写成0或1。\n- Spearman's rho（固定输出字段 spearmans_rho）：匹配对连续分数为 x_i（persona）与 y_i（临床）。分别在 x 与 y 内部按升序赋秩，并列值取平均秩 r_i^x、r_i^y；令 r̄_x=(1/N)Σr_i^x，r̄_y=(1/N)Σr_i^y；spearmans_rho=Σ_i(r_i^x−r̄_x)(r_i^y−r̄_y)/sqrt(Σ_i(r_i^x−r̄_x)^2·Σ_i(r_i^y−r̄_y)^2)。保留完整浮点值，不预先舍入。若任一匹配对缺连续分数、连续量尺不可比、N<2或任一秩方差为0，则 spearmans_rho 不可计算并报告原因，不得写成0或1。\n两项各自判断分母与完备性；一项不可计算不影响另一项按规则计算。两项并列报告以提供互补视角。\n   预期 第2步产出的《单元统计表》按分析单元记录：N、未舍入的 cohens_kappa 与 spearmans_rho（各自可为数值或明确“不可计算＋原因”）、离散类别并集及计数、两组平均秩、p_o、p_e 及分母是否为零；不满足触发条件或缺数据的单元记录缺项，不填伪造数字。\n   失败时 若某统计量分母为0、数据缺失或量表不可比，将该字段标为不可计算并说明原因，不写0或1；仅一项失败时另一项照常报告；若双统计触发条件不满足，报告缺哪种形式，不插补、不擅自删对，也不声称已获完整双统计对齐。\n3. 第3步（逐对映射）：将第2步《单元统计表》按分析单元与第1步《配对数据表》关联，为每个匹配对输出：工具及特征、persona_id、clinical_phenotype_id、离散类别对、离散一致标志（1=相同，0=不同）、连续分数对、两人的秩 r_i^x 与 r_i^y、秩差 d_i=r_i^x−r_i^y、该单元 cohens_kappa 与 spearmans_rho 的数值或未定义原因。通过单元标识关联时须保持一一可追溯，使统计量能定位到具体 persona 与具体临床表型。一致标志仅用于解释 kappa，单对秩差仅用于解释 rho，均不得代替单元统计量。某统计量不可计算时，仍保留逐对映射并注明原因。\n   预期 第3步产出的《逐对映射表》每条记录含工具标识及版本、特征、persona_id、clinical_phenotype_id、离散类别对及一致标志、连续分数对、两组秩、d_i、所属单元的 cohens_kappa 与 spearmans_rho（或未定义原因），可追溯至具体 persona 与具体临床表型。\n   失败时 若缺少配对关系或第2步无对应单元统计，不得编造关联；仅对关系完整的记录输出映射，无法关联的单元或配对列明缺项并停止其输出，其余记录照常输出。\n4. 第4步（交付）：按分析单元汇总交付：工具标识及版本、特征代码、N_pairs、字段 cohens_kappa、字段 spearmans_rho、逐对映射（含每对 persona 与临床表型标识、原始离散类别与连续分数、秩及 d_i），以及不可计算项的原因或数据缺口。仅当对应条件满足且分母非零时，cohens_kappa 与 spearmans_rho 写成未预舍入的数值；否则写 null 并附“不可计算＋原因”，不得用0、1或舍入值占位。报告须注明：结果只表示在一个给定已验证工具及特征下的对齐，不声称 persona 已获临床有效；更换新队列不会复现原论文的对齐数值；若未提供具体工具条目或严重度类别定义，保留该规则缺口，不自行定义量表。\n   预期 交付《persona—临床 AUD 表型对齐结果》：每个可计算分析单元含数值 cohens_kappa 与 spearmans_rho 及可定位到具体 persona 与临床表型的逐对映射；不可计算项明确 null、缺项与原因，并保留“仅反映给定工具下对齐”的限定。\n   失败时 若关键输入、工具条目、严重度类别定义、匹配关系或统计所需数据缺失，报告缺项与受影响单元/字段，不输出猜测值；部分单元可算时照常交付可算单元并单列不可算单元。\n## 输出\npersona 与临床 AUD 表型队列的对齐统计结果（Cohen's kappa 与 Spearman's rho），可对应到具体 persona 与临床表型。\n## 完成条件\n对任意新 persona 队列，产出 kappa 与 rho 两项对齐统计，且可对应到具体 persona 与临床表型。\n对任意新 persona 队列，产出 kappa 与 rho 两项对齐统计，且可对应到具体 persona 与临床表型。\n## 离线自检\n正常输入 合成输入：一单元，已验证工具 I1 v1，特征 AUD-severity，6 个匹配对 P1–C1 至 P6–C6，连续分数与离散类别齐全且同向。persona 离散=[轻,中,中,重,重,中]，临床离散=[轻,轻,中,中,重,重]；persona 连续=[10,20,30,45,50,35]，临床连续=[8,18,28,35,48,55]。按步骤1配对并确认触发；步骤2：p_o=3/6=1/2，persona 类别计数（轻1、中3、重2），临床（2、2、2），p_e=(1×2+3×2+2×2)/36=12/36=1/3，cohens_kappa=(1/2−1/3)/(1−1/3)=1/4=0.25。连续秩：persona=[1,2,3,5,6,4]，临床=[1,2,3,4,5,6]，d=[0,0,0,1,1,−2]，Σd²=6，spearmans_rho=1−6×6/(6×(36−1))=29/35≈0.828571…，不预先舍入。步骤3输出6对映射，如 P6–C6：离散（中,重）不一致，连续35对55，秩4对6，d=−2。步骤4交付两字段数值及逐对映射，体现非完全一致且可追溯，而非1和1。\n条件不满足 合成输入：一单元，已验证工具 I1 v1，特征 AUD-severity，4 个匹配对，工具同时提供两类分数但无对比与变异。persona 离散全为“中”，临床离散全为“中”；persona 连续全为40，临床连续全为50。步骤1配对并确认触发，输出4对映射。步骤2：p_o=4/4=1，类别并集仅“中”，p_e=(4/4)×(4/4)=1，cohens_kappa 分母1−p_e=0，标“不可计算：p_e=1”；连续值分别全并列，两组平均秩均2.5，秩方差均为0，spearmans_rho 分母为0，标“不可计算：秩方差为0”。步骤3保留4对映射并附未定义原因；步骤4两字段均写 null 并报告不可计算原因，不因观测一致而写成 kappa=1，也不写 rho=0或1，不编造统计结果。\n## 限制\n需要临床验证的 AUD 表型队列作为对照输入。\n待确认：验证工具的具体条目与严重度类别划分（连续分数与离散严重度类别的取值方式）。\n统计量输出只表示在给定验证工具下的对齐全，不声称 persona 已获临床有效。\n更换为当前模型执行数值计算不会改变 rho 等值，但不会复现论文中的对齐数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"persona-psychometric-alignment\",\n    \"functionIds\": [\n      \"persona-psychometric-validation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文要求对 persona 与临床验证的 AUD 表型队列做心理测量对齐，且当验证工具同时给出连续分数与离散严重度类别时，同时计算 Cohen's kappa 与 Spearman's rho 以提供互补视角。该对齐判定与统计计算属可由当前模型直接完成的规程，目录 cli 仅对 ClinicalBench 结果文件打分，MCP 为 HPO 表型/基因检索，均无 persona-临床队列对齐或 kappa/rho 计算入口，故新建 skill。移除它则没有 persona 与临床队列的对齐统计结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"When validated instruments provided both continuous scores and discrete severity categories for the same characteristic, both Cohen’s kappa and Spearman’s rho were calculated\\nto provide complementary perspectives on alignment.\\n\\n\\nWhile the psychometric validation confirms the soundness of the patient personas, a critical\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者 persona 队列、临床验证的 AUD 表型队列，以及验证工具条目（含连续分数与离散严重度类别）。\",\n      \"steps\": [\n        \"逐条读取患者 persona 的特征描述与临床验证 AUD 表型队列中各表型在验证工具上的条目取值。\",\n        \"当验证工具同时给出连续分数与离散严重度类别时，对同一特征分别计算 Cohen's kappa（离散一致）与 Spearman's rho（连续秩相关），两者并列报告。\",\n        \"把对齐统计结果逐项对应到具体 persona 与具体临床表型。\",\n        \"输出包含 kappa 与 rho 的对齐统计结果。\"\n      ],\n      \"output\": \"persona 与临床 AUD 表型队列的对齐统计结果（Cohen's kappa 与 Spearman's rho），可对应到具体 persona 与临床表型。\",\n      \"success\": \"对任意新 persona 队列，产出 kappa 与 rho 两项对齐统计，且可对应到具体 persona 与临床表型。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"psychotherapy\",\n        \"subdomain\": \"psychometric-validation\",\n        \"task\": \"persona-clinical-alignment\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-persona-cohort\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"clinical-phenotype-cohort\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"alignment-statistics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"When validated instruments provided both continuous scores and discrete severity categories for the same characteristic, both Cohen’s kappa and Spearman’s rho were calculated\\nto provide complementary perspectives on alignment.\\n\\n\\nWhile the psychometric validation confirms the soundness of the patient personas, a critical\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要临床验证的 AUD 表型队列作为对照输入。\",\n      \"待确认：验证工具的具体条目与严重度类别划分（连续分数与离散严重度类别的取值方式）。\",\n      \"统计量输出只表示在给定验证工具下的对齐全，不声称 persona 已获临床有效。\",\n      \"更换为当前模型执行数值计算不会改变 rho 等值，但不会复现论文中的对齐数值。\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新 persona 队列，产出 kappa 与 rho 两项对齐统计，且可对应到具体 persona 与临床表型。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：一单元，已验证工具 I1 v1，特征 AUD-severity，6 个匹配对 P1–C1 至 P6–C6，连续分数与离散类别齐全且同向。persona 离散=[轻,中,中,重,重,中]，临床离散=[轻,轻,中,中,重,重]；persona 连续=[10,20,30,45,50,35]，临床连续=[8,18,28,35,48,55]。按步骤1配对并确认触发；步骤2：p_o=3/6=1/2，persona 类别计数（轻1、中3、重2），临床（2、2、2），p_e=(1×2+3×2+2×2)/36=12/36=1/3，cohens_kappa=(1/2−1/3)/(1−1/3)=1/4=0.25。连续秩：persona=[1,2,3,5,6,4]，临床=[1,2,3,4,5,6]，d=[0,0,0,1,1,−2]，Σd²=6，spearmans_rho=1−6×6/(6×(36−1))=29/35≈0.828571…，不预先舍入。步骤3输出6对映射，如 P6–C6：离散（中,重）不一致，连续35对55，秩4对6，d=−2。步骤4交付两字段数值及逐对映射，体现非完全一致且可追溯，而非1和1。\",\n  \"negative\": \"合成输入：一单元，已验证工具 I1 v1，特征 AUD-severity，4 个匹配对，工具同时提供两类分数但无对比与变异。persona 离散全为“中”，临床离散全为“中”；persona 连续全为40，临床连续全为50。步骤1配对并确认触发，输出4对映射。步骤2：p_o=4/4=1，类别并集仅“中”，p_e=(4/4)×(4/4)=1，cohens_kappa 分母1−p_e=0，标“不可计算：p_e=1”；连续值分别全并列，两组平均秩均2.5，秩方差均为0，spearmans_rho 分母为0，标“不可计算：秩方差为0”。步骤3保留4对映射并附未定义原因；步骤4两字段均写 null 并报告不可计算原因，不因观测一致而写成 kappa=1，也不写 rho=0或1，不编造统计结果。\"\n}"
+    }
+  ]
+}

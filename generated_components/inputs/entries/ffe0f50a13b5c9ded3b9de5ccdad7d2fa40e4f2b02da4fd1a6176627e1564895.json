@@ -1,0 +1,60 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:7140c920233ace98d01e415e6a40411f1c5d4b2b1e194800e53b718bbb07dd6d",
+    "type": "skill",
+    "name": "calc-answer-evaluate",
+    "description": "依据 MedCalc-Bench 的三类判据，对模型在病历计算实例上的预测答案逐条判定对错并汇总准确率：规则型须完全一致；实验室检验、体格检查与剂量换算型须在真值 5% 内；日期型须精确匹配。适用于评测结果核算。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "5% 容差与日期精确匹配判据须与实例的计算器类型标签（实验室检验/体格检查/剂量换算/日期类）配套提供。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "benchmark-evaluation",
+      "task": "answer-judgeation",
+      "inputs": [
+        {
+          "type": "model-answer",
+          "format": "text"
+        },
+        {
+          "type": "ground-truth",
+          "format": "text"
+        },
+        {
+          "type": "calculator-type-label",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "per-instance-correctness",
+          "format": "text"
+        },
+        {
+          "type": "accuracy-summary",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: calc-answer-evaluate\ndescription: \"依据 MedCalc-Bench 的三类判据，对模型在病历计算实例上的预测答案逐条判定对错并汇总准确率：规则型须完全一致；实验室检验、体格检查与剂量换算型须在真值 5% 内；日期型须精确匹配。适用于评测结果核算。\"\n---\n\n# calc-answer-evaluate\n## 输入\n模型对某条病历-问题实例给出的答案（及可选解释），以及该实例的 ground truth 答案与计算器类型标签。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 逐条读取实例的预测答案、可选解释、ground truth 答案与计算器类型标签，并核对标签是否缺失或落在三类判据之内。\n- 判据一：所有 rule-based 计算器，最终答案必须与 ground truth 完全一致。\n- 判据二：equation-based 计算器中属实验室检验（lab tests）、体格检查（physical tests）或剂量换算（dosage conversion）的，预测值须在 ground truth 的 5% 以内。\n- 判据三：equation-based 中属日期类（date-based equation）的，预测日期须与 ground truth 精确一致。\n- 标签缺失或不属以上任一类时，记录该项为待确认，不猜测判据；仅解释文本而无最终答案也记待确认。\n   预期 实例判据分配表：每条含实例 ID、预测答案、ground truth、计算器类型标签所属判据（一/二/三/待确认）及待确认原因（如有）。\n   失败时 输入缺少 ground truth 或计算器类型标签时，该条标记待确认并继续处理其余实例；不得为该条臆造判据或真值。\n2. 对判据一的实例执行 rule-based 完全一致判定：将预测最终答案与 ground truth 按原文要求的答案形式逐字比对，数值、单位与表述形式均须一致，不设容差；解释文本不参与比对。一致记正确，不一致记错误。\n   预期 判据一逐条判定：实例 ID、预测答案、ground truth、正确/错误。\n   失败时 预测答案缺失或不可读时记待确认并保留原值，不补全；其余实例照常判定。\n3. 对判据二（equation-based 中的实验室检验、体格检查、剂量换算）执行 5% 容差判定：解析预测值与 ground truth 为同一单位下的数值，计算相对偏差 |预测值 − ground truth| / |ground truth|。\n- 相对偏差 ≤ 0.05 记正确；> 0.05 记错误。\n- 单位不同时先换算为真值单位再比较；无法解析为数值记待确认。\n- ground truth 为 0 时相对偏差无定义，记待确认。\n   预期 判据二逐条判定：实例 ID、预测值、ground truth、相对偏差、正确/错误/待确认。\n   失败时 预测值无法解析为数值、单位不可换算或真值为 0 时，该条记待确认并说明原因，不影响其他实例。\n4. 对判据三（equation-based 日期类计算，如 EDD/EDC/EGA 等日期输出）执行精确匹配判定：将预测日期/时间与 ground truth 按同一日期格式（年-月-日，含时间时含时刻）规范化后比较，完全一致记正确，任一字段不同记错误；不设容差。无法解析为日期记待确认。\n   预期 判据三逐条判定：实例 ID、规范化预测日期、规范化 ground truth、正确/错误/待确认。\n   失败时 预测值或真值无法解析为日期、格式不可规范化时记待确认并保留原字符串，其余实例照常判定。\n5. 输出每条实例的正确/错误/待确认判定，并汇总准确率。\n- 按判据一、判据二、判据三分别与整体汇总：准确率 = 判为正确的实例数 / 有效判定（正确+错误）实例数；待确认实例单列，不计入分子与分母。\n- 汇总须逐条加总，使之可由逐条判定复算；若某类无有效实例，该组准确率记为不适用。\n   预期 最终评测报告：包含逐条判定列表、按判据分组的准确率、整体准确率与待确认清单。\n   失败时 存在待确认实例时须在报告中显式列出其 ID 与原因，并说明其未计入准确率；不得以猜测值补齐后计入汇总。\n6. 汇总前复核：抽查逐条判定是否与判据分配及数值比对一致，确认每条正确/错误/待确认结论仅依据对应判据得出，并确认各组准确率可由逐条记录复算得到；发现不一致时回退到对应判据步骤修正后再输出。\n   预期 复核通过的评测报告，含逐条判定、分组与整体准确率、待确认清单。\n   失败时 复核发现判定或汇总不一致时，回到对应步骤重新判定，不输出未复算一致的汇总。\n## 输出\n每条实例的正确/错误判定，以及按计算器类型或整体汇总的准确率。\n## 完成条件\n每条实例均按对应判据给出明确对错结论，汇总准确率可由逐条判定复算得到。\n每条实例都按对应判据给出明确的对错结论，且汇总准确率可由逐条判定复算得到。\n## 离线自检\n正常输入 匿名合成正常输入共4条：(1) rule-based，ground truth 为“高血压”，预测“高血压” → 完全一致，正确。(2) equation-based 实验室检验，真值 10.0，预测 10.4 → 相对偏差 0.04 ≤ 0.05，正确。(3) equation-based 实验室检验，真值 10.0，预测 10.8 → 相对偏差 0.08 > 0.05，错误。(4) equation-based 日期类，真值 2024-03-15，预测 2024-03-15 → 精确一致，正确。准确率：判据一 1/1=100%，判据二 1/2=50%，判据三 1/1=100%，整体 3/4=75%，可由逐条复算。\n条件不满足 匿名合成异常输入共3条：(1) rule-based，真值“阳性”，预测“阴性” → 不一致，错误。(2) equation-based 剂量换算，真值 5 mg，预测 5.3 mg → 相对偏差 0.06 > 0.05，错误（边界反例）；另预测 5.2 mg 则 0.04 ≤ 0.05 为正确。(3) 标签缺失的实例，预测 4.0、真值 4.0 → 记待确认，不猜测判据、不计入准确率分母。结果：有效判定 2 条均错误，整体准确率 0/2=0%；待确认清单列出第3条及原因，报告显式说明其未计入汇总。\n## 限制\n5% 容差与日期精确匹配判据须与实例的计算器类型标签（实验室检验/体格检查/剂量换算/日期类）配套提供。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"calc-answer-evaluate\",\n    \"functionIds\": [\n      \"calc-answer-evaluate\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前模型直接完成逐条判定与准确率汇总：按计算器类型选择判据（rule-based 精确一致；equation-based 实验室/体格/剂量换算在 ground truth 5% 内；日期类方程精确匹配），逐条给出对错并汇总准确率。移除该项将缺少评测判定与准确率结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Based on the output type, we have three different evaluation settings: (1) For all rule-based calculators, the final answer must be the exact same as the ground-truth answer, (2) For equation-based calculators that are lab tests, physical tests, and dosage conversion calculators, the predicted answer must be within 5% of the ground-truth answer, (3) For date\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"-based equation calculations, the predicted dates should exactly match the ground truth.\\n3.2\\nMain Results\\nTable 2 presents our evaluation results of various LLMs on the 1047 instances from MedCalc-Bench. From the table, we can observe the diverse performance of the models in different settings.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"模型对某条病历-问题实例给出的答案（及可选解释），以及该实例的 ground truth 答案与计算器类型标签。\",\n      \"steps\": [\n        \"逐条核对实例的计算器类型标签。\",\n        \"rule-based：判定预测答案与 ground truth 是否完全一致。\",\n        \"equation-based 且属于实验室检验、体格检查或剂量换算：判定预测值是否落在 ground truth 的 5% 容差内。\",\n        \"日期类方程计算（EDD/EDC/EGA 等日期输出）：判定预测日期/时间是否与 ground truth 完全一致。\",\n        \"输出每条实例的正确/错误判定，并按计算器类型或整体汇总准确率，确保汇总可由逐条判定复算。\",\n        \"若答案缺失对应类型标签，记录待确认而不猜测判据。\"\n      ],\n      \"output\": \"每条实例的正确/错误判定，以及按计算器类型或整体汇总的准确率。\",\n      \"success\": \"每条实例均按对应判据给出明确对错结论，汇总准确率可由逐条判定复算得到。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"benchmark-evaluation\",\n        \"task\": \"answer-judgeation\",\n        \"inputs\": [\n          {\n            \"type\": \"model-answer\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"ground-truth\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"calculator-type-label\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"per-instance-correctness\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"accuracy-summary\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Based on the output type, we have three different evaluation settings: (1) For all rule-based calculators, the final answer must be the exact same as the ground-truth answer, (2) For equation-based calculators that are lab tests, physical tests, and dosage conversion calculators, the predicted answer must be within 5% of the ground-truth answer, (3) For date\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"5% 容差与日期精确匹配判据须与实例的计算器类型标签（实验室检验/体格检查/剂量换算/日期类）配套提供。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条实例都按对应判据给出明确的对错结论，且汇总准确率可由逐条判定复算得到。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成正常输入共4条：(1) rule-based，ground truth 为“高血压”，预测“高血压” → 完全一致，正确。(2) equation-based 实验室检验，真值 10.0，预测 10.4 → 相对偏差 0.04 ≤ 0.05，正确。(3) equation-based 实验室检验，真值 10.0，预测 10.8 → 相对偏差 0.08 > 0.05，错误。(4) equation-based 日期类，真值 2024-03-15，预测 2024-03-15 → 精确一致，正确。准确率：判据一 1/1=100%，判据二 1/2=50%，判据三 1/1=100%，整体 3/4=75%，可由逐条复算。\",\n  \"negative\": \"匿名合成异常输入共3条：(1) rule-based，真值“阳性”，预测“阴性” → 不一致，错误。(2) equation-based 剂量换算，真值 5 mg，预测 5.3 mg → 相对偏差 0.06 > 0.05，错误（边界反例）；另预测 5.2 mg 则 0.04 ≤ 0.05 为正确。(3) 标签缺失的实例，预测 4.0、真值 4.0 → 记待确认，不猜测判据、不计入准确率分母。结果：有效判定 2 条均错误，整体准确率 0/2=0%；待确认清单列出第3条及原因，报告显式说明其未计入汇总。\"\n}"
+    }
+  ]
+}

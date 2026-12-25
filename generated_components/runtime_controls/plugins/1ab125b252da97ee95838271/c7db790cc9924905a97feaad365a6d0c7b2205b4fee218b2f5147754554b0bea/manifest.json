@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/1ab125b252da97ee95838271",
+  "entryVersion": "c7db790cc9924905a97feaad365a6d0c7b2205b4fee218b2f5147754554b0bea",
+  "description": "该插件实现 evaluationFeedback 角色：在每轮候选回应生成后，接收候选组、点分与双向成对比较结果，构造无环 SOCA 偏好图并按图深度选择交付响应；并列时依次取更高点分、更小候选索引。选中的响应通过带前缀的动态 Prompt 分段进入后续提示，未选中的候选不进入；局部偏好图按客户、模态、候选组与生成策略版本追加到插件自有 Bpop。插件不替换宿主原生包，不调用外部模型或裁判；点分与成对比较由调用方作为通用软件输入提供。会话状态按会话 ID 隔离，无会话调用使用独立默认状态。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f0c5946e7339087e86d8b9a0301df2c2d88ea5ad5b893de2107919b8ceee65bb"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "597737e8b4f12d0ad5e71db6dd7016a4352ed7244fb01ca5bc1996b16d039471"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "63b9b758383a02505e31b7bcb99659a43d1c33f73c376052bb022c0ff6fcbd0a"
+    }
+  ]
+}

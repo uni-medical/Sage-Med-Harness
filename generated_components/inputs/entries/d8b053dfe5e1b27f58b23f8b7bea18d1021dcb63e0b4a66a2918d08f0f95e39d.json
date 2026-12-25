@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ccf9334552fd08d8568cd70e72712e8be946c49663c396f42c2039bad4464e98",
+    "type": "skill",
+    "name": "classify-feedback-sentiment",
+    "description": "对健康计划推荐（饮食、运动、语义路由及通用）的用户反馈逐条做情感分类（positive/neutral/negative）与类别归类（Diet/Exercise/Semantic Router/General），并按类别汇总正、中、负计数。适用于对新一批反馈文本批量标注和统计；情感语义判定由当前模型直接执行，不由规则算出。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文由 Claude 3.5 Sonnet 执行分类；由当前模型替代，标注情感边界需人工复核，不复现原模型标签。",
+      "待确认：类别归属判定规则，尤其 General 与其他三类之间的边界。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "feedback-analysis",
+      "subdomain": "sentiment-classification",
+      "task": "feedback-sentiment-labeling",
+      "inputs": [
+        {
+          "type": "feedback-text",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "sentiment-label",
+          "format": "json"
+        },
+        {
+          "type": "category-count",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: classify-feedback-sentiment\ndescription: \"对健康计划推荐（饮食、运动、语义路由及通用）的用户反馈逐条做情感分类（positive/neutral/negative）与类别归类（Diet/Exercise/Semantic Router/General），并按类别汇总正、中、负计数。适用于对新一批反馈文本批量标注和统计；情感语义判定由当前模型直接执行，不由规则算出。\"\n---\n\n# classify-feedback-sentiment\n## 输入\n用户对健康计划推荐的反馈文本（含饮食、运动、通用、语义路由类别或未标注类别）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取第1步输入：用户对健康计划推荐的反馈文本列表，每条含唯一编号 id 与原文 text（可能含类别标注，也可能只有文本）。\n- 若文本列表为空或存在 text 为空白的条目：记录缺失条目，不为其编造文本，后续步骤对该条目跳过并报告缺项；其余条目照常处理。\n- 逐条保留原文与顺序，不增删合并条目；将清单作为逐条分类的输入。\n- 本步不做任何情感或类别判断。\n   预期 反馈清单 feedback_list：按原顺序列出每条 {id, text}（空文本条目单独标为缺失）。\n   失败时 整体输入缺失、非文本或空列表：停止流程并报告缺项；仅个别条目 text 空：跳过该条并在最终报告缺项，其余继续。\n2. - 对第1步 feedback_list 中每条反馈，由当前模型直接阅读文本并只按语义给出一个情感标签：positive（表达满意、认可、有用、推荐等正面态度）、neutral（中立、混合无明显倾向、事实陈述、疑问或无明确评价）、negative（表达不满、问题、担忧、反对等负面态度）。\n- 判据以文本整体语义为准；不因缺少数值评分而拒判，也不得反向推导原文研究的 1–5 评分或结论。\n- 文本仅由本步直接执行，不使用外部工具；若语义确实无法判断（如乱码或前后矛盾到无倾向），标为 neutral 并注明判断依据薄弱，不得编造 confidence 数值阈值。\n- 注意：情感分析与原文所用 Claude 3.5 Sonnet 属模型执行者差异，换模型可能得出不同标签，标注边界需人工复核，不声称复现原模型分数。\n   预期 逐条情感标签 sentiment_list：每条 {id, sentiment: positive|neutral|negative}，与第1步 id 一一对应。\n   失败时 某条无法赋予任何标签且不属于中立情形：按 neutral 加注记并列入待人工复核项；整体无法处理时停止并报告。\n3. - 对第1步每条反馈，由当前模型按文本主题归入唯一类别：Diet（饮食、餐食、营养推荐相关）；Exercise（运动、锻炼、训练安排、肌肉/活动相关）；Semantic Router（对系统根据位置、资源、偏好等上下文引导用户到相应资源的语义路由体验相关）；General（不属于以上三类的所有评论，如总体满意度、使用流程、组合计划总体体验、安全性感受等）。\n- 判定顺序：先判是否属于 Diet、Exercise、Semantic Router 中唯一一类；三类均不适配或同时涉及多类而无法唯一归类且非路由调整本身时归 General。\n- 输入若已自带类别标注则仅作参考文本，仍按文本语义归类；原文未给出更细的词表或边界规则，不得臆造关键词权重阈值。\n- 原文写 “Semantic Router”，为与计划一致统一标签名用 Semantic Router。\n- 该类别归属边界为待确认项，最终标注需人工复核，不声称复现原作者标签。\n   预期 逐条类别标签 category_list：每条 {id, category: Diet|Exercise|Semantic Router|General}，与第1步 id 一一对应。\n   失败时 某条文本无法判断类别时归 General 并注明依据薄弱；不做部分输出补齐或编造。\n4. - 将第2步 sentiment_list 与第3步 category_list 按 id 合并为逐条标注表 annotations：每行 {id, text, sentiment, category}；每条必须同时有情感标签（positive/neutral/negative）与类别标签（Diet/Exercise/Semantic Router/General），缺任一则该条列入缺项，不得用猜测值补齐。\n- 按类别汇总计数表 counts，每个类别（Diet、Exercise、Semantic Router、General）分别统计 positive、neutral、negative 的条数；没有条目的类别也列出三项为 0。\n- 校验不变项：四类 positive、neutral、negative 各自之和等于 annotations 中该情感标签的总条数；四个类别条数之和等于有效标注条数；总数与缺失条目数相加等于输入总条数，不一致则报告并停止。\n- 交付 annotations 与 counts 两部分结果，并注明情感与类别标签由当前模型判定、不等同于原文 Claude 3.5 Sonnet 的原始分数或结论。\n   预期 最终交付：annotations 逐条 {id, text, sentiment, category}，counts {Diet/Exercise/Semantic Router/General: {positive, neutral, negative}}，以及缺失/待复核说明。\n   失败时 校验不一致或标签缺失无法确定来源时，停止交付汇总并报告不一致项；仅个别条目缺失时交付其余有效条目与计数，并明列缺失条目，不补齐。\n## 输出\n每条反馈的情感标签与所属类别，以及按类别汇总的正/中/负计数。\n## 完成条件\n对任意新反馈文本，每条都被赋予 positive/neutral/negative 之一及一个类别标签，且汇总计数与逐条标签一致。\n对任意新反馈文本，每条都被赋予 positive/neutral/negative 之一及一个类别标签，且汇总计数与逐条标签一致。\n## 离线自检\n正常输入 合成正常输入（匿名反馈5条）：A 'The meal suggestions fit my low-salt preference well.'; B 'Exercise plan respects my knee condition.'; C 'Sometimes the app routed me to the wrong location resource.'; D 'The overall experience is clear and safe.'; E 'The diet and workout are both okay I guess.'。\n步骤1 得 feedback_list 5条。\n步骤2 情感标签：A positive（'fit … well'），B positive（'respects my … condition' 认可），C negative（'wrong'），D positive（'clear and safe'），E neutral（'okay I guess' 无明显倾向）。\n步骤3 类别：A Diet，B Exercise，C Semantic Router，D General，E 同时涉及饮食与运动且无单一类别，归 General。\n步骤4 汇总：Diet {positive:1,neutral:0,negative:0}；Exercise {positive:1,neutral:0,negative:0}；Semantic Router {positive:0,neutral:0,negative:1}；General {positive:1,neutral:1,negative:0}。各类三列之和=5，情感合计 positive 3、neutral 1、negative 1，与逐条一致。\n条件不满足 合成边界输入（匿名反馈3条）：X ''（空文本）；Y 'unsure have 摤?' 语义无法判断；Z 'not bad, not great either'。\n步骤1 X 为缺失条目并单独标出，Y、Z 入列。\n步骤2 X 跳过不给标签；Y 因语义无法判断标为 neutral 并注明依据薄弱、待人工复核；Z 属混合中立标 neutral。\n步骤3 X 跳过；Y 无法归入前三类归 General 并注明依据薄弱；Z 不涉及具体饮食、运动或路由，归 General。\n步骤4 有效标注2条：General {positive:0,neutral:2,negative:0}，其余三类全0；校验：有效总数2+缺失1=输入3，一致。最终交付2条标注、计数表及缺失条目 X 与待复核 Y，不补齐 X 的标签。\n## 限制\n原文由 Claude 3.5 Sonnet 执行分类；由当前模型替代，标注情感边界需人工复核，不复现原模型标签。\n待确认：类别归属判定规则，尤其 General 与其他三类之间的边界。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"classify-feedback-sentiment\",\n    \"functionIds\": [\n      \"classify-feedback-sentiment\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"使用当前模型将每条用户反馈分类为 positive/neutral/negative，并归入 Diet、Exercise、General、Semantic Router 四类，General 收纳其余三类之外的评论；输出逐条标签及按类别正/中/负计数。移除该项将缺少反馈情感分类与计数结果。原文使用 Claude 3.5 Sonnet 仅属作者模型选择，不复现原分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"solutions are safe and trustworthy was only supported by 5 out of 20 residents (p value: 0.994), thus providing evidence for its rejection. \\n\\nResident feedback sentiment analysis\\nResidents’ feedback was subsequently analysed by classifying their sentiment as positive, neutral, or negative across 4 categories (Diet, Exercise,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"General, and Semantic Router), where General includes all the comments\\nthat do not ﬁt into any of the other 3 categories (“Methods”). \\n\\n• Diet: 32 positive, 37 neutral, and 22 negative responses were collected,\\nindicating neutral sentiment in this area (p value: 0.110).\\n• Exercise: Signiﬁcant positive sentiment captured by 11 positive, 12\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户对健康计划推荐的反馈文本（含饮食、运动、通用、语义路由类别或未标注类别）。\",\n      \"steps\": [\n        \"逐条读取反馈文本。\",\n        \"为每条分配一个情感标签：positive、neutral 或 negative。\",\n        \"为每条分配一个类别：Diet、Exercise、Semantic Router 或 General；不属于前三类者归 General。\",\n        \"按类别汇总正/中/负计数，核对计数与逐条标签一致。\"\n      ],\n      \"output\": \"每条反馈的情感标签与所属类别，以及按类别汇总的正/中/负计数。\",\n      \"success\": \"对任意新反馈文本，每条都被赋予 positive/neutral/negative 之一及一个类别标签，且汇总计数与逐条标签一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"feedback-analysis\",\n        \"subdomain\": \"sentiment-classification\",\n        \"task\": \"feedback-sentiment-labeling\",\n        \"inputs\": [\n          {\n            \"type\": \"feedback-text\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"sentiment-label\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"category-count\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"solutions are safe and trustworthy was only supported by 5 out of 20 residents (p value: 0.994), thus providing evidence for its rejection. \\n\\nResident feedback sentiment analysis\\nResidents’ feedback was subsequently analysed by classifying their sentiment as positive, neutral, or negative across 4 categories (Diet, Exercise,\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文由 Claude 3.5 Sonnet 执行分类；由当前模型替代，标注情感边界需人工复核，不复现原模型标签。\",\n      \"待确认：类别归属判定规则，尤其 General 与其他三类之间的边界。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新反馈文本，每条都被赋予 positive/neutral/negative 之一及一个类别标签，且汇总计数与逐条标签一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（匿名反馈5条）：A 'The meal suggestions fit my low-salt preference well.'; B 'Exercise plan respects my knee condition.'; C 'Sometimes the app routed me to the wrong location resource.'; D 'The overall experience is clear and safe.'; E 'The diet and workout are both okay I guess.'。\\n步骤1 得 feedback_list 5条。\\n步骤2 情感标签：A positive（'fit … well'），B positive（'respects my … condition' 认可），C negative（'wrong'），D positive（'clear and safe'），E neutral（'okay I guess' 无明显倾向）。\\n步骤3 类别：A Diet，B Exercise，C Semantic Router，D General，E 同时涉及饮食与运动且无单一类别，归 General。\\n步骤4 汇总：Diet {positive:1,neutral:0,negative:0}；Exercise {positive:1,neutral:0,negative:0}；Semantic Router {positive:0,neutral:0,negative:1}；General {positive:1,neutral:1,negative:0}。各类三列之和=5，情感合计 positive 3、neutral 1、negative 1，与逐条一致。\",\n  \"negative\": \"合成边界输入（匿名反馈3条）：X ''（空文本）；Y 'unsure have 摤?' 语义无法判断；Z 'not bad, not great either'。\\n步骤1 X 为缺失条目并单独标出，Y、Z 入列。\\n步骤2 X 跳过不给标签；Y 因语义无法判断标为 neutral 并注明依据薄弱、待人工复核；Z 属混合中立标 neutral。\\n步骤3 X 跳过；Y 无法归入前三类归 General 并注明依据薄弱；Z 不涉及具体饮食、运动或路由，归 General。\\n步骤4 有效标注2条：General {positive:0,neutral:2,negative:0}，其余三类全0；校验：有效总数2+缺失1=输入3，一致。最终交付2条标注、计数表及缺失条目 X 与待复核 Y，不补齐 X 的标签。\"\n}"
+    }
+  ]
+}

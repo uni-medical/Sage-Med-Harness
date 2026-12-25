@@ -1,0 +1,48 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:25f63bcc5cd6a4d5c51af2d7d742d88f0a875ac9249e72fbb537e7f536570d08",
+    "type": "skill",
+    "name": "workflow-plan-completeness-check-primary",
+    "description": "对给定候选工作流计划做完整性判读：对照必需步骤清单逐项核对质控、验证及必需的前处理/后处理步骤，列出缺失步骤及类别，并给出完整/不完整判定。需用户提供候选计划与必需步骤清单时使用。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "完整性检查所依据的必需步骤清单来源待确认（可来自 KBase 应用目录知识图谱）。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "workflow",
+      "subdomain": "validation",
+      "task": "plan-completeness-check",
+      "inputs": [
+        {
+          "type": "workflow-plan",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "completeness-verdict",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: workflow-plan-completeness-check-primary\ndescription: \"对给定候选工作流计划做完整性判读：对照必需步骤清单逐项核对质控、验证及必需的前处理/后处理步骤，列出缺失步骤及类别，并给出完整/不完整判定。需用户提供候选计划与必需步骤清单时使用。\"\n---\n\n# workflow-plan-completeness-check-primary\n## 输入\n智能体生成的候选工作流计划（含核心步骤），以及必需质控/验证/前后处理步骤清单。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取用户提供的候选工作流计划（含核心步骤的文本或步骤列表）。本步仅做读取与记录，不做判定。\n- 若计划内容为空、无法解析为步骤序列，或未提供计划，不得猜测或补造计划内容，直接进入失败处理。\n- 读取后，原样整理出计划的步骤序列（保留每步名称/编号/描述），记为“候选计划步骤序列”，供第 2 步使用；不预先增删或改写步骤。\n   预期 候选计划步骤序列：候选计划中的原始步骤条目（名称/编号/描述）及其顺序；若计划缺失或无法解析，则不产生该产物并转入失败处理。\n   失败时 输入缺失（未提供候选工作流计划）或计划内容为空/无法解析为步骤序列时，停止流程，向用户报告缺失项：需要提供候选工作流计划文本（或步骤列表），并对已读取到的内容（如有）原样保留，不臆造步骤。\n2. 将候选计划步骤序列（来自第 1 步）与用户提供的必需步骤清单逐项核对。\n- 必需步骤清单尚未确认来源，若用户未随输入一并给出清单，不得自行编造清单或从候选计划反向推出清单，直接进入失败处理。\n- 清单每条保留原始条目文本（step_id 与 step_name）；若条目未单独给出名称，step_name 取与 step_id 相同的原始条目文本，逐字取自输入。类别按清单标注取值 quality_control、validation、preprocessing、postprocessing；清单未标注时按步骤语义判定，无法归入前四类则记为 other_required。\n- 对清单每一项，在候选计划步骤序列中查找是否存在对应步骤：名称或编号明确一致，或步骤描述明确执行同一操作，均视为已包含（计划仅缺失清单中某一步的一部分子操作时，不视为完全包含该步，需在理由中说明）。\n- 对每一项独立判定“已包含”或“缺失”，记录缺失理由（计划中未找到对应步骤或仅部分覆盖）。\n- 输出核对表：按必需步骤清单的原始顺序，逐条列出 step_id、step_name、类别、是否缺失及理由。\n   预期 步骤核对表（来自第 2 步）：按必需步骤清单原始顺序，每项含 step_id、step_name、类别、是否缺失及理由。\n   失败时 未提供必需步骤清单时，停止流程并报告缺失项：完整性检查所依据的必需步骤清单（其来源待确认，不能以候选计划代替）；不编写或推测缺失步骤，不给出完整性结论。若计划已读取，保留第 1 步产物。\n3. 依据步骤核对表（来自第 2 步）独立判定并输出结果：\n- 缺失步骤列表 missing_steps：按必需步骤清单原始顺序，取出核对表中“缺失”的项，每项原样包含 step_id、step_name、类别。计划已覆盖清单全部条目时返回空数组 []。\n- 完整性判定 completeness_verdict：missing_steps 非空（即计划缺失清单中任一质控、验证或其他必需的前处理/后处理步骤）时判为 incomplete；missing_steps 为空（清单全部包含）时判为 complete。判定只由清单覆盖情况决定，不受计划核心步骤数量或顺序其他因素影响。\n- 仅有两项均按上述规则得出后交付；不得用数量估计或主观印象替代逐项核对。\n   预期 计划完整性判定结果：completeness_verdict（complete 或 incomplete）与 missing_steps（缺失步骤数组，含 step_id、step_name、类别，按必需步骤清单原始顺序；全部包含时为 []）。\n   失败时 若第 2 步未完成（缺少必需步骤清单或核对表不可得），本步不输出判定结论，仅报告缺失项；若核对表存在但某缺失项信息不完整，保留已知字段并说明无法确定部分，不猜测补齐。\n## 输出\n计划完整性判定结果，指出缺失的质控/验证/前后处理步骤。\n## 完成条件\n对给定计划能列出其缺失的质控、验证或必需前后处理步骤；当计划缺少这些步骤时被判定为不完整。\n对给定计划能列出其缺失的质控、验证或必需前后处理步骤；当计划缺少这些步骤时被判定为不完整。\n## 离线自检\n正常输入 合成输入：必需步骤清单为 [{\"step_id\":\"S1\",\"step_name\":\"FastQC\",\"category\":\"quality_control\"},{\"step_id\":\"S2\",\"step_name\":\"SPAdes assembly\",\"category\":\"preprocessing\"},{\"step_id\":\"S3\",\"step_name\":\"Prokka annotation\",\"category\":\"postprocessing\"},{\"step_id\":\"S4\",\"step_name\":\"workflow validation\",\"category\":\"validation\"}]；候选计划为“1. FastQC；2. SPAdes assembly；3. Prokka annotation”。第 1 步读出三步序列；第 2 步逐项核对：S1 已包含、S2 已包含、S3 已包含、S4 缺失（计划中无验证步骤）；第 3 步得 missing_steps=[{\"step_id\":\"S4\",\"step_name\":\"workflow validation\",\"category\":\"validation\"}]，非空故 completeness_verdict=incomplete。\n条件不满足 合成输入：必需步骤清单同上；候选计划为“1. FastQC；2. SPAdes assembly；3. Prokka annotation；4. workflow validation”。第 1 步读出四步序列；第 2 步逐项核对清单四项均包含，无缺失项；第 3 步得 missing_steps=[]，空故 completeness_verdict=complete。另：若用户未随输入提供必需步骤清单，第 2 步停止并报告缺失必需步骤清单，不给出判定结论。\n## 限制\n完整性检查所依据的必需步骤清单来源待确认（可来自 KBase 应用目录知识图谱）。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"workflow-plan-completeness-check-primary\",\n    \"functionIds\": [\n      \"workflow-plan-completeness-check\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"对候选工作流计划做完整性判读，列出缺失的质控、验证及必需前后处理步骤并给出完整性判定。输入仅为计划文本与必需步骤清单，判读由当前模型直接完成，无需外部工具或专用入口。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Plan includes core steps but misses some important quality\\ncontrol or validation steps. \\n\\n• Completeness: Inclusion of quality control, validation, and other required preprocessing or\\npostprocessing steps.\\n\\n\\nDownstream, this\\nsurfaced as a workflow-state validation error (steps_to_run = N one), i.e., a cascading failure from\\nrate limiting.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"智能体生成的候选工作流计划（含核心步骤），以及必需质控/验证/前后处理步骤清单。\",\n      \"steps\": [\n        \"读取候选工作流计划的步骤序列。\",\n        \"对照必需步骤清单，逐项核对质控、验证及必需的前后处理步骤是否存在。\",\n        \"列出计划中缺失的必需步骤；若存在缺失则判定计划不完整，否则判定完整。\"\n      ],\n      \"output\": \"计划完整性判定结果，指出缺失的质控/验证/前后处理步骤。\",\n      \"success\": \"对给定计划能列出其缺失的质控、验证或必需前后处理步骤；当计划缺少这些步骤时被判定为不完整。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"workflow\",\n        \"subdomain\": \"validation\",\n        \"task\": \"plan-completeness-check\",\n        \"inputs\": [\n          {\n            \"type\": \"workflow-plan\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"completeness-verdict\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Plan includes core steps but misses some important quality\\ncontrol or validation steps. \\n\\n• Completeness: Inclusion of quality control, validation, and other required preprocessing or\\npostprocessing steps.\\n\\n\\nDownstream, this\\nsurfaced as a workflow-state validation error (steps_to_run = N one), i.e., a cascading failure from\\nrate limiting.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"完整性检查所依据的必需步骤清单来源待确认（可来自 KBase 应用目录知识图谱）。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对给定计划能列出其缺失的质控、验证或必需前后处理步骤；当计划缺少这些步骤时被判定为不完整。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：必需步骤清单为 [{\\\"step_id\\\":\\\"S1\\\",\\\"step_name\\\":\\\"FastQC\\\",\\\"category\\\":\\\"quality_control\\\"},{\\\"step_id\\\":\\\"S2\\\",\\\"step_name\\\":\\\"SPAdes assembly\\\",\\\"category\\\":\\\"preprocessing\\\"},{\\\"step_id\\\":\\\"S3\\\",\\\"step_name\\\":\\\"Prokka annotation\\\",\\\"category\\\":\\\"postprocessing\\\"},{\\\"step_id\\\":\\\"S4\\\",\\\"step_name\\\":\\\"workflow validation\\\",\\\"category\\\":\\\"validation\\\"}]；候选计划为“1. FastQC；2. SPAdes assembly；3. Prokka annotation”。第 1 步读出三步序列；第 2 步逐项核对：S1 已包含、S2 已包含、S3 已包含、S4 缺失（计划中无验证步骤）；第 3 步得 missing_steps=[{\\\"step_id\\\":\\\"S4\\\",\\\"step_name\\\":\\\"workflow validation\\\",\\\"category\\\":\\\"validation\\\"}]，非空故 completeness_verdict=incomplete。\",\n  \"negative\": \"合成输入：必需步骤清单同上；候选计划为“1. FastQC；2. SPAdes assembly；3. Prokka annotation；4. workflow validation”。第 1 步读出四步序列；第 2 步逐项核对清单四项均包含，无缺失项；第 3 步得 missing_steps=[]，空故 completeness_verdict=complete。另：若用户未随输入提供必需步骤清单，第 2 步停止并报告缺失必需步骤清单，不给出判定结论。\"\n}"
+    }
+  ]
+}

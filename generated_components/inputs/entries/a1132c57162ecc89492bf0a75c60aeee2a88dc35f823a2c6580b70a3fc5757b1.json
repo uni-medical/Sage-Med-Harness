@@ -1,0 +1,60 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:70b43898529305383d5f561187b35c5c89056dabc36eb072b33e226499b7a51a",
+    "name": "py-generate-multiround-prompt-57596a3f6b09",
+    "source": {
+      "repository": "https://github.com/ytz300/CardAIc-Agents",
+      "revision": "4cf6199f98efdbeae7b8af0817df7365df1d45f7"
+    },
+    "description": "py-generate-multiround-prompt-57596a3f6b09 --json <JSON 对象> · def generate_multiround_prompt(rounds_data): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "generate_multiround_prompt",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "rounds_data"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "cardiac-care",
+      "subdomain": "multidisciplinary-discussion",
+      "task": "multiround-prompt",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "rounds-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "text",
+          "format": "discussion-prompt"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ytz300/CardAIc-Agents\",\n  \"revision\": \"4cf6199f98efdbeae7b8af0817df7365df1d45f7\",\n  \"directory\": \"\",\n  \"bin\": \"py-generate-multiround-prompt-57596a3f6b09\",\n  \"python\": {\n    \"path\": \"tools/MultiDiscussion.py\",\n    \"sha256\": \"69f7cf66a09887d55a030f690f681713c70b1271a17b362692f0c312dcc57654\",\n    \"name\": \"generate_multiround_prompt\",\n    \"signature\": \"def generate_multiround_prompt(rounds_data):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"rounds_data\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"tools/MultiDiscussion.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"tools/MultiDiscussion.py\",\n        \"sha256\": \"69f7cf66a09887d55a030f690f681713c70b1271a17b362692f0c312dcc57654\"\n      },\n      {\n        \"path\": \"tools/models/DeepSeekLLM.py\",\n        \"sha256\": \"92f6da0215887f8a54c94bf245c7fbe92a5801b5b8158cfa580b0417c8dc81ef\"\n      },\n      {\n        \"path\": \"tools/models/MedgemmaVLM.py\",\n        \"sha256\": \"5c50219e7cf31595e5355d494e838fe439b3cc25cc4d1aa6cde3c389ec1646c9\"\n      },\n      {\n        \"path\": \"tools/models/QwenVLM.py\",\n        \"sha256\": \"5a195c42ca0128f26fffc181a01f59d87df9575a7c0df0231dc378b1fc7f626f\"\n      },\n      {\n        \"path\": \"tools/models/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"tools/models/base.py\",\n        \"sha256\": \"f9a9b1db5d44f83348fecc760e7c5e73eea4d95c1775bb29e361d2c46253065c\"\n      },\n      {\n        \"path\": \"tools/models/utils.py\",\n        \"sha256\": \"81345b7a47595e3627f66b68b4eaa5a11b3b83f3967c686fda94c61b79177376\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"decord\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"decord==0.6.0\"\n        }\n      },\n      {\n        \"module\": \"langchain\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"langchain==0.3.26\"\n        }\n      },\n      {\n        \"module\": \"langchain_core\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"langchain-core==0.3.66\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"numpy==2.3.1\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"pandas==2.3.1\"\n        }\n      },\n      {\n        \"module\": \"pydantic\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"pydantic==2.11.7\"\n        }\n      },\n      {\n        \"module\": \"qwen_vl_utils\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"qwen-vl-utils==0.0.11\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"requests==2.32.4\"\n        }\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"scipy==1.16.0\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"torch==2.7.1+cu126\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"transformers==4.53.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:55f722e780531ddb3847492fa0515c265101e709682cb08d801f0e01b70dd547",
+    "name": "py-export-grounded-jsonl-6127d88099ef",
+    "source": {
+      "repository": "https://github.com/zhihuanglab/PathCowork",
+      "revision": "593ac648700433e66ad62902d512d2da03e73a38"
+    },
+    "description": "py-export-grounded-jsonl-6127d88099ef --json <JSON 对象> · def export_grounded_jsonl(\n    records: list[SegmentRecord],\n    output_path: Path,\n    *,\n    repo_root: Path,\n    case_context: dict[str, Any] | None,\n    background_text: str | None,\n    background_info: dict[str, Any] | None,\n    context_window_size: int,\n    refinement_map: dict[str, dict[str, Any]] | None,\n    eye_attention_map: dict[str, str] | None,\n) -> Path: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "export_grounded_jsonl",
+        "inputs": [
+          {
+            "type": "list[SegmentRecord]",
+            "format": "records"
+          },
+          {
+            "type": "Path",
+            "format": "output_path"
+          },
+          {
+            "type": "Path",
+            "format": "repo_root"
+          },
+          {
+            "type": "dict[str, Any] | None",
+            "format": "case_context"
+          },
+          {
+            "type": "str | None",
+            "format": "background_text"
+          },
+          {
+            "type": "dict[str, Any] | None",
+            "format": "background_info"
+          },
+          {
+            "type": "int",
+            "format": "context_window_size"
+          },
+          {
+            "type": "dict[str, dict[str, Any]] | None",
+            "format": "refinement_map"
+          },
+          {
+            "type": "dict[str, str] | None",
+            "format": "eye_attention_map"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Path"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "dataset-export",
+      "task": "export-grounded-jsonl",
+      "inputs": [
+        {
+          "type": "segment-records",
+          "format": "json"
+        },
+        {
+          "type": "case-context",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "grounded-review-record",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/zhihuanglab/PathCowork\",\n  \"revision\": \"593ac648700433e66ad62902d512d2da03e73a38\",\n  \"directory\": \"\",\n  \"bin\": \"py-export-grounded-jsonl-6127d88099ef\",\n  \"python\": {\n    \"path\": \"final_outputs/build_outputs.py\",\n    \"sha256\": \"3f3952c3c127d443a7770ffe51301b52e83a96df7865afd95fd68b8b69737b39\",\n    \"name\": \"export_grounded_jsonl\",\n    \"signature\": \"def export_grounded_jsonl(\\n    records: list[SegmentRecord],\\n    output_path: Path,\\n    *,\\n    repo_root: Path,\\n    case_context: dict[str, Any] | None,\\n    background_text: str | None,\\n    background_info: dict[str, Any] | None,\\n    context_window_size: int,\\n    refinement_map: dict[str, dict[str, Any]] | None,\\n    eye_attention_map: dict[str, str] | None,\\n) -> Path:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"records\",\n        \"annotation\": \"list[SegmentRecord]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"output_path\",\n        \"annotation\": \"Path\",\n        \"required\": true\n      },\n      {\n        \"name\": \"repo_root\",\n        \"annotation\": \"Path\",\n        \"required\": true\n      },\n      {\n        \"name\": \"case_context\",\n        \"annotation\": \"dict[str, Any] | None\",\n        \"required\": true\n      },\n      {\n        \"name\": \"background_text\",\n        \"annotation\": \"str | None\",\n        \"required\": true\n      },\n      {\n        \"name\": \"background_info\",\n        \"annotation\": \"dict[str, Any] | None\",\n        \"required\": true\n      },\n      {\n        \"name\": \"context_window_size\",\n        \"annotation\": \"int\",\n        \"required\": true\n      },\n      {\n        \"name\": \"refinement_map\",\n        \"annotation\": \"dict[str, dict[str, Any]] | None\",\n        \"required\": true\n      },\n      {\n        \"name\": \"eye_attention_map\",\n        \"annotation\": \"dict[str, str] | None\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"Path\"\n  },\n  \"project\": {\n    \"entry\": \"final_outputs/build_outputs.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"final_outputs/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"final_outputs/build_outputs.py\",\n        \"sha256\": \"3f3952c3c127d443a7770ffe51301b52e83a96df7865afd95fd68b8b69737b39\"\n      },\n      {\n        \"path\": \"final_outputs/gaze_attention.py\",\n        \"sha256\": \"0428e8bc3cfc037aa19136ac16dfa11b1fc76b69dec399e85aa755acb502b28e\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"google\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"matplotlib\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"52a7fcb94fc2e4a8b741980cd6900beb7539dab57c1c0978e8ce4cc3d70b67d6\",\n          \"requirement\": \"matplotlib==3.10.5\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"52a7fcb94fc2e4a8b741980cd6900beb7539dab57c1c0978e8ce4cc3d70b67d6\",\n          \"requirement\": \"numpy==2.2.6\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

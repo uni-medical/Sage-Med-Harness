@@ -1,0 +1,107 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:77ecd9557429bb9c981055d379388e7851552f73140e8d4b8ca2378f276ebdad",
+    "type": "skill",
+    "name": "exact-match-f1-eval",
+    "description": "对带 ground-truth 指南变体及“Usually Appropriate”程序参考集的临床测试场景，比较系统推荐集合并结合 top-K 检索列表，逐场景与汇总计算 Exact Match、F1 和 Retrieval Recall@K；适用于检验推荐集合是否完全一致、部分重叠程度及正确指南是否被检索到，缺关键条件时如实标记不可用。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：测试集的构造方式与规模（需用户提供带 ground-truth 指南变体与参考程序集的测试场景）。",
+      "待确认：Recall@K 中的 K 值需与检索器实际配置一致（原文报告了 K=10 等截断，但用户测试集所用 K 需明确）。",
+      "由当前模型替代论文实验中的 LLM 完成评测，属方法差异，不复现论文报告的 81% 与 0.879 等固定数值。",
+      "原文举例称“推荐一个有效选项时若参考只含该选项则可计为 exact match”与“仅推荐多个之一不计”的边界一致：Exact Match 按集合完全相同判定，F1 用于捕捉部分重叠。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-imaging",
+      "subdomain": "guideline-evaluation",
+      "task": "exect-match-f1-recall-evaluation",
+      "inputs": [
+        {
+          "type": "test-scenarios",
+          "format": "json"
+        },
+        {
+          "type": "system-recommendations",
+          "format": "json"
+        },
+        {
+          "type": "top-k-rettrieval-results",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "per-scenario-metrics",
+          "format": "json"
+        },
+        {
+          "type": "aggregated-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-imaging",
+      "subdomain": "guideline-evaluation",
+      "task": "set-overlap-f1-scoring",
+      "inputs": [
+        {
+          "type": "predicted-procedure-set",
+          "format": "text"
+        },
+        {
+          "type": "ground-truth-procedure-set",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "f1-score",
+          "format": "numeric"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-imaging",
+      "subdomain": "retrieval-evaluation",
+      "task": "top-k-recall-check",
+      "inputs": [
+        {
+          "type": "top-k-rettrieval-results",
+          "format": "json"
+        },
+        {
+          "type": "ground-truth-guideline",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "recall-at-k",
+          "format": "numeric"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: exact-match-f1-eval\ndescription: \"对带 ground-truth 指南变体及“Usually Appropriate”程序参考集的临床测试场景，比较系统推荐集合并结合 top-K 检索列表，逐场景与汇总计算 Exact Match、F1 和 Retrieval Recall@K；适用于检验推荐集合是否完全一致、部分重叠程度及正确指南是否被检索到，缺关键条件时如实标记不可用。\"\n---\n\n# exact-match-f1-eval\n## 输入\n一组测试临床场景，逐场景包含：(a) ground-truth 指南变体及其“Usually Appropriate”程序参考集，(b) 系统推荐程序集合，(c) 检索器返回的 top-K 文档列表（供 Recall@K 判定）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 逐个测试场景读取 ground-truth 指南变体及其程序适用性标注、系统推荐程序集合 P、正确指南变体标识和检索器返回的 top-K 文档列表。构造参考集 G 时，只收录明确标注为“Usually Appropriate”的程序，明确排除“May Be Appropriate”和“Usually Not Appropriate”；不根据排名、分值、常识或临床合理性补充程序。按输入提供的程序标识或名称做集合比较，相同标识去重；没有明确同义映射时不做同义词、缩写或模糊语义合并。若某场景缺 ground-truth 标注、缺系统推荐集，或至少一个候选程序的适用性标签无法判定，则将该场景的 G 或 P 标为不可用并记录原因，不能当作空集。只有材料明确表明没有任何“Usually Appropriate”程序时，G 才是合法空集；系统明确未推荐任何程序时，P 才是合法空集。保留各场景的正确指南变体标识、top-K 列表和检索器配置的 K；K 不定为 10。\n   预期 逐场景结构化清单，含 scenario_id、G（Usually Appropriate 程序集合或不可用）、P（系统推荐集合或不可用）、正确指南变体标识、top-K 文档列表、检索器配置 K（若有）及不可用原因。\n   失败时 若测试集为空或缺少全部场景必需输入而无法开始，停止并报告缺少的输入；若仅个别场景缺标注、缺推荐集或适用性标签无法判定，将该场景对应集合标为不可用并继续处理其余场景，不把缺失信息当空集。\n2. 仅对 G 与 P 均有效的场景计算 Exact Match。当且仅当 P 与 G 作为集合完全相等，即每个 P 中程序都在 G 中且每个 G 中程序都在 P 中，既无多余推荐也无遗漏参考程序时，exact_match=1；任一方向存在差异时 exact_match=0，不设部分得分。G 含多个有效程序而 P 只推荐其中一个时，exact_match=0；P 包含 G 全部程序但另有额外程序时，exact_match=0；仅当 P=G 时为 1。若 G 与 P 均为明确空集，按集合相等记 exact_match=1；若任一集合因缺数据而不可用，exact_match 标为不可用，不填 0 或 1。\n   预期 逐场景 exact_match 结果表，每个有效场景含 scenario_id、exact_match（0 或 1）；不可用场景含 scenario_id、exact_match=不可用及原因。\n   失败时 个别场景的 G 或 P 不可用时，该场景 exact_match 不可用，不猜测或补 0；继续计算其余有效场景，并在交付物中列出不可用场景。\n3. 对 G 与 P 均有效的每个场景计算 F1。交集大小 c=|P∩G|，推荐数 p=|P|，参考数 g=|G|。precision：p>0 时为 c/p，p=0 时为 0；recall：g>0 时为 c/g，g=0 时为 0。F1=2·precision·recall/(precision+recall)，当 precision+recall=0 时 F1=0。因此 P 为空且 G 非空、G 为空且 P 非空、或 G 与 P 均为空时，F1 都是 0；部分重叠时按上述公式取值，不用精确匹配代替。保留 precision、recall 和 F1 供核对。若某场景的 G 或 P 不可用，则该场景的 precision、recall、F1 均标为不可用，不以 0 代替。\n   预期 逐场景 F1 结果表，每个有效场景含 scenario_id、precision、recall、f1；不可用场景含 scenario_id、各值为不可用及原因。\n   失败时 若某场景的 G 或 P 不可用，跳过该场景的 F1 计算并记录原因，继续计算其余有效场景；不自行补全缺失集合。汇总留待最后一步进行。\n4. 对每个场景读取其正确指南变体标识或文本、检索器返回的 top-K 文档列表以及检索器配置的截断值 K。仅当列表中任一位置的文档与正确指南变体属于同一变体时，命中 hit=1；整份 top-K 列表都没有该变体时 hit=0。按完整变体身份匹配，不以同一指南主题、内容相似或另一个变体替代；同一正确变体出现多次仍计 hit=1。K 必须取检索器实际配置值，不能从文献例子或场景数量猜测，也不能默认 10。若 K 未给出且无法从已提供配置明确读出，则该场景不标 Recall@K，记录缺少 K；若所给列表未说明是配置 K 下的完整 top-K 返回（例如明确被截断），不把未出现判定为 0，而将该场景的命中判定标为不可用并记录列表不完整。该检索指标与 G、P 是否有效无关，但每个场景仍须有可用的正确变体标识、完整列表和 K。\n   预期 逐场景检索结果表，每个有效场景含 scenario_id、k、hit（0 或 1）；缺少 K、正确变体标识、完整列表或条件不一致的场景含 scenario_id、hit=不可用及原因。\n   失败时 若 K 缺失或列表不完整，只将该场景的检索命中标为不可用，不假设 K=10、不把未知命中填 0；Exact Match 与 F1 仍可基于有效 G、P 继续完成。\n5. 汇总前核对总场景数 N 及各场景有效性。逐场景输出 scenario_id、exact_match、f1、k、hit，并附不可用原因。当全部 N 个场景的 exact_match 均有效且 N>0 时，Exact Match 准确率=sum(exact_match)/N；否则不给出完整准确率，列出不可用场景。当全部 N 个场景的 f1 均有效且 N>0 时，宏平均 F1=sum(f1)/N；否则不给出完整宏平均 F1，列出不可用场景。仅当 N>0、全部场景 hit 有效且所有场景 K 相同为 K 时，Retrieval Recall@K=sum(hit)/N，并标明 K；若 K 在各场景不同，则分别报告各 K 的命中数与场景数，不混合成单一 Recall@K；若任一场景缺 K 或命中不可用，则该汇总不可用并列出缺失项。N=0 时三项汇总均不可计算。即使某项汇总不可用，仍交付所有已得到的逐场景结果与其余可计算汇总，不用猜测值补缺。\n   预期 最终评测报告：逐场景 exact_match、f1、k、hit；汇总字段 exact_match_accuracy、macro_f1、retrieval_recall_at_k（含 K），以及各汇总是否完整的标志与缺失场景原因列表。\n   失败时 若测试集为空，停止并报告无场景可评；若部分汇总因场景缺失或 K 不一致而不可用，保留并交付已获得的逐场景证据和可计算汇总，明确列出无法汇总的指标及缺失项，不输出伪造的完整指标。\n## 输出\n逐场景的 exact match 判定（0/1）与 F1-score，以及汇总的 Exact Match 准确率、宏平均 F1-score 与 Retrieval Recall@K。\n## 完成条件\n对任意新测试集，逐场景给出是否 exact match 与 F1 值，并汇总出 Exact Match 率、宏平均 F1 与 Recall@K；指标定义与原文一致（仅推荐多个有效程序之一不计为 exact match）。\n对任意新测试集，能逐场景给出是否 exact match 与 F1 值，并汇总出 Exact Match 率、F1 与 Recall@K；指标定义与原文一致（仅推荐多个有效程序之一不计为 exact match）。\n## 离线自检\n正常输入 合成输入含 2 个场景，检索器 K=3。场景A：G={CT腹部, MRI腹部}，P={CT腹部}，正确指南变体在 top-3 第3位。第1步 G、P 有效；第2步 P≠G，exact_match=0；第3步 precision=1/1=1，recall=1/2=0.5，F1=2×1×0.5/(1+0.5)=0.6667；第4步正确变体在 top-3 内，hit=1。场景B：G={超声}，P={超声}，正确变体不在 top-3。第2步 exact_match=1；第3步 F1=1；第4步 hit=0。第5步：Exact Match 准确率=(0+1)/2=0.5；宏平均 F1=(0.6667+1)/2≈0.8333；Retrieval Recall@3=(1+0)/2=0.5。\n条件不满足 合成输入含 2 个场景，均未给出检索器配置的 K。场景C：所有 ground-truth 程序明确标为“May Be Appropriate”，故 G=∅；系统 P=∅；top-K 列表中出现了正确指南变体。第2步两空集相等，exact_match=1；第3步 precision=0、recall=0、F1=0；第4步因 K 缺失，hit 不可用。场景D：ground-truth 中程序X标为“Usually Appropriate”、程序Y适用性标签缺失，系统P={X}。第1步因Y标签无法判定，场景D的G不可用；第2、3步 exact_match 与 F1 均不可用，不把Y当作不存在；第4步因K缺失，hit不可用。第5步：Exact Match 准确率与宏平均F1因场景D缺失不能完整汇总，只报告场景C的已知结果并列出场景D；Retrieval Recall@K因全部场景缺K不可用，不默认K=10，也不以0补齐。\n## 限制\n待确认：测试集的构造方式与规模（需用户提供带 ground-truth 指南变体与参考程序集的测试场景）。\n待确认：Recall@K 中的 K 值需与检索器实际配置一致（原文报告了 K=10 等截断，但用户测试集所用 K 需明确）。\n由当前模型替代论文实验中的 LLM 完成评测，属方法差异，不复现论文报告的 81% 与 0.879 等固定数值。\n原文举例称“推荐一个有效选项时若参考只含该选项则可计为 exact match”与“仅推荐多个之一不计”的边界一致：Exact Match 按集合完全相同判定，F1 用于捕捉部分重叠。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"exact-match-f1-eval\",\n    \"functionIds\": [\n      \"exact-match-and-f1-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"现有 CLI/MCP 目录无可用于 Exact Match、F1 与 Retrieval Recall@K 逐场景比较及汇总的入口，故新建一个 Skill，由当前模型直接对用户提供的测试场景（含 ground-truth 指南变体与“Usually Appropriate”程序参考集）及系统推荐程序集合、top-K 检索结果做集合比较并汇总三项指标。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"task and validating our dataset’s capacity to differentiate between sophisticated and naive retrieval\\napproaches.\\n\\n\\nWe report Exact Match Accuracy, defined as the percentage of scenarios for which the set of\\nprocedures recommended by the system is identical to the set of ’usually appropriate’ procedures in\\nthe ground-truth guideline.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"recommending only one of several valid procedures)\\nis not counted as an exact match. To capture such partial correctness, we additionally report the F1score, which measures the degree of overlap between the predicted set and the ground-truth set when\\nmultiple procedures are valid. Additionally, to isolate the retriever’s performance from the generator,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"we measure the Retrieval Recall@K, whether the correct guideline text was present among the top\\nK documents given to the LLM. As noted, our ColBERT retriever achieved 93.9% recall at K=10,\\nwhich means in only a few cases did the retrieval agent completely miss the relevant guideline.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一组测试临床场景，逐场景包含：(a) ground-truth 指南变体及其“Usually Appropriate”程序参考集，(b) 系统推荐程序集合，(c) 检索器返回的 top-K 文档列表（供 Recall@K 判定）。\",\n      \"steps\": [\n        \"逐场景读取 ground-truth 的“Usually Appropriate”程序参考集与系统推荐程序集合；只取标注为“Usually Appropriate”的程序构成参考集 G，不把“May Be Appropriate”或“Usually Not Appropriate”计入。\",\n        \"对每个场景计算 Exact Match：仅当推荐集合 P 与参考集 G 完全相同（集合相等，不多不少）计为 exact match = 1，否则 = 0；若 G 含多个有效程序而系统只推荐其中之一，不视为 exact match。\",\n        \"对每个场景计算 F1-score：precision = |P∩G| / |P|（P 为空时记 0），recall = |P∩G| / |G|（G 为空时记 0），F1 = 2·precision·recall / (precision + recall)（分母为 0 时记 0）。\",\n        \"对每个场景判定 Retrieval Recall@K：检查该场景对应的正确指南变体文本是否出现在检索器给出的 top-K 文档列表中，出现计 1，否则计 0；K 取检索器实际配置的截断值。\",\n        \"汇总输出：Exact Match 准确率 = exact match 总数 / 场景数；宏平均 F1-score = 各场景 F1 的算术平均；Retrieval Recall@K = 命中场景数 / 场景数。逐场景结果与三项汇总一并输出。\"\n      ],\n      \"output\": \"逐场景的 exact match 判定（0/1）与 F1-score，以及汇总的 Exact Match 准确率、宏平均 F1-score 与 Retrieval Recall@K。\",\n      \"success\": \"对任意新测试集，逐场景给出是否 exact match 与 F1 值，并汇总出 Exact Match 率、宏平均 F1 与 Recall@K；指标定义与原文一致（仅推荐多个有效程序之一不计为 exact match）。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-imaging\",\n        \"subdomain\": \"guideline-evaluation\",\n        \"task\": \"exect-match-f1-recall-evaluation\",\n        \"inputs\": [\n          {\n            \"type\": \"test-scenarios\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"system-recommendations\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"top-k-rettrieval-results\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"per-scenario-metrics\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"aggregated-metrics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"task and validating our dataset’s capacity to differentiate between sophisticated and naive retrieval\\napproaches.\\n\\n\\nWe report Exact Match Accuracy, defined as the percentage of scenarios for which the set of\\nprocedures recommended by the system is identical to the set of ’usually appropriate’ procedures in\\nthe ground-truth guideline.\"\n        }\n      },\n      {\n        \"domain\": \"clinical-imaging\",\n        \"subdomain\": \"guideline-evaluation\",\n        \"task\": \"set-overlap-f1-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"predicted-procedure-set\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"ground-truth-procedure-set\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"f1-score\",\n            \"format\": \"numeric\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"recommending only one of several valid procedures)\\nis not counted as an exact match. To capture such partial correctness, we additionally report the F1score, which measures the degree of overlap between the predicted set and the ground-truth set when\\nmultiple procedures are valid. Additionally, to isolate the retriever’s performance from the generator,\"\n        }\n      },\n      {\n        \"domain\": \"clinical-imaging\",\n        \"subdomain\": \"retrieval-evaluation\",\n        \"task\": \"top-k-recall-check\",\n        \"inputs\": [\n          {\n            \"type\": \"top-k-rettrieval-results\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"ground-truth-guideline\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"recall-at-k\",\n            \"format\": \"numeric\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"we measure the Retrieval Recall@K, whether the correct guideline text was present among the top\\nK documents given to the LLM. As noted, our ColBERT retriever achieved 93.9% recall at K=10,\\nwhich means in only a few cases did the retrieval agent completely miss the relevant guideline.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：测试集的构造方式与规模（需用户提供带 ground-truth 指南变体与参考程序集的测试场景）。\",\n      \"待确认：Recall@K 中的 K 值需与检索器实际配置一致（原文报告了 K=10 等截断，但用户测试集所用 K 需明确）。\",\n      \"由当前模型替代论文实验中的 LLM 完成评测，属方法差异，不复现论文报告的 81% 与 0.879 等固定数值。\",\n      \"原文举例称“推荐一个有效选项时若参考只含该选项则可计为 exact match”与“仅推荐多个之一不计”的边界一致：Exact Match 按集合完全相同判定，F1 用于捕捉部分重叠。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新测试集，能逐场景给出是否 exact match 与 F1 值，并汇总出 Exact Match 率、F1 与 Recall@K；指标定义与原文一致（仅推荐多个有效程序之一不计为 exact match）。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入含 2 个场景，检索器 K=3。场景A：G={CT腹部, MRI腹部}，P={CT腹部}，正确指南变体在 top-3 第3位。第1步 G、P 有效；第2步 P≠G，exact_match=0；第3步 precision=1/1=1，recall=1/2=0.5，F1=2×1×0.5/(1+0.5)=0.6667；第4步正确变体在 top-3 内，hit=1。场景B：G={超声}，P={超声}，正确变体不在 top-3。第2步 exact_match=1；第3步 F1=1；第4步 hit=0。第5步：Exact Match 准确率=(0+1)/2=0.5；宏平均 F1=(0.6667+1)/2≈0.8333；Retrieval Recall@3=(1+0)/2=0.5。\",\n  \"negative\": \"合成输入含 2 个场景，均未给出检索器配置的 K。场景C：所有 ground-truth 程序明确标为“May Be Appropriate”，故 G=∅；系统 P=∅；top-K 列表中出现了正确指南变体。第2步两空集相等，exact_match=1；第3步 precision=0、recall=0、F1=0；第4步因 K 缺失，hit 不可用。场景D：ground-truth 中程序X标为“Usually Appropriate”、程序Y适用性标签缺失，系统P={X}。第1步因Y标签无法判定，场景D的G不可用；第2、3步 exact_match 与 F1 均不可用，不把Y当作不存在；第4步因K缺失，hit不可用。第5步：Exact Match 准确率与宏平均F1因场景D缺失不能完整汇总，只报告场景C的已知结果并列出场景D；Retrieval Recall@K因全部场景缺K不可用，不默认K=10，也不以0补齐。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2383030b3847cc2bd9a11bb3a89687704d2c79ff76a51a9505fb82d6dd5872ea",
+    "type": "skill",
+    "name": "naion-feature-classification",
+    "description": "面向眼科门诊非结构化文本记录，按使用者给定的 NAION 特征问题逐项输出 Yes/No 与判定依据，再按本地规则或结构化逻辑表达式组合特征得到急性 NAION 诊断，适用于需逐例复核特征级判定结果的研究场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文 Table S1 的特征问题与 Table S2 的提示词未在材料中完整给出，需由使用者提供具体特征问题与逻辑表达式。",
+      "原文特征组合逻辑表达式的具体集合与选用规则仅给出示例，需由使用者确认本次采用的表达式集合。",
+      "原文的本地 llama.cpp 推理环境未包含；由当前模型直接分类，不复现原文实验模型分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "ophthalmology",
+      "task": "naion-feature-classification",
+      "inputs": [
+        {
+          "type": "clinical-records",
+          "format": "unstructured-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "feature-classification",
+          "format": "yes-no"
+        },
+        {
+          "type": "diagnosis",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: naion-feature-classification\ndescription: \"面向眼科门诊非结构化文本记录，按使用者给定的 NAION 特征问题逐项输出 Yes/No 与判定依据，再按本地规则或结构化逻辑表达式组合特征得到急性 NAION 诊断，适用于需逐例复核特征级判定结果的研究场景。\"\n---\n\n# naion-feature-classification\n## 输入\n某位患者的眼科门诊临床记录（非结构化文本）、待询问的 NAION 特征问题列表（如相对性传入性瞳孔缺陷 APD、视盘水肿、突发视力丧失），以及用于组合特征的逻辑表达式。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 接收每位患者的眼科门诊临床记录（非结构化文本）、待判定的 NAION 特征问题列表（特征标识及问题文本，如相对性传入性瞳孔缺陷 APD、视盘水肿、突发视力丧失、突发起病 sudden onset）和特征组合逻辑表达式（文字式或结构化字段）。\n- 校验一致性：记录文本缺失或为空、特征列表为空、表达式引用了列表外的特征标识、结构化表达式运算符不在允许集合或缺少 THEN/ELSE 分支时，停止整批并报告缺项，不得猜测。\n- 明确本次所用模型/方法标识；不使用任何外部服务或专用权重。\n   预期 校验后的输入：患者记录、特征问题列表、逻辑表达式、所用模型/方法标识；或明确的缺项报告。\n   失败时 任一必需输入缺失/为空或不一致：停止整批流程，报告缺失字段及原因，不生成任何特征或诊断结果。\n2. - 对每位患者的每个特征问题，将其嵌入提示中（脚手架式说明：说明只依据该患者全部眼科门诊记录作答；请求输出格式为 <answer> 后接 Yes 或 No 再接 </answer>），由当前模型逐项独立提问。\n- 若原始回答中 <answer>Yes</answer> 或 <answer>No</answer> 格式不匹配，按规则记为该特征的 No；同时记录原始输出与是否匹配供复核。\n- 记录逐项分类结果与模型/方法标识。\n   预期 每位患者的特征分类表：患者标识、特征标识、分类值（Yes/No）、格式是否匹配、原始输出、模型/方法标识。\n   失败时 若某位患者无任何记录文本或某特征问题文本缺失：该患者或该特征记为不可判定并报告缺项；其余可判定的患者与特征照常完成。\n3. - 对每位患者，读取第 2 步的特征分类表，按给定逻辑表达式逐项求值：所有被引用的特征都为 Yes 时表达式成立，输出 DIAGNOSIS = acute NAION；否则输出 DIAGNOSIS = not acute NAION。\n- 示例表达式：IF [(feature_1 = yes) AND (feature_2 = yes)] THEN DIAGNOSIS = acute NAION, ELSE DIAGNOSIS = not acute NAION。\n- 若表达式引用的任一特征不可判定（第 2 步缺失），该患者最终诊断标为不可判定并说明缺失特征，不得按 No 代替或臆造。\n   预期 每位患者的逻辑求值过程（各被引用的特征值、表达式真假）与最终诊断。\n   失败时 表达式引用特征在该患者缺失/不可判定或表达式无法求值：该患者诊断记为不可判定并报告；不影响其他患者诊断。\n4. - 汇总输出每位患者的：各特征 Yes/No 表（含格式匹配与原始输出）、按逻辑表达式推出的最终诊断、所用模型/方法标识（如当前模型直接分类）。\n- 确认最终诊断严格由特征结果按表达式推出，可逐例复核；确认不输出任何临床诊疗承诺或患者隐私数据。\n   预期 最终交付物：每位患者的特征 Yes/No 表 + 逻辑表达式推出的急性 NAION/非急性 NAION 诊断 + 所用模型/方法标识。\n   失败时 若存在不可判定患者或特征：在最终交付中明示缺项及原因，其余结果照常交付。\n## 输出\n每位患者的各特征 Yes/No 分类，以及按给定逻辑表达式推出的急性 NAION 或非急性 NAION 诊断。\n## 完成条件\n每个输入患者都得到每个被询问特征的 Yes/No 结果，最终诊断严格由这些特征结果按给定逻辑表达式推出，可逐例复核。\n每个输入患者都得到每个被询问特征的 Yes/No 结果，且最终诊断严格按给定逻辑表达式由这些特征结果推出，可逐例复核。\n## 离线自检\n正常输入 合成匿名患者记录：“56岁男性，突发右眼视力丧失 2 天，右眼相对性传入性瞳孔缺陷阳性，右眼视盘水肿”，特征列表：[APD：是否存在相对性传入性瞳孔缺陷?，视盘水肿：是否存在视盘水肿?，突发起病：是否为突发起病?]，表达式：IF [(APD = yes) AND (视盘水肿 = yes)] THEN DIAGNOSIS = acute NAION, ELSE DIAGNOSIS = not acute NAION。按第 2 步逐项提问得 APD=Yes、视盘水肿=Yes、突发起病=Yes（均匹配格式），第 3 步表达式成立 -> DIAGNOSIS = acute NAION，第 4 步交付特征表与诊断及模型标识。\n条件不满足 合成匿名患者记录：“60岁女性，双眼慢性渐进性视物模糊 3 年，无痛，眼底视盘正常，无 APD”，特征列表同上，表达式同上。若第 2 步某特征原始输出为“likely yes”而非 <answer>Yes</answer>，按规则记为 No；若 APD=No、视盘水肿=No，则表达式不成立 -> DIAGNOSIS = not acute NAION。若另例记录缺失导致 APD 不可判定，则第 3 步该患者诊断记为不可判定并报告缺失特征，不按 No 代替。\n## 限制\n原文 Table S1 的特征问题与 Table S2 的提示词未在材料中完整给出，需由使用者提供具体特征问题与逻辑表达式。\n原文特征组合逻辑表达式的具体集合与选用规则仅给出示例，需由使用者确认本次采用的表达式集合。\n原文的本地 llama.cpp 推理环境未包含；由当前模型直接分类，不复现原文实验模型分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"naion-feature-classification\",\n    \"functionIds\": [\n      \"llm-feature-classification\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"当前模型可对同一份眼科记录逐项回答 APD、视盘水肿、突发视力丧失等特征问题，得到 Yes/No，再严格按使用者给定的逻辑表达式组合出急性 NAION 诊断；无需外部服务或专用权重。移除该项则没有特征级判定及可逐例复核的特征组合诊断。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For simple, RAG, 2-step agentic and 3-step agentic approaches, the LLM models were used to directly answer the question, “does this patient have acute NAION?” In addition, the best performing model/approach was used to classify presence of each acute NAION feature (APD, optic disc edema, sudden onset) by embedding a question (Table S1, available at www.ophth\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"almologyscience.org) about each feature in a prompt (Table S2, available at www.ophthalmologyscience.org). Positive classifications were combined using logical expressions to classify acute NAION diagnosis or not for each case (for example, IF [(feature_1 = yes) AND (feature_2 = yes)] THEN DIAGNOSIS = acute NAION, ELSE DIAGNOSIS = not acute NAION).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"On an exploratory basis, performance of acute NAION classification algorithms using different combinations of LLM classified features was compared.\\nPrompt refinement was performed using a subset comprising 10 percent of the cohort (n = 17). Prompts (Table S2) consisted of scaffolding instructions to the LLM to guide it in answering a question (Table S1).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Prompts were specific for each approach and included what text to consider, what output to provide and the format of the output. These were refined for each approach to improve accuracy of the output. The questions embedded in each prompt were consistent across approaches.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"某位患者的眼科门诊临床记录（非结构化文本）、待询问的 NAION 特征问题列表（如相对性传入性瞳孔缺陷 APD、视盘水肿、突发视力丧失），以及用于组合特征的逻辑表达式。\",\n      \"steps\": [\n        \"逐项读取待判定特征问题，对每一项以该患者全部相关眼科记录为证据，单独向当前模型提问并只接受 Yes 或 No 分类。\",\n        \"记录每个特征的 Yes/No 结果；若某特征证据不足或输出不是 Yes/No，则标明不可判定，不臆造。\",\n        \"按给定逻辑表达式（如 IF [(feature_1 = yes) AND (feature_2 = yes)] THEN DIAGNOSIS = acute NAION, ELSE DIAGNOSIS = not acute NAION）严格组合各特征结果，得到急性 NAION/非急性 NAION 诊断。\",\n        \"输出每位患者的各特征 Yes/No 表及由逻辑表达式推出的最终诊断，并附所用模型/方法标识。\"\n      ],\n      \"output\": \"每位患者的各特征 Yes/No 分类，以及按给定逻辑表达式推出的急性 NAION 或非急性 NAION 诊断。\",\n      \"success\": \"每个输入患者都得到每个被询问特征的 Yes/No 结果，最终诊断严格由这些特征结果按给定逻辑表达式推出，可逐例复核。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"ophthalmology\",\n        \"task\": \"naion-feature-classification\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-records\",\n            \"format\": \"unstructured-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"feature-classification\",\n            \"format\": \"yes-no\"\n          },\n          {\n            \"type\": \"diagnosis\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"almologyscience.org) about each feature in a prompt (Table S2, available at www.ophthalmologyscience.org). Positive classifications were combined using logical expressions to classify acute NAION diagnosis or not for each case (for example, IF [(feature_1 = yes) AND (feature_2 = yes)] THEN DIAGNOSIS = acute NAION, ELSE DIAGNOSIS = not acute NAION).\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文 Table S1 的特征问题与 Table S2 的提示词未在材料中完整给出，需由使用者提供具体特征问题与逻辑表达式。\",\n      \"原文特征组合逻辑表达式的具体集合与选用规则仅给出示例，需由使用者确认本次采用的表达式集合。\",\n      \"原文的本地 llama.cpp 推理环境未包含；由当前模型直接分类，不复现原文实验模型分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个输入患者都得到每个被询问特征的 Yes/No 结果，且最终诊断严格按给定逻辑表达式由这些特征结果推出，可逐例复核。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成匿名患者记录：“56岁男性，突发右眼视力丧失 2 天，右眼相对性传入性瞳孔缺陷阳性，右眼视盘水肿”，特征列表：[APD：是否存在相对性传入性瞳孔缺陷?，视盘水肿：是否存在视盘水肿?，突发起病：是否为突发起病?]，表达式：IF [(APD = yes) AND (视盘水肿 = yes)] THEN DIAGNOSIS = acute NAION, ELSE DIAGNOSIS = not acute NAION。按第 2 步逐项提问得 APD=Yes、视盘水肿=Yes、突发起病=Yes（均匹配格式），第 3 步表达式成立 -> DIAGNOSIS = acute NAION，第 4 步交付特征表与诊断及模型标识。\",\n  \"negative\": \"合成匿名患者记录：“60岁女性，双眼慢性渐进性视物模糊 3 年，无痛，眼底视盘正常，无 APD”，特征列表同上，表达式同上。若第 2 步某特征原始输出为“likely yes”而非 <answer>Yes</answer>，按规则记为 No；若 APD=No、视盘水肿=No，则表达式不成立 -> DIAGNOSIS = not acute NAION。若另例记录缺失导致 APD 不可判定，则第 3 步该患者诊断记为不可判定并报告缺失特征，不按 No 代替。\"\n}"
+    }
+  ]
+}

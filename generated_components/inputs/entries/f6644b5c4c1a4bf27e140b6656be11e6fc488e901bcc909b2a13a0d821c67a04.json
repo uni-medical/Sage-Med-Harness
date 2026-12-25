@@ -1,0 +1,81 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c6ae395b62a4261818c2806d43fad0a730c1ec17fd039a451361bfd2c7cc26d2",
+    "type": "skill",
+    "name": "biomed-code-diff-analysis",
+    "description": "对同一任务的一对代码（s1 为 LLM 生成代码，s2 为参考解或用户提交代码）进行逐对 Copy Ratio 计算：经 AST 提取运算符与变量并保持源码顺序分词为 s1_tokens、s2_tokens，再用 difflib 序列匹配求 s2 被 s1 覆盖的比例。适用于 Python（标准库 ast）或已提供目标语言 AST 解析器的输入；需明确 s2 空 token 的处理策略，不进行跨样本或按难度聚合。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未指定 AST 解析器的具体实现；Python 输入使用标准库 ast，R 等其他语言必须由调用者提供可用 AST 解析器，否则无法生成 s1_tokens、s2_tokens。",
+      "原文未规定 s2 的 token 数为 0 时的处理方式；调用前须由 zero_denominator_policy 明确为拒绝该输入或返回未定义标记。",
+      "原文未给出 AST 节点到 token 的精确命名、变量名归一化等分词实现细节；本 skill 按源码顺序提取操作符与变量并保留重复项，结果可能与原文实验数值存在差异。",
+      "原文未给出多个代码对或按任务难度聚合的公式；本功能仅计算逐对 Copy Ratio。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomed-data-science",
+      "subdomain": "code-structure-analysis",
+      "task": "ast-operator-variable-extraction",
+      "inputs": [
+        {
+          "type": "code-string",
+          "format": "python-or-r"
+        },
+        {
+          "type": "language-identifier",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "token-list",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "biomed-data-science",
+      "subdomain": "code-structure-analysis",
+      "task": "token-overlap-ratio",
+      "inputs": [
+        {
+          "type": "code-string",
+          "format": "python-or-r"
+        },
+        {
+          "type": "language-identifier",
+          "format": "text"
+        },
+        {
+          "type": "analysis-config",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "overlap-ratio",
+          "format": "float"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: biomed-code-diff-analysis\ndescription: \"对同一任务的一对代码（s1 为 LLM 生成代码，s2 为参考解或用户提交代码）进行逐对 Copy Ratio 计算：经 AST 提取运算符与变量并保持源码顺序分词为 s1_tokens、s2_tokens，再用 difflib 序列匹配求 s2 被 s1 覆盖的比例。适用于 Python（标准库 ast）或已提供目标语言 AST 解析器的输入；需明确 s2 空 token 的处理策略，不进行跨样本或按难度聚合。\"\n---\n\n# biomed-code-diff-analysis\n## 输入\n同一任务的一对代码：s1（LLM 生成代码字符串）、s2（参考解或用户提交代码字符串），以及代码语言标识（用于选择对应的 AST 解析器）。调用者必须提供 zero_denominator_policy 配置：当 s2 的 token 数为 0 时，取 reject（拒绝该输入）或 undefined（返回未定义标记）。非 Python 输入还必须提供可用的目标语言 AST 解析器入口；缺少所需解析器时无法生成 token 序列。无需提供预先计算的 token 或论文实验数值。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 校验输入：s1、s2 必须是字符串形式的代码；language 必须是非空语言标识；zero_denominator_policy 必须明确为 reject 或 undefined，缺失或取其他值均不得补默认值。若 language 为 python 或 py，使用标准库 ast；否则必须由调用者提供目标语言的 AST 解析器入口，并要求该入口接受代码字符串并返回可遍历且带源码位置信息的 AST；未提供或无法确认可用则停止。输入可为空字符串，留给后续分词与零分母规则处理。全部通过后记录 pair_input 并进入解析。\n   预期 通过校验的 pair_input，包含 s1、s2、language、zero_denominator_policy，以及非 Python 时已确认的 AST 解析器入口；若失败则包含具体错误清单。\n   失败时 任一字段缺失或类型错误、language 为空、policy 非 reject/undefined，或非 Python 未提供可用 AST 解析器入口时，停止该代码对处理，返回 status=invalid_input 及逐项缺项或错误原因；不得生成 token 或比例，不得默认 policy 或解析器。\n2. 按 language 选择解析器：Python 输入用标准库 ast 分别解析 s1、s2；其他语言用第1步确认的 AST 解析器入口分别解析。两段代码都必须解析为可遍历的语法树，并保留节点类型、源码起止行列与对应源码片段，供后续定位运算符和变量。不得用正则替换或删除代码结构的方式代替解析。若任一段语法错误，或解析器返回空、异常或无效语法树，记录失败代码段及错误。\n   预期 已解析的 ast1、ast2，两者均携带源码位置信息，并记录所用解析器类型；供第3步分词使用。\n   失败时 s1 或 s2 解析失败、解析器不可用或返回无效 AST 时，停止该代码对处理，返回 status=parse_error，注明失败的代码段和解析器错误；不进入分词，不估算比例。\n3. 分别遍历 ast1、ast2，按记号在源码中的起始行列升序输出 token。只取两类记号：变量取解析器识别为变量绑定或引用的标识符出现（Python 取 ast.Name 的 id 与 ast.arg 的 arg；属性名、关键字参数名、函数或类定义名、导入别名不计）；运算符取运算节点上的运算符（Python 取 ast.operator、ast.unaryop、ast.boolop、ast.cmpop 对应记号，含增量赋值运算符；赋值号、括号、逗号、注释不计）。每个 token 编码为“类型:原文”，变量如 V:total，运算符如 O:+；保留标识符大小写与运算符原文，不做名称归一化。按源码位置排列，运算符位置由其承载节点及操作数子节点的源码区间确定，同一位置先变量后运算符。重复出现逐次追加，不去重、不按词频重排，得到有序多重序列 s1_tokens、s2_tokens。若解析器无法给出运算符或变量的源码位置而无法确定顺序，报告分词能力缺口，不猜测顺序。\n   预期 s1_tokens 与 s2_tokens 两个有序且保留重复项的 token 序列，以及各自长度 len(s1_tokens)、len(s2_tokens)。\n   失败时 任一代码无法从 AST 提取记号，或解析器缺少源码位置导致顺序无法确定时，停止该代码对处理，返回 status=tokenization_error 和原因；不进入零分母检查或比例计算，不得用去重集合或词袋替代。\n4. 设 n2=len(s2_tokens)。若 n2>0，记录 s2_token_count=n2 并进入第5步。若 n2=0，严禁除以零，按第1步给定的 zero_denominator_policy 分支处理：policy=reject 时返回 status=rejected、reason=empty_s2_tokens；policy=undefined 时返回 status=undefined、copy_ratio=undefined（未定义标记，不是数值 0）。两种情况均记录 overlap_count=未计算、s2_token_count=0，并终止该代码对。若 s1_tokens 为空而 n2>0，不触发本分支，后续重叠数为 0，比例为 0。\n   预期 n2>0 时得到 s2_token_count 并继续；n2=0 时得到按配置的终止结果，含 rejected 或 undefined 状态及原因。\n   失败时 s2_tokens 非序列、计数失败或 policy 非 reject/undefined（第1步应已拦截）时停止，返回 status=input_error；不得猜测分母，不得用 0 或 1 代替未定义结果。\n5. 用 Python 标准库 difflib.SequenceMatcher 比较两个 token 序列，固定调用为 SequenceMatcher(None, s1_tokens, s2_tokens, autojunk=False)。取 get_matching_blocks() 返回的全部匹配块 (i, j, size)，将各块 size 求和得到 s̄=sum(size)，尺寸为 0 的尾部哨兵块不计。匹配块只做顺序相同、逐位置相等的 token 配对，每个 s1 或 s2 位置至多参与一个匹配块；重复 token 按实际匹配次数计入，不得改成去重集合交集、词频交集或无序匹配。autojunk=False 用于避免高频 token 被当作噪声跳过；方向固定为 s1 在前、s2 在后，不交换参数。匹配块汇总与 autojunk 设定是本技能为得到唯一结果而固定的操作约定；更换这些约定可能得到不同重叠数。\n   预期 重叠 token 总长度 overlap_count=s̄，为非负整数且满足 0≤s̄≤len(s2_tokens)；可同时记录匹配块明细。\n   失败时 difflib 不可用、token 序列非法或比较过程抛出异常时，停止该代码对处理，返回 status=comparison_error 及错误信息；不得改用集合重叠或估计值。\n6. 接收第5步的 overlap_count 与第4步的 s2_token_count。若前序已返回 rejected、undefined 或任何错误状态，原样传递该状态与原因，不计算比例。否则计算 copy_ratio=overlap_count/s2_token_count，作为 0 到 1 的实数返回，其中分子为全部匹配块长度之和 s̄，分母为 s2_tokens 总数。交付逐对结果，至少包含 status=ok、copy_ratio、overlap_count、s2_token_count。不进行跨代码对、跨样本或按任务难度的求平均、求和或其他聚合；若调用者要求汇总，只说明本技能仅输出逐对结果，不自行定义汇总算法。不得用任何文献报告值替代本次计算结果。\n   预期 最终逐对交付：status=ok 时 copy_ratio 为 [0,1] 实数，并附 overlap_count、s2_token_count；s2_tokens 为空时按配置交付 rejected 或 undefined，不给出实数比例。\n   失败时 分母不为正、前序状态缺失或计算异常时，不输出比例，返回 status=error 并保留已获得的计数与原因；不得用 0、1、均值或文献值补齐。\n## 输出\n该对代码的 Copy Ratio（0 到 1 的实数），表示 s2 的 token 序列被 s1 的 token 序列覆盖的比例；若 s2_tokens 为空，则按调用者配置返回拒绝原因或未定义标记。本输出不包含跨样本或按任务难度的聚合值。\n## 完成条件\n对每对有效输入返回唯一的 0–1 比例：分子为 difflib 对保留顺序与重复的 s1_tokens、s2_tokens 做序列比较所得全部匹配块长度之和 s̄，分母为 s2_tokens 的全部 token 数；重复 token 逐次计数而非按去重集合求交集；s2_tokens 为空时按给定配置拒绝或返回未定义标记而不除以零；不输出跨样本或按难度聚合值，也不以论文报告的 60%、40%、25% 等实验数值替代本次计算。\n对每对有效输入返回唯一的 0–1 比例：分子为 difflib 对 s1、s2 做序列比较所得重叠 token 的总长度 s̄，分母为 s2 的全部 token 数；重复 token 按序列匹配逐次计数，不按去重集合求交集，也不以论文报告的 60%、40%、25% 等实验数值替代本次计算。\n## 离线自检\n正常输入 输入：s1=`total = a + b`，s2=`total = a + b + c`，language=`python`，zero_denominator_policy=`reject`。第1至2步校验通过并用 ast 解析成功。第3步按源码顺序提取，赋值号不计，得到 s1_tokens=[V:total,V:a,O:+,V:b]，s2_tokens=[V:total,V:a,O:+,V:b,O:+,V:c]，n2=6。第4步 n2>0 继续。第5步 SequenceMatcher(None,s1_tokens,s2_tokens,autojunk=False) 的匹配块覆盖前4个 token，overlap_count=4。第6步 copy_ratio=4/6，即约 0.666667。预期 status=ok、overlap_count=4、s2_token_count=6。\n条件不满足 输入：s1=`total = a + b`，s2=`pass`，language=`python`，zero_denominator_policy=`reject`。第1步通过（policy 明确）；第2步两段代码均可解析。第3步 s1_tokens=[V:total,V:a,O:+,V:b]，而 `pass` 不含变量或运算符，s2_tokens=[]，n2=0。第4步发现 n2=0，按 policy=reject 返回 status=rejected、reason=empty_s2_tokens，不执行除法，不进入第5至6步。预期无 copy_ratio 实数，overlap_count=未计算，s2_token_count=0；若同一输入 policy=undefined，则返回 status=undefined 和未定义标记，而不是 0。\n## 限制\n原文未指定 AST 解析器的具体实现；Python 输入使用标准库 ast，R 等其他语言必须由调用者提供可用 AST 解析器，否则无法生成 s1_tokens、s2_tokens。\n原文未规定 s2 的 token 数为 0 时的处理方式；调用前须由 zero_denominator_policy 明确为拒绝该输入或返回未定义标记。\n原文未给出 AST 节点到 token 的精确命名、变量名归一化等分词实现细节；本 skill 按源码顺序提取操作符与变量并保留重复项，结果可能与原文实验数值存在差异。\n原文未给出多个代码对或按任务难度聚合的公式；本功能仅计算逐对 Copy Ratio。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"biomed-code-diff-analysis\",\n    \"functionIds\": [\n      \"biomed-code-diff-analysis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"currentModel 可直接执行本流程：用 Python 标准库 ast 解析 Python 代码，或调用调用者提供的其他语言 AST 解析器，按源码顺序提取操作符与变量 token 并保留重复项，再用标准库 difflib 比较两段 token 序列，按公式计算逐对 Copy Ratio。该流程不需要外部服务、专用权重或沙箱，也不进行跨样本或按难度聚合。原文未指定 AST 解析器和分词细节，本 skill 采用明确、可复现的顺序提取与序列匹配规则，结果可能与原文实验数值不同，不复现论文报告的 60%、40%、25% 等统计值。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Pass@1 is a stricter metric, evaluating whether the LLM can solve the task on the ﬁrst attempt. \\n\\nTo compare the LLM-generated code with user-submitted or reference code solutions, we ﬁrst parse\\nthe code string using abstract syntax trees (AST) to extract operators and variables, which allows for a\\nstructural analysis of the code.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We then tokenize the code based on this parsing result. \\n\\nLet s1 represent the tokenized LLM-generated code and s2 represent the tokenized user-submitted\\ncode. \\n\\nCoding tasks\\n\\n\\n\\nExecution sandbox\\n\\n\\n\\n# Group by cancer type and calculate the mean of the overall survival\\ngrouped_data = filtered_data.groupby('cancer_type')['OS_MONTHS'].mean()\"\n      },\n      {\n        \"sourceRef\": \"paper:2\",\n        \"quote\": \"Using Python’s\\ndifflib library, we compare the diﬀerences between two text sequences.\"\n      },\n      {\n        \"sourceRef\": \"paper:2\",\n        \"quote\": \"We compute the length of overlapping tokens between the two sequences, denoted as s̄. The ratio of\\nuser-submitted code copied from LLM-generated code can then be calculated using the following formula:\\nCopy Ratio =\\n\\nlengths̄\\n.\\nlengths2\\n\\n(2)\\n\\nThis method quantiﬁes the extent to which the user-submitted code overlaps with the LLM-generated code,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"同一任务的一对代码：s1（LLM 生成代码字符串）、s2（参考解或用户提交代码字符串），以及代码语言标识（用于选择对应的 AST 解析器）。调用者必须提供 zero_denominator_policy 配置：当 s2 的 token 数为 0 时，取 reject（拒绝该输入）或 undefined（返回未定义标记）。非 Python 输入还必须提供可用的目标语言 AST 解析器入口；缺少所需解析器时无法生成 token 序列。无需提供预先计算的 token 或论文实验数值。\",\n      \"steps\": [\n        \"校验输入：确认 s1、s2 为可读代码字符串、语言标识明确，且 zero_denominator_policy 为 reject 或 undefined；非 Python 输入还须确认已提供可用的 AST 解析器入口。任一项缺失或非法时报告无法继续，不擅自补默认值。\",\n        \"按语言选择 AST 解析器，分别解析 s1 与 s2 的代码字符串，得到两棵语法树；解析失败时报告该输入无法处理。\",\n        \"基于解析结果按源码顺序提取运算符与变量，分别分词为保持原序列顺序且保留重复项的 token 序列 s1_tokens 与 s2_tokens。\",\n        \"检查 len(s2_tokens)：若为 0，按 zero_denominator_policy 拒绝该输入或返回未定义标记，不执行除法。\",\n        \"用 Python 标准库 difflib 对 s1_tokens 与 s2_tokens 做序列比较，汇总全部匹配块的长度得到重叠 token 总长度 s̄；重复 token 按序列匹配逐次计数，不按去重集合求交集。\",\n        \"以 len(s2_tokens) 为分母计算 Copy Ratio = length(s̄) / length(s2_tokens)，返回该对的 0 到 1 实数比例；不进行跨样本或按任务难度的聚合。\"\n      ],\n      \"output\": \"该对代码的 Copy Ratio（0 到 1 的实数），表示 s2 的 token 序列被 s1 的 token 序列覆盖的比例；若 s2_tokens 为空，则按调用者配置返回拒绝原因或未定义标记。本输出不包含跨样本或按任务难度的聚合值。\",\n      \"success\": \"对每对有效输入返回唯一的 0–1 比例：分子为 difflib 对保留顺序与重复的 s1_tokens、s2_tokens 做序列比较所得全部匹配块长度之和 s̄，分母为 s2_tokens 的全部 token 数；重复 token 逐次计数而非按去重集合求交集；s2_tokens 为空时按给定配置拒绝或返回未定义标记而不除以零；不输出跨样本或按难度聚合值，也不以论文报告的 60%、40%、25% 等实验数值替代本次计算。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomed-data-science\",\n        \"subdomain\": \"code-structure-analysis\",\n        \"task\": \"ast-operator-variable-extraction\",\n        \"inputs\": [\n          {\n            \"type\": \"code-string\",\n            \"format\": \"python-or-r\"\n          },\n          {\n            \"type\": \"language-identifier\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"token-list\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We then tokenize the code based on this parsing result. \\n\\nLet s1 represent the tokenized LLM-generated code and s2 represent the tokenized user-submitted\\ncode. \\n\\nCoding tasks\\n\\n\\n\\nExecution sandbox\\n\\n\\n\\n# Group by cancer type and calculate the mean of the overall survival\\ngrouped_data = filtered_data.groupby('cancer_type')['OS_MONTHS'].mean()\"\n        }\n      },\n      {\n        \"domain\": \"biomed-data-science\",\n        \"subdomain\": \"code-structure-analysis\",\n        \"task\": \"token-overlap-ratio\",\n        \"inputs\": [\n          {\n            \"type\": \"code-string\",\n            \"format\": \"python-or-r\"\n          },\n          {\n            \"type\": \"language-identifier\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"analysis-config\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"overlap-ratio\",\n            \"format\": \"float\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:2\",\n          \"quote\": \"We compute the length of overlapping tokens between the two sequences, denoted as s̄. The ratio of\\nuser-submitted code copied from LLM-generated code can then be calculated using the following formula:\\nCopy Ratio =\\n\\nlengths̄\\n.\\nlengths2\\n\\n(2)\\n\\nThis method quantiﬁes the extent to which the user-submitted code overlaps with the LLM-generated code,\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未指定 AST 解析器的具体实现；Python 输入使用标准库 ast，R 等其他语言必须由调用者提供可用 AST 解析器，否则无法生成 s1_tokens、s2_tokens。\",\n      \"原文未规定 s2 的 token 数为 0 时的处理方式；调用前须由 zero_denominator_policy 明确为拒绝该输入或返回未定义标记。\",\n      \"原文未给出 AST 节点到 token 的精确命名、变量名归一化等分词实现细节；本 skill 按源码顺序提取操作符与变量并保留重复项，结果可能与原文实验数值存在差异。\",\n      \"原文未给出多个代码对或按任务难度聚合的公式；本功能仅计算逐对 Copy Ratio。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每对有效输入返回唯一的 0–1 比例：分子为 difflib 对 s1、s2 做序列比较所得重叠 token 的总长度 s̄，分母为 s2 的全部 token 数；重复 token 按序列匹配逐次计数，不按去重集合求交集，也不以论文报告的 60%、40%、25% 等实验数值替代本次计算。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"输入：s1=`total = a + b`，s2=`total = a + b + c`，language=`python`，zero_denominator_policy=`reject`。第1至2步校验通过并用 ast 解析成功。第3步按源码顺序提取，赋值号不计，得到 s1_tokens=[V:total,V:a,O:+,V:b]，s2_tokens=[V:total,V:a,O:+,V:b,O:+,V:c]，n2=6。第4步 n2>0 继续。第5步 SequenceMatcher(None,s1_tokens,s2_tokens,autojunk=False) 的匹配块覆盖前4个 token，overlap_count=4。第6步 copy_ratio=4/6，即约 0.666667。预期 status=ok、overlap_count=4、s2_token_count=6。\",\n  \"negative\": \"输入：s1=`total = a + b`，s2=`pass`，language=`python`，zero_denominator_policy=`reject`。第1步通过（policy 明确）；第2步两段代码均可解析。第3步 s1_tokens=[V:total,V:a,O:+,V:b]，而 `pass` 不含变量或运算符，s2_tokens=[]，n2=0。第4步发现 n2=0，按 policy=reject 返回 status=rejected、reason=empty_s2_tokens，不执行除法，不进入第5至6步。预期无 copy_ratio 实数，overlap_count=未计算，s2_token_count=0；若同一输入 policy=undefined，则返回 status=undefined 和未定义标记，而不是 0。\"\n}"
+    }
+  ]
+}

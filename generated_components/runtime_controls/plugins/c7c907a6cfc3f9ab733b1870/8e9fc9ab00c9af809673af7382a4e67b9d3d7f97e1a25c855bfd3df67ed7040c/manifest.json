@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c7c907a6cfc3f9ab733b1870",
+  "entryVersion": "8e9fc9ab00c9af809673af7382a4e67b9d3d7f97e1a25c855bfd3df67ed7040c",
+  "description": "本插件为 DSH（Cordis）的执行编排叠加插件（role=orchestration，replaces=[]），实现 CASCADE 原文的管线编排机制：按层定义列表以 DAG 拓扑序调度子代理；每层完成后程序化评估门控；门控失败且该层注册了补救策略时执行有界重试（默认上限 2，可由配置覆盖）；无注册补救时记录失败并继续；附带 turnkey 的 Pipeline 自动装配层间依赖（下游层接收上游结构化输出）；层失败时显式暴露给调用方决定是否中止（fail-fast）。宿主挂载：inject 仅含 agents 与 sessionQuery；监听 ctx.on('agent/created') 登记托管的管线 Agent，监听 ctx.on('session/event') 的 turn/end 按 session.id 精确匹配并消费当轮决策（不 await 自身 whenIdle），同步入队 agent.followup({id, role:'user', source:{kind:'user'}, content:[...]}) 驱动后续回合，并在自动触发回合数达上限时停止、清理会话状态。提供自有服务 ctx.provide('cascadeOrchestration', ...)，暴露 pipeline(pipeline=token?)、registerRemediation、stage 等调用面，并注册前缀为 cascade-orchestration- 的工具 cascade_orchestration_pipeline 供显式驱动；纯逻辑函数（topoSort、applyGateOutcome、decideNextAction、buildeComplianceReport 等）一并导出供单元测试。所有状态按 session id 隔离。不涵盖具体统计方法、领域校验公式、门控阈值定义（属 Skill），原文 truncated 且未定义的参数以 config 默认值暴露并写入 limitations。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "1b20ee08bad2940757498a7b168b0464e4dbbbb61e9e082e882538c7b259f6b1"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "2c6cc8e424d01b178255579e3b3313bad1190b82d62995628c08d342fc2b53e5"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "cbf6dc5ccb068febbed32b9bb5145565ecc49e1b3287a56a8a51737640e2a654"
+    }
+  ]
+}

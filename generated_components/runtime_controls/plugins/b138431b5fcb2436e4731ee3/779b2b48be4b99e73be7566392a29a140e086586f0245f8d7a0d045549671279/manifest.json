@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b138431b5fcb2436e4731ee3",
+  "entryVersion": "779b2b48be4b99e73be7566392a29a140e086586f0245f8d7a0d045549671279",
+  "description": "评价反馈叠加插件（evaluation-feedback）。监听宿主 session/event，从真实 tool/call 与 tool/result 提取实验结论与效应量并写入共享实验日志 L；判定为失败的实验进入团队死路登记表 Dk，读取端据此拦截同一方向；已尝试方向按 L 中观测效应量在团队队列 Qk 中重排并只保留未测试方向；所有结果（含失败）通过 sharedResults 对全部代理可见，未失败且效应量对齐的方向在审计时补入 Qk 与提案，从而改变下一轮主持久化提示。启动时通过 ctx.systemPrompt.context 注入 evaluation-feedback 区块，所有名称带本插件前缀，不覆盖任何原生服务，不注册工具，不修改代理工厂。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "da22fe39eceb0e63552b66b531701f7a36f3824ba1b27cec247b4015a29cd525"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1c830941cfcd009ba2b1bbe33c79ed2beecd707866b3ea2b294c3c5e1b0d4f30"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "aeaeb584c759046418aff441f3b6e3d707b2a794bc5d661a4f754a4882d329ca"
+    }
+  ]
+}

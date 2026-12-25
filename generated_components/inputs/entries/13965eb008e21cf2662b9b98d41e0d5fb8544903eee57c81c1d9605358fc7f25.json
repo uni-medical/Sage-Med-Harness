@@ -1,0 +1,46 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:02590e36c11262b8b6c0656aeb1ace516c3e0233c92637b77b5cfc9e91f45bfc",
+    "type": "skill",
+    "name": "frailty-binary-classification",
+    "description": "将患者RAI frailty评分按阈值RAI>=21判为frail、否则判为not frail，输出逐例二分类标签并支持批量汇总；适用于已有RAI评分需转为二元脆弱性分类的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": []
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "frailty-classification",
+      "task": "threshold-binary-classification",
+      "inputs": [
+        {
+          "type": "rai-frailty-score",
+          "format": "number"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "frailty-label",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: frailty-binary-classification\ndescription: \"将患者RAI frailty评分按阈值RAI>=21判为frail、否则判为not frail，输出逐例二分类标签并支持批量汇总；适用于已有RAI评分需转为二元脆弱性分类的场景。\"\n---\n\n# frailty-binary-classification\n## 输入\n每位患者的RAI frail score（由评分流程产生或已有）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取用户提供的每位患者的RAI frail score列表（由评分流程产生或已给出），逐例保留患者标识（若提供）与原始分数。\n- 对可解析为有限数值的分数，保留其数值原值，不擅自四舍五入或换算。\n- 若某条记录的分数缺失、非数值或为NaN/Infinity等非有限值，标记为无效，不得猜测或默认归类。\n- 记录总数N以及有效记录数，为下一步逐例比较提供输入。\n   预期 返回清洗后的逐例记录列表，每项含患者标识（若有）、原始RAI分数、有效标志，以及总数N和有效数。\n   失败时 若用户未提供任何RAI分数列表或全部记录均无法解析为有限数值，则报告“RAI frailty评分缺失或全部无效”，停止分类并说明缺项；若仅部分记录无效，保留无效标记，其余记录照常进入下一步。\n2. 对第1步中每条有效记录执行阈值比较并确定分类：\n- 若RAI frailty score >= 21，标签判为“frail”；\n- 若RAI frailty score < 21，标签判为“not frail”；\n- 边界情形RAI = 21按原文“RAI >= 21 denoting frail”判为“frail”，不得忽略等号。\n- 无效记录不参与比较，标签留空并标记为“无法判定（评分无效）”；不得用阈值猜测补齐。\n- 逐例独立判定，每例标签仅由其自身RAI分数决定，不参考其他患者结果。\n   预期 返回逐例分类记录列表，每项含患者标识（若有）、RAI分数、标签（frail/not frail/无法判定）及状态说明。\n   失败时 若不存在任何有效分数，报告无法完成阈值判定并停止输出标签；部分记录无效时仅跳过受影响记录的标签，其余照常完成并汇总无效清单。\n3. 汇总并输出每位患者的 frail/not frail 二分类标签及必要统计：有效记录总数、frail数量与占比、not frail数量与占比、无法判定数量。\n- 每条有效记录的标签必须与“RAI >= 21 为frail，否则not frail”的阈值判定一致。\n- 输出逐例标签清单（保留患者标识与分数）以及分类计数汇总；不得将无法判定的记录计入frail或not frail。\n   预期 最终交付物为每位患者的二分类标签清单及计数汇总（总数、有效数、frail数、not frail数、无法判定数），可直接核对每条标签与RAI>=21判定一致。\n   失败时 若前两步未产出任何有效标签，报告无法交付分类结果及缺项原因；若存在无效记录，在汇总中单独列出其数量与标识，有效记录的标签仍正常交付。\n## 输出\n每位患者的frail/not frail二分类标签。\n## 完成条件\n每位患者的标签与RAI >= 21的阈值判定一致。\n每位患者的标签与RAI >= 21的阈值判定一致。\n## 离线自检\n正常输入 合成输入：三位匿名患者评分分别为28、21、14。第1步均解析为有效有限数值。第2步逐例比较：28>=21→frail；21>=21→frail（等号边界归frail）；14<21→not frail。第3步汇总输出标签清单：P1=frail，P2=frail，P3=not frail；总计3，frail=2（66.7%），not frail=1（33.3%），无法判定=0。所有标签与阈值规则一致。\n条件不满足 合成输入：三位匿名患者评分分别为20.9、nothing/缺失、21.0。第1步将nothing/缺失标记为无效，20.9与21.0为有效。第2步：20.9<21→not frail；21.0>=21→frail；缺失记录不比较，标记“无法判定（评分无效）”。第3步汇总：P1=not frail，P2=无法判定（评分无效），P3=frail；总计3，有效2，frail=1，not frail=1，无法判定=1。缺失记录未被猜测归类，其余标签照常交付。\n## 限制\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"frailty-binary-classification\",\n    \"functionIds\": [\n      \"frailty-binary-classification\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文按RAI >= 21判定为frail，否则为not frail。该阈值规则明确，currentModel可直接对每位患者的RAI分数逐例比较并输出二分类标签，无需外部工具。移除它将缺少frail/not frail标签。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"binary classiﬁcation of frail/not frail was assigned to each patient (with\\nRAI > = 21 denoting frail20). All computing was done on Mount Sinai’s High\\nPerformance Computing (HPC)36.\\nEvaluation of LLM performance and Statistics\\nWe evaluated LLM performance in two ways.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"First, RAI scores were converted to a binary frailty classiﬁcation with the aforementioned threshold of\\nRAI > = 21 denoting “frail.” Second, continuous model-produced RAI\\nscores were compared to patient-reported, ground truth RAI scores using\\nroot mean square error (RMSE) and Spearman’s ρ. Spearman’s ρ were also\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"每位患者的RAI frail score（由评分流程产生或已有）。\",\n      \"steps\": [\n        \"逐例读取患者的RAI frail score。\",\n        \"比较该分数与阈值21：RAI >= 21输出frail，否则输出not frail。\",\n        \"输出每位患者的frail/not frail二分类标签。\"\n      ],\n      \"output\": \"每位患者的frail/not frail二分类标签。\",\n      \"success\": \"每位患者的标签与RAI >= 21的阈值判定一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"frailty-classification\",\n        \"task\": \"threshold-binary-classification\",\n        \"inputs\": [\n          {\n            \"type\": \"rai-frailty-score\",\n            \"format\": \"number\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"frailty-label\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"binary classiﬁcation of frail/not frail was assigned to each patient (with\\nRAI > = 21 denoting frail20). All computing was done on Mount Sinai’s High\\nPerformance Computing (HPC)36.\\nEvaluation of LLM performance and Statistics\\nWe evaluated LLM performance in two ways.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"每位患者的标签与RAI >= 21的阈值判定一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：三位匿名患者评分分别为28、21、14。第1步均解析为有效有限数值。第2步逐例比较：28>=21→frail；21>=21→frail（等号边界归frail）；14<21→not frail。第3步汇总输出标签清单：P1=frail，P2=frail，P3=not frail；总计3，frail=2（66.7%），not frail=1（33.3%），无法判定=0。所有标签与阈值规则一致。\",\n  \"negative\": \"合成输入：三位匿名患者评分分别为20.9、nothing/缺失、21.0。第1步将nothing/缺失标记为无效，20.9与21.0为有效。第2步：20.9<21→not frail；21.0>=21→frail；缺失记录不比较，标记“无法判定（评分无效）”。第3步汇总：P1=not frail，P2=无法判定（评分无效），P3=frail；总计3，有效2，frail=1，not frail=1，无法判定=1。缺失记录未被猜测归类，其余标签照常交付。\"\n}"
+    }
+  ]
+}

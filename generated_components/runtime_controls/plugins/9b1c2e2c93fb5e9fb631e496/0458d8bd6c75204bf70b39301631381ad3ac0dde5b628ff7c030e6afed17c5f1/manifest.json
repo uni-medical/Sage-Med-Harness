@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9b1c2e2c93fb5e9fb631e496",
+  "entryVersion": "0458d8bd6c75204bf70b39301631381ad3ac0dde5b628ff7c030e6afed17c5f1",
+  "description": "本插件实现上下文与记忆角色（contextMemory）：跨运行维护 GuardAgent 示例记忆库，每条记录 D 保存目标 Agent 输入 Ii,D、输出日志 Io,D、四步动作计划 PD 与护栏代码 CD；通过宿主工具 guardagentCtxMem 手动注入/移除示例，并设置当前运行的 [Ii,Io]。在 systemPrompt 组装前，插件读取当前运行的输入输出与库中每条示例的输入输出对，按字符级 Levenshtein 距离 L([Ii,D,Io,D],[Ii,Io]) 排序，选取距离最小的 k 条示例并动态拼接进 systemPrompt 的 guardagentCtxMem-retrieved-demos 分段，供任务规划提示与后续护栏代码生成提示复用；未设置当前运行上下文、记忆为空或 k=0 时该分段为空。默认按原文实验设置不把示例中的 CD 放入提示，可由 config.includeCode=true 打开。插件不自动抽取新记忆、不自动淘汰/压缩、不执行代码、不做访问控制判定或错误回退。接口：inject=['systemPrompt','tools']；apply(ctx, config) 注册唯一分段和工具；工具动作 addDemo/removeDemo/setCurrent/clearCurrent。可观察效果：同一输入下增加/移除最近示例或设置当前输入输出，await ctx.systemPrompt.assemble({}) 立即出现/消失对应示例计划。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a83da62bb1e7bd6dd8049fec964be50f8681bf97652415939f907611550fcb87"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "3acc24b09644c3d278d9d83cc170c73ec895399c60b62c4e0a73c1c684207313"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a2b2d460304073b21a3bbe2b5a92bad7319a142ee164282ab33ad423dfeab252"
+    }
+  ]
+}

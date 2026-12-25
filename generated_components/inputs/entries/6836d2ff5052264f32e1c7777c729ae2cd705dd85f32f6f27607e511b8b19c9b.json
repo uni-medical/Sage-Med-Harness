@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:4e9e77a2e5cb200244d4196bd0f4d3f24e36284d828b92f3afb7c5a94be0a37c",
+    "name": "py-enforce-study-level-consistency-bdb432002649",
+    "source": {
+      "repository": "https://github.com/xlwang208/VLM-SC-Med",
+      "revision": "afd0e10854562bc46cc70cdd428b3b6f291fa433"
+    },
+    "description": "py-enforce-study-level-consistency-bdb432002649 --json <JSON 对象> · def enforce_study_level_consistency(items: List[Dict]) -> List[Dict]: Given a list of series dicts (same schema as the pipeline output),\nadd:\n  - patient_id\n  - study_date\n  - intra_study_outlier\n  - outlier_reason\n  - final_consistency_label (may override curated label)\n\nLogic:\n  - group by (patient_id, stud",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Given a list of series dicts (same schema as the pipeline output),\nadd:\n  - patient_id\n  - study_date\n  - intra_study_outlier\n  - outlier_reason\n  - final_consistency_label (may override curated label)\n\nLogic:\n  - group by (patient_id, stud",
+        "inputs": [
+          {
+            "type": "List[Dict]",
+            "format": "items"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "List[Dict]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-data",
+      "subdomain": "semantic-curation",
+      "task": "study-level-consistency",
+      "inputs": [
+        {
+          "type": "series-jsonl",
+          "format": "jsonl"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "curated-series",
+          "format": "jsonl"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/xlwang208/VLM-SC-Med\",\n  \"revision\": \"afd0e10854562bc46cc70cdd428b3b6f291fa433\",\n  \"directory\": \"\",\n  \"bin\": \"py-enforce-study-level-consistency-bdb432002649\",\n  \"python\": {\n    \"path\": \"src/vlm_sc_med/consistency.py\",\n    \"sha256\": \"7aa6cd09d5f6a86a3447bd54e75fb455f670f7c71dc0637f33a76990cca9cb4b\",\n    \"name\": \"enforce_study_level_consistency\",\n    \"signature\": \"def enforce_study_level_consistency(items: List[Dict]) -> List[Dict]:\",\n    \"description\": \"Given a list of series dicts (same schema as the pipeline output),\\nadd:\\n  - patient_id\\n  - study_date\\n  - intra_study_outlier\\n  - outlier_reason\\n  - final_consistency_label (may override curated label)\\n\\nLogic:\\n  - group by (patient_id, stud\",\n    \"parameters\": [\n      {\n        \"name\": \"items\",\n        \"annotation\": \"List[Dict]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"List[Dict]\"\n  },\n  \"project\": {\n    \"entry\": \"src/vlm_sc_med/consistency.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/vlm_sc_med/__init__.py\",\n        \"sha256\": \"563166402f5ca39af6f1669156e72b9beb7e71ec320f7aee795d38b4ad37bafb\"\n      },\n      {\n        \"path\": \"src/vlm_sc_med/consistency.py\",\n        \"sha256\": \"7aa6cd09d5f6a86a3447bd54e75fb455f670f7c71dc0637f33a76990cca9cb4b\"\n      }\n    ],\n    \"missing\": []\n  }\n}"
+    }
+  ]
+}

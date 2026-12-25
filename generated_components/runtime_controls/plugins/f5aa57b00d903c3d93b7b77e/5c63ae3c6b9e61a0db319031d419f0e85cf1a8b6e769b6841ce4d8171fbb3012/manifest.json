@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f5aa57b00d903c3d93b7b77e",
+  "entryVersion": "5c63ae3c6b9e61a0db319031d419f0e85cf1a8b6e769b6841ce4d8171fbb3012",
+  "description": "本插件为 DSH/Cordis 提供回合（episode）终止控制：监听宿主 session/event，并通过合成进度入口接收任务完成或已执行步数信号。配置项 config.maxInteractions 为固定交互预算，必须由宿主显式提供正整数；原文未给出数值，因此未提供时预算终止分支停用并在状态中报告 missingConfig='maxInteractions'，提供非正整数时挂载抛错。触发条件仅两项：出现任务完成事件，或已执行步数首次达到 maxInteractions；满足任一即把该 sessionId 的回合状态置为 terminated，调用已登记宿主 Agent 的 cancel() 结束当前回合，并包装其 followup 使终止后不再接受后续回合（同时在 turn/start、step/start 再次取消）。未满足时回合不终止，原宿主行为不变。宿主接口：注册工具 episodeTerminationControl_report（参数 sessionId、event 为 task-completed/step/reset、可选 stepDelta 正整数，省略时按一步计）；自有服务 episodeTerminationControl（report、status、reset、remove、config）；通过 agent/created 登记宿主 Agent，通过 session/event 的 step/end 计入已执行步数，在 turn/start、step/start 对已终止会话再次取消，在 session/end、session/deleted 清理状态。状态按 sessionId 隔离，reset 可开启新回合；仅处理抽象事件与合成状态，不涉及临床判断、真实浏览器或业务系统。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "43c2b9c0bc351730c5e0d0bc96b0efe3b74406cc4e8864b0d3324b923a42d595"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "6de7619f4432c750f36609a14a2d9aa6138914f7626d8888fb3cfbbe2c28bd56"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "9abb3d61106d437d428e83798ea072a80c8fe04665cf224d21d914e93247a9e1"
+    }
+  ]
+}

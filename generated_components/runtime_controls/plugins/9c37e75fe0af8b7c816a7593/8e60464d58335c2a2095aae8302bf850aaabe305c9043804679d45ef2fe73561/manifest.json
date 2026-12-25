@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9c37e75fe0af8b7c816a7593",
+  "entryVersion": "8e60464d58335c2a2095aae8302bf850aaabe305c9043804679d45ef2fe73561",
+  "description": "实现 ProCARE 报告“产物到主张”的放行门控（permissions 角色）。插件名 proc-claim-grade，以默认叠加方式挂载（replaces=[]），不接管任何原生服务。依据：只有当 Admit(q)=I[Trace(q,eq,O,C*,Z,Φ,St)=1 ∧ Policy(q,Z,Πq)=1] 时，候选主张才可放行；Policy 检查主张类型与措辞是否被 Z.Πq 在当前支持级别允许；不支持的主张被移除或改写为局限性；代理或描述性分析不能支撑因果、安全关键或高风险主张。实现：导出纯函数 evaluateClaim(q, policy)，对候选主张证书 eq=⟨oq,cq,zq,ϕq,aq⟩ 做 Trace 与 Policy 联合判定，返回放行、降级（含改写后的局限性措辞）或拒绝；注册自有工具 claim-gate-grade，在报告写出前对候选主张施加门控并返回可审计判定记录；同时在 session/event 上消费携带 candidateClaim 的事件作同样判定，并以插件前缀 proc-claim-grade 写入判定记录；判定过程异常按拒绝处理（fail-closed）。默认策略常量为示意值，非原文规定，可由 config 覆盖。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d9b8833f3ad7f33485440e429a54946adf61b8ab04f22c9d22bf7ce98cabcec7"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "3f519d1848326c3f330045a2de82aeb4cf6c01e526446dd239c4a00455c83e3d"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "682932e940ccc2087eb0842bb08283a6ec3bb3f1c85c2cafa04f6e8fda2237d6"
+    }
+  ]
+}

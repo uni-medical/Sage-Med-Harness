@@ -1,0 +1,50 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9f6aa66f8e6b4e70c46da0e95e48f4ff84a5eb5aac6ca0b6d075a29c4c8f91e0",
+    "type": "skill",
+    "name": "gpt4-factuality-eval",
+    "description": "对一组医学问题及对应长文本回答，按四维度（Factuality、Completeness、Readability、Relevance）逐条评审并结合零样本基线对比，输出每条的等级评分与对比说明。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "评分量表具体等级与汇总方式在原文中未完整给出，需提供 Appendix A.4 完整评分细则后方可按等级评分。",
+      "评委模型差异：原文以 GPT-4 作为评分与基线模型，本次由当前模型（如 DeepSeek）直接评审，须在报告中注明模型差异，不声称复现原论文分数。",
+      "依赖零样本（zero-shot）基线回答作为对比参照。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-qa",
+      "subdomain": "factuality-evaluation",
+      "task": "llm-as-judge-scale-score",
+      "inputs": [
+        {
+          "type": "long-medical-answ",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "factuality-scores",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: gpt4-factuality-eval\ndescription: \"对一组医学问题及对应长文本回答，按四维度（Factuality、Completeness、Readability、Relevance）逐条评审并结合零样本基线对比，输出每条的等级评分与对比说明。\"\n---\n\n# gpt4-factuality-eval\n## 输入\n一组问题及其对应长文本回答（KG-Rank 生成答案与零样本基线答案）；两名有五年以上经验的住院医师设计的评估标准（Appendix A.4），四个维度为 Factuality、Completeness、Readability、Relevance。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 逐条评审：对输入中每个问题及其回答，依据四维度判据分别给出 1–5 的整数等级，并附证据摘录：\n- Factuality：生成文本与已确立医学事实的相符程度，能提供经得起进一步核验的准确解释；\n- Completeness：文本是否完整呈现临床情境或所提问题，涵盖其他相关考虑；\n- Readability：文本对使用者是否易于理解，语言与结构是否便于获取信息；\n- Relevance：文本是否直接回应医学问题并涵盖范围全面的相关信息。\n逐条核对回答与问题的配对，确认无误再评分。若未提供零样本基线（vanilla）回答，则四维评分照常对该回答进行，并记录“与零样本基线的对比无法完成”，同时说明基线回答的应有形态（同一组问题下零样本模型的回答）。若评委模型与原文指定的 GPT-4 不同，须在报告中注明模型差异，不声称复现原论文分数。\n   预期 每条回答的四维等级评分及证据摘录；缺失零样本基线时另附“对比无法完成”的显式说明与基线形态描述；记录评委模型差异声明。\n   失败时 问题与回答配对缺失或不一致时，跳过该条并在报告中标明；仅在四维评分可独立成立时继续对该条评分。零样本基线缺失时不停止流程，只影响对比输出。最终结果中不得伪造基线对比或原论文分数。\n## 输出\n每条回答的四维事实性评分及与零样本基线的对比结果。\n## 完成条件\n对任意新回答集合，按给定评估标准逐条产出事实性评分，且评分标准与 Appendix A.4 四维度一致。\n对任意新回答集合，按给定评估标准逐条产出事实性评分，且评分标准与 Appendix A.4 一致。\n## 离线自检\n正常输入 合成输入：一条问题及两种回答（一条带零样本基线标记，一条不带）。逐条按四维判据给出等级并附证据摘录；带基线的条目输出基线与待评回答的对比说明，不带基线的条目显式记录“与零样本基线的对比无法完成”，其余条目照常完成。\n条件不满足 问题与回答配对不一致时，跳过该条并报告缺项；零样本基线缺失时只影响对比输出，四维评分照常独立完成；不同评委模型的结果不得表述为复现原论文分数。\n## 限制\n评分量表具体等级与汇总方式在原文中未完整给出，需提供 Appendix A.4 完整评分细则后方可按等级评分。\n评委模型差异：原文以 GPT-4 作为评分与基线模型，本次由当前模型（如 DeepSeek）直接评审，须在报告中注明模型差异，不声称复现原论文分数。\n依赖零样本（zero-shot）基线回答作为对比参照。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"gpt4-factuality-eval\",\n    \"functionIds\": [\n      \"gpt4-factuality-eval\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按 Appendix A.4 两名住院医师设计的标准，对长文本医学回答逐条评 Factuality、Completeness、Readability、Relevance 四个维度并与零样本基线对比，属 LLM-as-judge 量表评审，由当前模型直接完成，无需外部工具。移除它则无事实性评分与基线对比结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"exacerbate renal failure and liver disease...\\n\\n\\n\\nLLM-based Evaluation Although KG-Rank\\nachieves significant improvements in ROUGE,\\nBERTScore, MoverScore, and BLEURT, these automatic scores may have limitations in evaluating\\nthe factuality of long-form medical QA. Therefore,\\nwe introduce GPT-4 score specifically for factuality\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"|---------------------|-----------------------------------------------------------------------------------------------------------------------------------|\\n| **Factuality**      | The degree to which the generated text aligns with established medical facts, providing accurate explanations for further verification. |\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"| **Relevance**       | The extent to which the generated text directly addresses medical questions while encompassing a comprehensive range of pertinent information. |\\n\\n<!-- KG-Rank in Open Domains -->\\n## KG-Rank in Open Domains\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一组问题及其对应长文本回答（KG-Rank 生成答案与零样本基线答案）；两名有五年以上经验的住院医师设计的评估标准（Appendix A.4），四个维度为 Factuality、Completeness、Readability、Relevance。\",\n      \"steps\": [\n        \"逐条读取回答与对应问题，确认配对；如未提供零样本基线答案（vanilla 输出）则记录与基线的对比无法完成并说明基线答案形态。\"\n      ],\n      \"output\": \"每条回答的四维事实性评分及与零样本基线的对比结果。\",\n      \"success\": \"对任意新回答集合，按给定评估标准逐条产出事实性评分，且评分标准与 Appendix A.4 四维度一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-qa\",\n        \"subdomain\": \"factuality-evaluation\",\n        \"task\": \"llm-as-judge-scale-score\",\n        \"inputs\": [\n          {\n            \"type\": \"long-medical-answ\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"factuality-scores\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"exacerbate renal failure and liver disease...\\n\\n\\n\\nLLM-based Evaluation Although KG-Rank\\nachieves significant improvements in ROUGE,\\nBERTScore, MoverScore, and BLEURT, these automatic scores may have limitations in evaluating\\nthe factuality of long-form medical QA. Therefore,\\nwe introduce GPT-4 score specifically for factuality\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"评分量表具体等级与汇总方式在原文中未完整给出，需提供 Appendix A.4 完整评分细则后方可按等级评分。\",\n      \"评委模型差异：原文以 GPT-4 作为评分与基线模型，本次由当前模型（如 DeepSeek）直接评审，须在报告中注明模型差异，不声称复现原论文分数。\",\n      \"依赖零样本（zero-shot）基线回答作为对比参照。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新回答集合，按给定评估标准逐条产出事实性评分，且评分标准与 Appendix A.4 一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：一条问题及两种回答（一条带零样本基线标记，一条不带）。逐条按四维判据给出等级并附证据摘录；带基线的条目输出基线与待评回答的对比说明，不带基线的条目显式记录“与零样本基线的对比无法完成”，其余条目照常完成。\",\n  \"negative\": \"问题与回答配对不一致时，跳过该条并报告缺项；零样本基线缺失时只影响对比输出，四维评分照常独立完成；不同评委模型的结果不得表述为复现原论文分数。\"\n}"
+    }
+  ]
+}

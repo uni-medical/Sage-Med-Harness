@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:1cdea5e29602e40cd9c68b9457abf6774a3787e414fc188dfc837580f181e4a2",
+    "type": "skill",
+    "name": "manana-regimen-prediction",
+    "description": "将已学到的 MANANA 记忆状态应用到新的处方前患者记录：Single 变体依据规则列表直接推理，Multi 变体先由活跃专家提取仅用于本次病例的观察，再由当前模型在 10 种药物限制下给出恰好 3 个按序排列、经药物名规范化的候选 ASM 方案；不写入记忆、不做诊疗承诺。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：10 种药物的诊所动作空间具体清单与药物名规范化规则。",
+      "依赖已学到的记忆状态作为输入，需由上游学习流程产出。",
+      "原文使用 OpenAI gpt-oss-120b，这里以当前 DSH 模型替代；Action 3 需在动作空间未知时如何处理候选方案待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-llm",
+      "subdomain": "asm-regimen",
+      "task": "candidate-prediction",
+      "inputs": [
+        {
+          "type": "patient-clinical-record",
+          "format": "text"
+        },
+        {
+          "type": "memory-state",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "candidate-regimens",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: manana-regimen-prediction\ndescription: \"将已学到的 MANANA 记忆状态应用到新的处方前患者记录：Single 变体依据规则列表直接推理，Multi 变体先由活跃专家提取仅用于本次病例的观察，再由当前模型在 10 种药物限制下给出恰好 3 个按序排列、经药物名规范化的候选 ASM 方案；不写入记忆、不做诊疗承诺。\"\n---\n\n# manana-regimen-prediction\n## 输入\n一名患者的处方前临床记录（当前就诊记录、既往就诊记录、既往处方），以及已学到的记忆状态（Single 规则列表或 Multi 专家指令集）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：患者处方前记录（本次就诊处方前临床记录、既往就诊记录、既往处方）与已学到的记忆状态 mk；缺失任一字段即报告缺口。\n- 判定变体：mk 中仅含规则列表为 Single；仅含专家指令集（每条指令含名称、观察职责与内容）为 Multi；同时含两者或均不含为记忆状态非法，停止。\n- 药物空间：10 种群内药物名称目前未在可用原文中给出（待确认），本流程不得自行编造这 10 项；直接在当前 DSH 模型推理中使用下方规范化规则，并遵守“不去重、不扩药、删停方案在最终规范化时被截断”的输出约束。\n- 检查记录是否已经出现候选药物名；如出现，仅作推理文本，不得当作已知目标方案。\n   预期 规范化后的患者记录（本次处方前记录、既往记录、既往处方三段）与已判定变体类型；记忆状态 mk 原样保留以供后续步骤使用。\n   失败时 若患者记录任一必填部分缺失，或 mk 既非规则列表也非专家指令集，或同时含两者，则停止并报告缺少的是哪一段记录或记忆状态结构不合法；不推测补写，不返回候选方案。\n2. - 仅当第 1 步判定为 Single 时：本步不作为需要记忆更新的动作，直接从第 1 步得到的 mk 规则列表中读出每条可解释、可审计的规则文本，按原顺序编号交给第 3 步作为唯一专家效应的记忆上下文；不要在此步骤对规则做增删改合并，不要写入新规则，也不要模拟 Inspector/Architect 更新。\n- 仅当第 1 步判定为 Multi 时：对 mk 中每个活跃专家 ℓ，令其指令为 s_ℓ，将第 1 步的完整处方前患者记录作为唯一输入，由当前 DSH 模型直接按该专家的观察职责提取恰好一条病例级临床信号 o_ℓ = s_ℓ(x)，记录形如 {专家名, 临床信号}；没有该专家的信息无法从记录得出的写“未观察到”，不得由‘感觉’扩充、不得把方案建议当作信号写入。\n- Multi 观察只服务本次病例：拿齐当前病例所需观察后在后续步骤中转交 Predictor，并在整个流程结束时丢弃，不得并入 mk，不得写入任何跨病例持久状态。\n   预期 Single：带编号的既有规则列表；Multi：本病例的观察列表 O = [{专家名, 临床信号}]，每条对应一个活跃专家，均标注仅本病例使用并在流程末尾丢弃。\n   失败时 若 Multi 的某专家指令无法解释或执行，记录该条为“未观察到”并保留其他专家，不中止；若所有观察均为空或全部指令无效，则向第 3 步传空观察并在本步报告缺口；无论哪一分支均不得把观察写回 mk。\n3. - 输入：第 1 步的处方前患者记录（当前处方前就诊记录、既往就诊记录、既往处方）、变体与 mk；Single 用第 2 步规则列表，Multi 用第 2 步病例级观察 O。\n- 当前 DSH 模型直接扮演 Predictor，按以下显式步骤作答，不向用户索要模型或额外数据：\n  1) 从记录中提取与用药方案相关的证据：发作控制/变化、类型、年龄、联合用药与新药风险、既往方案反应、依从性及本地可及性线索；Multi 再把 O 中的临床信号逐条结合，但不把 O 当作长期训练规则。\n  2) 在 10 种药物反射空间内考虑可能方案；该 10 项清单目前为待确认缺口，推理时限于在明确给出的提示中能对应到具体药物的名称，无依据时宁可在候选说明中保留原始记录中出现的判别词而不可编造药名。\n  3) 在以下所知处方逻辑下生成三候选：优先保持记录提示有指征前/有效且无风险增加的原药；控制差或已有毒时可考虑加量记录无法判断；应给出单药、双药、换药或减停等，不同候选必须在活动药物集合上有区别；给候选按你最可能应写入方所选项降序。\n- 返回候选部分必须恰好 3 条，每条形如“候选序号｜活动药物集合（原始药名列表，或记录中使用的去药/停用药文字说明）｜一句依据”，并按最可能到最不可能排序；不要在此步做去重、排序规范化或药物换算，统一交第 4 步。\n   预期 Predictor 原始候选列表，恰 3 条，每条含序位、基于记录的活动药物或减停描述与简短依据；Multi 时在候选依据中引用本病例 O。\n   失败时 若记录完全不足以形成任何基于证据的候选，仍交付 3 条并逐条标注“证据不足”，不得编造发现；报告证据不足与动作空间待确认缺口。\n4. - 输入：第 3 步的 3 条候选与药物名规范化规则；只输出规范化活动药物集合，不输出为研究者提供的过程记录（除非用户要求过程记录）。\n- 逐候选规范化：删去“停用/停用 X”，停用后 X 不计入本候选活动集合，集合可能为空（若后述第 3 步模型候选包含“无活动药”或减停则直承认，否则标注证据不足）；删除“继续”前的当前药（记录中显示继续的维持药，若候选说明包含继续或维持，则保留在当前药名后，不去重合并成新药）；同类商品名/缩写/明显拼写映射到标准名，同一药物多个标签在同级段中只保留一次；产物为去重后的药物名有序集合。\n- 规范化生效顺序：先按规范化规则把每个候选的药物名规范化，再在每个候选内部去重。各候选间按第 3 步已给顺序保留，不以任何新规则重新打分；若两个候选规范化后集合相同，只在后位标注“重复候选”保留占位，不增加新药。\n- 补足/截断：少于 3 条或某条药物集合为空时用“证据不足（空集）占位”补齐至恰好 3 条，不编造；多于 3 条取前 3。输出最终列表，每条是规范化后的活动 ASM 药物集合（可为空集，若为空标“未给活动药”），按原顺序编号。\n- Multi 变体：在此步骤完成后立即丢弃病例级观察 O，不写入 mk，也不改变 mk。\n   预期 最终交付的候选 ASM 方案列表：恰好 3 条，按顺序编号 1–3；每条为规范化后的活动 ASM 药物集合（或“证据不足（空集）/未给活动药”占位，重复候选做标注）；从未改动 mk，病例观察仅本病例使用后丢弃。\n   失败时 若无任何有效候选可规范化，报告“证据不足，三项均为空集占位”并停止交付内容质量保证；若出现药物名规范化规则未覆盖的歧义药名，保留原始名并在该候选中标注“未规范药名：<原名>”，其余候选照常保留顺序输出。\n## 输出\n3 个候选 ASM 方案（按顺序排列的规范化活跃药物集合）。\n## 完成条件\n对任意新患者记录都返回恰好 3 个规范化后的活跃 ASM 方案；Multi 变体下专家观察仅用于本次病例，不写入记忆。\n对任意新患者记录都返回恰好 3 个方案，每个方案都是规范化后的活跃抗癫痫药物集合；Multi 变体下专家观察仅用于本次病例，不写入记忆。\n## 离线自检\n正常输入 合成正常输入（匿名）：患者记录含“本次：随访，发作未控制，继续维持丙戊酸钠 500 mg；既往：发作未控制；既往处方：丙戊酸钠 500 mg”；mk 为 Single 规则列表两条（如“维持控制且无不良反应时保留原药”；“联合用药前先单药滴定”）。第1步判定 Single 并保留记录与规则；第2步从 mk 列出两条规则编号交下步（不改写、不写入）；第3步 Predictor 给三条排序候选：1 丙戊酸钠、2 丙戊酸钠+拉莫三嗪（举例，非真实推荐）、3 丙戊酸钠加量/或证据不足的第三条并标注依据；第4步逐一规范化（丙戊酸钠去重成单药集{丙戊酸钠}，第二条成{丙戊酸钠,拉莫三嗪}，第三条按规则补足或保留占位），结果恰 3 条按序排列的规范化集合，mk 原样未改。\n条件不满足 合成异常输入（匿名）：患者记录仅含“本次：首次就诊，发作控制情况不详”，既往记录与既往处方为空；mk 为 Multi，含 2 个专家指令（其一无法解释）。第1步记录既往两段缺失→按第1步 failure 停止并报告缺失；即使假设记录完备，第2步将无法解释的专家记为“未观察到”，只交可用观察 O 且观察不写入 mk；第3步若记录不足，仍返回 3 条全部标注“证据不足”的候选；第4步把空集以占位补齐，结果恰 3 条各标注“证据不足/未给活动药”，O 丢弃，mk 保持原状。若药物名恰好是规则未覆盖的歧义词，则保留原名并标注“未规范药名：<原名>”，不编造标准映射。\n## 限制\n待确认：10 种药物的诊所动作空间具体清单与药物名规范化规则。\n依赖已学到的记忆状态作为输入，需由上游学习流程产出。\n原文使用 OpenAI gpt-oss-120b，这里以当前 DSH 模型替代；Action 3 需在动作空间未知时如何处理候选方案待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"manana-regimen-prediction\",\n    \"functionIds\": [\n      \"manana-regimen-prediction\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"基于已学记忆状态对新患者记录返回恰好 3 个候选 ASM 方案是单次推理，目录无对应 CLI/MCP/插件；由当前模型直接完成。移除该项则无法把学到的记忆应用到新患者得到候选方案。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Each specialist agent is responsible for extracting one clinical signal from the patient\\nhistory. For a case xi , the active specialist agents produce observations\\noi,ℓ,t = sℓ,t (xi ),\\n\\n\\n\\nThe Predictor receives these observations as case-specific context and produces the regimen predictions.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For each visit, each method receives the current pre-prescription\\nclinic note, prior visit notes, and prior prescribed regimens, then returns three possible anti-seizure\\nmedication (ASM) regimens. An ASM regimen is the active post-visit set of anti-seizure medications;\\nevaluation uses only normalized active drug sets.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For each visit, each method receives the current pre-prescription\\nclinic note, prior visit notes, and prior prescribed regimens, then returns three possible anti-seizure\\nmedication (ASM) regimens.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一名患者的处方前临床记录（当前就诊记录、既往就诊记录、既往处方），以及已学到的记忆状态（Single 规则列表或 Multi 专家指令集）。\",\n      \"steps\": [\n        \"读取患者病历与记忆状态 mk。\",\n        \"若为 Multi 变体：每个活跃专家按自身指令从患者记录中提取一条临床信号作为病例级上下文，不写入任何持久记忆，病例结束后丢弃。\",\n        \"Predictor 结合记忆状态（Single 的规则列表或 Multi 的专家观察）在 10 种药物的诊所动作空间上返回 3 个按顺序排列的候选 ASM 方案。\",\n        \"将每个候选方案规范化为活跃抗癫痫药物集合（按药物名规范化规则），去重、排序后补足或截断为恰好 3 个方案，并输出。\"\n      ],\n      \"output\": \"3 个候选 ASM 方案（按顺序排列的规范化活跃药物集合）。\",\n      \"success\": \"对任意新患者记录都返回恰好 3 个规范化后的活跃 ASM 方案；Multi 变体下专家观察仅用于本次病例，不写入记忆。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-llm\",\n        \"subdomain\": \"asm-regimen\",\n        \"task\": \"candidate-prediction\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-clinical-record\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"memory-state\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"candidate-regimens\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each specialist agent is responsible for extracting one clinical signal from the patient\\nhistory. For a case xi , the active specialist agents produce observations\\noi,ℓ,t = sℓ,t (xi ),\\n\\n\\n\\nThe Predictor receives these observations as case-specific context and produces the regimen predictions.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：10 种药物的诊所动作空间具体清单与药物名规范化规则。\",\n      \"依赖已学到的记忆状态作为输入，需由上游学习流程产出。\",\n      \"原文使用 OpenAI gpt-oss-120b，这里以当前 DSH 模型替代；Action 3 需在动作空间未知时如何处理候选方案待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新患者记录都返回恰好 3 个方案，每个方案都是规范化后的活跃抗癫痫药物集合；Multi 变体下专家观察仅用于本次病例，不写入记忆。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（匿名）：患者记录含“本次：随访，发作未控制，继续维持丙戊酸钠 500 mg；既往：发作未控制；既往处方：丙戊酸钠 500 mg”；mk 为 Single 规则列表两条（如“维持控制且无不良反应时保留原药”；“联合用药前先单药滴定”）。第1步判定 Single 并保留记录与规则；第2步从 mk 列出两条规则编号交下步（不改写、不写入）；第3步 Predictor 给三条排序候选：1 丙戊酸钠、2 丙戊酸钠+拉莫三嗪（举例，非真实推荐）、3 丙戊酸钠加量/或证据不足的第三条并标注依据；第4步逐一规范化（丙戊酸钠去重成单药集{丙戊酸钠}，第二条成{丙戊酸钠,拉莫三嗪}，第三条按规则补足或保留占位），结果恰 3 条按序排列的规范化集合，mk 原样未改。\",\n  \"negative\": \"合成异常输入（匿名）：患者记录仅含“本次：首次就诊，发作控制情况不详”，既往记录与既往处方为空；mk 为 Multi，含 2 个专家指令（其一无法解释）。第1步记录既往两段缺失→按第1步 failure 停止并报告缺失；即使假设记录完备，第2步将无法解释的专家记为“未观察到”，只交可用观察 O 且观察不写入 mk；第3步若记录不足，仍返回 3 条全部标注“证据不足”的候选；第4步把空集以占位补齐，结果恰 3 条各标注“证据不足/未给活动药”，O 丢弃，mk 保持原状。若药物名恰好是规则未覆盖的歧义词，则保留原名并标注“未规范药名：<原名>”，不编造标准映射。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:dcaf6a428c5889c8713b0bdb1c3b01258928fef338f70457ae34b620e654f8d6",
+    "name": "py-get-llm-info-score-14314a8cae39",
+    "source": {
+      "repository": "https://github.com/FudanDISC/PIORS",
+      "revision": "2c84febe780162d437bd565dd0f3fdbabff483d5"
+    },
+    "description": "py-get-llm-info-score-14314a8cae39 --json <JSON 对象> · def get_llm_info_score(dialogue, message, model_j): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "get_llm_info_score",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "dialogue"
+          },
+          {
+            "type": "unknown",
+            "format": "message"
+          },
+          {
+            "type": "unknown",
+            "format": "model_j"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-dialogue",
+      "subdomain": "outpatient-reception",
+      "task": "info-score",
+      "inputs": [
+        {
+          "type": "simulated-dialogue",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "info-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/FudanDISC/PIORS\",\n  \"revision\": \"2c84febe780162d437bd565dd0f3fdbabff483d5\",\n  \"directory\": \"\",\n  \"bin\": \"py-get-llm-info-score-14314a8cae39\",\n  \"python\": {\n    \"path\": \"eval/pipeline/auto_eval.py\",\n    \"sha256\": \"508c0a1682d8d0e1634d548253ebb286ae40e3b8622c8d49cd120939825aba85\",\n    \"name\": \"get_llm_info_score\",\n    \"signature\": \"def get_llm_info_score(dialogue, message, model_j):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"dialogue\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"message\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model_j\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"eval/pipeline/auto_eval.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"eval/pipeline/auto_eval.py\",\n        \"sha256\": \"508c0a1682d8d0e1634d548253ebb286ae40e3b8622c8d49cd120939825aba85\"\n      },\n      {\n        \"path\": \"sfmss/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"sfmss/workflow/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"sfmss/workflow/agents.py\",\n        \"sha256\": \"9ddb4bd22b7ed58a87f4167fb05293662697a00ec4c15c2e9561ee18bb9c8b64\"\n      },\n      {\n        \"path\": \"sfmss/workflow/json_class.py\",\n        \"sha256\": \"51676df78c892ff6401c7244de310afcd08edc4a496aa2c1c6edeac7419b185b\"\n      },\n      {\n        \"path\": \"sfmss/workflow/system_prompt.py\",\n        \"sha256\": \"db11ee6ab39fa24c2f2a7b570a498b78a1504b3116ff1acf0e5b7f32c6415db1\"\n      },\n      {\n        \"path\": \"utils/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"utils/data_process.py\",\n        \"sha256\": \"f3010f5ee3bba30c0b2bae649f5853be5954ed8f773b1080cef077b7113ad154\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"jsonlines\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pydantic\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tiktoken\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

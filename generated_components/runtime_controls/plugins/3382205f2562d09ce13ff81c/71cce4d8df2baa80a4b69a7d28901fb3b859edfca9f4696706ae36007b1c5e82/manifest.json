@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3382205f2562d09ce13ff81c",
+  "entryVersion": "71cce4d8df2baa80a4b69a7d28901fb3b859edfca9f4696706ae36007b1c5e82",
+  "description": "popper-orchestration 实现 P OPPER 的顺序假化验证编排。通过 popperOrchestration 服务创建运行（alpha 或 threshold、maxRounds、kappa），自动模式下用 ctx.agents.create 派发设计子代理；设计回合结束（session/event 的 turn/end）后派发执行子代理；执行子代理回合结束后读取其会话，解析最后一条助手消息中的 POPPER_RESULT pValue，按 κ·p^(κ−1) 换算 e 值并累加，维护迭代数 i 与累积证据 E_i：E_i≥1/α 时终止并输出拒绝 H0 的 verdict；否则 i 达到 maxRounds 时终止；否则续派下一轮。服务另提供 manual 模式的 recordResult、getRun、listRuns、disposeRun 供宿主与验证驱动。纯函数 pToEValue、createRunState、applyExecutionResult、extractPValue、extractAssistantText、serializeRun 已导出。不替换 AgentLoop，不执行统计检验、数据查询、相关性检查或 LLM 推理，不设默认阈值和最大轮数。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8ed791bb94ab6a9558e7f76f73304627eae7020049cb27ff15b929e437bb1644"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "3de8f53dd16447775916c2f45169eae72c9feb947911ded1735a43fc2a5aa606"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "70584db829e01b6005b01993f76b1efabf10309da585c7383ea1cce16de78628"
+    }
+  ]
+}

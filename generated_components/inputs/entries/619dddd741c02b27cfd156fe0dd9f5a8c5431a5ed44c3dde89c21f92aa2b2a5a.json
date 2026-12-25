@@ -1,0 +1,62 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:1efe13a9b036de97c78a949a23a4c0b7bbb842444a4e153f4d050a8b9a2f36e2",
+    "type": "skill",
+    "name": "error-category-distribution-test-workflow",
+    "description": "对自主性等级×错误类别的 2×6 列联表计数执行 Pearson 卡方检验，得到卡方统计量与 P 值；用于检验两种自主性等级间 LLM 分类错误类别的分布是否不同，可选择 Monte Carlo 模拟 P 值。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": []
+  },
+  "capabilities": [
+    {
+      "domain": "vancomycin",
+      "subdomain": "statistics",
+      "task": "contingency-test",
+      "inputs": [
+        {
+          "type": "contingency-table-counts"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "chi-squared-result"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/statistics_test",
+      "condition": "缺少统计检验工具将无法计算 2×6 列联表 Pearson 卡方统计量与 p 值。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "n rating was\nregressed on autonomy level and guideline condition, and odds ratios with 95% profile-likelihood\nconfidence intervals were obtained by exponentiating the model coefficients (Fig. \n\nAutonomylevel safety-concern rates pooled across guideline conditions were also compared using Pearson’s\nchi-squared test (or Fisher’s exact test when any expected cell count fell below 5). To test whether\nthe distribution of LLM-classified error categories differed between autonomy levels, Pearson’s chisquared test was used on the 2 × 6 contingency table of autonomy level by error category, with\n17\n\n\nmedRxiv preprint doi: https://doi.org/10.64898/2026.10.23.26365968; this version posted October 29, 2026. The copyright holder for this preprint\n(which was not certified by peer review) is the author/funder, who has granted medRxiv a license to display the preprint in perpetuity.\n\n\nNo reuse allowed without permission.\n\n\n\nAnalyses and visualizations were conducted in R (version 4.6.1) using the tidyverse, broom, gt,\npatchwork and ellmer packages.\n\n\n\nAcknowledgements\nWe thank InsightRx for providing access to its application programming int",
+        "quote": "the distribution of LLM-classified error categories differed between autonomy levels, Pearson’s chisquared test was used on the 2 × 6 contingency table of autonomy level by error category, with\n17\n\n\nmedRxiv preprint doi: https://doi.org/10.64898/2026.10.23.26365968; this version posted October 29, 2026. The copyright holder for this preprint"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: error-category-distribution-test-workflow\ndescription: \"对自主性等级×错误类别的 2×6 列联表计数执行 Pearson 卡方检验，得到卡方统计量与 P 值；用于检验两种自主性等级间 LLM 分类错误类别的分布是否不同，可选择 Monte Carlo 模拟 P 值。\"\n---\n\n# error-category-distribution-test-workflow\n## 输入\n按自主性等级与错误类别交叉的 2 × 6 列联表计数。\n## 固定工具映射\ntool:statistics-test 必需 mcp:mims-harvard/tooluniverse/statistics_test 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__Statistics_test\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 整理并核对输入：输入为按自主性等级（2 个水平）与错误类别（6 个类别）交叉的 2×6 列联表计数，每格为安全困扰复核中被归为对应错误类别的推荐数量（原文中该分类队列为 129 条有安全困扰的推荐，仅作示例，不作为输入完整性门槛）。\n- 检查该矩阵是否为 2 行 × 6 列、元素均为非负整数、总计数 > 0；若行/列维度或计数类型不符，停止并报告输入结构问题，不进入检验。\n- 计算每行合计（各自主性等级总数）与每列合计（各错误类别总数），按期望计数 Eᵢⱼ = 行合计 × 列合计 / 总计数。\n- 判断期望计数：若所有 12 格期望计数均 ≥ 5，使用常规 Pearson 卡方 P 值；若任一格期望计数 < 5，按原文写作“Pearson's chi-squared test ... with Monte Carlo 模拟 P 值”，将 P 值改为 Monte Carlo 模拟 P 值。\n- 不删除零计数错误类别，不合并列，不更改行/列排列。\n   预期 整理后的 2×6 列联表（含行列标签与计数）、每格期望计数、是否需要进行 Monte Carlo 模拟 P 值（是/否）、行列合计与总计数。\n   失败时 若输入不是 2×6 的计数表、含非整数或负数、总计数为 0 或缺少任一类别标签，则停止流程并向用户报告具体缺失/不符项；不得以猜测计数补齐。\n2. 对第 1 步整理的 2×6 列联表（autonomy_level × error_category）执行 Pearson 卡方检验，比较两种自主性等级间 LLM 分类错误类别的分布差异。\n- 卡方统计量：χ² = Σ (Oᵢⱼ − Eᵢⱼ)² / Eᵢⱼ，O 为观察计数，E 由第 1 步的期望计数给出；若某格 E=0（该列全为 0），该列对统计量贡献按 0 计、不参与该求和，但保留在表中。\n- 自由度：df = (2 − 1) × (6 − 1) = 5。\n- P 值：若第 1 步判定所有期望计数均 ≥ 5，返回常规卡方分布 P 值 P(χ²_df ≥ 观测值)；若第 1 步判定任一格期望计数 < 5，则按原文采用 Monte Carlo 模拟 P 值（在自由度为 5 的零假设列联表分布下模拟重抽样，计算模拟统计量 ≥ 观测统计量的比例；模拟次数按工具默认或输入指定，不得自行编造阈值）。\n- 若输入形成单行非零的退化联表（某行合计为 0），仍按公式计算，但报告该行为零观测，不将其当作错误强行排除。\n   调用条件 第 1 步产出合法 2×6 列联表后始终调用，执行 Pearson 卡方检验；若第 1 步判定需 Monte Carlo 模拟 P 值，则在调用说明中启用 Monte Carlo 模拟选项。 调用 mcp__tooluniverse-7d627abe__Statistics_test 列联表计数矩阵（2×6，来自第 1 步：行=自主性等级 2 个水平，列=错误类别 6 个类别，元素为整数计数），以及是否启用 Monte Carlo 模拟 P 值的标记（来自第 1 步的期望计数判定）；卡方统计量、自由度与 P 值的参数名与默认设置以工具自身说明为准。\n   预期 卡方检验结果对象：卡方统计量 χ²、自由度 df=5、P 值（常规或 Monte Carlo 模拟）、检验类型（Pearson 卡方，2×6 列联表）、是否使用模拟 P 值、以及（若返回）每格期望计数。\n   失败时 若统计检验工具不可用、返回空/异常或缺少卡方统计量与 P 值，则停止流程并报告“统计检验工具不可用或返回异常”，不得编造或模拟回执一个卡方结果；若工具仅部分返回（如仅有 χ² 无 P 值），交付 χ² 并明示 P 值缺项。\n3. 汇总并输出最终检验结果：读取第 2 步的卡方检验结果，输出卡方统计量、自由度、P 值与所用 P 值方法。\n- 结果解读：P 值小于所选显著性水平（如 0.05，按用户指定或工具报告）表示两种自主性等级间 LLM 分类错误类别的分布存在差异；否则提示无足够证据表明分布不同。该解读仅描述统计关联，不推断临床或安全结论。\n- 若 P 值来自 Monte Carlo 模拟，明确标注“模拟 P 值”及其原因（至少一格期望计数 < 5），并标注常规卡方近似在本数据下不适用。\n- 若第 1 步或第 2 步出现缺失/异常，仅交付实际可得的字段并明示缺项，不补齐。\n   预期 最终交付：2×6 列联表 Pearson 卡方检验报告，含 χ²、df=5、P 值（注明常规或 Monte Carlo 模拟）、使用模拟的原因/判定依据及简要分布差异解读；若存在缺项则附缺项说明。\n   失败时 若第 2 步未给出 χ² 或 P 值，则报告缺项清单并停止，不给出分布差异结论；若统计量可得但 P 值缺失，仅报告 χ² 与缺项，不作显著性判断。\n## 输出\n错误类别分布差异的卡方检验结果。\n## 完成条件\n检验基于 2 × 6 列联表且使用 Pearson 卡方。\n检验基于 2 × 6 列联表且使用 Pearson 卡方。\n## 离线自检\n正常输入 合成输入：2×6 列联表，行=自主性等级（高自主性、低自主性），列=6 个错误类别，例如高自主性 [12,8,5,7,6,4]、低自主性 [9,11,7,5,8,3]，总计数 85。第 1 步：每行合计 42/43，列合计 21/19/12/12/14/7，期望计数均在约 3.5–10.6 之间；检测到最小期望计数约 3.5 < 5，故标记“需要 Monte Carlo 模拟 P 值”。第 2 步：调用统计检验工具执行 Pearson 卡方检验，χ²=Σ(O−E)²/E ≈ 3.4，df=5，按第 1 步标记返回 Monte Carlo 模拟 P 值（替身返回值，仅用于离线自检，例如 P≈0.65）。第 3 步：报告 χ²、df、模拟 P 值及原因（期望计数<5），并提示在该 P 值下无足够证据表明分布不同。\n条件不满足 合成边界输入：某列全为 0 的 2×6 列联表，例如高自主性 [0,10,5,4,3,2]、低自主性 [0,9,6,3,4,1]，总计数 47。第 1 步：列合计第 1 列为 0，该列期望计数 E=0；其余格期望计数有 < 5 的格，标记“需要 Monte Carlo 模拟 P 值”。第 2 步：对 E=0 的列按公式贡献为 0、不参与求和，仍保留在表中；调用统计检验工具（启用 Monte Carlo 模拟选项），χ² 由有效格求和计算，df 按 2×6 即 5 报告（注：存在零列时实际独立列数为 5，原文规定的 2×6 列联表检验以工具返回为准；若工具因全零列报错则停止并报告缺项）。若工具返回异常/空，则第 2 步失败，第 3 步只报告已得字段并明示缺项，不编造 P 值。另：若输入不是 2×6 或含负数，第 1 步即停止并报告输入结构错误。\n## 限制\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"error-category-distribution-test-workflow\",\n    \"functionIds\": [\n      \"error-category-distribution-test\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"需将自主性等级×错误类别 2×6 列联表计数传入统计检验工具并交付卡方结果；规则明确（Pearson 卡方检验，2×6 列联表），由当前模型组合目录统计工具完成。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the distribution of LLM-classified error categories differed between autonomy levels, Pearson’s chisquared test was used on the 2 × 6 contingency table of autonomy level by error category, with\\n17\\n\\n\\nmedRxiv preprint doi: https://doi.org/10.64898/2026.10.23.26365968; this version posted October 29, 2026. The copyright holder for this preprint\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"按自主性等级与错误类别交叉的 2 × 6 列联表计数。\",\n      \"steps\": [\n        \"整理自主性等级 × 错误类别的 2 × 6 列联表计数。\",\n        \"调用统计检验工具执行 Pearson 卡方检验，以比较两自主性等级间分类错误类别的分布差异。\",\n        \"输出卡方检验统计量与 p 值。\"\n      ],\n      \"output\": \"错误类别分布差异的卡方检验结果。\",\n      \"success\": \"检验基于 2 × 6 列联表且使用 Pearson 卡方。\",\n      \"toolRefs\": [\n        \"tool:statistics-test\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"vancomycin\",\n        \"subdomain\": \"statistics\",\n        \"task\": \"contingency-test\",\n        \"inputs\": [\n          {\n            \"type\": \"contingency-table-counts\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"chi-squared-result\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the distribution of LLM-classified error categories differed between autonomy levels, Pearson’s chisquared test was used on the 2 × 6 contingency table of autonomy level by error category, with\\n17\\n\\n\\nmedRxiv preprint doi: https://doi.org/10.64898/2026.10.23.26365968; this version posted October 29, 2026. The copyright holder for this preprint\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:statistics-test\",\n        \"condition\": \"缺少统计检验工具将无法计算 2×6 列联表 Pearson 卡方统计量与 p 值。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the distribution of LLM-classified error categories differed between autonomy levels, Pearson’s chisquared test was used on the 2 × 6 contingency table of autonomy level by error category, with\\n17\\n\\n\\nmedRxiv preprint doi: https://doi.org/10.64898/2026.10.23.26365968; this version posted October 29, 2026. The copyright holder for this preprint\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:statistics-test\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the distribution of LLM-classified error categories differed between autonomy levels, Pearson’s chisquared test was used on the 2 × 6 contingency table of autonomy level by error category, with\\n17\\n\\n\\nmedRxiv preprint doi: https://doi.org/10.64898/2026.10.23.26365968; this version posted October 29, 2026. The copyright holder for this preprint\"\n        }\n      }\n    ],\n    \"gaps\": [],\n    \"requires\": [\n      \"statistics-test\"\n    ],\n    \"expected\": [\n      \"检验基于 2 × 6 列联表且使用 Pearson 卡方。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:statistics-test\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/statistics_test\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__Statistics_test\"\n    }\n  ],\n  \"positive\": \"合成输入：2×6 列联表，行=自主性等级（高自主性、低自主性），列=6 个错误类别，例如高自主性 [12,8,5,7,6,4]、低自主性 [9,11,7,5,8,3]，总计数 85。第 1 步：每行合计 42/43，列合计 21/19/12/12/14/7，期望计数均在约 3.5–10.6 之间；检测到最小期望计数约 3.5 < 5，故标记“需要 Monte Carlo 模拟 P 值”。第 2 步：调用统计检验工具执行 Pearson 卡方检验，χ²=Σ(O−E)²/E ≈ 3.4，df=5，按第 1 步标记返回 Monte Carlo 模拟 P 值（替身返回值，仅用于离线自检，例如 P≈0.65）。第 3 步：报告 χ²、df、模拟 P 值及原因（期望计数<5），并提示在该 P 值下无足够证据表明分布不同。\",\n  \"negative\": \"合成边界输入：某列全为 0 的 2×6 列联表，例如高自主性 [0,10,5,4,3,2]、低自主性 [0,9,6,3,4,1]，总计数 47。第 1 步：列合计第 1 列为 0，该列期望计数 E=0；其余格期望计数有 < 5 的格，标记“需要 Monte Carlo 模拟 P 值”。第 2 步：对 E=0 的列按公式贡献为 0、不参与求和，仍保留在表中；调用统计检验工具（启用 Monte Carlo 模拟选项），χ² 由有效格求和计算，df 按 2×6 即 5 报告（注：存在零列时实际独立列数为 5，原文规定的 2×6 列联表检验以工具返回为准；若工具因全零列报错则停止并报告缺项）。若工具返回异常/空，则第 2 步失败，第 3 步只报告已得字段并明示缺项，不编造 P 值。另：若输入不是 2×6 或含负数，第 1 步即停止并报告输入结构错误。\"\n}"
+    }
+  ]
+}

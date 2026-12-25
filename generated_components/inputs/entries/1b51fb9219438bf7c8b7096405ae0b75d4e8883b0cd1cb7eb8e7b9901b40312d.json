@@ -1,0 +1,92 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:f2816eb1e3639d0bfc2a2d51946b03ca4df5857b0d92cb171b91da378e034e4a",
+    "name": "py-run-evaluation-64abd298784a",
+    "source": {
+      "repository": "https://github.com/JackJ3636/LAMP-MedQA",
+      "revision": "20101052ee31a5be88be98dbbfa942be21cdeefd"
+    },
+    "description": "py-run-evaluation-64abd298784a --json <JSON 对象> · def run_evaluation(data_path: str, output_dir: str, n_dev: int = 0, n_test: int = 200,\n                   use_llm_judge: bool = False, resume_from: str = None,\n                   approaches: List[str] = None): Run all four approaches on the same 200 test samples.\n\napproaches: list of approach names to run. Default: all four.\n    Options: \"gpt5\", \"qwen32b_zero\", \"qwen32b_one\", \"agentic_notools\", \"agentic_tools\"",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Run all four approaches on the same 200 test samples.\n\napproaches: list of approach names to run. Default: all four.\n    Options: \"gpt5\", \"qwen32b_zero\", \"qwen32b_one\", \"agentic_notools\", \"agentic_tools\"",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "data_path"
+          },
+          {
+            "type": "str",
+            "format": "output_dir"
+          },
+          {
+            "type": "int",
+            "format": "n_dev"
+          },
+          {
+            "type": "int",
+            "format": "n_test"
+          },
+          {
+            "type": "bool",
+            "format": "use_llm_judge"
+          },
+          {
+            "type": "str",
+            "format": "resume_from"
+          },
+          {
+            "type": "List[str]",
+            "format": "approaches"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "evaluation",
+      "task": "multisystem-metric-evaluation",
+      "inputs": [
+        {
+          "type": "medisumqa-sample",
+          "format": "jsonl"
+        },
+        {
+          "type": "llm-system-predictions",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metric-summary",
+          "format": "json"
+        },
+        {
+          "type": "per-sample-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/JackJ3636/LAMP-MedQA\",\n  \"revision\": \"20101052ee31a5be88be98dbbfa942be21cdeefd\",\n  \"directory\": \"\",\n  \"bin\": \"py-run-evaluation-64abd298784a\",\n  \"python\": {\n    \"path\": \"evaluate_200.py\",\n    \"sha256\": \"1d8272c0fba6220d2c1bfef38de7a84f5268672bf2c3cc4d480b4ee5b9994633\",\n    \"name\": \"run_evaluation\",\n    \"signature\": \"def run_evaluation(data_path: str, output_dir: str, n_dev: int = 0, n_test: int = 200,\\n                   use_llm_judge: bool = False, resume_from: str = None,\\n                   approaches: List[str] = None):\",\n    \"description\": \"Run all four approaches on the same 200 test samples.\\n\\napproaches: list of approach names to run. Default: all four.\\n    Options: \\\"gpt5\\\", \\\"qwen32b_zero\\\", \\\"qwen32b_one\\\", \\\"agentic_notools\\\", \\\"agentic_tools\\\"\",\n    \"parameters\": [\n      {\n        \"name\": \"data_path\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"output_dir\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"n_dev\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"n_test\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"use_llm_judge\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"resume_from\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"approaches\",\n        \"annotation\": \"List[str]\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"evaluate_200.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"evaluate_200.py\",\n        \"sha256\": \"1d8272c0fba6220d2c1bfef38de7a84f5268672bf2c3cc4d480b4ee5b9994633\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"bert_score\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"bert-score\"\n        }\n      },\n      {\n        \"module\": \"nltk\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"nltk\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"openai\"\n        }\n      },\n      {\n        \"module\": \"rouge_score\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"rouge-score\"\n        }\n      },\n      {\n        \"module\": \"sacrebleu\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"sacrebleu\"\n        }\n      },\n      {\n        \"module\": \"sentence_transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"sentence-transformers\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"textstat\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"textstat\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"torch\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b930efed322682652c82d841b18aabfa84c5164e56478aa30a7790f7ce8cc69c\",\n          \"requirement\": \"transformers>=4.45.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

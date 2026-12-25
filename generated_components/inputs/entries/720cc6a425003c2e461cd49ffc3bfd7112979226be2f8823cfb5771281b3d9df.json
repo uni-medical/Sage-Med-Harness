@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:96282d55c10cb9e745b94cb644dc5abcb00d5e49ac70aec99ed8178304f04649",
+    "type": "skill",
+    "name": "inhouse-harness-redeployment",
+    "description": "适用于机构以成对私有放射报告与影像，在本地或机构隐私保护LLM环境中独立重跑开放式agent流水线：按单一成像模态分组，确定性抽取经临床确认的视觉RADS字段题，由当前LLM生成并以源报告依据校验Report-derived题，交付可独立验收的模态专属in-house VQA基准；无本地隐私条件则不处理临床文本。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：本地托管 LLM 的部署方式与接口；若不使用本地 LLM，临床文本不出机构的要求无法满足。",
+      "原文明示该 skill 以开放 agent 工作流发布，目录中无对应条目。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging",
+      "subdomain": "radiology-vqa",
+      "task": "inhouse-benchmark-redeployment",
+      "inputs": [
+        {
+          "type": "paired-report-image",
+          "format": "binary"
+        },
+        {
+          "type": "schema",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "vqa-benchmark",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: inhouse-harness-redeployment\ndescription: \"适用于机构以成对私有放射报告与影像，在本地或机构隐私保护LLM环境中独立重跑开放式agent流水线：按单一成像模态分组，确定性抽取经临床确认的视觉RADS字段题，由当前LLM生成并以源报告依据校验Report-derived题，交付可独立验收的模态专属in-house VQA基准；无本地隐私条件则不处理临床文本。\"\n---\n\n# inhouse-harness-redeployment\n## 输入\n某机构自己的成对私有报告与影像，可选本地托管的 LLM。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入为机构成对报告与影像（按患者/检查配对）以及各部位+成像模态既有的临床报告模式（RADS schema）。先做隐私门禁：仅当当前执行环境能保证报告、所见、印象、模板及提示等临床文本只由本地托管LLM或机构隐私保护接口处理、处理中不出机构时，才允许读取报告文本；否则立即停止，不发送任何临床文本。按单一成像模态（部位/检查类型+成像方式，如肝CT、肝MRI、脑MRI、肺CT）建立互不混合的病例组，每组只放同模态的成对病例。对每组从临床医生定义的报告模式确定性抽取字段：字段名、定义、允许取值及在报告中的来源位置；RADS-style题只能由这些模式字段确定性导出，不得自由生成。必须取得有资质临床医生的确认：该模式整体及其每个抽取字段均对应可直接由影像评估的视觉发现；含任一非视觉字段（病史、症状、检验值、治疗经过等）或未获整体确认的模式不得用于RADS题，也不得拆掉非视觉字段后声称同一模式已验证。对通过验证的每个字段，取模式允许取值作为固定选项；若至少有2个互异选项，且源报告对恰1个选项有明确记录，则生成1道单选RADS-style题（二值字段可为是/否）；若字段缺值、允许多值、选项少于2、答案不唯一或含义模糊，则该题不保留并记录原因。若机构未给模式或医生确认缺失，则受影响组不生成RADS题并记录缺口；不得编造模式或冒充医生确认，Report-derived流程仍可继续。\n   预期 第1步产物rads_dataset：按单一模态分组键组织的配对病例清单、每组schema字段及来源、临床医生确认记录（是否确认及逐字段视觉性）、保留的RADS-style题（题干、固定互异选项、唯一正确项、字段名、源报告字段值）与未保留原因；并给出rads_schema_validated_pre（仅当至少1道RADS题保留、其模式经确认且该模式所有抽取字段均为视觉发现时为true，否则false）和临床文本隐私门禁结果。\n   失败时 若成对报告/影像缺失到无法配对，或当前环境不能证明临床文本不出机构，则停止并报告缺失的配对数据或本地LLM/隐私保护接口缺口，禁止外发临床文本；若仅缺临床报告模式或医生确认，则跳过受影响组的RADS题、标记rads_schema_validated_pre为false并报告，其余组与Report-derived流程照常进行；不得编造字段、阈值或冒充临床医生确认。\n2. 沿用第1步隐私门禁结论；未通过则不得执行。对第1步每个单模态组中的每个成对病例，由当前执行的LLM（在本地或隐私保护接口条件下，不要求特定品牌或权重）直接阅读该病例源放射报告的“所见”和“印象”，生成Report-derived多项选择题：题干、至少2个固定互异选项、恰1个正确选项，并记录正确选项所依据的源报告原文片段；生成只以报告所见/印象为依据。逐题做report-grounded核查：正确答案必须在源报告“所见/印象”中有明确文本支持，不能仅凭常识、影像猜测或报告外信息；无明确支持、依据不来自所见/印象、选项不固定或互异、正确项不唯一、不足2个选项的候选一律不得保留，并记录剔除原因。核查由当前模型直接执行，但不得把未经源报告文本核对的候选当成通过。最终保留集须满足：每道保留题均有明确源文本支持；若无保留题则report_grounding_valid_pre为false，若至少1道保留且全部有明确支持则为true；发现任何未获支持却仍在保留集中的题必须立即删除并重算。\n   预期 第2步产物report_dataset：按同一单模态分组键组织的Report-derived保留题（题干、固定互异选项、唯一正确项、源报告所见/印象证据片段、通过核查标记）与全部剔除候选及原因；以及report_grounding_valid_pre（最终保留集至少1题且每题均有明确源报告支持时为true；无保留题时为false）。\n   失败时 若隐私门禁未通过，停止，不读取或外发报告文本，也不得声称已生成；若某病例报告缺少所见/印象或无法提供源文本依据，则剔除该候选并报告；若最终无通过核查的题，只标记report_grounding_valid_pre为false并报告，不影响第1步RADS题；不得用模型常识或影像猜测伪造源报告支持。\n3. 合并第1步rads_dataset与第2步report_dataset，只按相同单一成像模态分组键拼接，不得跨模态混池。对每道题再次检查是否满足多项选择题定义（至少2个固定互异选项、恰1个正确选项），不满足者移出保留集并记录，不补造答案。逐项独立计算固定字段：modality_scoped=最终基准非空且每个模态组只含同一成像模态的配对病例与问题、无跨模态混合池，否则false；rads_questions_present=至少保留1道由临床报告模式字段确定性导出的RADS-style题，否则false；report_questions_present=至少保留1道由LLM基于报告所见/印象生成并保留的Report-derived题，否则false；rads_schema_validated=至少1道RADS题保留且其抽取模式经临床医生确认且该模式每个抽取字段均为可直接由影像评估的视觉发现，否则false；report_grounding_valid=至少1道Report-derived题保留且全部保留的Report-derived题均通过源报告依据核查（正确答案有源文本明确支持），否则false，未通过者不得保留；multiple_choice_items=基准非空且全部保留题均为有至少2个固定互异选项且恰1个正确选项的选择题（是/否二选一计入），否则false；clinical_text_confined=含临床文本的报告、所见、模板及提示全程仅由本地托管LLM或机构隐私保护接口处理、处理中无临床文本传出机构时为true，否则不得为true并应停止或报告。导出按模态分组的基准（病例配对、题、选项、正确项、题源类型、RADS字段与确认记录、Report证据、剔除记录、自检清单）及上述字段。零样本评测是基准的下游使用方式：本步交付可被零样本评测直接读取的基准，不绑定或假装运行特定VLM，不编造评测分数。\n   预期 第3步产物inhouse_vqa_benchmark：按单一成像模态分组的配对病例与全部保留题、固定选项、唯一正确项、题源类型（RADS-style或Report-derived）、RADS字段与临床确认记录、Report源文本证据、剔除记录，以及七项固定字段的布尔值与审计说明；基准可供零样本评测直接读取并独立验收。\n   失败时 若隐私门禁不成立，停止并报告本地LLM/隐私保护接口缺口，不得交付含外发临床文本的基准；若某模态组无合格题，可保留空组或丢弃空组但不得跨模态拼池，相关字段按定义为false；若最终基准为空，交付空基准、按定义置位的字段和原因，clinical_text_confined独立按隐私条件判定；若发现未获支持的Report题或非多项选择题，先移出并重算字段，不得补造答案或猜测保持非空；外部VLM未绑定不影响基准交付。\n## 输出\n该机构自有的模态专属 in-house VQA 基准。\n## 完成条件\n可在新机构数据上独立重跑并产出基准；使用本地 LLM 时临床文本不离开机构。\n可在新机构数据上独立重跑并产出基准；临床文本不离开机构（使用本地 LLM 时）\n## 离线自检\n正常输入 合成机构提供1个单模态组“合成肝CT”的2对报告-影像，已确认本地隐私保护执行环境；既有临床报告模式字段为“病灶强化方式”，允许值{动脉期高强化,门脉期低强化}，临床医生确认该模式所有字段均为可直接影像评估的视觉发现。第1步按2份报告各自字段值生成2道RADS单选题。第2步当前LLM对2对报告生成Report-derived候选，其中1道正确答案无明确源文本支持被剔除，另2道有明确所见/印象支持而保留。第3步合并后共4题，均至少有2个固定互异选项且恰1个正确。结果：modality_scoped=true（非空且仅含肝CT单模态）、rads_questions_present=true、report_questions_present=true、rads_schema_validated=true、report_grounding_valid=true、multiple_choice_items=true、clinical_text_confined=true。\n条件不满足 沿用正例的“合成肝CT”2对报告-影像、本地隐私环境和2道有源文本支持的Report-derived保留题，仅把RADS报告模式改为同时含视觉字段“病灶强化方式”与非视觉字段“患者自述疼痛等级”；临床医生因此不确认整个模式。按步骤，第1步该模式不生成RADS题，rads_questions_present=false、rads_schema_validated=false。第2步仍保留2道Report-derived且均通过源报告支持，report_questions_present=true、report_grounding_valid=true。第3步基准非空且只含肝CT，modality_scoped=true；全部保留题均满足多项选择题要求，multiple_choice_items=true；clinical_text_confined=true。与正例相比核心RADS产出被移除，Report-derived基准仍保留。\n## 限制\n待确认：本地托管 LLM 的部署方式与接口；若不使用本地 LLM，临床文本不出机构的要求无法满足。\n原文明示该 skill 以开放 agent 工作流发布，目录中无对应条目。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"inhouse-harness-redeployment\",\n    \"functionIds\": [\n      \"portable-harness-redeployment\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"流程为：从机构成对报告与影像抽取 RADS 字段、由当前模型生成 report-derived 问题并做 report-grounded 校验，构建机构自查的模态专属 in-house 基准。移除它即缺少可重跑的开放式 agent 工作流及机构侧 in-house 基准产出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The generation skill is released as an open agent workThe four datasets behave very differently, traceable to imaging flow. Any institution can re-run it on paired reports and\\nphysics and 2D-input constraints.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Brain MRI is uniformly images—optionally with a locally hosted LLM to keep clinieasiest, attributable partly to multiparametric T1-post-contrast cal text on-premises—to build a modality-specific in-house\\nand FLAIR sequences providing strong contrast against a benchmark.\\nstereotyped intracranial background, and partly to imaging\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"is released as an open agent skill for institutional redeployment.\\n\\nMichelle Casbon, Elena Buchatskaya, Jean-Baptiste Alayrac,\\nDmitry Lepikhin, Vlad Feinberg, Sebastian Borgeaud, Alek\\nAndreev, Cassidy Hardin, Robert Dadashi, Léonard Hussenot,\\nArmand Joulin, Olivier Bachem, Yossi Matias, Katherine Chou,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"某机构自己的成对私有报告与影像，可选本地托管的 LLM。\",\n      \"steps\": [\n        \"从机构报告与影像集成构建模态专属的 schema 与字段抽取。\",\n        \"由当前模型生成 report-derived 问题并做 report-grounded 校验。\",\n        \"执行零样本评测，输出机构自有的模态专属 in-house VQA 基准。\"\n      ],\n      \"output\": \"该机构自有的模态专属 in-house VQA 基准。\",\n      \"success\": \"可在新机构数据上独立重跑并产出基准；使用本地 LLM 时临床文本不离开机构。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-imaging\",\n        \"subdomain\": \"radiology-vqa\",\n        \"task\": \"inhouse-benchmark-redeployment\",\n        \"inputs\": [\n          {\n            \"type\": \"paired-report-image\",\n            \"format\": \"binary\"\n          },\n          {\n            \"type\": \"schema\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"vqa-benchmark\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The generation skill is released as an open agent workThe four datasets behave very differently, traceable to imaging flow. Any institution can re-run it on paired reports and\\nphysics and 2D-input constraints.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：本地托管 LLM 的部署方式与接口；若不使用本地 LLM，临床文本不出机构的要求无法满足。\",\n      \"原文明示该 skill 以开放 agent 工作流发布，目录中无对应条目。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"可在新机构数据上独立重跑并产出基准；临床文本不离开机构（使用本地 LLM 时）\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成机构提供1个单模态组“合成肝CT”的2对报告-影像，已确认本地隐私保护执行环境；既有临床报告模式字段为“病灶强化方式”，允许值{动脉期高强化,门脉期低强化}，临床医生确认该模式所有字段均为可直接影像评估的视觉发现。第1步按2份报告各自字段值生成2道RADS单选题。第2步当前LLM对2对报告生成Report-derived候选，其中1道正确答案无明确源文本支持被剔除，另2道有明确所见/印象支持而保留。第3步合并后共4题，均至少有2个固定互异选项且恰1个正确。结果：modality_scoped=true（非空且仅含肝CT单模态）、rads_questions_present=true、report_questions_present=true、rads_schema_validated=true、report_grounding_valid=true、multiple_choice_items=true、clinical_text_confined=true。\",\n  \"negative\": \"沿用正例的“合成肝CT”2对报告-影像、本地隐私环境和2道有源文本支持的Report-derived保留题，仅把RADS报告模式改为同时含视觉字段“病灶强化方式”与非视觉字段“患者自述疼痛等级”；临床医生因此不确认整个模式。按步骤，第1步该模式不生成RADS题，rads_questions_present=false、rads_schema_validated=false。第2步仍保留2道Report-derived且均通过源报告支持，report_questions_present=true、report_grounding_valid=true。第3步基准非空且只含肝CT，modality_scoped=true；全部保留题均满足多项选择题要求，multiple_choice_items=true；clinical_text_confined=true。与正例相比核心RADS产出被移除，Report-derived基准仍保留。\"\n}"
+    }
+  ]
+}

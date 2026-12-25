@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/822f1fac4c692bb0ce41c739",
+  "entryVersion": "38b7b22e5027f37b1f2cd234fc81e0dd63d19f53e949fa45596b013ebda332cc",
+  "description": "本插件以叠加模式（replaces=[]）实现 MedBeads 论文中记录存储管道的后台投影调度机制，并去掉领域名，抽象为通用编排服务。核心是可复用状态机：按作用域（患者/会话）记录数据水印与解释代数，支持命名代数登记、虚拟优先级队列的逐患者小事务迁移、新写入绕过队列即时投影并原子替换该作用域的全部派生链接集、失败进入重试表并记录错误与尝试次数，以及启动时对活动知识发布做闭式校验。通过 step/turn 钩子把追加事件转为局部重投影，检索侧检查某作用域是否仍处旧代。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "6a0a6e6b5d4b6d1724573ab4e2e0eb838cdb5fbace216df31302c9e05e65d881"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "52398bb4e510eebc7090257cf7c8f4d6d5b6fb9e885fe7b06a7d10b5f8b30e43"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "26e6e104ff64a49edabe749d75727493f237de46ec86c0733530f244156e2760"
+    }
+  ]
+}

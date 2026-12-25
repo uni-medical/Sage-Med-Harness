@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/da830042ab88d7758b1a94e1",
+  "entryVersion": "1b0c1cecb622a78bdedfdfcc892d186c1a086102325b302a2985f4f8741b0946",
+  "description": "本插件实现原文的“校验/审计失败即阻断计算器执行并回溯参数抽取”前置门控。它通过 Cordis 工具守卫（注入 tools，优先使用 ctx.tools.guuard，并以 ctx.tools.guard 作为兼容回退）在任何工具调用真正执行前同步读取 exec.name 与 exec.arguments。调用参数中的 validationGate 协议包含按 comleteness、type、enum、unit 顺序给出的结构化检查结果和 aud it 证据审计结果；任一检查/审计明确报错、缺失或格式非法时，门控返回拒绝原因，其中带报错信息与 backtrack=parameter-extraction 信号，宿主不会执行计算器回调；只有四项检查和证据审计都为 passed=true 才放行。未携带此协议的普通工具不受影响，以保证门控不误伤非计算器调用。插件内置一个带唯一前缀的合成受控探针，用于在真实宿主中验证拦截与放行两条路径；探针不含任何临床计算或真实业务数据。纯决策函数 evaluateToolCall 与守卫适配函数 guardToolCall 一并导出，供单元测试和调用方复用。本地测试覆盖类型/枚举失败、审计失败、缺项闭合、序列化参数、普通工具不受影响以及停用门控时同一错误输入直接执行的反例；真实宿主探测通过 ctx.tools.execute 核对报错调用返回 isError 且带回溯信号、全通过调用返回 executed=true。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "2be37e78896df3c92f0ce341cb890d60ffc4599042a76cb78b6cc3320c8801d0"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "29d6d5a4d07f2e2ddcf19dc599c1f43ec95ecd24ed17c670edf06e69b5c91ae3"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "09301f3c6a4c28cb808ad27071fadeb529556333372f546f41ce71d0d615c9a1"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/460f7e37db67742b07f7ff32",
+  "entryVersion": "c975efbef63a7c319cffee5b8378e1e5b79a53cd52dc7601dd16dd58f8dc3889",
+  "description": "本插件为 DSH/Cordis contextMemory 角色实现单文件叠加插件 medgraph-ctx-memory：通过 systemPrompt.section 动态装配下一模型调用上下文，并暴露自有服务 medgraphCtxMemory 供宿主组件提交结构化会话事实与待答问题。内部按主体标签保存患者与他人 L2 事实；以 (实体,主体,类型) 链为检索单元，仅对患者事实做 BM25 与稠密向量相似度排序，再经倒数排名融合取前 8 单元。对选中链注入匹配事实、按问题日期或链尾选锚点及锚点前驱（每链最多 3 条），追加最多 4 个患者因果邻居、显式日期窗记录，以及前 3 个匹配事实的原文来源轮。profile 在每次渲染时从患者 L2 即时生成，先给出最新已观察会话日期作为 memory_cut_date，全部安全事实永不截断且不按相关性省略；诊断/用药链尾与关键偏好共享可配置字符预算，停用药物单列，计划与在用药物同列。插件只改变上下文与自有记忆，不做医疗决策、工具动作、放行拦截、外部调用或权限绕过。状态按 sessionId 隔离，replaces=[]。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0bd08e24a11e30dd447aa3a656152473d53241bf1bad8b23ecf5aad48604f728"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "04964389b8dcb7340109887412678a83abef1d921f229ddba0f0004d682e4496"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "0207b5eee8f244d33d0709879ee5c8fcd929ed458f6669a75b5801ef515727e1"
+    }
+  ]
+}

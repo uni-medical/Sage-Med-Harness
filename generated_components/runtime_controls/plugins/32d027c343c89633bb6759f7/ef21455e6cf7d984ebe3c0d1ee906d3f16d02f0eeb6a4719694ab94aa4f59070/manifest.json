@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/32d027c343c89633bb6759f7",
+  "entryVersion": "ef21455e6cf7d984ebe3c0d1ee906d3f16d02f0eeb6a4719694ab94aa4f59070",
+  "description": "本插件实现失败执行后的人工放行重跑控制（failure-rerun-recovery），在 DSH 的 session/event 全局监听器上工作。每个会话独立保存最近一次失败执行（callId、工具名、原参数、错误）以及重跑请求和重跑执行记录。收到带错误标志的 tool/result（或 tool/end、tool/complete）时记录失败；参数或工具名缺失时通过注入的 sessionQuery.readSession 补齐，仍缺失则拒绝按原方案重跑。只有用户消息中出现显式控制命令（[failure-rerun-recovery] 标记后接 JSON 对象，action 为 rerun，或带 modifiedPlan）时才放行：无 modifiedPlan 时以原工具名和原参数重跑；有 modifiedPlan 时替换工具名并按浅合并后的参数重跑，旧参数保留、修改字段生效。重跑通过 ctx.tools.execute 发出新的 tool-call 调用并生成新的执行结果，不会在失败后自动重试，也不会把失败结果直接当作重跑结果；若重跑再次失败，只记录为新的失败状态，仍需下一次用户显式请求。插件提供编排服务 failureRerunRecovery（handleEvent、getState、clearSession），实时 session/event 回调与自测服务共用同一状态机；会话状态按 session id 隔离，卸载时清理。不涉及临床判断、实验步骤、真实业务系统或个人记录。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7e3dc5b72d7a4ed43abdcefbcf8b51c7a9222e7e3c3d7659fc386b0c56c94a6c"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "79d341378994a6e387b94dc089534220930e48398f7fa8e2be0f2862a613cd61"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "134746c6adb0798b60f7347eede7a91cc1a073c4bd01db6f862ef74930295e60"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/e40829e548f3e651c8e716a0",
+  "entryVersion": "3e50a92be8912bb6b588b88875618793d71c44997f0970831f0aed27b00505d0",
+  "description": "本插件是 DSH（Cordis 运行时）的叠加式单文件 ESM 插件，用于记录 agent 轨迹。它只读监听宿主发布的全局 session/event，按会话隔离缓冲，把每个事件（工具调用、推理中间步骤、结果事件、回合与步骤边界等）序列化为一条可逐项对应的 NDJSON 行；在 turn/end 或缓冲达到 maxLines 时经宿主 fs 服务落盘到可配置目录，卸载时刷盘并清理状态。不修改宿主执行流，不注册工具，不伪造会话事件。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5d8aa0a6f8ce9a9d5f8fa43a8dd1e861de1052790ae4f062e32c8575cbc0fbd1"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "87c421cc95ac08931c294d667cceff3ca802794254dec61da0bd77297c5a59c0"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "e715b36d742e93ad4e744d00a7d3a679bd8b22ad4de2ac4fa77285e2c2baed6b"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/39842bd1a9818c9f732f346d",
+  "entryVersion": "ad83bc95f843370906c8bf397d798b82301435e34ace2e213489060deb618c83",
+  "description": "本插件为多步视觉证据推理的证据审查门控（evaluationFeedback，插件名 vera-review-crosscheck-gate），仅覆盖 multi-step 路径，不处理 direct 路由。宿主在证据审查后通过注册工具 vera_review_crosscheck_gate 的 operation=review 提交 reviewId、答案形式 answerForm、审查输出 review=(bev,sev)、ROI grounding 状态与证据链 Evis。门控按原文只执行两条强制条件：answerForm=description 或 grounding.status=failed 时置 bev=1（forcedBy 标注原因）；其余 yes/no 保留宿主给出的 bev 与 sev，不补造充分性/一致性阈值。bev=1 时返回 action=crosscheck 与 crosscheckRequest，由宿主执行整图再检查；宿主回传 ecross（operation=crosscheck）后，门控只追加一次到 Evis，并返回 action=fusion 的融合触发器。此后 operation=review_reentry 或同 reviewId 的 review 再入均被拦截，返回 action=fusion、reviewBlocked=true 及融合触发器，不进入第二次审查；没有 ecross 记录时放行正常复核（action=review_allowed）。状态按会话与 reviewId 隔离，session/event 监听会话结束并清理状态。所有输入/输出为合成工作流状态，不提供临床判断。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "6cbfdfac1132932c92c72af0a58ddd33912a3c21bea67884db86a9818a5e337d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0ecc42ebd75217c7b49639e10182074609e12618790234e15db6d4b737716796"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "0eb86ba275212b1d243b8edd52ae0ff56edf5ecdf558c22e3ff6cff54389ab76"
+    }
+  ]
+}

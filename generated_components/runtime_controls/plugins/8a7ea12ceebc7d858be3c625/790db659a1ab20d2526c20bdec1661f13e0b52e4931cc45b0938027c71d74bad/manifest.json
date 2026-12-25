@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8a7ea12ceebc7d858be3c625",
+  "entryVersion": "790db659a1ab20d2526c20bdec1661f13e0b52e4931cc45b0938027c71d74bad",
+  "description": "本插件是 Cordis/DSH 默认叠加的编排控制插件，不替换原生 AgentLoop 或 Agent factory。它注册真实宿主工具 node_retry_route（action=register 登记合成拓扑、每 run 的重试开关与初始状态；action=node_result 提交节点 success/failure 抽象事件），按 session id 与 runId 隔离维护当前拓扑位置、节点尝试次数与跳过记录。启用重试时：首次失败把完整 errorTraceback 以空行分隔追加到原提示，返回 retry 决策，并在存在 exec.agent 时通过真实的 agent.followup 入队回到同一节点；重试成功后不追加新回溯并路由至下一拓扑节点；达到 2 次总尝试上限仍失败则跳过该节点并路由至下一节点，无后续节点时正常完成且不再派发。关闭重试时失败只返回 action=none，不追加回溯、不重试、不跳过、不改变拓扑位置，成功仍正常进入下一节点。工具返回纯 JSON 路由决策与 followupCalled 标志，宿主可据此继续执行。纯函数 initRunState、routeNodeEvent、appendErrorTraceback 与常量 MAX_ATTEMPTS 一并导出，供独立单元测试和上层复用。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7af0d3f792f4213e7d1890e6dc19099b2702f77111ca3770d783ace6a65ddf18"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b7cc15d5ee9812879ea208108df0f7222bf747dab29b339aa1ab6de495395319"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "91824d9abc3d8d9e8721730591b6ddd6739b00ffed0745f70780b2649fb356bd"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c61fc80631b001f276975dacffcef1daa1ec9f704e5af094abc92949bc72b4e4",
+    "type": "skill",
+    "name": "report-citation-validation-eval",
+    "description": "对已生成报告的各节执行两套评估协议：主文本评估（completeness、correctness、helpfulness）与引用评估（reference validity、citation correctness）。适用于用户提供按节切分、含内联引用的报告文本及所引来源语料的场景，交付逐节评分、可追溯到引用条目的引用正确性分，以及按节类给出的均值±标准差汇总。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文仅给出 results 形式（如 4.33 ± 0.50），未给出各评分维度的量表等级范围、打分锚点与汇总细则，判据与等级待确认；不得编造。",
+      "评委模型差异：以 currentModel（DeepSeek）按原文协议评审，与论文实验评分模型不同，分数可能不同，不声称复现原文固定数值。",
+      "流程为纯量表评审，仅处理使用者提供的报告与来源语料，无外部工具、网络或子进程依赖。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "citation-evaluation",
+      "subdomain": "reference-validation",
+      "task": "rate-report-sections",
+      "inputs": [
+        {
+          "type": "report-text",
+          "format": "plain-text"
+        },
+        {
+          "type": "cited-source-corpus",
+          "format": "plain-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "section-scores",
+          "format": "json"
+        },
+        {
+          "type": "citation-correctness-trace",
+          "format": "json"
+        },
+        {
+          "type": "score-summary",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "citation-evaluation",
+      "subdomain": "main-text-assessment",
+      "task": "score-content-quality",
+      "inputs": [
+        {
+          "type": "report-section",
+          "format": "plain-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "main-text-scores",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: report-citation-validation-eval\ndescription: \"对已生成报告的各节执行两套评估协议：主文本评估（completeness、correctness、helpfulness）与引用评估（reference validity、citation correctness）。适用于用户提供按节切分、含内联引用的报告文本及所引来源语料的场景，交付逐节评分、可追溯到引用条目的引用正确性分，以及按节类给出的均值±标准差汇总。\"\n---\n\n# report-citation-validation-eval\n## 输入\n一份已生成的报告文本（按节切分、含内联引用）及逐条引用对应的来源语料（由用户提供或被引来源文档）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：一份已生成的报告文本（按节切分、含内联引用），以及逐条引用对应的来源语料（由用户提供，或取自被引来源文档）。\n- 按报告原有的节标题与文本范围切分各节，保留节名、节类（如 news 节、paper 节、其他类）与节内全文。\n- 为每一节建立内联引用清单：列出节内出现的每个引用条目（编号或标记、原句上下文、所引来源语料中对应的来源标识）。来源语料缺失的条目记为“未提供来源语料”。\n- 节类判定的唯一依据是节标题或用户明确标注的节类；报告未标明节类时，保留原节名，并记“节类未标明”，不得推定。\n- 若没有引用条目，记该节“无引用”；若有引用条目但相应来源语料未提供，按条目记“未提供来源语料”，并在第3、4步对该条目记为“无法核实”，不猜测。\n- 该步只完成切分与清单登记，不做评分。\n   预期 节切分与引用清单：sections[]，每项含 section_id、section_name、section_class（或“节类未标明”）、text、citations[]（citation_id、marker、sentence、source_id、source_text 或“未提供来源语料”）；每节含 has_citations（有/无）。\n   失败时 报告文本为空或无法按节切分（无任何节结构）时停止本步，报告缺少可评估的报告节，不产出任何评分。个别节无标题但有边界时，保留原边界并标注“节名缺失”；某引用的来源语料未提供时，不停止，仅对该引用记“未提供来源语料”。\n2. - 对第1步得到的每个报告节，对节内主文本独立执行三项评估，每项给一个数值评分（范围按原文报告形式为 1–5；原文未公布量表等级、判分锚点与汇总细则，统一注明“量表等级与判分锚点待确认”）：\n  - completeness（内容覆盖完整度）：节内主文本是否覆盖该节主题所需的关键内容；覆盖的范围与完整程度决定数值高低。\n  - correctness（内容正确性）：节内陈述是否准确；凡与所引来源语料冲突或明显错误的陈述，都会降低数值。\n  - helpfulness（对使用者的帮助性）：该节内容对报告使用者的实际帮助程度。\n- 判据仅以该节文本与第1步登记的所引来源语料为依据；不借用其他节的评价，不臆造量表阈值。\n- 三项各自独立给分，并写出每项至少一条依据（引用节内原句或来源语料内容）；依据不足时该维度记“无法判定”，并写明原因，不补造分值。\n- 引用评估与主文本评估相互独立，不得把引用错误直接折算成主文本分数。\n- 评委为当前模型，不是论文实验的评分模型；结论注明“分数由当前模型直接评审，不保证复现原文数值”。\n   预期 主文本评分 main_text[]：每节含 section_id、completeness、correctness、helpfulness 三个数值分（或“无法判定”）、各项依据、量表说明。\n   失败时 节文本为空、无法读取时，该节三项均记“无法判定”并写明原因，其余节照常评分；不停止整体流程。三项均无法判定时报告该节缺乏可评审文本。\n3. - 仅对第1步中 has_citations=有 的节执行本协议；无引用节记“不适用”，不做评分。\n- 对节内每个引用条目逐条核查：比较引用所指向的来源语料（第1步登记的 source_text）与该条引文或所引陈述的内容，判断证据是否支撑该陈述；每条给出三态结论之一，均附一句理由：\n  - “支撑”：来源语料能证实所引陈述；\n  - “不支撑”：来源语料与陈述矛盾，或内容对不上；\n  - “无法核实”：来源语料未提供、无法读取，或语料内容不足以判断。\n- 该节 reference validity 数值评分依据三态结果（由当前模型综合判断后给出 1–5 的数值），并注明“reference validity 量表等级与锚点原文未给出，待确认”；评委为当前模型，不声称复现原文数值。\n- 无法核实的条目不得计为“支撑”，也不得据以推测结论。\n   预期 引用有效性评估 reference_validity[]：每节含 section_id、status（有引用/无引用）、逐条结论 reference_checks[]（citation_id、三态结论、理由）、节级 reference_validity 数值分或“不适用”、量表说明。\n   失败时 某节有引用但全部条目来源语料均未提供时，仍不停止，全部记“无法核实”，该节 reference_validity 记“无法判定”并注明缺源；无法读取某条语料只影响该条。\n4. - 对同节内每个引用条目，核查三件事：(a) 引用格式是否为来源适宜的格式；(b) 定位是否准确（编号、标题、页面或位置能与来源对应）；(c) 所指引的语料内容是否就是该陈述应引的内容。\n- 每条条目记录一条 verdict：可追溯到具体条目，给出支撑性证据（引用的原句与来源语料对应片段）；引用缺失、格式错误、定位错误、牵强对应、无法核实的条目随该节 citation correctness 数值分一并列出。\n- 该节 citation correctness 数值分（1–5，等级锚点待确认）必须能追溯到上述具体引用条目：写出导致扣分或加分的条目清单。若该节无引用，记“不适用”。\n- 保留第3步的三态结论作为追溯依据，不以其替代 citation correctness 数值分。\n- 评委为当前模型，结论注明不保证复现原文数值。\n   预期 引用正确性评估 citation_correctness[]：每节含 section_id、status、节级 citation_correctness 数值分或“不适用”、条目清单 citation_entries[]（citation_id、格式检查、定位检查、对应内容检查、该条是否影响节级分数及理由）；并保留第3步三态结论引用。\n   失败时 某节存在引用条目但部分条目信息缺失时，对该条记“无法核实”并列出；节级 citation_correctness 在可核查条目基础上给出并注明不完整；全部条目均无法核实时记“无法判定”，其余节照常完成。\n5. - 按第1步的节类（section_class）分组，对每个维度分别汇总：completeness、correctness、helpfulness、reference validity、citation correctness。\n- 汇总形式按原文报告：各节类均值 ± 标准差。对每个节类，把该维度有数值分的节上并列；均值为有效数值分的算术平均，标准差按原文报告的“±”形式给出（总体或样本口径原文未给出，统一注明“标准差口径待确认”）。\n- 需要说明的边界：\n  - 引用两维仅适用于含引用节，无引用节不计入平均数与标准差；某节类不含任何有效数值分时，该项汇总记“无法计算：无有效评分”；\n  - 仅有一节时标准差不适用，记“标准差不可计算（仅一节）”；\n  - 有“无法判定”的节须列出被排除的节，不得以推测值补齐。\n- 各维度的量表等级与汇总细则原文未公布，逐项注明“量表等级与汇总细则待确认”；汇总结果注明“由当前模型给出，非论文原评分模型的数值”。\n   预期 汇总结果 summaries[]：每个节类一条，含 section_class、各维度均值、标准差（或不可计算/无有效评分说明）、参与汇总的 section_id 列表、被排除节及原因、量表与口径待确认说明。\n   失败时 若某节类在某维度无任何有效数值分，该项标注“无法计算”并列出原因；不停止其余节类与维度的汇总，不编造分值。\n6. - 汇总形成完整交付：\n  - 各报告节主文本评估三项分（completeness、correctness、helpfulness）；\n  - 各含引用节的引用评估两项分：reference validity、citation correctness（无引用节记“不适用”），其中 citation correctness 附该节具体引用条目说明（第4步）；\n  - 逐维按节类的汇总结果（均值与标准差，或按规则注明不可计算）；\n  - 待确认项清单：量表等级、reference validity 与 citation correctness 的判分锚点、标准差口径、汇总细则；\n  - 方法说明：由当前模型直接评审，与论文实验评分模型不同，不声称复现原文数值。\n- 只输出第2至5步实际得到的分值与依据，任何缺失项照实写明，不作推断补齐。\n   预期 最终交付：逐节评分表（各节主文本三项与引用两项）、引用正确性到具体条目的追溯清单、各节类逐维均值±标准差汇总、待确认项与方法说明。\n   失败时 若报告中无任何可评审节，交付“无法评估”并说明原因；若部分节或条目缺源，则照常交付其余结果并单列缺口，不得用估计值替代。\n## 输出\n各报告节的主文本评估三项分（completeness、correctness、helpfulness）、引用评估两项分（reference validity、citation correctness，后者可追溯到具体引用条目），以及逐维汇总结果（均值与标准差等）。\n## 完成条件\n每个报告节都给出主文本三项与引用两项的评分；citation correctness 评分可追溯到具体引用条目；汇总结果按明确方式给出且注明量表与汇总细则的待确认项。\n每个报告节都给出主文本三项与引用两项的评分，且引用正确性评分可追溯到具体引用条目。\n## 离线自检\n正常输入 合成输入：报告含两节。A节为news节，内联引用[c1]、[c2]，所引来源语料均已提供，两处陈述均与语料一致；B节为paper节，内联引用[c3]，来源语料已提供且确有支撑。按步骤推得：第1步登记两节与三条引用；第2步给出每节completeness、correctness、helpfulness各一个1–5数值分及依据，注明量表待确认；第3步对A节[c1][c2]、B节[c3]均判“支撑”，各给reference validity数值分；第4步给各节citation correctness数值分并逐条列格式、定位、内容检查；第5步按news、paper节类给出各维均值±标准差，注明标准差口径待确认；第6步交付逐节评分、追溯清单与待确认项，注明不保证复现原文数值。\n条件不满足 合成输入：报告含news节S1（引用[c1]、[c2]，c1有源且支撑，c2来源未提供）与paper节S2（声明prompt约定为无引用节）。按步骤推得：第1步登记S1两条引用、S2为无引用；第2步S1、S2均给出主文本三项数值分；第3步S1中c1判“支撑”、c2判“无法核实”（缺源不猜），S1给出reference validity数值分并注明一条无法核实，S2记“不适用”；第4步S1的citation correctness数值分追溯到[c1][c2]并列出c2无法核实，S2记“不适用”；第5步news节类的引用两维仅含S1有效分，paper节类引用两维记“无有效评分”，主文本按两类分别汇均值±标准差并注明口径待确认；第6步交付全部逐节分与缺口清单，不以估计值补齐。\n## 限制\n原文仅给出 results 形式（如 4.33 ± 0.50），未给出各评分维度的量表等级范围、打分锚点与汇总细则，判据与等级待确认；不得编造。\n评委模型差异：以 currentModel（DeepSeek）按原文协议评审，与论文实验评分模型不同，分数可能不同，不声称复现原文固定数值。\n流程为纯量表评审，仅处理使用者提供的报告与来源语料，无外部工具、网络或子进程依赖。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"report-citation-validation-eval\",\n    \"functionIds\": [\n      \"citation-validity-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"对已生成报告各节逐节执行主文本评估（completeness、correctness、helpfulness）与引用评估（reference validity、citation correctness）两套协议并汇总，属量表评审，由 currentModel 直接对给定报告文本与所引语料判读完成，目录与仓库无可复用入口。移除它会缺少逐节评分的独立结果。量表等级与原实验评分模型未在原文给出，更换评委（currentModel 与论文实验模型不同）可能改变分数，不声称复现原文均值。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Report quality assessment employs two complementary evaluation protocols: main text evaluation for content quality and reference evaluation for citation validity. \\n\\nThe database integrates 139,939 documents across four specialized collections (Table 1). This\\ndocument volume and distribution enable realistic simulation of operational use cases.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"main text assessment (completeness, correctness, helpfulness) and reference validation (reference\\nvalidity, citation correctness) protocols were applied to each report section.\\n\\n\\nTable 6 presents reference validation results for news and paper sections (which include\\ncitations). \\n\\nCitation correctness averaged 4.33 ± 0.50\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"for news sections and 4.08 ± 0.66 for paper sections.\\n\\n\\n\\nCitation Correctness\\n\\n\\n\\nThe system integrates heterogeneous data sources—academic literature,\\ngovernment documents, news media, and social media—into a unified retrieval infrastructure\\nthat supports both public-facing conversational interfaces and institutional analytical reporting.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一份已生成的报告文本（按节切分、含内联引用）及逐条引用对应的来源语料（由用户提供或被引来源文档）\",\n      \"steps\": [\n        \"按原文的报告节结构将报告切分为各节（如 news、paper 等节），记录每节的文本范围与内联引用清单。\",\n        \"对每个报告节执行主文本评估协议，分别就 combleteness（内容覆盖完整度）、correctness（内容正确性）、helpfulnes（对使用者的帮助性）三项逐节打分；判据仅以该节文本与所引语料为依据。\",\n        \"对每个含引用的节执行引用评估协议：以引用指向的来源语料核查该引文是否支撑所引陈述，给出 reference validity 分。\",\n        \"对同节逐条核查内联引用条目与来源语料的对应是否准确（格式、定位、对应内容），给出 citation correctness 分，并将该分追溯到具体引用条目。\",\n        \"汇总各项逐节得分，按原文所示汇总形式报告各维的均值与标准差等汇总结果；原文仅给出均值±标准差形式，其余汇总方式待确认，不得编造。\",\n        \"输出逐节的主文本三项与引用两项评分、汇总结果，以及每条 citation correctness 评分对应的引用条目说明。\"\n      ],\n      \"output\": \"各报告节的主文本评估三项分（completeness、correctness、helpfulness）、引用评估两项分（reference validity、citation correctness，后者可追溯到具体引用条目），以及逐维汇总结果（均值与标准差等）。\",\n      \"success\": \"每个报告节都给出主文本三项与引用两项的评分；citation correctness 评分可追溯到具体引用条目；汇总结果按明确方式给出且注明量表与汇总细则的待确认项。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"citation-evaluation\",\n        \"subdomain\": \"reference-validation\",\n        \"task\": \"rate-report-sections\",\n        \"inputs\": [\n          {\n            \"type\": \"report-text\",\n            \"format\": \"plain-text\"\n          },\n          {\n            \"type\": \"cited-source-corpus\",\n            \"format\": \"plain-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"section-scores\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"citation-correctness-trace\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"score-summary\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"main text assessment (completeness, correctness, helpfulness) and reference validation (reference\\nvalidity, citation correctness) protocols were applied to each report section.\\n\\n\\nTable 6 presents reference validation results for news and paper sections (which include\\ncitations). \\n\\nCitation correctness averaged 4.33 ± 0.50\"\n        }\n      },\n      {\n        \"domain\": \"citation-evaluation\",\n        \"subdomain\": \"main-text-assessment\",\n        \"task\": \"score-content-quality\",\n        \"inputs\": [\n          {\n            \"type\": \"report-section\",\n            \"format\": \"plain-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"main-text-scores\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"main text assessment (completeness, correctness, helpfulness) and reference validation (reference\\nvalidity, citation correctness) protocols were applied to each report section.\\n\\n\\nTable 6 presents reference validation results for news and paper sections (which include\\ncitations). \\n\\nCitation correctness averaged 4.33 ± 0.50\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文仅给出 results 形式（如 4.33 ± 0.50），未给出各评分维度的量表等级范围、打分锚点与汇总细则，判据与等级待确认；不得编造。\",\n      \"评委模型差异：以 currentModel（DeepSeek）按原文协议评审，与论文实验评分模型不同，分数可能不同，不声称复现原文固定数值。\",\n      \"流程为纯量表评审，仅处理使用者提供的报告与来源语料，无外部工具、网络或子进程依赖。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个报告节都给出主文本三项与引用两项的评分，且引用正确性评分可追溯到具体引用条目。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：报告含两节。A节为news节，内联引用[c1]、[c2]，所引来源语料均已提供，两处陈述均与语料一致；B节为paper节，内联引用[c3]，来源语料已提供且确有支撑。按步骤推得：第1步登记两节与三条引用；第2步给出每节completeness、correctness、helpfulness各一个1–5数值分及依据，注明量表待确认；第3步对A节[c1][c2]、B节[c3]均判“支撑”，各给reference validity数值分；第4步给各节citation correctness数值分并逐条列格式、定位、内容检查；第5步按news、paper节类给出各维均值±标准差，注明标准差口径待确认；第6步交付逐节评分、追溯清单与待确认项，注明不保证复现原文数值。\",\n  \"negative\": \"合成输入：报告含news节S1（引用[c1]、[c2]，c1有源且支撑，c2来源未提供）与paper节S2（声明prompt约定为无引用节）。按步骤推得：第1步登记S1两条引用、S2为无引用；第2步S1、S2均给出主文本三项数值分；第3步S1中c1判“支撑”、c2判“无法核实”（缺源不猜），S1给出reference validity数值分并注明一条无法核实，S2记“不适用”；第4步S1的citation correctness数值分追溯到[c1][c2]并列出c2无法核实，S2记“不适用”；第5步news节类的引用两维仅含S1有效分，paper节类引用两维记“无有效评分”，主文本按两类分别汇均值±标准差并注明口径待确认；第6步交付全部逐节分与缺口清单，不以估计值补齐。\"\n}"
+    }
+  ]
+}

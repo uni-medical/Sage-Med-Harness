@@ -1,0 +1,80 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:3dfae34dd98191ac80f7cb5925b2dc6fdaf8225165ba21ca7cb50ce98866f928",
+    "name": "py-userprofilegenerator-load-questionnaire-da-3d0b68964757",
+    "source": {
+      "repository": "https://github.com/Beren-sds/StoryMI",
+      "revision": "330c9a300e7b31cf4a3cb74e6d4385474ab04ba7"
+    },
+    "description": "py-userprofilegenerator-load-questionnaire-da-3d0b68964757 --json {\"init\":{...},\"args\":{...}} ·     def load_questionnaire_data(self, user_id: str, questionnaire_path: str = None): Load questionnaire data from a JSON file.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Load questionnaire data from a JSON file.",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "init/model_name"
+          },
+          {
+            "type": "unknown",
+            "format": "init/temperature"
+          },
+          {
+            "type": "unknown",
+            "format": "init/local_llm"
+          },
+          {
+            "type": "str",
+            "format": "args/user_id"
+          },
+          {
+            "type": "str",
+            "format": "args/questionnaire_path"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health",
+      "subdomain": "data-loading",
+      "task": "questionnaire-read",
+      "inputs": [
+        {
+          "type": "user-id",
+          "format": "text"
+        },
+        {
+          "type": "file-path",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "questionnaire-responses",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Beren-sds/StoryMI\",\n  \"revision\": \"330c9a300e7b31cf4a3cb74e6d4385474ab04ba7\",\n  \"directory\": \"\",\n  \"bin\": \"py-userprofilegenerator-load-questionnaire-da-3d0b68964757\",\n  \"python\": {\n    \"path\": \"src/questionnaire/story_generation.py\",\n    \"sha256\": \"75438503f1325077df61574087d56f75098891ba7b49fd0a9dcaf727abc4d498\",\n    \"name\": \"UserProfileGenerator.load_questionnaire_data\",\n    \"signature\": \"    def load_questionnaire_data(self, user_id: str, questionnaire_path: str = None):\",\n    \"description\": \"Load questionnaire data from a JSON file.\",\n    \"parameters\": [\n      {\n        \"name\": \"user_id\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"questionnaire_path\",\n        \"annotation\": \"str\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, model_name=\\\"llama3.1:8b\\\", temperature=0.7, local_llm=True):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"model_name\",\n          \"annotation\": \"\",\n          \"required\": false\n        },\n        {\n          \"name\": \"temperature\",\n          \"annotation\": \"\",\n          \"required\": false\n        },\n        {\n          \"name\": \"local_llm\",\n          \"annotation\": \"\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"src/questionnaire/story_generation.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"src/__init__.py\",\n        \"sha256\": \"8fbc5838c5be30fbe6a5abd61ac53b2b92d78ac8ca62f10892cd0c9f406bd9a0\"\n      },\n      {\n        \"path\": \"src/questionnaire/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"src/questionnaire/config.py\",\n        \"sha256\": \"85e8a96ce636ecaf50a3ef93fae9d433b570215aa93bdfb961a6a327cd5d6c6b\"\n      },\n      {\n        \"path\": \"src/questionnaire/story_generation.py\",\n        \"sha256\": \"75438503f1325077df61574087d56f75098891ba7b49fd0a9dcaf727abc4d498\"\n      },\n      {\n        \"path\": \"src/utils/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"src/utils/llm.py\",\n        \"sha256\": \"03aaefaa6dddc4ecdebf6d7abd56e21d2ac2282a700b97367cd8a389904abc88\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"dotenv\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"langchain_core\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"langchain_core==0.3.58\"\n        }\n      },\n      {\n        \"module\": \"langchain_ollama\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"langchain_ollama==0.3.2\"\n        }\n      },\n      {\n        \"module\": \"langchain_openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"langchain_openai==0.3.16\"\n        }\n      },\n      {\n        \"module\": \"pydantic\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"pydantic==2.11.4\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

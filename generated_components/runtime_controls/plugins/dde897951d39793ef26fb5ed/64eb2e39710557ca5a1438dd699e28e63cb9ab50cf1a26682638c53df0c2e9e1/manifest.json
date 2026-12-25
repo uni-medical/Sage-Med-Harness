@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/dde897951d39793ef26fb5ed",
+  "entryVersion": "64eb2e39710557ca5a1438dd699e28e63cb9ab50cf1a26682638c53df0c2e9e1",
+  "description": "权限门控插件（DSH permissions 叠加）：在受控工具执行前同步读取会话级授权状态（delegated execution / restricted execution / recommendation-only operation / human control）与部署方策略，对会改变外部状态的后果性调用在收缩状态下拒绝，保留经预定义清单授权的联系、跟踪、推荐与恢复协调调用；访问控制始终拒绝代理调用受保护工具（修改权限状态、监督阈值、完成判据或验证证据）。监督信号由宿主工具或部署方以显式事件上报（开放义务的截止时间、路径确认标志），命中预定义再授权条件（剩余时间进入响应缓冲且路径未确认，或已逾期、授权到期、关键触发）时以非扩张方式收缩授权并记录触发、版本、理由与结果状态，关键触发可直接进入 human control。仅显式人工再授权（标明 human、给定范围与正时限、并带委托条件已重建的证据）才恢复；单一指标改善或普通代理调用不能恢复。通过挂载原生 ctx.tools.guard 并在应用时读取真实权限状态；插件自建服务带 permissionsAuthority 前缀；工具映射、响应缓冲、允许清单与状态类别均由部署配置提供。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d547de9fcb38cee796b7447dbea9599619f5d34e9d9358a51fa4d677e9817178"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "cbf691103e2b12ead3752ed3864a25dccdead0ca1096fab9bd7028168707da4a"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "aec30c07441b6fa41305fe85534f63270e1f3e1e30cadba6ec06f7295772ca31"
+    }
+  ]
+}

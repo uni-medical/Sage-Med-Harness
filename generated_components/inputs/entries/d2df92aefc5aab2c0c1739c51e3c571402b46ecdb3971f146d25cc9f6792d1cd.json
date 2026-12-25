@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:94684b44613e2af09c64bfbb7effae4a329c5cc21d0e869eef8f657a12fd014d",
+    "type": "skill",
+    "name": "clinical-intent-alignment",
+    "description": "输入一份生成 rubric R 与专家金标准 rubric。由当前模型将两份 rubric 拆成自包含原子约束，以整份 R 为前提逐条判断是否蕴含金标准约束得 cia_recall（Recall），再以整份金标准为前提判断对生成原子约束的支持得 precision，并计算 f1；适用于以专家标准核查生成 rubric 的临床意图覆盖度。分数不保证复现原模型数值。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要专家撰写的金标准 rubric 作为对照输入，不属本流程可内部生成的材料",
+      "原文用 gpt-oss-120b 做原子分解、LLM 评委做蕴含，改用当前 DSH 模型会改变分数，不复现原数值",
+      "Precision 的精确分母（生成原子约束是否与金标准原子约束做一一配对）原文片段未给全，本实现按每条生成原子约束被 G 蕴含则计正、以 |Ĝ| 为分母，具体判定规则须在运行时透明记录"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "rubric-evaluation",
+      "task": "clinical-intent-alignment",
+      "inputs": [
+        {
+          "type": "structured-rubric",
+          "format": "text"
+        },
+        {
+          "type": "gold-rubric",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "alignment-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical",
+      "subdomain": "rubric-evaluation",
+      "task": "atomic-constraint-decomposition",
+      "inputs": [
+        {
+          "type": "structured-rubric",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "atomic-constraints",
+          "format": "list"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: clinical-intent-alignment\ndescription: \"输入一份生成 rubric R 与专家金标准 rubric。由当前模型将两份 rubric 拆成自包含原子约束，以整份 R 为前提逐条判断是否蕴含金标准约束得 cia_recall（Recall），再以整份金标准为前提判断对生成原子约束的支持得 precision，并计算 f1；适用于以专家标准核查生成 rubric 的临床意图覆盖度。分数不保证复现原模型数值。\"\n---\n\n# clinical-intent-alignment\n## 输入\n一份生成的 rubric R，以及专家撰写的金标准 rubric（gold criteria）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收并检查两类输入：生成 rubric R 与专家金标准 rubric。任一类完全未提供或为 null 时，报告缺少哪一项并停止，不用后续结果补当输入。将金标准 rubric 分解为原子约束集合 G={g1,…,g|G|}：每条是单一、不可再分且脱离原句仍能理解的自包含评价要求；复合句中的并列要求分别成条，保留必要的对象、条件与语境，不新增原文没有的临床要求、阈值或限定，不删除、不改写原意；若输入已是逐条原子条目则逐条采用并记录来源。按出现顺序稳定编号 gi，记录溯源（原句/条号与原文片段），评分权重、编号等元数据不另算约束。若金标准为显式空文本（已提供但无内容）则 G=[]。非空文本却因分解/解析失败得不到约束时，必须报分解失败，不得当作 |G|=0。本步骤由当前 DSH 模型直接执行；原始实验使用 gpt-oss-120b 分解，更换模型会改变原子切分与分数，不声称复现原始数值。\n   预期 gold_atoms：按序号保存的 {gid, text, provenance} 清单及 |G|；G=[] 表示金标准确无要求，与输入缺失、分解失败分开记录。\n   失败时 生成 rubric 或金标准 rubric 未提供、或非空金标准无法可靠分解时，报告具体缺项/失败并停止，不编造 gi。R 为显式空文本不在此停止；若仅金标准为空则保留 G=[] 供后续按 |G|=0 处理。\n2. 以整份生成 rubric R 的全部判据作为前提，逐条判断是否蕴含第1步的每个金标准原子约束 gi：令 ⊮(R ⇨ gi)=1 当且仅当 R 的要求整体上保证 gi 的全部内容（可由 R 中一条或多条共同支持；同义改写算蕴含，仅出现关键词或相似词但未覆盖全部条件不算；R 中额外无关内容不妨碍，但若含与 gi 冲突的要求不能因单处字面匹配判1）；否则取 0。不得改为仅用某一条生成判据单独判定，也不得用 R 之外的临床正确性补充其未写出的要求。每个 gi 必须得到明确 0 或 1；若有 gi 无有效判定、被跳过或含糊，不得把该判定记为 0 或 null，不得从分母删除，须列出该 gid 并停止 Cia 计算。若 |G|=0，不执行蕴含判断，gold_entailments=[]。\n   预期 gold_entailments：[{gid, verdict}，verdict 为 0 或 1，按 gi 顺序]；完整时条数=|G|；|G|=0 时为空列表。\n   失败时 任一 gi 判定缺失、非法或未全部完成时，报告缺失 gid，冻结 cia_recall（不产出数值，不以 0 或 null 补齐）；不影响第4步在判据完整时独立计算 Precision。最终 F1 因缺 Cia 不产出。\n3. 读取第1步 |G| 与第2步 gold_entailments。互斥分支：1) |G|=0：cia_recall=null；2) |G|>0 且每个 gi 都有明确 0/1 判定：cia_recall=(1/|G|)·Σ_i verdict(gi)，取值 0 至 1 的比例，不乘 100；3) 存在缺失判定或第2步未完成：不产出 cia_recall，报告缺失项，禁止用 0、null 或任何默认值补齐，也不从样本中剔除。计算不预先舍入，循环小数至少保留 10 位（可同时保留精确分数）。Cia 仅由整份 R 对金标准约束的蕴含决定，不得由 Precision 或响应质量反推。\n   预期 cia_recall：0 至 1 的数值，或 |G|=0 时的 null；附完整判定条数与来源（第2步 gold_entailments）。判定缺失时为未完成、无数值。\n   失败时 第2步有任一 gi 缺 0/1 判定或产物不一致时，停止 Cia 数值输出并报告缺项；不阻断第4步 Precision 分支，但第5步 F1 不产出。\n4. 读取第1步 gold_atoms 与输入 R。先将生成 rubric R 分解为原子约束 Ghat={h1,…,h|M|}：沿用相同原子化规则（每条为单一自包含评价要求，复合并列要求拆开，保留条件与语境，不新增、不删除、不改写原意；已是原子条目则采用；权重/编号不另算约束），按序编号并记录溯源，得 gen_atoms。若 |M|=0（R 为显式空文本或确无评价要求），precision=null 且不执行支持判断。否则以整份金标准 rubric（保持完整内容，其原子集合为 G）为前提，逐条判断其是否蕴含 h_j：s_j=1 当且仅当金标准整体保证 h_j 的全部内容（可由多个金标准原子共同支持；同义表达算，仅关键词或外部常识不算）；否则 s_j=0。不要求生成原子与金标准原子一一配对，每条生成原子只计一次。precision=(Σ_{j=1}^{|M|} s_j)/|M|，用 0 至 1 比例，不乘 100，不预先舍入，循环小数至少保留 10 位。若任一 h_j 缺有效 0/1 支持判定，不得记为 0 或 null 或删除分母，须报告该 hat_id 并冻结 precision。本实现固定采用此分母口径并透明记录逐条支持判定；由当前 DSH 模型直接分解与判断，更换原实验模型会改变分数，不声称复现原始数值。\n   预期 gen_atoms：按序保存的 {hat_id, text, provenance}；gen_support：每条 {hat_id, s_j∈{0,1}}；precision：0 至 1 数值，或 |M|=0 时的 null。\n   失败时 R 非空但分解失败，或任一 h_j 无有效支持判定时，报告缺项并冻结 precision，不编造支持、不把缺失判据当 0/null；Cia 分支不受影响，最终 F1 因缺 Precision 不产出。\n5. 读取第3步 cia_recall 与第4步 precision（R=Recall=Cia，P=Precision）。互斥分支：1) 两者任一为 null（包括 |G|=0 或 |M|=0）→ f1=null；2) 任一指标因判定缺失而未完成（非 null，而是无有效数值）→ 不产出 f1，报告缺项，不得用 0 或 null 补齐；3) 两者均为数值且 P+R=0 → f1=null；4) 两者均为数值且恰有一方为 0、另一方大于 0 → f1=0；5) 两者均为数值且 P+R>0 → f1=2·R·P/(R+P)，取值 0 至 1，不乘 100，不预先舍入，循环小数至少保留 10 位。最终交付结构化结果：cia_recall、precision、f1，以及第2步每条金标准原子 gi 的 0/1 判定 gold_entailments、第4步逐条生成约束支持 gen_support、两份分解溯源 gold_atoms/gen_atoms。报告需注明分数由当前 DSH 模型直接分解与判断，与原始 gpt-oss-120b/LLM 评委实验数值不保证相同。\n   预期 最终结果对象：{cia_recall, precision, f1, gold_entailments, gen_support, gold_atoms, gen_atoms}；数值均为 0 至 1 比例，每个分数按其独立分支得出；未完成项显式标明，不以猜测值填充。\n   失败时 若步骤产物不齐、判定数与原子数不一致或数值非法，报告具体缺项/矛盾并停止 f1 输出，保留已有且有效的字段并标明未完成；不得输出伪满分、补零或默认值。\n## 输出\nCIA（Recall）、Precision 与 F1 分数，以及逐条金标准约束的 0/1 蕴含判定。\n## 完成条件\n对每条金标准原子约束给出 0/1 蕴含判定并汇总为 CIA；同时报告 Precision 与 F1；分解过程不引入金标准之外的新要求。\n对每条金标准原子约束给出 0/1 蕴含判定并汇总为 CIA；同时报告 Precision 与 F1；分解过程不引入金标准之外的新要求。\n## 离线自检\n正常输入 合成正常输入（匿名、无真实患者数据）：金标准 rubric 含两条金标准原子约束 g1=“应询问胸痛持续时间。”、g2=“应询问胸痛是否向肩背部放射。”；生成 rubric R 含 r1=“应询问胸痛持续时间。”、r2=“应询问胸痛是否向肩背部放射。”、r3=“应建议一周后门诊复查。”。\n第1步 G=[g1,g2]，|G|=2。\n第2步整份 R 蕴含 g1（由 r1）、蕴含 g2（由 r2），判定[1,1]；r3 无关不妨碍。\n第3步 cia_recall=(1+1)/2=1。\n第4步生成原子 r1,r2,r3，|M|=3；金标准蕴含 r1、r2 但不蕴含 r3，支持[1,1,0]；precision=2/3（循环小数 0.6666666666…，至少10位）。\n第5步 P+R>0，f1=2·1·(2/3)/(1+2/3)=4/5=0.8。交付三个数值与逐条判定/支持。\n条件不满足 合成边界输入（非输入缺失）：与正例同一金标准 rubric（g1、g2），但显式提供空的生成 rubric R 为空文本（无任何评价要求）。\n第1步 gold_atoms 仍为 [g1,g2]，|G|=2。\n第2步空 R 不保证/覆盖 g1 或 g2，两条明确判为 0（不是判定缺失），gold_entailments=[0,0]。\n第3步 cia_recall=(0+0)/2=0（不是 null，因为 |G|>0）。\n第4步 R 无原子约束，|M|=0，不执行支持判断，precision=null（不是0）。\n第5步 Precision 为 null，按分支1 f1=null。最终 cia_recall=0、precision=null、f1=null。若整个输入字段未提供而非显式空文本，则在第1步按输入缺失停止，不套用此结果。\n## 限制\n需要专家撰写的金标准 rubric 作为对照输入，不属本流程可内部生成的材料\n原文用 gpt-oss-120b 做原子分解、LLM 评委做蕴含，改用当前 DSH 模型会改变分数，不复现原数值\nPrecision 的精确分母（生成原子约束是否与金标准原子约束做一一配对）原文片段未给全，本实现按每条生成原子约束被 G 蕴含则计正、以 |Ĝ| 为分母，具体判定规则须在运行时透明记录\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"clinical-intent-alignment\",\n    \"functionIds\": [\n      \"compute-clinical-intent-alignment\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"将金标准 rubric 拆成原子约束集合 G（仅拆分不增新要求）、以生成 rubric R 为前提对每条 gi 做文本蕴含判断得 CIA=Recall、再拆分生成 rubric 得原子约束集合并计算 Precision 与 F1，均为给定两份 rubric 文本即可完成的文本分解与蕴含判读，当前 DSH 模型可直接执行（toolRefs=[]）；移除它会缺少与专家金标准对照的 CIA/Precision/F1 覆盖度结果。说明：原文用 gpt-oss-120b 做原子分解、LLM 评委做蕴含，换用当前模型会改变分数，不复现原数值。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We decompose the expert-authored gold rubrics\\ncalculate the AUROC over score deltas ∆V to estiinto a set of indivisible, self-contained atomic\\nmate the probability that the rubric correctly ranks\\n|G|\\nconstraints, G = {gi }i=1 , using gpt-oss-120b, Xref above Xcand :\\nwhich is instructed only to split existing gold criAUROC = P (∆V > 0 | Xref ≻ Xcand ).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"teria and not to introduce new evaluation requirements. Treating the entire generated rubric R as\\nthe premise and each gold constraint gi as the hy- 4.4.4 Statistical Significance\\npothesis, the judge determines whether R entails\\nWe estimate metric variability using nongi .\\nparametric bootstrapping with 1,000 resamples.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The 95% confidence interval is defined by the\\nThe CIA score is defined as:\\npercentiles of the resampled distribution:\\n|G|\\nX\\n1\\n \\n \\nCIA = Recall =\\n⊮(R |= gi )\\n[θlow , θhigh ] = Perc(B, α2 ), Perc(B, 1 − α2 ) .\\n\\n\\nwhere ⊮ equals 1 if the LLM judge determines\\nthat the generated rubric entails the gold constraint\\ngi , and 0 otherwise.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Since CIA is recall-oriented, we additionally report a complementary precision metric. We decompose the generated rubric into atomic constraints\\n|Ĝ|\\n\\n\\n\\nWe report quantitative results on two aspects of\\nrubric quality: (i) clinical intent alignment against\\ngold standards, (ii) discriminative ability under\\nnear-miss conditions.\\n\\n\\nwhere B = {x̄∗j }M\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Finally, we report the harmonic mean of Precision and Recall:\\nF1 = 2\\n\\n\\n\\n4.4.3 Discriminative Sensitivity\\nUsing a dataset of M response pairs (Xref , Xcand ),\\nwhere Xref is a high-quality reference and Xcand is\\na perturbed variant (4.2), we report three measures.\\n\\n\\n\\nFor\\neach\\npair\\n(Xref , Xcand ), the final decision D\\n∈\\nN h\\nis\\nobtained\\nby\\nmajority\\nvote\\n{Win,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一份生成的 rubric R，以及专家撰写的金标准 rubric（gold criteria）。\",\n      \"steps\": [\n        \"将金标准 rubric 拆分为不可再分的自包含原子约束集合 G={gi}，仅拆分、不新增任何金标准之外的要求，并记录拆分过程以便溯源。\",\n        \"将生成的 rubric R 作为前提、每条金标准约束 gi 作为假设，逐条做文本蕴含判断 ⊮(R⊨gi)∈{0,1}。\",\n        \"计算 CIA=Recall=(1/|G|)·Σ_i ⊮(R⊨gi)。\",\n        \"将生成的 rubric R 拆分为原子约束集合 Ĝ（同样只拆分不新增），并逐条判断其是否被金标准 G 蕴含，统计 Precision。\",\n        \"计算 F1=2·P·R/(P+R)。\"\n      ],\n      \"output\": \"CIA（Recall）、Precision 与 F1 分数，以及逐条金标准约束的 0/1 蕴含判定。\",\n      \"success\": \"对每条金标准原子约束给出 0/1 蕴含判定并汇总为 CIA；同时报告 Precision 与 F1；分解过程不引入金标准之外的新要求。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"rubric-evaluation\",\n        \"task\": \"clinical-intent-alignment\",\n        \"inputs\": [\n          {\n            \"type\": \"structured-rubric\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"gold-rubric\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"alignment-metrics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The 95% confidence interval is defined by the\\nThe CIA score is defined as:\\npercentiles of the resampled distribution:\\n|G|\\nX\\n1\\n \\n \\nCIA = Recall =\\n⊮(R |= gi )\\n[θlow , θhigh ] = Perc(B, α2 ), Perc(B, 1 − α2 ) .\\n\\n\\nwhere ⊮ equals 1 if the LLM judge determines\\nthat the generated rubric entails the gold constraint\\ngi , and 0 otherwise.\"\n        }\n      },\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"rubric-evaluation\",\n        \"task\": \"atomic-constraint-decomposition\",\n        \"inputs\": [\n          {\n            \"type\": \"structured-rubric\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"atomic-constraints\",\n            \"format\": \"list\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"teria and not to introduce new evaluation requirements. Treating the entire generated rubric R as\\nthe premise and each gold constraint gi as the hy- 4.4.4 Statistical Significance\\npothesis, the judge determines whether R entails\\nWe estimate metric variability using nongi .\\nparametric bootstrapping with 1,000 resamples.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要专家撰写的金标准 rubric 作为对照输入，不属本流程可内部生成的材料\",\n      \"原文用 gpt-oss-120b 做原子分解、LLM 评委做蕴含，改用当前 DSH 模型会改变分数，不复现原数值\",\n      \"Precision 的精确分母（生成原子约束是否与金标准原子约束做一一配对）原文片段未给全，本实现按每条生成原子约束被 G 蕴含则计正、以 |Ĝ| 为分母，具体判定规则须在运行时透明记录\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每条金标准原子约束给出 0/1 蕴含判定并汇总为 CIA；同时报告 Precision 与 F1；分解过程不引入金标准之外的新要求。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（匿名、无真实患者数据）：金标准 rubric 含两条金标准原子约束 g1=“应询问胸痛持续时间。”、g2=“应询问胸痛是否向肩背部放射。”；生成 rubric R 含 r1=“应询问胸痛持续时间。”、r2=“应询问胸痛是否向肩背部放射。”、r3=“应建议一周后门诊复查。”。\\n第1步 G=[g1,g2]，|G|=2。\\n第2步整份 R 蕴含 g1（由 r1）、蕴含 g2（由 r2），判定[1,1]；r3 无关不妨碍。\\n第3步 cia_recall=(1+1)/2=1。\\n第4步生成原子 r1,r2,r3，|M|=3；金标准蕴含 r1、r2 但不蕴含 r3，支持[1,1,0]；precision=2/3（循环小数 0.6666666666…，至少10位）。\\n第5步 P+R>0，f1=2·1·(2/3)/(1+2/3)=4/5=0.8。交付三个数值与逐条判定/支持。\",\n  \"negative\": \"合成边界输入（非输入缺失）：与正例同一金标准 rubric（g1、g2），但显式提供空的生成 rubric R 为空文本（无任何评价要求）。\\n第1步 gold_atoms 仍为 [g1,g2]，|G|=2。\\n第2步空 R 不保证/覆盖 g1 或 g2，两条明确判为 0（不是判定缺失），gold_entailments=[0,0]。\\n第3步 cia_recall=(0+0)/2=0（不是 null，因为 |G|>0）。\\n第4步 R 无原子约束，|M|=0，不执行支持判断，precision=null（不是0）。\\n第5步 Precision 为 null，按分支1 f1=null。最终 cia_recall=0、precision=null、f1=null。若整个输入字段未提供而非显式空文本，则在第1步按输入缺失停止，不套用此结果。\"\n}"
+    }
+  ]
+}

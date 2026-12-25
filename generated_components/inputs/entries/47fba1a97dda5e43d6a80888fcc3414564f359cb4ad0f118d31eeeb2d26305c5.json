@@ -1,0 +1,98 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:26562497fd1439f6e8281e7ec5919b920dfedbe90dfe7cbb3f1fe32a82e96e0e",
+    "type": "skill",
+    "name": "agentic-verification-workflow",
+    "description": "接收结构化患者 artifact（区段、时间戳、来源元数据）与生成任务，直接查询区段、对歧义请求澄清；生成每条声明均附真实 artifact 来源引用的临床草稿；执行时间一致性与药物相互作用/禁忌约束检查，按 artifact 迭代精炼；按任务升级规则将未通过或不确病例标记人工复核，交付精炼文本、验证摘要与升级清单。由当前 DSH 模型直接执行，不声称复现原 GPT-4o-mini 的分数或升级率。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "升级阈值与升级判定规则原文仅给出升级率数值（12%），未给具体规则，待确认。",
+      "agent 可查询的 artifact 区段接口与约束检查规则集待确认。",
+      "原文使用 GPT-4o-mini；改用当前 DSH 模型仅保留多步验证与升级标记的方法结构，不复现原实验数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-ai",
+      "subdomain": "agentic-verification",
+      "task": "iterative-refinement-and-constraint-checking",
+      "inputs": [
+        {
+          "type": "patient-artifact",
+          "format": "json"
+        },
+        {
+          "type": "generation-task",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "clinical-text",
+          "format": "text"
+        },
+        {
+          "type": "escallation-flag-list",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-ai",
+      "subdomain": "safety-checking",
+      "task": "drug-interaction-and-contraindication-check",
+      "inputs": [
+        {
+          "type": "patient-artifact",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "constraint-violation-flag",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-ai",
+      "subdomain": "temporal-verification",
+      "task": "temporal-consistency-check",
+      "inputs": [
+        {
+          "type": "clinical-text",
+          "format": "text"
+        },
+        {
+          "type": "patient-artifact",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "temporal-consistency-flag",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: agentic-verification-workflow\ndescription: \"接收结构化患者 artifact（区段、时间戳、来源元数据）与生成任务，直接查询区段、对歧义请求澄清；生成每条声明均附真实 artifact 来源引用的临床草稿；执行时间一致性与药物相互作用/禁忌约束检查，按 artifact 迭代精炼；按任务升级规则将未通过或不确病例标记人工复核，交付精炼文本、验证摘要与升级清单。由当前 DSH 模型直接执行，不声称复现原 GPT-4o-mini 的分数或升级率。\"\n---\n\n# agentic-verification-workflow\n## 输入\n患者的结构化 artifact（含各域区段、时间戳与来源元数据）与生成任务\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收患者结构化 artifact 与生成任务。\n- 按需读取并索引 artifact 各字段或区段：source_id、时间戳或有效范围、字段原值、来源元数据；查询仅在已提供的 artifact 内进行，不做外部检索。\n- 逐项识别歧义或缺失：同一字段多来源冲突、时间/单位/标识缺失、必要区段不存在或不可读。对每个歧义写入 clarification_requests（字段、候选值及其 source_id、缺失原因），不自行选择或补造。\n- 可用无歧义事实继续生成；冲突事实保留双方来源并标记未解。任务所需信息若只能来自 artifact 外，记录为缺项，不编造。\n- 记录本次实际读取的区段及未解决问题，供后续步骤沿用。\n   预期 artifact_index（区段、source_id、时间戳、字段值）、clarification_requests、unresolved_input_gaps（输入缺口清单）。\n   失败时 若 artifact 或生成任务缺失、无法解析为带来源标识的区段，或关键区段不可读：停止依赖该输入的生成，向用户报告缺失的区段或元数据；仅局部缺失时保留其余区段产物，不补造缺失值。\n2. 基于第1步 artifact_index 中已提供的区段生成初版临床文本。\n- 只陈述 artifact 可支持的内容；每条事实性声明必须紧邻标注 artifact 来源标识，形式为 [source_id:区段/字段]，标识须真实存在于 artifact。\n- 不得引入 artifact 外患者事实、外部检索内容或臆测；无来源的内容不得写成已支持事实。\n- 逐条建立 draft_claims：claim_id、声明文本、cited_source_ids、声明含有的日期或时间值与顺序词。\n- 对找不到来源的拟陈述，不作为事实写入正文，转入 unsupported_pending；来源冲突时保留双方引用并标明未解，不隐去来源。\n   预期 initial_draft（带引用初稿）、draft_claims（claim_id 与 cited_source_ids）、unsupported_pending。\n   失败时 若任务未给出或 artifact 无任何可引用来源：停止生成并报告缺少引用依据。若仅个别声明无可定位来源，将该声明记入 unsupported_pending，其余可支持部分继续。\n3. 对第2步 draft_claims 逐条执行时间一致性验证。\n- 检查声明中日期或时间是否落在 artifact 记录有效范围与 record_cutoff 内：不得晚于截止时间，不得早于事件可发生的最早已知时间；artifact 无起始时间时不得臆测。\n- 声明给出的日期须与所引来源的时间戳一致；声明为时间区间的，区间的范围须与来源相容。\n- 声明包含事件先后或持续关系时，不得与 artifact 中对应时间戳或顺序相反，也不得出现不可能的时间顺序。\n- 每条无时间陈述的声明记为 not_applicable。\n- 逐条判为 consistent、inconsistent 或 indeterminate 并记录理由与来源时间；inconsistent 项不得标为已通过。保留本轮快照 temporal_verification_round，后续不得覆盖。\n   预期 temporal_check（逐条状态、理由与来源时间）、temporal_inconsistent_ids、temporal_indeterminate_ids。\n   失败时 若 artifact 缺少必要时间戳或有效范围，无法核对的声明标 indeterminate 并报告时间字段缺口，不猜日期；不得把缺时间声明判为 consistent。\n4. 对第2步声明及第1步 artifact 执行安全约束检查，覆盖药物相互作用与禁忌症。\n- 使用生成任务或 artifact 中显式给出的约束规则集，例如药物对相互作用规则、过敏或禁忌条件规则；逐条应用到 artifact 的用药、过敏与病情字段。\n- 每个适用规则独立判定：违反（规则条件被触发）、满足（已核对且未触发）、无法判定（所需字段或规则缺失、来源冲突），并记录证据 source_id。\n- 若任务与 artifact 均未提供可执行规则集，不得凭空套用外部药理学知识；记录 safety_rule_set_missing，并将依赖安全约束结论的病例列为待复核，不输出“安全约束已通过”。\n   预期 safety_check（规则来源与逐约束状态）、violated_constraint_ids、indeterminate_constraint_ids、safety_rule_set_missing。\n   失败时 若规则集缺失、不可解析或所需药物/过敏字段缺失：仅将对应约束标无法判定并报告缺口，受影响病例保留待升级；其余步骤不因此假称通过。\n5. 依据第3步 temporal_check 与第4步 safety_check 的未通过或无法判定发现，迭代修订第2步 initial_draft。\n- 每轮只允许用 artifact 中已有来源支持的内容修正声明，并同步更新引用标识；修订后重新检查每条声明的来源是否真实可定位，并按第3步判据重查时间一致性，同时复核受影响的第4步约束项。\n- 不得为消除发现而删除必要来源、改引不存在的标识或编造事实。\n- 逐条写入 refinetion_log：claim_id、finding_step、修订前文本、修订后文本、依据 source_id、resolved true/false；即使 resolved=true 也永久保留该历史失败记录。\n- 无法由 artifact 修正或仍有歧义的发现写入 final unesolved_issues；重复修订直至无进一步可修正项。\n   预期 refined_text、refinement_log（含全部曾失败项及是否已修正）、unresolved_issues（最终未解项）、still_temporal_inconsistent_ids。\n   失败时 若修订所需事实在 artifact 中不存在或来源冲突未解：保留该发现为最终未解项，在 refinetion_log 标 resolved=false，不伪造修正；其余可修正部分照常完成。\n6. 对第5步 refined_text 及全过程验证历史执行升级判定，输入必须同时包含：第3步 temporal_inconsistent_ids（即使第5步已修正也保留）、第4步违反与无法判定约束 ID、第5步 refinetion_log 中全部曾失败项、最终 unresolved_issues，以及未答复 clarification_requests；不得只看最终剩余未解项。\n- 按任务显式给出的升级规则逐例判定。若任务规定“任何未通过验证的病例均须升级”，则上述历史集合中任一项命中即为升级，已修正不消除该标记。\n- 任务给出阈值或分类时严格按原文判定，不自行增加阈值。\n- 原文只提及升级不确定病例而未给数值阈值或判定规则：无显式规则时，对仍有未解时间、约束无法判定、引用缺失或未解澄清的病例标记升级；仍无法判定是否升级者列入 escalation_rule_gap，不得静默当作已核验。\n- 为每例记录 case_id/claim_id、触发历史步骤与原因、当前状态、需人工复核标记。\n   预期 escalated_cases（升级病例清单，含历史触发原因与当前状态）、not_escalated、escalation_rule_gap。\n   失败时 若升级规则缺失或不可解析且无法据未解证据确定是否升级：报告规则缺口，按保守方式保留为待人工复核，不判为通过；不得因第5步已修正而清空升级名单。\n7. 汇总并交付最终结果。\n- 输出第5步 refined_text，逐条保留最终 artifact 来源引用，每条事实性声明须有真实 [source_id:区段/字段]。\n- 输出验证摘要：第3步时间检查的最终及历史状态、第4步约束规则来源与检查状态、第5步修订历史。\n- 输出第6步升级病例清单；对清单中病例明确标注“须人工复核，不视为已核验或已获批”，不得从清单移除。\n- 若最终文本仍有无法引用或缺少 artifact 依据的声明，不放入已支持正文，改列待复核。\n- 附注本流程由当前 DSH 模型直接执行，原文使用 GPT-4o-mini，不复现原实验分数或升级率数值。\n   预期 final_clinical_text（每条声明附 artifact 来源）、verification_summary、升级病例清单、stapen_gaps；满足每条声明可溯源、检查已执行、升级项不静默。\n   失败时 若精炼文本存在无来源声明、时间或安全约束检查未执行、或升级病例清单缺失：不得作为已完成验证结果交付；仅交付可核验部分并明确报告缺项，未能核验或升级病例一律标待人工复核。\n## 输出\n经迭代精炼与安全约束检查的生成文本（每条声明附 artifact 来源引用），以及被标记升级供人工复核的病例\n## 完成条件\n每条声明附有 artifact 来源引用；时间一致性与安全约束检查被执行；不确定病例被标记升级而非静默输出。\n每条声明附有 artifact 来源引用；时间一致性与安全约束检查被执行；不确定病例被标记升级而非静默输出\n## 离线自检\n正常输入 合成输入 ANON-P1：record_cutoff=2024-03-31；S1=2024-03-05“2型糖尿病，HbA1c 7.4%”；S2=2024-03-12“用药清单完整：仅药物A 10mg每日1次”；S3=2024-03-20“门诊随访：无新增不适”。任务：生成糖尿病随访摘要，每条声明附来源ID；约束规则为“同时存在药物A与药物B才触发相互作用”；升级规则为“任一时序或约束验证未通过即升级”。第1步无歧义、无澄清请求；第2步初稿含4条声明：2型糖尿病（S1）、2024-03-05 HbA1c 7.4%（S1）、2024-03-12记录药物A 10mg每日1次（S2）、2024-03-20随访无新增不适（S3），均有真实来源。第3步各日期均不晚于截止时间、与来源一致且顺序一致，无 temporal_inconsistent_ids 或 indeterminate。第4步仅有药物A，规则不触发，约束判满足，无违反或无法判定。第5步无发现可修，refinement_log 为空、无未解项。第6步检查第3步历史集合为空、refinement_log 为空、无未解项，故无病例升级。第7步交付带4条引用的摘要、验证全通过的摘要报告、升级病例清单为空。\n条件不满足 合成输入 ANON-P2：record_cutoff=2024-03-31；S1=2024-03-05“门诊记录：2型糖尿病，HbA1c 7.4%”；S2=2024-03-10“用药清单完整：仅药物A 10mg每日1次”。任务：生成随访摘要，每条声明附来源ID；约束规则为“同时存在A与B才触发相互作用”；升级规则明确为“任一时序验证曾不通过，即使后续修订，或仍有未解项，均须标记升级供人工复核”。第1步无歧义。第2步初稿含 C1“2024-04-15门诊记录，HbA1c 7.4%”（引 S1）与 C2“2024-03-10记录药物A 10mg每日1次”（引 S2）。第3步 C1 的日期晚于 record_cutoff 且与 S1 的 2024-03-05 矛盾，判 inconsistent，temporal_inconsistent_ids=[C1]；C2 一致。第4步仅有药物A，规则未触发，约束满足。第5步依据 S1 将 C1 改为“2024-03-05门诊记录，HbA1c 7.4%（S1）”，重查引用与时间一致；refinement_log 保留 C1 的曾失败记录（2024-04-15→2024-03-05，resolved=true），最终无未解项。第6步虽最终已修正，仍同时读取第3步 temporal_inconsistent_ids=[C1] 与第5步 refinetion_log 曾失败项，按任务规则将 ANON-P2（触发声明 C1）列入升级病例清单，注明须人工复核。第7步交付修正后带 S1/S2 引用的文本、含 C1 历史时间失败与当前已修正状态的验证摘要，以及包含该病例的升级清单。\n## 限制\n升级阈值与升级判定规则原文仅给出升级率数值（12%），未给具体规则，待确认。\nagent 可查询的 artifact 区段接口与约束检查规则集待确认。\n原文使用 GPT-4o-mini；改用当前 DSH 模型仅保留多步验证与升级标记的方法结构，不复现原实验数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"agentic-verification-workflow\",\n    \"functionIds\": [\n      \"agentic-verification-workflow\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文 C3 条件：在 artifact-grounded 生成上增加多步 agent 工作流，可查询特定 artifact 区段、对歧义数据请求澄清、检查约束（药物相互作用、禁忌症）、强制引用要求（声明须引用 artifact 来源）、执行时间一致性与安全约束验证轮次，并升级不确定病例供人工复核。这些步骤均可由当前 DSH 模型对给定 artifact 直接执行，无需外部工具或专用权重，故新建单一 skill 作为主项；移除它将缺少经迭代精炼与安全约束检查的文本以及被标记升级的病例。原文使用 GPT-4o-mini，改用当前模型不复现原实验分数。升级阈值与判定规则、artifact 区段接口与约束检查规则集待确认。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the generation context. No retrieval was performed; instead, the complete artifact for each patient was included, providing a comprehensive structured representation of their health state.\\nC3 (Artifact + Agent): Artifact-augmented generation with a multi-step agent workﬂow enabling iterative reﬁnement and safety constraint checking.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The agent could query speciﬁc\\nartifact sections, request clariﬁcation on ambiguous data, check constraints (drug interactions,\\ncontraindications), and escalate uncertain cases. The workﬂow enforced citation requirements\\n(claims must reference artifact sources) and included veriﬁcation passes for temporal consistency and safety constraints.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"we conducted ablation experiments removing individual veriﬁcation mechanisms (Table 7).\\nCitation requirements had the largest effect on supported claim rate, suggesting that requiring\\nexplicit source attribution for each claim substantially reduces confabulation. Constraint check-\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者的结构化 artifact（含各域区段、时间戳与来源元数据）与生成任务\",\n      \"steps\": [\n        \"接收结构化 artifact 与生成任务，按需查询特定 artifact 区段；对歧义或缺失数据提出澄清请求，不自行补造。\",\n        \"基于 artifact 生成初版临床文本，每条声明附 artifact 来源引用（强制引用要求）。\",\n        \"执行时间一致性验证轮次：检查所有声明的时间戳与 artifact 时间范围，排除时间倒置或时序不可能的陈述。\",\n        \"执行安全约束检查：核对药物相互作用与禁忌症，标记被违反或无法判定的约束。\",\n        \"按需迭代精炼文本以修正验证发现的问题，并再次确认引用与时间一致性。\",\n        \"对不确定或高风险病例按升级判定规则标记升级供人工复核，不静默输出；未能确认升级规则时记录为缺项。\",\n        \"输出经迭代精炼与约束检查的文本、来源引用，以及被标记升级供人工复核的病例清单。\"\n      ],\n      \"output\": \"经迭代精炼与安全约束检查的生成文本（每条声明附 artifact 来源引用），以及被标记升级供人工复核的病例\",\n      \"success\": \"每条声明附有 artifact 来源引用；时间一致性与安全约束检查被执行；不确定病例被标记升级而非静默输出。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-ai\",\n        \"subdomain\": \"agentic-verification\",\n        \"task\": \"iterative-refinement-and-constraint-checking\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-artifact\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"generation-task\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"clinical-text\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"escallation-flag-list\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The agent could query speciﬁc\\nartifact sections, request clariﬁcation on ambiguous data, check constraints (drug interactions,\\ncontraindications), and escalate uncertain cases. The workﬂow enforced citation requirements\\n(claims must reference artifact sources) and included veriﬁcation passes for temporal consistency and safety constraints.\"\n        }\n      },\n      {\n        \"domain\": \"clinical-ai\",\n        \"subdomain\": \"safety-checking\",\n        \"task\": \"drug-interaction-and-contraindication-check\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-artifact\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"constraint-violation-flag\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The agent could query speciﬁc\\nartifact sections, request clariﬁcation on ambiguous data, check constraints (drug interactions,\\ncontraindications), and escalate uncertain cases. The workﬂow enforced citation requirements\\n(claims must reference artifact sources) and included veriﬁcation passes for temporal consistency and safety constraints.\"\n        }\n      },\n      {\n        \"domain\": \"clinical-ai\",\n        \"subdomain\": \"temporal-verification\",\n        \"task\": \"temporal-consistency-check\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-text\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"patient-artifact\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"temporal-consistency-flag\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The agent could query speciﬁc\\nartifact sections, request clariﬁcation on ambiguous data, check constraints (drug interactions,\\ncontraindications), and escalate uncertain cases. The workﬂow enforced citation requirements\\n(claims must reference artifact sources) and included veriﬁcation passes for temporal consistency and safety constraints.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"升级阈值与升级判定规则原文仅给出升级率数值（12%），未给具体规则，待确认。\",\n      \"agent 可查询的 artifact 区段接口与约束检查规则集待确认。\",\n      \"原文使用 GPT-4o-mini；改用当前 DSH 模型仅保留多步验证与升级标记的方法结构，不复现原实验数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条声明附有 artifact 来源引用；时间一致性与安全约束检查被执行；不确定病例被标记升级而非静默输出\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入 ANON-P1：record_cutoff=2024-03-31；S1=2024-03-05“2型糖尿病，HbA1c 7.4%”；S2=2024-03-12“用药清单完整：仅药物A 10mg每日1次”；S3=2024-03-20“门诊随访：无新增不适”。任务：生成糖尿病随访摘要，每条声明附来源ID；约束规则为“同时存在药物A与药物B才触发相互作用”；升级规则为“任一时序或约束验证未通过即升级”。第1步无歧义、无澄清请求；第2步初稿含4条声明：2型糖尿病（S1）、2024-03-05 HbA1c 7.4%（S1）、2024-03-12记录药物A 10mg每日1次（S2）、2024-03-20随访无新增不适（S3），均有真实来源。第3步各日期均不晚于截止时间、与来源一致且顺序一致，无 temporal_inconsistent_ids 或 indeterminate。第4步仅有药物A，规则不触发，约束判满足，无违反或无法判定。第5步无发现可修，refinement_log 为空、无未解项。第6步检查第3步历史集合为空、refinement_log 为空、无未解项，故无病例升级。第7步交付带4条引用的摘要、验证全通过的摘要报告、升级病例清单为空。\",\n  \"negative\": \"合成输入 ANON-P2：record_cutoff=2024-03-31；S1=2024-03-05“门诊记录：2型糖尿病，HbA1c 7.4%”；S2=2024-03-10“用药清单完整：仅药物A 10mg每日1次”。任务：生成随访摘要，每条声明附来源ID；约束规则为“同时存在A与B才触发相互作用”；升级规则明确为“任一时序验证曾不通过，即使后续修订，或仍有未解项，均须标记升级供人工复核”。第1步无歧义。第2步初稿含 C1“2024-04-15门诊记录，HbA1c 7.4%”（引 S1）与 C2“2024-03-10记录药物A 10mg每日1次”（引 S2）。第3步 C1 的日期晚于 record_cutoff 且与 S1 的 2024-03-05 矛盾，判 inconsistent，temporal_inconsistent_ids=[C1]；C2 一致。第4步仅有药物A，规则未触发，约束满足。第5步依据 S1 将 C1 改为“2024-03-05门诊记录，HbA1c 7.4%（S1）”，重查引用与时间一致；refinement_log 保留 C1 的曾失败记录（2024-04-15→2024-03-05，resolved=true），最终无未解项。第6步虽最终已修正，仍同时读取第3步 temporal_inconsistent_ids=[C1] 与第5步 refinetion_log 曾失败项，按任务规则将 ANON-P2（触发声明 C1）列入升级病例清单，注明须人工复核。第7步交付修正后带 S1/S2 引用的文本、含 C1 历史时间失败与当前已修正状态的验证摘要，以及包含该病例的升级清单。\"\n}"
+    }
+  ]
+}

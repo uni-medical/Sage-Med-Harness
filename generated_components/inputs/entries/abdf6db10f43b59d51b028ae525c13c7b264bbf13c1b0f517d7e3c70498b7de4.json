@@ -1,0 +1,92 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:f60d1da0b325951d2a012974a85242fad1d4e66672aa2da1158c94562ef56ee6",
+    "type": "skill",
+    "name": "blinded-clinician-review-workflow",
+    "description": "用于 ATLAS 盲法临床评审工作流：从 Western 与 GeriMedBench 分层抽取案例，随机化顺序与 A/B 分配并去除模型标识与自动分数生成盲评包；由三名独立临床医生五维评分后，按私钥映射回模型汇总。适用于已有被测与对照输出时。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要三名独立临床医生真实完成评分，不能由单一会话扮演多个角色替代。",
+      "需要分层抽取的案例样本（原文为 40 例，Western 与 GeriMedBench 各 20 例）。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-medication-safety",
+      "subdomain": "clinician-review",
+      "task": "blinded-packet-and-aggregation",
+      "inputs": [
+        {
+          "type": "benchmark-cases",
+          "format": "json"
+        },
+        {
+          "type": "system-outputs",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "review-packet",
+          "format": "docx"
+        },
+        {
+          "type": "clinician-ratings",
+          "format": "csv"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/9a9698997ee00ce058f11aba",
+      "condition": "缺少盲评包生成工具则无法完成分层抽取、顺序与 A/B 随机化、去标识与评审包导出。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/HKUSTGZ-ML4Health-Lab/ATLAS",
+          "revision": "160dd376c4f480feb94bfe36947637b46616b2cd"
+        },
+        "componentId": "user:9a9698997ee00ce058f11aba"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ification error\nAlternative error\nRevision error\nEvidence-alignment error\nSchema error\n\n\n\nTable H1 defines the review dimensions,\nand Tables H2 and H3 report overall and benchmark-stratified\nratings.\nH.1 Review Design\nTable H1 defines the blinded review dimensions before any\nscores are summarized. This definition separates clinical correctness and safety from completeness, actionability, evidence\nconsistency, and overall preference.\nThree clinicians independently reviewed 40 benchmarkstratified cases, with 20 cases from the Western evaluation\nand 20 from GeriMedBench. Each reviewer compared one\nATLAS output with one Gemini 3.1 Pro Preview output.\nWe randomized case order and A/B assignment for each\nreviewer, removed model identifiers and automated scores, and\npresented both outputs through the same structured template.\n\n\n\nAuditor output and guideline relation.\n\n\nEvidence path and trace-verification output.\n\n\nH.2 Overall and Benchmark-Stratified Results\nTable H2 reports the aggregate clinician ratings and unsafecase judgments. \n\nThe reviewed sample remains\nsmall, and the results do not estab",
+        "quote": "consistency, and overall preference.\nThree clinicians independently reviewed 40 benchmarkstratified cases, with 20 cases from the Western evaluation\nand 20 from GeriMedBench. Each reviewer compared one\nATLAS output with one Gemini 3.1 Pro Preview output.\nWe randomized case order and A/B assignment for each"
+      }
+    },
+    {
+      "type": "requires",
+      "to": "cli:user/added/c7c4896714563c2a5762dad6",
+      "condition": "缺少评分汇总工具则无法按私钥映射回模型并计算五维均值、多数不安全判断与偏好。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/HKUSTGZ-ML4Health-Lab/ATLAS",
+          "revision": "160dd376c4f480feb94bfe36947637b46616b2cd"
+        },
+        "componentId": "user:c7c4896714563c2a5762dad6"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": ".png\" width=\"88%\" alt=\"Core safety-reasoning ablations\">\n</p>\n\n<p align=\"center\">\n  <em>Fig. 5. Core safety-reasoning ablations. Panel (a) compares decision-quality metrics, whereas Panel (b) summarizes safety and overall performance. Full ATLAS is compared with four component ablations. Safety is defined as 100 − Unsafe Recommendation Rate.</em>\n</p>\n\n---\n\n### 5.4  Blinded clinician evaluation.\n\nTable III complements the automated results with blinded clinician judgments. ATLAS receives higher mean scores than Gemini 3.1 Pro Preview for clinical correctness, medication safety, decision completeness, actionability, and evidence consistency. Case-level majority judgments prefer ATLAS in 28 cases, Gemini in 5 cases, and report 7 ties. Reviewers flag potentially unsafe recommendations in 1 ATLAS case and 2 Gemini cases. Ordinal Krippendorff’s α ranges from 0.33 to 0.71 across the five criteria. These results support the expert-rated clinical quality of ATLAS outputs within the reviewed sample. They do not establish real-world clinical effectiveness.\n\n| Method | Correct. | Safety | Complete. | Action. | Evidence | Unsafe |\n|---|",
+        "quote": "Table III complements the automated results with blinded clinician judgments. ATLAS receives higher mean scores than Gemini 3.1 Pro Preview for clinical correctness, medication safety, decision completeness, actionability, and evidence consistency. Case-level majority judgments prefer ATLAS in 28 cases, Gemini in 5 cases, and report 7 ties."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: blinded-clinician-review-workflow\ndescription: \"用于 ATLAS 盲法临床评审工作流：从 Western 与 GeriMedBench 分层抽取案例，随机化顺序与 A/B 分配并去除模型标识与自动分数生成盲评包；由三名独立临床医生五维评分后，按私钥映射回模型汇总。适用于已有被测与对照输出时。\"\n---\n\n# blinded-clinician-review-workflow\n## 输入\nWestern 评测与 GeriMedBench 的分层抽取案例（各 20 例）、被测系统输出与对照输出，以及三名独立临床医生的评分。\n## 固定工具映射\nbin:blinded-review-prepare-cli 必需 cli:user/added/9a9698997ee00ce058f11aba b570c7d67813931d608751e772c7fa721dd305eef62bd355d0822b985df2b69c bash py-prepare-blinded-clinician-review-5ca3ff8bdfea\nbin:blinded-review-agg-cli 必需 cli:user/added/c7c4896714563c2a5762dad6 1ce029559c6b4ed4fbc994687e0a77b242ce0c4db0ad8cdedf409691c3e4be9b bash py-aggregate-clinician-review-27ef6957d960\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 确认已持有分层抽样案例清单：Western 评测 20 例、GeriMedBench 20 例，每例同时含 ATLAS 输出与 Gemini 3.1 Pro Preview 对照输出（互不混标），以及原始输入与参考标签。若任一分层不足 20 例或两输出不配套，停止并报告缺项，不得用他例冒充。\n- 仅当清单齐全时进入打包；不读取参考标签内容进入评审包。\n- 抽到哪 40 例的抽样规则原文未给出，若使用者未指定抽样清单或抽样规则，明示缺项，按用户给定名单执行。\n   调用条件 清单齐全，需要生成盲评包时调用准备工具。 调用 bash py-prepare-blinded-clinician-review-5ca3ff8bdfea --n-per-benchmark 20 --input <第1步确认的分层案例与输出清单>；参数名以工具自身说明为准。\n   预期 盲评包（每评审一套）：随机化后的案例顺序、每例 A/B 分配、去除模型标识与自动分、A/B 均经同一结构化模板呈现；评分模板（五维五级量表、潜在不安全判断、偏好）；样本清单；私钥映射（case_id→A/B→模型）。\n   失败时 清单分层不足或输出不配套时停止并报缺项；工具不可用、返回空/异常或缺少私钥映射时不得进入评分，报告工具及缺项。\n2. 按同一结构化模板向三名独立临床医生各呈现一套盲评包（各含 40 例两输出）。每名评委独立，互不可商量；对每例的 A 与 B 分别按五级量表（1–5 分）评：临床正确性（用药决定对呈现的患者状态是否临床恰当）、用药安全、决策完整性（是否覆盖推荐、避免、慎用与替代四类需求）、可操作性、证据一致性；并对 A、B 各标注是否潜在不安全（是/否），及对两输出给偏好（A优／B优／平局）。评委不得见模型标识、自动分数、参考标签。\n   预期 三名评委各自独立完成的三份评分表（评审ID、case_id、A/B 的五维分、潜在不安全标记、偏好）。\n   失败时 评委不足三名或有评委接触标识/自动分/参考标签时，评审无效并报告；某例缺维度时该例不可进入汇总。\n3. 收集三份评分表并检查：每份表来自独立评委（不得一人多角色）；每个评审每例五维均齐备（每维 1–5 分整数）、A/B 均有潜在不安全标记、有偏好；A/B 分配与私钥映射一致。\n   预期 校验结论：三份完整评分表或逐条缺漏错误清单。\n   失败时 任一评委独立性不明、维度缺失或标记越出五级时，仅保留可核对记录并向用户逐条报缺，不进入汇总。\n4. 在评分表校验通过时调用汇总工具。\n   调用条件 第3步校验得到三份完整评分表且存在私钥映射时调用。 调用 bash py-aggregate-clinician-review-27ef6957d960 --ratings <第3步校验通过的三份评分表路径> --map <第1步私钥映射>；参数名以工具自身说明为准。\n   预期 汇总返回结构（review-summary）：按私钥映射回 ATLAS 与 Gemini，各模型五维均值、案例级多数不安全判断计数、偏好汇总、评审者一致性（Ordinal Krippendorff α 各维度）。\n   失败时 工具不可用、返回空/异常或参数不符时停止；若校验通过但私钥映射缺失则无法映射回模型，报告缺项且不输出模型归因分数。\n5. 交付评审结果：诊断评各维度评分、潜在不安全案例判断（案例级多数：三评委中≥2 标为潜在不安全则计入）与偏好汇总；注明该评估为对抽样输出的盲评、样本仅 40 例，不构成前瞻性临床有效性证据。\n   预期 最终评审结果：各评委维度的评分、潜在不安全案例计数、偏好计数。\n   失败时 汇总结果不完整时仅交付已核实部分并注明缺项。\n## 输出\n各评审维度的评分、潜在不安全案例判断与偏好结果。\n## 完成条件\n每名评审独立完成评分；模型标识与自动分数对评审不可见；案例顺序与 A/B 分配已随机化；评分覆盖五个维度。\n每名评审独立完成评分；模型标识与自动分数对评审不可见；案例顺序与 A/B 分配已随机化；评分覆盖五个维度。\n## 离线自检\n正常输入 合成：清单含 Western 20 例与 GeriMedBench 20 例，ATLAS 与 Gemini 输出配套。第1步打包输出 40 例随机顺序、各例 A/B 随机分配与私钥映射。三名独立评委各完成 40×2 份五维评分。校验通过后按映射回模型。\n条件不满足 合成：某位评委的某例 B 用药安全缺失，且另一份评分表疑为同人填写。第3步校验发现维度缺失与独立性不明，报缺并停止汇总；前三步输出不补猜测值。\n## 限制\n需要三名独立临床医生真实完成评分，不能由单一会话扮演多个角色替代。\n需要分层抽取的案例样本（原文为 40 例，Western 与 GeriMedBench 各 20 例）。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"blinded-clinician-review-workflow\",\n    \"functionIds\": [\n      \"blinded-clinician-review\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"盲法临床评审需要：分层抽取 Western 与 GeriMedBench 各 20 例、随机化案例顺序与 A/B 分配、去除模型标识与自动分数、由三名独立临床医生按五级量表（临床正确性、用药安全、决策完整性、可操作性、证据一致性）独立评分并给出偏好与潜在不安全判断，再按私钥映射回模型并汇总。包生成与汇总由 bin:1/bin:18（prepare_blinded_clinician_review.py）与 bin:9/bin:14（aggregate_clinician_review.py）承担，评分由真人评审者提供且独立，不得由单一会话扮演多个角色替代。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"Table III complements the automated results with blinded clinician judgments. ATLAS receives higher mean scores than Gemini 3.1 Pro Preview for clinical correctness, medication safety, decision completeness, actionability, and evidence consistency. Case-level majority judgments prefer ATLAS in 28 cases, Gemini in 5 cases, and report 7 ties.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"consistency, and overall preference.\\nThree clinicians independently reviewed 40 benchmarkstratified cases, with 20 cases from the Western evaluation\\nand 20 from GeriMedBench. Each reviewer compared one\\nATLAS output with one Gemini 3.1 Pro Preview output.\\nWe randomized case order and A/B assignment for each\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"reviewer, removed model identifiers and automated scores, and\\npresented both outputs through the same structured template.\\n\\n\\n\\nAuditor output and guideline relation.\\n\\n\\nEvidence path and trace-verification output.\\n\\n\\nH.2 Overall and Benchmark-Stratified Results\\nTable H2 reports the aggregate clinician ratings and unsafecase judgments.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"from the Western evaluation and 20 from GeriMedBench.\\nEach reviewer compared one ATLAS output with one Gemini\\n3.1 Pro Preview output. \\n\\nReviewers score clinical correctness,\\nmedication safety, decision completeness, actionability, and\\nevidence consistency on a five-point scale [33].\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"Western 评测与 GeriMedBench 的分层抽取案例（各 20 例）、被测系统输出与对照输出，以及三名独立临床医生的评分。\",\n      \"steps\": [\n        \"调用盲评包生成工具（prepare_blinded_clinician_review.py），按 --n-per-benchmark 20 分层抽取 Western 与 GeriMedBench 案例，随机化案例顺序与 A/B 分配，去除模型标识与自动分数，导出评审包、评分模板、样本清单与私钥映射，不读取参考标签。\",\n        \"按同一结构化模板向三名独立临床医生呈现每例输出 A 与输出 B，评审者在五级量表上分别对临床正确性、用药安全、决策完整性、可操作性、证据一致性评分，并给出潜在不安全判断与偏好；评审不得见到模型标识、自动分数或参考标签。\",\n        \"收集三名评审者各自完成的评分表，检查每名评审独立完成且五维评分齐备。\",\n        \"调用评分汇总工具（aggregate_clinician_review.py），按私钥映射回 ATLAS 与对照模型，校验评分，计算五维均值、案例级多数不安全判断、偏好与评审者一致性。\",\n        \"输出各评审维度评分、潜在不安全案例判断与偏好汇总，并注明该评估为对抽样输出的盲评、不构成前瞻性临床有效性证据。\"\n      ],\n      \"output\": \"各评审维度的评分、潜在不安全案例判断与偏好结果。\",\n      \"success\": \"每名评审独立完成评分；模型标识与自动分数对评审不可见；案例顺序与 A/B 分配已随机化；评分覆盖五个维度。\",\n      \"toolRefs\": [\n        \"bin:blinded-review-prepare-cli\",\n        \"bin:blinded-review-agg-cli\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-medication-safety\",\n        \"subdomain\": \"clinician-review\",\n        \"task\": \"blinded-packet-and-aggregation\",\n        \"inputs\": [\n          {\n            \"type\": \"benchmark-cases\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"system-outputs\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"review-packet\",\n            \"format\": \"docx\"\n          },\n          {\n            \"type\": \"clinician-ratings\",\n            \"format\": \"csv\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"consistency, and overall preference.\\nThree clinicians independently reviewed 40 benchmarkstratified cases, with 20 cases from the Western evaluation\\nand 20 from GeriMedBench. Each reviewer compared one\\nATLAS output with one Gemini 3.1 Pro Preview output.\\nWe randomized case order and A/B assignment for each\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:blinded-review-prepare-cli\",\n        \"condition\": \"缺少盲评包生成工具则无法完成分层抽取、顺序与 A/B 随机化、去标识与评审包导出。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"consistency, and overall preference.\\nThree clinicians independently reviewed 40 benchmarkstratified cases, with 20 cases from the Western evaluation\\nand 20 from GeriMedBench. Each reviewer compared one\\nATLAS output with one Gemini 3.1 Pro Preview output.\\nWe randomized case order and A/B assignment for each\"\n        }\n      },\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:blinded-review-agg-cli\",\n        \"condition\": \"缺少评分汇总工具则无法按私钥映射回模型并计算五维均值、多数不安全判断与偏好。\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"Table III complements the automated results with blinded clinician judgments. ATLAS receives higher mean scores than Gemini 3.1 Pro Preview for clinical correctness, medication safety, decision completeness, actionability, and evidence consistency. Case-level majority judgments prefer ATLAS in 28 cases, Gemini in 5 cases, and report 7 ties.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:blinded-review-prepare-cli\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"consistency, and overall preference.\\nThree clinicians independently reviewed 40 benchmarkstratified cases, with 20 cases from the Western evaluation\\nand 20 from GeriMedBench. Each reviewer compared one\\nATLAS output with one Gemini 3.1 Pro Preview output.\\nWe randomized case order and A/B assignment for each\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:blinded-review-agg-cli\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"Table III complements the automated results with blinded clinician judgments. ATLAS receives higher mean scores than Gemini 3.1 Pro Preview for clinical correctness, medication safety, decision completeness, actionability, and evidence consistency. Case-level majority judgments prefer ATLAS in 28 cases, Gemini in 5 cases, and report 7 ties.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"需要三名独立临床医生真实完成评分，不能由单一会话扮演多个角色替代。\",\n      \"需要分层抽取的案例样本（原文为 40 例，Western 与 GeriMedBench 各 20 例）。\"\n    ],\n    \"requires\": [\n      \"blinded-review-prepare-cli\",\n      \"blinded-review-agg-cli\"\n    ],\n    \"expected\": [\n      \"每名评审独立完成评分；模型标识与自动分数对评审不可见；案例顺序与 A/B 分配已随机化；评分覆盖五个维度。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:blinded-review-prepare-cli\",\n      \"entryId\": \"cli:user/added/9a9698997ee00ce058f11aba\",\n      \"version\": \"b570c7d67813931d608751e772c7fa721dd305eef62bd355d0822b985df2b69c\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-prepare-blinded-clinician-review-5ca3ff8bdfea\"\n    },\n    {\n      \"ref\": \"bin:blinded-review-agg-cli\",\n      \"entryId\": \"cli:user/added/c7c4896714563c2a5762dad6\",\n      \"version\": \"1ce029559c6b4ed4fbc994687e0a77b242ce0c4db0ad8cdedf409691c3e4be9b\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-aggregate-clinician-review-27ef6957d960\"\n    }\n  ],\n  \"positive\": \"合成：清单含 Western 20 例与 GeriMedBench 20 例，ATLAS 与 Gemini 输出配套。第1步打包输出 40 例随机顺序、各例 A/B 随机分配与私钥映射。三名独立评委各完成 40×2 份五维评分。校验通过后按映射回模型。\",\n  \"negative\": \"合成：某位评委的某例 B 用药安全缺失，且另一份评分表疑为同人填写。第3步校验发现维度缺失与独立性不明，报缺并停止汇总；前三步输出不补猜测值。\"\n}"
+    }
+  ]
+}

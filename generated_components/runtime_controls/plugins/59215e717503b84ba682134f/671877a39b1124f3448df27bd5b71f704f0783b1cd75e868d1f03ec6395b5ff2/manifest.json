@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/59215e717503b84ba682134f",
+  "entryVersion": "671877a39b1124f3448df27bd5b71f704f0783b1cd75e868d1f03ec6395b5ff2",
+  "description": "本插件在 DSH 中实现原文 Algorithm 2 的有界 FIFO 上下文记忆追加和下一轮读取：工具 fifoMemAppend 接收合成多模态输出 output，启用时只将 output.text 交给宿主配置的改写式摘要器 S（config.summarizer 或自有服务 fifoMemControl.setSumarizer(fn)），保留全部 images，将一条 {summary,images} 追加到该会话的有界 FIFO 记忆 M；超过显式容量时逐条淘汰最旧条目。关闭 enabled 时既不调用 S，也不写入 M。下一轮系统提示组装通过动态 section fifoMemMemoryContext 即时读取更新后的 M，向策略状态提供可观察的记忆文本，因此同一路径同时维护和读取 M。容量无默认值，须由 config.capacity 或工具参数 capacity（正整数）显式提供；已有会话容量不一致时拒绝，不静默改界。会话键优先取 exec.agent.session.id 或组装上下文会话 id，裸调使用隔离默认桶。工具返回 {ok,added,memory,context,reason?}，缺失外部配置时以 ok:false 停止并报告 missing_config:*。导出的 appendToolOutputMemory、formatMemoryContext、normalizeToolOutput 供独立纯逻辑测试。仅处理抽象合成工具输出，不连接真实业务系统，不处理个人记录，不作临床判断。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9b510c9f2cc552df3fa31199f9b731c952f50771c45ba98483bd1c98f6f8bf2c"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "6f11af6aaa9664d21c80d3234c5f58ed2beab309004637f7bb2499f0abde4245"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "bfb0ff76babc948afcdbf6f9ff475042ad6d76d6267bb1dd3513a76e9085b5c5"
+    }
+  ]
+}

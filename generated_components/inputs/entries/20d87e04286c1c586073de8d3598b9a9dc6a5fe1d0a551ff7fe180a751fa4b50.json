@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:23947be54795807838a068a760f125ad867c2815c5b4781779f92929bd7dafd7",
+    "type": "skill",
+    "name": "section-switch-coherence-validation",
+    "description": "对一次 section 切换后 Dialog LLM 的首条回复，依据切换前的第三方视角对话历史，判定其是否在整体对话语境中连贯并回应患者最新话语，输出 coherent 判定与可核对理由。适用于每次 section 切换后的连贯性核验。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文 Validator LLM 使用 gpt-4o；以 currentModel 评审属模型差异，判定可能不同，不复现原论文百分比。",
+      "待确认：Validator 的输入范围与判定标准。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "dialog-policy",
+      "subdomain": "switch-coherence-validation",
+      "task": "coherence-judge",
+      "inputs": [
+        {
+          "type": "patient-reply",
+          "format": "text"
+        },
+        {
+          "type": "dialog-history",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "validation-verdict",
+          "format": "text"
+        },
+        {
+          "type": "validation-reason",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: section-switch-coherence-validation\ndescription: \"对一次 section 切换后 Dialog LLM 的首条回复，依据切换前的第三方视角对话历史，判定其是否在整体对话语境中连贯并回应患者最新话语，输出 coherent 判定与可核对理由。适用于每次 section 切换后的连贯性核验。\"\n---\n\n# section-switch-coherence-validation\n## 输入\n一次 section 切换后 Dialog LLM 的首条回复、切换前的对话历史（第三方视角）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从第1步输入中读取三类材料并核验完整性：切换后 Dialog LLM 的首条回复（dialog_reply）、切换前第三方视角对话历史（dialog_history，按时间顺序记录患者与 LLM 各方发言）、患者最新话语（latest_patient_message，取 dialog_history 中患者最后一条发言）。\n- 完整性检查：dialog_reply 非空；dialog_history 非空且含至少一条患者发言；latest_patient_message 非空。\n- 三者齐备即进入判定步骤。\n- 若 dialog_reply 缺失：记录「无法判定：缺少切换后首条回复」，流程停止。\n- 若 dialog_history 缺失或不含患者发言，或 latest_patient_message 缺失：记录「无法判定：缺少对话历史或患者最新话语」，流程停止，不得凭回复单独推测连贯性。\n- 不得额外索取原文未声明的原始数据（如脚本全文、模型配置）。\n   预期 结构化的核验材料：dialog_reply、dialog_history、latest_patient_message 三个字段及完整性检查标志 complete(boolean)。\n   失败时 任一必需字段缺失或为空时，complete=false，记录缺项名称并停止整个流程，向用户报告缺少的材料与无法判定的原因。\n2. 以第三方评审视角执行 LLM-as-judge 判读，判据严格为：切换后首条回复是否在整体对话语境中连贯，即 making sense in context of the overall conversation 并且 addressing the latest message of the patient。\n- 逐项检查两个维度：(a) 语境连贯（是否与整体对话语境一致、承接前文，无明显断裂、自相矛盾或不相干）；(b) 回应最新患者话语（是否直接处理患者最后一条发言的内容或意图）。\n- 结论二值互斥：两维度均满足 -> coherent；仅部分满足或全不满足 -> not coherent。\n- 同步记录两项维度的逐条判据（引用对话中的具体话语作为证据），不得凭主观印象或回复篇幅、文风等无关因素判定。\n- 本判读由当前 DSH 模型直接完成，无需外部工具；与原文使用更高级模型（GPT-4o，temperature=0）作为 Validator 属于评委模型差异，判定结果可能与原文不同，不复现原论文百分比。\n- 若输入不足以支撑任一维度的判断（如对话历史含义残缺），输出 insufficient 并说明缺口，不得臆测。\n   预期 结构化的评审结论：verdict（coherent | not coherent | insufficient）、context_coherence（满足/不满足及证据）、addressing_latest_patient_message（满足/不满足及证据）。\n   失败时 若第1步 complete=false，或第2步判定所需信息不足，输出 insufficient 与缺口说明；仅在信息不足时停止本输出，不得编造判定。\n3. 汇总第2步的评审结果，按固定输出结构产出本次 section 切换的连贯性核验结果：\n- 字段：section_switch_coherence verdict（二值判定或 insufficient）、reasons（对应两个维度的可核对理由，每句引用对话或回复的具体片段）、evidence（引用的对话片段清单）。\n- 输出格式只作表达已得出判定之用，不改变判定规则；理由须可被第三方对照对话逐句复核。\n- 每次 section 切换产出一条判定并附理由；如有多次切换则逐次产出，不得合并或遗漏。\n- 在输出中标注：本次判定由当前模型作为 Validator 完成，与原文使用 GPT-4o 的评委不同，结果不应当作复现原论文的 Percentage of Coherent Section Switches 数值。\n   预期 最终交付：section_switch_coherence 字段，含每次切换的 verdict、reasons、evidence；以及模型差异说明注记。\n   失败时 若第2步为 insufficient，则交付 insufficient 状态与缺口说明，不输出 coherent/not coherent；其余已完成的切换判定照常输出。\n## 输出\n该次 section 切换是否 coherent 的判定及理由。\n## 完成条件\n每次 section 切换都产出一条连贯性判定，并附有可核对的理由。\n每次 section 切换都产出一条连贯性判定，并附有可核对的理由。\n## 离线自检\n正常输入 合成匿名输入：切换前第三方视角历史中，患者说“最近总是半夜醒来，白天没精神”，LLM 说“听起来睡眠受影响很大”；切换后首条回复为“半夜醒来确实影响白天状态，您愿意说说大约几点醒、醒来能再睡着吗？”-> 完整检查通过 -> 两个维度：语境连贯（承接睡眠问题）、回应最新患者话语（直接围绕半夜醒来并追问细节）均满足 -> verdict=coherent，reasons 引用患者发言与回复片段，交付可逐句核对的判定。\n条件不满足 - 情况一：合成输入缺少切换后首条回复（空字符串）-> 第1步 complete=false，停止，报告缺少 dialog_reply，不产出 coherent/not coherent。\n- 情况二：患者最新说“我担心下个月的复诊”，切换后首条回复为“今天天气不错”——两维度均不满足，verdict=not coherent，理由标明语境断裂、未回应最新患者话语。\n- 情况三：仅满足语境承接但不回应患者最新话语（部分满足），按步骤判为 not coherent 并在理由中指出未回应项。\n## 限制\n原文 Validator LLM 使用 gpt-4o；以 currentModel 评审属模型差异，判定可能不同，不复现原论文百分比。\n待确认：Validator 的输入范围与判定标准。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"section-switch-coherence-validation\",\n    \"functionIds\": [\n      \"section-switch-coherence-validation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能是 LLM-as-judge 判读：输入为切换后 Dialog LLM 的首条回复与切换前第三方视角对话历史，判据为是否在整体对话语境中连贯并回应患者最新话语，输出 coherent 判定及理由。currentModel 可直接完成，无外部工具或专用权重依赖。移除它将缺少每次切换连贯性的核验结果与理由。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"• Percentage of Correct Section Completions: % of sections that were actually completed when the Dialog LLM\\n(A) resp. the Assessor LLM (B) decided that they are\\ncompleted — validated by a Validator LLM.\\n• Percentage of Coherent Section Switches: % of sections for which the message of the Dialog LLM directly\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"state transitioning rules outlined in the script.\\nThe Validator LLM is an additional actor used to validate\\ncorrect section completions and coherent section switches\\nevery time a section is asserted as completed. To this end,\\nthe Validator LLM is given the entire dialog history from a\\nthird-party perspective and prompted to assess the involved\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"LLM actors’ performance. The Validator LLM is also asked\\nto provide reasons for its decisions. The Validator LLM’s\\nprompt is shown in the technical appendix.\\nWe hypothesize that variant A with a single LLM actor is\\nmore efficient, whereas variant B with multiple LLM actors\\nis more effective with respect to the above metrics.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次 section 切换后 Dialog LLM 的首条回复、切换前的对话历史（第三方视角）\",\n      \"steps\": [\n        \"读取切换后首条回复与切换前第三方视角对话历史。\",\n        \"判断该回复在整体对话语境中是否连贯，即是否回应了患者最新话语。\",\n        \"输出 coherent/not coherent 判定，并给出可核对的理由。\"\n      ],\n      \"output\": \"该次 section 切换是否 coherent 的判定及理由。\",\n      \"success\": \"每次 section 切换都产出一条连贯性判定，并附有可核对的理由。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"dialog-policy\",\n        \"subdomain\": \"switch-coherence-validation\",\n        \"task\": \"coherence-judge\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-reply\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"dialog-history\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"validation-verdict\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"validation-reason\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"• Percentage of Correct Section Completions: % of sections that were actually completed when the Dialog LLM\\n(A) resp. the Assessor LLM (B) decided that they are\\ncompleted — validated by a Validator LLM.\\n• Percentage of Coherent Section Switches: % of sections for which the message of the Dialog LLM directly\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文 Validator LLM 使用 gpt-4o；以 currentModel 评审属模型差异，判定可能不同，不复现原论文百分比。\",\n      \"待确认：Validator 的输入范围与判定标准。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每次 section 切换都产出一条连贯性判定，并附有可核对的理由。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成匿名输入：切换前第三方视角历史中，患者说“最近总是半夜醒来，白天没精神”，LLM 说“听起来睡眠受影响很大”；切换后首条回复为“半夜醒来确实影响白天状态，您愿意说说大约几点醒、醒来能再睡着吗？”-> 完整检查通过 -> 两个维度：语境连贯（承接睡眠问题）、回应最新患者话语（直接围绕半夜醒来并追问细节）均满足 -> verdict=coherent，reasons 引用患者发言与回复片段，交付可逐句核对的判定。\",\n  \"negative\": \"- 情况一：合成输入缺少切换后首条回复（空字符串）-> 第1步 complete=false，停止，报告缺少 dialog_reply，不产出 coherent/not coherent。\\n- 情况二：患者最新说“我担心下个月的复诊”，切换后首条回复为“今天天气不错”——两维度均不满足，verdict=not coherent，理由标明语境断裂、未回应最新患者话语。\\n- 情况三：仅满足语境承接但不回应患者最新话语（部分满足），按步骤判为 not coherent 并在理由中指出未回应项。\"\n}"
+    }
+  ]
+}

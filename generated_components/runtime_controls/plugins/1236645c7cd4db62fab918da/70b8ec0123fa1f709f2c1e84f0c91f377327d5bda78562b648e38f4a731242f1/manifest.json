@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/1236645c7cd4db62fab918da",
+  "entryVersion": "70b8ec0123fa1f709f2c1e84f0c91f377327d5bda78562b648e38f4a731242f1",
+  "description": "本插件在 DSH 上下文组装挂载点实现工具返回完整性复核：监听宿主 session/event 或通过自有服务 medCtxMemory 接收工具观测，读取 n_events_returned/n_events_total、n_rows_returned/n_rows_total、_truncated 标记、disp_name_filter、max_rows、患者观察窗与 query_flowsheet 发现名称。检测到严格小于计数或截断标记时，向下一步系统提示注入“不得据部分列表下结论，先缩窄过滤条件或时间窗或提高 max_rows”的约束；返回计数为零时注入回答 none 前重核患者上下文日期、移除过滤、放宽窗口、缩短子串的约束；flowsheet 带过滤且名称未发现或与已发现名称不匹配时注入先无 disp_name_filter 发现精确名称再用短子串过滤的约束。注记携带实际计数、观察窗、已发现名称和 max_rows。完整结果不注入。不修改工具返回、不自动重写参数、不补造阈值，不接管预算终止、权限门控或答案评分。动态提示段为 medCtxMemory-recheck，服务名为 medCtxMemory。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ae1d41d1f67785d6d28d15e45f3ca0be33539bc4f75439b7cc70c0e513c6e154"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "cfd58782ab27a25dc9d51f131c9e599f8e4642df24b3a2f89370eb80d1128411"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a36401c9edfd5e1ee54fe42585553787f2d45f73baed6e7a84e083459771589f"
+    }
+  ]
+}

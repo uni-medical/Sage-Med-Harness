@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ec9c35954d224dea3bc5970c",
+  "entryVersion": "a8691a0924f7797e8a6f9c7034077401e8200d0b2557ec59f07d8f5517b5138f",
+  "description": "本插件实现 record-scale-severity-conflict-flag 的抽象严重度冲突标记：监听宿主 session/event，从名称空间明确的合成事件载荷读取宿主已有的三项判定（档案记录高严重度、自评量表极少或零分、观察/他评量表极少或零分），仅当三项同时为真时判定冲突；不设数值阈值、不做临床判断。冲突时按会话与 caseId 隔离记录状态，输出人工复核标记（deliveryFlag/deliveryAnnotations，type=human-review）及进一步调查路由（further-investigation），并通过交付门控工具返回 allowed=false；非冲突或未记录时返回 allowed=true、无标记、standard 路由。提供 reportAssessment 与 deliveryGate 工具供宿主及独立验证提交/读取；动态提示分段在冲突时要求最终交付前调用门控并保留复核标记与路由。停用插件即不注册工具与监听，按常规流程继续。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "44c71ad95f9f2a48f5131a844a4d39dbba374f8a31ca9c7788c0fcfba065bd10"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "97dcf8d54d39d5da5c1308c3a952c049d4ff00415d273bfd477b5eda23b2eafc"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "196b470144235e63b70bf27c5d8aa3442135b742ce4606f59b51fd06bb6645e6"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a46eb2f37e117ebe41fa09b4",
+  "entryVersion": "b651554688b5e7447d6f1b46dd3bd906de3551ef921b41280340ca1d2a0cac03",
+  "description": "本插件在 DSH 的上下文组装阶段实现原文 MedBeads 的检索契约（去医疗领域名后）：按锚点、生效知识发布、授权策略、深度与扩展上限、token 预算，对会话作用域内的不可变记录做状态解析（有效撤回优先；修订须被要求的签证；竞争修订按记录时间与确定性 ID 破平）、许可过滤，沿结构父边与授权的类型化链接做有界图扩展，按确定性键排序并在预算内渲染，输出选中片段、截断清单（策略截断/token 截断）与投影 provenance。许可过滤不暴露被隐藏条目的存在性；链接任一端点被撤回或不可见则整条断言移除；被截断的引用不被静默丢弃。插件为默认叠加模式：注册两个带自有前缀的 prompt 分段（medBeads-ctx 动态上下文、medBeads-provenance 审计 provenance），监听会话事件更新水印与记忆记录（先记入、经事件后生效），并提供 medBeads_record / medBeads_retrieve / medBeads_status 三个工具。不依赖任何第三方包，不提供自有的 survival 服务替代。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "458546c2bef6db5bb95b8fbf5d00b69ad4ec8c23aceb5c763453db1144123823"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ae0779ffe75e906098086e8188def3da701f3a9ee72a37bbcce3e287f32fcca3"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "49d4b0ab0492feabe3212cf10ba999490374436e45402c54e229596fa25c171f"
+    }
+  ]
+}

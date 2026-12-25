@@ -1,0 +1,67 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:cb24398f05d0955ea68fb9aebd5433bd2c2df8d6b788e904d1a033770b90839b",
+    "name": "py-generate-context-225557c4847e",
+    "source": {
+      "repository": "https://github.com/YangRui525/KG-Rank",
+      "revision": "48180b052afb66c5f1b1239f2a8fbd3f130aa06c"
+    },
+    "description": "py-generate-context-225557c4847e --json <JSON 对象> · def generate_context(query, cohere_api_key): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "generate_context",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "query"
+          },
+          {
+            "type": "unknown",
+            "format": "cohere_api_key"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "open-domain-qa",
+      "subdomain": "dbpedia-annotation",
+      "task": "entity-attribute-context",
+      "inputs": [
+        {
+          "type": "open-domain-question",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "entity-context",
+          "format": "text"
+        }
+      ],
+      "database": [
+        "wikipedia",
+        "dbpedia"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/YangRui525/KG-Rank\",\n  \"revision\": \"48180b052afb66c5f1b1239f2a8fbd3f130aa06c\",\n  \"directory\": \"\",\n  \"bin\": \"py-generate-context-225557c4847e\",\n  \"python\": {\n    \"path\": \"KG-Rank-WikiPedia/context_generator.py\",\n    \"sha256\": \"7427acc8d6a69ec693de87e0d3ebeb94c3ddfd0fde884987847de6f348c4d33f\",\n    \"name\": \"generate_context\",\n    \"signature\": \"def generate_context(query, cohere_api_key):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"query\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"cohere_api_key\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"KG-Rank-WikiPedia/context_generator.py\",\n    \"root\": \"KG-Rank-WikiPedia\",\n    \"files\": [\n      {\n        \"path\": \"KG-Rank-WikiPedia/context_generator.py\",\n        \"sha256\": \"7427acc8d6a69ec693de87e0d3ebeb94c3ddfd0fde884987847de6f348c4d33f\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"bs4\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7b26bf81b7af01fa6bd2938d8c39cd1cda7696b86f54c83a3fb9f458998f2b8c\",\n          \"requirement\": \"bs4==0.0.2\"\n        }\n      },\n      {\n        \"module\": \"cohere\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7b26bf81b7af01fa6bd2938d8c39cd1cda7696b86f54c83a3fb9f458998f2b8c\",\n          \"requirement\": \"cohere==4.45\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"7b26bf81b7af01fa6bd2938d8c39cd1cda7696b86f54c83a3fb9f458998f2b8c\",\n          \"requirement\": \"requests==2.31.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

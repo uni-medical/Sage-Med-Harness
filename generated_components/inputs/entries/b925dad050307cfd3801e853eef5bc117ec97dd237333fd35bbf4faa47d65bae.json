@@ -1,0 +1,60 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c5ed44269078835ddabe868ad079709083dde724cf3a2ced9ecaab6cf4ae7cc5",
+    "type": "skill",
+    "name": "ct-learning-skill",
+    "description": "以结构化非LLM方式对已有病例材料进行4阶段渐进披露，学生逐阶段自由文本提交诊断、依据与管理建议；不生成AI患者对话、导师提示、实时监测或正确性评分，最终交付诊断推理记录与学习会话记录。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未给出 CT 阶段提示语的固定文本（CT_PROMPTS 为仓库实现），阶段提示语与界面呈现方式为待确认项。",
+      "学生提交的记录落库（CTStep 表）属平台持久化，需要配合 REST 提交与 CTStep 持久化，本次未声明数据库配置。",
+      "可选接口未绑定，不得调用 bin:ct-build-stages"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-education",
+      "subdomain": "control-learning",
+      "task": "progressive-disclosure-session",
+      "inputs": [
+        {
+          "type": "case-script",
+          "format": "yaml"
+        },
+        {
+          "type": "student-input",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "diagnostic-reasoning-record",
+          "format": "json"
+        },
+        {
+          "type": "learning-session-record",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "ct-steps"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ct-learning-skill\ndescription: \"以结构化非LLM方式对已有病例材料进行4阶段渐进披露，学生逐阶段自由文本提交诊断、依据与管理建议；不生成AI患者对话、导师提示、实时监测或正确性评分，最终交付诊断推理记录与学习会话记录。\"\n---\n\n# ct-learning-skill\n## 输入\n同一批病例材料（病例 YAML，含 patient_profile、information_layers、disease、key_differentials、pathophysiology）、学生登录后的学习会话请求、学生逐阶段提交的诊断推理记录（诊断、依据、管理建议）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入为同一批病例材料（含 patient_profile、information_layers 的 voluntary/on_inquiry/deep_inquiry 层、disease、key_differentials、pathophysiology）与学习会话请求。阶段序列、界面呈现与阶段提示语原文未固化，属待确认项，本步骤自定义如下并在会话记录中保存该定义版本：\n- 阶段1 接诊：患者 profile（不写真实隐私数据）与 voluntary 主诉；要求学生书面填写接下来想问病人的问题。\n- 阶段2 系统询问结果：仅披露 on_inquiry 层 trigger→response 合并文本；要求学生写出鉴别诊断方向与继续追问的细节。\n- 阶段3 深入追问结果：仅披露 deep_inquiry 层 trigger→response 合并文本；要求学生写出最可能主诊断、关键依据与下一步处置建议。\n- 阶段4 答案揭示（只读）：disease、key_differentials、pathophysiology。\n每次只构建/显示当前阶段；阶段号随会话请求传入。本步骤无外调工具，不得调用任何未绑定命令；缺少任一必需层时不得臆造内容，向用户报告缺项层名。\n   预期 当前阶段披露文本（阶段1-4对应上述内容）与阶段定义版本号，作为会话上下文，不写入任何AI患者对话或提示标记。\n   失败时 病例材料缺失必需字段（patient_profile、voluntary、on_inquiry、deep_inquiry、disease、key_differentials、pathophysiology之一）时停止该阶段并向用户报告缺失层名；阶段号非法时拒绝构建并保持会话当前阶段不变。\n2. 只呈现第1步返回的当前阶段披露文本。不调用任何LLM，不生成AI患者对话，不显示导师/苏格拉底提示，不做实时过程监测或自动反馈。\n- 阶段1-3：要求学生用自由文本书面填写，界面只给字段名（问题/鉴别方向与追问/诊断·依据·管理建议），不给任何示例答案、正确性提示或标准答案；提交必须包含诊断、依据、管理建议三类要素（阶段1-3每一提交均要求三类字段非空，空字段则退回要求补填，不评价内容对错）。\n- 阶段4：只读，不要求提交，显示完即进入会话结束。\n- 若阶段1-3的界面文本中出现自动患者对话、导师提示或实时反馈即视为违反控制条件，应中止并报告。\n   预期 学生可见的当前阶段界面文本（阶段1-3含三个非空自由文本字段；阶段4为只读答案页）。\n   失败时 学生提交缺少诊断/依据/管理建议任一要素时，提示补填且不推进阶段；检测到任何生成式患者回应、导师提示或实时反馈时中止会话并报告控制条件违规。\n3. 接收学生自由文本提交并按阶段记录三个字段：diagnosis（诊断）、rationale（依据）、management（管理建议），逐字面保存不修改不评价。按阶段次序推进：仅当当前阶段提交三类字段均非空时记录并进入下一阶段；否则保持当前阶段。支持断点续作：以会话标识读取已有阶段记录，只允许从最后一个已记录阶段之后继续，不得回退覆盖已提交记录。每阶段提交后不产生任何正确性反馈、评分或标准答案（阶段4答案仅在阶段4才显示）。\n   预期 当前会话的阶段记录集合（阶段号→诊断/依据/管理建议文本）与当前阶段号，用于第5步汇总。\n   失败时 提交字段缺失或阶段号与当前阶段不符时拒绝该提交并保持原记录；会话标识不存在时新建会话并从阶段1开始。\n4. 本步骤不执行额外动作，仅核对前序规则约束：①全程无LLM调用、无AI患者对话、无导师脚手架/苏格拉底提示、无实时过程监测与自动反馈；②提交后无正确性反馈、评分或标准答案反馈；③不进入OSCE式背景评价（原文最终评价器仅用于独立研究评判，不在学习会话中提供）。PHASE 4揭示的 disease/key_differentials/pathophysiology 属阶段内容，仅在其阶段呈现。核对若发现任一违规，标记并终止后续汇总并向用户报告。注意：原文未给出正式阶段提示语文本，第1步定义的自定义提示语属待确认实现项，须在会话记录中保留版本号。\n   预期 控制条件核对结果（通过或违规项列表）。\n   失败时 发现自动患者对话、导师提示、实时监测或评分反馈任一项时，判定控制条件失败，停止第5步并向用户报告违规项和所在阶段。\n5. 会话结束（阶段4显示完成，或学生明确结束）时，将第3步各阶段学生输入（诊断、依据、管理建议，含阶段号）写入学习会话记录，记录仅含阶段号、阶段定义版本、提交时间与学生字段，不写入AI患者对话、导师提示标记或评分。不计算任何分数或等级。输出两份产物：1）诊断推理记录：按阶段列出 diagnosis、rationale、management；2）学习会话记录：会话标识、阶段定义版本、各阶段提交内容与时间戳（如平台提供）。若学生未提交完阶段3，仍按已记录阶段输出并标注缺失阶段。\n   预期 诊断推理记录（各阶段 diagnosis/rationale/management）与学习会话记录（会话标识、阶段定义版本、阶段记录），无评分字段。\n   失败时 若持久化写入失败，仍向学生返回已记录的诊断推理记录并报告持久化未完成缺项；若无任何阶段记录，则输出空记录并说明无提交，不补造内容。\n## 输出\n学生提交的诊断推理记录（诊断、依据、管理建议），以及学习会话记录。\n## 完成条件\n学习会话中不出现 AI 患者对话、苏格拉底提示或实时反馈；学生可提交诊断、依据与管理建议且不收到正确性评分。\n学习会话中不出现 AI 患者对话、苏格拉底提示或实时反馈；学生可提交诊断、依据与管理建议且不收到正确性评分。\n## 离线自检\n正常输入 合成病例（匿名患者，含四类信息层与答案字段）与合法会话请求：第1步按阶段定义输出对应披露文本；阶段1提交（诊断方向：阑尾炎可能；依据：移行性腹痛±压痛；管理建议：向上级医生汇报并建议腹部体检）三字段非空→记录并进入阶段2；阶段2、3同法提交非空三字段；阶段4只读显示答案后会话结束。第5步输出诊断推理记录（3个阶段各诊断/依据/管理建议）与学习会话记录，无评分、无AI患者对话、无导师提示。\n条件不满足 合成请求缺少 dee_inquiry 层或学生在阶段2提交中仅填诊断、依据为空：第1步如缺层则报告缺失层名并停止该阶段构建；若层齐全但阶段2提交缺少依据，第3步拒绝该提交，保持阶段2继续等待补填，不回退、不推进到阶段3；此前已记录的阶段1保留。若会话阶段4页面出现自动患者回应，第4步判定控制条件违规并终止汇总，第5步不输出任何评分或补造诊断，只报告违规阶段与缺项。\n## 限制\n原文未给出 CT 阶段提示语的固定文本（CT_PROMPTS 为仓库实现），阶段提示语与界面呈现方式为待确认项。\n学生提交的记录落库（CTStep 表）属平台持久化，需要配合 REST 提交与 CTStep 持久化，本次未声明数据库配置。\n可选接口未绑定，不得调用 bin:ct-build-stages\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ct-learning-skill\",\n    \"functionIds\": [\n      \"structured-control-learning-mode\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"以确定性脚本方式呈现同一病例材料的渐进披露：调用 bin:ct-build-stages 把病例 YAML 切成 4 个固定阶段，学生逐阶段提交诊断、依据与管理建议，不调用 LLM、不给正确性评分；阶段提示语与界面呈现为待确认项。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This design preserved exposure to the same core diagnostic content while removing LLM\\ndialogue, tutor scaffolding, real-time process monitoring, and automated feedback.\\n\\n\\nHowever, the CT group did not receive real-time Socratic prompts,\\ntutor feedback, AI-generated patient dialogue, or post-encounter formative feedback during the two learning\\nencounters.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Students recorded diagnostic reasoning elements, including diagnosis, rationale, and management\\nsuggestions, but no correctness feedback, scoring, or standard-answer feedback was provided before the\\nexamination.\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"- 阶段 1-3 要求学生书面填写下一步问诊提问 / 鉴别 / 最终诊断推断；阶段 4 只读。\\n- 所有持久化都通过 `CTStep` 行实现；没有 LLM 调用。\\n- 本类不通过 WS 互动，REST 处理函数会直接调用本模块的 `build_ct_stages` 与\\n  `submit_stage` 静态方法。`SessionStrategy` 抽象方法保留极简实现以便统一接口。\\n\\\"\\\"\\\"\\n\\nfrom __future__ import annotations\\n\\nimport uuid\\n\\nfrom sqlalchemy import select\\nfrom sqlalchemy.ext.asyncio import AsyncSession\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"同一批病例材料（病例 YAML，含 patient_profile、information_layers、disease、key_differentials、pathophysiology）、学生登录后的学习会话请求、学生逐阶段提交的诊断推理记录（诊断、依据、管理建议）。\",\n      \"steps\": [\n        \"调用 bin:ct-build-stages 以病例 YAML 生成 4 个固定阶段（接诊主诉与基本情况、系统询问结果、深入追问结果、答案揭示）及其披露内容。\",\n        \"呈现当前阶段披露内容；阶段 1–3 要求学生书面填写：阶段 1 写下接下来想问病人的问题，阶段 2 写出鉴别诊断方向与继续追问的细节，阶段 3 写出最可能的主诊断、关键依据与下一步处置建议；阶段 4 只读。\",\n        \"接收学生自由文本提交并记录（诊断、依据、管理建议），按阶段次序推进，支持断点续作。\",\n        \"全程不调用 LLM、不产生 AI 患者对话、不提供苏格拉底提示、不提供实时过程监测、正确性反馈、评分或标准答案反馈。\",\n        \"会话结束时记录各阶段学生输入，不计算分数。\"\n      ],\n      \"output\": \"学生提交的诊断推理记录（诊断、依据、管理建议），以及学习会话记录。\",\n      \"success\": \"学习会话中不出现 AI 患者对话、苏格拉底提示或实时反馈；学生可提交诊断、依据与管理建议且不收到正确性评分。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-education\",\n        \"subdomain\": \"control-learning\",\n        \"task\": \"progressive-disclosure-session\",\n        \"inputs\": [\n          {\n            \"type\": \"case-script\",\n            \"format\": \"yaml\"\n          },\n          {\n            \"type\": \"student-input\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"diagnostic-reasoning-record\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"learning-session-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [\n          \"ct-steps\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"f\\\"## 重要鉴别诊断\\\\n{diff_text}\\\\n\\\\n\\\"\\n        f\\\"## 病理生理学要点\\\\n{patho}\\\"\\n    )\\n\\n\\ndef build_ct_stages(case_data: dict) -> list[dict]:\\n    \\\"\\\"\\\"把现有 case YAML 自动切成 4 个 CT 阶段，无需修改病例文件。\\\"\\\"\\\"\\n    layers = case_data[\\\"information_layers\\\"]\\n    return [\\n        {\\n            \\\"stage_index\\\": 0,\\n            \\\"title\\\": CT_STAGE_TITLES[0],\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:ct-build-stages\",\n        \"condition\": null,\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"f\\\"## 重要鉴别诊断\\\\n{diff_text}\\\\n\\\\n\\\"\\n        f\\\"## 病理生理学要点\\\\n{patho}\\\"\\n    )\\n\\n\\ndef build_ct_stages(case_data: dict) -> list[dict]:\\n    \\\"\\\"\\\"把现有 case YAML 自动切成 4 个 CT 阶段，无需修改病例文件。\\\"\\\"\\\"\\n    layers = case_data[\\\"information_layers\\\"]\\n    return [\\n        {\\n            \\\"stage_index\\\": 0,\\n            \\\"title\\\": CT_STAGE_TITLES[0],\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:ct-build-stages\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"f\\\"## 重要鉴别诊断\\\\n{diff_text}\\\\n\\\\n\\\"\\n        f\\\"## 病理生理学要点\\\\n{patho}\\\"\\n    )\\n\\n\\ndef build_ct_stages(case_data: dict) -> list[dict]:\\n    \\\"\\\"\\\"把现有 case YAML 自动切成 4 个 CT 阶段，无需修改病例文件。\\\"\\\"\\\"\\n    layers = case_data[\\\"information_layers\\\"]\\n    return [\\n        {\\n            \\\"stage_index\\\": 0,\\n            \\\"title\\\": CT_STAGE_TITLES[0],\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"原文未给出 CT 阶段提示语的固定文本（CT_PROMPTS 为仓库实现），阶段提示语与界面呈现方式为待确认项。\",\n      \"学生提交的记录落库（CTStep 表）属平台持久化，需要配合 REST 提交与 CTStep 持久化，本次未声明数据库配置。\",\n      \"可选接口未绑定，不得调用 bin:ct-build-stages\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"学习会话中不出现 AI 患者对话、苏格拉底提示或实时反馈；学生可提交诊断、依据与管理建议且不收到正确性评分。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成病例（匿名患者，含四类信息层与答案字段）与合法会话请求：第1步按阶段定义输出对应披露文本；阶段1提交（诊断方向：阑尾炎可能；依据：移行性腹痛±压痛；管理建议：向上级医生汇报并建议腹部体检）三字段非空→记录并进入阶段2；阶段2、3同法提交非空三字段；阶段4只读显示答案后会话结束。第5步输出诊断推理记录（3个阶段各诊断/依据/管理建议）与学习会话记录，无评分、无AI患者对话、无导师提示。\",\n  \"negative\": \"合成请求缺少 dee_inquiry 层或学生在阶段2提交中仅填诊断、依据为空：第1步如缺层则报告缺失层名并停止该阶段构建；若层齐全但阶段2提交缺少依据，第3步拒绝该提交，保持阶段2继续等待补填，不回退、不推进到阶段3；此前已记录的阶段1保留。若会话阶段4页面出现自动患者回应，第4步判定控制条件违规并终止汇总，第5步不输出任何评分或补造诊断，只报告违规阶段与缺项。\"\n}"
+    }
+  ]
+}

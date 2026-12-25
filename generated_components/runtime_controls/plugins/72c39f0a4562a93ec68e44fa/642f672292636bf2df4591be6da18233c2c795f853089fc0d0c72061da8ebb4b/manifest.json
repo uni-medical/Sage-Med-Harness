@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/72c39f0a4562a93ec68e44fa",
+  "entryVersion": "642f672292636bf2df4591be6da18233c2c795f853089fc0d0c72061da8ebb4b",
+  "description": "本插件是低置信度清单转交服务层的运行控制。挂载后注册自有服务 lowConfidenceServiceRouting，并监听可配置的 session/event 事件类型（checklistEventType、feedbackEventType，需与宿主实际事件名对齐）。配置项 enabled 布尔开关与 lowConfidenceRule={operator:'<'|'<=',threshold:number} 均须显式提供；缺参或非法时拒绝转交并报告缺少/非法字段，不设默认阈值。submitChecklist({sessionId, checklist}) 读取 checklist.rootConfidenceScore 并按配置规则判断；启用且判定为低置信度时，将清单快照、根分数、pending-review 状态和 routingId 登记在该 session 的转交记录并返回 routingId；停用、缺配置、分数不低或输入非法均不登记。submitFeedback({sessionId, routingId, action:'review'|'adjust', feedback}) 把反馈与原清单及触发分数关联，状态转为 reviewed 或 adjusted；无对应记录或重复反馈则拒绝。getRouting、listRoutes、clearSession 提供状态读取与清理；configure、getConfig 提供公开配置读写。session/event 监听仅在事件名匹配配置且 payload 带 checklist 或 routingId/action/feedback 时调用同一处理函数。不实现人工复核、外部服务层接入或模型再训练。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ceef763b15fc963ab6b98756a14ad7adf07fd2b6da256ee87ab338cadfd0cebc"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "50f6370e52dc3003b68d23d27fb518e9bc0945da8550d5bdb32cf2860a13afdd"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "5cc9b3af74615111dc7211e3669114a296d2db72a2b0c08995e8ecab7ca36d31"
+    }
+  ]
+}

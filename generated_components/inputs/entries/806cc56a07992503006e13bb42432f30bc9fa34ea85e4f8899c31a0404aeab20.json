@@ -1,0 +1,89 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:04bcc3bfe6f726f2ce817f24808af06263258eb8f0edf27e6f87d76c14255a67",
+    "name": "py-main-bbff03de365e",
+    "source": {
+      "repository": "https://github.com/SNOWTEAM2023/Cognivia",
+      "revision": "1000743bdad72529488933fff78156347fe1c14e"
+    },
+    "description": "py-main-bbff03de365e --json <JSON 对象> · def main():\r\n\r\n    responder = CBTProfessionalResponder(model=\"gpt-5-mini\", random_seed=42) ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "main",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health",
+      "subdomain": "cbt-dialogue",
+      "task": "cognitive-triplet-augmentation",
+      "inputs": [
+        {
+          "type": "question-text",
+          "format": "text"
+        },
+        {
+          "type": "expert-seed-sheet",
+          "format": "xlsx"
+        },
+        {
+          "type": "distortion-label",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "augmented-triplet-dataset",
+          "format": "xlsx"
+        },
+        {
+          "type": "rational-response",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "mental-health",
+      "subdomain": "cbt-dialogue",
+      "task": "rational-response-generation",
+      "inputs": [
+        {
+          "type": "question-text",
+          "format": "text"
+        },
+        {
+          "type": "distortion-label",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "rational-response",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/SNOWTEAM2023/Cognivia\",\n  \"revision\": \"1000743bdad72529488933fff78156347fe1c14e\",\n  \"directory\": \"\",\n  \"bin\": \"py-main-bbff03de365e\",\n  \"python\": {\n    \"path\": \"src/generate_response.py\",\n    \"sha256\": \"3d1294457e78eb9645ce41fd2a985a232db1142633474c7bcbd61a89b9f94d18\",\n    \"name\": \"main\",\n    \"signature\": \"def main():\\r\\n\\r\\n    responder = CBTProfessionalResponder(model=\\\"gpt-5-mini\\\", random_seed=42)\",\n    \"description\": \"\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"src/generate_response.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/generate_response.py\",\n        \"sha256\": \"3d1294457e78eb9645ce41fd2a985a232db1142633474c7bcbd61a89b9f94d18\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4a7afc2b2662b4e7278bed66375c6589d4b115ce5796d71a6dadd836256afb0a\",\n          \"requirement\": \"openai>=1.0.0\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"4a7afc2b2662b4e7278bed66375c6589d4b115ce5796d71a6dadd836256afb0a\",\n          \"requirement\": \"pandas>=1.3\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

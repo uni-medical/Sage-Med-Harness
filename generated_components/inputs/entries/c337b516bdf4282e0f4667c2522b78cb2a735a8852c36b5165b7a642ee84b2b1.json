@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ec3a2c9901ea6f6723013cc124210fa297029e79de4cafd8003bea60d964c49d",
+    "type": "skill",
+    "name": "condition-label-extraction",
+    "description": "将历史数据库中的脊柱MRI放射学报告按17个目标病症转为三值条件标签：报告显式存在记1，显式不存在记0，报告模糊或不可判定记−1（二分类时排除）；材料缺失无法标注记未标且不计入三项计数。专家提示仅作判据参考，不作1/0门槛。交付按病例汇总的结构化标签集、复核队列与排除清单，并可追溯原报告。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文使用 Llama-3.3-70B 与 Phi-4-14B 批量抽取、并由放射科主治医师复核 1,350 例；本项由当前模型按同一结构化提示与三值规则抽取，不复现原实验模型与数值，医师人工复核为人工质控项。",
+      "复核不通过时的处理规则待确认。",
+      "17 个病症的专家结构化提示模板具体内容未在材料中给出，需由领域专家提供。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging",
+      "subdomain": "spine-mri",
+      "task": "report-label-extraction",
+      "inputs": [
+        {
+          "type": "radiology-report",
+          "format": "text"
+        },
+        {
+          "type": "expert-prompt",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "condition-label",
+          "format": "jso"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: condition-label-extraction\ndescription: \"将历史数据库中的脊柱MRI放射学报告按17个目标病症转为三值条件标签：报告显式存在记1，显式不存在记0，报告模糊或不可判定记−1（二分类时排除）；材料缺失无法标注记未标且不计入三项计数。专家提示仅作判据参考，不作1/0门槛。交付按病例汇总的结构化标签集、复核队列与排除清单，并可追溯原报告。\"\n---\n\n# condition-label-extraction\n## 输入\n历史数据库中的结构化放射学报告文本，以及领域专家为每个目标病症设计的结构化提示\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入：每条脊柱MRI研究对应的放射学报告文本、病例标识与报告标识、17个目标病症清单、领域专家为各病症提供的结构化提示（如有）。逐病例、逐病症判断报告文本对该病症的表述类型：\n- 先读报告并定位与该病症有关的原文。专家结构化提示仅作为该病症的判据参考，不是出具1/0的逐条前置门槛；提示缺失、未附或未写成文判据，均不得据此把该病症记为−1或未标。\n- 报告明确写出该病症存在（含同义表述及部位/程度描述）→判为“显式存在”；报告明确写出不存在（如“未见”）→判为“显式不存在”；报告表述模糊、不确定，或报告可读但未提及且依据现有报告内容无法判定→判为“模糊或不可判定”。\n- 仅当该病例/病症的标注材料本身缺失或报告文本不可读，导致无法判断报告内容时→判为“未标（invalid）”；不得把仅缺提示等同于材料缺失。\n- 每项保留报告原文证据片段，缺提示不改变基于报告内容的判断。\n   预期 第1步产物：逐病例-病症判断表 condition_judgments，每条含 case_id、report_ref、condition（17项之一）、judgment（显式存在/显式不存在/模糊或不可判定/未标）、evidence（报告原文片段，未标可为空）、prompt_present（是/否）。\n   失败时 整份报告文本缺失或不可读时，将该病例全部17个病症判为“未标”，记录缺少报告原因，不猜测为−1；仅部分段落缺失时，只将确实无法判断的病症判为未标，其余照常。继续处理其他病例并在交付中报告缺项。若目标病症清单不是17项或缺少病例标识，停止该病例标注并报告字段缺口。\n2. 读取第1步 condition_judgments，逐条按固定映射生成条件标签，不因提示是否完整重新改判：\n- “显式存在”→label=1（阳性），label_status=labeled；\n- “显式不存在”→label=0（阴性），label_status=labeled；\n- “模糊或不可判定”→label=−1（ambiguous），label_status=labeled；该值仅指报告内容模糊、不确定或无法判定；\n- “未标”→label=null（unlabeled/invalid），label_status=unlabeled，不计为−1，也不计入阳性、阴性或模糊计数。\n每病症标签保留 condition、label、label_status、evidence。一致性检查：label=1须有报告显式存在证据；label=0须有显式不存在证据；label=−1须有模糊或不可判定依据；禁止“提示缺失→−1”。\n   预期 第2步产物：labeled_conditions，包含每病例17个病症各自的 condition、label（1/0/−1/null）、label_status、evidence，供第3步汇总。\n   失败时 某条判断缺少 judgment 或证据与判断类型不匹配时，停止该病症映射并报告第1步产物字段缺口，不得用默认−1或0补齐。输入目标病症数不是17时，报告缺项并停止该病例输出。\n3. 按 case_id 取第2步 labeled_conditions，为每个病例汇总为一条结构化记录，并保持 case_id 与 report_ref 对应原报告：\n- 按目标病症清单完整保留17个病症的 condition、label、label_status、evidence；\n- 分别独立计数：positive_condition_count=标签为1的病症数；negative_condition_count=标签为0的病症数；ambiguous_condition_count=标签为−1的病症数；unlabeled_condition_count=标签为null的病症数。null不计入前三项；四项之和应等于17，否则报一致性错误；\n- 记录 has_ambiguous=(ambiguous_condition_count>0)。不得因部分病症未标而改动其他病症标签或丢弃病例。\n- report_ref 必须指向原报告及其位置。\n   预期 第3步产物：results 数组，每病例一条记录，含 case_id、report_ref、condition_labels（17项，每项含condition/label/label_status/evidence）、positive_condition_count、negative_condition_count、ambiguous_condition_count、unlabeled_condition_count、has_ambiguous。\n   失败时 某病例无法建立17项汇总或四项计数之和≠17时，保留该病例原明细并报告不一致，不输出伪造计数的汇总记录；其余病例照常汇总。缺少 case_id 或 report_ref 时报告缺项并停止该病例，不用猜测标识补齐。\n4. 逐条读取第3步 results，分别处理复核与下游二分类资格：\n- 复核：若任一病症 label=−1（has_ambiguous=true），把该病例列入 review_queue，标记需放射科主治医师病例级复核，并列出具体病症与报告证据；无−1的病例不因本条进入复核队列，但未标缺项另行报告。复核为人工质控项，本流程不代替医师给出“准确可靠”结论。\n- 下游二分类：按病症独立判断，某病例在某病症 label=−1 时，该病例-病症对从该病症二分类训练与评估中排除；label=1或0的病例-病症对保留为该病症正/负样本；label=null（未标）不进入二分类且不当作−1，单独列入未标缺项。\n- 输出最终 results、review_queue、各病症排除清单、二分类保留清单及未标缺项；第3步病例级计数保持不变，不因排除动作改写，也不得把未标或提示缺失混同为−1。\n   预期 第4步产物：最终结构化条件标签集，含 results（每病例17病症三值/未标标签及 positive_condition_count、negative_condition_count、ambiguous_condition_count、unlabeled_condition_count 和报告对应）、review_queue（含任一−1的病例、病症与证据）、binary_exclusion_by_condition（各病症排除的−1病例-病症对）、binary_included_by_condition（保留的1/0样本）与 unlabeled_gaps。自动标签不声称已由医师确认准确可靠，须外部主治医师病例级复核确认。\n   失败时 主治医师或人工质控不可用时，保留 review_queue 与自动标签，不声称已完成复核或标签准确可靠，向用户报告人工复核缺项；原文未给复核不通过后的改标/重做规则，因此不自行改标。下游导出缺少−1状态时，停止该病例下游导出并报字段缺口。某病症在全部病例均无1/0可用样本时，报告该病症无二分类样本，不伪造样本。\n## 输出\n17 个脊柱病症的三值条件标签集（存在 1、不存在 0、模糊 −1），以结构化记录形式给出\n## 完成条件\n每个目标病症均给出 1/0/−1 三值标签；模糊（−1）病例在二分类训练与评估时被排除；标注准确可靠需经主治医师病例级复核确认\n每个目标病症均有 1/0/−1 三值标签，且经主治医师复核确认标签准确可靠；模糊(−1)病例在二分类训练与评估中被排除\n## 离线自检\n正常输入 合成正常输入：目标清单共17个病症；病例S001的报告完整可读。提供“脊髓压迫”专家提示，但未提供“椎间盘突出”提示，“椎管狭窄”提示未写成文判据。报告明写“L4/5椎间盘突出”“未见椎管狭窄”“可疑脊髓受压，需结合临床”，其余14个病症均显式写明“未见”。按步骤推得：第1步分别判为显式存在、显式不存在、模糊或不可判定，其余14项显式不存在；提示缺失不改变判定。第2步标签为1项的label=1、15项的label=0（椎管狭窄加14项）、1项的label=−1（脊髓压迫）、0项未标。第3步 results[0]：positive_condition_count=1、negative_condition_count=15、ambiguous_condition_count=1、unlabeled_condition_count=0，四项和为17，has_ambiguous=true。第4步S001进入复核队列（脊髓压迫），该病症的−1对从二分类排除；其余16个病症的1/0样本保留；病例与报告对应关系保留。\n条件不满足 合成边界输入：目标清单共17个病症；病例S002的报告文本为空或不可读，专家提示齐全。按步骤推得：第1步因报告标注材料缺失，将17个病症全部判为“未标”，不得因报告缺失或提示问题记−1。第2步17项均为label=null、label_status=unlabeled。第3步 results[0]：positive_condition_count=0、negative_condition_count=0、ambiguous_condition_count=0、unlabeled_condition_count=17，四项和为17，has_ambiguous=false。第4步不进入 review_queue（无−1），17个未标对均不进入二分类且不当作−1或0/1，全部列入未标缺项；向用户报告报告文本缺失、不伪造标签，也不声称已获医师确认。\n## 限制\n原文使用 Llama-3.3-70B 与 Phi-4-14B 批量抽取、并由放射科主治医师复核 1,350 例；本项由当前模型按同一结构化提示与三值规则抽取，不复现原实验模型与数值，医师人工复核为人工质控项。\n复核不通过时的处理规则待确认。\n17 个病症的专家结构化提示模板具体内容未在材料中给出，需由领域专家提供。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"condition-label-extraction\",\n    \"functionIds\": [\n      \"condition-label-extraction\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它则缺少把结构化放射学报告文本转为 17 个脊柱病症三值（1/0/−1）条件标签的结果；该步骤为对给定报告文本按专家提示直接抽取与分类，由当前模型完成，不依赖专用权重。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Condition-specific labels are derived from the radiology reports associated with each MRI study. For\\nevery target condition, domain experts design structured prompts to guide automated label extraction,\\nproducing ternary annotations that indicate presence (1), absence (0), or ambiguity (−1). Large\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"language models, namely Llama-3.3-70B36 and Phi-4-14B,38 are used to apply these prompts at scale\\nto the report corpus. To ensure clinical validity, a subset of 1,350 automatically labeled cases was\\nindependently reviewed at the case level using an online system we specifically built for this project\\n(Supplementary Fig. \\n\\nAll annotations were performed\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"under the supervision of an attending radiologist with nine years of independent clinical practice. This\\nreview confirmed that the extracted labels were of sufficient accuracy and reliability for downstream\\nmodel training and evaluation.\\nCondition prediction is formulated as a binary classification task, excluding ambiguous cases (labeled −1).\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"历史数据库中的结构化放射学报告文本，以及领域专家为每个目标病症设计的结构化提示\",\n      \"steps\": [\n        \"按病症逐一取专家结构化提示，对每条报告文本判断该病症是否被显式描述。\",\n        \"输出三值标注：报告显式存在记 1，显式不存在记 0，表述模糊或未提及且无法判定记 −1。\",\n        \"将同一病例的各病症标注汇总为一条记录化的条件标签集，保留病例标识与原报告对应关系。\",\n        \"标记需主治医师病例级复核的模糊（−1）病例；下游二分类训练与评估时排除 −1 病例。\"\n      ],\n      \"output\": \"17 个脊柱病症的三值条件标签集（存在 1、不存在 0、模糊 −1），以结构化记录形式给出\",\n      \"success\": \"每个目标病症均给出 1/0/−1 三值标签；模糊（−1）病例在二分类训练与评估时被排除；标注准确可靠需经主治医师病例级复核确认\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-imaging\",\n        \"subdomain\": \"spine-mri\",\n        \"task\": \"report-label-extraction\",\n        \"inputs\": [\n          {\n            \"type\": \"radiology-report\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"expert-prompt\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"condition-label\",\n            \"format\": \"jso\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Condition-specific labels are derived from the radiology reports associated with each MRI study. For\\nevery target condition, domain experts design structured prompts to guide automated label extraction,\\nproducing ternary annotations that indicate presence (1), absence (0), or ambiguity (−1). Large\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文使用 Llama-3.3-70B 与 Phi-4-14B 批量抽取、并由放射科主治医师复核 1,350 例；本项由当前模型按同一结构化提示与三值规则抽取，不复现原实验模型与数值，医师人工复核为人工质控项。\",\n      \"复核不通过时的处理规则待确认。\",\n      \"17 个病症的专家结构化提示模板具体内容未在材料中给出，需由领域专家提供。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个目标病症均有 1/0/−1 三值标签，且经主治医师复核确认标签准确可靠；模糊(−1)病例在二分类训练与评估中被排除\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：目标清单共17个病症；病例S001的报告完整可读。提供“脊髓压迫”专家提示，但未提供“椎间盘突出”提示，“椎管狭窄”提示未写成文判据。报告明写“L4/5椎间盘突出”“未见椎管狭窄”“可疑脊髓受压，需结合临床”，其余14个病症均显式写明“未见”。按步骤推得：第1步分别判为显式存在、显式不存在、模糊或不可判定，其余14项显式不存在；提示缺失不改变判定。第2步标签为1项的label=1、15项的label=0（椎管狭窄加14项）、1项的label=−1（脊髓压迫）、0项未标。第3步 results[0]：positive_condition_count=1、negative_condition_count=15、ambiguous_condition_count=1、unlabeled_condition_count=0，四项和为17，has_ambiguous=true。第4步S001进入复核队列（脊髓压迫），该病症的−1对从二分类排除；其余16个病症的1/0样本保留；病例与报告对应关系保留。\",\n  \"negative\": \"合成边界输入：目标清单共17个病症；病例S002的报告文本为空或不可读，专家提示齐全。按步骤推得：第1步因报告标注材料缺失，将17个病症全部判为“未标”，不得因报告缺失或提示问题记−1。第2步17项均为label=null、label_status=unlabeled。第3步 results[0]：positive_condition_count=0、negative_condition_count=0、ambiguous_condition_count=0、unlabeled_condition_count=17，四项和为17，has_ambiguous=false。第4步不进入 review_queue（无−1），17个未标对均不进入二分类且不当作−1或0/1，全部列入未标缺项；向用户报告报告文本缺失、不伪造标签，也不声称已获医师确认。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:5f7c1aa832780dd3d8b120bf5f101cdea4db586db1137ae27a7baeace9598e0b",
+    "type": "skill",
+    "name": "multi-agent-hypothesis-refinement",
+    "description": "适用于生物医学背景文本与可选外部检索结果的场景。按 Engineer→Analyst→Critic 三角色循环迭代生成并修订假设，Critic 反馈回流或触发 Analyst 再分析，达到认可或轮数上限后由当前模型定稿并交付假设与迭代记录。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：各角色的完整提示词与角色间交互协议原文未给出。",
+      "待确认：迭代终止条件与最大轮数原文未明确，规程需由调用方指定上限。",
+      "原文框架含四个自动化智能体及可选人工参与，规程默认覆盖材料中已明确的三类角色。",
+      "外部检索若需调用，由调用方提供检索结果或另行绑定检索工具，本项不声明网络服务。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical",
+      "subdomain": "hypothesis-refinement",
+      "task": "multi-agent-review",
+      "inputs": [
+        {
+          "type": "background-knowledge",
+          "format": "text"
+        },
+        {
+          "type": "tool-search-results",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "refined-hypothesis",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: multi-agent-hypothesis-refinement\ndescription: \"适用于生物医学背景文本与可选外部检索结果的场景。按 Engineer→Analyst→Critic 三角色循环迭代生成并修订假设，Critic 反馈回流或触发 Analyst 再分析，达到认可或轮数上限后由当前模型定稿并交付假设与迭代记录。\"\n---\n\n# multi-agent-hypothesis-refinement\n## 输入\n一段生物医学背景知识文本，以及可选的工具检索结果（如 PubMed 文献记录）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. Engineer 角色（由当前模型直接完成，不调用外部工具）：阅读输入中的生物医学背景文本，提取与关键实体、机制、表型、干预及其关系相关的关键词；若调用方提供了检索结果（如 PubMed 文献记录，含标题、摘要、年份等），依据这些关键词筛选、归并出与当前背景相关且标注来源的条目；检索结果为空时，改用背景文本本身组织相关信息并标注“未提供外部检索结果/外部检索不可用，内容仅来自背景文本”。不得编造文献、作者、年份或 DOI。同时记录检索结果中是否含 2023 年 1 月之后发表的文献：若含，只作隔离风险提示并保留原条目，不将其作为直接定论依据；原文明确将“过滤并排除 2023 年 1 月后文献”用于控制未见测试集可见性，是否过滤由调用方约束，不默认删掉。\n   预期 检索整理摘要，字段：keywords（关键词列表）、organized_info（来自背景与可选检索结果的结构化信息，逐条标注来源为背景或检索结果）、retrieval_status（available 或 unavailable_with_reason）、external_evidence_note（说明是否含 2023-01 后文献或其年份过滤情况）。\n   失败时 背景文本为空或为纯寒草时停止整个流程，报告缺少背景文本；检索结果为空或不可用时仅跳过外部证据组织，将 retrieval_status 标为 unavailable，继续使用背景文本，且禁止以回想或编造文献补位。\n2. Analyst 角色（由当前模型直接完成）：输入为第1步的检索整理摘要与背景文本。若为第1轮，依据背景与整理的信息提出候选假设；若为后续轮且第4步回流了 Critic 反馈和上一版假设/评审摘要，依据反馈修订或重新形成假设（当反馈要求进一步分析时，先补做推理与证据重排再出新假设）。假设须明确陈述机制/因果主张、所依赖的证据条目及可检验的预测。随后自评科学有效性：1）证据支撑性（据材料与已提供检索结果能否支持）；2）逻辑连贯性（分论点与结论是否一致）；3）可检验性（是否给出可证伪的预测）；4）范围合理性（是否超出已有背景；未提供外部检索时须说明证据基础仅来自背景文本，不能把材料中不存在的外部证据当作已验证）；5）新颖性（相对背景/已有描述的新颖程度）。给出 pass/revise/fail 判定与反馈（缺失证据、需补强的环节、建议的修改方向）；若外部检索不可用，在自评中明确标注而非当作有支持。\n   预期 Analyst 评审包，字段：hypothesis（当前假设全文，含机制主张、证据依赖、可检验预测）、self_assessment（五个维度的各自判定与理由）、validity_verdict（pass/revise/fail）、feedback（具体改进建议）、retrieval_dependency_note（是否依赖外部检索并标注其不可用）。\n   失败时 若缺乏足够的背景或整理信息以致无法形成有机制意义的假设，输出 hypothesis 为信息不足标记、validity_verdict 为 fail，并说明缺少的输入；流程可继续到 Critic 评审但不得凭空制造证据或时间、数字。\n3. Critic 角色（由当前模型独立审查）：基于第1步检索整理摘要、背景文本与第2步 Analyst 评审包，对候选假设逐项审查并要求给出理由：1）稳健性（在已有材料/检索结果与合理扰动下的有效性，是否过度外推或依赖不可靠证据）；2）连贯性（假设内部逻辑与与所引用证据间是否一致）；3）新颖性（是否仅重述背景或与现有已知重合）。每项给出 pass/revise/fail 等级与一句话理由。若第2步标注外部检索不可用，在审查中记录该局限且不得当作已有外部证据。综合判定：三个维度的判定均为 pass 时说明获认可（accept）；任一为 revise/fail 时给出具体的修订反馈与建议去向（回炉修订假设或促 Analyst 进一步分析）。\n   预期 Critic 评审意见，字段：robustness（判定+理由）、coherence（判定+理由）、novelty（判定+理由）、verdict（accept 或 需修订）、critic_feedback（具体反馈与去向）。\n   失败时 若待审假设缺失或为信息不足标记，verdict 记为需修订并说明原因，本步不得把缺失信息填为通过。\n4. 循环控制与回流（由当前模型按规则判定）：读取第3步 Critic 评审意见。互斥分支：1）Critic veredict 为 accept：不再进入下一轮，停止迭代并交第5步定稿；2）有任一项 revise/fail 但尚未达到最大轮数上限：按 critiс_feedback 的回流方式处理：若反馈针对假设表述、证据重排或局部逻辑，则将反馈及上一版假设退回第2步由 Analyst 修订；若反馈要求补充分析或出新假设，则将反馈退回第2步由 Analyst 进一步分析后重出新假设；每轮只完成一次回炉，修订后的假设必须再经第3步 Critic 审查；3）有任一项未通过且已达到最大轮数上限：停止迭代，转入第5步，并在最终记录中明确标记为“未获 Critic 认可（达轮数上限）”。轮数只统计进入 Critic 审查的假设版本数。\n   预期 循环控制状态，字段：round_count（已完成的审查轮数）、max_rounds（调用方指定上限）、decision（accept_go_final / revest_go_analyst / stop_at_max）、回炉反馈文本与对应对象（分析师或假设）。\n   失败时 若调用方未给 max_rounds 则采用默认 3 并在记录中注明；若 max_rounds 小于 1，则行为无效并报告配置错误，不进入审查。\n5. 定稿输出（由当前模型完成）：当第4步 decision 为 accept_go_final 或 stop_at_max 时，输出最终假设全文与迭代记录。最终假设为最后一轮经 Critic 审查或经 Critic 认可的那个版本（若停止在上限，则取最后审查的版本并保留“未认可”标记）。迭代记录包含每轮：Engineer 的关键词/外部检索状态、Analyst 的假设版本与自评、Critic 三项维度的判定与理由、轮次及终止原因。记录须写明外部检索是否可用及任何“未提供外部检索结果”的标注、是否按调用方要求过滤了 2023-01 后的文献、使用模型为当前 DSH 模型且未复现特定品牌模型的原分数。\n   预期 交付物，字段：final_hypothesis（定稿假设全文）、critic_approvod（true/false）、round_count（总轮数）、max_rounds、critic_feedback_summary（每轮 `Critic` 意见摘要）、iteration_log（逐轮记录，含角色产出的版本对应与终止原因）、limitations（外部检索可用性与年份过滤情况、模型差异说明）。\n   失败时 若前序任一必选步骤因空输入或配置错误中止，则不定稿并返回已记录到哪一步与原因；若仅在 max_rounds 处停止，仍交付最终假设与迭代记录，但必须将 critiс_approvod 置为 false 并在 limitation 说明未认可。\n## 输出\n经 Engineer、Analyst、Critic 角色循环迭代审查与改进后的假设文本，并附迭代轮数与 Critic 审查意见摘要\n## 完成条件\n输出假设在定稿前经过 Critic 审查；当 Critic 给出反馈时，假设或分析被相应修订后再定稿；若外部检索不可用，明确标注而非编造。\n输出假设经过 Critic 审查，且当 Critic 提出反馈时，假设或分析被相应修订后再定稿。\n## 离线自检\n正常输入 合成输入：背景文本（含某匿名通路 A 调节 B 的已知描述）+ 两份合成检索记录（标题/摘要，其中一份年份为 2019 年，另一份 2024 年），max_rounds=3。按步骤推得：第1步整理出关键词与两份记录，标注含 2023-01 后文献且检索可用；第2步提出参照 A→B 的假设并自评 pass；第3步 Critic 三项均 pass，verdict=accept；第4步决定 accept_go_final，round_count=1；第5步输出最终假设、critic_approvod=true、critic_feedback_summary 与 limitations（注明含 2024 年文献与模型差异）。\n条件不满足 合成输入：背景文本（机制描述极简）+ 无检索结果，max_rounds=2。第1步标注 retieval_status=unavailable 且无编造文献；第2步假设证据基础仅来自背景；第3步 Critic 将 robus 稳定性或新颖性判为 revise 并给具体反馈；第4步在第1轮按要求回炉至第2步修订后再审，第2轮仍 revise 且达上限 2，决定 stop_at_max；第5步交付最后版本假设但 critiс_approvod=false，并注明未获认可与外部检索缺失、不得声称已获外部证据支持。\n## 限制\n待确认：各角色的完整提示词与角色间交互协议原文未给出。\n待确认：迭代终止条件与最大轮数原文未明确，规程需由调用方指定上限。\n原文框架含四个自动化智能体及可选人工参与，规程默认覆盖材料中已明确的三类角色。\n外部检索若需调用，由调用方提供检索结果或另行绑定检索工具，本项不声明网络服务。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"multi-agent-hypothesis-refinement\",\n    \"functionIds\": [\n      \"multi-agent-hypothesis-refinement\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文描述一个多智能体框架：Engineer 依据关键词检索并组织相关信息，Analyst 评估假设、确保科学有效性并给出改进反馈，Critic 在定稿前审查假设的稳健性、连贯性与新颖性，其反馈回流改进假设或促使 Analyst 进一步分析，形成循环迭代。角色提示与循环协议属 LLM 协作规程，当前 DSH 模型可在给定背景文本与可选检索结果上按角色提示与迭代协议直接执行；若需外部检索证据可由调用方提供查询结果。移除本项将缺少经多角色迭代审查改进后的假设这一独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This framework encapsulates a multi-agent system\\nwhere each agent assumes a distinct role, mirroring the collaborative nature of scientific\\nendeavors. Through a symbiotic and iterative process, these agents collaborate to craft\\nhypotheses that are not only grounded in existing knowledge but also pave the way for\\nnovel insights. \\n\\nAs depicted in\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Figure 6a, we partition the framework into five components, encompassing four automated\\nagents and the option for human involvement within the loop.\\nRole Design In our proposed multi-agent framework, each component plays a distinct and\\npivotal role. \\n\\nThe Engineer, leveraging these keywords, embarks on a mission to retrieve and organize\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"pertinent information. \\n\\nHowever, before this hypothesis is finalized, it undergoes scrutiny by the Critic. The\\nCritic’s role is paramount in ensuring the hypothesis’s robustness, coherence, and novelty.\\n\\n\\nFeedback from the Critic, if necessary, loops back to refine\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the hypothesis or prompts the Analyst for further insights, creating a cyclical and iterative\\nprocess of refinement.\\nTool Use To explore external knowledge beyond the inherent dark knowledge within LLMs,\\nwe integrate the Engineer agent with search engines , mainly PubMed 2 . Similarly, to control\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Evaluates proposed hypotheses\\nEnsures scientific validity\\nProvides feedback for refinement\\n\\n\\n\\nChatGPT\\nChatGPT+Tooluse(ReAct)\\nChatGPT+Tooluse(OpenAI)\\nChatGPT+Multi-Agent\\nChatGPT+Multi-Agent+Tooluse\\n\\n\\n\\nChatGPT\\nChatGPT+Tooluse(ReAct)\\nChatGPT+Tooluse(OpenAI)\\nChatGPT+Multi-Agent\\nChatGPT+Multi-Agent+Tooluse\\n\\n\\n\\n(a) Overview of Multi-agent Framework.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一段生物医学背景知识文本，以及可选的工具检索结果（如 PubMed 文献记录）\",\n      \"steps\": [\n        \"Engineer 角色：从背景文本提取关键词，据此在给定检索结果或背景中组织相关信息；若缺少外部检索结果且需要外部证据，则明确标注无法检索而非编造文献。\",\n        \"Analyst 角色：依据背景与整理的信息提出假设，评估其科学有效性，并给出改进反馈。\",\n        \"Critic 角色：审查假设的稳健性、连贯性与新颖性，判定是否需要修订；给出具体反馈理由。\",\n        \"若 Critic 提出反馈，将反馈回流以修订假设，或促使 Analyst 进一步分析后重出新假设，进入下一轮。\",\n        \"迭代直至 Critic 认可假设或达到最大轮数上限，输出定稿假设及迭代记录。\"\n      ],\n      \"output\": \"经 Engineer、Analyst、Critic 角色循环迭代审查与改进后的假设文本，并附迭代轮数与 Critic 审查意见摘要\",\n      \"success\": \"输出假设在定稿前经过 Critic 审查；当 Critic 给出反馈时，假设或分析被相应修订后再定稿；若外部检索不可用，明确标注而非编造。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical\",\n        \"subdomain\": \"hypothesis-refinement\",\n        \"task\": \"multi-agent-review\",\n        \"inputs\": [\n          {\n            \"type\": \"background-knowledge\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"tool-search-results\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"refined-hypothesis\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"This framework encapsulates a multi-agent system\\nwhere each agent assumes a distinct role, mirroring the collaborative nature of scientific\\nendeavors. Through a symbiotic and iterative process, these agents collaborate to craft\\nhypotheses that are not only grounded in existing knowledge but also pave the way for\\nnovel insights. \\n\\nAs depicted in\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：各角色的完整提示词与角色间交互协议原文未给出。\",\n      \"待确认：迭代终止条件与最大轮数原文未明确，规程需由调用方指定上限。\",\n      \"原文框架含四个自动化智能体及可选人工参与，规程默认覆盖材料中已明确的三类角色。\",\n      \"外部检索若需调用，由调用方提供检索结果或另行绑定检索工具，本项不声明网络服务。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出假设经过 Critic 审查，且当 Critic 提出反馈时，假设或分析被相应修订后再定稿。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：背景文本（含某匿名通路 A 调节 B 的已知描述）+ 两份合成检索记录（标题/摘要，其中一份年份为 2019 年，另一份 2024 年），max_rounds=3。按步骤推得：第1步整理出关键词与两份记录，标注含 2023-01 后文献且检索可用；第2步提出参照 A→B 的假设并自评 pass；第3步 Critic 三项均 pass，verdict=accept；第4步决定 accept_go_final，round_count=1；第5步输出最终假设、critic_approvod=true、critic_feedback_summary 与 limitations（注明含 2024 年文献与模型差异）。\",\n  \"negative\": \"合成输入：背景文本（机制描述极简）+ 无检索结果，max_rounds=2。第1步标注 retieval_status=unavailable 且无编造文献；第2步假设证据基础仅来自背景；第3步 Critic 将 robus 稳定性或新颖性判为 revise 并给具体反馈；第4步在第1轮按要求回炉至第2步修订后再审，第2轮仍 revise 且达上限 2，决定 stop_at_max；第5步交付最后版本假设但 critiс_approvod=false，并注明未获认可与外部检索缺失、不得声称已获外部证据支持。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/068a3d34c21d9f48e8c14953",
+  "entryVersion": "c5e45f848f3ebd872517e98e056635eae1c04a8ba68be5f22159abe09f56f78d",
+  "description": "本插件实现 REFLECT-TOOL 的 tool-wise reflection 评价反馈环节（单文件 ESM），真实挂载于 Cordis 默认叠加模式。通过 ctx.on('session/event') 监听当前会话的 tool/call 与 tool/result，把结果质量与动作级经验打分，并在后续步骤发出前影响宿主执行：一是通过提供 evaluationFeedback 服务（dsh.evaluationFeedback）让宿主在组装后续提示时可读取经验与精修/候选建议，二是通过无条件的 verifier 工具对候选动作执行原文定义的两种校验策略——iterative refinement（在精修上限 n 内反复重写，出现与上一步相同动作提前停止并采用之）与 candidate selection（从 n 个候选中取偏好最大者）。经验 E 以动作类型为键累积（工具结果评价写入失败/成功对比建议），并跨步保留。关闭（未触发）时无改写、无经验变化。不替换任何原生服务，不注册其他工具，不写插件审计记录。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ad67b6284c4447cbf6bbbf75350bff287ae49f5c48f873bc3b37bf7ea4f01d56"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "95420daaef1c9b68994dfb29f099fa358058853c792b713ac4f2901897303e63"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "c21897c1123b68dcfb72faa538c233cdec58487e2b050659ca4939181065e368"
+    }
+  ]
+}

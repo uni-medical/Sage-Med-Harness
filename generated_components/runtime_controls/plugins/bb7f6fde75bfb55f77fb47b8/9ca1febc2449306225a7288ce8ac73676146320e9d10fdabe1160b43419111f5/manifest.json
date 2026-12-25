@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/bb7f6fde75bfb55f77fb47b8",
+  "entryVersion": "9ca1febc2449306225a7288ce8ac73676146320e9d10fdabe1160b43419111f5",
+  "description": "本插件在 Cordis 运行时实现 evaluationFeedback 角色：监听工具执行事件，对候选产物运行原文所述的前验证（hazard screen）与打分（verdict），按结果在工具结果发射前阻断或写入 unassessed 标记（is_clearance=false），供后续步骤读取。通过 ctx.on('session/event', ...) 监听 tool/call 与 tool/result 关联工具名与结果，在结果阶段调用纯函数 evaluateCandidate 计算 verdict；判定 unsafe 或 unassessed 时改写/阻断结果并在会话状态中记录降级标志，后续调用可通过 gate 状态读取该标志。同时提供只读查询工具以核对评价结论。宿主服务仅注入 tools；不覆盖任何原服务，不写宿主生命周期事件。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "438ac440a7611cdb387a4cad39fcac361c8ce51e55d0d0ca6d0f8900e422a293"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d39a36a5df1961937fa77bc724a1665645d2dbfaae2b1338f16d40debb3dde45"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "8b01ff5f69b6251b8f3359bac36724b6dcd40fbe3820ab89c51554024dcf28be"
+    }
+  ]
+}

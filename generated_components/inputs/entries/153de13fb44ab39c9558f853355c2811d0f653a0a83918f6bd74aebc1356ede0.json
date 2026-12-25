@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:68cfebdec63ea474fc1333890df2ed4c1e508d4d51c49051705495b5a5799051",
+    "type": "skill",
+    "name": "s2f-orchestration-workflow",
+    "description": "将自由形式的科学分析意图规范化为严格契约，在共享编排层完成路由/澄清、约束校验与规划、通过 Playbooks 隔离模型专属语法的后端执行、验证与恢复记录，交付可核对的工作流结果。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "技能仓库、工具注册表与 Playbooks 的具体格式、调用入口与配置名原文未给出，待确认（passageIds 8,9,10,11,17）",
+      "使用 currentModel 替代 S2F-Agent 可改变结果，不复现原实验分数"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "s2f-orchestration",
+      "subdomain": "contract-orchestration",
+      "task": "workflow-orchestration",
+      "inputs": [
+        {
+          "type": "user-intent",
+          "format": "natural-language"
+        },
+        {
+          "type": "tool-registry",
+          "format": "structured"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "analysis-workflow-result",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: s2f-orchestration-workflow\ndescription: \"将自由形式的科学分析意图规范化为严格契约，在共享编排层完成路由/澄清、约束校验与规划、通过 Playbooks 隔离模型专属语法的后端执行、验证与恢复记录，交付可核对的工作流结果。\"\n---\n\n# s2f-orchestration-workflow\n## 输入\n自由形式用户科学分析意图、可用的 S2F 模型/技能仓库与工具注册表\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 将自由形式用户意图解析为结构化输入/输出 schema，形成严格契约。\n- 输入：用户自然语言查询、可用的 S2F 模型/技能仓库（技能定义，含技能 ID、适用条件、必需输入、输出）、工具注册表（工具 ID、参数名、参数类型、是否必填）、Playbooks 映射信息。\n- 逐项抽取：分析目标、领域/模态、用户显式给出的参数与文件、期望产出类型。\n- 规范化为输入契约：必需字段及来源（用户查询/文件/用户未给出）、类型、约束；输出契约：字段名、类型、含义，由技能定义的输出 schema 确定。\n- 未给出的必需输入不自行填值，标记 missing_required。\n- 仓库/注册表/Playbooks 的具体格式、调用入口与配置名如 CLI 尚未确认（缺项），不编造入口，只按已提供的结构化数据工作。\n- 若输入无法解析出任何分析目标或可用仓库信息，报告缺项并终止。\n   预期 严格契约对象：{analysis_goal, domain, input_contract{fields:[name,type,source,constraint,required,provided_value]}, output_contract{fields:[name,type,meaning]}, missing_required[], parse_notes[]}。\n   失败时 用户查询为空或无法解析，或 S2F 模型/技能仓库、工具注册表、Playbooks 任一缺失/不可读：停止后续执行，报告缺失的必需依赖名与缺项；仅可产出契约草案时不虚构字段或参数值。\n2. 在共享编排层路由或澄清查询，校验约束并生成执行计划。\n- 路由判定（互斥，按顺序）：\n  1) 若查询存在歧义（多个技能条件均可匹配）或 missing_required 非空：routing_outcome=clarification_needed，不生成计划，plan_structural_completeness=null，plan_executable=false，execution_feasibility_failed=null，verification_passed=null，recovery_applied=null，输出需澄清的具体问题（歧义点或缺失参数名）。\n  2) 否则若没有任何技能的定义条件与查询领域/目标兼容：no_compatible_skill，不生成计划，同上前述 null/false 取值。\n  3) 否则恰选一个兼容技能：selected。\n- 选定后校验 grounded_constraint_violations：统计计划中与工具注册表/技能定义/参数证据不符的约束或参数数量（不存在的工具或参数、无注册表依据的取值、技能定义中不支持的约束）作为非负整数；每个违例记录字段、依据缺失说明。无违例记 0。\n- 生成计划：步骤列表，每步含技能/工具引用、输入输出契约映射、步骤间依赖；必需输入输出契约齐备、步骤与依赖完整则 plan_structural_completeness=true，否则 false。\n- 模型专属语法（专属字段、专属命令）只保留在技能/后端层，共享编排输出不得出现 → model_syntax_isolated 布尔值。\n- plan_executable 按是否存在执行路径（工具/技能入口可用、参数齐备、类型匹配、依赖可达）判定，不虚报已运行验证。\n- 输出路由/澄清记录、校验与规划结果、计划对象供第3步执行。\n   预期 编排规划记录：{routing_outcome(selected|clarification_needed|no_compatible_skill), selected_skill|clarification_questions, grounded_constraint_violations(整数), violation_details[], plan_structural_completeness(bool|null), plan_executable(bool), model_syntax_isolated(bool), plan(steps[{id,skill_ref,inputs,outputs,depends_on}]), syntax_isolation_check}。\n   失败时 技能仓库与注册表无法判定兼容性或参数证据冲突导致无法给出唯一计划：routing_outcome 按实际填 clarification_needed/no_compatible_skill，相关判定字段填 null，不猜测补全；若平台缺少仓库/工具注册表则报告缺项并终止流程。\n3. 通过 Playbooks 桥接后端技能并隔离模型专属语法。\n- 按第2步选中技能与 Playbooks 映射，把计划步骤中的通用契约输入翻译为后端技能所需的形式，调用后端技能/工具执行对应 S2F 模型。\n- 桥接层仅负责传递参数与收回输出；模型专属字段、命令、语法只出现在后端技能层，不写回共享编排记录。\n- 对每个后端调用记录：技能 ID、输入契约映射、返回输出、状态（success/failed）、错误信息（无则空）。\n- 若第2步 routing_outcome 非 selected、无计划或 plan_executable=false：跳过执行，execution_feasibility_failed=null。\n- 若 Playbooks 或后端技能入口不可用，按执行失败处理并记录错误，不伪造返回。\n- 依计划实际执行成功则 execution_feasibility_failed=false，失败或中止=true。\n   预期 执行记录：{executed(bool), execution_trace[{step_id,skill_ref,status,output,error}], execution_feasibility_failed(bool|null), syntax_isolation_check（共享输出中无模型专属语法的核查）}。\n   失败时 若执行失败或中止：execution_feasibility_failed=true，记录失败步骤与错误；若仅是后端入口不可用且无可替代路径，报告缺项，不将模拟或角色扮演当成功。\n4. 按计划执行后验证与恢复，并记录可核对验证日志。\n- 未执行（routing_outcome 非 selected、无计划或 plan_executable=false）：verification_passed=null，recovery_applied=null，记录未进入验证。\n- 执行后验证记录全部通过（输出契约字段齐备且类型/约束匹配、输出与输入映射一致、恢复后可核对性成立）→ verification_passed=true，recovery_applied=none_required。\n- 任一验证记录失败 → verification_passed=false，按恢复策略处置并填 recovery_applied：\n  - 允许且可安全重试的参数/执行错误 → retry（重试一次，若通过将验证更新为通过并记录）；\n  - 存在替代方案（fallback_to_alternative，如后备兼容技能/参数化替代路径）→ 回退替代方案并在其验证通过时记录；\n  - 缺少必需参数或歧义 → request_clarification；\n  - 无法继续 → abort。\n- 只记录实际执行的恢复动作，未执行恢复不虚报；recovery_applied 为 none_required/retry/fallback_to_alternative/request_clarification/abort/null。\n- 汇总并交付 plan.output 全部内容：路由/澄清记录、校验与规划结果、计划结构与可执行性、执行状态、验证状态与恢复动作记录，并给出验证日志供核对。\n   预期 最终交付物：{routing_outcome, grounded_constraint_violations, plan_structural_completeness, plan_executable, model_syntax_isolated, execution_feasibility_failed, verification_passed, recovery_applied, execution_record, verification_log[], recovery_record}。\n   失败时 验证失败且无可用恢复路径或恢复后仍失败：保留 verification_passed=false 与对应 recovery_applied（abort/request_clarification 等），明确列出失败验证项与原因；不将未通过结果报为成功。\n## 输出\n可执行的分析工作流及其执行结果，含路由/澄清记录、校验与规划结果、执行与验证状态、恢复动作记录\n## 完成条件\n选出兼容技能、保留有依据的约束、生成结构完整且可执行的计划，模型专属语法不泄漏，并留下验证与恢复记录\n对任意新查询，系统能选出兼容技能、保留有依据的约束并生成结构完整且可执行的计划；模型专属语法不泄漏到共享编排层；执行失败时按恢复策略处理并留下可核对的验证记录。\n## 离线自检\n正常输入 合成输入：用户查询“对给定表达矩阵进行转录组差异与调控网络分析”，技能库提供转录组差异技能（需输入：表达矩阵文件、分组标签）；用户已提供矩阵文件与两组标签；工具注册表含该技能对应工具及参数；Playbooks 有映射。第1步生成输入/输出契约，必需输入全齐。第2步恰匹配唯一技能，routing_outcome=selected，约束均有注册表/技能定义依据 grounded_constraint_violations=0，计划含步骤与依赖、plan_structural_completeness=true、plan_executable=true、model_syntax_isolated=true。第3步执行成功 execution_feasibility_failed=false。第4步输出契约字段可核对通过，verication_passed=true，recovery_applied=none_required，交付完整记录。\n条件不满足 合成边界输入：查询“分析这份数据的差异调控”，技能库中有两个技能条件均可匹配且用户未给出必需的分组标签。第1步标记歧义且 missing_required 非空。第2步按顺序先判歧义/缺参：routing_outcome=clarification_needed，不问选技能，plan_structural_completeness=null，plan_executable=false；第3步跳过执行 execution_feasibility_failed=null；第4步未进入验证 verication_passed=null、recovery_applied=null，输出向用户澄清歧义点与缺失参数名；不得自行选定技能或补参数。另一边界：若规划中出现注册表未声明的参数，则 grounded_constraint_violations≥1 并记录违例。\n## 限制\n技能仓库、工具注册表与 Playbooks 的具体格式、调用入口与配置名原文未给出，待确认（passageIds 8,9,10,11,17）\n使用 currentModel 替代 S2F-Agent 可改变结果，不复现原实验分数\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"s2f-orchestration-workflow\",\n    \"functionIds\": [\n      \"s2f-agent-orchestration\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"当前模型可完成意图解析、契约规范化、路由/澄清、规划与验证记录；但需调用 S2F 模型/技能仓库与工具注册表，目录中无对应 MCP/CLI 入口，故以新建 skill 承载编排规程并在 gaps 记录缺失配置。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"At the core of S2F-Agent lies a rigorous harness architecture that translates free-form user intent\\ninto the reliable execution of analytical workflows (Figure 1B). By leveraging structured input and\\noutput schemas, the system normalizes ambiguous user queries into stringent contracts. \\n\\nThis dual abstraction ensures that model-specific\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(B) The Architecture and validation panel depicts the central agent as a contract-driven orchestrator that\\nconnects repository modules, routing logic, input schemas, task and output contracts, and recovery policies. The\\nbottom workflow indicates how user queries are routed or clarified, validated, planned, executed, verified, and\\nrecovered when needed.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"自由形式用户科学分析意图、可用的 S2F 模型/技能仓库与工具注册表\",\n      \"steps\": [\n        \"将用户意图解析为结构化输入/输出 schema，形成严格契约\",\n        \"在共享编排层路由或澄清查询，校验约束并生成执行计划\",\n        \"通过 Playbooks 桥接后端技能并隔离模型专属语法\",\n        \"按计划执行并验证，失败时按恢复策略处理并记录可核对验证日志\"\n      ],\n      \"output\": \"可执行的分析工作流及其执行结果，含路由/澄清记录、校验与规划结果、执行与验证状态、恢复动作记录\",\n      \"success\": \"选出兼容技能、保留有依据的约束、生成结构完整且可执行的计划，模型专属语法不泄漏，并留下验证与恢复记录\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"s2f-orchestration\",\n        \"subdomain\": \"contract-orchestration\",\n        \"task\": \"workflow-orchestration\",\n        \"inputs\": [\n          {\n            \"type\": \"user-intent\",\n            \"format\": \"natural-language\"\n          },\n          {\n            \"type\": \"tool-registry\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"analysis-workflow-result\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"At the core of S2F-Agent lies a rigorous harness architecture that translates free-form user intent\\ninto the reliable execution of analytical workflows (Figure 1B). By leveraging structured input and\\noutput schemas, the system normalizes ambiguous user queries into stringent contracts. \\n\\nThis dual abstraction ensures that model-specific\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"技能仓库、工具注册表与 Playbooks 的具体格式、调用入口与配置名原文未给出，待确认（passageIds 8,9,10,11,17）\",\n      \"使用 currentModel 替代 S2F-Agent 可改变结果，不复现原实验分数\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新查询，系统能选出兼容技能、保留有依据的约束并生成结构完整且可执行的计划；模型专属语法不泄漏到共享编排层；执行失败时按恢复策略处理并留下可核对的验证记录。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：用户查询“对给定表达矩阵进行转录组差异与调控网络分析”，技能库提供转录组差异技能（需输入：表达矩阵文件、分组标签）；用户已提供矩阵文件与两组标签；工具注册表含该技能对应工具及参数；Playbooks 有映射。第1步生成输入/输出契约，必需输入全齐。第2步恰匹配唯一技能，routing_outcome=selected，约束均有注册表/技能定义依据 grounded_constraint_violations=0，计划含步骤与依赖、plan_structural_completeness=true、plan_executable=true、model_syntax_isolated=true。第3步执行成功 execution_feasibility_failed=false。第4步输出契约字段可核对通过，verication_passed=true，recovery_applied=none_required，交付完整记录。\",\n  \"negative\": \"合成边界输入：查询“分析这份数据的差异调控”，技能库中有两个技能条件均可匹配且用户未给出必需的分组标签。第1步标记歧义且 missing_required 非空。第2步按顺序先判歧义/缺参：routing_outcome=clarification_needed，不问选技能，plan_structural_completeness=null，plan_executable=false；第3步跳过执行 execution_feasibility_failed=null；第4步未进入验证 verication_passed=null、recovery_applied=null，输出向用户澄清歧义点与缺失参数名；不得自行选定技能或补参数。另一边界：若规划中出现注册表未声明的参数，则 grounded_constraint_violations≥1 并记录违例。\"\n}"
+    }
+  ]
+}

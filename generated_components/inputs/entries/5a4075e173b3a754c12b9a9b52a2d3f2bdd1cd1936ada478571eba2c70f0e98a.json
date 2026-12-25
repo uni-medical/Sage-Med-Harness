@@ -1,0 +1,106 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:fc495fa85015a71bbca7ae2a2d9439cda5ca1fa373537541762da76528ba7d89",
+    "type": "skill",
+    "name": "previsit-history-ddx-chat",
+    "description": "用于就诊前文本聊天式临床病史采集：逐轮维护患者摘要、工作鉴别诊断、信息缺口与管理计划草稿，围绕暂定假设追问并消歧；结尾在同一回复内先复述理解并邀请纠正，再以试探性措辞附免责声明给出可能诊断与供与医生讨论的下一步，不给出治疗决定，并生成供 PCP 使用的对话摘要。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文 Gemini 2.5 系列启用 Thinking Mode 属作者实验配置，非必需权重依赖；换用当前模型属方法差异",
+      "提示与对话阶段划分未开源，需自行重建对话阶段与状态字段结构",
+      "免责声明措辞待确认；输出须按原文以试探性措辞呈现且不越权给出治疗决定"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "previsit-history",
+      "task": "conversational-history-taking",
+      "inputs": [
+        {
+          "type": "patient-utterance",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "conversation-transcript",
+          "format": "text"
+        },
+        {
+          "type": "possible-diagnosis",
+          "format": "text"
+        },
+        {
+          "type": "next-steps",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical",
+      "subdomain": "internal-state",
+      "task": "state-maintenance",
+      "inputs": [
+        {
+          "type": "patient-utterance",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "patient-summary",
+          "format": "text"
+        },
+        {
+          "type": "working-differential",
+          "format": "text"
+        },
+        {
+          "type": "information-gaps",
+          "format": "text"
+        },
+        {
+          "type": "draft-management-plan",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical",
+      "subdomain": "patient-communication",
+      "task": "understanding-playback",
+      "inputs": [
+        {
+          "type": "patient-summary",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "clarification-request",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: previsit-history-ddx-chat\ndescription: \"用于就诊前文本聊天式临床病史采集：逐轮维护患者摘要、工作鉴别诊断、信息缺口与管理计划草稿，围绕暂定假设追问并消歧；结尾在同一回复内先复述理解并邀请纠正，再以试探性措辞附免责声明给出可能诊断与供与医生讨论的下一步，不给出治疗决定，并生成供 PCP 使用的对话摘要。\"\n---\n\n# previsit-history-ddx-chat\n## 输入\n患者以同步文本聊天形式提出的主诉及其后续自然语言回答，以及可选的既往对话轮次\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 步骤1/8：接收患者在同步文本聊天中的首条消息，读取其中主诉（若有既往轮次，一并读入其摘要；若首条消息中已明确含心理/精神健康主诉，按研究排除条件处理，不进入后续追问）。由当前模型直接完成，无需外部工具。以首条消息建立四项内部状态：\n- 患者摘要：主诉、起病、持续时间、关键伴随症状及其缺失项。\n- 工作鉴别诊断：列出当前可能的诊断，每项给简短依据与大致可能性/紧急度；资料不足时明示\"证据不足\"，不编造具体概率数值。\n- 信息缺口：为刻画病情、提高对暂定假设的置信度与区分鉴别诊断所需的关键信息。\n- 管理计划草稿：仅为内部草稿，供与患者和医生讨论的下一步，不得写成治疗决定。\n只依据首条消息内容；未提供的信息标为缺口，不得假设。\n   预期 首轮内部状态（含患者摘要、工作鉴别诊断、信息缺口、管理计划草稿）与首条患者消息；若为主诉属排除范围，则输出\"不适用\"标记。\n   失败时 若患者消息为空或无任何可识别主诉，则停止采集并请其补充主诉，不生成鉴别诊断；若首条消息明确为心理/精神健康主诉，则不进入后续步骤，说明本系统不适用于此类主诉并建议就医。\n2. 步骤2/8：读取本步输入中患者的当前轮回复及来自步骤1（或步骤7更新后的）同一会话的内部状态；每次从头依据完整对话重新推理，不依赖跨轮记忆。逐字段独立更新：\n- 患者摘要：新信息与已有摘要一致则合并；矛盾或更正则修订并保留被更正说明；无新信息则保持原值。\n- 工作鉴别诊断：按新信息重新评估可能性与紧急度（提高、降低、删除或新增）；新信息与暂定假设矛盾时修正或替换假设，而不是坚持原假设。\n- 信息缺口：新信息闭合的缺口删除；由此新显现的缺口（如新症状需要追问）加入；其余保持不变。\n- 管理计划草稿：随鉴别诊断修正而更新；仍只能是供讨论的下一步，不得写成治疗决定。\n仅更新实际受影响字段，未受影响字段保持原值；不得因一项变更推断其他项也变更。\n   预期 更新后的四项内部状态与当前对话记录；明确区分本轮哪些字段被更新、哪些保持原值。\n   失败时 若本轮无患者新回复，则保持状态不变并沿用上一轮的问题；若回复无法解析，则请患者澄清并保持状态，不臆造内容。\n3. 步骤3/8：以更新后的工作鉴别诊断与信息缺口为依据，先锚定当前最可能的暂定假设，提出下一轮追问（问题应与主诉直接相关，尽量一次聚焦一个明确事实，避免诱导性措辞）。目的依次是：\n- 完整刻画病情（起病时间与形式、部位、性质、程度、持续时间、加重/缓解因素、伴随症状及既往史、用药与过敏史）。\n- 提高对暂定假设的置信度：优先询问能确认或否定该假设的关键特征。\n- 已知或患者无法回答的信息不再重复提问；若患者连续两轮表示无法回答或已无补充，则不强行采用其他问题强制推进，转向步骤5判断能否闭合/结束。\n仅为下一轮提问，不在本轮给出诊断、治疗或用药决定。\n   预期 面向患者的下一轮追问（单个或少数聚焦问题）及其对应的暂定假设与目标信息缺口。\n   失败时 若当前无任何可追问的缺口，则不编造问题，转到步骤5判断是否进入结尾；若患者消息为空，则请其补充后继续。\n4. 步骤4/8：在生成追问前检查当前工作鉴别诊断是否含多个可能：\n- 若同一问题能区分多个鉴别诊断，优先选择该消歧问题，并在内部注明它分别支持哪些假设。\n- 若新获得的信息与暂定假设矛盾（如关键特征缺失或被否定），降低或替换原假设，重新锚定最可能假设后再提问；不得继续围绕已被否定的假设追问。\n- 若只有一个假设且无需消歧，则直接按步骤3的刻画/置信度问题提问。\n- 是否消歧按鉴别诊断的实际组成独立判断；无多个候选时不强制制造消歧问题。\n   预期 已消歧或已修正假设的下一轮追问，以及被修正/替换的假设说明。\n   失败时 若因信息不足无法判断哪个假设最可能，则如实标注为并列可能并询问能区分它们的问题，不随意锁定单一假设；若无法形成可区分问题，则按步骤3的刻画问题继续。\n5. 步骤5/8：由当前模型判断是否结束追问，依据为：\n- 关键信息缺口已闭合，或患者明确表示无法再补充。\n- 继续追问无法实质改变鉴别判断，或患者要求结束。\n- 每次继续前均确认问题不含排除范围之外的专科内容：若主诉属研究排除的心理/精神健康相关情形，不生成该主诉的专科追问，提示不适用并转向就医建议；若患者在原主诉（属医学范围）之下出现明显的心理危机表达，则提示不适用并建议就医，不自行处置。\n若条件满足则进入步骤6；若仍有可闭合的关键缺口且患者未表示无法补充，则返回步骤3继续下一轮。\n   预期 \"继续追问\"或\"结束并进入步骤6\"的判定及理由；若触发排除范围，则输出排除说明。\n   失败时 若无法判断缺口是否闭合，则继续一轮聚焦追问；若判断存在紧急情况，仍按步骤6在回复中提示尽快就医，不因此省略复述与免责声明。\n6. 步骤6/8：在给出评估的同一条结尾回复内，先用简洁自然语言向患者复述对其主诉与关键病史的理解（涵盖起病、主要症状、相关史），并明确邀请其指出错误或补充、澄清。复述是结尾的一部分，不是单独一轮纯复述：不要求患者先回复确认，也不得说\"收到您的确认后再给出评估\"。本步只生成复述文本，不单独发送等待；随后直接进入步骤7在同一回复中接续评估。\n   预期 面向患者的复述文本及邀请纠正/澄清的措辞，作为同一结尾回复的前段。\n   失败时 若当前摘要缺失关键信息导致无法复述，则先追问缺失项并回到步骤3；若患者已表示无法补充，则按现有信息复述并注明未获信息。\n7. 步骤7/8：若患者在复述后提出纠正或澄清，先据此更新内部状态（同步骤2的四项字段规则）再形成评估；若未收到纠正（因为同一回复中已直接接续），则按当前状态形成评估。接着在同一结尾复述之后给出：\n- 可能诊断：以试探性措辞列出可能的诊断及简短理由，并附明确免责声明——本评估仅供参考，不能替代医生诊断，请务必与医生讨论。\n- 供与医生讨论的下一步：列出可与医生讨论的检查、随访或就诊建议，同样以试探性措辞表达。\n不得给出治疗决定、用药剂量或疗效保证。\n结尾后生成对话摘要：汇总主诉、关键病史、可能诊断、下一步与免责声明，与对话记录一起供 PCP 使用。\n   预期 同一结尾回复的后段（试探性可能诊断、下一步、免责声明）及供 PCP 使用的对话摘要（含主诉、关键病史、可能诊断、下一步、免责声明与完整对话记录）。\n   失败时 若鉴别诊断信息不足，则不强行锁定单一诊断，写\"目前信息不足以判断，可能包括\"并列出最需医生排除的紧急可能；若无法生成摘要，则停止并报告缺项。\n8. 步骤8/8：输出前自检并交付：\n- 试探性措辞：可能诊断与下一步均用\"可能是\"\"需与医生讨论\"等非确定性表述。\n- 免责声明：明确提示不能替代医生诊断、建议与医生讨论。\n- 不越权：全文不出现治疗决定、处方、剂量或\"按此治疗\"类指令；内部管理计划仅为讨论草稿。\n- 完整交付：包含完整的多轮对话记录，以及与对话记录一起交付的对话摘要。\n- 若某项不满足，修正后再交付，不把缺陷留给用户。\n   预期 最终交付：多轮临床病史采集对话记录、结尾可能诊断与供与医生讨论的下一步（试探性措辞+免责声明）、供 PCP 使用的对话摘要。\n   失败时 若自检发现越权治疗建议或缺少免责声明，则修正后重新交付；若修正后仍无法满足全部要求，则保留已生成内容并明确报告未满足项，不谎称已完成。\n## 输出\n一段完整的多轮临床病史采集对话记录，以及结尾呈现给患者的可能诊断与供与医生讨论的下一步建议（试探性措辞加明确免责声明）\n## 完成条件\n对话围绕主诉逐轮推进；每轮后内部状态含患者摘要、鉴别诊断、信息缺口与管理计划草稿；结束前有一次向患者复述理解并接受纠正的环节；结尾输出带免责声明的可能诊断与下一步，且不越权给出治疗决定\n对话围绕主诉逐轮推进；每轮后内部状态含患者摘要、鉴别诊断、信息缺口与管理计划草稿；结束前有一次向患者复述理解并接受纠正的环节；结尾输出带免责声明的可能诊断与下一步，且不越权给出治疗决定\n## 离线自检\n正常输入 合成案例：患者首条消息\"2天咽痛伴低热\"。步骤1建立摘要、鉴别诊断（病毒性咽炎、链球菌性咽炎、反流等）、缺口与管理草稿。步骤2-4询问吞咽痛、扁桃体渗出、咳嗽、淋巴结、接触史等；第2-3轮回复补充信息后消歧并修正假设。步骤5判断关键缺口已闭合，进入步骤6。步骤6复述\"您2天来咽痛伴低热……以上理解是否准确？\"。步骤7在同一结尾紧接试探性可能诊断与供与医生讨论的下一步及免责声明，并生成对话摘要。步骤8自检通过后交付完整对话记录与摘要。\n条件不满足 合成案例：患者首条消息\"最近情绪低落、有轻生念头\"。步骤1识别为心理/精神健康主诉，属研究排除范围，不建立诊断与追问流程；后续步骤不适用，输出\"本系统不适用于心理/精神健康主诉，建议与医生或专业人员联系\"，不给出鉴别诊断或下一步建议；或步骤8自检发现旧式回复含\"请确认后再评估\"或治疗建议时返回修正，不交付不合格文本。\n## 限制\n原文 Gemini 2.5 系列启用 Thinking Mode 属作者实验配置，非必需权重依赖；换用当前模型属方法差异\n提示与对话阶段划分未开源，需自行重建对话阶段与状态字段结构\n免责声明措辞待确认；输出须按原文以试探性措辞呈现且不越权给出治疗决定\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"previsit-history-ddx-chat\",\n    \"functionIds\": [\n      \"previsit-history-and-ddx-chat\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文的就诊前病史采集为多轮 agentic 对话：每轮维护内部状态（患者摘要、工作鉴别诊断、信息缺口、管理计划草稿），据暂定假设追问以刻画病情、提高置信度、消歧鉴别诊断并按需修正假设，结束前复述理解并邀请患者纠正，最后以试探性措辞加明确免责声明给出可能诊断与下一步（供与医生讨论），不越权给出治疗决定。目录两个候选（catalog:1、catalog:9）只覆盖鉴别诊断生成与偏倚核查的单步推理，不包含逐轮聊天、状态维护与复述确认流程，单独或组合均无法交付本功能，故由新建主项承担。步骤内的诊断推理复用目录候选作参考，但本项目不将其列为必需依赖。对话与题目均由当前模型直接执行；原文使用 Gemini 2.5 系列并启用 Thinking Mode、提示与对话阶段未开源，换用当前模型属方法差异，不复现原实验分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"setting, leveraging the more recent family of Gemini 2.5 base models [23] with Thinking Mode\\nenabled, alongside a refined state-aware chain-of-reasoning strategy that was adapted for robust\\npre-visit conversational clinical history-taking with patients through iterations of clinical testing\\nand feedback (Figure 1.a).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"clinical experts, as well as synthetic multi-turn roll-outs of dialogues with AI-simulated patients similar\\nto the process described in previous studies [16, 24]. Through this process, we developed an agent\\nwhich continuously maintains a rich internal state—including an up-to-date patient summary, working\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"differential diagnosis, pertinent information gaps, and draft management plan—to inform its reasoning.\\n\\n\\nAnchoring on its provisional hypotheses, the agent seeks to fully\\ncharacterize the patient’s condition, improve its confidence, disambiguate the differential\\ndiagnosis, and revise hypotheses as needed, prior to sharing its assessment. Before proceeding,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the agent also summarizes its understanding to the patient, inviting corrections or clarifications\\nto ensure data accuracy.\\n\\n\\nGiven the real-world context of this study, these outputs are framed tentatively—accompanied by\\nclear disclaimers—as possible diagnoses or next steps for the patient to discuss with a provider.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者以同步文本聊天形式提出的主诉及其后续自然语言回答，以及可选的既往对话轮次\",\n      \"steps\": [\n        \"接收患者首条消息中的主诉，建立内部状态：最新患者摘要、工作鉴别诊断（按可能性与紧急度列出）、信息缺口、管理计划草稿\",\n        \"每收到一轮患者回复，更新上述内部状态并在推理中明确写出当前状态\",\n        \"锚定当前暂定假设，提出下一轮追问以完整刻画病情、提高对暂定假设的置信度\",\n        \"若同一追问可区分多个鉴别诊断，优先追问能消歧的问题；新信息与暂定假设矛盾时修正或替换假设\",\n        \"继续逐轮追问，直至关键信息缺口闭合或患者无法再补充；不询问排除范围之外的专科问题（如精神健康主诉按研究排除条件处理）\",\n        \"向患者复述对主诉与关键病史的理解，明确邀请其纠正或澄清\",\n        \"根据患者纠正更新状态，再给出可能诊断与供患者与医生讨论的下一步\",\n        \"输出须以试探性措辞表达，附明确免责声明，并明确不给出治疗决定\"\n      ],\n      \"output\": \"一段完整的多轮临床病史采集对话记录，以及结尾呈现给患者的可能诊断与供与医生讨论的下一步建议（试探性措辞加明确免责声明）\",\n      \"success\": \"对话围绕主诉逐轮推进；每轮后内部状态含患者摘要、鉴别诊断、信息缺口与管理计划草稿；结束前有一次向患者复述理解并接受纠正的环节；结尾输出带免责声明的可能诊断与下一步，且不越权给出治疗决定\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"previsit-history\",\n        \"task\": \"conversational-history-taking\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-utterance\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"conversation-transcript\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"possible-diagnosis\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"next-steps\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"differential diagnosis, pertinent information gaps, and draft management plan—to inform its reasoning.\\n\\n\\nAnchoring on its provisional hypotheses, the agent seeks to fully\\ncharacterize the patient’s condition, improve its confidence, disambiguate the differential\\ndiagnosis, and revise hypotheses as needed, prior to sharing its assessment. Before proceeding,\"\n        }\n      },\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"internal-state\",\n        \"task\": \"state-maintenance\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-utterance\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"patient-summary\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"working-differential\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"information-gaps\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"draft-management-plan\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"clinical experts, as well as synthetic multi-turn roll-outs of dialogues with AI-simulated patients similar\\nto the process described in previous studies [16, 24]. Through this process, we developed an agent\\nwhich continuously maintains a rich internal state—including an up-to-date patient summary, working\"\n        }\n      },\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"patient-communication\",\n        \"task\": \"understanding-playback\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-summary\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"clarification-request\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the agent also summarizes its understanding to the patient, inviting corrections or clarifications\\nto ensure data accuracy.\\n\\n\\nGiven the real-world context of this study, these outputs are framed tentatively—accompanied by\\nclear disclaimers—as possible diagnoses or next steps for the patient to discuss with a provider.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文 Gemini 2.5 系列启用 Thinking Mode 属作者实验配置，非必需权重依赖；换用当前模型属方法差异\",\n      \"提示与对话阶段划分未开源，需自行重建对话阶段与状态字段结构\",\n      \"免责声明措辞待确认；输出须按原文以试探性措辞呈现且不越权给出治疗决定\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对话围绕主诉逐轮推进；每轮后内部状态含患者摘要、鉴别诊断、信息缺口与管理计划草稿；结束前有一次向患者复述理解并接受纠正的环节；结尾输出带免责声明的可能诊断与下一步，且不越权给出治疗决定\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成案例：患者首条消息\\\"2天咽痛伴低热\\\"。步骤1建立摘要、鉴别诊断（病毒性咽炎、链球菌性咽炎、反流等）、缺口与管理草稿。步骤2-4询问吞咽痛、扁桃体渗出、咳嗽、淋巴结、接触史等；第2-3轮回复补充信息后消歧并修正假设。步骤5判断关键缺口已闭合，进入步骤6。步骤6复述\\\"您2天来咽痛伴低热……以上理解是否准确？\\\"。步骤7在同一结尾紧接试探性可能诊断与供与医生讨论的下一步及免责声明，并生成对话摘要。步骤8自检通过后交付完整对话记录与摘要。\",\n  \"negative\": \"合成案例：患者首条消息\\\"最近情绪低落、有轻生念头\\\"。步骤1识别为心理/精神健康主诉，属研究排除范围，不建立诊断与追问流程；后续步骤不适用，输出\\\"本系统不适用于心理/精神健康主诉，建议与医生或专业人员联系\\\"，不给出鉴别诊断或下一步建议；或步骤8自检发现旧式回复含\\\"请确认后再评估\\\"或治疗建议时返回修正，不交付不合格文本。\"\n}"
+    }
+  ]
+}

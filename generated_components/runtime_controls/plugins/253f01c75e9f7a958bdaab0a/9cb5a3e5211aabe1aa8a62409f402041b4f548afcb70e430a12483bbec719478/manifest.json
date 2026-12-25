@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/253f01c75e9f7a958bdaab0a",
+  "entryVersion": "9cb5a3e5211aabe1aa8a62409f402041b4f548afcb70e430a12483bbec719478",
+  "description": "本插件实现响应交付前的权限门控：调用 permissions_adaptive_gate_release 工具，或调用任何携带 permissionsEnvelope 的受控工具时，同步读取 source.vcVerified、source.zone、source.vAuth（或经 config.embed 从 source.vcAttributes 计算）、destination.zone、destination.securityClassification（或 vSec），以及 policy 中对应 zone 对的 sanisisationThreshold，计算 D(S,D)=1−cosineSim(v_auth,v_sec)。D≤τ 时按原始粒度放行；D>τ 时按 Algorithm 2 改为降级响应：先做 Agg 聚合，计算 σ_san=Δf_san·sqrt(2ln(1.25/δ))/ε_san，对数值字段叠加 N(0,σ_san²)，对文本字段按 level(D) 泛化，再重新组装。缺少已核验的 VC、策略阈值、向量，或缺少 D>τ 所需 DP 参数时，按失败关闭处理；routeProofVerified=false 也拦截。工具 guard 对所有携带 permissionsEnvelope 的调用生效：D>τ 的原始工具调用被拒绝，只允许经降级工具交付；D≤τ 或非受控调用放行。插件不内置 f_embed，不生成或验证 zk-SNARK，不执行外部加密或网络调用，不处理模型更新审批，也不替换原生权限包。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f5f61bfdb6ae9edfa45b06ca45409755d9c8675b9ba23f62c8e5019ed8551f89"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "718dd7d66ef58829790fe0a6e73b195d51c7db68fa3faf8bc17bcafeb14f54fe"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b570f53c87d93bc68f1bceab803852a9798b097370cf82eed16471a2867a0060"
+    }
+  ]
+}

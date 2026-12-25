@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e6b3a9d7d8499f4735e19d44a4db9e4f30a40c4cf61ece20edc2e2eb339912e6",
+    "type": "skill",
+    "name": "multi-agent-evidence-tree-reasoning",
+    "description": "给定一个问题与检索到的 top-3 上下文文档，由多个智能体基于同一上下文各自构建证据树（一级、二级、叶节点，叶节点引用证据句），对冲突结论开展多智能体讨论以识别、评估并解决冲突，达成共识后更新各证据树并经若干轮讨论合并，最终交付合并后的多智能体证据树及冲突记录。适用需要对检索上下文做可追溯推理与冲突裁决的问答场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：多智能体讨论的轮数、共识判定标准与合并规则原文未给出具体数值或算法，规程中以“若干轮”和“达成共识后”表述，未编造阈值。",
+      "待确认：证据树节点的具体字段结构与冲突判定阈值原文未交代，节点字段仅按原文第一级、第二级、叶节点的分层说明组织。",
+      "以 currentModel 替代论文实验所用模型；更换模型可能改变讨论与合并结果，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "multi-agent",
+      "subdomain": "evidence-tree",
+      "task": "debate-and-merge",
+      "inputs": [
+        {
+          "type": "question",
+          "format": "text"
+        },
+        {
+          "type": "context-docs",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evidence-tree",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "multi-agent",
+      "subdomain": "evidence-tree",
+      "task": "conflict-resolution",
+      "inputs": [
+        {
+          "type": "evidence-tree",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evidence-tree",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: multi-agent-evidence-tree-reasoning\ndescription: \"给定一个问题与检索到的 top-3 上下文文档，由多个智能体基于同一上下文各自构建证据树（一级、二级、叶节点，叶节点引用证据句），对冲突结论开展多智能体讨论以识别、评估并解决冲突，达成共识后更新各证据树并经若干轮讨论合并，最终交付合并后的多智能体证据树及冲突记录。适用需要对检索上下文做可追溯推理与冲突裁决的问答场景。\"\n---\n\n# multi-agent-evidence-tree-reasoning\n## 输入\n一个需要多智能体推理的问题，以及检索到的 top three 最相关结果作为上下文文档（必须由使用者实际提供，不可假设已完成的中间结果）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 从使用者取得两部分输入：①待推理的问题；②检索得到的 top-3 最相关结果，作为上下文文档，按 D1、D2、D3 编号，每条保留原文句子以便后续引用。\n- 前置校验：问题非空，且上下文文档条数在 1 至 3 之间。top-3 是上限而非补齐要求：若使用者提供的文档多于 3 条，截取最相关的前 3 条，并明确告知截取结果与落选条目的编号；不自行从外部检索补充缺失文档，也不得假设用户已持有其他中间结果。\n- 将三条（或现有）文档并入框架作为所有智能体共享的上下文，不再对内容做改写。\n- 智能体数量与身份原文未给出具体数值，取至少 3 个独立智能体 A1…An，各为同一模型的独立推理角色，不代表专用训练权重。\n   预期 问题-上下文包：question（问题原文）、docs（[doc_id, text]，1~3 条，每条含完整可引用原文）、截取说明（若有）。\n   失败时 问题为空，或无任何上下文文档时，停止流程并向用户报告缺少的输入项（问题 / top-3 上下文文档）；上下文文档不足三条不视为失败，只影响可用证据范围，在后续结论中如实反映证据不足。\n2. - 每个智能体 An 基于同一问题与同一份 docs 独立推理，不得互相参考，各自产出结论集与一棵证据树。\n- 树的层级固定为三层：一级节点=该智能体对整体问题的总论断；二级节点=支撑总论断的分论点，可挂在一个一级节点下；叶节点=具体证据。\n- 每个叶节点必须包含：结论陈述、所引用证据的 doc_id 与逐字摘录的证据句（必须能在 docs 原文中逐字找到），以及该证据对结论的支持或削弱方向。\n- 叶节点只能引用 docs 中真实存在的句子；找不到可引用句子的论点标记为“证据缺失”，不得编造引用。八\n- 产物结果中的节点字段结构（除上述必填项外的元字段）原文未交代，只按分层与证据引用组织，不附加未经依据的阈值。\n   预期 各智能体证据树集合 trees_raw：每项含 agent_id、root_claim（一级结论）、branches（二级分论及其叶节点列表）、leaves（叶子句引用）、unsupported（证据缺失项）。\n   失败时 若某智能体未能产出分层结构或出现无法在 docs 中核对的引用，将该智能体该节点记为无效并重试一次；仍失败则剔除该智能体并以剩余树继续，并在后续冲突记录中注明被剔除的智能体。\n3. - 横向比较所有 trees_raw 的一级结论，识别冲突点：比较为逐智能体对的语义对照，列出“结论相同组”与“结论不同组”。\n- 两类分支：①全部智能体结论一致：记录“无冲突”，跳过讨论步骤，直接进入第 6 步合并；②存在至少一对结论不同：进入第 4 步多智能体讨论。\n- 同时记录各方结论所依赖的叶节点证据及其 doc_id，为后续证据强度评估做准备。\n- 冲突判定阈值原文未给出，不使用自设数值阈值；语义是否等同由当前模型直接判断并写明判断理由。\n   预期 冲突清单 conflict_log：{consistent: 真/假, groups: [[agent_id...]...], conflicted_topics: [{topic, sides: [{agents, claim, evidence_refs}]}]}。\n   失败时 若因输入不足以判断两组语义是否一致，则归为“待讨论冲突”而非判为一致，进入第 4 步由讨论判定；不得凭猜测强行合并。\n4. - 对冲突清单中的每个冲突论题启动多智能体辩论：持不同结论结论的智能体相互发言，每轮每位相关智能体陈述自己的立场、引用的证据、并对对方论点提出质疑；发言必须锚定到 docs 中的具体证据句。\n- 辩论过程逐点完成三件事并记录共同权威：识别（指出冲突发生在哪个二级/叶节点或哪个证据上）→ 评估（逐方比较证据强度：证据在 docs 中是否原文存在、是否直接支持结论、是否被多文档交叉支持、是否被其他证据反驳）→ 解决（达成共识或宣告未解决；共识判定标准原文未给出，以相关智能体均明确认可同一结论为达成共识，不以人数多数替代）。\n- 讨论轮数原文只规定“若干轮”未给数值：默认最多设置 5 轮，以“所有相关智能体就冲突项达成共识”或“达到上限仍无共识”为终止；达到上限未达成共识的冲突项不得强行裁决，保留双方结论并标记 unresolved。\n- 每轮记录：round_number、speaker agent_id、立场、引据、提出的质疑、对方回应、本轮进展。\n   预期 辩论记录 debate_record：每冲突项含 topic、rounds（列表）、resolved 布尔、final_claim（已解决时）或 unresolved（未解决时的并列结论及各自证据）。\n   失败时 若输入文档完全不含支持任一方结论的证据，则该冲突项判定为证据不足，记录缺项与各方引证，保持 unresolved，不编造证据解决冲突，并继续后续流程。\n5. - 达成共识后，每个智能体基于第 4 步辩论结果更新自己的证据树：确认的节点保留并补强引用；被辩论修正的节点改写结论并附上辩论依据；新增的证据节点来自辩论中被认可的证据。\n- 未达成共识的冲突项：各方节点不得删除，保留并标注“争议未决”及对立的证据引用。\n- 更新只依据辩论中实际认可的证据与结论，不得引入 docs 之外的新证据。\n   预期 更新后证据树集合 trees_updated：每棵保留分层结构，节点带 updated 标记（保留/修正/新增/争议未决）及其依据引用。\n   失败时 若某智能体在更新时产出的节点无法追溯到第 4 步辩论记录或原 docs 证据，则该节点作废并保留原节点，同时报告该更新失败节点。\n6. - 对 trees_updated 执行若干轮合并：每一轮由当前模型对这些证据树做节点对齐与合并——结论一致的一级/二级节点合并为一个节点并在体系中保留来源智能体列表；叶节点引用证据一致的合并为一条引用，证据不同的并列保留。\n- 仍存在冲突且尚未纳入第 4 步已决结果或新出现冲突的节点，回到第 4 步规则讨论后再合并；每轮记录：合并轮次、合并与未合并项、保留冲突项。\n- 合并轮数原文未给数值：默认至少 2 轮、最多 5 轮，以“无新冲突且全部可合并节点已合并”或达到上限为终止。\n- 合并只整理已有结论与引用，不产生新结论；已达上限仍有未决冲突的节点原样保留并标注未决。\n   预期 合并记录 merge_log：每轮 round_number、merged_items、kept_conflicts；以及中间合并树 merged_tree。\n   失败时 若某节点多源结论无法判定是否等同，则不得合并，原样并列保留并标为未决；若多轮后仍无法收敛，停止合并并以当前最充分一轮的合并树作为交付，同时标明未决项。\n7. - 组装并输出最终多智能体证据树 final_tree，它不是任一单智能体的原始输出，而为多轮讨论与合并后的结果。\n- final_tree 分层结构：level1（一级总论断节点，含结论与来源智能体）；其下 level2（二级分论点节点，含结论与来源智能体）；每个二级下挂 leves（叶节点：结论陈述、doc_id、逐字证据句、支持或削弱方向；被修正的另注辩论依据）。\n- 附两个记录：conflict_record（冲突的识别、证据强度评估与解决过程摘要，含 resolved 与 unresolved 项）与 merge_log（多轮合并轮次记录）。\n- 明确标注未能达成共识或证据不足的项，不得以猜测补齐。\n   预期 最终多智能体证据树 final_tree（level1/level2/leaves + 来源智能体与证据引用）、冲突记录 conflict_record、合并记录 merge_log。\n   失败时 若前置任一步缺关键产物（无有效证据树、无冲突清单或合并未产生任何 tree），停止并报告缺失的具体步骤产物；若存在未决冲突，交付照常完成并在最终树相应节点标注未决与双方证据，不假装已达成最终共识。\n## 输出\n最终的多智能体证据树（含第一级/第二级/叶节点及结论、叶节点证据引用、冲突讨论与合并记录）。\n## 完成条件\n给定新问题与上下文文档，输出分层证据树；存在冲突结论时经过讨论并记录冲突的识别、评估与解决；最终树为多轮讨论与合并后的结果，而非单个智能体的原始输出。\n给定新的问题与上下文文档，输出一棵证据树，节点按第一级、第二级、叶节点分层组织；存在冲突结论时经过讨论并记录冲突的识别、评估与解决；最终树为多轮讨论与合并后的结果，而非单个智能体的原始输出。\n## 离线自检\n正常输入 合成输入：问题=“方案甲还是方案乙更适合该场景？”；docs 为三条（D1 支持方案甲并给出效率数据句，D2 支持方案乙并给出成本数据句，D3 中性提供场景约束句）。\n- 第1步：纳入三条为共享上下文。\n- 第2步：A1 总论断为方案甲（叶节点引用 D1、D3），A2 总论断为方案乙（叶节点引用 D2、D3），A3 总论断为方案甲（叶节点引用 D1）。\n- 第3步：存在冲突（A1/A3 对 A2），进入讨论。\n- 第4步：围绕效率 vs 成本辩论；评估 A2 的证据（D2 成本）与 A1/A3 证据（D1 效率）在 D3 场景约束下的权重，若三方认可场景约束下 D1 更符合，记录 resolved=true，final_claim=方案甲；记录每轮发言与识别-评估-解决三段。\n- 第5步：A2 修正其总论断为方案甲并保留 D2 成本证据作为削弱叶节点，A1/A3 保留并补 D3 引用。\n- 第6–7步：多轮合并同结论节点，输出 final_tree：level1=方案甲（来源 A1,A2,A3，注明 A2 经辩论修正），level2 含“效率”与“成本”两分支，leaves 逐字引用 D1/D2/D3；附 conflict_record（已解决）与 merge_log。\n条件不满足 边界输入1（缺上下文）：只有问题、未提供任何检索文档 → 第1步停止并报告“缺少 top-3 上下文文档”。\n边界输入2（冲突不可解且证据不足）：docs 三条中 D1 声称 X 成立、D2 声称 X 成立但 D3 与 D1/D2 相背，三方各持一方；第2步产出对立证据树；第3步判为冲突；第4步辩论至 5 轮上限仍无智能体认可同一结论，且部分论点在 docs 中找不到支持句 → 记录 unresolved 与证据缺失，不强行裁决；第5步相应节点标“争议未决”保留双方；第6–7步合并轮次达到上限仍冲突，最终交付合并树并对该节点并列展示正反证据、标注未决，同时列出缺证据的论点清单。\n## 限制\n待确认：多智能体讨论的轮数、共识判定标准与合并规则原文未给出具体数值或算法，规程中以“若干轮”和“达成共识后”表述，未编造阈值。\n待确认：证据树节点的具体字段结构与冲突判定阈值原文未交代，节点字段仅按原文第一级、第二级、叶节点的分层说明组织。\n以 currentModel 替代论文实验所用模型；更换模型可能改变讨论与合并结果，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"multi-agent-evidence-tree-reasoning\",\n    \"functionIds\": [\n      \"multi-agent-evidence-tree-reasoning\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它会缺少多智能体基于 top-3 上下文推理、冲突讨论与多轮合并后产出最终证据树的独立结果；由 currentModel 直接承担各智能体的推理、讨论与合并，原文未给出可复用的专用组件。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Multi-Agent Reasoning\\nwith Evidence Tree\\n\\n\\n\\nTo\\naddress the second limitation, we refer to relevant researches on\\nmulti-agent debate [4, 18], which allows agents with conflicting\\nconclusions to discuss with each other, promoting the identification,\\nevaluation and resolution of conflicts. \\n\\nTo address these issues, inspired by the theory\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"of “evidence-based medicine” [29], we propose the multi-agent reasoning framework with evidence tree. \\n\\norganized as the first-level, second-level, and leaf nodes of the\\nevidence tree, respectively. \\n\\nEvidence-Based Reasoning Tree\\n\\n\\n\\nOnce a\\nconsensus is reached, each agent updates their evidence tree. After\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"several rounds of discussion and merging, the final multi-agent\\nevidence tree is produced. \\n\\nThe\\ntop three most relevant results retrieved were used as context documents and incorporated into our framework. \\n\\nToR w/o Evidence Tree\\nToR w/o Cross Verification\\nToR w/o MedRAG\\nToR\\n\\n\\n\\n“w/o Evidence Tree” refers to the\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一个需要多智能体推理的问题，以及检索到的 top three 最相关结果作为上下文文档（必须由使用者实际提供，不可假设已完成的中间结果）。\",\n      \"steps\": [\n        \"接收问题与 top-3 上下文文档，按原文将这三条最相关检索结果纳入框架作为共同上下文。\",\n        \"由多个智能体各自基于同一上下文独立推理，分别将结论组织为证据树的第一级、第二级和叶节点，叶节点引用具体上下文文档中的证据句。\",\n        \"比较各智能体结论，识别冲突：若结论一致，直接进入合并；若存在冲突结论，进入讨论步骤。\",\n        \"对冲突结论启动 multi-agent debate：持不同结论的智能体相互讨论，逐一识别冲突点、评估各方证据强度并尝试解决冲突，记录识别、评估与解决过程。\",\n        \"达成共识后，每个智能体依据讨论结果更新自己的证据树（保留或修正节点与结论）。\",\n        \"对更新后的各证据树执行若干轮讨论与合并，将一致的节点合并、对仍冲突的节点注明处理方式，直至达成最终合并。\",\n        \"输出最终的多智能体证据树：分层组织一级、二级与叶节点，叶节点保留可追溯的证据引用，并附冲突识别、评估与解决的记录，而非任一单个智能体的原始输出。\"\n      ],\n      \"output\": \"最终的多智能体证据树（含第一级/第二级/叶节点及结论、叶节点证据引用、冲突讨论与合并记录）。\",\n      \"success\": \"给定新问题与上下文文档，输出分层证据树；存在冲突结论时经过讨论并记录冲突的识别、评估与解决；最终树为多轮讨论与合并后的结果，而非单个智能体的原始输出。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"multi-agent\",\n        \"subdomain\": \"evidence-tree\",\n        \"task\": \"debate-and-merge\",\n        \"inputs\": [\n          {\n            \"type\": \"question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"context-docs\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evidence-tree\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Multi-Agent Reasoning\\nwith Evidence Tree\\n\\n\\n\\nTo\\naddress the second limitation, we refer to relevant researches on\\nmulti-agent debate [4, 18], which allows agents with conflicting\\nconclusions to discuss with each other, promoting the identification,\\nevaluation and resolution of conflicts. \\n\\nTo address these issues, inspired by the theory\"\n        }\n      },\n      {\n        \"domain\": \"multi-agent\",\n        \"subdomain\": \"evidence-tree\",\n        \"task\": \"conflict-resolution\",\n        \"inputs\": [\n          {\n            \"type\": \"evidence-tree\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evidence-tree\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"of “evidence-based medicine” [29], we propose the multi-agent reasoning framework with evidence tree. \\n\\norganized as the first-level, second-level, and leaf nodes of the\\nevidence tree, respectively. \\n\\nEvidence-Based Reasoning Tree\\n\\n\\n\\nOnce a\\nconsensus is reached, each agent updates their evidence tree. After\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：多智能体讨论的轮数、共识判定标准与合并规则原文未给出具体数值或算法，规程中以“若干轮”和“达成共识后”表述，未编造阈值。\",\n      \"待确认：证据树节点的具体字段结构与冲突判定阈值原文未交代，节点字段仅按原文第一级、第二级、叶节点的分层说明组织。\",\n      \"以 currentModel 替代论文实验所用模型；更换模型可能改变讨论与合并结果，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"给定新的问题与上下文文档，输出一棵证据树，节点按第一级、第二级、叶节点分层组织；存在冲突结论时经过讨论并记录冲突的识别、评估与解决；最终树为多轮讨论与合并后的结果，而非单个智能体的原始输出。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：问题=“方案甲还是方案乙更适合该场景？”；docs 为三条（D1 支持方案甲并给出效率数据句，D2 支持方案乙并给出成本数据句，D3 中性提供场景约束句）。\\n- 第1步：纳入三条为共享上下文。\\n- 第2步：A1 总论断为方案甲（叶节点引用 D1、D3），A2 总论断为方案乙（叶节点引用 D2、D3），A3 总论断为方案甲（叶节点引用 D1）。\\n- 第3步：存在冲突（A1/A3 对 A2），进入讨论。\\n- 第4步：围绕效率 vs 成本辩论；评估 A2 的证据（D2 成本）与 A1/A3 证据（D1 效率）在 D3 场景约束下的权重，若三方认可场景约束下 D1 更符合，记录 resolved=true，final_claim=方案甲；记录每轮发言与识别-评估-解决三段。\\n- 第5步：A2 修正其总论断为方案甲并保留 D2 成本证据作为削弱叶节点，A1/A3 保留并补 D3 引用。\\n- 第6–7步：多轮合并同结论节点，输出 final_tree：level1=方案甲（来源 A1,A2,A3，注明 A2 经辩论修正），level2 含“效率”与“成本”两分支，leaves 逐字引用 D1/D2/D3；附 conflict_record（已解决）与 merge_log。\",\n  \"negative\": \"边界输入1（缺上下文）：只有问题、未提供任何检索文档 → 第1步停止并报告“缺少 top-3 上下文文档”。\\n边界输入2（冲突不可解且证据不足）：docs 三条中 D1 声称 X 成立、D2 声称 X 成立但 D3 与 D1/D2 相背，三方各持一方；第2步产出对立证据树；第3步判为冲突；第4步辩论至 5 轮上限仍无智能体认可同一结论，且部分论点在 docs 中找不到支持句 → 记录 unresolved 与证据缺失，不强行裁决；第5步相应节点标“争议未决”保留双方；第6–7步合并轮次达到上限仍冲突，最终交付合并树并对该节点并列展示正反证据、标注未决，同时列出缺证据的论点清单。\"\n}"
+    }
+  ]
+}

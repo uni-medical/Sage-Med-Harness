@@ -1,0 +1,75 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ac9880d074588c3d0b6b50e44f1fb13b953123ae920dbf47b2e7033d0e064168",
+    "type": "skill",
+    "name": "pimo-literature-workflow",
+    "description": "输入为已生成的研究计划文本及审阅意见：用 PIMO（P/I/M/O）抽取关键词，调用 PubMed 检索工具按 best-match 排序获取结构化元数据，再按 PIMO 维度评分与排序，取前 10 篇供审阅，并据此修订研究计划。适用于计划生成之后的文献支撑与计划细化阶段。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：PIMO 相似度评分的具体判据与阈值",
+      "PIMO 关键词抽取、相似度评分与排序由当前模型完成而非作者实验模型，结果可能与原检索列表不同"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-research",
+      "subdomain": "literature-retrieval",
+      "task": "pimo-query-and-scoring",
+      "inputs": [
+        {
+          "type": "research-plan",
+          "format": "text"
+        },
+        {
+          "type": "revision-feedback",
+          "format": "natural-language"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ranked-literature-list",
+          "format": "structured-text"
+        },
+        {
+          "type": "revised-research-plan",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:openags/paper-search-mcp/search_pubmed",
+      "condition": "缺少该工具则无法执行 PubMed 检索并获取 PMID、标题、摘要等元数据，前 10 篇文献列表无从产生。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/openags/paper-search-mcp",
+          "revision": "eabccbc40672844ce5824b36b9d6fa8b5c3300a1"
+        },
+        "componentId": "openags/paper-search-mcp:mcp:python:paper-search-mcp"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "can further refine the plan by requesting revisions to the generated content.\nThe agent then supports users by retrieving and analyzing relevant PubMed articles, as illustrated in Figure 2(b) (Supplementary Note 4). It extracts keywords from the research plan using the PIMO framework (P: patient/population, I: input data,\nM: model/method, O: outcome), adapted from PICO27 for clinical ML research. Using combinations of these keywords, the\nagent retrieves relevant articles with best-match sorting28 , along with structured metadata such as PubMed identifier (PMID),\ntitle, and abstract. The agent evaluates each article against the proposed study across PIMO dimensions, producing similarity\nscores and brief rationales. Based on the top ten relevant articles, users can review and refine their research plan.\nFinally, the agent reviews the research plan and the relevant articles to proceed with cohort construction, as shown in\nFigure 2(c) (Supplementary Note 5). CARIS enables users to explore heterogeneous predefined clinical datasets. It analyzes\ndataset schemas, including tables, fields, relationships, and seman",
+        "quote": "Using combinations of these keywords, the\nagent retrieves relevant articles with best-match sorting28 , along with structured metadata such as PubMed identifier (PMID),\ntitle, and abstract. The agent evaluates each article against the proposed study across PIMO dimensions, producing similarity\nscores and brief rationales."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: pimo-literature-workflow\ndescription: \"输入为已生成的研究计划文本及审阅意见：用 PIMO（P/I/M/O）抽取关键词，调用 PubMed 检索工具按 best-match 排序获取结构化元数据，再按 PIMO 维度评分与排序，取前 10 篇供审阅，并据此修订研究计划。适用于计划生成之后的文献支撑与计划细化阶段。\"\n---\n\n# pimo-literature-workflow\n## 输入\n已生成的研究计划文本及用户对检索结果的审阅意见\n## 固定工具映射\ntool:pubmed-search-tool 必需 mcp:openags/paper-search-mcp/search_pubmed eabccbc40672844ce5824b36b9d6fa8b5c3300a1 mcp__paper-search-mcp-afa3dfd7__search_pubmed\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 从用户提供的研究计划文本中，按 PIMO 框架抽取关键词组：P=患者/人群（人口学、疾病、病房或科室、纳入排除人群特征），I=输入数据（数据来源、变量、时间窗、测量类型如生命体征/化验/诊断），M=模型/方法（预测模型类型、训练或验证方法、统计分析），O=结局（预测目标、结局定义与时间范围）。\n- 每组可给 2–5 个关键词，用 PubMed 形态（英文 MeSH 词、同义词、缩写全称）。\n- 输出四组关键词；若某维度在计划中确实未提及，标注“缺失”，不得编造。\n- 计划为空或完全无法提取任何 P/I/O 时，停止并报告缺项，请用户补充研究计划。\n   预期 PIMO 关键词集：四个维度 P、I、M、O 各自的关键词列表（或标注缺失），来自第 1 步。\n   失败时 研究计划缺失、为空或无法抽取任何 P/I/O 维度关键词时，停止流程并向用户报告缺失的研究计划，不进入检索步。\n2. - 始终调用 PubMed 检索工具。将第 1 步 P/I/M/O 关键词按维度组合为查询（例如“(人群词) AND (输入词) AND (模型词)”），必要时分多次检索覆盖主要组合，每次检索按 best-match（相关性）排序。\n- 从工具返回中取每篇结构化元数据：PMID、标题（title）、摘要（abstract）；无摘要的文献也保留，并标注摘要缺失。\n- 依工具说明传入检索式、排序方式（best-match）等参数；参数名以工具自身说明为准。\n- 若工具返回为空，报告“未检索到文献”，仍可进入后续步骤说明缺项。\n- 只使用工具实际返回的文献，不得编造文献。\n   调用条件 始终 调用 mcp__paper-search-mcp-afa3dfd7__search_pubmed 传入由第1步 PIMO 关键词组合成的 PubMed 查询串（按维度用 AND/OR 组合），排序方式指定为 best-match，并请求返回每篇的 PMID、title、abstract 等结构化字段；参数名以工具自身说明为准。\n   预期 文献元数据列表：每篇含 PMID、标题、摘要（或标注缺失），来自 PubMed 检索工具，供第 3 步评分。\n   失败时 工具不可用、超时或报错时，停止该步并报告“PubMed 检索工具不可用”，列出缺失的外部依赖；不得用模拟结果替代。返回为空时记录“未检索到文献”，继续并在第 3–4 步说明无文献可评分；部分条目缺摘要时保留该条并标注。\n3. - 由当前模型逐篇阅读工具返回的标题与摘要，对照拟议计划的 P/I/M/O 做相似度评估。\n- 评分维度（各维度 0–5 分整数）：P 相似（人群/疾病/场景一致程度）、I 相似（输入数据与变量一致程度）、M 相似（模型或方法一致程度）、O 相似（结局定义与任务一致程度）。判据：5=高度一致（同一人群/数据/模型/结局类型）；3–4=大体相关但场景或变量有差异；1–2=仅概念相关；0=不相关或无法判断。\n- 总分公式：score = (P分 + I分 + M分 + O分) / 20 × 100（保留 1 位小数）。\n- 每篇给一句简短理由（rationale）：注明哪些维度相近、哪些不同。\n- 摘要缺失时，仅依据标题评分，并在理由中注明“仅标题，判断置信度低”。\n- 仅依据文献元数据与计划的公开语义比较，不做临床诊疗建议。\n   预期 逐篇评分结果：每篇含 PMID、标题、摘要、score（0–100）、四维度分与理由（rationale），来自第 3 步。\n   失败时 若某篇标题与摘要均缺失无法评分，则该篇标注“元数据不足，不打分”并排除；其余文献照常评分。若此前检索为空，报告无可评分文献。\n4. - 将第 3 步评分结果按 score 降序排列。\n- 并列时依次以 P+I+M+O 维度分和、再以 PMID 升序稳定排序。\n- 保留前 10 篇（若不足 10 篇则全部保留），形成供审阅文献列表，每篇仍含 PMID、标题、摘要、score 与理由。\n- 高分仅代表按本评分规则的相关度估计，不等同于原文作者实验模型排名；PIMO 判据属于待确认项，结果可能与原检索列表不同。\n   预期 Top-10 审阅文献列表（按 score 降序，≤10 篇），字段含 PMID、标题、摘要、score、理由，来自第 4 步。\n   失败时 若无可评分文献，输出空列表并说明原因，继续第 5 步依据用户意见修订计划。\n5. - 向用户呈现 Top-10 审阅文献列表（含每篇分数与理由），请用户审阅并给出意见。\n- 接收用户对列表、评分或计划章节的意见（审阅意见为已给输入，不向用户索要算法外信息）。\n- 根据用户意见修订研究计划中受影响的章节：仅在意见明确指向某章节时修改该章节，未受影响的章节保持原文；不自行更改未被要求的内容。\n- 若用户未给意见，保持计划不变并注明“未收到审阅意见”。\n   预期 修订后研究计划文本，以及修订对照说明（受影响章节、修改点、对应 TOP-10 文献依据），来自第 5 步。\n   失败时 若用户意见缺失或无法解析为具体修订要求，保留原计划不变并报告“需用户明确审阅意见”；不得臆造修改。\n6. - 输出最终交付物：(1) Top-10 审阅文献列表，每篇含 PMID、标题、摘要、PIMO 相似度分数与理由，按相似度排序且不超过 10 篇；(2) 基于该列表与用户意见修订后的研究计划。\n- 核对：列表长度 ≤10；每篇均有 PMID、标题、摘要、分数、理由；排序为 score 降序；计划保留研究目的、设计、方法、结局等原有结构。\n- 在输出中声明：评分与排序由当前模型依据本步骤规则完成，非原作者实验模型；原始分数不声称复现。\n   预期 最终交付：Top-10 审阅文献列表（<10 篇时全列出）及修订后的研究计划，满足成功条件。\n   失败时 若第 4/5 步输出不完整（如缺列表），明确报告缺失项并交付已可得部分，不补造文献或修改内容。\n## 输出\n前 10 篇相关文献列表（含 PMID、标题、摘要、PIMO 相似度分数与理由）及据此修订后的研究计划\n## 完成条件\n每篇返回文献均含 PMID、标题、摘要、PIMO 相似度分数与理由；列表按相似度排序且不超过 10 篇；用户可基于该列表修订研究计划\n每篇返回文献均含 PMID、标题、摘要、PIMO 相似度分数和理由；列表按相似度排序且不超过 10 篇；用户可基于该列表修订研究计划\n## 离线自检\n正常输入 合成输入：一份研究计划“MIMIC-IV 预测 ICU 患者在出院后 48 小时至 30 天内再入院，使用人口学、化验、生命体征与诊断；采用静态 ML 模型训练评估”，以及用户意见“请补充再入院定义的出处”。第 1 步抽得 P={ICU 归院患者, 再入院}、I={化验, 生命体征, 诊断}、M={机器学习预测模型}、O={ICU 再入院 48h–30 天}；第 2 步以这些关键词组合按 best-match 调 PubMed 检索工具（替身返回值为仅用于离线自检的合成记录，如合成 PMID 9000001 标题“ICU readmission prediction using ML”摘要含人群、变量、模型、结局，与 PMID 9000002 仅弱相关）；第 3 步逐篇按四维度 0–5 打分并算总分 (P+I+M+O)/20×100、写理由；第 4 步降序取前 10（此处 2 篇全保留）；第 5 步仅补充结局定义出处；第 6 步输出 2 篇文献（含 PMID、标题、摘要、score、理由）及修订计划。\n条件不满足 合成输入：关键分支一，研究计划中缺失或无 P/I/O 关键词可抽，第 1 步停止并报告缺项，不进入检索；关键分支二，PubMed 检索工具返回空列表：第 2 步记录“未检索到文献”，第 3–4 步无可评分文献、输出空 Top 列表并说明原因，第 5 步无用户意见时保持计划不变并注明，第 6 步报告缺项并交付空列表；边界：某文献摘要缺失时，第 3 步仅按标题评分并注明“仅标题、置信度低”；工具不可用/报错时，第 2 步停止并报告缺少 PubMed 检索工具依赖，不得以模拟结果冒充成功。\n## 限制\n待确认：PIMO 相似度评分的具体判据与阈值\nPIMO 关键词抽取、相似度评分与排序由当前模型完成而非作者实验模型，结果可能与原检索列表不同\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"pimo-literature-workflow\",\n    \"functionIds\": [\n      \"pimo-literature-retrieval\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能需要当前模型从研究计划抽取 PIMO 关键词、调用 PubMed 检索工具获取文献元数据、按 PIMO 维度评分排序并据前 10 篇修订研究计划，无法由单个目录组件完整交付，故新建主 skill 并通过 relations 绑定 pubmed-search-tool；移除它会缺少 PIMO 关键词抽取、相似度评分排序与修订后计划。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The agent then supports users by retrieving and analyzing relevant PubMed articles, as illustrated in Figure 2(b) (Supplementary Note 4). It extracts keywords from the research plan using the PIMO framework (P: patient/population, I: input data,\\nM: model/method, O: outcome), adapted from PICO27 for clinical ML research.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Using combinations of these keywords, the\\nagent retrieves relevant articles with best-match sorting28 , along with structured metadata such as PubMed identifier (PMID),\\ntitle, and abstract. The agent evaluates each article against the proposed study across PIMO dimensions, producing similarity\\nscores and brief rationales.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Based on the top ten relevant articles, users can review and refine their research plan.\\nFinally, the agent reviews the research plan and the relevant articles to proceed with cohort construction, as shown in\\nFigure 2(c) (Supplementary Note 5). CARIS enables users to explore heterogeneous predefined clinical datasets. It analyzes\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"已生成的研究计划文本及用户对检索结果的审阅意见\",\n      \"steps\": [\n        \"从研究计划抽取 PIMO 关键词：P（患者/人群）、I（输入数据）、M（模型/方法）、O（结局）。\",\n        \"用关键词组合调用 pubmed-search-tool 检索 PubMed，按 best-match 排序，获取 PMID、标题、摘要等结构化元数据。\",\n        \"对每篇返回文献，按 PIMO 维度与拟议研究做相似度对比，给出相似度分数与简短理由。\",\n        \"按相似度降序保留前 10 篇（不超过 10 篇），组成供审阅文献列表。\",\n        \"将前 10 篇列表连同分数与理由交用户审阅，根据用户意见修订研究计划中受影响章节。\",\n        \"输出修订后的研究计划。\"\n      ],\n      \"output\": \"前 10 篇相关文献列表（含 PMID、标题、摘要、PIMO 相似度分数与理由）及据此修订后的研究计划\",\n      \"success\": \"每篇返回文献均含 PMID、标题、摘要、PIMO 相似度分数与理由；列表按相似度排序且不超过 10 篇；用户可基于该列表修订研究计划\",\n      \"toolRefs\": [\n        \"tool:pubmed-search-tool\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-research\",\n        \"subdomain\": \"literature-retrieval\",\n        \"task\": \"pimo-query-and-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"research-plan\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"revision-feedback\",\n            \"format\": \"natural-language\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"ranked-literature-list\",\n            \"format\": \"structured-text\"\n          },\n          {\n            \"type\": \"revised-research-plan\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Using combinations of these keywords, the\\nagent retrieves relevant articles with best-match sorting28 , along with structured metadata such as PubMed identifier (PMID),\\ntitle, and abstract. The agent evaluates each article against the proposed study across PIMO dimensions, producing similarity\\nscores and brief rationales.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:pubmed-search-tool\",\n        \"condition\": \"缺少该工具则无法执行 PubMed 检索并获取 PMID、标题、摘要等元数据，前 10 篇文献列表无从产生。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Using combinations of these keywords, the\\nagent retrieves relevant articles with best-match sorting28 , along with structured metadata such as PubMed identifier (PMID),\\ntitle, and abstract. The agent evaluates each article against the proposed study across PIMO dimensions, producing similarity\\nscores and brief rationales.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:pubmed-search-tool\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Using combinations of these keywords, the\\nagent retrieves relevant articles with best-match sorting28 , along with structured metadata such as PubMed identifier (PMID),\\ntitle, and abstract. The agent evaluates each article against the proposed study across PIMO dimensions, producing similarity\\nscores and brief rationales.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：PIMO 相似度评分的具体判据与阈值\",\n      \"PIMO 关键词抽取、相似度评分与排序由当前模型完成而非作者实验模型，结果可能与原检索列表不同\"\n    ],\n    \"requires\": [\n      \"pubmed-search-tool\"\n    ],\n    \"expected\": [\n      \"每篇返回文献均含 PMID、标题、摘要、PIMO 相似度分数和理由；列表按相似度排序且不超过 10 篇；用户可基于该列表修订研究计划\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:pubmed-search-tool\",\n      \"entryId\": \"mcp:openags/paper-search-mcp/search_pubmed\",\n      \"version\": \"eabccbc40672844ce5824b36b9d6fa8b5c3300a1\",\n      \"required\": true,\n      \"tool\": \"mcp__paper-search-mcp-afa3dfd7__search_pubmed\"\n    }\n  ],\n  \"positive\": \"合成输入：一份研究计划“MIMIC-IV 预测 ICU 患者在出院后 48 小时至 30 天内再入院，使用人口学、化验、生命体征与诊断；采用静态 ML 模型训练评估”，以及用户意见“请补充再入院定义的出处”。第 1 步抽得 P={ICU 归院患者, 再入院}、I={化验, 生命体征, 诊断}、M={机器学习预测模型}、O={ICU 再入院 48h–30 天}；第 2 步以这些关键词组合按 best-match 调 PubMed 检索工具（替身返回值为仅用于离线自检的合成记录，如合成 PMID 9000001 标题“ICU readmission prediction using ML”摘要含人群、变量、模型、结局，与 PMID 9000002 仅弱相关）；第 3 步逐篇按四维度 0–5 打分并算总分 (P+I+M+O)/20×100、写理由；第 4 步降序取前 10（此处 2 篇全保留）；第 5 步仅补充结局定义出处；第 6 步输出 2 篇文献（含 PMID、标题、摘要、score、理由）及修订计划。\",\n  \"negative\": \"合成输入：关键分支一，研究计划中缺失或无 P/I/O 关键词可抽，第 1 步停止并报告缺项，不进入检索；关键分支二，PubMed 检索工具返回空列表：第 2 步记录“未检索到文献”，第 3–4 步无可评分文献、输出空 Top 列表并说明原因，第 5 步无用户意见时保持计划不变并注明，第 6 步报告缺项并交付空列表；边界：某文献摘要缺失时，第 3 步仅按标题评分并注明“仅标题、置信度低”；工具不可用/报错时，第 2 步停止并报告缺少 PubMed 检索工具依赖，不得以模拟结果冒充成功。\"\n}"
+    }
+  ]
+}

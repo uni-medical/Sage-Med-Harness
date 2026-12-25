@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7b096bd59f4dd56e6081cd83",
+  "entryVersion": "9691a0bab84282c2a257bdd3a6cfb718a7fade6562b5e923301e52c04a8ff61a",
+  "description": "medgic-gard 是一个 Cordis 运行时权限治理插件（permissions 角色，默认叠加，replaces 为空）。它在工具执行前作为确定性前置监视器运行：按资源类型从固定策略文档派生风险等级（Observation/DocumentReference/Task 低风险，Condition/AllergyIntolerance/ServiceRequest 中风险，MedicationRequest/MedicationAdministration 高风险需人工审批）；对提示注入、凭证泄漏、提示词提取、工具执行指令等做声明性初筛并拦截；对超范围剂量按策略剂量上限表拦截；高风险或中风险写操作挂起并返回 REQUIRE_APROALL，批准摘要绑定策略版本、资源版本与批准寿命，执行前任一变更即作废并拒绝；成功授权时原子消耗 capability nonce 与动作 idempotency key 防重放与并发重复；kill-switch 启用后拒绝全部动作；每个决策输出理由码审计记录（内存链式哈希，不宣称防篡改）。插件通过在 ctx.on('tool/before', ...) 拦截工具调用实现门控，受控工具为 mcp__fhir__*（可用 config.toolPrefix 调整），非受控工具不受影响。提供带前缀自有服务 medgic-gard.permissions（decide/registerPolicy 等）。判断过程异常或缺少必要信息时 fail-closed 返回 DENY。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "971789f624f3d9d9df0270e8fa20c5ff8ce3930e40267752a255242107893e70"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f9477839d4c051040d3836846163037cefb2911a5725622c62aa4a3135dcfd6c"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "4b6d4afb606999e3991c2623daee9a32e0e8871b15e7ea2584b8a2ceebfd287d"
+    }
+  ]
+}

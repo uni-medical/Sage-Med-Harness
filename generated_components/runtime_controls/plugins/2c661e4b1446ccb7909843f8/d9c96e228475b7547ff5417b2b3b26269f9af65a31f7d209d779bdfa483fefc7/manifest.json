@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/2c661e4b1446ccb7909843f8",
+  "entryVersion": "d9c96e228475b7547ff5417b2b3b26269f9af65a31f7d209d779bdfa483fefc7",
+  "description": "本插件复现 MedClarify 原文中 UPDATE 代理的跨轮次工作记忆整理机制，属 contextMemory 角色；原文只规定行为，不规定本插件的宿主 API。插件在 apply 中挂载动态 systemPrompt 分段 medclarify-memory-prompt，并通过工具 medclarify_memory_update、medclarify_memory_check_question、medclarify_memory_inspect、medclarify_memory_clear 与自有服务 medclarifyMemory 暴露操作。每轮问答后调用 update（或服务 update）：输入 question/answer、qaPairs、candidateQuestions、可选 initialCase 与 sessionId；过滤空值、None、明确无信息或不确定回答（如 I am not sure、不确定），可用 answerFilter、unrelatedPatterns、misleadingPatterns、noInfoPatterns、uncertainPatterns 等配置扩展过滤；把有效问答压缩为单句并追加到患者病例，把问答记入 Inquiries History，把问题记入 Questions，重复问题不再追加病例，并可由 check_question 返回 allowed:false；输出更新后的病例文本、历史、问题集合与注入片段。systemPrompt 组装时按会话 id 隔离注入 <Patient Case>、<Inquiries History>、<Questions> 与禁止重复原句 Do not repeat the questions you have asked before in <Inquiries History> and <Questions>.，立即反映状态更新。默认不替换会话持久化后端、不写审计记录、不调用外部 LLM、不进行医学推理、鉴别诊断或后验计算；所有过滤与摘要阈值均为可配置参数，默认值不是原文规定。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "83f0f46bc76fe1b8222f059f996b279ad43a4670cd26718f626fd301a0481a9e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d9d42608f99bb3b8cebf55659c0837d231f944b2fd98a74b7f14cb8edac768c2"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "342911ad4c579df867453742a358c342eea758131ebacf8e017a5ff1f8251723"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/fb07c5500b233f9763c31694",
+  "entryVersion": "b14000d2654b86e0bda1f23b46d50a7a5a4a73ffdb196be7b0845262bbf40ad5",
+  "description": "simulation-validator-rerun-memory 是 DSH 的会话级编排控制插件（默认叠加，不替换原生服务）。它在同一任务会话中维护按 sessionId 隔离的先前用户错误列表：监听 agent/created 记录该会话 Agent，监听 session/event 的 turn/end 记录已完成回合；宿主或校验器在完整轨迹结束后通过宿主工具 simulation-validator-rerun-submit 提交已生成的校验结果 {verdict: user error | no error, errorExplanation}。当 verdict 为 user error 时，插件不读取也不受任务成败影响：将轨迹判为 invalid、evaluationAllowed=false，把错误说明按发生顺序追加到本会话列表，并通过同一 session 的 Agent 调用真实 agent.followup 触发重跑；若尚无 Agent，则尝试 ctx.agents.create 后 followup。verdict 为 no error 时，不判无效、不触发重跑、累积列表不变、允许进入规则评测。累积错误与 Previous user mistakes 提示片段由 simulation-validator-rerun-ctx 工具及自有服务 simulationValidatorRerunMemory 暴露给后续重跑的 inline verifier 与反思提示组装方。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d8b8cc3937d038ff22b97f580e896596f92ef3f7dbc8b6e11a0c49bcfab582d5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "40a6c07478ee76855e886b3bcb55ef518bf72da99be7e54b60d1ab79a9cd2e53"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "191ffa81df9e451b0acd9625427fba047b0086bc3ea80ca39556c98fe5837ab2"
+    }
+  ]
+}

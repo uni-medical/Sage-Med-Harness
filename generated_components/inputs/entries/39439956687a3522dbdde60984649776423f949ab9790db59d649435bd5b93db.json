@@ -1,0 +1,56 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:390b0d77551fe37adc46cb9b5da14b7ba005120524646b966f439c3a7fb38116",
+    "type": "skill",
+    "name": "factual-qa-task-generation",
+    "description": "从患者事件流 S、目标就诊 Vi、窗口超参数 m 与就诊索引 α 出发，按就诊区间闭区间 [i-alpha, i+alpha+1] 截取事件记忆窗口 ME，从 Vi 随机采样真实事件 Eik，生成显式（含时间戳）与相对（仅相对时间关系）两类事实问答及标准答案 pki，并将 Vi 置于窗口中部的冗余事件记忆窗口中。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：窗口超参数 m 的取值与采样随机种子原文未给出，需用户在任务输入中指定。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "task-generation",
+      "task": "factual-qa-task-generation",
+      "inputs": [
+        {
+          "type": "event-stream",
+          "format": "json"
+        },
+        {
+          "type": "window-parameter",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "qa-task-set",
+          "format": "json"
+        },
+        {
+          "type": "event-memory",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: factual-qa-task-generation\ndescription: \"从患者事件流 S、目标就诊 Vi、窗口超参数 m 与就诊索引 α 出发，按就诊区间闭区间 [i-alpha, i+alpha+1] 截取事件记忆窗口 ME，从 Vi 随机采样真实事件 Eik，生成显式（含时间戳）与相对（仅相对时间关系）两类事实问答及标准答案 pki，并将 Vi 置于窗口中部的冗余事件记忆窗口中。\"\n---\n\n# factual-qa-task-generation\n## 输入\n患者事件流 S、目标就诊 Vi、窗口超参数 m，以及记忆窗口所需的 Event Memory（来自 memory-dataset-generation 或用户已有的事件流）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 核对输入并确定取值规则：\n- 必备输入：患者事件流 S（含按就诊顺序编号 V1..Vn 的事件层数据，每条事件含动作 a、时间戳 t、参数 p 与观察 o）、目标就诊索引 i（Vi∈S）、窗口超参数 m（整数，m≥0）。\n- 就诊索引 α 的来源（按优先级）：若输入已给出窗口 ME 及其就诊区间 (i−m, i+m+1) 的标注，直接采用该标注的 i 与 m 推出 α=m；若输入直接给出 α，使用该 α；否则取 α=m。\n- 随机种子：若输入给出随机种子，按其确定采样；未给出时，在当前会话内记录并固定一个任意随机种子，并在输出中注明该种子。\n- 窗口事件层：若输入已附带完整的 ME^(i−α, i+α+1) 事件层，直接采用；若未附带，但 S 的事件层包含全部就诊记录，则在第2步按就诊区间闭区间 [i−α, i+α+1] 从 S 截取构造窗口（不是缺项）。\n- 仅当输入既无窗口事件层、又无法从 S 的事件层按时就诊编号构造窗口，或 S 中不存在就诊 Vi，或 m<0 时，报告缺项并停止。\n- 不要臆造窗口超参数 α 与采样种子的默认值之外的规定；α 回退到 m 时在输出中注明“α 依据输入未单独给出，按 m 取值，待确认”。\n   预期 输入核对结论：S、Vi（索引 i）、m、α 的来源、随机种子；确认窗口事件层来自输入 ME 还是第2步从 S 截取；产出记录字段 window_params {i, m, alpha, alpha_source, seed}。\n   失败时 若缺 S、缺 Vi、m<0，或既无 ME 事件层又无法从 S 构造窗口，则停止整个流程并向用户报告缺项名称与原因，不得用猜测值补齐。\n2. 构造并以 Vi 居中的事件记忆窗口 ME^(i−α, i+α+1)：\n- 若第1步已确认输入附带 ME 事件层，直接使用；若需从 S 截取，取就诊索引 (i−α, i+α+1) 中的实际存在集合：保留满足 i−α ≤ k ≤ i+α+1 且存在于 S 中的就诊 Vk（闭区间，Vi 所在的索引 i 必然满足 i−α ≤ i ≤ i+α+1）。\n- 当 i−α<1 或 i+α+1>n 时只保留实际存在的就诊；若截取后实际集合为空，报告缺项并停止。\n- 窗口事件层保持事件原样（每条事件的动作 a、时间戳 t、参数 p、观察 o 与就诊编号 Vk），不得按事件数截断或裁剪单个就诊内的事件；窗口覆盖的就诊总数按实际存在的就诊 Vk 计数，不按事件数折算。\n- 问题事件只从 Vi 的就诊内选取；其他就诊的事件不得被选为问题事件。\n- 窗口结构无法唯一确定（如输入自带的窗口边界与 (i−α, i+α+1) 不一致）时报告缺项并停止。\n   预期 窗口 ME^(i−α, i+α+1)：包含被覆盖的实际就诊列表及其完整事件列表；字段 window {i, m, alpha, visits:[Vk...], window_event_count（实际存在的就诊总数）, events:[原样事件...]}；Vi 位于窗口中部。\n   失败时 若窗口为空、边界无法唯一确定、或输入 ME 与索引区间冲突，停止后续问题生成并向用户报告缺项及原因；已完成的 window_params 可照常保留。\n3. 从 Vi 随机采样标准答案事件 Eik 并给出客观答案为 pki：\n- 取就诊 Vi 中的真实事件 Eik（按第1步确定的随机种子从 Vi 事件集随机采样一个事件），记录其动作 ak、时间戳 tk、参数 pk 与观察 ok。\n- 标准答案 p：取 Eik 的完整事实细节 pk（原样保留，不删项、不合并字段）。\n- 唯一性核对：确认在给定窗口 ME^(i−α, i+α+1) 中存在且仅存在一个满足相同动作与时间戳/相对次序特征的事件对应 Eik；若窗口事件层中没有对应事件，或同一描述在窗口内出现多个无法区分的候选，报告该问题不具备唯一标准答案、记录缺项原因并停止该目标就诊的输出。\n- 不得用窗口内其他事件或近似值作为 p。\n   预期 采样事件记录 {visit:Vi, event_id, action ak, timestamp tk, params pk, observation ok} 与标准答案 p=完整事实细节 pk，以及窗口内唯一性核对结论。\n   失败时 若 Vi 内无可采样的真实事件、窗口内找不到对应事件、或存在多个无法区分的对应事件，则停止并报告缺项及原因，不得编造答案。\n4. 生成显式问题：\n- 查询文本中包含采样事件 Eik 的时间戳 tk（显式时间线索），要求被问者从窗口 ME^(i−α, i+α+1) 恢复该事件的完整事实细节 pki。\n- 查询文本须指向目标就诊 Vi 与对应事件（可通过时间戳、就诊编号与事件描述自然定位），问题语义直接可读；不得额外附带相对时间线索替代时间戳。\n- 输出字段：Q_explicit（含时间戳 tk 的问题文本）、answer=p、visit=Vi、event_id。\n- 若无法在问题文本中有效嵌入时间戳 tk（例如 tk 缺失），报告缺项并停止该显式问题。\n   预期 显式问题记录 {format:'explicit', question:Q_含tk, answer:pk, visit:Vi, event_id}。\n   失败时 若时间戳 tk 缺失导致无法生成含时间戳的显式问题，记录缺项原因并跳过该显式问题（相对问题可按第5步照常进行）。\n5. 生成相对问题：\n- 查询文本不含时间戳 tk，只给出相对时间关系，例如“Vi 第 2 个用药事件中的药名”，即按动作/事件类别在 Vi 内的出现次序与事件描述定位 Eik，要求恢复其完整事实细节 pk。\n- 查询文本中不得出现任何时间戳字面值（包括 tk 本身与可反推的绝对时间）。\n- 相对定位须在窗口 ME^(i−α, i+α+1) 中唯一指向 Eik（与第3步唯一性结论一致）；若该类/次序描述在 Vi 或窗口中存在多个可区分候选或无法唯一定位，报告缺项并跳过该相对问题，不得降低唯一性要求。\n- 输出字段：Q_relative（不含时间戳的问题文本）、answer=p、visit=Vi、event_id、relative_relation 说明。\n   预期 相对问题记录 {format:'relative', question:Q_不含时间戳, answer:pk, visit:Vi, event_id, relative_relation}。\n   失败时 若无法构造唯一且不含时间戳的相对描述，记录缺项原因并跳过该相对问题（显式问题可照常保留）。\n6. 输出两类问题集及对应记忆窗口：\n- 汇总显式与相对两类问题（各含问题文本 Q、标准答案 pk、目标就诊 Vi、采样事件 Eik、窗口唯一性核对结论），并附对应的冗余事件记忆窗口 ME^(i−α, i+α+1)（实际就诊列表、完整事件层、window_event_count=实际存在的就诊总数）。\n- 显式问题含时间戳 tk；相对问题不含时间戳；标准答案均为完整事实细节 pk。\n- 满足条件：每个问题都能在给定记忆窗口中找到唯一对应事件作为标准答案；Vi 位于窗口中部（窗口覆盖就诊区间 (i−α, i+α+1) 的实际存在集合以 Vi 居中排列）。\n- 在输出中注明 window_params（i、m、alpha、alpha_source）与随机种子，并列出任何被跳过的缺项问题及其原因。\n- 若两类问题均无法产出，向用户报告全部缺项原因并停止交付；若仅一类产出，交付该类并明确标注另一类缺项，不得用猜测值补齐。\n   预期 最终产出 factqa_taskset：{window: ME^(i−α, i+α+1) 及其 window_event_count、visits、events, window_params:{i,m,alpha,alpha_source,seed}, explicit_tasks:[...], relative_tasks:[...], centered_position:Vi 在窗口就诊序中的位置, skipped:[缺项问题及原因]}。\n   失败时 若汇总结发现任何问题的答案在窗口内不唯一或时间戳缺失/相对问题残留时间戳，则移除或修正对应问题并记录；若两类均无法产出，停止交付并向用户报告缺项。\n## 输出\n带标准答案的事实问答任务集（显式与相对两类）及对应的冗余 Event Memory 窗口。\n## 完成条件\n每个问题都能在给定记忆窗口中找到唯一对应事件作为标准答案；显式问题含时间戳、相对问题不含时间戳；Vi 位于窗口中部。\n每个问题都能在给定记忆窗口中找到唯一对应事件作为标准答案；显式问题含时间戳、相对问题不含时间戳；Vi 位于窗口中部\n## 离线自检\n正常输入 匿名合成输入：患者事件流 S 含就诊 V1..V5，各就诊含若干事件（如 Vi=V3 含 3 个事件，其中第 2 个用药事件含 pk={药名:甲}、时间戳 tk）。指定 i=3、m=1，输入未单独给窗口 ME 事件层，也未给 α 与种子。\n按步骤推得：第1步确认可由 S 截取，未停止，α 回退取 m=1 并记录 window_params(i=3,m=1,alpha=1,seed 固定)。第2步截取闭区间 [2,5] 的实际就诊 V2、V3、V4，window_event_count=3，V3 位于窗口中部，事件原样保留不截断。第3步从 V3 随机采样一个真实事件 Eik，唯一性核对通过，答案 p=pk。第4步生成含时间戳 tk 的显式问题，答案 pk。第5步生成不含时间戳的相对问题（如“V3 第 2 个用药事件中的药名”），答案 pk。第6步交付 factqa_taskset：window 覆盖 V2、V3、V4，window_event_count=3，显式与相对各一条，Vi 居中。\n条件不满足 匿名合成边界输入：患者事件流 S 含就诊 V1..V5，指定 i=3、m=0（边界 m=0），输入未给窗口 ME 事件层。\n按步骤推得：第1步 α 回退取 m=0，确认可由 S 截取不停止。第2步闭区间 [3,4]，实际就诊仅 V3，window_event_count=1，Vi 位于窗口中部。第3步从 V3 采样真实事件并核对唯一性通过，答案为 pk。第4、5步：由于窗口仅含 V3，显式问题含时间戳 tk 可正常生成；若 V3 内该事件无法构造唯一相对次序描述，则相对问题报缺项并被跳过，仍交付含显式问题的任务集并标注缺项原因。\n另一缺项分支：若输入既未给 ME 事件层，S 又不含完整事件层致无法截取窗口（或 S 中不存在 V3），第1步即报告缺项并停止，不使用臆造窗口或补默认值。\n## 限制\n待确认：窗口超参数 m 的取值与采样随机种子原文未给出，需用户在任务输入中指定。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"factual-qa-task-generation\",\n    \"functionIds\": [\n      \"factual-qa-task-generation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前模型直接完成：从就诊 Vi 随机采样真实事件 Eik，生成含时间戳的显式问题与仅含相对时间关系的相对问题，并把 Vi 放在以超参数 m 调整的 Event Memory 窗口中部，给出标准答案 pki。移除本项则显式/相对两类事实问答任务集与记忆窗口均无法产出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"From visit Vi , a ground truth event Eik ∈ Vi is\\nrandomly sampled, and is unified as questions using the following two formats:\\nExplicit tasks include tki in the query text, evaluating direct retrieval capacity;\\nwhile Relative questions provide only relative temporal relationships without\\ntimestamp (e.g.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the medicine name in the 2nd medication event of Vi ). The\\nquestions require the agent to recover full factual details pki from a redundant\\n(i−m,i+m+1)\\nmemory window ME\\nprovided, where m ≥ 0 is a hyperparameter to\\nadjust the window size. We place Vi in the middle of the window to evaluate\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"retrieval from non-recency-favored regions of long-context memory [11].\\n\\n\\nLongMedBench\\nTask 3: Long-Horizon Decision\\n\\nTask2: Temporal Reasoning\\n\\nTask1: Factual QA\\n\\n(1) Event Sorting:\\n\\n(a) Agent input: \\n\\n\\n\\n\\n(a) Agent Input: Task context\\n\\n(c) Score: \\nTime-decay mechanism for T3-N/A \\n\\n(a) Agent Input:\\n\\nEvent memory:\\n\\nWorking context\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者事件流 S、目标就诊 Vi、窗口超参数 m，以及记忆窗口所需的 Event Memory（来自 memory-dataset-generation 或用户已有的事件流）。\",\n      \"steps\": [\n        \"从就诊 Vi 中随机采样一个真实事件 Eik，记录其动作 ak、时间戳 tk、参数 pk 与观察 ok。\",\n        \"构造以 Vi 居中的 Event Memory 窗口 ME(i−m,i+m+1)，由 memory-dataset-generation 提供事件层；窗口覆盖由超参数 m 调整的相邻就诊范围。\",\n        \"生成显式问题：查询文本中给出时间戳 tk，要求恢复该事件的完整事实细节 pk。\",\n        \"生成相对问题：查询文本不含时间戳，只给出相对时间关系（如“Vi 第 2 个用药事件中的药名”），要求恢复 pk。\",\n        \"为每类问题给出标准答案 pk，并确认该问题在给定记忆窗口中存在唯一对应事件。\",\n        \"输出两类问题集（含各自记忆窗口、问题 Q 与标准答案 pk），并标注 Vi 在窗口中的居中位置。\"\n      ],\n      \"output\": \"带标准答案的事实问答任务集（显式与相对两类）及对应的冗余 Event Memory 窗口。\",\n      \"success\": \"每个问题都能在给定记忆窗口中找到唯一对应事件作为标准答案；显式问题含时间戳、相对问题不含时间戳；Vi 位于窗口中部。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical\",\n        \"subdomain\": \"task-generation\",\n        \"task\": \"factual-qa-task-generation\",\n        \"inputs\": [\n          {\n            \"type\": \"event-stream\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"window-parameter\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"qa-task-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"event-memory\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the medicine name in the 2nd medication event of Vi ). The\\nquestions require the agent to recover full factual details pki from a redundant\\n(i−m,i+m+1)\\nmemory window ME\\nprovided, where m ≥ 0 is a hyperparameter to\\nadjust the window size. We place Vi in the middle of the window to evaluate\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：窗口超参数 m 的取值与采样随机种子原文未给出，需用户在任务输入中指定。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个问题都能在给定记忆窗口中找到唯一对应事件作为标准答案；显式问题含时间戳、相对问题不含时间戳；Vi 位于窗口中部\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：患者事件流 S 含就诊 V1..V5，各就诊含若干事件（如 Vi=V3 含 3 个事件，其中第 2 个用药事件含 pk={药名:甲}、时间戳 tk）。指定 i=3、m=1，输入未单独给窗口 ME 事件层，也未给 α 与种子。\\n按步骤推得：第1步确认可由 S 截取，未停止，α 回退取 m=1 并记录 window_params(i=3,m=1,alpha=1,seed 固定)。第2步截取闭区间 [2,5] 的实际就诊 V2、V3、V4，window_event_count=3，V3 位于窗口中部，事件原样保留不截断。第3步从 V3 随机采样一个真实事件 Eik，唯一性核对通过，答案 p=pk。第4步生成含时间戳 tk 的显式问题，答案 pk。第5步生成不含时间戳的相对问题（如“V3 第 2 个用药事件中的药名”），答案 pk。第6步交付 factqa_taskset：window 覆盖 V2、V3、V4，window_event_count=3，显式与相对各一条，Vi 居中。\",\n  \"negative\": \"匿名合成边界输入：患者事件流 S 含就诊 V1..V5，指定 i=3、m=0（边界 m=0），输入未给窗口 ME 事件层。\\n按步骤推得：第1步 α 回退取 m=0，确认可由 S 截取不停止。第2步闭区间 [3,4]，实际就诊仅 V3，window_event_count=1，Vi 位于窗口中部。第3步从 V3 采样真实事件并核对唯一性通过，答案为 pk。第4、5步：由于窗口仅含 V3，显式问题含时间戳 tk 可正常生成；若 V3 内该事件无法构造唯一相对次序描述，则相对问题报缺项并被跳过，仍交付含显式问题的任务集并标注缺项原因。\\n另一缺项分支：若输入既未给 ME 事件层，S 又不含完整事件层致无法截取窗口（或 S 中不存在 V3），第1步即报告缺项并停止，不使用臆造窗口或补默认值。\"\n}"
+    }
+  ]
+}

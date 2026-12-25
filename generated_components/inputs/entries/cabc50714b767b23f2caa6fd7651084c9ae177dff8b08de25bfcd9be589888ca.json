@@ -1,0 +1,98 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:b4f96d0a90b67d2be314fdba670b452476710061f87e4d206588024ba2b6facf",
+    "type": "skill",
+    "name": "dmoa-diagnosis",
+    "description": "面向复杂临床病例的多角色结构化诊断推理规程：输入病例信息X、Debater数量N、角色提示（缺省按职责）及当前基础模型，按初始诊断分析—反驳批评—修订—聚合流程，输出最可能诊断、三个可能诊断、逐Debater三步记录与四项完整性计数。适用于新病例决策支持与方法核验，不替代临床诊疗。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未给出 πP、πR、πA 的提示全文，使用前须按角色职责补全。N 的取值与 4×2 结构的角色配置方式待确认。",
+      "由当前模型承担 Presenter、Rebutter 与 Aggregator，与原文所用闭源基线的能力不同，不声称复现原论文数值。",
+      "单会话角色扮演不等同多个独立模型实例的并行盲评，若要求独立实例须外部多次调用。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-diagnosis",
+      "subdomain": "diagnostic-ainference",
+      "task": "a-multi-agent-diagnosis",
+      "inputs": [
+        {
+          "type": "patient-case-information",
+          "format": "text"
+        },
+        {
+          "type": "role-prompts",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "most-likely-diagnosis",
+          "format": "text"
+        },
+        {
+          "type": "three-possible-diagnoses",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-diagnosis",
+      "subdomain": "rebuttal-review",
+      "task": "critique-diagnostic-reasoning",
+      "inputs": [
+        {
+          "type": "patient-case-information",
+          "format": "text"
+        },
+        {
+          "type": "initial-diagnostic-analysis",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "rebuttal-feedback",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-diagnosis",
+      "subdomain": "aggregation",
+      "task": "sythesize-revised-outputs",
+      "inputs": [
+        {
+          "type": "revised-diagnoses",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "final-diagnoses",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: dmoa-diagnosis\ndescription: \"面向复杂临床病例的多角色结构化诊断推理规程：输入病例信息X、Debater数量N、角色提示（缺省按职责）及当前基础模型，按初始诊断分析—反驳批评—修订—聚合流程，输出最可能诊断、三个可能诊断、逐Debater三步记录与四项完整性计数。适用于新病例决策支持与方法核验，不替代临床诊疗。\"\n---\n\n# dmoa-diagnosis\n## 输入\n患者病例信息 X、基础模型 M（以当前模型承担，并记录其与原论文基线的差异）、角色提示 πP、πR、πA 及 Debater 数量 N（默认按 4×2 结构取 N=4）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 校验输入：X须非空且含可读临床信息；N若提供须为正整数，未提供则取N=4并记录配置假设；πP、πR、πA若提供则采用，未提供则采用后续步骤中的角色职责并记“提示为重建”。\n- 提取病例要点：按主诉、现病史、既往史与用药、体征、检查结果、诊疗经过逐项提取，每条标注来自X的片段或“资料缺失”；不补造病史、体征、检查或数值，不保留与诊断无关的直接身份标识。\n- 记录执行条件：基础模型M由当前模型承担；Presenter、Rebutter、Aggregator在同一会话顺序执行，并非多个独立模型实例或盲评；若输入指定其他模型或要求独立多实例、盲评，将相应要求记为未满足限制，不伪造外部调用。4×2结构的具体N映射未获定义，N=4仅作为缺省配置并须标注。\n   预期 病例要点表（每条含X来源或缺失标记）、缺失资料清单、执行条件记录（M=当前模型、N、提示来源、单会话及配置限制）。\n   失败时 X缺失、空白或不可读：停止并报告缺少病例信息，不产出诊断。N非正整数：停止并要求有效N。π提示缺失不停止，改用角色职责并记录。其他模型、独立实例或盲评要求记为未满足限制，不得伪造外部调用。\n2. - 对i=1..N逐个以Presenter角色生成P_i^(0)=M(πP,X)：仅使用X与πP（未提供时使用本角色职责），不把其他Debater的初稿作为输入。\n- P_i^(0)须非空并带i标识，内容包括：初步诊断方向（至少列出可能诊断并说明相对可能性）、逐项支持推理及其对应的X证据、关键不确定性与尚缺资料。\n- 证据不足时须明示不确定，不得补造X中不存在的信息，不作治疗承诺。每份初稿独立编号保存。若某i返回空白、无法识别为诊断分析或缺少i标识，记该i的P_i^(0)缺失。\n   预期 N份带编号i的初始诊断分析P_i^(0)，每份含初步诊断方向、支持推理、X证据引用与不确定性；不可用者标为缺失。\n   失败时 单个i的P_i^(0)缺失、空白或畸形：记录缺失，跳过该i的后续批评与修订，该i不计完整周期，其他Debater继续。全部i均缺失：停止并报告无有效初稿，不产出最终诊断。\n3. - 对每个存在有效P_i^(0)的i，以Rebutter角色生成R_i^(0)=M(πR,X,P_i^(0))。\n- R_i^(0)须非空并带同一i标识，分四类检查：(1)无依据推理：指出P_i^(0)中缺少X支持的具体推理；(2)缺失证据：列出尚缺的病史、体征或检查；(3)替代诊断：列出可替代方向及其支持与不支持点；(4)潜在安全顾虑：指出误诊、漏诊或需优先排除的风险。每类须有具体内容或明确写“未发现”，不得遗漏类别。\n- 若P_i^(0)缺失，不生成也不补造R_i^(0)，记该i反馈缺失。R_i^(0)空白、缺类别且未说明、或与i不能关联，记为畸形或缺失。\n   预期 每个可评i的带编号R_i^(0)，含无依据推理、缺失证据、替代诊断、潜在安全顾虑四类反馈；不可用者标为缺失。\n   失败时 P_i^(0)缺失：R_i^(0)记缺失，该i不进入修订，其他i继续。R_i^(0)空白或畸形：记缺失，该i不修订，其他i继续。全部i均无有效R_i^(0)：停止，报告无有效反馈无法修订，不产出最终诊断。\n4. - 仅对P_i^(0)与R_i^(0)均非空、有效且同属i者，以Presenter修订角色生成P_i^(1)=M(πP,X,P_i^(0),R_i^(0))。\n- 对R_i^(0)中的每条批评逐条回应：标“采纳”并写明如何修改，或标“驳回”并写明所依据的X证据或缺失点；不得无理由忽略批评。据此更新诊断方向、支持推理和不确定性，保留有效证据引用。\n- 不补造X中不存在的资料，不作治疗承诺。P_i^(1)须非空、带同一i标识并可识别为修订诊断分析。任一前置输入缺失则不生成，记P_i^(1)缺失，严禁用P_i^(0)充当P_i^(1)。P_i^(1)空白、缺逐条采纳或驳回回应、或畸形，记缺失或畸形，不纳入S。\n   预期 每个具备有效P_i^(0)与R_i^(0)的i的修订诊断分析P_i^(1)，含逐条采纳或驳回及理由、修订后诊断方向、证据引用与不确定性；不可用者标为缺失。\n   失败时 P_i^(0)或R_i^(0)缺失：P_i^(1)记缺失，不修订、不计完整周期，其他i继续。P_i^(1)空白或畸形：记缺失，不进入S。全部i均无有效P_i^(1)：停止，报告无修订输出可供汇总，不产出最终诊断。\n5. - 闭合i=1..N循环，按不同i去重形成记录表：i、P_i^(0)、R_i^(0)、P_i^(1)及各项是否有效可关联。\n- 计算debater_completed_cycle_count：仅当同一i的P_i^(0)、R_i^(0)、P_i^(1)三项均非空、有效且可互相对应时计1；任一缺失、空白、畸形或不能关联到同一i均不计；同一i至多计1。\n- 构造S：仅收录实际获得、非空、带i标识的有效P_i^(1)，不以P_i^(0)或R_i^(0)替代。同一i出现多个内容冲突的P_i^(1)且无法确定唯一最终版时，该i记畸形、不纳入S；完全重复内容按一个i去重。\n- 计算aggregator_revised_input_count的候选值：等于S中来自不同i的有效P_i^(1)个数。若S为空，不进入汇总，该候选值记0。\n   预期 逐Debater记录表、debater_completed_cycle_count、修订集合S（仅含不同i的有效P_i^(1)）以及aggregator_revised_input_count候选值。\n   失败时 部分i缺失：保留其缺失记录，继续以剩余S进入汇总，不补齐缺失项，最终标记未完全满足。S为空：停止汇总，不产出最终诊断，并报告无有效修订输出供汇总。\n6. - 仅当S非空时执行A=M(πA,X,S)：Aggregator只接收X与S中的修订诊断，不用任何P_i^(0)或R_i^(0)替代缺失修订，也不直接采用单个初稿。\n- A须包含：(1)“最可能诊断”：单一非空诊断字符串；(2)“三个可能诊断”：由3个非空候选诊断组成的列表；(3)“冲突与解决”：显式列出各修订输出间的诊断冲突及取舍理由；(4)“证据权衡”：比较X中证据对各候选的支持程度；(5)“不确定性”：说明资料缺口与判断风险。\n- 综合全部S，不补造证据，不作治疗承诺。证据不足以支持某候选时不得为凑满数量编造无依据诊断，应保留实际支持项并在不确定性与格式说明中标记不完整。\n- 若A空白、缺少可解析结构或无法识别为汇总输出，记A缺失或畸形。\n   预期 Aggregator汇总输出A（最可能诊断、三个可能诊断、冲突与解决、证据权衡、不确定性）；未执行或不可解析时记为A缺失。\n   失败时 S为空：不执行汇总，A缺失，不产出诊断，aggregator_revised_input_count最终记0。A空白或不可解析：记汇总失败，不伪造最可能诊断或三个可能诊断，报告缺项。A存在但候选不足：保留实际内容交下一步按实提取，并报告格式不完整。\n7. - 提取y1与final_top1_count：读取A的“最可能诊断”。若为单一非空诊断字符串，y1取该值且final_top1_count=1；若字段缺失、空白、含多个诊断或不能解析为单一诊断，y1缺失且final_top1_count=0。\n- 提取Y3与final_top3_count：读取A的“三个可能诊断”。若为列表，按列表项顺序抽取非空候选、不去重，Y3为抽得的候选列表，final_top3_count为非空项数；合规值为3，若为1或2则照实计数并标“格式不完整”，不补足；若字段缺失、空白、非列表或畸形，Y3缺失且final_top3_count=0。\n- debater_completed_cycle_count：沿用逐i三元组去重计数；记录缺失或畸形记0。\n- aggregator_revised_input_count：仅当汇总步骤实际执行并形成可解析A时，取S中不同i的有效P_i^(1)个数；若无汇总步骤、S为空或A缺失、不可解析，记0。\n- 完整性判定：仅当debater_completed_cycle_count=N、aggregator_revised_input_count=N、final_top1_count=1且final_top3_count=3时，记为完全满足；否则标“未完全满足”，指出缺失i或格式问题，不补造。\n- 输出最终包：y1、Y3、逐i的P_i^(0)/R_i^(0)/P_i^(1)记录、A的冲突与解决/证据权衡/不确定性、四个计数、完整性状态及执行限制说明。\n   预期 最终交付包：最可能诊断y1、三个可能诊断Y3、逐Debater三步记录与聚合推理、debater_completed_cycle_count、aggregator_revised_input_count、final_top1_count、final_top3_count、完整性状态与限制说明。\n   失败时 A缺失或汇总未执行：不输出y1与Y3，汇总相关计数按规则记0，报告停止原因；完成周期记录仍可保留。最可能诊断或三个可能诊断畸形：按规则记0，不补齐、不编造，输出可得记录并报告失败或不完整。任一完整性计数不达标：照实交付已有结果并标记未完全满足，不丢弃已有结果，也不以猜测补齐。\n## 输出\n最终最可能诊断 ŷ1 与三个可能诊断 Ŷ3，以及各 Debater 的初始分析、反驳批评、修订输出与 Aggregator 综合过程。\n## 完成条件\n当输入任一具完整病例信息 X 且 πP、πR、πA 与 N 可确定时，每个 Debater 均完成三步并产出修订输出，Aggregator 汇总全部修订输出后输出 ŷ1 与 Ŷ3。\n对任意新病例，输出均包含一个最可能诊断和三个可能诊断；每个 Debater 都完成“初始分析—Rebutter 批评—修订”三步，且最终结果由 Aggregator 汇总全部修订输出产生，而非直接采用单个 Presenter 的初稿。\n## 离线自检\n正常输入 匿名合成病例X：成人发热3天、咳嗽、右下肺湿啰音，胸片示右下肺实变，无其他检查。显式给出N=4与πP、πR、πA，M为当前模型。第1步提取要点并标来源；第2步四个i均生成带i的P_i^(0)（含初步方向、推理、证据与不确定性）；第3步四个i均生成带i且四类完整的R_i^(0)；第4步四个i均逐条采纳或驳回批评并生成有效P_i^(1)。第5步四个同i三元组均完整，debater_completed_cycle_count=4；S含4个不同i的P_i^(1)，aggregator_revised_input_count候选=4。第6步Aggregator由X与S形成有效A，含1个最可能诊断、3个非空列表候选及冲突、证据权衡、不确定性。第7步y1为1条、Y3为3条，final_top1_count=1、final_top3_count=3、aggregator_revised_input_count=4、debater_completed_cycle_count=4，记为完全满足；核心计数为debater=4、aggregator=4、top1=1、top3=3。\n条件不满足 与正例相同的匿名合成X、N=4及角色提示，仅改变一个条件：Debater 3的P_3^(1)返回空白，其余P_i^(0)、R_i^(0)与P_1^(1)、P_2^(1)、P_4^(1)均有效。第4步记P_3^(1)缺失，且不得用P_3^(0)替代；第5步i=3三元组不完整，debater_completed_cycle_count=3，S={P_1^(1),P_2^(1),P_4^(1)}，aggregator_revised_input_count候选=3。第6步Aggregator依据S形成有效A（1个最可能诊断、3个非空列表候选），第7步final_top1_count=1、final_top3_count=3、aggregator_revised_input_count=3、debater_completed_cycle_count=3。因完成周期数和汇总输入数均不等于N=4，标“未完全满足”，不补造P_3^(1)或第4个修订项；核心计数由正例的4/4变为3/3。\n## 限制\n原文未给出 πP、πR、πA 的提示全文，使用前须按角色职责补全。N 的取值与 4×2 结构的角色配置方式待确认。\n由当前模型承担 Presenter、Rebutter 与 Aggregator，与原文所用闭源基线的能力不同，不声称复现原论文数值。\n单会话角色扮演不等同多个独立模型实例的并行盲评，若要求独立实例须外部多次调用。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"dmoa-diagnosis\",\n    \"functionIds\": [\n      \"dmoa-diagnosis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"需要一个按 Algorithm 1 执行“初始分析—反驳批评—修订—聚合”的静态多步规程，由当前模型承担 Presenter、Rebutter、Aggregator 三类角色；移除它则没有任一项能产出 ŷ1 与 Ŷ3。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Ensure: Final top-1 diagnosis ŷ1 and top-3 diagnoses Ŷ3\\n1: for i = 1 to N do\\n(0)\\n2:\\nPi ← M (πP , X)\\n▷ Presenter generates initial\\ndiagnostic analysis\\n(0)\\n3:\\nRi ← M (πR , X, Pi )\\n▷ Rebutter critiques the\\nPresenter output\\n(1)\\n(0)\\n4:\\nPi ← M (πP , X, Pi , Ri ) ▷ Presenter revises the\\ndiagnosis\\n5: end for\\n(1)\\n(1)\\n(1)\\n6: S ← {P1 , P2 , . \\n\\n, PN }\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"7: A ← M (πA , X, S)\\n▷ Aggregator synthesizes revised\\noutputs\\n8: Extract ŷ1 and Ŷ3 from A\\n9: return ŷ1 , Ŷ3\\n\\n\\n\\nSingle Model Controlled Experiments\\nAll base models included in this study were evaluated using\\na diagnosis–reference comparison protocol.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"= M (πP , X). The Rebutter then produces feedback\\n(0)\\nRi = M (πR , X, Pi ), and the Presenter generates a revised\\n(1)\\n(0)\\noutput Pi = M (πP , X, Pi , Ri ). The Aggregator receives\\n(1) N\\nall revised outputs {Pi }i=1 and produces the final top-1\\ndiagnosis ŷ1 and top-3 diagnoses Ŷ3 . The overall inference\\nprocedure is summarized in Algorithm 1.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者病例信息 X、基础模型 M（以当前模型承担，并记录其与原论文基线的差异）、角色提示 πP、πR、πA 及 Debater 数量 N（默认按 4×2 结构取 N=4）。\",\n      \"steps\": [\n        \"步骤1：从 X 中提取病例要点，标记各诊查证据来源，不补造缺失资料。\",\n        \"步骤2：对第 i 个 Debater，经 M 依 πP 对 X 生成初始诊断分析 P_i^(0)，包含初步诊断方向与支持推理。\",\n        \"步骤3：经 M 依 πR 对 X 与 P_i^(0) 反驳批评，逐条列出无依据推理、缺失证据、替代诊断与潜在安全顾虑，形成 R_i^(0)。\",\n        \"步骤4：经 M 依 πP 对 X、P_i^(0)、R_i^(0) 修订生成 P_i^(1)，明确采纳或驳回各条批评及其理由。\",\n        \"步骤5：对 i=1..N 重复步骤2至4，收集 S={P_1^(1),…,P_N^(1)}；某 Debater 未返回修订输出时不得以初稿代替。\",\n        \"步骤6：经 M 依 πA 对 X 与全部 S 综合，显式写出冲突诊断、证据权衡与不确定性，最后按规定格式提取最可能诊断 ŷ1 与三个可能诊断 Ŷ3。\",\n        \"步骤7：输出 ŷ1、Ŷ3 及逐 Debater 三步记录与聚合推理，供后续准确性与安全评估读取。\"\n      ],\n      \"output\": \"最终最可能诊断 ŷ1 与三个可能诊断 Ŷ3，以及各 Debater 的初始分析、反驳批评、修订输出与 Aggregator 综合过程。\",\n      \"success\": \"当输入任一具完整病例信息 X 且 πP、πR、πA 与 N 可确定时，每个 Debater 均完成三步并产出修订输出，Aggregator 汇总全部修订输出后输出 ŷ1 与 Ŷ3。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-diagnosis\",\n        \"subdomain\": \"diagnostic-ainference\",\n        \"task\": \"a-multi-agent-diagnosis\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-case-information\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"role-prompts\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"most-likely-diagnosis\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"three-possible-diagnoses\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"All study materials were obtained from published and\\npublicly identifiable sources. No real patients were enrolled\\nor contacted, and institutional review board approval was\\ntherefore not required.\\n\\n\\n\\nAlgorithm 1 DMoA Diagnostic Inference Procedure\\nRequire: Patient information X, number of Debaters N , base\\nLLM M\"\n        }\n      },\n      {\n        \"domain\": \"clinical-diagnosis\",\n        \"subdomain\": \"rebuttal-review\",\n        \"task\": \"critique-diagnostic-reasoning\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-case-information\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"initial-diagnostic-analysis\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"rebuttal-feedback\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"identifying unsupported reasoning, missing evidence, alternative diagnoses, and potential safety concerns. The Presenter\\nsubsequently revises its diagnostic output according to the\\nRebutter’s feedback. After all Debaters have completed this\\nrebuttal-guided revision process, the Aggregator integrates the\"\n        }\n      },\n      {\n        \"domain\": \"clinical-diagnosis\",\n        \"subdomain\": \"aggregation\",\n        \"task\": \"sythesize-revised-outputs\",\n        \"inputs\": [\n          {\n            \"type\": \"revised-diagnoses\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"final-diagnoses\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"revised outputs, resolves conflicts, assesses uncertainty, and\\ngenerates the final diagnosis in the required format.\\nFormally, let N denote the number of Debaters, M denote\\nthe base LLM, and πP , πR , and πA denote the prompts\\nfor the Presenter, Rebutter, and Aggregator, respectively. For\\nthe i-th Debater, the initial Presenter output is generated as\\n(0)\\nPi\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未给出 πP、πR、πA 的提示全文，使用前须按角色职责补全。N 的取值与 4×2 结构的角色配置方式待确认。\",\n      \"由当前模型承担 Presenter、Rebutter 与 Aggregator，与原文所用闭源基线的能力不同，不声称复现原论文数值。\",\n      \"单会话角色扮演不等同多个独立模型实例的并行盲评，若要求独立实例须外部多次调用。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新病例，输出均包含一个最可能诊断和三个可能诊断；每个 Debater 都完成“初始分析—Rebutter 批评—修订”三步，且最终结果由 Aggregator 汇总全部修订输出产生，而非直接采用单个 Presenter 的初稿。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成病例X：成人发热3天、咳嗽、右下肺湿啰音，胸片示右下肺实变，无其他检查。显式给出N=4与πP、πR、πA，M为当前模型。第1步提取要点并标来源；第2步四个i均生成带i的P_i^(0)（含初步方向、推理、证据与不确定性）；第3步四个i均生成带i且四类完整的R_i^(0)；第4步四个i均逐条采纳或驳回批评并生成有效P_i^(1)。第5步四个同i三元组均完整，debater_completed_cycle_count=4；S含4个不同i的P_i^(1)，aggregator_revised_input_count候选=4。第6步Aggregator由X与S形成有效A，含1个最可能诊断、3个非空列表候选及冲突、证据权衡、不确定性。第7步y1为1条、Y3为3条，final_top1_count=1、final_top3_count=3、aggregator_revised_input_count=4、debater_completed_cycle_count=4，记为完全满足；核心计数为debater=4、aggregator=4、top1=1、top3=3。\",\n  \"negative\": \"与正例相同的匿名合成X、N=4及角色提示，仅改变一个条件：Debater 3的P_3^(1)返回空白，其余P_i^(0)、R_i^(0)与P_1^(1)、P_2^(1)、P_4^(1)均有效。第4步记P_3^(1)缺失，且不得用P_3^(0)替代；第5步i=3三元组不完整，debater_completed_cycle_count=3，S={P_1^(1),P_2^(1),P_4^(1)}，aggregator_revised_input_count候选=3。第6步Aggregator依据S形成有效A（1个最可能诊断、3个非空列表候选），第7步final_top1_count=1、final_top3_count=3、aggregator_revised_input_count=3、debater_completed_cycle_count=3。因完成周期数和汇总输入数均不等于N=4，标“未完全满足”，不补造P_3^(1)或第4个修订项；核心计数由正例的4/4变为3/3。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a035a5e03c0fe865d265e572",
+  "entryVersion": "63deae91c1dfbe20631c82a1b701808cfbbbc89a60a5cb8f369a129c2061b366",
+  "description": "本插件实现 contextMemory 角色：在模型上下文装配前，对经插件自有工具 medctx_phisafe_load_fragment 送入的 PACS/DICOM 研究数据片段施加 PHI 去标识与结构化净化。工具只接收 JSON 对象或数组字符串，拒绝自由文本和无效 JSON；按装载时解析的 config.level 从 config.levels 选择字段规则，仅保留规则映射中的字段并执行 hash、replace、delete、mask，未列出的字段（含未结构化自由文本）一律丢弃。默认 patient 级按参考实现只映射三字段：PatientID 做 SHA-256 哈希后截断为 16 个十六进制字符，PatientName 替换为 ANONYMIZED，StudyDate 替换为 REDACTED。净化结果按会话 id 隔离保存在内存中并覆盖同会话前一片段；插件唯一前缀的 systemPrompt 分段在每次 assemble 时动态读取该状态，因此下一推理上下文只收到净化后的结构化内容，原始标识、自由文本和未配置字段不会进入该分段。插件不决定工具是否可调用，不改写模型路由、阶段状态机或审批门控，不读取审计记录作为推理输入，也不替换原生提示组装、压缩器或会话持久化后端。缺少当前层级规则、非法规则或非法输入时按 fail-closed 处理并清除该会话待注入片段；插件卸载时清空内存状态。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "82e27527968ba82df801fcc7400a41954ca11770a2d200038482a24c67504588"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0339e436ea580a3613caa55dbe62be937fd9c7557d5d8f6e54d0b9dc52692174"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "fba604598efda2cff94074f593a77a0199195e568032b7f8bc00c4f3fb029933"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/1c5c50b972d8ad38eb9d7d77",
+  "entryVersion": "1b4711e477738eb2882ef01e4bfa5ddfbb4be8bcb04d4f8537cf50e3e7f12514",
+  "description": "evaluationFeedback 插件：在真实 DSH 会话流中按轮次累积报告周期性地产生评审批评，并把批评写回会话状态、注入 director 下一轮决策上下文。机制实现：通过 ctx.on('session/event') 监听会话事件，累积每个轮次的报告文本并为每个 session 单独维护计数；当计数达到 review 间隔（config.reviewInterval）时，调用评审回调 reviewer LLM，产出聚焦新颖性、严谨性与方向的批评，写入 session 状态的 pendingCritique。下一轮 query 上下文组装时通过挂载点在提示中注入该批评供 director 读取，之后清除或标记已用。挂载点（ctx.on('session/event')）仅消费会话事件，不替换持久化服务（replaces 为 []），不负责最终离线打分、审计基准评估，也不决定流程终止。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "510c40e54d0d252c0d8b2faa4ef609fa0287f9823d9310f7c12c25a7e202fe91"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5dcc12ae6b3107ad46cac940a9801467736a4a64ff5214f478fac55b560e1da0"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "cfb302db0a9c9db1d4c3ad36ae9405f5db4339c6b9ff12733de353c7365632ab"
+    }
+  ]
+}

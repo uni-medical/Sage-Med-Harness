@@ -1,0 +1,48 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:97803b2a2dd80fb93ff89c74783c9e5b09ab6bfb5c41b224cade2c6f1df890d3",
+    "type": "skill",
+    "name": "trial-binary-scoring-skill",
+    "description": "对 Task 3 二元分类的预测结果与真实监管标签评分，输出 balanced accuracy、F1 与 Cohen's kappa，并按类别不平衡一并报告。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": []
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "classification-metrics",
+      "task": "binary-scoring",
+      "inputs": [
+        {
+          "type": "prediction-labels"
+        },
+        {
+          "type": "ground-truth-labels"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "classification-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: trial-binary-scoring-skill\ndescription: \"对 Task 3 二元分类的预测结果与真实监管标签评分，输出 balanced accuracy、F1 与 Cohen's kappa，并按类别不平衡一并报告。\"\n---\n\n# trial-binary-scoring-skill\n## 输入\n系统对 Task 3 的二元预测结果与试验的真实监管结果标签。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从二元预测与真实标签收集计数。令预测为正例（1）且标签为正例（1）记为真正例 TP；预测为 1 而标签为 0 记为假正例 FP；预测为 0 而标签为 0 记为真负例 TN；预测为 0 而标签为 1 记为假负例 FN。检查每对取值均在 {0,1}，两序列等长且至少各含一个正例与一个负例；否则不得计算平衡指标，报告缺项并停止。输出 N=TP+FP+TN+FN 及 TP、FP、TN、FN。\n   预期 第1步产出：混淆矩阵计数对象，含 TP、FP、TN、FN 与样本总数 N；后续步骤沿用第1步的 TP、FP、TN、FN。\n   失败时 任一取值非 {0,1}、序列长度不一致、输入为空或缺少正例/负例时，停止计算并向用户报告具体缺失项（哪一条件未满足），不输出指标。\n2. 计算 balanced accuracy=(TPR+TNR)/2，其中真正例率 TPR=TP/(TP+FN)（正例中被判为 1 的比例），真负例率 TNR=TN/(TN+FP)（负例中被判为 0 的比例）。仅当第1步已确认 TP+FN>0 且 TN+FP>0 时计算；否则该指标缺项，报告分母为零对应的类别。结果以 0 到 1 的数值报告。\n   预期 第2步产出：balanced_accuracy 数值，以及中间量 TPR、TNR；若分母不足则标为缺项并附说明。\n   失败时 第1步停止或某类别分母为 0 时，balanced_accuracy 记为缺项并报告原因；不阻止其余指标按各自条件计算。\n3. 计算 F1=2PR/(P+R)，其中正例精确率 P=TP/(TP+FP)（预测为 1 中真正为 1 的比例），正例召回率 R=TP/(TP+FN)（正例中被正确判为 1 的比例）。仅当 TP+FP>0 与 TP+FN>0 同时成立时计算；若 P 与 R 中任一为 0（含 TP=0）则 F1=0；任一分母为 0 时 F1 记为缺项并报告该分母。结果以 0 到 1 的数值报告。\n   预期 第3步产出：F1 数值（或 0 或缺项说明），以及中间量 P、R。\n   失败时 任一必需分母为 0 时 F1 记为缺项并报告；TP=0 时按规则得 F1=0 而非缺项。不影响 balanced accuracy 与 Cohen's kappa 的独立结果。\n4. 计算 Cohen's kappa=(po-pe)/(1-pe)。po=(TP+TN)/N 为观测一致率；pe=[((TP+FP)*(TP+FN)+(TN+FN)*(TN+FP))]/(N*N) 为按各类别预测与标签边际比例相乘得到的随机一致率。仅当 N>0 且 pe≠1 时计算；若 N>0 且 pe=1（两序列完全同类或预测与标签同分布且单一取值）则 kappa 记为缺项并报告无法定义，不得填 0。结果在 [-1,1] 内以数值报告。\n   预期 第4步产出：Cohen's kappa 数值（或不可定义说明），以及中间量 po、pe。\n   失败时 N=0 或 pe=1 时记为缺项并报告原因；其余已得指标照常保留，不得用猜测值补齐。\n5. 汇总第2至第4步产出的 balanced_accuracy、F1、Cohen's kappa 三项指标，连同第1步混淆矩阵计数与样本量一并报告；若存在类别不平衡（两标签类别计数明显不等，例如正例与负例数量不同），必须在报告中并列给出 balanced_accuracy 与 Cohen's kappa，不得只报普通准确率替代。任一指标准为缺项时保留其余指标并逐项写明缺项原因。\n   预期 最终产出：包含 balanced_accuracy、F1、Cohen's kappa 三数值（或各自缺项说明）、混淆矩阵 TP/FP/TN/FN 与 N、以及类别不平衡说明的报告对象。\n   失败时 若三项指标全部缺项则报告无法评分及原因；只要至少一项可算即完整交付该部分并标注其余缺项，不得静默省略或伪造数值。\n## 输出\nbalanced accuracy、F1 与 Cohen's kappa 三项指标。\n## 完成条件\n对任意预测与标签输入都能算出三项指标；类别不平衡时仍按 balanced accuracy 与 kappa 报告。\n对任意预测与标签输入都能算出三项指标；类别不平衡时仍按 balanced accuracy 与 kappa 报告。\n## 离线自检\n正常输入 合成匿名输入：标签=[1,1,0,0,0,1]，预测=[1,0,0,0,1,1]。第1步计数得 TP=2、FP=1、TN=2、FN=1，N=6。第2步：TPR=2/3，TNR=2/3，balanced_accuracy=(2/3+2/3)/2≈0.6667。第3步：P=2/3，R=2/3，F1=2*(2/3)*(2/3)/(4/3)=0.6667。第4步：po=(2+2)/6=0.6667，pe=[((3)*(3)+(3)*(3))]/36=18/36=0.5，kappa=(0.6667-0.5)/(1-0.5)=0.3333。最终报告：balanced_accuracy≈0.6667、F1≈0.6667、Cohen's kappa≈0.3333，混淆矩阵(TP=2,FP=1,TN=2,FN=1)，并注明负例(3)多于正例(3)相等但仍并列报告平衡指标。\n条件不满足 合成异常与边界输入：(a) 预测=[1,1,1,1]，标签=[1,1,0,0]：第1步得 TP=2、FP=2、TN=0、FN=0，含正反例，但第2步 TNR=0/(0+2)=0，TNR 分母非零可算，balanced_accuracy=(1+0)/2=0.5；TN=0 使 F1 仍可算：P=2/4=0.5，R=2/2=1，F1=2*0.5*1/(1.5)=0.6667；第4步 po=(2+0)/4=0.5，pe=[(4*2)+(2*2)]/16=12/16=0.75，pe≠1，kappa=(0.5-0.75)/0.25=-1.0，三项均为有效数值但 kappa 为负。(b) 输入仅含一类标签如 标签=[1,1]，预测=[1,0]：第1步因缺少负例，按动作检验不得计算平衡指标并停止，报告负例数为 0 的缺项。(c) 输入 标签=[1,1,0,0]，预测=[1,1,0,0]：po=1，pe=[((2)*(2)+(2)*(2))]/16=0.5，kappa=(1-0.5)/(0.5)=1.0 正常。以上各项严格由步骤明文推出：缺类时拒绝并报告缺项，可算项按公式给出而不猜测。\n## 限制\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"trial-binary-scoring-skill\",\n    \"functionIds\": [\n      \"binary-classification-scoring\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能仅需对二元预测与真实标签做数值计算（balanced accuracy、F1、Cohen's kappa），无外部数据/权重/软件依赖，currentModel 可直接按公式完成；移除它会缺少三项评测指标这一独立产出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For the binary classiﬁcation task (Task\\n3), we report balanced accuracy, F1, and Cohen’s kappa to account for class imbalance [34, 35].\\n\\n\\n\\nTrialAtlas\\nTrialAtlas is a hierarchical organization of LLM agents that coordinate through explicit layers: a Director,\\nits Department Heads, and the Working Agents (Fig.\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"`S` and the correct set `G`: precision = |S ∩ G| / |S|, recall = |S ∩ G| / |G|, F1 = harmonic mean;\\nreport the mean over questions. For Task 3, report balanced accuracy, F1, and Cohen's kappa.\\n\\n## Citation\\n\\n```bibtex\\n@article{trialatlas,\\n  title   = {TrialAtlas: Multi-Agent Research Organization for Clinical Trial Design and Optimization},\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"系统对 Task 3 的二元预测结果与试验的真实监管结果标签。\",\n      \"steps\": [\n        \"由 currentModel 按输入统计混淆矩阵分量（真正例、假正例、真负例、假负例）。\",\n        \"计算 balanced accuracy=(TPR+TNR)/2，其中 TPR 与 TNR 为真正例率与真负例率。\",\n        \"计算 F1=2PR/(P+R)，其中 P 与 R 为正例的精确率与召回率。\",\n        \"计算 Cohen's kappa=(po-pe)/(1-pe)，其中 po 为观测一致率，pe 为随机一致率。\",\n        \"输出 balanced accuracy、F1 与 Cohen's kappa 三项指标，按类别不平衡情况一并报告。\"\n      ],\n      \"output\": \"balanced accuracy、F1 与 Cohen's kappa 三项指标。\",\n      \"success\": \"对任意预测与标签输入都能算出三项指标；类别不平衡时仍按 balanced accuracy 与 kappa 报告。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evaluation\",\n        \"subdomain\": \"classification-metrics\",\n        \"task\": \"binary-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"prediction-labels\"\n          },\n          {\n            \"type\": \"ground-truth-labels\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"classification-metrics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"For the binary classiﬁcation task (Task\\n3), we report balanced accuracy, F1, and Cohen’s kappa to account for class imbalance [34, 35].\\n\\n\\n\\nTrialAtlas\\nTrialAtlas is a hierarchical organization of LLM agents that coordinate through explicit layers: a Director,\\nits Department Heads, and the Working Agents (Fig.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意预测与标签输入都能算出三项指标；类别不平衡时仍按 balanced accuracy 与 kappa 报告。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成匿名输入：标签=[1,1,0,0,0,1]，预测=[1,0,0,0,1,1]。第1步计数得 TP=2、FP=1、TN=2、FN=1，N=6。第2步：TPR=2/3，TNR=2/3，balanced_accuracy=(2/3+2/3)/2≈0.6667。第3步：P=2/3，R=2/3，F1=2*(2/3)*(2/3)/(4/3)=0.6667。第4步：po=(2+2)/6=0.6667，pe=[((3)*(3)+(3)*(3))]/36=18/36=0.5，kappa=(0.6667-0.5)/(1-0.5)=0.3333。最终报告：balanced_accuracy≈0.6667、F1≈0.6667、Cohen's kappa≈0.3333，混淆矩阵(TP=2,FP=1,TN=2,FN=1)，并注明负例(3)多于正例(3)相等但仍并列报告平衡指标。\",\n  \"negative\": \"合成异常与边界输入：(a) 预测=[1,1,1,1]，标签=[1,1,0,0]：第1步得 TP=2、FP=2、TN=0、FN=0，含正反例，但第2步 TNR=0/(0+2)=0，TNR 分母非零可算，balanced_accuracy=(1+0)/2=0.5；TN=0 使 F1 仍可算：P=2/4=0.5，R=2/2=1，F1=2*0.5*1/(1.5)=0.6667；第4步 po=(2+0)/4=0.5，pe=[(4*2)+(2*2)]/16=12/16=0.75，pe≠1，kappa=(0.5-0.75)/0.25=-1.0，三项均为有效数值但 kappa 为负。(b) 输入仅含一类标签如 标签=[1,1]，预测=[1,0]：第1步因缺少负例，按动作检验不得计算平衡指标并停止，报告负例数为 0 的缺项。(c) 输入 标签=[1,1,0,0]，预测=[1,1,0,0]：po=1，pe=[((2)*(2)+(2)*(2))]/16=0.5，kappa=(1-0.5)/(0.5)=1.0 正常。以上各项严格由步骤明文推出：缺类时拒绝并报告缺项，可算项按公式给出而不猜测。\"\n}"
+    }
+  ]
+}

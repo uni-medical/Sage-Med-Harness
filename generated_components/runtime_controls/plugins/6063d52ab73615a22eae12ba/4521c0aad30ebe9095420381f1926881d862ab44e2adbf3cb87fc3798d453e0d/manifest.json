@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/6063d52ab73615a22eae12ba",
+  "entryVersion": "4521c0aad30ebe9095420381f1926881d862ab44e2adbf3cb87fc3798d453e0d",
+  "description": "本插件在 DSH 中以默认叠加方式实现原文 Coder 路由器的抽象子任务状态转移控制：插件名 subtask-retry-routing-control，仅注入 tools。它全局监听 session/event 的 turn/end，可选监听 agent/created，提供带插件前缀的工具 subtask_retry_routing_submit 与服务 subtaskRetryRoutingControl，两者共用导出的纯状态机 reduceRouting。输入为合成的子任务状态与事件：currentSubtaskIndex、totalSubtasks、routerDecision（continue/redo/fix/alter plan）、validationFailed、allSubtasksCompleted、failureFeedback、reset。规则：校验失败或 R=redo 时对末个子任务发出 redo 指令并携带累积失败反馈；R=fix 且校验未失败时发出 fix 指令并携带失败反馈；R=continue 且校验明确未失败时推进到下一子任务并清空当前反馈；R=alter plan 或 allSubtasksCompleted=true 时发出 stop 并进入终止态。校验失败与 R=fix 同时成立且未显式给出 config.conflictPriority（redo|fix）时返回 blocked 并报告缺少 config.conflictPriority，不自行选择分支。终止后除非 reset:true 不再产生转移。按会话隔离状态，无会话的工具调用使用隔离默认键。可选 config.autoDrive=true 时须显式给出正整数 config.maxAutoTurns，才允许在 turn/end 通过 agent.followup 追发带路由指令的下一回合；缺少 maxAutoTurns 时不自动追发并在结果中报告。插件不执行代码，不生成 R(state) 或视觉反馈。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ad13e62fe2a1a62bb27fc55e9ffa80e2723ee739ebf8688f6d498665d8772e81"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "853113d557610f2e0e669988b4e8c7b47fdb64f25ad9f26c4356a69301467271"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "3eae922cf338a751dc2ec45b99df8d6b5a3baaca369011de14b02f4df7e297d0"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:b0d618197ba44528d7788c45171571d8c73ba03e583e8b03a8214e6813d35d42",
+    "name": "py-task1-50affc2fe3d9",
+    "source": {
+      "repository": "https://github.com/ljwztc/MedChain",
+      "revision": "35ab53e3c601831a7bca181c72ecad6b12b55ff3"
+    },
+    "description": "py-task1-50affc2fe3d9 --json <JSON 对象> · def task1(patient_description=None, env=\"answer\", feedback=None, ori_result=None, ori_first_room=None, rag_judge=True, rag_case_content=None): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "task1",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "patient_description"
+          },
+          {
+            "type": "unknown",
+            "format": "env"
+          },
+          {
+            "type": "unknown",
+            "format": "feedback"
+          },
+          {
+            "type": "unknown",
+            "format": "ori_result"
+          },
+          {
+            "type": "unknown",
+            "format": "ori_first_room"
+          },
+          {
+            "type": "unknown",
+            "format": "rag_judge"
+          },
+          {
+            "type": "unknown",
+            "format": "rag_case_content"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "clinical-decision",
+      "task": "specialty-referral",
+      "inputs": [
+        {
+          "type": "clinical-case",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "specialty-referral",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ljwztc/MedChain\",\n  \"revision\": \"35ab53e3c601831a7bca181c72ecad6b12b55ff3\",\n  \"directory\": \"\",\n  \"bin\": \"py-task1-50affc2fe3d9\",\n  \"python\": {\n    \"path\": \"task_framework/task1_triage.py\",\n    \"sha256\": \"4088fe7a3e5fa93f22f8277c2bef4b222e6c5c94e2545110d2db2a95a27cde16\",\n    \"name\": \"task1\",\n    \"signature\": \"def task1(patient_description=None, env=\\\"answer\\\", feedback=None, ori_result=None, ori_first_room=None, rag_judge=True, rag_case_content=None):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"patient_description\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"env\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"feedback\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"ori_result\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"ori_first_room\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"rag_judge\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"rag_case_content\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"task_framework/task1_triage.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"task_framework/task1_triage.py\",\n        \"sha256\": \"4088fe7a3e5fa93f22f8277c2bef4b222e6c5c94e2545110d2db2a95a27cde16\"\n      },\n      {\n        \"path\": \"utils/funtion_api.py\",\n        \"sha256\": \"ffa40c1899960c8b1cdd6ac022446280f84791badf0d0774e43593683bfeb3e0\"\n      },\n      {\n        \"path\": \"utils/llm_api.py\",\n        \"sha256\": \"b7aa145f3bcee39c7fbd633ef1a16351537f4fc63f505faa7b36c73a44bb4458\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"anthropic\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openpyxl\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f2052f4105edac0854889b61",
+  "entryVersion": "3d0e17815c3a0b34709b11f6e12e24ae3eff653fe2c48c2f96a55052b47142ac",
+  "description": "本插件实现 MARCH 共识迭代中 Attending 每轮聚合更新后的门控（iteration-stop-gate），以 Cordis 的 `session/event` 中 `turn/end` 为回合边界，读取宿主上报的抽象共识状态，并在显式提供 `maxRounds`（最大轮数 T）与 `stableConsensus`（稳定共识判定）后执行：`stableConsensus === true` 或 `round >= maxRounds` 时终止当前迭代、清空下一轮请求并锁定该 run，后续提交被拒绝；两者均不成立时恰好产生一次 `next-round-request`，请求进入下一轮（`round + 1`）。插件不自行判定稳定共识、不补造 T 默认值、不聚合报告，也不处理患者记录或临床结论。\n\n宿主接口：注册工具 `march_iteration_gate_submit`，在 Attending 聚合回合内提交 `report`、`round`、`stableConsensus`，以及可选的 `maxRounds` 和 `runId`。有 agent 会话时 runId 绑定 `exec.agent.session.id`（传入不同 runId 会被拒绝）；无会话裸调用必须显式提供唯一 `runId`。工具只登记待处理状态，随后由 `session/event` 的 `turn/end` 回调按 session.id 自动消费，或由宿主调用服务 `marchIterationGate.flushPending(runId)`。服务还提供 `submitUpdate(runId, update)` 与 `clearRun(runId)`。输出通过插件事件 `march/iteration-stop-gate/next-round-request` 或 `march/iteration-stop-gate/iteration-termination` 通知编排方。每条待处理状态只消费一次，重复消费返回 `noop`；配置可设固定 `maxRounds`，未配置时首次提交必须显式提供，之后同一 run 的 T 必须一致。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d08443794ef350ffd0ae5a74566ac2f34c0a6b742a4996f0a7a770e673672d5a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4356abf0d4b08d4c713e0c1054ab034f17e6f439a373983aaf399a9b197db90a"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "0f849e0d8ec62d0ee90acd721c9bc611fccedd5d4dec2c03be44e1c9cc7e7eb0"
+    }
+  ]
+}

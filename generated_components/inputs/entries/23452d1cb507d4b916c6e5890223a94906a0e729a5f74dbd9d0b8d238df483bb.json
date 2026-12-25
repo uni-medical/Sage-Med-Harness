@@ -1,0 +1,59 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:2411a24459dba523e3f4d2ea5ae58e3a50f05e5fac6b28cea2e487b38cf79c6f",
+    "name": "py-analyze-evaluation-results-a8aa728b62ee",
+    "source": {
+      "repository": "https://github.com/SPIRAL-MED/MedMCP-Calc",
+      "revision": "9f77883e702b7a56feb7b7bd1c614cf0fb99b7c6"
+    },
+    "description": "py-analyze-evaluation-results-a8aa728b62ee --json <JSON 对象> · def analyze_evaluation_results():\n    \"\"\" Reads the evaluation JSONL file, calculates statistics for:\n1. Process Success Rate\n2. Calculator Selection Accuracy\n3. Calculator Calculation Accuracy\n4. SQL Data Extraction Accuracy\n5. Waste/Redundancy Rates\n6. Tool Usage Statistics\n\nOutp",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Reads the evaluation JSONL file, calculates statistics for:\n1. Process Success Rate\n2. Calculator Selection Accuracy\n3. Calculator Calculation Accuracy\n4. SQL Data Extraction Accuracy\n5. Waste/Redundancy Rates\n6. Tool Usage Statistics\n\nOutp",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "clinical-calculator",
+      "task": "metric-aggregation",
+      "inputs": [
+        {
+          "type": "eval-result-jsonl"
+        },
+        {
+          "type": "ground-truth-jsonl"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metric-summary-csv"
+        },
+        {
+          "type": "metric-detail-csv"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/SPIRAL-MED/MedMCP-Calc\",\n  \"revision\": \"9f77883e702b7a56feb7b7bd1c614cf0fb99b7c6\",\n  \"directory\": \"\",\n  \"bin\": \"py-analyze-evaluation-results-a8aa728b62ee\",\n  \"python\": {\n    \"path\": \"codes/evaluation.py\",\n    \"sha256\": \"d3ad081950576c51d098917c2254bfabc5209f69f854d4829b90dc3e2655ba01\",\n    \"name\": \"analyze_evaluation_results\",\n    \"signature\": \"def analyze_evaluation_results():\\n    \\\"\\\"\\\"\",\n    \"description\": \"Reads the evaluation JSONL file, calculates statistics for:\\n1. Process Success Rate\\n2. Calculator Selection Accuracy\\n3. Calculator Calculation Accuracy\\n4. SQL Data Extraction Accuracy\\n5. Waste/Redundancy Rates\\n6. Tool Usage Statistics\\n\\nOutp\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"codes/evaluation.py\",\n    \"root\": \"codes\",\n    \"files\": [\n      {\n        \"path\": \"codes/agent/llm.py\",\n        \"sha256\": \"3ec0e39d50e488f7368ff5b94393a8a93b4c55a4b6a815fde7823743ff5a7619\"\n      },\n      {\n        \"path\": \"codes/evaluation.py\",\n        \"sha256\": \"d3ad081950576c51d098917c2254bfabc5209f69f854d4829b90dc3e2655ba01\"\n      }\n    ],\n    \"importArgumentReaders\": [\n      \"codes/evaluation.py\"\n    ],\n    \"importOutputDirectories\": [\n      \"logs\"\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"jsonlines\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"de05bebe760a906fdfb3e5bf9e92fe045a665c6439b7b204c5b4427ac8a58197\",\n          \"requirement\": \"jsonlines==4.0.0\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"de05bebe760a906fdfb3e5bf9e92fe045a665c6439b7b204c5b4427ac8a58197\",\n          \"requirement\": \"openai==2.9.0\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"de05bebe760a906fdfb3e5bf9e92fe045a665c6439b7b204c5b4427ac8a58197\",\n          \"requirement\": \"pandas==2.3.3\"\n        }\n      },\n      {\n        \"module\": \"rich\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"de05bebe760a906fdfb3e5bf9e92fe045a665c6439b7b204c5b4427ac8a58197\",\n          \"requirement\": \"rich==13.7.1\"\n        }\n      },\n      {\n        \"module\": \"tenacity\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"de05bebe760a906fdfb3e5bf9e92fe045a665c6439b7b204c5b4427ac8a58197\",\n          \"requirement\": \"tenacity==9.1.2\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"de05bebe760a906fdfb3e5bf9e92fe045a665c6439b7b204c5b4427ac8a58197\",\n          \"requirement\": \"tqdm==4.67.1\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

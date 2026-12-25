@@ -1,0 +1,81 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:d247dc53e245fd4ca68fbb3030336b478e97b1f0a1ed5836849fa720fa009846",
+    "type": "skill",
+    "name": "trial-discovery-and-structuring-workflow",
+    "description": "对自由文本临床问题，由当前模型生成可读规则集与函数计划，调用 ClinicalTrials.gov 检索工具获取候选试验并做通用预过滤和格式约束解析，逐条确定性评估规则，最终交付结构化试验摘要与完整审计轨迹（含逐条规则评估、排除原因、FDA 批准状态来源或缺口标注）。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：LLM 解析所用的具体模型与提示配置；本方案由当前 DSH 模型按格式约束提示执行，不依赖特定模型权重。",
+      "待确认：规则集在专家复核前的呈现与修订流程。",
+      "FDA 批准状态校验依赖外部 Drugs.com 版本化参考，可选目录未给出对应检索入口或配置，需另行接入。",
+      "模型差异：原文 LLM 解析由特定模型执行，本方案以当前模型替代，抽取结果可能与原文不同。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-trials",
+      "subdomain": "trial-selection",
+      "task": "rule-based-trial-filtering",
+      "inputs": [
+        {
+          "type": "clinical-query",
+          "format": "free-text"
+        },
+        {
+          "type": "trial-records",
+          "format": "structured"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "eligible-trials",
+          "format": "structured"
+        },
+        {
+          "type": "trial-summaries",
+          "format": "structured"
+        },
+        {
+          "type": "audit-trail",
+          "format": "structured"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/search_clinical_trials",
+      "condition": "缺少该检索工具则无法从 ClinicalTrials.gov 获取候选试验记录，规则化过滤与结构化摘要步骤无法执行。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "values, or\ncontrolled categorical labels) and are subsequently evaluated through deterministic functions. Further details are provided in Supplementary Section A.2. FDA approval status, a common filtering\ncriterion, is inherently dynamic and requires validation against reliable external sources. We address this through an agentic retrieval module (Supplementary Section A.3) that queries Drugs.com\nas a curated, versioned reference to determine approval status for each drug under investigation.\nTrial selection begins with generic pre-filtering conditions common to clinical trial meta-analysis:\ninclusion of interventional studies with completed status, exclusion of Phase IV or missing-phase\ntrials, and requirement of available results or publications. EligMeta then applies the rule-specific\nfunctions sequentially to the retrieved trial records from ClinicalTrials.gov, yielding a filtered set\nof studies that satisfy all specified criteria. The resulting studies are compiled into structured\nsummaries capturing key trial attributes, including interventions, biomarkers, endpoints, and study\ndesign characteristics. These standardized representation",
+        "quote": "as a curated, versioned reference to determine approval status for each drug under investigation.\nTrial selection begins with generic pre-filtering conditions common to clinical trial meta-analysis:\ninclusion of interventional studies with completed status, exclusion of Phase IV or missing-phase\ntrials, and requirement of available results or publications."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: trial-discovery-and-structuring-workflow\ndescription: \"对自由文本临床问题，由当前模型生成可读规则集与函数计划，调用 ClinicalTrials.gov 检索工具获取候选试验并做通用预过滤和格式约束解析，逐条确定性评估规则，最终交付结构化试验摘要与完整审计轨迹（含逐条规则评估、排除原因、FDA 批准状态来源或缺口标注）。\"\n---\n\n# trial-discovery-and-structuring-workflow\n## 输入\n自由文本临床问题（含目标人群、干预、结局及纳入/排除条件），如疾病类型、干预类别、终点、生物标志物分层、试验阶段、入组阈值、监管状态等。\n## 固定工具映射\ntool:search-clinical-trials 必需 mcp:mims-harvard/tooluniverse/search_clinical_trials 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__search_clinical_trials\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 将用户提供的自由文本临床问题（目标人群、干预、结局及纳入/排除条件）翻译为一组精简、可读的规则，每条规则只编码一个选择标准，例如：疾病类型、干预类别、终点要求、生物标志物分层、试验阶段、入组阈值、监管状态。规则应写成当前输入所能支持的形式，并标明每条规则的来源依据；输入未给出的条件不编造阈值或优先级。同时抽取检索参数（疾病/干预/自由文本关键词）供下一步检索使用。输出规则集供专家复核，并记录版本与原文问题。若临床问题为空或无法解析出任何规则，则停止并报告输入缺口，不进入后续步骤。\n   预期 规则集 rules（每条含 rule_id、criterion 类型、可读描述、对应原文片段）与检索参数 query_params（疾病、干预、关键词），供第2步生成函数计划、第3步检索使用。\n   失败时 临床问题缺失、无法解析出任何选择条件或关键词时，停止流程并报告输入缺口，不生成虚构规则。\n2. 为规则集中每条规则生成配对评估模板（函数计划），每条计划写明：待查的注册库字段（如疾病类型、干预、阶段、入组人数、资格标准、研究描述、阶段、结果/发表情况）、解析指令（对自由文本字段的最小化、格式约束提示，要求输出符合预定义 schema：布尔、数值或受控类别标签）、比较算子（如包含、等于、≥、≤）及期望输出类型。明确标注每条规则是否属于 FDA 批准状态类（将在第7步经外部参考校验），并标注需要解析的非结构化字段。若某条规则缺少可映射的字段或算子，标注缺项并请专家复核补充，不得臆造字段。\n   预期 函数计划 function_plan（每条规则对应：rule_id、fields、parsing_instruction、operator、expected_type、needs_fda_flag），供第5、6步使用。\n   失败时 某规则无法映射到可查字段或算子时，标注缺项保留该规则，报告缺口；不得静默修改规则。\n3. 按第1步的检索参数调用已绑定的 ClinicalTrials.gov 检索工具，以疾病、干预及自由文本关键词检索候选试验，获取候选记录（NCT ID 与摘要/关键字段）。记录实际检索参数、返回记录数与完整结果集。若工具不可用、返回空或异常，则停止流程并报告工具不可用或空结果缺项，不得以合成或扮演结果替代。\n   调用条件 始终 调用 mcp__tooluniverse-7d627abe__search_clinical_trials 以第1步 rules 产出的 query_params 作为检索实参：clinical 问题中的疾病/癌种、干预类别及自由文本关键词，映射到该工具自身说明中的对应检索参数（参数名以工具自身说明为准），并保留原始查询文本。\n   预期 candidate_trials（候选试验记录列表，含 NCT ID 与摘要字段）与 retrieval_log（检索参数、返回数量），有效返回结构应为工具返回的试验检索结果集合。\n   失败时 工具未配置/调用失败、返回空列表或格式异常时，停止流程，报告检索工具不可用或空结果的缺项，不得用推测数据补齐。\n4. 对第3步返回的候选试验应用通用预过滤：仅保留干预性研究且状态为已完成者；排除 IV 期或阶段缺失的试验；要求有可用结果或发表（results 或 publications）。对每条候选试验记录四项检查结果与触发排除的条件，记录被排除的具体原因。仅当以上全部满足时才进入下一环节。\n   预期 prefiltered_trials（通过预过滤的试验集合）与 prefilter_log（每条试验四项检查结果及排除原因）。\n   失败时 若所有试验均被预过滤排除，则停止后续规则评估，报告 prefilter_log 与空入选结果；若字段缺失只记录为不满足并指出缺项字段。\n5. 对通过预过滤的试验中每条函数计划指向的非结构化字段（资格标准、研究描述等），由当前模型执行最小化、格式约束的解析指令，抽取结构化值（布尔、数值或受控类别标签），输出必须符合预定义 schema。记录每个试验、每条规则的解析原句、抽取值与置信标注。若字段内容不足以得出确定值，标注 missing 或 uncertain 并留待复核，不用猜测值补齐。模型是执行者：本步骤由当前 DSH 模型直接完成，不依赖特定模型权重；由于模型差异抽取结果可能与论文原结果不同。\n   预期 parsed_values（每条试验、每条规则对应的结构化解析值及原文片段）与解析日志。\n   失败时 解析失败或字段不足以抽取时，标记为 uncertain/missing 并保留待复核记录，继续后续步骤，不得以默许值假定通过。\n6. 按规则顺序对每条试验逐条执行确定性比较评估：使用第2步函数计划的字段、算子与第5步解析值，必要时结合注册库字段，逐条判断通过/排除。记录每条规则对每条试验的评估结果；被排除的试验需指明触发排除的具体规则。一个试验只有通过全部规则才进入最终集合。解析值为 missing/uncertain 时不得判为通过。\n   预期 rule_evaluation_log（每条规则、每条试验的通过/排除结果及触发规则）与 passing_trials（通过全部规则集合）。\n   失败时 若某规则因缺项无法评估，标明该规则缺口并保留试验待复核；无试验通过全部规则时返回空集合与审计日志，不自动放宽规则。\n7. 对规则集中涉及 FDA 批准状态的规则，对通过前述规则的试验中每项研究药物核验其 FDA 批准状态：应通过外部版本化参考（Drugs.com）获取来源并记录来源与版本。检查本机是否已配置该外部入口；若未配置，明示缺口，不编造批准状态，相关规则结果标注为“未验证”。通过验证的批准状态才进入确定性比较。\n   预期 fda_verification_log（每个药物、核验来源/版本或缺口标注、批准状态或“未验证”）及受影响的规则评估更新。\n   失败时 外部 Drugs.com 入口未配置或无法返回时，标注 FDA 批准状态校验缺口，不阻止不使用该规则的流程完成，但相关适用规则结果须写成未验证并报告用户。\n8. 将通过全部规则的试验编译为结构化摘要：干预、生物标志物、终点、研究设计、入组规模等 trial 级别属性（缺失字段标注缺失）。汇总完整审计轨迹：原始查询规则集、函数计划、解析值、逐条过滤与规则评估结果、FDA 核验记录。输出最终入选试验集合与结构化摘要，明确每条入选可追溯到逐条规则结果。\n   预期 final_trials、structured_summaries（各试验关键属性）与 audit_trail（规则集、函数计划、解析值、逐条过滤结果、FDA 核验记录）。\n   失败时 若最终集合为空，仍输出完整审计轨迹并说明每个试验被排除的规则；摘要字段缺失时保留字段缺失标注，不补猜。\n## 输出\n通过全部规则的试验集合，以及结构化摘要（干预、生物标志物、终点、研究设计、入组规模等），并记录规则集、函数计划、解析值、逐条过滤结果形成完整审计轨迹。\n## 完成条件\n每条入选试验都能追溯到逐条规则的确定性评估结果；被排除试验能指出触发排除的具体规则；所有中间产物（规则集、函数计划、解析值、过滤结果）均被记录；FDA 批准状态有外部来源校验记录。\n每条入选试验都能追溯到逐条规则的确定性评估结果；被排除试验能指出触发排除的具体规则；所有中间产物（规则集、函数计划、解析值、过滤结果）均被记录；FDA 批准状态有外部来源校验记录。\n## 离线自检\n正常输入 合成输入：自由文本临床问题“胃癌（胃或胃食管癌），靶向或免疫治疗，终点要求 PFS 或 OS，PD-L1 阳性，已完成 II/III 期，需有结果或发表”。第1步产出规则集：疾病类型=胃癌/胃食管癌、干预类别=靶向/免疫治疗、终点含 PFS 或 OS、生物标志物 PD-L1 阳性、阶段为 II/III、结果或发表可用。第2步为各规则生成函数计划。第3步工具返回合成候选 NCT-A/B/C（替身返回值，仅用于离线自检）：NCT-A 干预性/已完成/III期/PD-L1阳性/有结果且含 PFS；NCT-B 干预性/IV期；NCT-C 干预性/已完成/II期/PD-L1阴性/有结果。第4步预过滤排除 NCT-B（IV期），保留 A、C。第5步解析出 A 终点含 PFS、PD-L1阳性；C 的 PD-L1 阴性。第6步 A 全规则通过入选，C 在生物标志物规则被排除。最终交付 A 的结构化摘要与完整审计轨迹；FDA 规则不适用则记录。\n条件不满足 合成输入：同一胃癌问题但加上脚注“仅限 FDA 已批准药物”。候选试验 NCT-D：干预性研究、已完成、相位缺失（预过滤排除）；NCT-E：干预性、已完成、III期、有结果，但 Drugs.com 外部参考在运行环境未配置。第4步将 NCT-D 因阶段缺失排除并记录触发原因；NCT-E 通过预过滤、解析出各字段并在参与规则评估通过，但第7步检测到 FDA 外部监督入口未配置，记录 FDA 核验缺口并将批准状态规则结果标为“未验证”，不臆造批准状态，最终入选集合需带该未验证标注或按规则严格性视为未通过并报告缺口；整个流程应输出缺口报告而非编造源记录。\n## 限制\n待确认：LLM 解析所用的具体模型与提示配置；本方案由当前 DSH 模型按格式约束提示执行，不依赖特定模型权重。\n待确认：规则集在专家复核前的呈现与修订流程。\nFDA 批准状态校验依赖外部 Drugs.com 版本化参考，可选目录未给出对应检索入口或配置，需另行接入。\n模型差异：原文 LLM 解析由特定模型执行，本方案以当前模型替代，抽取结果可能与原文不同。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"trial-discovery-and-structuring-workflow\",\n    \"functionIds\": [\n      \"trial-discovery-and-structuring\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能需将自由文本临床问题译为可读规则集、生成函数计划、对自由文本字段做格式约束解析、先做通用预过滤再逐条确定性评估、产出通过全部规则的试验集合与结构化摘要，并记录完整审计轨迹。检索环节由选中的 MCP（Search clinical trials）承担，其余规则生成、解析、过滤与审计由当前模型直接完成，故新建 Skill 并以 relations/toolRefs 绑定该 MCP；缺少该检索工具将无法获取候选试验，故设 requires。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"LLM usage is restricted to rule specification and parsing,\\nwhile all selection operations are deterministic and auditable.\\nEligMeta processes this input through two sequential steps that produce intermediate outputs\\nsupporting inspection and expert revision. In the first step, the query is translated into a concise,\\nhuman-readable rule set.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"In the second step, each rule is operationalized through a paired evaluation template, forming\\na function plan that specifies how the rule is applied to trial data. Each function plan defines the\\n5\\n\\n\\nregistry fields to be examined, the parsing instruction for extracting relevant information, the comparison operator, and the expected output type.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For unstructured fields such as eligibility criteria\\nand study descriptions, LLMs extract structured values using minimal, format-constrained prompts.\\nAll extracted outputs conform to predefined schemas (e.g., boolean indicators, numeric values, or\\ncontrolled categorical labels) and are subsequently evaluated through deterministic functions.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"as a curated, versioned reference to determine approval status for each drug under investigation.\\nTrial selection begins with generic pre-filtering conditions common to clinical trial meta-analysis:\\ninclusion of interventional studies with completed status, exclusion of Phase IV or missing-phase\\ntrials, and requirement of available results or publications.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"design characteristics. These standardized representations support downstream landscape analysis\\nand serve as input to the eligibility-aware meta-analysis stage. All intermediate outputs, including\\nrule sets, function plans, parsed field values, and trial-level filtering outcomes, are logged to provide a\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"自由文本临床问题（含目标人群、干预、结局及纳入/排除条件），如疾病类型、干预类别、终点、生物标志物分层、试验阶段、入组阈值、监管状态等。\",\n      \"steps\": [\n        \"由当前模型将自由文本临床问题翻译为可读规则集，每条规则对应一个选择条件（疾病类型、干预类别、终点要求、生物标志物分层、试验阶段、入组阈值、监管状态等），并呈现供专家复核。\",\n        \"为每条规则生成配对评估模板即函数计划，写明待查注册字段、解析指令、比较算子与期望输出类型。\",\n        \"调用 Search clinical trials 工具按疾病/干预/自由文本关键词检索 ClinicalTrials.gov，获取候选试验记录（NCT ID 与摘要），记录检索参数与结果。\",\n        \"先应用通用预过滤：仅保留干预性研究且已完成状态者，排除 IV 期或缺失阶段试验，要求有可用结果或发表。\",\n        \"对资格标准与研究描述等非结构化字段，由当前模型用最小化、格式约束的解析指令抽取结构化值（布尔、数值或受控类别标签），输出符合预定义 schema 并记录解析值。\",\n        \"按规则顺序对每条规则做确定性比较评估，逐条规则依次过滤，记录每条规则对每个试验通过/排除的结果及被排除试验触发的具体规则。\",\n        \"对涉及 FDA 批准状态的规则，通过外部版本化参考（Drugs.com）核验各药物批准状态并记录来源（若该外部入口未配置，标注缺口）。\",\n        \"将通过全部规则的试验编译为结构化摘要（干预、生物标志物、终点、研究设计、入组规模等），输出规则集、函数计划、解析值、逐条过滤结果形成的完整审计轨迹及最终入选试验集合。\"\n      ],\n      \"output\": \"通过全部规则的试验集合，以及结构化摘要（干预、生物标志物、终点、研究设计、入组规模等），并记录规则集、函数计划、解析值、逐条过滤结果形成完整审计轨迹。\",\n      \"success\": \"每条入选试验都能追溯到逐条规则的确定性评估结果；被排除试验能指出触发排除的具体规则；所有中间产物（规则集、函数计划、解析值、过滤结果）均被记录；FDA 批准状态有外部来源校验记录。\",\n      \"toolRefs\": [\n        \"tool:search-clinical-trials\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-trials\",\n        \"subdomain\": \"trial-selection\",\n        \"task\": \"rule-based-trial-filtering\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-query\",\n            \"format\": \"free-text\"\n          },\n          {\n            \"type\": \"trial-records\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"eligible-trials\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"trial-summaries\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"audit-trail\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"In the second step, each rule is operationalized through a paired evaluation template, forming\\na function plan that specifies how the rule is applied to trial data. Each function plan defines the\\n5\\n\\n\\nregistry fields to be examined, the parsing instruction for extracting relevant information, the comparison operator, and the expected output type.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:search-clinical-trials\",\n        \"condition\": \"缺少该检索工具则无法从 ClinicalTrials.gov 获取候选试验记录，规则化过滤与结构化摘要步骤无法执行。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"as a curated, versioned reference to determine approval status for each drug under investigation.\\nTrial selection begins with generic pre-filtering conditions common to clinical trial meta-analysis:\\ninclusion of interventional studies with completed status, exclusion of Phase IV or missing-phase\\ntrials, and requirement of available results or publications.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:search-clinical-trials\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The first stage of EligMeta transforms a free-text clinical query into an explicit, auditable process\\nfor identifying relevant trials from clinical trial registries (Figure 2). We implement this stage using\\nClinicalTrials.gov as the primary data source, though the framework can be generalized to other\\nregistry and literature databases.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：LLM 解析所用的具体模型与提示配置；本方案由当前 DSH 模型按格式约束提示执行，不依赖特定模型权重。\",\n      \"待确认：规则集在专家复核前的呈现与修订流程。\",\n      \"FDA 批准状态校验依赖外部 Drugs.com 版本化参考，可选目录未给出对应检索入口或配置，需另行接入。\",\n      \"模型差异：原文 LLM 解析由特定模型执行，本方案以当前模型替代，抽取结果可能与原文不同。\"\n    ],\n    \"requires\": [\n      \"search-clinical-trials\"\n    ],\n    \"expected\": [\n      \"每条入选试验都能追溯到逐条规则的确定性评估结果；被排除试验能指出触发排除的具体规则；所有中间产物（规则集、函数计划、解析值、过滤结果）均被记录；FDA 批准状态有外部来源校验记录。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:search-clinical-trials\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/search_clinical_trials\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__search_clinical_trials\"\n    }\n  ],\n  \"positive\": \"合成输入：自由文本临床问题“胃癌（胃或胃食管癌），靶向或免疫治疗，终点要求 PFS 或 OS，PD-L1 阳性，已完成 II/III 期，需有结果或发表”。第1步产出规则集：疾病类型=胃癌/胃食管癌、干预类别=靶向/免疫治疗、终点含 PFS 或 OS、生物标志物 PD-L1 阳性、阶段为 II/III、结果或发表可用。第2步为各规则生成函数计划。第3步工具返回合成候选 NCT-A/B/C（替身返回值，仅用于离线自检）：NCT-A 干预性/已完成/III期/PD-L1阳性/有结果且含 PFS；NCT-B 干预性/IV期；NCT-C 干预性/已完成/II期/PD-L1阴性/有结果。第4步预过滤排除 NCT-B（IV期），保留 A、C。第5步解析出 A 终点含 PFS、PD-L1阳性；C 的 PD-L1 阴性。第6步 A 全规则通过入选，C 在生物标志物规则被排除。最终交付 A 的结构化摘要与完整审计轨迹；FDA 规则不适用则记录。\",\n  \"negative\": \"合成输入：同一胃癌问题但加上脚注“仅限 FDA 已批准药物”。候选试验 NCT-D：干预性研究、已完成、相位缺失（预过滤排除）；NCT-E：干预性、已完成、III期、有结果，但 Drugs.com 外部参考在运行环境未配置。第4步将 NCT-D 因阶段缺失排除并记录触发原因；NCT-E 通过预过滤、解析出各字段并在参与规则评估通过，但第7步检测到 FDA 外部监督入口未配置，记录 FDA 核验缺口并将批准状态规则结果标为“未验证”，不臆造批准状态，最终入选集合需带该未验证标注或按规则严格性视为未通过并报告缺口；整个流程应输出缺口报告而非编造源记录。\"\n}"
+    }
+  ]
+}

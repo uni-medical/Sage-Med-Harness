@@ -1,0 +1,147 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:386b1b3795d558b6c77ab337e8d629d9e78bc2abb1a8e5956af38e267db3aea2",
+    "name": "py-simulationcontroller-run-0a33366c87fa",
+    "source": {
+      "repository": "https://github.com/MAGIC-AI4Med/MedSP1000",
+      "revision": "2806984cb331d6fedc2c0555e3c1c4a54171c77a"
+    },
+    "description": "py-simulationcontroller-run-0a33366c87fa --json {\"init\":{...},\"args\":{...}} ·     def run(self) -> dict[str, Any]: ",
+    "requiredResources": [
+      {
+        "type": "service",
+        "name": "OPENAI_BASE_URL",
+        "required": true,
+        "configRef": "OPENAI_BASE_URL"
+      },
+      {
+        "type": "service",
+        "name": "OPENAI_API_KEY",
+        "required": true,
+        "configRef": "OPENAI_API_KEY"
+      }
+    ],
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "SimulationController.run",
+        "inputs": [
+          {
+            "type": "CaseDefinition",
+            "format": "init/case"
+          },
+          {
+            "type": "dict[str, Any]",
+            "format": "init/config"
+          },
+          {
+            "type": "str | Path | None",
+            "format": "init/output_dir"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "dict[str, Any]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-simulation",
+      "subdomain": "closed-loop-encounter",
+      "task": "run-multi-turn-interaction",
+      "inputs": [
+        {
+          "type": "case-definition",
+          "format": "object"
+        },
+        {
+          "type": "simulation-config",
+          "format": "object"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "interaction-trajectory",
+          "format": "json"
+        },
+        {
+          "type": "final-evaluation",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-simulation",
+      "subdomain": "state-transition",
+      "task": "controller-gated-cadvance",
+      "inputs": [
+        {
+          "type": "structured-turn",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "environment-feedback",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/51711782e75b8f5a254eed5e",
+      "condition": "SimulationController 调用 LLMClient 与 load_config 驱动患者 agent、环境控制器，缺少它则无法发起任何模型调用",
+      "target": {
+        "source": {
+          "repository": "https://github.com/MAGIC-AI4Med/MedSP1000",
+          "revision": "2806984cb331d6fedc2c0555e3c1c4a54171c77a"
+        },
+        "componentId": "user:51711782e75b8f5a254eed5e"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "厂商也无害，且让模型看到自己的坏输出便于自纠）。\n                payload_messages = payload_messages + [\n                    {\"role\": \"assistant\", \"content\": raw_text},\n                    {\n                        \"role\": \"user\",\n                        \"content\": (\n                            \"你的上一条回复不是合法 JSON。请只输出一个 JSON 对象，\"\n                            \"不要加代码块、解释或多余文字。\"\n                        ),\n                    },\n                ]\n        raise ValueError(f\"无法解析模型 JSON 输出: {last_error}\")\n\n\ndef query(input_messages: list[dict[str, str]], config_path: str | None = None) -> str:\n    config = load_config(config_path)\n    client = LLMClient(config)\n    return client.chat(input_messages)\n",
+        "quote": "},\n                ]\n        raise ValueError(f\"无法解析模型 JSON 输出: {last_error}\")\n\n\ndef query(input_messages: list[dict[str, str]], config_path: str | None = None) -> str:\n    config = load_config(config_path)\n    client = LLMClient(config)\n    return client.chat(input_messages)"
+      }
+    },
+    {
+      "type": "requires",
+      "to": "cli:user/added/5059acbe90364d0a8a1f9333",
+      "condition": "闭环交互需使用医生与患者 agent 系统提示词，缺少它则各角色无可见材料与角色边界规则",
+      "target": {
+        "source": {
+          "repository": "https://github.com/MAGIC-AI4Med/MedSP1000",
+          "revision": "2806984cb331d6fedc2c0555e3c1c4a54171c77a"
+        },
+        "componentId": "user:5059acbe90364d0a8a1f9333"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "       f\"- 剧情轨迹：{', '.join(self.state.phase_history)}\",\n            f\"- 当前推进索引：{self.state.progress_index}\",\n            f\"- 患者状态：{self.state.patient_status or '未记录'}\",\n            f\"- 结束原因：{self.state.completion_reason or '达到最大轮次或环境未声明结束'}\",\n            f\"- 执行日志：{execution_log_path.name}\",\n            f\"- Agent 日志目录：{agent_log_dir.name}/\",\n            f\"- 材料快照：{materials_path.name}\",\n            f\"- 运行清单：{manifest_path.name}\",\n            f\"- 模型快照：{model_info_path.name}\",\n            \"\",\n            _build_evaluation_summary_markdown(evaluation),\n        ]\n        summary_path.write_text(\"\\n\".join(lines), encoding=\"utf-8\")\n\nsrc/simulate/prompts.py\nfrom __future__ import annotations\n\nfrom .sim_types import RoleBundle\n\n\ndef _render_docs(bundle: RoleBundle) -> str:\n    return bundle.compiled_text(strip_strikethrough=True)\n\n\ndef build_examinee_system_prompt(_: object, bundle: RoleBundle) -> str:\n    return f\"\"\"You are the examinee (the physician) in a medical simulation.\nThe only materials visible to you are the documents below. You must conduct the encounter strictly based on these materials; do not assume anyt",
+        "quote": "f\"- 运行清单：{manifest_path.name}\",\n            f\"- 模型快照：{model_info_path.name}\",\n            \"\",\n            _build_evaluation_summary_markdown(evaluation),\n        ]\n        summary_path.write_text(\"\\n\".join(lines), encoding=\"utf-8\")\n\nsrc/simulate/prompts.py\nfrom __future__ import annotations\n\nfrom .sim_types import RoleBundle"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MAGIC-AI4Med/MedSP1000\",\n  \"revision\": \"2806984cb331d6fedc2c0555e3c1c4a54171c77a\",\n  \"directory\": \"\",\n  \"bin\": \"py-simulationcontroller-run-0a33366c87fa\",\n  \"python\": {\n    \"path\": \"src/simulate/controller.py\",\n    \"sha256\": \"f378be5c0f9e756b98afe654ebcfb6f45b43ceee891fb06b9b0ff3c62e2cc3c0\",\n    \"name\": \"SimulationController.run\",\n    \"signature\": \"    def run(self) -> dict[str, Any]:\",\n    \"description\": \"\",\n    \"parameters\": [],\n    \"returns\": \"dict[str, Any]\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(\\n        self,\\n        case: CaseDefinition,\\n        config: dict[str, Any],\\n        *,\\n        output_dir: str | Path | None = None,\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"case\",\n          \"annotation\": \"CaseDefinition\",\n          \"required\": true\n        },\n        {\n          \"name\": \"config\",\n          \"annotation\": \"dict[str, Any]\",\n          \"required\": true\n        },\n        {\n          \"name\": \"output_dir\",\n          \"annotation\": \"str | Path | None\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"src/simulate/controller.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/simulate/__init__.py\",\n        \"sha256\": \"2d0dfb65249b0396508510927b08956b51727fb434e1d7098ebb217aec2f18f1\"\n      },\n      {\n        \"path\": \"src/simulate/agents.py\",\n        \"sha256\": \"4946a23eebaeaf830b1ed02e5727d8e2d59e64a2f422da2b222edc4b5849b416\"\n      },\n      {\n        \"path\": \"src/simulate/api.py\",\n        \"sha256\": \"0806d6596b9ccf9cf2a65be156c1bf0a36a5e40130c2424ebd069f84461de4aa\"\n      },\n      {\n        \"path\": \"src/simulate/case_loader.py\",\n        \"sha256\": \"3d746aa9ee525bedbc9d92ced9e068cfe37195457f3c9ff16b97137b83c8e58c\"\n      },\n      {\n        \"path\": \"src/simulate/console.py\",\n        \"sha256\": \"ccba904e68096fd61a16e137579f77832f81526efba4d3eebda9cee27e7f4c85\"\n      },\n      {\n        \"path\": \"src/simulate/controller.py\",\n        \"sha256\": \"f378be5c0f9e756b98afe654ebcfb6f45b43ceee891fb06b9b0ff3c62e2cc3c0\"\n      },\n      {\n        \"path\": \"src/simulate/prompts.py\",\n        \"sha256\": \"6c4169cab163333c7ef75769dfe9aa9ea654bafed4ea142ec0bf79fce63c6ae9\"\n      },\n      {\n        \"path\": \"src/simulate/sim_types.py\",\n        \"sha256\": \"67a1eaf7e5cea3592965f6649795d88e70d99cd6a3f2e0554f719a04ed79b8c6\"\n      },\n      {\n        \"path\": \"src/simulate/test_time.py\",\n        \"sha256\": \"a795b7aa8e7674593c63c6169c2bcbd2e16f5084172c81b8c286413df779c317\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"openai\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"55dcd0bb67dea14bf8f38d95e5a18da62f65efa8e0d7a90affaa1194bba377c8\",\n          \"requirement\": \"openai==1.109.1\"\n        }\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  },\n  \"requiredResources\": [\n    {\n      \"type\": \"service\",\n      \"name\": \"OPENAI_BASE_URL\",\n      \"required\": true,\n      \"configRef\": \"OPENAI_BASE_URL\"\n    },\n    {\n      \"type\": \"service\",\n      \"name\": \"OPENAI_API_KEY\",\n      \"required\": true,\n      \"configRef\": \"OPENAI_API_KEY\"\n    }\n  ]\n}"
+    }
+  ]
+}

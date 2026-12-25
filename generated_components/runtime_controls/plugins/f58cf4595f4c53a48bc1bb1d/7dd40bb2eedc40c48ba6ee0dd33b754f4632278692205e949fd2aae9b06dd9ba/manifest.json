@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/f58cf4595f4c53a48bc1bb1d",
+  "entryVersion": "7dd40bb2eedc40c48ba6ee0dd33b754f4632278692205e949fd2aae9b06dd9ba",
+  "description": "本插件实现有界重试循环控制（bounded-retry-loop-control）。它在不读取或生成临床文本、不评估门控信号的前提下，按会话与抽象 loopId 维护 {retryCount, passed} 合成状态。宿主通过工具 `bounded-retry-loop-control-set-enabled` 显式启停（默认启用，也可由 config.isEnabled 指定），通过工具 `bounded-retry-loop-control-gate-event` 提交 {loopId, gateResult: 'pass' | 'fail'}；同时监听全局 session/event，识别 type 为 `bounded-retry-loop-control/gate-event` 的抽象事件或 event.boundedRetryGate 字段，与工具调用共用同一处理逻辑。核心函数 applyBoundedRetry 仅在开关开启、loopId 有效且 gateResult 为 fail、该循环尚未 pass、retryCount 小于上限（config.maxRetries 取 0 到 3 的整数，默认 3）时，将计数加一并触发上限内的重试控制信号；信号通过 Cordis 插件事件 `bounded-retry-loop-control/retry-control-signal` 发出，载荷含 loopId、retryCount、limit、scopeId、signalId。pass 将循环标记终止，后续 fail 不再触发；达到上限后不再发信号并返回 limit-reached；停用时不改计数也不发信号；缺 loopId、非法 gateResult、非法开关或非法上限被拒绝且不改状态。会话事件按 session.id 隔离，裸调工具使用独立默认槽；插件卸载时清空状态。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "fb203e9b43376a35bcaad056360e4d7ca79c1956a733cfe1a33317a6733ecfac"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ad6d627292efaaed7d7fd4dbba4840ece8599d40ec295827219eb1bbfd961fad"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a1d5dac1c286b36bc7162f7273bb338900c2aec46abad4e61e13752e08a59604"
+    }
+  ]
+}

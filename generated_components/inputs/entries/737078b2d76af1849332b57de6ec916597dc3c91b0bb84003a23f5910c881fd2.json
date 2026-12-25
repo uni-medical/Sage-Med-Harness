@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c1956829de5b222f457525d0024b1b5ee2da96565ae1d39b28bfa8fcf941a00c",
+    "type": "skill",
+    "name": "graph-assisted-diagosis",
+    "description": "图辅助诊断推理：根据结构化记录或重建报告、诊断关系图 Gdiag 与诊断提示，核对支持证据后输出主诊断、关键发现与建议的固定 JSON；缺依据时留空，不虚构诊断。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要诊断关系图 Gdiag 作为输入；若用户未提供，须先由成对发现–印象数据构建，构建数据来源待确认。",
+      "诊断提示 diag_hints_section 的格式与内容规范待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "radiology",
+      "subdomain": "diagnostic-reasoning",
+      "task": "graph-assisted-diagnostic-reasoning",
+      "inputs": [
+        {
+          "type": "structured-record",
+          "format": "json"
+        },
+        {
+          "type": "diagnostic-graph",
+          "format": "json"
+        },
+        {
+          "type": "diag-hints",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "diagnostic-output",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: graph-assisted-diagosis\ndescription: \"图辅助诊断推理：根据结构化记录或重建报告、诊断关系图 Gdiag 与诊断提示，核对支持证据后输出主诊断、关键发现与建议的固定 JSON；缺依据时留空，不虚构诊断。\"\n---\n\n# graph-assisted-diagosis\n## 输入\n结构化记录或重建报告（结构化数据），诊断关系图 Gdiag，以及诊断提示 diag_hints_section。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 核对并整理三项输入：结构化记录或重建报告（structured）、诊断关系图 Gdiag（含 finding–target/诊断关联、解剖范围、provenance/provenance provenance 来源）、诊断提示（diag_hints_section）。\n- 先检查输入中是否已有结构化记录/报告与 Gdiag 关系；两者均存在时，记录可用的结构化字段/报告原文、Gdiag 中该记录相关的 finding–target 关系及其解剖范围与来源。\n- diag_hints_section 可缺省但需标记；若缺失，后续仅依据输入中明确的结构化记录与 Gdiag 规则推断，不补造提示规范。\n- 若结构化记录与 Gdiag 二者任一缺失，则不得虚构诊断依据：后续停止诊断推导，并输出规定 JSON（primary_diagnosis 为空、key_findings 空列表、recommendations 为空）。\n- 提示格式/内容规范待确认时，只把已提供的提示文本原样作为提示使用，不扩展其格式要求。\n   预期 输入核对产物：可用记录/报告的条目清单、与记录相关的 Gdiag finding–target 关系条目（含解剖范围与来源字段）、diag_hints_section 是否存在及原文；或缺失标记清单。\n   失败时 若结构化记录/报告或 Gdiag 缺失，记录缺失项并停止推导，最终按固定格式输出空诊断占位；若仅 diag_hints_section 缺失，标记后继续，不虚构提示内容。\n2. 逐条核对候选关键发现在结构化记录/报告中的支持证据。\n- 从 Gdiag 中提取与记录相关的 finding–target 关系及解剖范围，对每条候选 finding 回查结构化记录/重建报告中是否有明确文字/字段支持；只保留有直接支持证据的发现，并记录其在记录中的依据句/字段，不因 Gdiag 存在关系就认定记录支持。\n- 无支持证据的 finding 不得列入关键发现，不得把推断当证据；若支持证据仅部分吻合（如只匹配解剖部位但记录未体现该发现），视为无支持并排除。\n- 保留原文/记录的临床限定词（如部位、侧别、范围、程度、时间性描述）于发现描述中，不降格为泛化词。\n- 输出经证据核验的 key_findings 及对应 evidence 映射（每条含记录依据引用、对应 Gdiag 关系与解剖范围）。\n   预期 证据核验产物：supporting_evidence 映射（key_finding→记录依据、Gdiag finding–target 关系、解剖范围）、经核验的 key_findings 列表、被排除的候选 finding 及排除理由。\n   失败时 若所有候选 finding 均无记录支持，key_findings 置为空列表并记录无支持结论，继续进入下一步按缺证策略处理，不伪造发现。\n3. 确定 primary_diagnosis。\n- 仅当结构化记录/报告中的发现能相互支撑并关联到 Gdiag 中的 finding–target 诊断关系时，才确定 primary_diagnosis；综合经核验的 key_findings、Gdiag 的疾病/临床状态概念关系、解剖范围及 diag_hints_section（如提供）选择与记录证据最一致的主诊断。\n- 主诊断表述须保持在记录和 Gdiag 支持范围内，不得增加记录未体现的严重度、分期或治疗承诺。\n- 若没有任何有证据支持的诊断关系，或证据不足，primary_diagnosis 置为空字符串，并记录缺证原因，不猜测。\n   预期 主诊断产物：primary_diagnosis 字符串（或空字符串）及其支撑证据链（key_findings、Gdiag 关系、解剖范围、记录依据、是否使用 diag_hints_section）。\n   失败时 若无支持证据或证据不足，primary_diagnosis 留空并记录缺项，不编造诊断；仍继续完成后续步骤以生成规定的 JSON。\n4. 按依据决定是否填写 recomendations。\n- 仅当参考、结构化记录/报告或诊断提示中提供了明确的建议依据时，摘要生成 recomendations；可写为记录支持范围内简洁建议文本。\n- 若输入未提供任何建议依据，recomendations 必须留空字符串，不得强行给出建议，也不得临床承诺。\n- 同时复核 primary_diagnosis 与 key_findings 是否仍均有记录支持；任何一项无支持则保持前一产物相应的留空/空列表状态。\n   预期 建议产物：recomendations 字符串（有依据时的摘要，否则空字符串）及是否填写所依据的引用；最终复核后的 primary_diagnosis 与 key_findings。\n   失败时 若输入无建议依据，recomendations 留空作为合规结果而非失败；若发现后续遗漏证据，仅修正受影响字段并记录，不虚构建议。\n5. 输出仅含 primary_diagnosis、key_findings、recommendations 的固定 JSON，不允许附加其他键、Markdown 或说明文字。\n- 键名严格使用原文拼写：primary_diagnosis 为字符串；key_findings 为发现字符串列表；recomendations 为建议字符串（无依据时为空字符串）。\n- 仅将前序步骤核验后的内容填入，不回填缺乏证据的发现或建议；空证据场景也按固定格式输出空值。\n- 输出前核对三项：主诊断与关键发现均有结构化记录/报告支持；参考无依据时未给建议；字段齐全且 JSON 合法。\n   预期 最终诊断输出 JSON：{\"primary_diagnosis\": \"\", \"key_findings\": [], \"recomendations\": \"\"}（有证据时填入经核验内容）。\n   失败时 若最终校验发现任一字段含无支持内容，清除该项并报告；若输入缺失导致无法诊断，仍输出空占位 JSON 并说明缺失项，不得伪造结果。\n## 输出\n诊断输出 JSON：primary_diagnosis、key_findings 列表、recomendations。\n## 完成条件\n输出为规定 JSON 且字段齐全；主诊断与关键发现均能在输入结构化记录/报告中找到支持证据；参考无依据时不强行给出建议。\n输出为规定 JSON 格式且字段齐全；主诊断与关键发现均能在输入结构化记录/报告中找到支持证据；当参考无依据时不强行给出建议。\n## 离线自检\n正常输入 合成正常输入：结构化记录含“右肺上叶结节，FDG高摄取（FDG高摄取），大小约2.4cm，无纵隔淋巴结肿大”；Gdiag 含关系“FDG高摄取/肺结节/上叶结节 — 肺癌（肺上叶，解剖范围含右肺上叶）”；diag_hints_section 提供候选提示。第2步回查记录，确认“右肺上叶FDG高摄取结节”有直接文字支持，列入 key_findings 并保留部位侧别限定；第3步结合 Gdiag 诊断关系与记录支持确定 primary_diagnosis 为肺癌（或对应的肺上叶结节恶性诊断）；第4步因参考仅含发现与印象、无明确建议依据，recomendations 留空；第5步输出仅含三键的合法 JSON，key_findings 有支持、primary_diagnosis 有证据链、recomendations 为空。\n条件不满足 合成边界输入：结构化记录仅见“双肺纹理增粗，无占位病变”，Gdiag 中虽有“结节—肺癌”等 finding–target 关系但该记录无结节或恶性证据，且 diag_hints_section 缺失。第2步回查记录，无候选发现获得直接支持，key_findings 为空列表，并排除 Gdiag 中无记录支撑的关联；第3步因缺少支持证据，primary_diagnosis 留空；第4步无参考或记录依据，recomendations 留空；第5步按固定格式输出 {\"primary_diagnosis\": \"\", \"key_findings\": [], \"recomendations\": \"\"}，不虚构诊断或建议。\n## 限制\n需要诊断关系图 Gdiag 作为输入；若用户未提供，须先由成对发现–印象数据构建，构建数据来源待确认。\n诊断提示 diag_hints_section 的格式与内容规范待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"graph-assisted-diagosis\",\n    \"functionIds\": [\n      \"graph-assisted-diagnostic-reasoning\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"图辅助诊断推理无可用 CLI/MCP 入口，原文规定由 LLM 结合 Gdiag 与诊断提示输出 primary_diagnosis、key_findings、recomendations 的固定 JSON；由当前模型直接完成。移除它将缺少该诊断输出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Output JSON only, using exactly the following format:\\n{\\n\\\"primary_diagnosis\\\": \\\"main diagnosis\\\",\\n\\\"key_findings\\\": [\\n\\\"finding1\\\",\\n\\\"finding2\\\"\\n],\\n\\\"recommendations\\\": \\\"recommendations\\\"\\n}\\n\\nFigure 54: System prompt for graph-assisted diagnostic reasoning. \\n\\nOutput JSON only, using exactly the following format:\\n{\\n\\\"keys\\\": [\\n\\\"concept_key_1\\\",\\n\\\"concept_key_2\\\",\\n\\\"...\\\"\\n]\\n}\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Use the reference sentences only as stylistic and organizational guidance for\\nphrasing, sentence rhythm, anatomical ordering, and terminology. \\n\\nOutput the reconstructed description text directly, without JSON or any other\\nformat.\\n\\nFigure 53: System prompt for slot-conditioned report reconstruction. \\n\\nStructured data:\\n{structured}\\n{diag_hints_section}\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"into a template through assembly, revision, external evidence grounding, and structuring feedback.\\n\\n\\nSeparately, paired training findings and impressions\\nyield Gdiag by normalizing diagnostic targets, including disease and clinical-status concepts, and\\nconsolidating finding–target relations with anatomical scope and provenance.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"结构化记录或重建报告（结构化数据），诊断关系图 Gdiag，以及诊断提示 diag_hints_section。\",\n      \"steps\": [\n        \"检查输入中是否含结构化记录与 Gdiag 关系；缺失时不得虚构诊断依据。\",\n        \"结合 Gdiag 中 finding–target 关系与解剖范围，逐条核对关键发现在结构化记录/报告中的支持证据。\",\n        \"在存在支持证据时确定 primary_diagnosis，并列出 key_findings。\",\n        \"仅当参考或记录提供依据时填写 recomendations，否则留空。\",\n        \"输出仅含 primary_diagnosis、key_findings、recomendations 的 JSON。\"\n      ],\n      \"output\": \"诊断输出 JSON：primary_diagnosis、key_findings 列表、recomendations。\",\n      \"success\": \"输出为规定 JSON 且字段齐全；主诊断与关键发现均能在输入结构化记录/报告中找到支持证据；参考无依据时不强行给出建议。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"radiology\",\n        \"subdomain\": \"diagnostic-reasoning\",\n        \"task\": \"graph-assisted-diagnostic-reasoning\",\n        \"inputs\": [\n          {\n            \"type\": \"structured-record\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"diagnostic-graph\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"diag-hints\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"diagnostic-output\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Output JSON only, using exactly the following format:\\n{\\n\\\"primary_diagnosis\\\": \\\"main diagnosis\\\",\\n\\\"key_findings\\\": [\\n\\\"finding1\\\",\\n\\\"finding2\\\"\\n],\\n\\\"recommendations\\\": \\\"recommendations\\\"\\n}\\n\\nFigure 54: System prompt for graph-assisted diagnostic reasoning. \\n\\nOutput JSON only, using exactly the following format:\\n{\\n\\\"keys\\\": [\\n\\\"concept_key_1\\\",\\n\\\"concept_key_2\\\",\\n\\\"...\\\"\\n]\\n}\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要诊断关系图 Gdiag 作为输入；若用户未提供，须先由成对发现–印象数据构建，构建数据来源待确认。\",\n      \"诊断提示 diag_hints_section 的格式与内容规范待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出为规定 JSON 格式且字段齐全；主诊断与关键发现均能在输入结构化记录/报告中找到支持证据；当参考无依据时不强行给出建议。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：结构化记录含“右肺上叶结节，FDG高摄取（FDG高摄取），大小约2.4cm，无纵隔淋巴结肿大”；Gdiag 含关系“FDG高摄取/肺结节/上叶结节 — 肺癌（肺上叶，解剖范围含右肺上叶）”；diag_hints_section 提供候选提示。第2步回查记录，确认“右肺上叶FDG高摄取结节”有直接文字支持，列入 key_findings 并保留部位侧别限定；第3步结合 Gdiag 诊断关系与记录支持确定 primary_diagnosis 为肺癌（或对应的肺上叶结节恶性诊断）；第4步因参考仅含发现与印象、无明确建议依据，recomendations 留空；第5步输出仅含三键的合法 JSON，key_findings 有支持、primary_diagnosis 有证据链、recomendations 为空。\",\n  \"negative\": \"合成边界输入：结构化记录仅见“双肺纹理增粗，无占位病变”，Gdiag 中虽有“结节—肺癌”等 finding–target 关系但该记录无结节或恶性证据，且 diag_hints_section 缺失。第2步回查记录，无候选发现获得直接支持，key_findings 为空列表，并排除 Gdiag 中无记录支撑的关联；第3步因缺少支持证据，primary_diagnosis 留空；第4步无参考或记录依据，recomendations 留空；第5步按固定格式输出 {\\\"primary_diagnosis\\\": \\\"\\\", \\\"key_findings\\\": [], \\\"recomendations\\\": \\\"\\\"}，不虚构诊断或建议。\"\n}"
+    }
+  ]
+}

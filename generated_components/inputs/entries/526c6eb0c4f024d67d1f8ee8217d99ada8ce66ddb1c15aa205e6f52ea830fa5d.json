@@ -1,0 +1,89 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:17effe22a1964e35560a32f6ffcb5421bb82b0354ec94b1b7755cdbd4aea85a1",
+    "type": "skill",
+    "name": "longitudinal-benchmark-evaluation",
+    "description": "适用于在无参考答案反馈条件下评测 Radiologist、Anatomist、Consultant 三角色在十个任务-格式分层上的首轮答案准确率与 Phase-4 insight 质量。输入为带参考与分层标签的纵向临床多选题、各题对应的患者环境与工具注册表、待评策略与三角色运行配置，以及按匹配条件取得的首轮作答记录；输出逐角色逐层准确率、Micro/Macro 汇总与四维结构化 insight 评审。缺少患者环境执行入口、分层标签或原版 insight 量表时，报告缺项。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要带参考标签的评测题集与对应患者环境（UK Biobank 数据需经 UK Biobank 审批获取，不可直接再分发）",
+      "需要可运行策略调用工具、获取 MRI/随访/报告的患者级环境 harness 入口，目录中无可用组件",
+      "需要版本固定的留出评委模型用于 insight 分数；当前以 currentModel 替代评委，不可声称复现原分数",
+      "待确认：评测 harness 的运行时控制与解析规则（Appendix F），包括十个分层定义、答案规范化与格式解析规则"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-benchmark-evaluation",
+      "subdomain": "longitudinal-multimodal-qa",
+      "task": "answer-set-exact-match-scoring",
+      "inputs": [
+        {
+          "type": "mcq-question",
+          "format": "json"
+        },
+        {
+          "type": "reference-answer",
+          "format": "text"
+        },
+        {
+          "type": "policy-answer-set",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "per-question-score",
+          "format": "json"
+        },
+        {
+          "type": "micro-macro-accuracy",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-benchmark-evaluation",
+      "subdomain": "insight-rubric-scoring",
+      "task": "insight-quality-scoring",
+      "inputs": [
+        {
+          "type": "qugestion-text",
+          "format": "text"
+        },
+        {
+          "type": "candidate-answer",
+          "format": "text"
+        },
+        {
+          "type": "insight-text",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "insight-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: longitudinal-benchmark-evaluation\ndescription: \"适用于在无参考答案反馈条件下评测 Radiologist、Anatomist、Consultant 三角色在十个任务-格式分层上的首轮答案准确率与 Phase-4 insight 质量。输入为带参考与分层标签的纵向临床多选题、各题对应的患者环境与工具注册表、待评策略与三角色运行配置，以及按匹配条件取得的首轮作答记录；输出逐角色逐层准确率、Micro/Macro 汇总与四维结构化 insight 评审。缺少患者环境执行入口、分层标签或原版 insight 量表时，报告缺项。\"\n---\n\n# longitudinal-benchmark-evaluation\n## 输入\n带参考标签的纵向临床多选题（ICD-10 记录，含二元/单选/多选与十个任务-格式分层）；各题对应的患者环境与工具注册表；待评策略；角色指令与工具预算。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 核对输入与角色配置的匹配情况。对 Radiologist、Anatomist、Consultant 三个角色分别列出：(a) 角色指令；(b) 证据访问范围与工具预算；(c) 待评策略实际运行配置；(d) 技能记忆规则与结果首轮作答前是否接收参考答案反馈的记录。逐个角色独立核验是否同时满足：证据访问一致、工具预算一致、技能记忆跨运行冻结但在一次运行内可写、首轮作答前不接收参考答案反馈。逐角色给出 matched 状态（是、否、无法核实）与依据。同时核对题集字段：每题必须有题干与选项、参考答案集合（单选或多选）、所属十个任务-格式分层之一的标签；各角色首轮作答记录须对应同一组题。若某角色任一条件不匹配，该角色不产出方法结果的准确率；其余通过的角色继续。缺少分层标签或参考答案，记为后续汇总的缺项。\n   预期 角色匹配核验表（每角色 matched 状态与逐条件依据）；题集字段核对清单（参考集合、十个分层标签、题数 N 与各层 N_t）。\n   失败时 若缺少角色运行配置、工具预算/证据访问信息无法核实或匹配失败：记录具体缺项，该角色停止计算准确率；其余通过角色照常继续。若题集缺参考或分层标签，记录缺项，不臆造标签或参考。\n2. 取得并规范化各角色逐题首轮作答。本技能不包含患者环境与工具运行器：若输入未含按第1步匹配条件运行所得的首轮作答记录，而只提供患者环境与待评策略，则报告缺少可用的患者级环境与工具调用入口（患者环境、工具注册表、成像与报告检索需外部 harness；当前未绑定工具），停止作答获取分支，不得由当前模型扮演策略或编造 MRI、报告、随访证据。若输入已有首轮作答记录：对每一角色、每一题，只取参考答案可见之前的首轮有效作答；解析最终选项字母集合，统一大小写、去重并按字母排序，得到规范答案集合。不采用后续轮作答；首轮缺失、运行失败或无法解析成选项字母集合的，分别标记 missing、failed、unparseable（第3步按 0 处理），不得补猜。检查并记录作答记录是否包含参考标签或参考反馈。\n   预期 各角色×各题的首轮作答记录与规范答案集合（或 missing/failed/unparseable 标记），以及作答获取缺口与参考反馈检查记录。\n   失败时 若只给患者环境与策略而无可用执行入口，报告缺项并停止作答获取，不把角色扮演或臆造轨迹当作结果。若单题首轮缺失、失败或不可解析，保留记录并在判分时记 0，不停止整批。\n3. 逐角色逐题判分 ai(r)。对每个角色 r 与题 i：当且仅当该题首轮有效、可解析，且规范化答案集合与规范化参考答案集合完全相等（所有且仅有正确选项；单选与多选使用同一规则）时，ai(r)=1；否则 ai(r)=0。具体地：多选、少选、错选、选项集合之外的字母（out-of-set）、多余选择、解析歧义均使集合不等于参考而记 0；首轮缺失、运行失败或不可解析记 0。不得因其他题或其他角色表现调整得分。若题集缺某题参考答案，该题标为缺参考（不可判分），不当作 0。\n   预期 角色×题的 ai 表（0、1 或不可判分标记）及每题判分依据。\n   失败时 缺参考答案的题不可判分并列入缺口，不得猜参考或改分；可判的其余题照常继续。\n4. 按十个任务-格式分层逐角色汇总。设评测题集共 N 题，D_1…D_10 为十个分层，N_t 为第 t 层题数（含作答缺失、失败或不可解析的题，不得从分母剔除）；a_i(r)∈{0,1} 为第3步得分。层内准确率 A_t(r)=(Σ_{i∈D_t} a_i(r))/N_t；Micro 准确率（micro_accuracy_<角色>）=(1/N)Σ_{i=1..N} a_i(r)，按题等权；Macro 准确率（macro_accuracy_<角色>）=(1/10)Σ_{t=1..10} A_t(r)，十个分层按 1/10 等权平均，不按各层题数加权。每角色独立计算，报告每层 A_t 以及 Micro 与 Macro，取值 [0,1]，不预先四舍五入，并附分子分母。条件：若某题缺参考答案，包含全部 N 题的汇总暂不可算，需补齐后重算；若任一层 N_t=0 或任一层标签缺失，则该角色 Macro 标为 missing-input，不可用 0 或按仅存在的层重新加权代替；只要 N>0 且全部题可判分，Micro 仍可计算；N=0 时两者均不可算。\n   预期 每角色各层 A_t，以及 Micro 与 Macro 数值（附分子分母）；任一层为空或缺标签时，明确标 Macro=missing-input。\n   失败时 N=0 或参考不全导致汇总不可算时报告缺失输入；任一层 N_t=0 时该角色 Macro 标 missing-input 而 Micro 可照常交付；不得用 0、剔除题目或按存在层重新加权补齐 Macro。\n5. 当前 DSH 模型作为留出评委，对每个有效首轮作答的 Phase-4 insight 做结构化评审。输入为该题题干与选项、该角色首轮实际检索到的证据记录、首轮 Phase-4 推理与最终答案文本；不读取训练奖励信号，不修改第3步答案得分。按四个维度评审：证据特异性（所引证据是否具体到检查、部位、序列/切片、时间点或记录，而非笼统陈述）、逻辑推进（证据到结论的推理链是否连贯，有无跳跃或矛盾）、答案支持（最终选项集合是否由所引证据与推理支持）、完整性（是否覆盖所需比较、随访与关键证据，是否遗漏步骤）。原版等级量表、数值权重、汇总公式与跨评委秩稳定性核验未提供，故不编造数值总分；每个维度用“充分支持/部分支持/不足/无法判断”四档定性判断并引用作答内证据说明理由，再给出总体判断及理由；汇总时按角色统计各维度各档题数。明确说明当前模型不是原文版本固定的留出评委，结果可能不同，不声称复现原分数。\n   预期 每角色每个有效首轮作答的四维结构化 insight 评审（四档判断与理由）及每角色各维度各档题数汇总；注明为当前模型替代性评审，无编造数值总分。\n   失败时 缺少 Phase-4 文本或首轮作答无效的题不评分并记录缺项；没有原版量表时不生成数值总分、不宣称复现；评委不可用时报告缺项，不影响准确率输出。\n6. 全流程核验并交付最终结果。逐项核验：(1) 策略生成首轮作答期间未接收参考答案或参考反馈，角色间未共享被禁止的答案信息；(2) 三个角色各自独立评估，并使用匹配的证据访问、工具预算与技能记忆规则（跨运行冻结、运行内可写）；(3) 缺失、失败、不可解析的记录保留并计 0，未从分母剔除；(4) 各角色的 N 与十个分层 N_t 已核对，Macro 仅在十层均非空且标签完整时计算；(5) insight 评委与训练奖励相互独立，本次为当前模型而非原文版本固定评委，已说明差异，且无独立第二评委故未做跨评委秩稳定核验；(6) 缺参考、缺分层、缺首轮作答、缺环境入口、缺原版 insight 量表等缺口逐条列出。若发现参考答案泄露或运行条件不匹配，该角色结果标为无效，不作为方法结果报告并要求重跑。最终交付：每角色每分层 A_t、每角色 Micro 与 Macro（不预先舍入）、Phase-4 insight 结构化评审与计数汇总、核验记录与缺口清单。\n   预期 完整交付包：三角色各分层准确率、Micro/Macro、insight 结构化评审汇总、条件核验记录与缺口清单。\n   失败时 若参考答案泄露或匹配条件失败，标该角色结果无效并要求重跑；若有缺项，保留已核实的可交付部分并逐条报告，不用猜测值补齐。\n## 输出\n每角色、每分层的准确率与 Micro/Macro 汇总，以及 insight 质量分数。\n## 完成条件\n换一批新题后每题得分由答案集合精确匹配决定；Micro 与 Macro 按上述权重定义计算；评测过程不向策略暴露参考答案；当前模型评委与训练奖励所用评委相互独立。\n换一批新题后，每题得分由答案集合精确匹配决定；Micro 与 Macro 按上述权重定义计算；评测过程不向策略暴露参考答案；评委与训练奖励所用评委相互独立。\n## 离线自检\n正常输入 正例（匿名合成，仅用于离线自检）：题集 N=11，十个分层为 D1 含2题、D2 至 D10 各1题；每题有完整选项、参考集合与分层标签，并含三个角色的首轮作答记录（假定由匹配 harness 取得，替身返回值，仅用于离线自检）。按第3步规范化后精确匹配得：Radiologist：D1 两题 [1,0]（其中一题多选额外选项而记0），D2 至 D10 各 [1]，总对10题；Anatomist：D1 [1,1]，D2 [0]（首轮不可解析而记0），D3 至 D10 各 [1]，总对10题；Consultant：D1 [1,0]，D2 [0]（错选），D3 至 D10 各 [1]，总对9题。第4步：Radiologist Micro=10/11≈0.9090909，A1=0.5、A2 至 A10=1，Macro=(0.5+9)/10=0.95；Anatomist Micro=10/11≈0.9090909，A1=1、A2=0、A3 至 A10=1，Macro=(1+0+8)/10=0.9；Consultant Micro=9/11≈0.8181818，A1=0.5、A2=0、A3 至 A10=1，Macro=(0.5+0+8)/10=0.85。十层均非空，故三个 Macro 均可算。第5步对有效首轮给出四维定性评审与计数；第6步核验无参考反馈、缺失作答计0、角色独立后输出上述数值。\n条件不满足 反例（匿名合成边界，仅用于离线自检）：题集 N=10，只覆盖9个分层：D1 含2题，D2 至 D9 各1题，D10 无题（N10=0）；每题有完整参考与分层标签，三个角色均有首轮作答。Radiologist：D1 一题精确匹配、一题首轮不可解析，得 [1,0]；D2 至 D9 均精确匹配。第3步得 9 个1与1个0，总对9题。第4步 Micro=9/10=0.9 可算；但 D10 的 N10=0 使 A10 无定义，故 Maco_radiologist 按十层 1/10 等权定义不可算，报告 missing-input，不记 0，也不按已有9层重新加权。一般地，任一层 N_t=0 或题缺分层标签致归属不全时，Macro 标 missing-input 而 Micro 仍可算；若某题缺参考答案，则含全部 N 题汇总暂不可算并列入缺口。第5步对有效首轮仍给出结构化评审；第6步输出 Micro=0.9、Macro=missing-input 与缺口清单，不伪造宏观值。\n## 限制\n需要带参考标签的评测题集与对应患者环境（UK Biobank 数据需经 UK Biobank 审批获取，不可直接再分发）\n需要可运行策略调用工具、获取 MRI/随访/报告的患者级环境 harness 入口，目录中无可用组件\n需要版本固定的留出评委模型用于 insight 分数；当前以 currentModel 替代评委，不可声称复现原分数\n待确认：评测 harness 的运行时控制与解析规则（Appendix F），包括十个分层定义、答案规范化与格式解析规则\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"longitudinal-benchmark-evaluation\",\n    \"functionIds\": [\n      \"longitudinal-benchmark-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"currentModel 可直接完成答案集合精确匹配判分（ai∈{0,1}，缺失/失败/不可解析记 0）、按十个分层的 Micro/Macro 汇总，以及按原文维度（证据特异性、逻辑推进、答案支持、完整性）的 insight 评分；但策略在患者环境中的工具调用与 MRI/报告获取需要真实环境入口，目录无覆盖该纵向多模态评测 harness 的 skill，故仅生成规程型工作流，环境与 UK Biobank 数据待配置。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"initialization from training participants (Appendix C).\\n\\n\\nanswer-set accuracy: ai ∈ {0, 1} marks a valid first pass whose canonicalized answer set equals the reference\\nexactly (all and only the correct options, single- and multi-select alike), with missing, failed,\\nor unparseable\\n−1 P\\nepisodes scoring 0. Over N questions in ten strata {Dt }10\\nwith\\nN\\n=\\n|D\\n|\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and\\nA\\n=\\nN\\nt\\nt\\nt\\nt\\nt=1\\ni∈Dt ai , we report\\nAmicro =\\n\\n\\n\\nTable 1 reports per-stratum accuracy alongside the two aggregates: Micro weights questions equally, whereas\\nMacro weights the ten strata equally and is thus sensitive to small strata. Each role is evaluated separately\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"under matched evidence access, tool budgets, and a skill memory frozen across runs but live within a run,\\nwithout test-answer feedback. A version-pinned judge held out from the training reward supplies a fixed-judge\\ninsight score that complements accuracy and is cross-checked across judges for rank stability (Appendix F).\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"带参考标签的纵向临床多选题（ICD-10 记录，含二元/单选/多选与十个任务-格式分层）；各题对应的患者环境与工具注册表；待评策略；角色指令与工具预算。\",\n      \"steps\": [\n        \"对三个角色（Radiologist、Anatomist、Consultant）分别检查：按角色提示词与工具注册表核对策略、证据访问、工具预算与运行内可写技能记忆是否匹配；技能记忆冻结于跨运行、运行内可写。\",\n        \"在匹配条件下对每个角色分别运行策略于每题的患者环境；不提供参考答案，不向策略暴露参考标签；记录首个有效 pass 的规范答案集合（去重、排序、忽略多余选项）。\",\n        \"对每题判分：答案集合与参考完全一致（全对且仅对，单选与多选一致）记 ai=1；否则或缺失、失败、不可解析记 0。\",\n        \"按十个分层汇总：每层准确率 A_t 为层内 ai 均值；Micro 对全部题等权，Macro 对十个分层等权；分别报告每角色、每分层以及 Micro 和 Macro 汇总。\",\n        \"由当前模型按原文维度（证据特异性、逻辑推进、答案支持、完整性）对每个有效 pass 的 Phase-4 insight 评分并汇总；说明更换或用固定评委时的模型差异，不声称复现原分数。\",\n        \"核对全流程未暴露参考答案、各角色独立评估、工具预算与证据访问一致；输出不完整或失败记录并计 0。\"\n      ],\n      \"output\": \"每角色、每分层的准确率与 Micro/Macro 汇总，以及 insight 质量分数。\",\n      \"success\": \"换一批新题后每题得分由答案集合精确匹配决定；Micro 与 Macro 按上述权重定义计算；评测过程不向策略暴露参考答案；当前模型评委与训练奖励所用评委相互独立。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-benchmark-evaluation\",\n        \"subdomain\": \"longitudinal-multimodal-qa\",\n        \"task\": \"answer-set-exact-match-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"mcq-question\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"reference-answer\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"policy-answer-set\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"per-question-score\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"micro-macro-accuracy\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"initialization from training participants (Appendix C).\\n\\n\\nanswer-set accuracy: ai ∈ {0, 1} marks a valid first pass whose canonicalized answer set equals the reference\\nexactly (all and only the correct options, single- and multi-select alike), with missing, failed,\\nor unparseable\\n−1 P\\nepisodes scoring 0. Over N questions in ten strata {Dt }10\\nwith\\nN\\n=\\n|D\\n|\"\n        }\n      },\n      {\n        \"domain\": \"clinical-benchmark-evaluation\",\n        \"subdomain\": \"insight-rubric-scoring\",\n        \"task\": \"insight-quality-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"qugestion-text\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"candidate-answer\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"insight-text\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"insight-score\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"K2.6 (Moonshot AI, 2026a) scores the question, options, reference and predicted answers, and extracted\\ninsight Id on specific evidence, logical progression, answer support, and completeness, giving soff\\nd ∈ [0, 1];\\nwriting ntool (d) for the number of assistant tool calls, we retain\\n \\nDRS = d ∈ Drec : ntool (d) ≥ 1, soff\\n(3)\\nd ≥ 0.4 .\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要带参考标签的评测题集与对应患者环境（UK Biobank 数据需经 UK Biobank 审批获取，不可直接再分发）\",\n      \"需要可运行策略调用工具、获取 MRI/随访/报告的患者级环境 harness 入口，目录中无可用组件\",\n      \"需要版本固定的留出评委模型用于 insight 分数；当前以 currentModel 替代评委，不可声称复现原分数\",\n      \"待确认：评测 harness 的运行时控制与解析规则（Appendix F），包括十个分层定义、答案规范化与格式解析规则\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"换一批新题后，每题得分由答案集合精确匹配决定；Micro 与 Macro 按上述权重定义计算；评测过程不向策略暴露参考答案；评委与训练奖励所用评委相互独立。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"正例（匿名合成，仅用于离线自检）：题集 N=11，十个分层为 D1 含2题、D2 至 D10 各1题；每题有完整选项、参考集合与分层标签，并含三个角色的首轮作答记录（假定由匹配 harness 取得，替身返回值，仅用于离线自检）。按第3步规范化后精确匹配得：Radiologist：D1 两题 [1,0]（其中一题多选额外选项而记0），D2 至 D10 各 [1]，总对10题；Anatomist：D1 [1,1]，D2 [0]（首轮不可解析而记0），D3 至 D10 各 [1]，总对10题；Consultant：D1 [1,0]，D2 [0]（错选），D3 至 D10 各 [1]，总对9题。第4步：Radiologist Micro=10/11≈0.9090909，A1=0.5、A2 至 A10=1，Macro=(0.5+9)/10=0.95；Anatomist Micro=10/11≈0.9090909，A1=1、A2=0、A3 至 A10=1，Macro=(1+0+8)/10=0.9；Consultant Micro=9/11≈0.8181818，A1=0.5、A2=0、A3 至 A10=1，Macro=(0.5+0+8)/10=0.85。十层均非空，故三个 Macro 均可算。第5步对有效首轮给出四维定性评审与计数；第6步核验无参考反馈、缺失作答计0、角色独立后输出上述数值。\",\n  \"negative\": \"反例（匿名合成边界，仅用于离线自检）：题集 N=10，只覆盖9个分层：D1 含2题，D2 至 D9 各1题，D10 无题（N10=0）；每题有完整参考与分层标签，三个角色均有首轮作答。Radiologist：D1 一题精确匹配、一题首轮不可解析，得 [1,0]；D2 至 D9 均精确匹配。第3步得 9 个1与1个0，总对9题。第4步 Micro=9/10=0.9 可算；但 D10 的 N10=0 使 A10 无定义，故 Maco_radiologist 按十层 1/10 等权定义不可算，报告 missing-input，不记 0，也不按已有9层重新加权。一般地，任一层 N_t=0 或题缺分层标签致归属不全时，Macro 标 missing-input 而 Micro 仍可算；若某题缺参考答案，则含全部 N 题汇总暂不可算并列入缺口。第5步对有效首轮仍给出结构化评审；第6步输出 Micro=0.9、Macro=missing-input 与缺口清单，不伪造宏观值。\"\n}"
+    }
+  ]
+}

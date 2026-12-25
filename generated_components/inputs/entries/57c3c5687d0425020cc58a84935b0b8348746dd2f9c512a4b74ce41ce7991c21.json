@@ -1,0 +1,100 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:ad402761e5d20fd78a38110a0889059718bb7b825f91bdb8ab24759b039ed03a",
+    "name": "py-psychiatrydoctoragent-predict-673a8c4765d2",
+    "source": {
+      "repository": "https://github.com/STYAI/DeLiriuMAgents",
+      "revision": "2681ec2b13e236ad2b8455543a63ad2db4145e87"
+    },
+    "description": "py-psychiatrydoctoragent-predict-673a8c4765d2 --json {\"init\":{...},\"args\":{...}} ·     def predict(self, ehr_text, DRP=None, DPR=None, KFI=None, MCS=None, Report_ML=None, Report_E=None, Report_N=None, Report_P=None, RAGresponses=None): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "PsychiatryDoctorAgent.predict",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "args/ehr_text"
+          },
+          {
+            "type": "unknown",
+            "format": "args/DRP"
+          },
+          {
+            "type": "unknown",
+            "format": "args/DPR"
+          },
+          {
+            "type": "unknown",
+            "format": "args/KFI"
+          },
+          {
+            "type": "unknown",
+            "format": "args/MCS"
+          },
+          {
+            "type": "unknown",
+            "format": "args/Report_ML"
+          },
+          {
+            "type": "unknown",
+            "format": "args/Report_E"
+          },
+          {
+            "type": "unknown",
+            "format": "args/Report_N"
+          },
+          {
+            "type": "unknown",
+            "format": "args/Report_P"
+          },
+          {
+            "type": "unknown",
+            "format": "args/RAGresponses"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-risk",
+      "subdomain": "delirium",
+      "task": "psychiatry-specialist-assessment",
+      "inputs": [
+        {
+          "type": "structured-ehr",
+          "format": "text"
+        },
+        {
+          "type": "ml-report",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "specialist-report",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/STYAI/DeLiriuMAgents\",\n  \"revision\": \"2681ec2b13e236ad2b8455543a63ad2db4145e87\",\n  \"directory\": \"\",\n  \"bin\": \"py-psychiatrydoctoragent-predict-673a8c4765d2\",\n  \"python\": {\n    \"path\": \"DeLiriuMAgents/RunDeLiriuMAgents.py\",\n    \"sha256\": \"5b55429eb45348aa5bb0b2511e5241bc172a2c97a1fdf46a217a4b52241384fe\",\n    \"name\": \"PsychiatryDoctorAgent.predict\",\n    \"signature\": \"    def predict(self, ehr_text, DRP=None, DPR=None, KFI=None, MCS=None, Report_ML=None, Report_E=None, Report_N=None, Report_P=None, RAGresponses=None):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"ehr_text\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"DRP\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"DPR\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"KFI\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"MCS\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"Report_ML\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"Report_E\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"Report_N\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"Report_P\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"RAGresponses\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"\",\n      \"constructorParameters\": []\n    }\n  },\n  \"project\": {\n    \"entry\": \"DeLiriuMAgents/RunDeLiriuMAgents.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"DeLiriuMAgents/RunDeLiriuMAgents.py\",\n        \"sha256\": \"5b55429eb45348aa5bb0b2511e5241bc172a2c97a1fdf46a217a4b52241384fe\"\n      },\n      {\n        \"path\": \"RAG/Embeddings.py\",\n        \"sha256\": \"8a5d872fd6a4e93253006e595d7fb874abad1e0bd5e39a3e02b927679724b1f8\"\n      },\n      {\n        \"path\": \"RAG/LLM.py\",\n        \"sha256\": \"a5a56870f0b181ff0ef23552ba6f9f99e9fa7aa95c94dd5207e38014ad96f0e3\"\n      },\n      {\n        \"path\": \"RAG/VectorBase.py\",\n        \"sha256\": \"d6f1c1ee5d50336aa6bf5a97d3d2620e28ca7b5bf803fb5ff80373c502d27afc\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"dashscope\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"dotenv\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6edc25ec893413a6c58e55c5b7d71478238590cf10a82513db72c254fc21b037\",\n          \"requirement\": \"numpy>=1.24.0\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6edc25ec893413a6c58e55c5b7d71478238590cf10a82513db72c254fc21b037\",\n          \"requirement\": \"openai>=1.30.0\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6edc25ec893413a6c58e55c5b7d71478238590cf10a82513db72c254fc21b037\",\n          \"requirement\": \"pandas>=2.0.0\"\n        }\n      },\n      {\n        \"module\": \"psutil\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6edc25ec893413a6c58e55c5b7d71478238590cf10a82513db72c254fc21b037\",\n          \"requirement\": \"psutil>=5.9.0\"\n        }\n      },\n      {\n        \"module\": \"tiktoken\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6edc25ec893413a6c58e55c5b7d71478238590cf10a82513db72c254fc21b037\",\n          \"requirement\": \"tqdm>=4.66.0\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"zhipuai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"6edc25ec893413a6c58e55c5b7d71478238590cf10a82513db72c254fc21b037\",\n          \"requirement\": \"zhipuai>=2.0.0\"\n        }\n      }\n    ],\n    \"importSelection\": {\n      \"caller\": \"RAG/VectorBase.py\",\n      \"provider\": \"RAG/Embeddings.py\",\n      \"module\": \"RAG.Embeddings\",\n      \"line\": 4,\n      \"omitted\": [\n        \"JinaEmbedding\"\n      ],\n      \"sha256\": \"aa7b9e5e3b28cd5af5da07cf4df2131378920ee01a364a2bea73d1013a5163bd\"\n    }\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d42211fe3f386b7af504f766",
+  "entryVersion": "838f7aad2fb23425bd5b65c1b0535cf1df3972c1101d90b40e83ca2e81930d0d",
+  "description": "本插件面向 DSH Cordis 运行时，只实现“规定检查步骤全部完成即终止本次检查运行”的通用编排控制。插件注册自有服务 terminateRunOnStepCompletion，由调用方以合成状态显式提供非空且唯一的步骤标识清单及逐步完成标记。服务记录完成状态；仅当清单全部步骤完成且运行尚未终止时，将运行置为 terminated，调用该会话绑定 Agent 的 cancel() 结束当前执行，并继续拦截后续活动启动。部分步骤完成、重复标记同一完成步骤或清单未完成时均不触发终止，运行仍可继续导航。插件通过 ctx.on('agent/created') 绑定真实会话 Agent，通过 ctx.on('session/event') 读取同一运行状态，在已终止状态下遇到新的活动启动事件再次请求取消；不设置轮次上限、任务级超时或计时器。插件还提供 readRunState、isNavigationBlocked 与 clearRun，供调用方查询状态和清理本次运行。已收集发现的汇总和最终诊断输出不由本插件生成。仅处理抽象事件和合成运行状态，不作临床判断，不接入真实业务系统。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "2be3492db6163774a5a9b0f959b000fcdf712c1aec13d33f352d7c6e432dd619"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "6bab72ef18bc9ef8ab32851208c4fee15a1c881e829049552fb0b1515775aa0b"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a4645117433d6e2bf0bd81bb2f327492cbe305e62facfaccddf91594c11cb103"
+    }
+  ]
+}

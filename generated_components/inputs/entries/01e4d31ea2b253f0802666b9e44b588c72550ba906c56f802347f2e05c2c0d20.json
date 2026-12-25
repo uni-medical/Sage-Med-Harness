@@ -1,0 +1,90 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:ae7d0f668f2330575d3dcfab3564472343fcb274fb9e4b74ce5f330b7d4189f1",
+    "name": "py-leaderboard-94b892b481b9",
+    "source": {
+      "repository": "https://github.com/shawnzhg/LitReview-SCRIBE",
+      "revision": "f4221e5fcbc23fbbb3d51176a7936ce40f2952b8"
+    },
+    "description": "py-leaderboard-94b892b481b9 --json <JSON 对象> · def leaderboard(U: pd.DataFrame, clusters: dict): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "leaderboard",
+        "inputs": [
+          {
+            "type": "pd.DataFrame",
+            "format": "U"
+          },
+          {
+            "type": "dict",
+            "format": "clusters"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "benchmark",
+      "subdomain": "calibration",
+      "task": "false-certification",
+      "inputs": [
+        {
+          "type": "null-score-table",
+          "format": "csv"
+        },
+        {
+          "type": "task-clusters",
+          "format": "csv"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "false-cert-rate",
+          "format": "json"
+        },
+        {
+          "type": "radius-scale",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/77b600e9be89d377087bd19b",
+      "condition": "缺少 leaderboard 决策规则实现时无法在零假设下应用认证规则",
+      "target": {
+        "source": {
+          "repository": "https://github.com/shawnzhg/LitReview-SCRIBE",
+          "revision": "f4221e5fcbc23fbbb3d51176a7936ce40f2952b8"
+        },
+        "componentId": "user:77b600e9be89d377087bd19b"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "mns=\"task\", values=\"z\", aggfunc=\"mean\")\n    return U.reindex([n for n in names if n in U.index]), axes\n\n\ndef leaderboard(U: pd.DataFrame, clusters: dict):\n    names = list(U.index)\n    npair = len(names) * (len(names) - 1) // 2\n    rel, rows = set(), []\n    for a, b in itertools.combinations(names, 2):\n        d = (U.loc[a] - U.loc[b]).dropna()\n        if len(d) < 10:\n            continue\n        q, se, K = cluster_t(d.values, list(d.index), clusters, DELTA / npair)\n        gap = float(d.mean())\n        ok = bool(abs(gap) > q)\n        if ok:\n            rel.add((a, b) if gap > 0 else (b, a))\n        rows.append(dict(a=a, b=b, gap=gap, q=q, se=se, n=len(d), K=K, certified=ok))\n    iv, acyclic, naive_ok = rank_intervals(names, rel)\n    full = U.mean(axis=1).sort_values(ascending=False)\n    board = pd.DataFrame([\n        dict(display_rank=i, system=s, composite=float(v), cert_lo=iv[s][0], cert_hi=iv[s][1])\n        for i, (s, v) in enumerate(full.items(), 1)])\n    meta = dict(certified=len(rel), pairs=npair, C_dec=len(rel) / npair if npair else float(\"nan\"),\n                acyclic=acyclic, naive_rank_formula_ok=naive_ok, tie",
+        "quote": "q, se, K = cluster_t(d.values, list(d.index), clusters, DELTA / npair)\n        gap = float(d.mean())\n        ok = bool(abs(gap) > q)\n        if ok:\n            rel.add((a, b) if gap > 0 else (b, a))\n        rows.append(dict(a=a, b=b, gap=gap, q=q, se=se, n=len(d), K=K, certified=ok))\n    iv, acyclic, naive_ok = rank_intervals(names, rel)"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/shawnzhg/LitReview-SCRIBE\",\n  \"revision\": \"f4221e5fcbc23fbbb3d51176a7936ce40f2952b8\",\n  \"directory\": \"\",\n  \"bin\": \"py-leaderboard-94b892b481b9\",\n  \"python\": {\n    \"path\": \"evaluation/ccbench/merge_windowbench.py\",\n    \"sha256\": \"8b572e0189c5990df83ad30d60627d13b719988e269bed3f73585788dedf8c12\",\n    \"name\": \"leaderboard\",\n    \"signature\": \"def leaderboard(U: pd.DataFrame, clusters: dict):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"U\",\n        \"annotation\": \"pd.DataFrame\",\n        \"required\": true\n      },\n      {\n        \"name\": \"clusters\",\n        \"annotation\": \"dict\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"evaluation/ccbench/merge_windowbench.py\",\n    \"root\": \"evaluation\",\n    \"files\": [\n      {\n        \"path\": \"evaluation/ccbench/__init__.py\",\n        \"sha256\": \"9778cd98a044ceb60fd78c8f0aadbe9ddb6902a19b8b467110821a708a16324f\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/fair/__init__.py\",\n        \"sha256\": \"7154b3b68b259dc24f2146b04f375bbaababd6e48f0e5fdd37cd8deab500cfe2\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/fair/composite.py\",\n        \"sha256\": \"9b91d5887aa0000a051fb4edd5617ea8febda51799097103ffc4c70e798ccec1\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/fair/decide.py\",\n        \"sha256\": \"3e4682e216962c47534a784b6a4cc7285368a3eadafb09e8bfb4430e2d1407fd\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/merge_windowbench.py\",\n        \"sha256\": \"8b572e0189c5990df83ad30d60627d13b719988e269bed3f73585788dedf8c12\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/paths.py\",\n        \"sha256\": \"f42033c01c85e97846519933e2338a5ed9f96a7251c6dd97a6126883822d8246\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

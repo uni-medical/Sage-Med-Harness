@@ -1,0 +1,52 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:1793bfa5bab66aada0846061bca8c4fad5d180fc9f3e46805f6537a83503f066",
+    "type": "skill",
+    "name": "analyze-failure-modes",
+    "description": "对最佳配置在测试集上的错误最终答案逐例归因：先核对所需字段抽取是否正确，抽取错误归入抽取类，字段正确但最终答案因生成工具、舍入规则、单位约定、日期边界或答案字符串违反基准契约归入生成工具类，每例仅归一类，并按计算器类别统计两类错误数量与多数方。适用于已有完整执行轨迹与基准答案契约的错误分析。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "错误归因的判定标准与代表性病例需由使用者提供完整执行轨迹及基准答案契约。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-calculation",
+      "subdomain": "failure-analysis",
+      "task": "error-localization",
+      "inputs": [
+        {
+          "type": "execution-trace",
+          "format": "json"
+        },
+        {
+          "type": "answer-contract",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "failure-mode-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: analyze-failure-modes\ndescription: \"对最佳配置在测试集上的错误最终答案逐例归因：先核对所需字段抽取是否正确，抽取错误归入抽取类，字段正确但最终答案因生成工具、舍入规则、单位约定、日期边界或答案字符串违反基准契约归入生成工具类，每例仅归一类，并按计算器类别统计两类错误数量与多数方。适用于已有完整执行轨迹与基准答案契约的错误分析。\"\n---\n\n# analyze-failure-modes\n## 输入\n最佳配置在测试集上产生的错误最终答案，及对应病例的规则证据、生成工具、抽取参数、工具输出轨迹与基准答案契约。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 收集最佳配置在测试集上产生的全部错误最终答案病例，构成病例表，每例记录：病例标识、计算器类别 c（如无类别则记空）、基准最终答案与基准答案契约（要求输出的字段、单位、舍入规则、日期边界、答案字符串格式）、抽取模型输出的中间字段抽取结果（每个所需字段的抽取值，以及对应金标注/基准所需字段真值）、生成的工具实现或伪代码、工具实际输入与工具返回值、最终答案字符串。病例表只收录错误最终答案本身发生的病例，不推断未出现的信息；缺失项（如某病例无金标注字段或无工具实现片段）逐例标注为缺项，不作填补。\n   预期 错误病例表：每例含病例标识、计算器类别、基准答案与契约、抽取字段及金标注真值（有则记）、生成工具实现片段、工具输入与返回值、最终答案；并列出逐例缺项清单。\n   失败时 若输入未提供错误最终答案病例，或某病例缺少执行轨迹（抽取字段、生成工具或最终答案任一），则不进行任何归因，向用户报告缺失的具体病历项并停止；部分病例缺某类材料时仍保留该病例但标注缺项，只在其所需材料齐全时进入后续归因。\n2. 对错误病例表中每个病例，逐字段核对抽取模型输出的每个所需计算器字段与金标注/基准所需字段真值是否一致。判定：全部所需字段抽取值与真值一致，则记抽取正确；任一所需字段抽取值缺失、多出、取错值（包括剂量、单位、路径、诊断、时间、隐含共病、风险因素等被识别错误或未识别）或与真值不符，则记抽取错误，并记录具体出错字段名、抽取值与真值。字段辨别必须按精确语义匹配（例如药名不得因前缀/子串被错配为另一药物，隐含信息如“因服用他汀类而推断高胆固醇血症”须按临床语义判断是否被推断出）。\n   预期 每例的抽取核对结果：抽取正确或抽取错误；抽取错误病例附出错字段清单（字段名、抽取值、真值）。\n   失败时 若某病例所需字段集合本身无法确定（基准未给出所需字段清单），无法完成逐字段核对，将该病例标为“抽取状态不确定”并报告缺项，不进入下一步归因，其余病例照常继续。\n3. 对第2步判定为抽取错误或抽取状态不确定的病例，不再单独归入生成工具错误，直接以第2步结果为准。对第2步判定抽取正确（全部所需字段均正确）的病例，依据其生成工具实现片段、工具输入输出、最终答案、基准答案与基准答案契约，判断最终答案仍错误的原因，逐项检查互斥原因：生成的工具实现错误（公式、分支条件、归一化顺序、药物等价换算表匹配错误）；舍入规则与契约不一致；单位约定与契约不一致；日期边界处理错误；答案字符串（措辞、格式、结构）违反基准契约。只要存在其中任一偏差能解释最终答案偏离基准，即判为生成工具错误，并记录触发偏差的具体原因类别与证据片段（工具代码片段或契约条款）。若以上各项均无偏差证据，则最终答案正确与“错误最终答案”的前提矛盾，该例标为“原因未明”并报告矛盾，不得强行归入任一类。\n   预期 每例归因结果：抽取错误（来自第2步）或生成工具错误（附具体失败原因类别与证据片段），或标为原因未明/不确定并说明缺项。\n   失败时 若某病例字段抽取正确但既无法找到任何生成工具偏差证据，也不存在基准契约条款可供核对，则标为原因不明并报告缺失的契约或实现片段；保留该例但不计入任一类，其余病例照常继续。\n4. 依据第2、3步结果，为每个错误病例赋唯一归因：抽取错误例归“抽取错误”；生成工具错误例归“生成工具错误”；原因未明或缺项的病例单独列出、不归入两类。每例只归一类，抽取错误病例即使其工具也存在偏差也仍只归抽取错误（字段未正确抽取时后续错误不单独计数）。对每个已归因病例记录归因结果与证据片段：抽取错误例记录出错字段及抽取值/真值对照，生成工具错误例记录生成工具实现片段、契约条款或工具输出与基准答案的对照。计算 classified_error_total = extraction_error_count + generated_tool_error_count，核对每例只计一次。\n   预期 已归因病例清单：每例含病例标识、计算器类别、归因类别（抽取错误或生成工具错误）、证据片段；未归因/原因未明病例单列清单；并给出抽取错误总数与生成工具错误总数。\n   失败时 若存在归因结果与证据片段不匹配（如生成工具错误例无任何证据片段）的病例，将该例转为未归因并报告缺项，不猜测补齐；已归因病例的统计照常继续。\n5. 按计算器类别 c 汇总第4步已归因病例。对每个计算器类别，分别计数 e_c（抽取错误例数，即第4步归因为抽取错误的病例数）与 t_c（生成工具错误例数，即第4步归因为生成工具错误的病例数）；e_c = t_c 的持平类别不计入任一方。分类规则：calculators_with_extraction_majority 为满足 e_c > t_c 的计算器类别数目；calculators_with_tool_majority 为满足 t_c > e_c 的计算器类别数目；两类条件互斥，计数时严格使用大于号，不将持平类别计入抽取多数方或工具多数方。输出：extraction_error_count、generated_tool_error_count、classified_error_total（等于前两项之和）、calculators_with_extraction_majority、calculators_with_tool_majority，以及各计算器类别的 (e_c, t_c, 多数方) 分布表和代表性病例的错误归因说明。若病例表无任何计算器类别，或输入未提供类别归类信息，则类别相关计数（两个 calculators_with_* 与类别分布表）记为 null 并说明缺项，总体三个计数字段照常给出；若输入整体为空则所需字段均为 null。注意：本分析由当前模型直接判读与统计，不依赖特定品牌模型；归因判据来自原定义的字段抽取正确性与生成工具/契约偏差，不引入论文未声明的其他类别。\n   预期 错误分布统计结果：extraction_error_count、generated_tool_error_count、classified_error_total、calculators_with_extraction_majority、calculators_with_tool_majority（无可类别时相关字段为 null），各计算器类别 (e_c, t_c) 分布表，以及代表性病例的错误归因说明。\n   失败时 若类别信息缺失，仅将类别相关计数置 null 并保留总体计数；若病例总数与两项之和核对不一致，报告矛盾并重查归因步骤，不输出自相矛盾的统计。\n## 输出\n错误分布统计（抽取错误数与生成工具错误数）及代表性病例的错误归因说明。\n## 完成条件\n每个错误答案被归因到抽取错误或生成工具错误之一，并给出对应证据（如字段抽取结果或工具实现片段）。\n每个错误答案被归因到抽取错误或生成工具错误之一，并给出对应证据（如字段抽取结果或工具实现片段）。\n## 离线自检\n正常输入 合成数据集含 4 例错误最终答案，涉及计算器类别 A（类固醇换算）与 B（HEART Score）：例1 类固醇换算，抽取字段全部与金标注一致（药名 Hydrocortisone PO、剂量 162.935 mg、目标 Dexamethasone PO），生成工具先匹配子串 cortisone 致归一化错误，最终 4.89 mg 而基准 6.029 mg -> 抽取正确，生成工具错误（归一化顺序偏差），归生成工具类；例2 类固醇换算，抽取药名误为 cortisone、剂量正确，工具按错药换算得错误答案 -> 归抽取错误；例3 HEART Score，抽取将未识别到的隐含高胆固醇血症漏抽（金标注含该风险因素），抽取错误 -> 归抽取错误；例4 HEART Score，字段全部正确但最终答案字符串舍入位数违反契约 -> 归生成工具错误（舍入/字符串偏差）。统计：A 类 e=1、t=1（持平，不计入任何多数方），B 类 e=1、t=1（持平）；extraction_error_count=2，generated_tool_error_count=2，classified_error_total=4，两类多数方计算器均为 0。所有病例均给出证据片段。\n条件不满足 边界合成输入：病例表含类别 X、Y 两类，全部字段抽取正确但 X 类有一例最终答案因日期边界处理错误仍错，证据明确；Y 类有一例字段抽取正确但既未提供生成工具实现片段也未提供基准契约条款，无法判断偏差 -> 该例标原因未明，不归入任一类。另设类别 Z 出现 e=2、t=2 的持平情形。推得：X 类 e=0、t=1 -> t_X > e_X，归工具多数方；Y 类该例未归因而 e=0、t=0，不构成多数；Z 类持平不计入。extraction_error_count=0，generated_tool_error_count=1，classified_error_total=1，calculators_with_extraction_majority=0，calculators_with_tool_majority=1；原因未明病例单列并报告缺失契约/实现片段。若整批病例无类别信息，则两个 calculators_with_* 与分布表记为 null，总体两计数与总数照常输出。\n## 限制\n错误归因的判定标准与代表性病例需由使用者提供完整执行轨迹及基准答案契约。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"analyze-failure-modes\",\n    \"functionIds\": [\n      \"analyze-failure-modes\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"错误归因判据（抽取错误 vs 生成工具错误）由原文给出，输入为轨迹与答案契约，可由 currentModel 逐例判读、分类并统计分布。缺少它则无法定位错误来源与分布。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"146 incorrect final answers produced by the best configuration\\non the test set. \\n\\nThe\\nGenerated-tool error means that all required fields are correctly extracted, but the final result remains incorrect because\\nof an error in the generated tool, the rounding rule, the unit\\nconvention, the date boundary, or the answer string, which still\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"is therefore based on the wrong source-steroid equivalence\\nand produces an incorrect final answer of 4.89 mg. This\\nerror originates in the generated tool rather than in parameter\\nextraction or answer formatting.\\nFigure 5(a) summarizes the overall error distribution: 80\\nerrors result from extraction, whereas 66 result from the generated tool.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"最佳配置在测试集上产生的错误最终答案，及对应病例的规则证据、生成工具、抽取参数、工具输出轨迹与基准答案契约。\",\n      \"steps\": [\n        \"收集错误最终答案病例及其完整执行轨迹。\",\n        \"对每个错误病例先核对抽取参数是否与金标注匹配，识别字段抽取错误。\",\n        \"字段均正确但结果仍错时，依据生成工具、舍入规则、单位约定、日期边界或答案字符串与基准契约的偏差归因为生成工具错误。\",\n        \"每个错误病例归因到抽取错误或生成工具错误之一，并记录对应证据片段。\",\n        \"按计算器类别统计两类错误数量并输出分布与代表性病例说明。\"\n      ],\n      \"output\": \"错误分布统计（抽取错误数与生成工具错误数）及代表性病例的错误归因说明。\",\n      \"success\": \"每个错误答案被归因到抽取错误或生成工具错误之一，并给出对应证据（如字段抽取结果或工具实现片段）。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-calculation\",\n        \"subdomain\": \"failure-analysis\",\n        \"task\": \"error-localization\",\n        \"inputs\": [\n          {\n            \"type\": \"execution-trace\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"answer-contract\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"failure-mode-report\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"146 incorrect final answers produced by the best configuration\\non the test set. \\n\\nThe\\nGenerated-tool error means that all required fields are correctly extracted, but the final result remains incorrect because\\nof an error in the generated tool, the rounding rule, the unit\\nconvention, the date boundary, or the answer string, which still\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"错误归因的判定标准与代表性病例需由使用者提供完整执行轨迹及基准答案契约。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个错误答案被归因到抽取错误或生成工具错误之一，并给出对应证据（如字段抽取结果或工具实现片段）。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成数据集含 4 例错误最终答案，涉及计算器类别 A（类固醇换算）与 B（HEART Score）：例1 类固醇换算，抽取字段全部与金标注一致（药名 Hydrocortisone PO、剂量 162.935 mg、目标 Dexamethasone PO），生成工具先匹配子串 cortisone 致归一化错误，最终 4.89 mg 而基准 6.029 mg -> 抽取正确，生成工具错误（归一化顺序偏差），归生成工具类；例2 类固醇换算，抽取药名误为 cortisone、剂量正确，工具按错药换算得错误答案 -> 归抽取错误；例3 HEART Score，抽取将未识别到的隐含高胆固醇血症漏抽（金标注含该风险因素），抽取错误 -> 归抽取错误；例4 HEART Score，字段全部正确但最终答案字符串舍入位数违反契约 -> 归生成工具错误（舍入/字符串偏差）。统计：A 类 e=1、t=1（持平，不计入任何多数方），B 类 e=1、t=1（持平）；extraction_error_count=2，generated_tool_error_count=2，classified_error_total=4，两类多数方计算器均为 0。所有病例均给出证据片段。\",\n  \"negative\": \"边界合成输入：病例表含类别 X、Y 两类，全部字段抽取正确但 X 类有一例最终答案因日期边界处理错误仍错，证据明确；Y 类有一例字段抽取正确但既未提供生成工具实现片段也未提供基准契约条款，无法判断偏差 -> 该例标原因未明，不归入任一类。另设类别 Z 出现 e=2、t=2 的持平情形。推得：X 类 e=0、t=1 -> t_X > e_X，归工具多数方；Y 类该例未归因而 e=0、t=0，不构成多数；Z 类持平不计入。extraction_error_count=0，generated_tool_error_count=1，classified_error_total=1，calculators_with_extraction_majority=0，calculators_with_tool_majority=1；原因未明病例单列并报告缺失契约/实现片段。若整批病例无类别信息，则两个 calculators_with_* 与分布表记为 null，总体两计数与总数照常输出。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ba1e782545dab8cbe2c75fdb393bfe950a086e007d9ce85c69153151b82ae9af",
+    "type": "skill",
+    "name": "agents-eval-single-agent-baseline",
+    "description": "对同一对医学影像报告（待评报告Rpred与参考报告RGT）执行单agent基线评审：详细结构化提示与简洁最小提示各给出0–100总体分数；详细版附临床差异、四维评分与逐步推理，简洁版不做临床引导。提示词与量纲为固定实现约定，非原文规定；分数由当前模型给出，不等同原实验数值。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：两种提示词（详细结构化提示与简洁提示）的具体文本内容原文未给出。",
+      "待确认：评分量纲与分数范围。",
+      "论文实验模型为 DeepSeek-V3.2，改用当前模型时单 agent 分数可能不同，不复现原实验数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-evaluation",
+      "subdomain": "report-scoring",
+      "task": "single-agent-baseline-rating",
+      "inputs": [
+        {
+          "type": "report-text",
+          "format": "plain-text"
+        },
+        {
+          "type": "prompt-style",
+          "format": "lower-kebab"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "overall-score",
+          "format": "number"
+        },
+        {
+          "type": "reasoning-text",
+          "format": "plain-text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: agents-eval-single-agent-baseline\ndescription: \"对同一对医学影像报告（待评报告Rpred与参考报告RGT）执行单agent基线评审：详细结构化提示与简洁最小提示各给出0–100总体分数；详细版附临床差异、四维评分与逐步推理，简洁版不做临床引导。提示词与量纲为固定实现约定，非原文规定；分数由当前模型给出，不等同原实验数值。\"\n---\n\n# agents-eval-single-agent-baseline\n## 输入\n待评报告对 Rpred 与 RGT，以及提示风格选择（详细结构化提示或简洁提示）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入校验：Rpred与RGT须均为非空文本；任一缺失、为空或非文本时，停止整个流程，不评分、不臆造，报告缺失字段。论文未给出两种提示的具体文本、评分量纲、分档或汇总公式；不得等待用户确认，也不得以量纲未确认为由拒评。本实现固定采用以下口径，并在结果中如实记录为“实现约定，非原文规定”。\n详细版提示词全文：“你是单agent医学影像报告评审员。请比较待评报告Rpred与参考报告RGT：先逐项列出临床差异（无则写无）；再逐步推理，对事实正确性、完整性、推理一致性、语言清晰度四项各给0–25整数分并说明依据；最后按四项之和给出0–100整数总体分数。评分口径为本次实现约定。”\n分档判据（各项0–25，整数）：事实正确性：21–25可核对事实均与RGT一致且无无依据断言；16–20主要事实正确仅轻微不精确；11–15部分重要事实正确但有明显错误；6–10多处重要事实错误；0–5核心事实错误或大多无依据。完整性：21–25覆盖RGT全部关键临床信息；16–20仅漏次要信息；11–15漏部分重要信息；6–10漏多项关键信息；0–5漏大部分关键信息。推理一致性：21–25所见与印象逻辑一致无矛盾；16–20基本一致偶有跳跃；11–15有明显逻辑缺口；6–10多处自相矛盾；0–5整体不连贯或矛盾。语言清晰度：21–25清晰流畅术语规范结构完整；16–20总体清晰仅有小问题；11–15可理解但有明显歧义或术语问题；6–10多处表达问题影响理解；0–5基本无法理解。\n执行顺序：先识别临床差异，再逐步推理并对四维分别评分，最后计算总体分数=四项整数分之和（0–100，越高越好）。只做单agent评审，不调用多角色。\n产出 detailed_evaluation：style=detailed；clinical_discrepancies；dimension_scores含四维整数分；step_by_step_reasoning；overall_score（0–100整数）；prompt_record（上述提示词全文及分档、汇总口径）；scale_record（总体0–100，详细版为四维各0–25求和）；evaluator_note（当前模型执行，非论文DeepSeek-V3.2原实验，分数可能不同）。\n   预期 detailed_evaluation：包含详细版临床差异、四维0–25整数评分、逐步推理、0–100整数总体分数，以及提示词与量纲记录和模型执行差异说明。\n   失败时 Rpred或RGT缺失、为空或非文本时，停止整个流程并报告具体缺失字段，不输出分数、推理或临床差异，不猜测补齐；不得以提示词文本或量纲未确认为由拒绝评分。\n2. 输入校验：Rpred与RGT须均为非空文本；任一缺失、为空或非文本则停止流程，不评分，报告缺失字段。仅读取原始Rpred与RGT，不读取、不引用第1步的临床差异、四维评分、推理或总分，避免详细版临床引导泄漏。论文未给出简洁版提示词具体文本或量纲；不得等待确认或拒评。本实现固定采用以下最小提示词（实现约定，非原文规定）：“请评估下面两份报告的语义相似程度，给出一个0–100的整数总体分数（越高越相似）。可附一句简短语义依据。”\n只评语义相似度，不做临床引导、不设置临床维度、不要求临床差异或临床推理。分档判据（整数，越高越相似）：80–100核心语义几乎相同、仅措辞或顺序差异；60–79核心语义大体相同、有少量不影响主旨的差异；40–59部分语义重合、但有明显信息增减或偏移；20–39仅少量语义重合、主旨不同；0–19语义基本无关或相互对立。直接给出一个总体分数，不设加权汇总。\n产出 simple_evaluation：style=simple；overall_score（0–100整数）；semantic_basis（可选，不超过一句简短语义依据）；prompt_record（上述最小提示词全文）；scale_record（0–100语义相似度，越高越相似）；evaluator_note（当前模型执行，非论文DeepSeek-V3.2原实验，分数可能不同）。不得输出临床差异分析、四维临床评分或临床推理。\n   预期 simple_evaluation：包含简洁版语义相似度总体分数0–100整数、可选一句简短语义依据，以及提示词与量纲记录和模型执行差异说明；不含临床差异或临床推理。\n   失败时 Rpred或RGT缺失、为空或非文本时，停止流程并报告具体缺失字段，不输出分数或语义依据，不猜测补齐；不得因未提供提示词或量纲而拒评。\n3. 读取第1步 detailed_evaluation 与第2步 simple_evaluation；只汇总，不重新评分，不把一版分数复制给另一版。若任一上游因输入缺失而未产出，则返回 status=blocked，列出缺失字段与已保留证据，不猜补任何分数。两版均存在时，核对 overall_score 为0–100整数、详细版各维为0–25整数且总分等于四项之和；只标记异常，不擅改分数。\n交付 single_agent_baseline_result：\n- 若输入带风格选择，记录 requested_style，但保留两版完整结果；未指定则记“未指定”。\n- detailed：overall_score；clinical_discrepancies；dimension_scores；step_by_step_reasoning，且文本顺序为临床差异→逐步推理与分维评分→最终总体分数。\n- simple：overall_score；semantic_basis（若有）；不附临床差异、临床评分或临床推理。\n- prompt_and_scale_record：detailed_prompt、simple_prompt原文；统一总体量纲为0–100整数、越高越好，详细版为四维0–25之和，简洁版为语义相似度单分；明确标注“提示词与量纲为本次实现约定，原文未给出”。\n- evaluator_note：由当前DSH模型单agent执行，不是对论文DeepSeek-V3.2实验分数的复现，更换模型可能改变分数。\n完成条件：同一报告对得到详细版与简洁版各一个可核验总体分数，详细版含临床差异与逐步推理，简洁版无临床引导，且提示词、量纲与模型差异说明齐备。\n   预期 single_agent_baseline_result：同时交付详细版与简洁版各一个0–100总体分数、详细版临床差异与逐步推理、提示词和统一量纲记录、当前模型执行差异说明；字段完整且两版互不混用。\n   失败时 上游任一步缺失或字段不完整时，返回 status=blocked，指出缺失来源与字段，保留已有结果，不用猜测值补齐，不伪造分数或推理。\n## 输出\n单 agent 给出的总体分数及其（详细版）逐步推理说明。\n## 完成条件\n对同一报告对，两种提示风格各自输出一个分数，详细版附带逐步推理文本，简洁版不做临床引导。\n对同一报告对，两种提示风格各自输出一个分数，详细版附带逐步推理文本。\n## 离线自检\n正常输入 合成正常输入：Rpred=“右肺下叶见一枚5毫米结节，边界清楚，建议6个月后复查。”，RGT=“右肺下叶结节，约5毫米，边缘光滑，建议半年后随访。”，选择两种风格；未提供提示词文本或评分量纲。按第1步：两报告无临床差异（仅措辞或单位表述不同），事实正确性、完整性、推理一致性、语言清晰度均达21–25档，故详细版总体分数为四项之和84–100的整数，并输出临床差异、逐维评分、逐步推理，记录所用提示词与0–100量纲。按第2步：原始两报告核心语义几乎相同，仅措辞或顺序差异，简洁版总体分数落在80–100，不输出临床差异或临床推理，可附一句简短语义依据，且不引用第1步结论。按第3步：同时交付detailed与simple两个总体分数、详细版推理及提示词/量纲记录，标明为当前模型实现且非论文规定。\n条件不满足 合成边界输入：Rpred=“左肺上叶见3厘米分叶状肿块，建议穿刺活检。”，RGT缺失（空字符串），风格选择为详细版，未提供提示词或量纲。第1步输入校验发现RGT为空，判定输入不完整，立即停止整个流程并报告缺失RGT；不输出详细版分数、推理或临床差异，也不以量纲未确认作为拒绝理由，不进入第2、3步。最终仅保留已有Rpred与缺失字段说明，status=blocked，无任何总体分数，不猜测或补齐RGT内容。\n## 限制\n待确认：两种提示词（详细结构化提示与简洁提示）的具体文本内容原文未给出。\n待确认：评分量纲与分数范围。\n论文实验模型为 DeepSeek-V3.2，改用当前模型时单 agent 分数可能不同，不复现原实验数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"agents-eval-single-agent-baseline\",\n    \"functionIds\": [\n      \"agents-eval-single-agent-baseline\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"单 agent 详细与简洁两种提示的评审打分，纯 LLM 推理，可由 currentModel 按原文提示风格描述直接执行；目录组件均不覆盖该基线评审，故新建 Skill。提示词具体文本原文未给出，作为规则缺口标注。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"alleviating strict lexical dependence, Bert-Score still neglects clinical reasoning and factual correctness, limiting its\\nreliability for radiology reports.\\nSingle-Agent (Detailed) employs a structured prompt\\nthat guides the model to assess factual correctness, completeness, reasoning consistency, and linguistic clarity. It\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"explicitly instructs the model to identify clinical discrepancies, and reason step-by-step before producing a final score.\\nSingle-Agent (simple) uses a concise, minimal prompt\\nasking the model to rate semantic similarity between the\\ntwo reports without any clinical guidance.\\n\\n\\n\\nExperimental Setup\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评报告对 Rpred 与 RGT，以及提示风格选择（详细结构化提示或简洁提示）。\",\n      \"steps\": [\n        \"详细版：使用结构化提示引导评委评估事实正确性、完整性、推理一致性与语言清晰度，显式识别临床差异，逐步推理后给出最终分数。\",\n        \"简洁版：使用简洁提示，仅要求评委对两份报告的语义相似度打分，不做临床引导。\",\n        \"输出对应风格的总体分数；详细版同时输出逐步推理说明。\"\n      ],\n      \"output\": \"单 agent 给出的总体分数及其（详细版）逐步推理说明。\",\n      \"success\": \"对同一报告对，两种提示风格各自输出一个分数，详细版附带逐步推理文本，简洁版不做临床引导。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-evaluation\",\n        \"subdomain\": \"report-scoring\",\n        \"task\": \"single-agent-baseline-rating\",\n        \"inputs\": [\n          {\n            \"type\": \"report-text\",\n            \"format\": \"plain-text\"\n          },\n          {\n            \"type\": \"prompt-style\",\n            \"format\": \"lower-kebab\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"overall-score\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"reasoning-text\",\n            \"format\": \"plain-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"alleviating strict lexical dependence, Bert-Score still neglects clinical reasoning and factual correctness, limiting its\\nreliability for radiology reports.\\nSingle-Agent (Detailed) employs a structured prompt\\nthat guides the model to assess factual correctness, completeness, reasoning consistency, and linguistic clarity. It\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：两种提示词（详细结构化提示与简洁提示）的具体文本内容原文未给出。\",\n      \"待确认：评分量纲与分数范围。\",\n      \"论文实验模型为 DeepSeek-V3.2，改用当前模型时单 agent 分数可能不同，不复现原实验数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对同一报告对，两种提示风格各自输出一个分数，详细版附带逐步推理文本。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：Rpred=“右肺下叶见一枚5毫米结节，边界清楚，建议6个月后复查。”，RGT=“右肺下叶结节，约5毫米，边缘光滑，建议半年后随访。”，选择两种风格；未提供提示词文本或评分量纲。按第1步：两报告无临床差异（仅措辞或单位表述不同），事实正确性、完整性、推理一致性、语言清晰度均达21–25档，故详细版总体分数为四项之和84–100的整数，并输出临床差异、逐维评分、逐步推理，记录所用提示词与0–100量纲。按第2步：原始两报告核心语义几乎相同，仅措辞或顺序差异，简洁版总体分数落在80–100，不输出临床差异或临床推理，可附一句简短语义依据，且不引用第1步结论。按第3步：同时交付detailed与simple两个总体分数、详细版推理及提示词/量纲记录，标明为当前模型实现且非论文规定。\",\n  \"negative\": \"合成边界输入：Rpred=“左肺上叶见3厘米分叶状肿块，建议穿刺活检。”，RGT缺失（空字符串），风格选择为详细版，未提供提示词或量纲。第1步输入校验发现RGT为空，判定输入不完整，立即停止整个流程并报告缺失RGT；不输出详细版分数、推理或临床差异，也不以量纲未确认作为拒绝理由，不进入第2、3步。最终仅保留已有Rpred与缺失字段说明，status=blocked，无任何总体分数，不猜测或补齐RGT内容。\"\n}"
+    }
+  ]
+}

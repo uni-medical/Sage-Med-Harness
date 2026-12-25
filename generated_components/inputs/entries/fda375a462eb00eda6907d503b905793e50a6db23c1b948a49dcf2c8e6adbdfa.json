@@ -1,0 +1,60 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:a2f63f110329b42d03d834376b0f3b61ccb3dd841caace15b8f7d96ec287d5ba",
+    "name": "py-run-analysis-0c14b89a6564",
+    "source": {
+      "repository": "https://github.com/Beren-sds/StoryMI",
+      "revision": "330c9a300e7b31cf4a3cb74e6d4385474ab04ba7"
+    },
+    "description": "py-run-analysis-0c14b89a6564 --json <JSON 对象> · def run_analysis(glm5_results: dict): Run full correlation analysis and self-bias test.\n\nCompares GLM-5 judge with human annotations and GPT-5-nano judge.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Run full correlation analysis and self-bias test.\n\nCompares GLM-5 judge with human annotations and GPT-5-nano judge.",
+        "inputs": [
+          {
+            "type": "dict",
+            "format": "glm5_results"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "alignment-analysis",
+      "task": "correlation-testing",
+      "inputs": [
+        {
+          "type": "rubric-scores",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "correlation-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Beren-sds/StoryMI\",\n  \"revision\": \"330c9a300e7b31cf4a3cb74e6d4385474ab04ba7\",\n  \"directory\": \"\",\n  \"bin\": \"py-run-analysis-0c14b89a6564\",\n  \"python\": {\n    \"path\": \"scripts/evaluate_glm5_cross_model.py\",\n    \"sha256\": \"4a563348ddca0872d09079ad4481b5439f09f65acd8104157438da1171bbf9e2\",\n    \"name\": \"run_analysis\",\n    \"signature\": \"def run_analysis(glm5_results: dict):\",\n    \"description\": \"Run full correlation analysis and self-bias test.\\n\\nCompares GLM-5 judge with human annotations and GPT-5-nano judge.\",\n    \"parameters\": [\n      {\n        \"name\": \"glm5_results\",\n        \"annotation\": \"dict\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"scripts/evaluate_glm5_cross_model.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"scripts/evaluate_glm5_cross_model.py\",\n        \"sha256\": \"4a563348ddca0872d09079ad4481b5439f09f65acd8104157438da1171bbf9e2\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"b89bd0ca688ae3bdd9386265a09a5d7a32d3d6d1f7d9e1909f463ad05eaf1670\",\n          \"requirement\": \"pandas==2.2.3\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

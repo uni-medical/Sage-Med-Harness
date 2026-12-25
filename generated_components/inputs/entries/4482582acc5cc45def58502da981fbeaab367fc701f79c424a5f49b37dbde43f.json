@@ -1,0 +1,51 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:d93817af4f603c50db25dd0e004cf6283037287df56b5f3776687a41659ef44f",
+    "type": "skill",
+    "name": "llm-score-evaluation",
+    "description": "按 accuracy、completeness、relevance、citation quality 四个维度，以当前模型充当 LLM-as-judge，对给定回答分别给出 0–10 评分。适用于已有待评回答及核对材料时；不生成总分，不保证复现 GPT-4 评委的分数。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未给出 accuracy、completeness、relevance、citation quality 的具体评分判据、评分提示词、是否允许小数及多维度汇总方式，均待确认。",
+      "原文以 GPT-4 作为 LLM-as-judge；当前模型直接评审属方法差异，评分结果可能不同，不保证复现原实验分数。",
+      "核对 accuracy、completeness 和 citation quality 所需的参考或来源材料的具体形式原文未明确，待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "bioinformatics",
+      "subdomain": "answer-quality",
+      "task": "scale-scoring",
+      "inputs": [
+        {
+          "type": "answer-with-citations"
+        },
+        {
+          "type": "reference-material"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "four-dimension-scores"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: llm-score-evaluation\ndescription: \"按 accuracy、completeness、relevance、citation quality 四个维度，以当前模型充当 LLM-as-judge，对给定回答分别给出 0–10 评分。适用于已有待评回答及核对材料时；不生成总分，不保证复现 GPT-4 评委的分数。\"\n---\n\n# llm-score-evaluation\n## 输入\n待评估回答（含其引用），以及核对回答事实准确性和引用质量所需的参考材料或来源材料（具体材料形式待确认，按本次实际提供的材料使用）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取本次提供的每个待评估回答正文及其引用，以及随附的原问题或任务说明、用于核对事实和引用的参考或来源材料。按回答建立记录，保留回答标识；未提供标识时按输入顺序编号。仅使用本次实际给出的材料，不假设已有前序产物，也不检索外部资料。逐个回答检查：回答正文是否存在；是否有可用于判断 relevance 的问题或任务；是否有可用于判断 accuracy、completeness 和 citation quality 的参考或来源材料。只有材料足以支撑比对时，才把对应维度标记为“可评”；缺少材料时，将对应维度标记为“证据不足或不可评”，并写明缺少什么，不得用常识补全，也不得写成缺少工具。\n   预期 形成待评清单：每个回答包含标识、回答正文、引用、问题或任务（如有）、参考或来源材料，以及 accuracy、completeness、relevance、citation quality 四个维度各自的可评或不可评状态与缺项说明。\n   失败时 若没有任何待评估回答正文，停止流程并要求提供待评估回答，不输出评分；若回答存在但部分材料缺失，不停止整个流程，保留可评维度并继续，将相关维度标为不可评，最终报告列出缺项。\n2. 由当前模型充当 LLM-as-judge，仅依据第 1 步清单逐回答评审。已知方法以 GPT-4 为评委；此处改用当前模型评审，属于方法替换，可能得到不同分数，不声称复现原研究的具体分值。本步只记录评审依据，不赋数字分。按各维度的通常含义操作化核对：accuracy，核对回答中的事实性陈述是否得到所给参考或来源材料支持，标出矛盾、无依据或无法核对的陈述；completeness，对照问题或任务及参考材料，检查应覆盖的关键信息是否遗漏；relevance，对照问题或任务，检查回答是否切题以及是否有明显无关内容；citation quality，检查需要来源支持处是否有引用，以及所给引用能否对应本次提供的来源材料并支持相关陈述。已知方法仅明确这四个维度和 0–10 量表，未给出具体判据、分档、权重或评分提示词；不得加入引用数量、格式美观、来源等级等未规定的扣分项，也不得从其他实验结论反推评分公式。仅对第 1 步标为可评的维度下结论。\n   预期 每个回答的四维评审依据记录：逐维列出可核对的支持点、问题点和材料缺项，并将各维标记为“有依据可评分”或“材料不足不可评”；不包含数字评分或汇总分。\n   失败时 某维缺少判定所需材料时，保留其余维度的依据，将该维记为不可评并说明缺项，不得猜测结论；若某个回答四个维度均不可评，则不为该回答生成评分，并在报告中说明原因。\n3. 依据第 2 步的逐维依据，为每个回答的每个“有依据可评分”维度分别给出一个 0 到 10 的数值评分。端点包含 0 和 10；已知量表未规定具体锚点、是否允许小数或舍入规则，因此由当前模型作整体判断并如实注明这一限制，不把具体精度说成既定规范。四个维度独立赋分：accuracy、completeness、relevance、citation quality 各保留自己的数值，一个维度的结论不得自动决定另一个维度的数值，也不得模仿或反推既有实验分数。由于未规定跨维度汇总方式，不生成总分、平均分、加权分或排序。对不可评维度输出缺项状态与原因，不填 0、占位数字或猜测分。\n   预期 每个回答的评分草案：accuracy、completeness、relevance、citation quality 各自的 0–10 数值（仅可评维度），或不可评状态及原因；无任何跨维度汇总值。\n   失败时 若无法依据第 2 步记录为某个可评维度给出 0–10 范围内的数值，保留其他已完成维度并报告该维度无法赋分的原因，不得用臆测数值补齐；若所有回答均无可评维度，停止流程并报告缺项。\n4. 逐回答核对第 3 步评分草案：accuracy、completeness、relevance、citation quality 四个维度是否齐全；每个已给出的值是否为满足 0≤s≤10 的数值；是否存在未规定的总分、平均分、加权分或合并结果。核对通过后，按固定结构交付评分：回答标识，accuracy、completeness、relevance、citation quality 四项数值。同时注明本评分由当前模型完成、已知方法使用 GPT-4 作为评委，以及具体评分细则未提供，因此分数属于本次模型判断，不复现既有实验分值。核对未通过或仍有不可评维度时，不将该回答报告为完整四维评分，不补默认值；保留已经成立的部分评分和缺项说明。\n   预期 完整交付每个回答的评分记录：回答标识，accuracy、completeness、relevance、citation quality 四个 0–10 数值；附评委替换与评分细则缺失说明；不包含汇总分。每个回答四维齐全且均在范围内时，视为完成。\n   失败时 任一回答缺少维度、分值非数值、超出 0–10 或含臆造汇总分时，阻止将该回答作为完整结果交付，指出具体回答和字段；其他已完成独立四维核对的回答可照常交付，并报告未完成项及原因。\n## 输出\n每个待评估回答对应 accuracy、completeness、relevance、citation quality 四项 0–10 评分结果。\n## 完成条件\n对每个输入的待评估回答均输出 accuracy、completeness、relevance、citation quality 四项评分，各项齐全且均落在 0–10 量表范围内；不要求复现论文中的特定分值。\n对每个输入回答均输出 accuracy、completeness、relevance、citation quality 四项评分，各项齐全且均落在 0–10 量表范围内；不要求复现论文中的特定分值。\n## 离线自检\n正常输入 合成输入（非真实数据）：待评回答 A1 回答“如何减少室内办公桌旁的线缆绊倒风险？”，内容为“将线缆沿墙固定，并在地面覆盖线槽，通道处不拉明线”，附引用“[S1]”；同时提供原问题及来源材料 S1，其中写明沿墙固定、地面线槽、通道避线三项做法。第 1 步：A1 正文、引用、问题和 S1 齐全，四个维度均标为可评。第 2 步：accuracy 记录陈述受 S1 支持；completeness 记录覆盖三项做法；relevance 记录回答切题；citation quality 记录 [S1] 可定位并支持相应陈述；四维均标为有依据可评分。第 3 步：四维各给出一个 0–10 数值，不生成总分。第 4 步：四维齐全且均在 0–10 范围内、无汇总分，交付 A1 的四项评分，并附当前模型替代 GPT-4 以及评分细则缺失的说明。具体分值取决于评委判断。\n条件不满足 合成输入（非真实数据）：待评回答 B1 回答“如何安排每周阅读时间？”，附原问题“怎样安排每周阅读时间？”，但未提供任何参考或来源材料。第 1 步：relevance 可对照问题判断；accuracy、completeness、citation quality 因缺少核对材料，均标为不可评。第 2 步：只形成 relevance 的依据，其余三维记录缺少参考或来源材料，不猜测。第 3 步：仅为 relevance 给出一个 0–10 数值，其余三维为不可评状态，不填占位值，无总分。第 4 步：四维不齐，不将 B1 报告为完整四维评分，不补 0 或猜测分；交付可得的 relevance 评分和缺项说明，并报告该回答因缺少参考或来源材料未完成。其与正例的区别是缺少必需核对材料，触发缺项分支。\n## 限制\n原文未给出 accuracy、completeness、relevance、citation quality 的具体评分判据、评分提示词、是否允许小数及多维度汇总方式，均待确认。\n原文以 GPT-4 作为 LLM-as-judge；当前模型直接评审属方法差异，评分结果可能不同，不保证复现原实验分数。\n核对 accuracy、completeness 和 citation quality 所需的参考或来源材料的具体形式原文未明确，待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"llm-score-evaluation\",\n    \"functionIds\": [\n      \"llm-judge-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"对输入的待评估回答按原文规定的 accuracy、completeness、relevance、citation quality 四个维度在 0–10 量表上评分，可由当前模型直接完成，无需外部工具或其他外部服务。移除本项将缺少四维评分结果。原文使用 GPT-4 作为 LLM-as-judge；当前模型替代属方法差异，不声称复现论文中的具体分值。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"using the BLAST 2.17.0 package (build date: 1 July 2025; database\\ncreation date: 24 November 2025).\\n\\n\\nThe LLM is prompted\\nwith explicit formatting rules:\\n\\n\\n\\nLLM-as-judge evaluation: GPT-4-based assessment of accuracy, completeness, relevance, and citation quality on a 0–10\\nscale.\\n\\n\\ncritical limitation of the current system.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评估回答（含其引用），以及核对回答事实准确性和引用质量所需的参考材料或来源材料（具体材料形式待确认，按本次实际提供的材料使用）。\",\n      \"steps\": [\n        \"读取待评估回答及其引用，并接受调用方提供的参考或来源材料；仅使用给定的输入进行评审，不假设前序流程已产生的未提供结果。\",\n        \"由当前模型作为 LLM-as-judge，对 accuracy、completeness、relevance、citation quality 四个维度分别评估回答，并在评分时参考所提供材料中可核对的依据。\",\n        \"对四个维度分别给出 0–10 量表评分；原文未规定具体评分判据、是否允许小数、评分提示词及跨维度汇总方式，不虚构相关规则，也不生成未规定的汇总分。\",\n        \"输出并核对每个待评估回答的四项评分，确认四个维度齐全且均落在 0–10 范围内；不要求复现论文中的特定分值。\"\n      ],\n      \"output\": \"每个待评估回答对应 accuracy、completeness、relevance、citation quality 四项 0–10 评分结果。\",\n      \"success\": \"对每个输入的待评估回答均输出 accuracy、completeness、relevance、citation quality 四项评分，各项齐全且均落在 0–10 量表范围内；不要求复现论文中的特定分值。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"bioinformatics\",\n        \"subdomain\": \"answer-quality\",\n        \"task\": \"scale-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"answer-with-citations\"\n          },\n          {\n            \"type\": \"reference-material\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"four-dimension-scores\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"using the BLAST 2.17.0 package (build date: 1 July 2025; database\\ncreation date: 24 November 2025).\\n\\n\\nThe LLM is prompted\\nwith explicit formatting rules:\\n\\n\\n\\nLLM-as-judge evaluation: GPT-4-based assessment of accuracy, completeness, relevance, and citation quality on a 0–10\\nscale.\\n\\n\\ncritical limitation of the current system.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未给出 accuracy、completeness、relevance、citation quality 的具体评分判据、评分提示词、是否允许小数及多维度汇总方式，均待确认。\",\n      \"原文以 GPT-4 作为 LLM-as-judge；当前模型直接评审属方法差异，评分结果可能不同，不保证复现原实验分数。\",\n      \"核对 accuracy、completeness 和 citation quality 所需的参考或来源材料的具体形式原文未明确，待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每个输入回答均输出 accuracy、completeness、relevance、citation quality 四项评分，各项齐全且均落在 0–10 量表范围内；不要求复现论文中的特定分值。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入（非真实数据）：待评回答 A1 回答“如何减少室内办公桌旁的线缆绊倒风险？”，内容为“将线缆沿墙固定，并在地面覆盖线槽，通道处不拉明线”，附引用“[S1]”；同时提供原问题及来源材料 S1，其中写明沿墙固定、地面线槽、通道避线三项做法。第 1 步：A1 正文、引用、问题和 S1 齐全，四个维度均标为可评。第 2 步：accuracy 记录陈述受 S1 支持；completeness 记录覆盖三项做法；relevance 记录回答切题；citation quality 记录 [S1] 可定位并支持相应陈述；四维均标为有依据可评分。第 3 步：四维各给出一个 0–10 数值，不生成总分。第 4 步：四维齐全且均在 0–10 范围内、无汇总分，交付 A1 的四项评分，并附当前模型替代 GPT-4 以及评分细则缺失的说明。具体分值取决于评委判断。\",\n  \"negative\": \"合成输入（非真实数据）：待评回答 B1 回答“如何安排每周阅读时间？”，附原问题“怎样安排每周阅读时间？”，但未提供任何参考或来源材料。第 1 步：relevance 可对照问题判断；accuracy、completeness、citation quality 因缺少核对材料，均标为不可评。第 2 步：只形成 relevance 的依据，其余三维记录缺少参考或来源材料，不猜测。第 3 步：仅为 relevance 给出一个 0–10 数值，其余三维为不可评状态，不填占位值，无总分。第 4 步：四维不齐，不将 B1 报告为完整四维评分，不补 0 或猜测分；交付可得的 relevance 评分和缺项说明，并报告该回答因缺少参考或来源材料未完成。其与正例的区别是缺少必需核对材料，触发缺项分支。\"\n}"
+    }
+  ]
+}

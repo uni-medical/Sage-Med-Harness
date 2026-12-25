@@ -1,0 +1,84 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:43216e77e12033eb641959b65547d4d6327fee75d1a40ac235695aea4f46f1a8",
+    "name": "py-get-assessment-llava-9138638c6295",
+    "source": {
+      "repository": "https://github.com/univanxx/3mdbench",
+      "revision": "97cfbd4193dfe404d24d51d0e7dbd333faf95f67"
+    },
+    "description": "py-get-assessment-llava-9138638c6295 --json <JSON 对象> · def get_assessment_llava(req, img, processor, model, device, sample=False): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "get_assessment_llava",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "req"
+          },
+          {
+            "type": "unknown",
+            "format": "img"
+          },
+          {
+            "type": "unknown",
+            "format": "processor"
+          },
+          {
+            "type": "unknown",
+            "format": "model"
+          },
+          {
+            "type": "unknown",
+            "format": "device"
+          },
+          {
+            "type": "unknown",
+            "format": "sample"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-evaluation",
+      "subdomain": "dialogue-quality",
+      "task": "assess-clinical-compentence",
+      "inputs": [
+        {
+          "type": "clinical-dialogue",
+          "format": "text"
+        },
+        {
+          "type": "medical-image",
+          "format": "image"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "criteria-scores",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/univanxx/3mdbench\",\n  \"revision\": \"97cfbd4193dfe404d24d51d0e7dbd333faf95f67\",\n  \"directory\": \"\",\n  \"bin\": \"py-get-assessment-llava-9138638c6295\",\n  \"python\": {\n    \"path\": \"agents/assessor_agent.py\",\n    \"sha256\": \"f30f89b3fed3d38aaaf87b4ec6badbb8c5f4387be6c7c327816a836c3cbe443f\",\n    \"name\": \"get_assessment_llava\",\n    \"signature\": \"def get_assessment_llava(req, img, processor, model, device, sample=False):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"req\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"img\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"processor\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"device\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"sample\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"agents/assessor_agent.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"agents/assessor_agent.py\",\n        \"sha256\": \"f30f89b3fed3d38aaaf87b4ec6badbb8c5f4387be6c7c327816a836c3cbe443f\"\n      },\n      {\n        \"path\": \"utils/assessment_utils.py\",\n        \"sha256\": \"bafe0314058b023cc4382f3e6dfb782d4269051e1a82ecedfda3cf1c13c886f4\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"c275e6b6d4535dcc7e13792c7bc2f9a65f667e9b185812283a128756a67e377b\",\n          \"requirement\": \"torch==2.4.0\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"c275e6b6d4535dcc7e13792c7bc2f9a65f667e9b185812283a128756a67e377b\",\n          \"requirement\": \"transformers==4.48.3\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

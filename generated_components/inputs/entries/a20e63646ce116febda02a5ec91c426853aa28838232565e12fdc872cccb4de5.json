@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:b28aa23e93b8c9dce7cc1ffff084b8efb9ed30c3aae41f81ac181687be8e9fe2",
+    "type": "skill",
+    "name": "task-descriptor-encode",
+    "description": "将新任务的训练集任务描述编码为固定顺序向量：前两项表示任务类型，e_t=log(C_t)/log(20) 为归一化类别数，H_label 为标签熵，π 为正类流行率，e_t^+=Δ_t/365 为归一化预测时域；多标签任务的 H_label 与 π 按标签取平均。输出供检索与先验使用。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：任务类型字段的取值编码方式（原文只说明前两项表示任务类型）。",
+      "待确认：多标签任务中 Δ_t 与类别数 C_t 的汇总口径（原文只规定 H_label 与 π 跨标签平均）。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "architecture-search",
+      "subdomain": "task-descriptor",
+      "task": "encode-task-descriptor",
+      "inputs": [
+        {
+          "type": "task-descriptor",
+          "format": "task-description-fields"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "task-descriptor-vector",
+          "format": "numeric-vector"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: task-descriptor-encode\ndescription: \"将新任务的训练集任务描述编码为固定顺序向量：前两项表示任务类型，e_t=log(C_t)/log(20) 为归一化类别数，H_label 为标签熵，π 为正类流行率，e_t^+=Δ_t/365 为归一化预测时域；多标签任务的 H_label 与 π 按标签取平均。输出供检索与先验使用。\"\n---\n\n# task-descriptor-encode\n## 输入\n目标任务的训练集任务描述信息：任务类型、类别数 C_t、标签熵 H_label、正类流行率 π、预测时域 Δ_t（天）；多标签任务按标签给出的 H_label 与 π。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从用户提供的目标任务训练集任务描述中接收：任务类型字段、类别数 C_t、标签熵 H_label、正类流行率 π、预测时域 Δ_t（天）。核对：(1) 任务类型字段非空，且用户给出了其两维编码取值（两个数值），否则不得自行编造任务类型编码；(2) 单标签/二分类任务给出单个 C_t、H_label、π，多标签任务按标签给出 H_label 与 π 的列表；(3) C_t 为数值且 >1（供取 log）；Δ_t 为数值且 ≥0。逐项检查，全部满足则进入下一步。\n   预期 已核对的输入清单：任务类型及其两维编码取值、C_t、单标签时的 H_label 与 π（或 多标签时各标签的 H_label 与 π 列表及汇总口径标记）、Δ_t（天）。\n   失败时 任一必需字段缺失或类型不符，或任务类型字段未给出两维编码取值时，停止编码并报告缺失项名称，不猜测频默认值补齐；仅当用户明确将任务标为多标签时才按多标签分支处理。\n2. 确定任务描述向量的前两项为任务类型编码：第 1 项与第 2 项分别取用户在第 1 步提供的任务类型两维编码数值（原值，不做额外变换）。\n   预期 该任务的二维任务类型编码条目：第 1 项、第 2 项的数值。\n   失败时 若任务类型编码取值缺失或非两个数值，停止编码并向用户报告“任务类型编码缺失”，不得自行规定编码方案。\n3. 按第 1 步核对的类别数 C_t 计算第 3 项归一化类别数：e_t = log(C_t) / log(20)，其中 log 为自然对数（分子分母同底，比值与底无关）。\n   预期 e_t（第 3 项归一化类别数）的数值。\n   失败时 若是 C_t 缺失或非数值（或 ≤1 致对数无意义），停止并报告该分量无法计算；不填写猜测值。\n4. 按第 1 步核对的预测时域 Δ_t（天）计算第 6 项归一化预测时域：e_t^+ = Δ_t / 365。\n   预期 e_t^+（第 6 项归一化预测时域）的数值。\n   失败时 若 Δ_t 缺失、非数值或为负，停止并报告 e_t^+ 无法计算，不猜测值。\n5. 计算第 4 项标签熵 H_label 与第 5 项正类流行率 π，按任务类型分支：(1) 二分类/单标签任务：直接使用第 1 步给出的 H_label 与 π 原值；(2) 多标签任务：θ 与 π 分别对各标签取值取算术平均，即 H_label = (1/K)·Σ_k H_label,k，π = (1/K)·Σ_k π_k，K 为标签数（为各标签分量的等权平均，原文未定义加权方式）。若第 1 步对多标签标记了不明确的汇总口径（例如多层标签有层差异），按此等权平均并在产出中显式注明口径。\n   预期 第 4 项 H_label 与第 5 项 π 的数值（多标签时为跨标签算术平均，并注明）。\n   失败时 若缺少任一标签的 H_label 或 π，或标签数为零，停止并报告缺失标签；不填界或剔除标签以凑合平均。\n6. 按固定顺序组装该任务的 6 维任务描述向两：[任务类型第 1 项, 任务类型第 2 项, e_t, H_label, π, e_t^+]，依次取第 2、3、5、4 步的产物；此顺序即检索与先验的输入。输出该向量及每个分量的来源说明（单标签原值 / 多标签平均）。\n   预期 完整 6 维任务描述向量（含各分量数值与来源说明），直接作为检索与先验输入交付。\n   失败时 若任一前置分量为缺项，停止组装并向用户报告缺哪一维及其原因，不输出残缺向量当作完整结果。\n## 输出\n该任务的任务描述向量，供后续检索与先验使用。\n## 完成条件\n输出向量各分量与公式一致；多标签任务的 H_label 与 π 确为跨标签平均；向量可直接用于后续排序与检索。\n对任意新任务，输出向量各分量与上述公式一致；多标签任务的分量确为跨标签平均；向量可直接用于后续排序与检索。\n## 离线自检\n正常输入 合成任务：任务类型编码=[1,0]，C_t=2，H_label（二分类）=-[0.7·ln0.7+0.3·ln0.3]≈0.6109，π=0.3，Δ_t=180天。-> 步1核对齐全进入；步2前两项=[1,0]；步3 e_t=ln2/ln20≈0.2314；步4 e_t^+=180/365≈0.4932；步5 二分类取原值 H_label≈0.6109、π=0.3；步6 输出 [1,0,0.2314,0.6109,0.3,0.4932]。多标签示例：两标签 H_label=[0.69,0.35]，π=[0.40,0.10] -> 步5 取平均 H_label=0.52、π=0.25，与其余分量按序组装。\n条件不满足 合成缺件输入：任务类型字段仅给“住院预测”未给两维编码，或仅给 C_t、H_label、π 而无 Δ_t。-> 步1发现缺任务类型编码或实测缺 Δ_t，停止并报告缺项；步2或步4不执行对应分量，不以 0 或默认编码补齐。另一分支：多标签任务中某标签缺 π -> 步5停止并报告缺少该标签的 π，不通过排除该标签形式补齐平均，不输出不完整向两。\n## 限制\n待确认：任务类型字段的取值编码方式（原文只说明前两项表示任务类型）。\n待确认：多标签任务中 Δ_t 与类别数 C_t 的汇总口径（原文只规定 H_label 与 π 跨标签平均）。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"task-descriptor-encode\",\n    \"functionIds\": [\n      \"task-descriptor-encode\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按原文公式将新任务的训练集任务描述（任务类型、类别数 C_t、标签熵 H_label、正类流行率 π、预测时域 Δ_t）编码为任务描述向量：前两项为任务类型编码，e_t=log(C_t)/log(20)，H_label，π，e_t^+=Δ_t/365；多标签任务对 H_label 与 π 跨标签取平均。全部为给定输入上的确定性数值计算，由 currentModel 直接完成，不需要外部工具或专用权重，故以 Skill(workflow) 记录该规程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"et = log(Ct )/ log(20) is the normalized class count, Hlabel is\\nwhere the first two entries indicate task type, C\\n+\\ne t = ∆t /365 is the normalized prediction\\nthe label entropy, π is the positive-label prevalence, and ∆\\n+\\nhorizon. For multilabel tasks, Hlabel and π are averaged across classes.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"目标任务的训练集任务描述信息：任务类型、类别数 C_t、标签熵 H_label、正类流行率 π、预测时域 Δ_t（天）；多标签任务按标签给出的 H_label 与 π。\",\n      \"steps\": [\n        \"接收并核对任务描述字段：任务类型、类别数 C_t、标签熵 H_label、正类流行率 π、预测时域 Δ_t（天）。\",\n        \"按任务类型字段确定向量前两项的任务类型编码。\",\n        \"计算归一化类别数 e_t = log(C_t) / log(20)。\",\n        \"计算归一化预测时域 e_t^+ = Δ_t / 365。\",\n        \"若为多标签任务，对 H_label 与 π 按标签取平均；二分类任务直接使用原值。\",\n        \"按公式输出的固定顺序组装任务描述向量，并输出给检索与先验使用。\"\n      ],\n      \"output\": \"该任务的任务描述向量，供后续检索与先验使用。\",\n      \"success\": \"输出向量各分量与公式一致；多标签任务的 H_label 与 π 确为跨标签平均；向量可直接用于后续排序与检索。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"architecture-search\",\n        \"subdomain\": \"task-descriptor\",\n        \"task\": \"encode-task-descriptor\",\n        \"inputs\": [\n          {\n            \"type\": \"task-descriptor\",\n            \"format\": \"task-description-fields\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"task-descriptor-vector\",\n            \"format\": \"numeric-vector\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"et = log(Ct )/ log(20) is the normalized class count, Hlabel is\\nwhere the first two entries indicate task type, C\\n+\\ne t = ∆t /365 is the normalized prediction\\nthe label entropy, π is the positive-label prevalence, and ∆\\n+\\nhorizon. For multilabel tasks, Hlabel and π are averaged across classes.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：任务类型字段的取值编码方式（原文只说明前两项表示任务类型）。\",\n      \"待确认：多标签任务中 Δ_t 与类别数 C_t 的汇总口径（原文只规定 H_label 与 π 跨标签平均）。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新任务，输出向量各分量与上述公式一致；多标签任务的分量确为跨标签平均；向量可直接用于后续排序与检索。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成任务：任务类型编码=[1,0]，C_t=2，H_label（二分类）=-[0.7·ln0.7+0.3·ln0.3]≈0.6109，π=0.3，Δ_t=180天。-> 步1核对齐全进入；步2前两项=[1,0]；步3 e_t=ln2/ln20≈0.2314；步4 e_t^+=180/365≈0.4932；步5 二分类取原值 H_label≈0.6109、π=0.3；步6 输出 [1,0,0.2314,0.6109,0.3,0.4932]。多标签示例：两标签 H_label=[0.69,0.35]，π=[0.40,0.10] -> 步5 取平均 H_label=0.52、π=0.25，与其余分量按序组装。\",\n  \"negative\": \"合成缺件输入：任务类型字段仅给“住院预测”未给两维编码，或仅给 C_t、H_label、π 而无 Δ_t。-> 步1发现缺任务类型编码或实测缺 Δ_t，停止并报告缺项；步2或步4不执行对应分量，不以 0 或默认编码补齐。另一分支：多标签任务中某标签缺 π -> 步5停止并报告缺少该标签的 π，不通过排除该标签形式补齐平均，不输出不完整向两。\"\n}"
+    }
+  ]
+}

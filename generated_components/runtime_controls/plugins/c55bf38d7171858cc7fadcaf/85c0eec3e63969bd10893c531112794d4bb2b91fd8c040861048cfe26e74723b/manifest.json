@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c55bf38d7171858cc7fadcaf",
+  "entryVersion": "85c0eec3e63969bd10893c531112794d4bb2b91fd8c040861048cfe26e74723b",
+  "description": "本插件实现放射报告句子级分派控制（agent3-routing-control）。它在 Cordis 宿主中注册自有服务 medAgent3RoutingControl，并挂接 session/event 生命周期。插件通过统一的纯函数 resolveSentenceRoute，对规范化的抽象句子事件判断下一槽位：设备相关句（无论初判是否已分类）与“重复且初判未分类”句直接进入推理复核槽位 review，跳过二级分类槽位 secondary；其余初判未分类句先进入 secondary；当二级分类结果为 unclassified 或 Other 时，启用状态下升级到 review，不再停在 terminal；其他事件保持 anatomical 原分派路径。停用时回到基线：设备相关句和重复未分类句按初判进入 secondary 或 anatomical，二级分类未分类或 Other 的句子停在 terminal，不做升级。服务的 routeSentence 走同一纯函数，并在真实宿主事件总线上发布一次插件命名事件 medAgent3RoutingControl/slot（携带 sentenceId、nextSlot、reason），供下游槽位订阅；isEnabled/setEnabled 提供显式启停。session/event 接入依赖宿主通过 config.fromSessionEvent 把外部字段规范化后再调用同一服务；未提供适配器时，仅接受服务的显式抽象输入。插件只处理抽象事件与合成状态，不生成报告、不作临床判断、不调用真实 LLM，也不接入真实业务系统。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d2eb5bb1510c2ea3e58000a7587b24d4fdc21ebd543cf13a288a1c9fb20d0c00"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "7e58cb473945a2daf34decec3c09d067db3361b0698d6d2dcb8f62cbc8c9cc02"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "70462d6b23be181d0c5a3e48f0498fd02d00af4d14c63946dff294910dc142ba"
+    }
+  ]
+}

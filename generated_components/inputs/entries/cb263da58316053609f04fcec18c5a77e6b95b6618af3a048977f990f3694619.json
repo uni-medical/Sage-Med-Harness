@@ -1,0 +1,129 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:e3e3104d710349a5b0c4279ce5e752666783fd255fcb4cc3f9faadc9b827d6ac",
+    "name": "py-run-multiple-evaluations-rfg-5ed46761d2ba",
+    "source": {
+      "repository": "https://github.com/JoyeeWang01/SNOW-Scalable-Note-to-Outcome-Workflow",
+      "revision": "e9d0e13fab91a043edd511d2550b69f2a37618e3"
+    },
+    "description": "py-run-multiple-evaluations-rfg-5ed46761d2ba --json <JSON 对象> · def run_multiple_evaluations_rfg(\n    embeddings_dict: Dict[str, pd.DataFrame],\n    baseline_df: pd.DataFrame,\n    y: pd.Series,\n    model,\n    param_grid: Dict[str, Any],\n    n_iterations: int = 100,\n    master_seed: int = 42,\n    n_outer: int = 3,\n    n_inner: int = 3,\n    n_inner_repeats: int = 1,\n    target_dims: List[int] = [50, 100, 200],\n    imputation_method: str = 'mean',\n    imputation_params: Dict[str, Any] = None,\n    verbosity: int = 1,\n    collect_predictions: bool = False,\n    scoring: str = 'roc_auc',\n    metrics: Iterable[str] | None = None,\n) -> Dict[str, Any]: Run nested CV evaluation with Representative Feature Generation (RFG).\n\nRFG performs BOTH embedding selection AND dimensionality selection in the inner CV.\nThis extends run_multiple_evaluations_nlp() to select the best embedding TYPE\n(e.g.,",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Run nested CV evaluation with Representative Feature Generation (RFG).\n\nRFG performs BOTH embedding selection AND dimensionality selection in the inner CV.\nThis extends run_multiple_evaluations_nlp() to select the best embedding TYPE\n(e.g.,",
+        "inputs": [
+          {
+            "type": "Dict[str, pd.DataFrame]",
+            "format": "embeddings_dict"
+          },
+          {
+            "type": "pd.DataFrame",
+            "format": "baseline_df"
+          },
+          {
+            "type": "pd.Series",
+            "format": "y"
+          },
+          {
+            "type": "unknown",
+            "format": "model"
+          },
+          {
+            "type": "Dict[str, Any]",
+            "format": "param_grid"
+          },
+          {
+            "type": "int",
+            "format": "n_iterations"
+          },
+          {
+            "type": "int",
+            "format": "master_seed"
+          },
+          {
+            "type": "int",
+            "format": "n_outer"
+          },
+          {
+            "type": "int",
+            "format": "n_inner"
+          },
+          {
+            "type": "int",
+            "format": "n_inner_repeats"
+          },
+          {
+            "type": "List[int]",
+            "format": "target_dims"
+          },
+          {
+            "type": "str",
+            "format": "imputation_method"
+          },
+          {
+            "type": "Dict[str, Any]",
+            "format": "imputation_params"
+          },
+          {
+            "type": "int",
+            "format": "verbosity"
+          },
+          {
+            "type": "bool",
+            "format": "collect_predictions"
+          },
+          {
+            "type": "str",
+            "format": "scoring"
+          },
+          {
+            "type": "Iterable[str] | None",
+            "format": "metrics"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, Any]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-ml",
+      "subdomain": "model-evaluation",
+      "task": "nested-cross-validation",
+      "inputs": [
+        {
+          "type": "patient-level-feature-table"
+        },
+        {
+          "type": "outcome-labels"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "auc-roc-distribution"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/JoyeeWang01/SNOW-Scalable-Note-to-Outcome-Workflow\",\n  \"revision\": \"e9d0e13fab91a043edd511d2550b69f2a37618e3\",\n  \"directory\": \"\",\n  \"bin\": \"py-run-multiple-evaluations-rfg-5ed46761d2ba\",\n  \"python\": {\n    \"path\": \"core/nlp_evaluation.py\",\n    \"sha256\": \"8d3fd9aba40e7a5c926293301276e71b43d8da0e898144d9207036022fc57970\",\n    \"name\": \"run_multiple_evaluations_rfg\",\n    \"signature\": \"def run_multiple_evaluations_rfg(\\n    embeddings_dict: Dict[str, pd.DataFrame],\\n    baseline_df: pd.DataFrame,\\n    y: pd.Series,\\n    model,\\n    param_grid: Dict[str, Any],\\n    n_iterations: int = 100,\\n    master_seed: int = 42,\\n    n_outer: int = 3,\\n    n_inner: int = 3,\\n    n_inner_repeats: int = 1,\\n    target_dims: List[int] = [50, 100, 200],\\n    imputation_method: str = 'mean',\\n    imputation_params: Dict[str, Any] = None,\\n    verbosity: int = 1,\\n    collect_predictions: bool = False,\\n    scoring: str = 'roc_auc',\\n    metrics: Iterable[str] | None = None,\\n) -> Dict[str, Any]:\",\n    \"description\": \"Run nested CV evaluation with Representative Feature Generation (RFG).\\n\\nRFG performs BOTH embedding selection AND dimensionality selection in the inner CV.\\nThis extends run_multiple_evaluations_nlp() to select the best embedding TYPE\\n(e.g.,\",\n    \"parameters\": [\n      {\n        \"name\": \"embeddings_dict\",\n        \"annotation\": \"Dict[str, pd.DataFrame]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"baseline_df\",\n        \"annotation\": \"pd.DataFrame\",\n        \"required\": true\n      },\n      {\n        \"name\": \"y\",\n        \"annotation\": \"pd.Series\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"param_grid\",\n        \"annotation\": \"Dict[str, Any]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"n_iterations\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"master_seed\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"n_outer\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"n_inner\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"n_inner_repeats\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"target_dims\",\n        \"annotation\": \"List[int]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"imputation_method\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"imputation_params\",\n        \"annotation\": \"Dict[str, Any]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"verbosity\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"collect_predictions\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"scoring\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"metrics\",\n        \"annotation\": \"Iterable[str] | None\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"Dict[str, Any]\"\n  },\n  \"project\": {\n    \"entry\": \"core/nlp_evaluation.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"config/SNOW_config.py\",\n        \"sha256\": \"4d0f42ea06bbeb961435fd45503e474acd908ff918381a21b21065d2c4dc4b9f\"\n      },\n      {\n        \"path\": \"core/evaluation.py\",\n        \"sha256\": \"94c8d37e4ce6981e872068fcbc36275ecf71fb426bc461159cfffef59d0fb4d7\"\n      },\n      {\n        \"path\": \"core/log_utils.py\",\n        \"sha256\": \"b6e85ea6da8b6598b1356cbef167606407ec87d7dc6f13294e659dc3ffb2d63d\"\n      },\n      {\n        \"path\": \"core/ml_models.py\",\n        \"sha256\": \"6d69ee3fc58de6f772c5f4e6f3f72f081928383f6b86510ba6ff08d156089b6b\"\n      },\n      {\n        \"path\": \"core/nlp_evaluation.py\",\n        \"sha256\": \"8d3fd9aba40e7a5c926293301276e71b43d8da0e898144d9207036022fc57970\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"9e7538a947ef220d6d148fcff3dc62079322c9d3876cf003299db5d2eedb664a\",\n          \"requirement\": \"numpy>=1.23.0\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"9e7538a947ef220d6d148fcff3dc62079322c9d3876cf003299db5d2eedb664a\",\n          \"requirement\": \"pandas>=1.5.0\"\n        }\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

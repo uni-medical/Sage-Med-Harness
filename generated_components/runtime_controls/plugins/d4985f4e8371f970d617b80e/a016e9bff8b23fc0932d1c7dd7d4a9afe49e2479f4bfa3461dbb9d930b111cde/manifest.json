@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d4985f4e8371f970d617b80e",
+  "entryVersion": "a016e9bff8b23fc0932d1c7dd7d4a9afe49e2479f4bfa3461dbb9d930b111cde",
+  "description": "本插件是 DSH Cordis 的会话阶段与动作控制编排器，只处理抽象会话事件与合成状态，不生成临床内容。它通过 session/event Hook 和自建服务 `stateAwareDialogueControl` 工作：服务方法 `apply(sessionId, input)`、`stage(sessionId, input)`、`getState(sessionId)`、`clear(sessionId)`。input 必含 `phase`（`history-taking`、`ddx-management`、`follow-up-questions`之一）与 `internalState`；插件只读取 `internalState.phaseGoalSatisfied`（布尔）和 `internalState.actionType`（四类动作判据：`targeted-inquiry`、`request-multimodal-data`、`generate-internal-summary-ddx`、`provide-explanation`），患者情境、DDx、知识缺口等抽象字段不存储、不解释。首轮以 `phase` 初始化，此后以会话状态中的阶段为准；若目标评估信号为 true 且非末阶段，阶段按固定顺序推进一阶，返回 `transitionSignal`（{type:'phase-transition', fromPhase, toPhase}）并发出带 sessionId 的 Cordis 事件 `stateAwareDialogueControl/phase-transition`；未满足或已在末阶段时阶段不变、signal 为 null。每次返回输入判据指定的动作标签，不推断具体 DDx、管理或临床回复。`stage` 排队已校验输入，下一次该会话 `session/event` 到达时消费；宿主也可在 `event.data.stateAwareDialogueControl`、`event.stateAwareDialogueControl` 或直接事件负载中内联提供合成输入，实时回调与 `apply` 共用同一 `computeControlStep` 纯函数。导出 `PHASES`、`ACTION_TYPES`、`computeControlStep` 供独立测试。缺失或非法必填字段时停止相关操作并抛出带字段名的错误，不自设默认值。会话状态按 sessionId 隔离，在 clear、session/end 或 session/closed 事件及插件卸载时清理。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5ec0aba66bfc73f8daff1917569120b3bc8c7aad88a658d9f8bab472614d67fa"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "11bb7fa028b2a01c3d119fcd130b77b2c74db73a549b670b63911f6c890f5868"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b00882b754296b457d8b7633d980cc97b39efaa25424da292bcb5eb2c1dda897"
+    }
+  ]
+}

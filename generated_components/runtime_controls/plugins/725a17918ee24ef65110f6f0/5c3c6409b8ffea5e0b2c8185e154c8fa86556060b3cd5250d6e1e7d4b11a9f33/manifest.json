@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/725a17918ee24ef65110f6f0",
+  "entryVersion": "5c3c6409b8ffea5e0b2c8185e154c8fa86556060b3cd5250d6e1e7d4b11a9f33",
+  "description": "本插件实现 D&C+FC/D&C+SA 中的初稿交接与事实检查隔离控制：注册宿主工具作为显式交接入口；开关开启时通过 ctx.agents.create 新建独立会话与代理，仅把合成初稿和检查提示送入该代理，不传入编排代理此前的工具输出或推理轨迹，并返回隔离视图；该代理检查后通过提交工具回传最终版，收集工具才可读取。开关关闭时不创建代理、不检查，直接返回初稿。运行期可读取/设置开关，并可取消和释放交接代理。插件只负责编排、隔离与状态控制，不执行临床判断。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "52aecf284581e538b9b15539944fb45aa8a28a0cb31c44573b5946ee8d84b757"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4215ff4824eaf147871d83dee41724fd95d5d5462f3aba4e4dac1ad27cd5f08c"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "052334dbed6685288b05b785ea3c078fd54b5c675afea27387be8bee7232a18e"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9a72f95d08bd75ac1dd686ca",
+  "entryVersion": "cf75311e7fe5a1d293891ef067cfb403313505f263142b4d968ecff4490fb759",
+  "description": "本插件实现原文的长时事件记忆去重与读取控制：通过 systemPrompt 动态注册上下文分段，并通过工具 eventMemoryDedupRead 提供显式输入入口。处理步骤调用 record 提交抽象候选事件后，按配置的 dedupScope（最近 k 条窗口或完整 M）比较 content 与 timestamp 对：已记录的候选不再写入，新事件按原时间戳追加到 M。下一次 systemPrompt.assemble 立即把最近 k 条 M 事件与去重指示注入当前处理上下文。调用 finalize 保存累计摘要 S_C 后，综合上下文同时注入完整 M 与 S_C。enabled 为 false 时不注入上下文且不更新 M；dedup 为 false 时停用去重规则，重复候选会被追加。k 与 dedupScope 无原文默认值，须由 apply 配置或 configure 显式提供，缺失时停止对应操作并报告缺失配置。插件只维护合成事件与摘要，不生成临床判断、预测或摘要文本，无外部依赖。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a29f59be26ded662e484cc03eb879d0451da9942fc4826ffcbab95ec41bfcec0"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f88bb16b18eaa398a698e8186d9a4aabbc5275d51464e7645f413bbdc1cec154"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "fdc22449b67742992d8a4ce9c1876d25408998d3ec56f52c94055b2964ba5e59"
+    }
+  ]
+}

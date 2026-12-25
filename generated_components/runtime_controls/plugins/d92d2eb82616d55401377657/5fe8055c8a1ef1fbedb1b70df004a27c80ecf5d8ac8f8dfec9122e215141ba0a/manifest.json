@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d92d2eb82616d55401377657",
+  "entryVersion": "5fe8055c8a1ef1fbedb1b70df004a27c80ecf5d8ac8f8dfec9122e215141ba0a",
+  "description": "BioMedAgent-MR 上下文记忆追加插件（contextMemory 角色，默认叠加，不替换宿主原生持久化）。它把原文的记忆检索（MR）循环映射为真实的宿主 prompt 组装干预：1）维护三类工作记忆库（tool 工具经验、planning 计划模板、coding 代码片段），每条记录含类型、问题签名/任务描述、结构化摘要（把具体文件名与唯一标识符替换为通用占位符）、成功/失败与可选的评分；2）通过 ctx.systemPrompt.section 注册带专属前缀的分段，在每次 prompt 组装时按当前任务描述对三类记忆各自做语义相似度检索（字符 n-gram TF-IDF 余弦 + 词面命中），取回 Top-K 匹配记录渲染为上下文片段注入——无匹配或未提供任务描述时该分分为空，不注入任何记忆；3）每个回合结束（turn/end 事件或运行期显式 updateContextMemory 调用）后，把本轮成功经验的结构化摘要写入对应记忆库；4）支持两种回合间更新策略：连续累积 CMA（保留全部成功记录）与迭代遗忘 IMF（同类型、同问题签名只保留评分最高的一条，失败记录不覆盖已有更优成功记录，未指定比较分时保留较新者）；5）各代理（planning/coding/tool）拥有独立记忆空间，按 agentId 共享。对外提供前缀工具更新与查询记忆；状态按会话隔离，卸载时清理。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "aa08260a360279be2e7468ffd0a6fc405a704e8b21b4f01d7904a21065c64b1f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d55525b36b3e3087c08e0f3deda88fd2cd11b13938460f4a66e36340ebfa3cb6"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "35644b77eb37bd1cadcec8335b01e313b2ed23e1f128811dde7be3850f9054a0"
+    }
+  ]
+}

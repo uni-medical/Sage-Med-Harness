@@ -1,0 +1,52 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:263c69f9cbdc0a281d00da48a785ecf7736755a203b44625779f03cdc4d6e416",
+    "type": "skill",
+    "name": "subcategory-accuracy-breakdown",
+    "description": "按数据集与临床子类别汇总 Report-derived 问题的逐题模型回答准确率：先判定回答有效性并排除无效条目，再按数据集×子类别计算正确比例与题目覆盖情况，输出分项明细和覆盖自检。适用于已获得逐题模型回答、正确答案及子类别标注后做报告型问题能力分解。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：子类别的划分来源与标注方式。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging",
+      "subdomain": "radiology-vqa",
+      "task": "subcategory-accuracy-agregation",
+      "inputs": [
+        {
+          "type": "question-response",
+          "format": "json"
+        },
+        {
+          "type": "subcategory-label",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "accuracy-breakdown",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: subcategory-accuracy-breakdown\ndescription: \"按数据集与临床子类别汇总 Report-derived 问题的逐题模型回答准确率：先判定回答有效性并排除无效条目，再按数据集×子类别计算正确比例与题目覆盖情况，输出分项明细和覆盖自检。适用于已获得逐题模型回答、正确答案及子类别标注后做报告型问题能力分解。\"\n---\n\n# subcategory-accuracy-breakdown\n## 输入\nreport-derived 问题的逐题模型回答（有效性判定）与临床子类别标注（含数据集标识）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 第1步：接收逐题模型回答表（字段：条目 ID、数据集标识、问题类型、子类别标注、模型名称或输出文件名、模型回答、标准答案）。按“question_type”取值筛出报告衍生（Report-derived）问题的全部行，RADS 风格问题保留在表中但不进入本技能。筛出报告衍生的行后，看“model_answer”取值是否为空、是否无法解析、是否为拒答或未作答，并核对“ground_truth”是否为空；同时检查“dataset”和“subcategory”是否有值。凡回答为非空、未拒答、未作答且标准答案非空的记录，标记为有效。任一有效两项都满足，就是有效记录；否则标为无效记录，记下无效原因，并将该条移到“排除条目清单”。“subcategory”是有空值时，还要按来源对“dataset”与“subcategory”分组，查题目覆盖情况。子类别标注须由输入直接给出，原文未给出标注来源与方式，只能沿用输入字段、不自行命名或重划。无效记录放到排除清单，不进入后续计算。结果：筛后 Report-derived 有效集合（含 id、dataset、subcategory、model、answer、ground_truth）。\n   预期 有效记录结果集（id、dataset、subcategory、model、answer、ground_truth）和排除条目清单（id、原因）。\n   失败时 若未提供逐题模型回答、标准答案或子类别标注，或缺数据集标识、缺问题类型标识，则无法筛出报告衍生问题，停止后续步骤并报告缺失字段。某有效记录缺标准答案或回答无法判定，归入排除清单，不删除仍可算的其余记录。\n2. 第2步：取第1步有效记录结果集。按 dataset 与 subcategory 作为分组键，再按 model 拆分，逐组计数：sheet_n 为该组有效记录数，correct_n 为 answer 与 ground_truth 判定一致（归一化空白后精确比较，原文未定义数值容差或固定阈值，故不做近似匹配）的记录数，准确率 accuracy = correct_n / sheet_n。模型回答若为空或无法判定，已在第1步排除。对同一 dataset 下所有 report-derived 问题的总数（全部模型合计口径）与已归入任一个 subcategory 的有效记录数做覆盖核对，判断子类别划分是否覆盖该数据集全部 report-derived 问题。覆盖核对只以有效记录口径报告，不把无模型回答的条目算作已覆盖。若分组为空，不臆造数值；缺数据集标识或子类别标注时不归组。\n   预期 每个数据集×子类别的准确率明细，含 dataset、subcategory、model、correct_n、sheet_n、accuracy，以及各数据集的覆盖核对结果（覆盖的 report-derived 有效条目数与分组条目数）。\n   失败时 若任一数据集存在有效报告衍生问题未获子类别标注，覆盖核对标记为不完整，列出该部分条目，仍输出有标注分组的准确率，不补猜子类别。若有效记录集为空，无分项结果，停止输出并说明排除条目。\n3. 第3步：把第2步分项结果整理成最终明细，按 dataset × subcategory × model 逐行列出 correct_n、sheet_n、accuracy，并附第1步排除条目清单与第2步覆盖核对结果；accuracy 保留数值（可同时给四舍五入小数），不改变原始计数。若需要总览，可另行给出同一 dataset×subcategory 下不同模型的独立列。交付前逐项自查：每个子类别的准确率可由 correct_n/sheet_n 复算，分母只含第1步有效记录，且覆盖核对与明细一致；不完整数据集的覆盖核对必须标为不完整，不得用有标注分组的比例冒充该数据集全部报告衍生问题的覆盖。\n   预期 按数据集×临床子类别×模型分组的 report-derived 准确率明细表，包含排除条目和覆盖核对结论。\n   失败时 若第2步未给出结果，或因覆盖不完整而不能对某数据集标注为“已覆盖”，则停止完成该数据集的合规交付并报告不完整原因，其余完整数据集照常输出。\n## 输出\n按数据集与子类别分组的准确率明细。\n## 完成条件\n每个子类别给出准确率，且子类别划分覆盖该数据集全部 report-derived 问题。\n每个子类别给出准确率，且子类别划分覆盖该数据集全部 report-derived 问题\n## 离线自检\n正常输入 合成正常输入：两个数据集，每个数据集含报告衍生问题 2 个、RADS 风格 1 个，均有子类别标注（甲：病灶检出；乙：病灶大小），并被两台模型分别作答。过滤后每组均有效。如数据集甲、子类别“病灶检出”、模型M1中，2个报告的答案均匹配标准答案，正确数为2、样本数为2、准确率为1.000；M2正确数为1、样本数为1、准确率为0.500。按步骤逐组计算，最终明细每行给出正确数、有效样本数、准确率；RADS 行未计入，排除清单为空，覆盖核对为已验证。\n条件不满足 合成边界输入：数据集丙只有一条报告衍生问题，其回答为空白，被第1步标为无效并进入排除清单；另一条报告衍生问题的子类别为空。按步骤，第2步对该有效问题做分组时不会为它臆造子类别，覆盖核对标记该数据集为不完整，仅输出有标注子类的分组准确率；排除清单为空白回答的条目；最终结果中，该数据集的分组明细标注为“覆盖不完整”，完整数据集照常输出。\n## 限制\n待确认：子类别的划分来源与标注方式。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"subcategory-accuracy-breakdown\",\n    \"functionIds\": [\n      \"subcategory-breakdown\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"输入为 report-derived 问题的逐题模型回答与临床子类别标注，按数据集×临床子类别分组计算准确率属常规统计，可由当前模型直接完成。移除它即缺少按数据集与子类别分组的准确率明细。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"−0.026\\n+0.067\\n+0.046\\n\\n0.380\\n0.350\\n0.379\\n0.346\\n0.455\\n0.440\\n0.502\\n0.394\\n\\n+0.107\\n+0.295\\n−0.044\\n+0.002\\n+0.069\\n+0.034\\n+0.152\\n+0.219\\n\\n\\n\\nSubcategory-level Performance\\n\\nFigure 2 breaks down Report-derived accuracy by clinical\\nsubcategory across the four datasets. Three patterns emerge.\\n(i) Easy and hard subcategories are largely shared\\nacross models.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Lesion-presence judgments (Lesion Detection\\non liver, Mediastinal/Pleural on Lung, Hemorrhage on Brain)\\nsit near the top across models. Hard subcategories are also\\nstable: Lesion Size on liver, Lung-RADS scoring, and Mass\\nEffect / Lesion Characteristics on Brain MRI are uniformly\\nroughly balanced across the four datasets, and Qwen3-VL- the weakest cells.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Report-derived items, specialists (MedGemma-27B/4B) are\\n3\\n\\n\\n\\n\\nPer-subcategory accuracy on Report-derived questions across the four datasets and six VLMs. Each panel is a polar plot whose\\naxes are the dataset’s clinical subcategories; longer radii are better.\\n\\niarity with the training data rather than visual reasoning\\n(§4.3).\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"report-derived 问题的逐题模型回答（有效性判定）与临床子类别标注（含数据集标识）。\",\n      \"steps\": [\n        \"接收逐题模型回答与临床子类别标注，排除无效回答/无效条目。\",\n        \"按数据集与临床子类别分组，计算每组准确率（回答匹配 ground truth 的比例）。\",\n        \"输出按数据集×子类别分组的准确率明细。\"\n      ],\n      \"output\": \"按数据集与子类别分组的准确率明细。\",\n      \"success\": \"每个子类别给出准确率，且子类别划分覆盖该数据集全部 report-derived 问题。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-imaging\",\n        \"subdomain\": \"radiology-vqa\",\n        \"task\": \"subcategory-accuracy-agregation\",\n        \"inputs\": [\n          {\n            \"type\": \"question-response\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"subcategory-label\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"accuracy-breakdown\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"−0.026\\n+0.067\\n+0.046\\n\\n0.380\\n0.350\\n0.379\\n0.346\\n0.455\\n0.440\\n0.502\\n0.394\\n\\n+0.107\\n+0.295\\n−0.044\\n+0.002\\n+0.069\\n+0.034\\n+0.152\\n+0.219\\n\\n\\n\\nSubcategory-level Performance\\n\\nFigure 2 breaks down Report-derived accuracy by clinical\\nsubcategory across the four datasets. Three patterns emerge.\\n(i) Easy and hard subcategories are largely shared\\nacross models.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：子类别的划分来源与标注方式。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个子类别给出准确率，且子类别划分覆盖该数据集全部 report-derived 问题\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：两个数据集，每个数据集含报告衍生问题 2 个、RADS 风格 1 个，均有子类别标注（甲：病灶检出；乙：病灶大小），并被两台模型分别作答。过滤后每组均有效。如数据集甲、子类别“病灶检出”、模型M1中，2个报告的答案均匹配标准答案，正确数为2、样本数为2、准确率为1.000；M2正确数为1、样本数为1、准确率为0.500。按步骤逐组计算，最终明细每行给出正确数、有效样本数、准确率；RADS 行未计入，排除清单为空，覆盖核对为已验证。\",\n  \"negative\": \"合成边界输入：数据集丙只有一条报告衍生问题，其回答为空白，被第1步标为无效并进入排除清单；另一条报告衍生问题的子类别为空。按步骤，第2步对该有效问题做分组时不会为它臆造子类别，覆盖核对标记该数据集为不完整，仅输出有标注子类的分组准确率；排除清单为空白回答的条目；最终结果中，该数据集的分组明细标注为“覆盖不完整”，完整数据集照常输出。\"\n}"
+    }
+  ]
+}

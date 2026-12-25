@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:a77b95e6e4534930794cae9969d12177a5f1a276bb2b08ea37f276dd2323be20",
+    "type": "skill",
+    "name": "gen-synthetic-validation-cases",
+    "description": "根据使用者提供的 CAP 标准化本体（8 主节、86 子节、229 字段及每字段合法可接受值列表），生成带已知 ground-truth 与正/负标记的受控合成验证用例，规模为 864 例（445 正例、419 负例），用于可控、可复现的抽取评测。原文未给出生成管线的具体实现与随机/覆盖策略，且明确不复现原论文的具体用例内容或数值；缺口保留为缺项。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "材料仅描述合成数据生成管线（synthetic data generation pipeline），未给出具体实现与随机/覆盖策略；本项由 currentModel 依据本体生成，不复现原论文的具体用例内容或数值。",
+      "CAP 标准化本体及各字段合法值须由使用者提供。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "synthetic-benchmark-data",
+      "task": "generate-labelled-validation-cases",
+      "inputs": [
+        {
+          "type": "ontology-schema",
+          "format": "csv-or-json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "labelled-test-cases",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: gen-synthetic-validation-cases\ndescription: \"根据使用者提供的 CAP 标准化本体（8 主节、86 子节、229 字段及每字段合法可接受值列表），生成带已知 ground-truth 与正/负标记的受控合成验证用例，规模为 864 例（445 正例、419 负例），用于可控、可复现的抽取评测。原文未给出生成管线的具体实现与随机/覆盖策略，且明确不复现原论文的具体用例内容或数值；缺口保留为缺项。\"\n---\n\n# gen-synthetic-validation-cases\n## 输入\nCAP 标准化本体（8 主节、86 子节、229 字段）及各字段的合法可接受值列表。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从使用者输入中读取 CAP 标准化本体的结构清点：8 主节、86 子节、229 字段，以及每个字段的合法可接受值列表。\n- 逐个字段清点字段所属主节、子节、字段名与合法值列表，形成字段清单；任一字段缺少合法值列表即记为缺口，不得臆造合法值。\n- 核对主节数是否 8、子节数是否 86、字段数是否 229：全满足则继续；仅数量不符则仍按实际字段继续并在报告中注明差异；本体缺失或字段无任何合法值列表则停止并报告缺项。\n- 明确声明本次生成不复现原论文的具体用例内容或数值，仅为受控合成数据。\n   预期 第1步产物「本体字段清单」：229 字段（或实际清点数）及其主节、子节、字段名与合法值列表；另附结构核对报告（主/子节与字段数是否满足 8/86/229 及差异说明）。\n   失败时 本体缺失、某字段无合法值列表或输入不可读时停止本步骤，向用户报告具体缺失的主节/字段名与缺项清单，不得用猜测值补齐后继续。\n2. 为每个字段生成正例草稿：文本中明确包含该字段的一个合法本体值（即该字段的合法可接受值之一作为 ground-truth 值），正例标记为正。\n- 正例的 ground-truth 值必须取自该字段的合法值列表，且应在文本中可被直接找到；不得使用列表外的值。\n- 正例总数须达到 445 例；用例按字段分配时须覆盖全部 229 字段（每个字段至少 1 条正例），若某字段合法值数不足以保证每条取值合法，则允许同一字段不同场景复用同值但文本表述不同。\n- 仅当正例文本确实出现该字段的正确本体值时，才可标记为正例；否则该条作废或转为负例候选，不得伪装为正例。\n   预期 第2步产物「正例草稿集」：445 条记录，每条含字段标识、源文本、ground-truth 值（取自合法值列表）与正例标记=正。\n   失败时 若某字段合法值列表为空而无法生成合法正例，该字段记缺口并跳过，最终在报告中列明缺口字段；其余字段照常完成，不得用非法值补齐 445 条。\n3. 为每个字段生成负例草稿：文本中不含该字段的任何正确本体值（即文本对该字段不给可用正确取值，或给出不在合法列表中的表述），负例标记为负。\n- 负例的 ground-truth 标记为负，且须核验其文本中确实不出现该字段合法值列表中的任一正确值；若误含正确值，则该条不得记为负例，需改写或作废。\n- 负例总数须达到 419 例；负例须覆盖多个字段而非集中于个别字段。\n- 负例可设计为字段缺失、值被模糊表述替代、或给出错误/近义非本体术语等情形，但都须满足“文本不含该字段正确值”。\n   预期 第3步产物「负例草稿集」：419 条记录，每条含字段标识、源文本、负例标记=负，以及对该字段“文本未含正确本体值”的核验说明。\n   失败时 若某条负例草稿文本被检出含有该字段正确值，则剔除或改写该条，不得计入 419 条；无法凑足时报告负例数缺口与受影响字段，其余照常交付。\n4. 按受控测试要求为每类用例设计困难情形标注：边界情形（如临界值、空字段、否定表述、单位/格式变体）、歧义术语（同一表述可能指向不同字段或不同合法值）、复杂临床场景（多字段交织、长段落、多个候选值并存）。\n- 标注仅描述该例设置了哪类困难情形，不改变第 2、3 步已确定的正/负标记与 ground-truth 值。\n- 对每条正/负例至少归入一类困难情形；对歧义术语例须注明其潜在歧义所在。\n- 原文未给出困难情形的具体随机/覆盖策略，此项按合理覆盖设计，策略细节记为缺项说明。\n   预期 第4步产物「困难情形标注」：为第2步与第3步每条用例附上困难类别标签（边界情形/歧义术语/复杂临床场景）与歧义说明；并附“策略未在原文给出、由本方法自行覆盖设计”的缺项注记。\n   失败时 若某条用例无法归入任一困难类别，可标为“常规例”并继续，不停止流程；但须在报告中说明该类例数。\n5. 为每条用例附上明确的 ground-truth 值及正/负标记，构成完整 ground truth，并执行一致性核验：\n- 正例：核验文本中包含第 2 步所定 ground-truth 值，且该值属于该字段合法值列表；全部满足才保留正标记。\n- 负例：核验文本中不出现该字段合法值列表中的任一正确值，且无正确 ground-truth 值可提取；全部满足才保留负标记。\n- 逐条核验通过后固定记录；不通过者按第 2、3 步规则作废或改写，并视需要补足条数，确保最终仍为 445 正、419 负、合计 864 例。\n- 因原文未给出随机/覆盖策略，这里仅执行上述确定性核验，不引入额外随机抽样参数。\n   预期 第5步产物「带完整 ground-truth 的核验用例表」：每条记录含字段标识、源文本、ground-truth 值（正例为具体合法值，负例为空/无）、正/负标记、困难情形标签与核验结论；合计 864 例、445 正、419 负。\n   失败时 核验后若正例或负例数不足 445/419，则报告缺口数量与不通过原因，不停止整体交付但明示未达规模；若发现标记与文本矛盾且无法消解，剔除该条并在报告列明。\n6. 按规模组织并交付最终用例批次：汇总为 864 例，其中 445 正例、419 负例；每条含输入文本、ground-truth 值、正/负标记，并附字段标识与困难情形标签。\n- 统计核对总数=864、正=445、负=419；核验每条正/负标记与文本、ground-truth 一致。\n- 交付时明示：CAP 本体需由使用者提供；合成生成管线的具体实现与随机/覆盖策略原文未给出，本方法为按本体依据的确定性生成设计，不复现原论文的具体用例内容或数值。\n- 至少选定一条正例与一条负例作为可独立验收的样例，列出其字段、文本、ground-truth 与标记，便于使用者直接核验。\n   预期 第6步产物「最终合成验证用例批次」：864 条完整记录（445 正、419 负），每条含输入文本、ground-truth 值、正/负标记、字段标识与困难情形标签；另附统计报告、可独立验收样例及缺项说明。\n   失败时 若最终统计偏离 864/445/419，或存在任何一条标记与正文/groun-truth 矛盾，则报告偏差条目与原因，不得宣称达成 plan.success 的完整性；可交付已核验无误的部分并明示未达规模。\n## 输出\n一批带完整 ground-truth（正负例齐全）的合成验证用例，原文规模为 864 例（445 正例、419 负例），每条含输入文本、ground-truth 值与正/负标记。\n## 完成条件\n每条合成用例都带有明确的 ground-truth 值及正/负标记，且正例文本中确实包含对应本体值、负例文本中确实不含该字段正确值。\n每条合成用例都带有明确的 ground-truth 值及正/负标记，且正例文本中确实包含对应本体值、负例文本中确实不含该字段正确值。\n## 离线自检\n正常输入 合成本体：8 主节、86 子节、229 字段；示例字段 F（主节X/子节Y）合法值=[A1, A2]，字段 G 合法值=[B1]。输入清点一致。第2步生成正例：F→文本“本例 F 字段为 A1” ground-truth=A1 标记正；G→文本“G=B1” ground-truth=B1 标记正；批内补足共 445 条，覆盖 229 字段且取值全在合法列表内。第3步生成负例：F→文本“F 字段未见明确记录” 标记负，核验文本不含 A1/A2；设计共 419 条。第4步归入边界情形/歧义术语/复杂临床场景标签。第5步核验：正例文本均含对应合法值、负例文本均不含对应正确值，固定 864 例（445 正/419 负）。第6步统计核对通过并交付，样例：正例(F,“本例 F 字段为 A1”,A1,正)、负例(F,“F 字段未见明确记录”,无,负)。\n条件不满足 边界/缺条件情形：①本体缺失或字段 F 的合法值列表为空 -> 第1步停止并报告缺项字段 F 及主/子节核对，不臆造合法值、不继续生成。②正例草稿文本“F 字段为 A3”而 A3 不在合法列表[A1,A2]中 -> 第2步判非法，不标记为正、不伪装正例，改为合法值或作废。③负例草稿文本“F 为 A1”而 A1 为 F 的合法值 -> 第3/5步核验判该条不满足“文本不含正确值”，剔除或改写、不得计入 419 条，若凑不足则报告负例缺口。④数量偏差如仅 443 正 419 负 -> 第6步报告未达 864/445/419，不宣称完整性，仅交付已核验无误部分。\n## 限制\n材料仅描述合成数据生成管线（synthetic data generation pipeline），未给出具体实现与随机/覆盖策略；本项由 currentModel 依据本体生成，不复现原论文的具体用例内容或数值。\nCAP 标准化本体及各字段合法值须由使用者提供。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"gen-synthetic-validation-cases\",\n    \"functionIds\": [\n      \"generate-synthetic-validation-cases\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"这是产出带完整 ground-truth（正负例齐全）的受控合成验证用例的唯一交付入口。移除它会缺少供合成验证评测使用的 864 例正负标记测试数据。可由 currentModel 依据本体直接生成，不需外部数据或工具。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This diverse selection enabled comprehensive assessment across different model scales (14B-70B parameters) and training methodologies.\\nSynthetic validation dataset\\nWe built a synthetic data generation pipeline that produces a diverse and challenging validation dataset with known ground-truth values.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This approach allows for controlled, reproducible testing and objective performance comparisons across LLM architectures. The total simulation comprised 864 examples: 445 positive examples (cases where a correct ontology value was present in the text) and 419 negative examples (cases where the text did not contain a correct value for the given field).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Synthetic cases were designed to test edge cases, ambiguous terminology, and complex clinical scenarios.\\nReal-world ground truth dataset\\nTo assess real-world efficacy and generalizability, we manually curated ground truth annotations from 90 de-identified breast cancer synoptic pathology reports, resulting in 6651 individual field-level records.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"CAP 标准化本体（8 主节、86 子节、229 字段）及各字段的合法可接受值列表。\",\n      \"steps\": [\n        \"逐个字段读取 CAP 标准化本体及各字段合法可接受值，作为合成用例生成依据。\",\n        \"生成正例：文本中明确包含该字段的一个正确本体值（如 case where a correct ontology value was present in the text）。\",\n        \"生成负例：文本中不含该字段的正确值（如 cases where the text did not contain a correct value for the given field）。\",\n        \"为每个用例设计边界情形、歧义术语与复杂临床场景，以覆盖受控测试的困难情形。\",\n        \"为每条用例附上明确的 ground-truth 值及正/负标记，构成完整 ground truth（正负标注齐全）。\",\n        \"按原文规模组织用例批次：总计 864 个示例，445 个正例、419 个负例。\"\n      ],\n      \"output\": \"一批带完整 ground-truth（正负例齐全）的合成验证用例，原文规模为 864 例（445 正例、419 负例），每条含输入文本、ground-truth 值与正/负标记。\",\n      \"success\": \"每条合成用例都带有明确的 ground-truth 值及正/负标记，且正例文本中确实包含对应本体值、负例文本中确实不含该字段正确值。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evaluation\",\n        \"subdomain\": \"synthetic-benchmark-data\",\n        \"task\": \"generate-labelled-validation-cases\",\n        \"inputs\": [\n          {\n            \"type\": \"ontology-schema\",\n            \"format\": \"csv-or-json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"labelled-test-cases\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"This approach allows for controlled, reproducible testing and objective performance comparisons across LLM architectures. The total simulation comprised 864 examples: 445 positive examples (cases where a correct ontology value was present in the text) and 419 negative examples (cases where the text did not contain a correct value for the given field).\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"材料仅描述合成数据生成管线（synthetic data generation pipeline），未给出具体实现与随机/覆盖策略；本项由 currentModel 依据本体生成，不复现原论文的具体用例内容或数值。\",\n      \"CAP 标准化本体及各字段合法值须由使用者提供。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条合成用例都带有明确的 ground-truth 值及正/负标记，且正例文本中确实包含对应本体值、负例文本中确实不含该字段正确值。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成本体：8 主节、86 子节、229 字段；示例字段 F（主节X/子节Y）合法值=[A1, A2]，字段 G 合法值=[B1]。输入清点一致。第2步生成正例：F→文本“本例 F 字段为 A1” ground-truth=A1 标记正；G→文本“G=B1” ground-truth=B1 标记正；批内补足共 445 条，覆盖 229 字段且取值全在合法列表内。第3步生成负例：F→文本“F 字段未见明确记录” 标记负，核验文本不含 A1/A2；设计共 419 条。第4步归入边界情形/歧义术语/复杂临床场景标签。第5步核验：正例文本均含对应合法值、负例文本均不含对应正确值，固定 864 例（445 正/419 负）。第6步统计核对通过并交付，样例：正例(F,“本例 F 字段为 A1”,A1,正)、负例(F,“F 字段未见明确记录”,无,负)。\",\n  \"negative\": \"边界/缺条件情形：①本体缺失或字段 F 的合法值列表为空 -> 第1步停止并报告缺项字段 F 及主/子节核对，不臆造合法值、不继续生成。②正例草稿文本“F 字段为 A3”而 A3 不在合法列表[A1,A2]中 -> 第2步判非法，不标记为正、不伪装正例，改为合法值或作废。③负例草稿文本“F 为 A1”而 A1 为 F 的合法值 -> 第3/5步核验判该条不满足“文本不含正确值”，剔除或改写、不得计入 419 条，若凑不足则报告负例缺口。④数量偏差如仅 443 正 419 负 -> 第6步报告未达 864/445/419，不宣称完整性，仅交付已核验无误部分。\"\n}"
+    }
+  ]
+}

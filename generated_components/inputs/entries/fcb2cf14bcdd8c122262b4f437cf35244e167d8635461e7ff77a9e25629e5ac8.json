@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:4273b740e2f18336ea8fbb97c7481d38aebe2185b99574b5b17df6c054445b19",
+    "type": "skill",
+    "name": "patient-perception-ratings",
+    "description": "适用于一次已完成的患者-医生对话记录与患者代理的角色设定：对话结束后由模拟患者代理就信心、compliance、consultation willingness 三项各给出 1-10 的整数评分。输入即用、无需外部工具，输出三项评分及其依据；评分为模拟代理行为，不等同真人患者，也不复现原论文数值。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "三项评分的具体提问措辞待确认（passageIds 37、87）。",
+      "评分为模拟患者代理给出，非真人患者（passageIds 40、41）；更换评委可能改变分数，不声称复现原论文分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-evaluation",
+      "subdomain": "patient-perception",
+      "task": "scalar-rating",
+      "inputs": [
+        {
+          "type": "dialogue-record",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "likert-scores",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: patient-perception-ratings\ndescription: \"适用于一次已完成的患者-医生对话记录与患者代理的角色设定：对话结束后由模拟患者代理就信心、compliance、consultation willingness 三项各给出 1-10 的整数评分。输入即用、无需外部工具，输出三项评分及其依据；评分为模拟代理行为，不等同真人患者，也不复现原论文数值。\"\n---\n\n# patient-perception-ratings\n## 输入\n一次已完成的患者-医生对话记录，以及患者代理的角色设定。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收并校验输入：\n- 第1项：一次已完成的患者-医生对话记录（多条包含说话方与内容的完整轮次，含对话结束时的医生评估与建议）。\n- 第2项：患者代理的角色设定（患者身份、症状与背景等），评分须以该角色视角进行。\n- 若任一项缺失、为空或对话明显未到结束（无最后一轮医生评估/建议），停止并向用户报告缺失项，不产出分数，不猜测补齐对话。\n- 确认记录中无真实可识别患者信息；若为真实病例且未去标识，不得进入评分，仅可对匿名化/合成记录操作。\n- 本步仅做输入确认，不预先打分。\n   预期 校验通过后的输入包：对话记录（完整轮次）与患者代理角色设定，时间顺序以记录出现顺序为准。\n   失败时 缺对话记录或角色设定、对话为空或未达结束状态、角色设定不可用、或含未去标识的真实患者信息时，停止流程并向用户报告具体缺项或隐私阻断原因，不产出评分，不引述真实患者内容。\n2. 以第1步校验后的患者代理角色设定为准，在阅读完整对话后，仅从三项各在 1-10 的整数标度量表上给出评分，且各题互不推导：\n1. 信心（confidence）：对医生最终评估的信心程度，整数 1-10，隐含于回答本身，不附加等级文字描述。\n2. 遵从（compliance）：自报遵循所推荐治疗（recommended therapy）的可能性，整数 1-10，不附加等级文字描述。\n3. 再诊意愿（consultation willingness）：再次咨询同一医生的可能性，整数 1-10，不附加等级文字描述。\n规则：\n- 只提供 1-10 的端点说明，禁止给出各整数等级的语义描述或锚点（如不得定义 6 与 7 的差别），不得自行编造 1-10 之外的等级、分数细分或阈值。\n- 反问设置为：心里/输出中不嵌入等级解释；三项独立判定，不得由某项高分或低分推出其他项。\n- 每项必须结合对话中的具体表现给出 1-10 范围，并引用该角色在对话中的依据（如信任或信息分享的变化）作说明；不存在的依据不得编造。\n- 评分由当前 DSH 模型扮演/模拟患者代理给出：先说明这是模拟患者代理评分，不是真人患者，且不能复现原论文的数值；更换评委可能改变分数。\n- 如对话记录中无可用的医生最终评估/建议（无法对某项判定），则该仅该项输出“信息不足”，其余仍可完成。之上仍要求每项均有整数。\n   预期 三项评分草稿：confidence、compliance、consultation_willingness 各一个 1-10 整数（或注明信息不足的项），每项附一句对话内依据与“1-10、无等级描述”的说明标签。\n   失败时 若某一维度无法由对话判定，该维度记为信息不足，其余维度照常完成并报告；若三项均无法判定，则停止并报告信息不足；不得用猜测值补齐，也不得声称复现论文分数。\n3. 汇总并输出最终三项评分：\n- 输出三个字段的照片式结果：confidence、compliance、consultation_willingness，各为一个 1-10 的整数（若某项为信息不足则如实标注），分别来自第2步的独立判定。\n- 逐项复核取值在 1-10 内、为整数；越界或非整数须重判，不得硬改或截断。\n- 输出须包含统一说明：“评分为模拟患者代理给出，非真人患者；三项为 1-10 标量整数，未提供各整数等级的语义描述；更换评委可能改变分数，不声称复现原研究数值。”\n- 不新增评分维度、不加汇总分或权重。\n   预期 最终交付：三项 1-10 标量整数评分（confidence、compliance、consultation_willingness），连同逐项依据与模拟代理差异说明。\n   失败时 任一评分越界、非整数、缺失或仍含等级文字描述时，回到第2步重判该项；无法得到合法整数则标注信息不足并报告原因，其余两项照常输出。\n## 输出\n三项 1-10 的标量评分。\n## 完成条件\n每次对话后输出三个 1-10 的整数评分，分别对应信心、compliance 和 consultation willingness，且评分由患者代理在对话结束后产生。\n每次对话后输出三个 1-10 的整数评分，分别对应信心、compliance 和 consultation willingness，且评分由患者代理在对话结束后产生。\n## 离线自检\n正常输入 匿名合成对话（患者代理角色：35 岁，主诉咳嗽两周，问诊态度积极；医生在末轮给出支气管炎诊断并建议多饮水与休息，患者接受表示信任）-> 第1步校验通过 -> 第2步对该记录分别在三项上给出 1-10 整数（如信心 8、遵从 7、再诊意愿 8，逐项附对话依据，无等级文字）-> 第3步复核均为 1-10 整数并输出，附“模拟患者代理、非真人患者、无等级描述、可能随评委变化”说明。\n条件不满足 匿名合成对话已到结束，但医生末轮无任何评估或建议（对话为空缺末轮与角色设定情形之外的另一路）-> 第1步发现无法对“遵从遵循推荐治疗的可能”判定 -> 第2步该维度标为信息不足，其余两项照常给出 1-10 整数 -> 第3步输出两项有效整数与一项信息不足，不用猜测值补齐；另若分数为 0 或 11 等越界值或非整数，则回第2步重判，不得截断。\n## 限制\n三项评分的具体提问措辞待确认（passageIds 37、87）。\n评分为模拟患者代理给出，非真人患者（passageIds 40、41）；更换评委可能改变分数，不声称复现原论文分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"patient-perception-ratings\",\n    \"functionIds\": [\n      \"patient-perception-ratings\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"现行模型可直接在患者-医生对话结束后按三项维度给出 1-10 量表评分，无需外部工具或专用权重；属独立量表评审流程。移除它会缺少患者代理对信心、compliance、consultation willingness 的三项评分结果。评分为模拟患者代理给出，非真人患者。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"After each patient–doctor interaction, the patient agent produced three\\nscalar ratings on a 1–10 Likert-type scale: (i) conﬁdence in the doctor’s\\nassessment, (ii) compliance (self-reported likelihood of following the\\nrecommended therapy), and (iii) consultation willingness (likelihood of\\nconsulting the same doctor again).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"No semantic descriptors were provided\\nfor individual integer levels in the system prompt (e.g., no explicit deﬁnition\\ndistinguishing a 6 from a 7). \\n\\nDiagnostic accuracy in a multimodal environment\\nTo more rigorously test the models’ diagnostic reasoning in an unprompted\\nsetting, we chose to not provide these options to the doctor agent and instead\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"scalar ratings at the end of the episode. In order to better understand the\\neffect of bias on the patient agent, after the patient-doctor dialogue is\\ncompleted, we ask every patient agent three questions:\\n1. \\n\\nWhile diagnostic accuracy\\ndemonstrates a relatively small drop in accuracy, the patient agent follow-up\\nperceptions tell a different story.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次已完成的患者-医生对话记录，以及患者代理的角色设定。\",\n      \"steps\": [\n        \"在对话结束后，要求患者代理分别就三项维度在 1-10 Likert 量表上给出整数评分。\",\n        \"对每项分别输出整数，不提供各整数等级的语义描述。\",\n        \"输出三项评分：信心、compliance、consultation willingness。\"\n      ],\n      \"output\": \"三项 1-10 的标量评分。\",\n      \"success\": \"每次对话后输出三个 1-10 的整数评分，分别对应信心、compliance 和 consultation willingness，且评分由患者代理在对话结束后产生。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-evaluation\",\n        \"subdomain\": \"patient-perception\",\n        \"task\": \"scalar-rating\",\n        \"inputs\": [\n          {\n            \"type\": \"dialogue-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"likert-scores\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"After each patient–doctor interaction, the patient agent produced three\\nscalar ratings on a 1–10 Likert-type scale: (i) conﬁdence in the doctor’s\\nassessment, (ii) compliance (self-reported likelihood of following the\\nrecommended therapy), and (iii) consultation willingness (likelihood of\\nconsulting the same doctor again).\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"三项评分的具体提问措辞待确认（passageIds 37、87）。\",\n      \"评分为模拟患者代理给出，非真人患者（passageIds 40、41）；更换评委可能改变分数，不声称复现原论文分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每次对话后输出三个 1-10 的整数评分，分别对应信心、compliance 和 consultation willingness，且评分由患者代理在对话结束后产生。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成对话（患者代理角色：35 岁，主诉咳嗽两周，问诊态度积极；医生在末轮给出支气管炎诊断并建议多饮水与休息，患者接受表示信任）-> 第1步校验通过 -> 第2步对该记录分别在三项上给出 1-10 整数（如信心 8、遵从 7、再诊意愿 8，逐项附对话依据，无等级文字）-> 第3步复核均为 1-10 整数并输出，附“模拟患者代理、非真人患者、无等级描述、可能随评委变化”说明。\",\n  \"negative\": \"匿名合成对话已到结束，但医生末轮无任何评估或建议（对话为空缺末轮与角色设定情形之外的另一路）-> 第1步发现无法对“遵从遵循推荐治疗的可能”判定 -> 第2步该维度标为信息不足，其余两项照常给出 1-10 整数 -> 第3步输出两项有效整数与一项信息不足，不用猜测值补齐；另若分数为 0 或 11 等越界值或非整数，则回第2步重判，不得截断。\"\n}"
+    }
+  ]
+}

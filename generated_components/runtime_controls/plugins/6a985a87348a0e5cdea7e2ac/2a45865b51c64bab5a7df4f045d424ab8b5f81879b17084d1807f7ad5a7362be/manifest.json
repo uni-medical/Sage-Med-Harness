@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/6a985a87348a0e5cdea7e2ac",
+  "entryVersion": "2a45865b51c64bab5a7df4f045d424ab8b5f81879b17084d1807f7ad5a7362be",
+  "description": "verifier-recovery-controller 是 RoboFind 协调与恢复控制的 Cordis 运行时插件，仅实现验证—恢复循环，不重复候选外观/上下文接受门。通过 session/event（事件类型 verifierRecovery/input，data 同 verifierRecoverySignal 的输入）接收宿主验证信号，并注册 verifierRecoverySignal、verifierRecoveryCommand、verifierRecoveryStatus、verifierRecoveryEnabled 四个工具；实时会话事件与可调用工具共用同一纯状态机 reduceController。状态机在 begin-verification 且 stationarity=true 后进入验证窗口；窗口内 verifierRecoveryCommand 返回 issued=false、suppressed=true，使执行端不发出运动命令。ACCEPTED 结束验证；UNCERTAIN 与 REJECT 均归一为 NOT VERIFIED。若宿主已显式提供 recoveryActionId 与 navigationInstruction，则依次输出 recovery-action、history-clear、navigation-restart（沿用同一导航指令），置 loopActive=true 后进入新一轮搜索；缺参数时不补造动作，返回 missingConfig 并保持验证态与历史。固定恢复循环只在候选被接受、非可恢复错误或任务终止时退出，并在已激活循环时输出 recovery-loop-exit。配置 enabeld=false 或经 verifierRecoveryEnabled 关闭后，不做验证期运动抑制、不清空合成导航历史、不执行恢复。状态按 session.id 隔离，无会话调用按显式 scope 隔离。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f3ed2283db539f81a88bb05b22e54f4f95c17041d5a10ae43059d2d428bbcf28"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "b3e7a366e7a4cb41294f87a8e161bb797dd2f516c1109e01e7d8322c668a1294"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b138b0a14453cf0d10a9f4ebe8be27cdfc2d39c5a6b5f32b4c03672ccf1065b2"
+    }
+  ]
+}

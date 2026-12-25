@@ -1,0 +1,79 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:ea44fcf41a640c821894ca994c23e65ab0091f06f3b9ce39cadb427d5a0867cd",
+    "name": "py-ontologymapper-map-concepts-409d68c1d2f2",
+    "source": {
+      "repository": "https://github.com/MiRL-IITM/medpao-agent",
+      "revision": "306088c73cf5ea29d27c3ace71a63a439357df2d"
+    },
+    "description": "py-ontologymapper-map-concepts-409d68c1d2f2 --json {\"init\":{...},\"args\":{...}} ·     def map_concepts(self, concepts: Dict[str, str]) -> Dict[str, List[str]]: Maps a list of concepts to their ontology terms.\n\nThis is the main public method that orchestrates the mapping process. It\nsaves the detailed results to a CSV and returns a summary dictionary.\n\nArgs:\n    concepts (List[str]): A list of conc",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Maps a list of concepts to their ontology terms.\n\nThis is the main public method that orchestrates the mapping process. It\nsaves the detailed results to a CSV and returns a summary dictionary.\n\nArgs:\n    concepts (List[str]): A list of conc",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "init/api_key"
+          },
+          {
+            "type": "List[str]",
+            "format": "init/ontologies"
+          },
+          {
+            "type": "str",
+            "format": "init/output_file"
+          },
+          {
+            "type": "Dict[str, str]",
+            "format": "args/concepts"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, List[str]]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "ontology",
+      "task": "ontylogeny-mapping",
+      "inputs": [
+        {
+          "type": "concept-list",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ontylogeny-mapping",
+          "format": "csv"
+        }
+      ],
+      "database": [
+        "snomedct",
+        "radlex"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MiRL-IITM/medpao-agent\",\n  \"revision\": \"306088c73cf5ea29d27c3ace71a63a439357df2d\",\n  \"directory\": \"\",\n  \"bin\": \"py-ontologymapper-map-concepts-409d68c1d2f2\",\n  \"python\": {\n    \"path\": \"tools/ontology_mapping.py\",\n    \"sha256\": \"d9ab12daeafa6eeab104a83353c9759643233446b16c9a3f09851b5de2f385a8\",\n    \"name\": \"OntologyMapper.map_concepts\",\n    \"signature\": \"    def map_concepts(self, concepts: Dict[str, str]) -> Dict[str, List[str]]:\",\n    \"description\": \"Maps a list of concepts to their ontology terms.\\n\\nThis is the main public method that orchestrates the mapping process. It\\nsaves the detailed results to a CSV and returns a summary dictionary.\\n\\nArgs:\\n    concepts (List[str]): A list of conc\",\n    \"parameters\": [\n      {\n        \"name\": \"concepts\",\n        \"annotation\": \"Dict[str, str]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"Dict[str, List[str]]\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, api_key: str, ontologies: List[str] = None, output_file: str = 'ontologyMapping.csv'):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"api_key\",\n          \"annotation\": \"str\",\n          \"required\": true\n        },\n        {\n          \"name\": \"ontologies\",\n          \"annotation\": \"List[str]\",\n          \"required\": false\n        },\n        {\n          \"name\": \"output_file\",\n          \"annotation\": \"str\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"tools/ontology_mapping.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"tools/ontology_mapping.py\",\n        \"sha256\": \"d9ab12daeafa6eeab104a83353c9759643233446b16c9a3f09851b5de2f385a8\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"nltk\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

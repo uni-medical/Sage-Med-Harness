@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/766a6f2b8a27e0357467f933",
+  "entryVersion": "d8bc4956867504c57a27393418c2acae8c809dbb11bf223d1c41a895089b75fb",
+  "description": "单文件 Cordis ESM 插件 med-context-memory（replaces 为空，叠加模式）：为单次运行维护初始为空的 memory bank。medCtxMemRecord 接收 agent server 返回条目，以可配置的 id 字段（默认 id，否则稳定序列化）去重并增量保存摘要；medCtxMemCheck 在后续知识/病例检索前把候选分为未收录的 fresh 与已收录可复用的 recorded；medCtxMemReset 清理当前运行记忆。systemPrompt.section 动态读取记忆库，把已收录条目的 id/摘要注入下一步上下文，写入后再次 assemble 立即可见。状态按会话键隔离，无会话调用使用独立默认桶。不接管系统提示原生组装、流程编排、长期跨会话记忆、容量淘汰、权限或质量评价。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "25595f2d885dd7fea0c11cc19a54fa9d9bb0dfea6cea63fe6b752b5f897047bd"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8bc25090523e1280b2ea9dc22f535e93e02f4b5d2279ae87ca80300061b5f8ff"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d8c010a88d415ba833aeb0cb5b1e93c727f5d658c9605f06263f4f669bb0080e"
+    }
+  ]
+}

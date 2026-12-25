@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7225d02757e699dcf740fbef",
+  "entryVersion": "1ccd7ec31d95a907ca2350e04d6ad0c902f0e810e99f3fec5c31f12c59f1689c",
+  "description": "本插件在 DSH/Cordis 中挂载 session/event 监听并注册 orchesstrator_json_recover 工具，复现原文鲁棒性策略(3)「多策略 JSON 解析」：编排器原始输出无法直接解析或夹带嵌入内容时，依次用严格 JSON、统一弯引号、平衡花括号抽取、去尾逗号再抽取等策略恢复 {next, why, evidence} 路由对象；校验字段集合、next 仅含允许代理名、why 不超过 30 词、evidence 为字符串数组后，把 route 写入 routingState.routingDecision 并返回更新后的图状态。事件入口按 routeEventTypes 或 kind 识别编排器输出并更新按 session 隔离的图状态；工具入口支持 existingState 对象或 JSON 字符串、allowedAgents 覆盖以及 recoveryEnabled 启停（默认启用）。停用时对同一 malformed/embedded 输入不恢复、不写状态，applyRecoveredRoute 拒绝空路由。插件默认叠加，不提供或覆盖原生服务、Agent 工厂，只处理抽象路由与合成状态。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "0fbf28461e9d5cda69b98256338be830a4fe3cea9e725c7f890e516d40f1ce44"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "af142b51cbb875e7b61bfb4edb3f64f1f4bb2b250fa780ff7ad11fc2b88da4a4"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "66804470159593c0e45097aee8be831803f42299d05f12df19db361836907301"
+    }
+  ]
+}

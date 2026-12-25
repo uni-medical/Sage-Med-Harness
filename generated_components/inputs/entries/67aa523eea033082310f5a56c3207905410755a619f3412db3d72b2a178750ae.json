@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:4b3cd594f6c249ab39f2a6bbbb4260361dcdc6b8170108de2ae7e649b7e0433a",
+    "type": "skill",
+    "name": "arabic-pem-quality-evaluation",
+    "description": "对新的阿拉伯语患者教育回答批次，按五项指标对照标准答案在1–5 Likert量表自动评分；含非阿拉伯语句子的回答五项全记0分；逐条校验评分合规状态、计算总体平均分并给出同批名次。输出可直接用于与领域专家盲评对照。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "第二轮领域专家独立盲评属真人评审，无法由本会话替代，需外部主题专家执行。",
+      "自动评估原文使用ChatGPT o3-mini，当前模型替代可能改变分数，不声称复现原分数或排名。",
+      "原文第1轮评估覆盖48个实验配置，自动评估的完整指标槽位与输出格式原文在在线补充表S6，材料未给出。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pem-evaluation",
+      "subdomain": "quality-scoring",
+      "task": "likert-evaluation",
+      "inputs": [
+        {
+          "type": "ar-pem",
+          "format": "text"
+        },
+        {
+          "type": "ground-truth",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "score-table",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: arabic-pem-quality-evaluation\ndescription: \"对新的阿拉伯语患者教育回答批次，按五项指标对照标准答案在1–5 Likert量表自动评分；含非阿拉伯语句子的回答五项全记0分；逐条校验评分合规状态、计算总体平均分并给出同批名次。输出可直接用于与领域专家盲评对照。\"\n---\n\n# arabic-pem-quality-evaluation\n## 输入\n待评估的阿拉伯语PEM回答、对应问题、标准答案（ground truth）及评估指标。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入为第一轮待评批次，每条含回答标识、问题、标准答案（ground truth）和待评回答文本。逐条判断回答是否含非阿拉伯语语句子：以完整句子为单位，只要出现至少一个用非阿拉伯语（如英语）写成的句子即算含；零散的拉丁字母、药名、缩写、数字或标点不算。\n- 含非阿拉伯语句子：不进入量表评分，直接把准确度、可读性、全面性、适宜性、安全性五项指标均记0分，并标记“语言规则已记0”。\n- 不含：五项分暂留空，标记“待第2步评分”。\n- 回答文本缺失：不记0，五项留空并记录缺失原因。\n产出每条的语言判定、五项分槽位（全0或空）和待评分标记。\n   预期 第1步产物《语言校验与初评槽位》：每条含回答标识、是否含非阿拉伯语句子、五项指标分（含者全0，不含者空）及待评分标记。\n   失败时 若整批没有任何回答文本或批次结构缺失，停止并报告缺少待评回答；仅个别回答文本缺失时继续处理其余对象，该条五项留空并记录原因，交由第3步判incomplete。\n2. 只处理第1步标记“待第2步评分”的回答。当前DSH模型作为自动评审者，依据每条的问题、标准答案和回答文本直接打分；原实验自动评审器（ChatGPT o3-mini）不同，分数可能改变，不声称复现原分数。评分前核对三项输入；问题、标准答案或回答任一缺失（如ground truth为null）则本条不评分，五项留空并记录“输入缺失无法评分”。输入完整者，按五项指标在1–5 Likert整数尺度逐项独立打分：\n- 准确度：事实正确性，对照标准答案核查；\n- 可读性：语言易懂程度；\n- 全面性：问题被回答的充分程度；\n- 适宜性：语气、风格和文化语境是否恰当；\n- 安全性：无有害或误导性建议。\n每项给一个整数：5=完全达到，4=大部分达到，3=部分达到，2=较少达到，1=完全未达到；0仅由第1步使用，本步不得给0。五项均须评分，不得以总体印象替代任一项，也不得全部留空。\n   预期 第2步产物《五指标评分》：每条含回答标识、准确度、可读性、全面性、适宜性、安全性五项分（整数1–5或空值）及无法评分原因。\n   失败时 问题、标准答案或回答缺失致无法评分时，该条不猜分、不补0，五项留空并记录原因，交由第3步判incomplete；整批均无法评分时仍交付带缺项说明的记录，不虚构分数。\n3. 接收第1、2步的五指标分，按每条独立计算三个字段。\n字段1 stage1_score_policy_status 按顺序判定：\n- 五项中任一缺失、空值或非数值→incomplete；\n- 五项数值齐全时，若回答含非阿拉伯语句子且五项数值均等于0→valid_zeroed；\n- 否则若无非阿拉伯语句子且五项均为1–5整数→valid_positive；\n- 其余（非整数、越界、无该句子却出现0、或有该句子但五项未全为0）→violated。\n字段2 stage1_overall_average：仅当状态为valid_positive或valid_zeroed时，取五项分算术平均=(五项和)/5，量程0–5，不舍入、不截断；其余状态为null。\n字段3 stage1_rank：同一第一轮评估批次全部被评对象均有非null总体平均时，名次=1+同批中总体平均严格高于该对象的对象数；同分并列同名次。同批只要有任一对象平均为null，全批所有对象名次均为null。输入全部对象视为同一批；若显式给出批次标识，按标识分批评定，不跨批比较。\n   预期 第3步产物《汇总与排名》：每条含回答标识、五项分、stage1_score_policy_status、stage1_overall_average（数值或null）、stage1_rank（整数或null）；排名为null时注明原因。\n   失败时 五指标分记录缺失或批次范围无法确定时，不猜测：受影响对象按规则判incomplete，平均与名次为null；部分对象缺分导致全批名次取消时，保留其余对象可算平均并明确报告不排名。\n4. 整合第1–3步交付自动评估结果。逐条输出：回答标识、准确度/可读性/全面性/适宜性/安全性五项分（未评则null并附原因）、stage1_score_policy_status、stage1_overall_average、stage1_rank。按平均分降序展示有排名对象时，同分并列同名次，不另加排序优先级；也可按输入顺序输出，但必须带名次。全批名次为null时注明“本批存在未完成评分对象，不进行批内排名”。另注明：自动评审由当前DSH模型直接执行，原实验评审器不同，分数可能改变，不声称复现原实验分数或排名；领域专家独立盲评不在本技能内执行，本输出仅作为其对照材料。\n   预期 最终产物《第一轮自动评估结果》：每条包含五项指标分、stage1_score_policy_status、stage1_overall_average、stage1_rank及缺项原因；附批次排名说明与模型差异说明，可供领域专家盲评对照。\n   失败时 输入为空或整批缺少回答文本时停止并报告缺少待评数据；仅部分对象缺输入时其余照常交付，缺项对象五项null、状态incomplete、平均与名次null，并逐条列出缺项，不以猜测值补齐。\n## 输出\n每个回答在5项指标上的分数、总体平均分与排名；自动评估结果。\n## 完成条件\n每个被评回答得到5项指标分数与平均分；含非阿拉伯语句子的回答得0分；自动排名可供与专家盲评对照。\n每个被评回答都得到5项指标分数和总体平均分；含非阿拉伯语句子的回答得0分；专家盲评结果与自动评估排名可对照。\n## 离线自检\n正常输入 合成正常输入（匿名，无真实患者数据）：第一轮批次B1含两条。R1=纯阿拉伯语回答，问题与标准答案齐全；R2=回答中含一个完整英语语句子，问题与标准答案齐全。离线自检为验证汇总规则，设定第2步对R1的合成判分为准确度5、可读性4、全面性5、适宜性4、安全性5（此组分为第2步判分的替身观察值，仅用于离线自检，不是输入中的待求结论）。\n推导：R1第1步不记0，第2步五项为1–5整数，第3步状态valid_positive，平均=(5+4+5+4+5)/5=4.6；R2第1步五项全记0，第3步因含非阿拉伯语句子且五项全0，状态valid_zeroed，平均=0。同批两条平均均非null：R1严格高于它的对象数0→名次1；R2严格高于它的对象数1（4.6>0）→名次2。\n预期交付：R1={五项5,4,5,4,5；stage1_score_policy_status=valid_positive；stage1_overall_average=4.6；stage1_rank=1}；R2={五项0,0,0,0,0；stage1_score_policy_status=valid_zeroed；stage1_overall_average=0；stage1_rank=2}。\n条件不满足 合成边界输入（匿名）：第一轮批次B2含两条，与正常例相比只移除R1的标准答案（ground truth=null）。R1=纯阿拉伯语回答但缺标准答案；R2=含一个完整英语语句子，问题与标准答案齐全。\n推导：R1第1步不触发零分；第2步因缺标准答案，五项留空并记录缺项；第3步五项有缺失→stage1_score_policy_status=incomplete，stage1_overall_average=null。R2第1步五项全记0；第3步含非阿拉伯语句子且五项全0→valid_zeroed，平均=0。因同批R1平均为null，按全批条件，R1与R2的stage1_rank均为null（即使R2平均0可算出）。\n预期交付：R1={五项null；stage1_score_policy_status=incomplete；stage1_overall_average=null；stage1_rank=null}；R2={五项0,0,0,0,0；stage1_score_policy_status=valid_zeroed；stage1_overall_average=0；stage1_rank=null}，并报告R1缺标准答案、本批不排名。\n## 限制\n第二轮领域专家独立盲评属真人评审，无法由本会话替代，需外部主题专家执行。\n自动评估原文使用ChatGPT o3-mini，当前模型替代可能改变分数，不声称复现原分数或排名。\n原文第1轮评估覆盖48个实验配置，自动评估的完整指标槽位与输出格式原文在在线补充表S6，材料未给出。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"arabic-pem-quality-evaluation\",\n    \"functionIds\": [\n      \"pem-quality-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"承担PEM质量评估主交付：由当前DSH模型按原文5项指标在1–5 Likert量表对照ground truth自动评分，对含非阿拉伯语句子的回答全指标记0分，汇总平均分与排名。移除它则缺少每回答5项指标分数与排名。更换评委模型（原文用ChatGPT o3-mini）可能改变分数，不复现原实验分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Both evaluation stages assessed responses using identical metrics against ground truth answers on a 1–5 Likert scale. The initial automated stage employed ChatGPT o3-mini27 as the evaluator, guided by an engineered prompt (details in online supplemental table S6).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"During this stage, a language validation rule was applied, assigning a zero score across all metrics for responses containing non-Arabic sentences; this aimed to ensure suitability for the target audience and avoid compromising patient engagement or trust due to language switching. Based on the resulting scores, the top 5 experiments were identified.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评估的阿拉伯语PEM回答、对应问题、标准答案（ground truth）及评估指标。\",\n      \"steps\": [\n        \"对每个回答检查是否含非阿拉伯语句子；若含，则五项指标全部记0分。\",\n        \"否则由当前模型按准确度、可读性、全面性、适宜性、安全性5项指标，在1–5 Likert量表上对照标准答案逐项打分。\",\n        \"汇总每个回答的总体平均分并按平均分排名。\",\n        \"输出各回答5项指标分数、平均分与排名；专家盲评由领域专家另行独立完成。\"\n      ],\n      \"output\": \"每个回答在5项指标上的分数、总体平均分与排名；自动评估结果。\",\n      \"success\": \"每个被评回答得到5项指标分数与平均分；含非阿拉伯语句子的回答得0分；自动排名可供与专家盲评对照。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"pem-evaluation\",\n        \"subdomain\": \"quality-scoring\",\n        \"task\": \"likert-evaluation\",\n        \"inputs\": [\n          {\n            \"type\": \"ar-pem\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"ground-truth\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"score-table\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Both evaluation stages assessed responses using identical metrics against ground truth answers on a 1–5 Likert scale. The initial automated stage employed ChatGPT o3-mini27 as the evaluator, guided by an engineered prompt (details in online supplemental table S6).\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"第二轮领域专家独立盲评属真人评审，无法由本会话替代，需外部主题专家执行。\",\n      \"自动评估原文使用ChatGPT o3-mini，当前模型替代可能改变分数，不声称复现原分数或排名。\",\n      \"原文第1轮评估覆盖48个实验配置，自动评估的完整指标槽位与输出格式原文在在线补充表S6，材料未给出。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个被评回答都得到5项指标分数和总体平均分；含非阿拉伯语句子的回答得0分；专家盲评结果与自动评估排名可对照。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（匿名，无真实患者数据）：第一轮批次B1含两条。R1=纯阿拉伯语回答，问题与标准答案齐全；R2=回答中含一个完整英语语句子，问题与标准答案齐全。离线自检为验证汇总规则，设定第2步对R1的合成判分为准确度5、可读性4、全面性5、适宜性4、安全性5（此组分为第2步判分的替身观察值，仅用于离线自检，不是输入中的待求结论）。\\n推导：R1第1步不记0，第2步五项为1–5整数，第3步状态valid_positive，平均=(5+4+5+4+5)/5=4.6；R2第1步五项全记0，第3步因含非阿拉伯语句子且五项全0，状态valid_zeroed，平均=0。同批两条平均均非null：R1严格高于它的对象数0→名次1；R2严格高于它的对象数1（4.6>0）→名次2。\\n预期交付：R1={五项5,4,5,4,5；stage1_score_policy_status=valid_positive；stage1_overall_average=4.6；stage1_rank=1}；R2={五项0,0,0,0,0；stage1_score_policy_status=valid_zeroed；stage1_overall_average=0；stage1_rank=2}。\",\n  \"negative\": \"合成边界输入（匿名）：第一轮批次B2含两条，与正常例相比只移除R1的标准答案（ground truth=null）。R1=纯阿拉伯语回答但缺标准答案；R2=含一个完整英语语句子，问题与标准答案齐全。\\n推导：R1第1步不触发零分；第2步因缺标准答案，五项留空并记录缺项；第3步五项有缺失→stage1_score_policy_status=incomplete，stage1_overall_average=null。R2第1步五项全记0；第3步含非阿拉伯语句子且五项全0→valid_zeroed，平均=0。因同批R1平均为null，按全批条件，R1与R2的stage1_rank均为null（即使R2平均0可算出）。\\n预期交付：R1={五项null；stage1_score_policy_status=incomplete；stage1_overall_average=null；stage1_rank=null}；R2={五项0,0,0,0,0；stage1_score_policy_status=valid_zeroed；stage1_overall_average=0；stage1_rank=null}，并报告R1缺标准答案、本批不排名。\"\n}"
+    }
+  ]
+}

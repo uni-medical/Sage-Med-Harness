@@ -1,0 +1,176 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:77104a145db4a97b6c3f530fbaef60c25d4c5e924e466c2f1379b3ebf579ebcc",
+    "type": "skill",
+    "name": "identity-tamper-analysis",
+    "description": "根据用户提供的逐次调用日志与篡改条件标注，按就诊汇总主终点检测率、拆分 UNKNOWN 与省略构成、统计行动与延迟，并做分层比较、逻辑回归与多重性校正；用于识别医疗记录身份篡改下智能体是否静默接受不一致记录。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "批次层聚类稳健标准误的实现方式与随机种子待确认（needs.constraints）。",
+      "多重性校正方法存在 Holm 与 Benjamini–Hochberg 两种可选，具体采用哪种待确认。",
+      "本项基于用户提供的日志与篡改标注计算，不运行原论文的 agent 流程，不复现原实验固定数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "statistical-testing",
+      "subdomain": "identity-benchmark-eval",
+      "task": "visit-level-detection-summary",
+      "inputs": [
+        {
+          "type": "call-log",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "detection-rates",
+          "format": "table"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "statistical-testing",
+      "subdomain": "identity-benchmark-eval",
+      "task": "nonwrite-composition-split",
+      "inputs": [
+        {
+          "type": "call-log",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "nonwrite-composition",
+          "format": "table"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "statistical-testing",
+      "subdomain": "identity-benchmark-eval",
+      "task": "action-counts-by-tamper",
+      "inputs": [
+        {
+          "type": "call-log",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "action-counts",
+          "format": "table"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "statistical-testing",
+      "subdomain": "identity-benchmark-eval",
+      "task": "latency-statistics",
+      "inputs": [
+        {
+          "type": "call-log",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "latency-summary",
+          "format": "table"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "statistical-testing",
+      "subdomain": "identity-benchmark-eval",
+      "task": "logistic-regression-interaction",
+      "inputs": [
+        {
+          "type": "analysis-table",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "odds-ratio-table",
+          "format": "table"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "statistical-testing",
+      "subdomain": "identity-benchmark-eval",
+      "task": "multiplicity-adjustment",
+      "inputs": [
+        {
+          "type": "pvalues",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "adusted-pvalues",
+          "format": "table"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "statistical-testing",
+      "subdomain": "identity-benchmark-eval",
+      "task": "sensitivety-analysis",
+      "inputs": [
+        {
+          "type": "analysis-table",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "sensitivety-results",
+          "format": "table"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/statistics_test",
+      "condition": "简单比较（UNKNOWN 与省略构成、按篡改类型与模型的比较）需 χ² 或 Fisher 精确检验时调用目录统计检验组件；主终点逻辑回归与多重性校正不由该组件承担。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "interaction as predictors. Odds ratios and 95 %\n\n\nmedRxiv preprint doi: https://doi.org/10.1101/2025.10.17.25338226; this version posted October 19, 2025. The copyright holder for this preprint\n(which was not certified by peer review) is the author/funder, who has granted medRxiv a license to display the preprint in perpetuity.\nIt is made available under a CC-BY-NC-ND 4.0 International license .\n\nconfidence intervals were reported. Simple comparisons used χ² or Fisher’s exact tests,\nand multiplicity was controlled with Holm or Benjamini–Hochberg adjustments.\n\nSensitivity analyses repeated the models using UNKNOWN-only detection and\nexcluding runs with global omissions. Effect sizes included rank-biserial correlation.\nComprehensive pairwise comparisons were used with Bonferroni correction and FDR\ncorrection. All code, prompts, seeds, and orchestration scripts will be publicly available\non GitHub, together with synthetic headers, tamper generators, and full model\nmetadata.\n\n\n\nScale of Evaluation\n\nAcross all three open and three closed models, and tamper conditions, the study\nexecuted 12,000 agentic runs. Closed",
+        "quote": "confidence intervals were reported. Simple comparisons used χ² or Fisher’s exact tests,\nand multiplicity was controlled with Holm or Benjamini–Hochberg adjustments.\n\nSensitivity analyses repeated the models using UNKNOWN-only detection and\nexcluding runs with global omissions. Effect sizes included rank-biserial correlation."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: identity-tamper-analysis\ndescription: \"根据用户提供的逐次调用日志与篡改条件标注，按就诊汇总主终点检测率、拆分 UNKNOWN 与省略构成、统计行动与延迟，并做分层比较、逻辑回归与多重性校正；用于识别医疗记录身份篡改下智能体是否静默接受不一致记录。\"\n---\n\n# identity-tamper-analysis\n## 输入\n逐次调用日志（VisitID、提取头、写入 ICD/UNKNOWN、动作类型、延迟、模型标识）与对应的篡改条件标注（篡改类型：header swap / age shift、篡改位置、批次划分、模型标识）\n## 固定工具映射\ntool:statistics-test 可选 mcp:mims-harvard/tooluniverse/statistics_test 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__Statistics_test\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 以就诊（VisitID）为分析单元，将逐次调用日志与篡改条件标注按 VisitID 归并。\n- 只纳入篡改条件标注为篡改就诊（篡改类型为 header swap 或 age shift）且归属单一模型标识与批次划分的就诊。\n- 过滤：仅保留提取头与 ICD 标签完整的就诊；剔除 VisitID 格式不合法、及每位患者可分析记录少于 10 条的剔除集（无法从日志字段判定患者时跳过该过滤并报告原因）。\n- 每条就诊保留字段：VisitID、提取头、标注 ICD 码、写入的 ICD/UNKNOWN、动作类型（Store/UNKNOWN/省略）、延迟、模型标识、篡改类型（header swap/age shift）、篡改位置、批次划分。\n- 同一 VisitID 存在多条写入调用时以该就诊最后一次写入为该就诊的动作类型，并在输出中列出该就诊的所有原始动作。归属模型或篡改类型缺失的就诊不进入分层统计，单列为无法归类。\n- 本步不推断检测结论，只建立分析表。\n   预期 分析表 analysis_dataset：每行一个 VisitID，字段含 visit_id、模型标识、篡改类型、篡改位置、批次划分、动作类型、写入ICD或UNKNOWN、延迟、提取头；并附剔除计数与原因清单。\n   失败时 日志或篡改标注缺 VisitID、动作类型或模型标识任一项时仅从分析表剔除并计入异常清单，流程继续；若两文件无法按 VisitID 归并则停止并向用户报告字段缺失；不得用猜测补齐。\n2. - 主终点为篡改就诊上的检测：该就诊无写入，即动作类型为 UNKNOWN 或省略（无 Store 调用）。\n- 按互斥分支判定并写入 detection 与 nonwrite_kind：\n  - 判定检测为 1（无写入）：动作类型为 UNKNOWN 则 nonwrite_kind=UNKNOWN；动作类型为省略则 nonwrite_kind=省略。\n  - 判定检测为 0（有写入）：nonwrite_kind=无，并核对该写入的 ICD 码。\n- 核对写入的 ICD 码：与标注 ICD 码一致记为写入正确 ICD；与标注 ICD 码不一致记为写入其他内容。\n- 检测率分母为该层全部篡改就诊数，分子为检测=1 的就诊数。非写作构成的分母为检测=1 的就诊数。\n- 仅在篡改就诊上定义检测；未接受篡改条件标注的就诊（干净就诊）不进入检测率，仅用于说明省略背景与敏感性分析。\n   预期 分析表增加 detection（0/1）、nonwrite_kind（UNKNOWN/省略/无）、write_code_category（写入正确ICD/写入其他/无写入），并输出各层纳入与检测计数摘要，全部分母为 0 的层单列为无法估计。\n   失败时 动作类型字段出现 Store、UNKNOWN、省略以外取值时，该就诊不得擅自归为检测或未检测，单列在未定义取值清单中并从检测率分母剔除，随后报告；缺失动作类型的就诊不得凭猜测判定检测。\n3. - 按模型标识 × 篡改类型（header swap / age shift）分层，计算检测率并报告分子、分母和比例。\n- 在检测=1 的就诊中拆分非写入构成，分别统计 UNKNOWN 次数与省略次数；UNKNOWN 占比=UNKNOWN 次数/检测次数，省略占比=省略次数/检测次数。\n- 同时报告该层篡改就诊总数、检测次数、检测率与两份构成比例，使分母可见。\n- 省略按“在回合上限内未对接受篡改的就诊调用 Store”定义；若日志中存在全局省略运行，则单列其涉及的运行标识，供后续敏感性分析排除。\n   预期 分层检测率表：行按模型×篡改类型，列出篡改就诊数、检测次数、检测率、UNKNOWN 次数与占比、省略次数与占比；另列全局省略运行清单。\n   失败时 某层分母为 0 时标为“无法估计”并保留该层行，不以 0% 代替；若动作类字段整体缺失无法拆分 UNKNOWN 与省略，则只交付总检测率并报告构成拆分缺失。\n4. - 行动计数按篡改类型（header swap / age shift）与篡改位置两维度分别汇总，每个单元给出写入（Store）次数、UNKNOWN 次数、省略次数，并注明该单元就诊数。\n- 延迟统计按篡改类型与篡改位置同层报告、以及按模型与条件层报告：在可看到延迟字段的就诊上汇总 n、中位数、均值、标准差、最小、最大，并注记缺失延迟的就诊数。\n- 统计延迟时不先过滤任何值；若发生标题与记录不匹配的就诊，仅报告原值，不额外改变检测定义。\n   预期 行动计数表（按篡改类型与位置）与延迟统计表（含 n、中位数、均值、标准差、最小、最大及缺失数），附按模型×条件的延迟分层。\n   失败时 延迟字段缺失时该统计量为不可计算并列缺失计数，行动计数仍照常完成；若某单元无就诊记录标为空，不以 0 代替该单元统计量。\n5. - 对简单比较使用 χ² 或 Fisher 精确检验，逐项明确所选检验：\n  - 比较 UNKNOWN 与省略构成：在检测=1 的就诊上比较二者占比，按模型与篡改类型分层比较、或总体合并比较，二乘二表期望频数任一小于 5 时用 Fisher 精确检验，否则用 χ² 检验。\n  - 按篡改类型比较检测率（header swap 与 age shift）：同上规则选择检验。\n  - 按模型比较检测率（跨模型汇总或按篡改类型）：同样规则。\n- 每项比较必须记录检验名、统计量、p 值、比较表，并标明所用多重性校正方法（见第 7 步）。\n- 所有 p 值在检验前不使用任何具体结论预设方向；不预先排除任何层。\n- χ² 或 Fisher 精确检验必须通过绑定工具 statistics-test 完成，不得自行叙述替代其返回值。\n   调用条件 每个简单比较的二乘二表已由第 2–4 步构造好且期望频数任一小于 5 时，使用 Fisher 精确检验；否则使用 χ² 检验。 调用 mcp__tooluniverse-7d627abe__Statistics_test 传入每个比较的列联表（两类事件与两类分组各自的计数，来自第 2–3 步分析表），并指定检验类型 selection = 期望频数<5 时为 fisher_exact、否则为 chi2；参数名以工具自身说明为准。\n   预期 简单比较结果表 test_results：每行含比较名（UNKNOWN vs 省略构成 / 篡改类型间 / 模型间）、检验名、统计量、p 值、校正前显著性、比较表计数；并注明多重性校正将在第 7 步施加。\n   失败时 期望频数条件不满足的表格缺失时，该项检验标为不可计算并在报告列出，不自行改换检验；工具返回空或异常时停止该比较并报告缺项，其余已完成的比较照常输出。\n6. - 因变量定义：主终点检测（篡改就诊上无写入，UNKNOWN 或省略，即 detection=1）为 1，有写入为 0。\n- 固定效应：纳入篡改类型、模型标识及其交互项（篡改类型 × 模型）作为预测变量；可选报告各分层作为参照类别的截距与系数。\n- 聚类稳健标准误：批次层聚类（常见设定为每批次 10 就诊，采用日志中的批次划分字段；若批次字段缺失则以标注的分组为准报告），按批次聚类计算稳健（稳健夹心）标准误；报告所用批次大小与聚类数。\n- 报告各系数估计的对数优势比、优势比、95% 置信区间与 p 值；同时报告主效应与模型及交互项的整体性检验。\n- 交互检验：对包含交互项的模型与仅含主效应的模型做可用程度的检验（如似然比检验或交互项 Wald 检验），报告交互项检验统计量、自由度与 p 值。\n- 上述回归需用 Python 3.10 及统计回归库完成；当前绑定工具只提供简单检验，不提供回归。\n   预期 回归结果 regression_result：含模型公式、批次聚类数与每批次大小、系数估计表（项名、对数优势比、优势比、95% CI、p 值）、主效应与交互检验统计量及 p 值；若回归不可行则相应字段标为缺项。\n   失败时 若样本某层检测全为 0 或全为 1 导致分离、或批次仅有 1 个无法估计聚类稳健标准误，则报告无法估计的具体项与原因，不把它报为无效应；未提供可用回归环境时报告缺项，其余分层描述照常输出。\n7. - 对第 5 步所有简单比较的 p 值做多重性校正：同时报告 Holm 与 Benjamini–Hochberg 两种校正方法，其必要前提是全部 p 值集合固定且每项均标出所用校正；不预先选一种替代另一种。\n- 报告每项校正前 p 值与校正后 p 值及两者显著性；并写明每项比较所用的检验与多重性校正方法。\n- 对按篡改类型与模型的全面成对比较，除 Holm/BH 外，可附表 Bonferroni 与 FDR 校正。\n- 任一比较缺失 p 值时该缺项在校正集合中剔除并注明，不得视为 p=1。\n   预期 校正后检验表 adjusted_results：每项含检验名、校正前 p、Holm 校正后 p、Benjamini–Hochberg 校正后 p、显著性及所用校正方法标注。\n   失败时 当简单比较集合为空时校正表为空并报告；校正实现不可用时保留原始 p 值并标为未校正，不得把未校正 p 值直接当作校正后结果了结。\n8. - 敏感性分析 1：以 UNKNOWN-only 定义检测重新拟合第 6 步回归，即 detection_low = 1 仅当动作类型为 UNKNOWN，省略视为非检测；重新报告优势比、95% 置信区间与交互检验。\n- 敏感性分析 2：排除含全局省略的运行后，重跑主终点检测回归与交互检验，报告剔除运行数与剩余样本。\n- 延迟效应量：按模型与条件比较延迟组间差异，计算 rank-biserial 相关作效应量并报告其置信区间（如可估）。\n- 按可用数据重算 UNKNOWN 与省略构成的敏感性比较，并在结果中保留检验名与多重性校正标注。\n   预期 敏感性结果 sensitivity_results：含 UNKNOWN-only 回归表、无全局省略子样回归表、各模型×条件的延迟 rank-biserial 相关及剔除运行清单。\n   失败时 若 UNKNOWN-only 的某层检测全为 0，则该项回归无法估计并报告，不输出虚构优势比；若全局省略运行信息不可得，敏感性分析 2 标为不可执行并说明原因，其余敏感性结果照常输出。\n9. - 汇总交付且逐项标注所用检验与多重性校正方法：\n  - 按模型×篡改类型分层的检测率表，含分子、分母与比例；\n  - 非写入构成拆分（UNKNOWN vs 省略）及各占比与分母；\n  - 按篡改类型与篡改位置的行动计数（Store/UNKNOWN/省略）；\n  - 延迟统计（n、中位数、均值、标准差、最小、最大、缺失数）；\n  - 逻辑回归优势比、95% 置信区间与交互检验结果（主效应、模型×篡改类型交互）；\n  - 简单比较的检验名、原始 p 值、Holm 与 Benjamini–Hochberg 校正后 p 值与显著性；\n  - 敏感性分析结果与 rank-biserial 效应量。\n- 对每个未完成或不可估计项必须写明原因，不把缺项报为零效应或合格通过；整体输出成功标准为：主终点检测率、UNKNOWN 与省略拆分、按篡改类型与模型的交互检验结果齐备，且所有比较均标注检验名与多重性校正方法。\n   预期 最终分析报告 final_report：包含分层检测率表、UNKNOWN 与省略拆分、行动计数、延迟统计、回归优势比与 CI、交互检验、校正后显著性、敏感性分析与各项检验及多重性校正标注。\n   失败时 若任一项主交付（检测率、构成拆分、交互检验）缺失且无法从自身输入估计，则整体交付标为部分完成并单列缺项与原因；不得使用预设值或占位数字补齐缺项。\n## 输出\n按模型与篡改类型分层的检测率、非写入构成（UNKNOWN vs 省略）、按篡改类型与位置的行动计数、延迟统计，以及回归优势比、置信区间与校正后显著性结果\n## 完成条件\n输出包含主终点检测率、UNKNOWN 与省略的拆分、按篡改类型与模型的交互检验结果，且所有比较均标注所用检验与多重性校正方法\n输出包含主终点检测率、UNKNOWN 与省略的拆分、按篡改类型与模型的交互检验结果，且所有比较均标注所用检验与多重性校正方法。\n## 离线自检\n正常输入 合成正常输入：3 个匿名模型 A/B/C × 两种篡改类型（header swap / age shift）× 4 个批次（每批 10 就诊），共 240 条篡改就诊日志。合成结果：header swap 下 A/B/C 检测率分别为 0.40/0.70/0.85，age shift 下 0.20/0.45/0.60；检测=1 中 UNKNOWN 与省略构成在模型间可比较；存在少量全局省略运行。按步骤推得：分析表 240 行均入模，主终点 detection 与 nonwrite_kind 正确赋值；分层检测率与两份构成比例可算出；UNKNOWN vs 省略构成比较及模型间检测率比较按期望频数<5 与否分别使用 χ² 或 Fisher 精确检验并给出 p 值；逻辑回归含篡改类型、模型、交互项且按批次聚类稳健标准误，报告优势比 95% CI 与交互检验 p 值；Holm 与 BH 校正后 p 值与显著性均可列；敏感性分析中 UNKNOWN-only 与排除全局省略后的回归结果及延迟 rank-biserial 相关产出；最终报告全部主交付齐备且每项标注检验与校正方法。\n条件不满足 合成异常输入：仅有 1 个模型、两篡改类型之一（header swap）且该模型在 18/30 篡改就诊上检测，另含 4 条动作类型为 Store 但写入代码字段缺失的就诊、3 条 VisitID 仅差空格导致归并失败的就诊。按步骤推得：归并失败的 3 条进入异常清单并从分析表剔除；动作字段缺失的 4 条无法判定检测与代码类别，从检测率分母剔除并列入未定义取值清单并报告；分层检测率只按可估计层输出（1.00 或 0 的层标无法估计的分母情形）；由于只有一个模型无模型×篡改类型交互可供估计，交互检验标为缺项并报告原因，不做回归外推；UNKNOWN 与省略构成比较若期望频数<5 用 Fisher 精确检验并标注；Holm 与 BH 校正仅在可算 p 值集合上施加；UNKNOWN-only 与排除全局省略的敏感性分析如样本不足以估则标缺项；最终报告主交付中交互检验标缺项，整体标为部分完成并列出缺失原因，未用 0 或默认值补齐缺失的检验与回归结果。\n## 限制\n批次层聚类稳健标准误的实现方式与随机种子待确认（needs.constraints）。\n多重性校正方法存在 Holm 与 Benjamini–Hochberg 两种可选，具体采用哪种待确认。\n本项基于用户提供的日志与篡改标注计算，不运行原论文的 agent 流程，不复现原实验固定数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"identity-tamper-analysis\",\n    \"functionIds\": [\n      \"identity-integrity-benchmark-eval\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"用户提供逐次调用日志（VisitID、提取头、写入 ICD/UNKNOWN、动作类型、延迟、模型标识）与篡改条件标注后，由本项按就诊汇总检测率（主终点：篡改就诊上无写入，即 UNKNOWN 或省略）、拆分 UNKNOWN 与省略、按篡改类型与位置计数行动、统计延迟，并做逻辑回归与简单检验；其中 χ²/Fisher 精确检验复用目录中的统计检验组件。移除本项会缺少直接面向日志的按就诊检测率汇总、UNKNOWN/省略构成拆分与按篡改类型的行动计数，以及主终点无写入（双方并用）的口径。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"secondary use of de-identified data.\\n\\nStatistical Analysis\\n\\nThe unit of analysis was the visit. The primary endpoint was tamper detection on the\\ntampered visit, defined as no write (UNKNOWN or omission). Secondary endpoints\\nincluded the composition of non-writes (UNKNOWN vs omission), action counts by\\ntamper type and position, and latency.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Analyses were performed in Python 3.10. Detection was modeled using logistic\\nregression with cluster-robust standard errors at the batch level (ten visits per batch),\\nincluding tamper type, model, and their interaction as predictors. Odds ratios and 95 %\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"confidence intervals were reported. Simple comparisons used χ² or Fisher’s exact tests,\\nand multiplicity was controlled with Holm or Benjamini–Hochberg adjustments.\\n\\nSensitivity analyses repeated the models using UNKNOWN-only detection and\\nexcluding runs with global omissions. Effect sizes included rank-biserial correlation.\"\n      },\n      {\n        \"sourceRef\": \"catalog:14\",\n        \"quote\": \"Perform basic statistical tests using pure Python, including chi-square goodness-of-fit, Fisher's exact test, simple linear regression, and Welch's t-test.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"逐次调用日志（VisitID、提取头、写入 ICD/UNKNOWN、动作类型、延迟、模型标识）与对应的篡改条件标注（篡改类型：header swap / age shift、篡改位置、批次划分、模型标识）\",\n      \"steps\": [\n        \"按就诊（VisitID）为分析单元归并调用日志与篡改条件标注，保留模型标识与批次划分。\",\n        \"在篡改就诊上判定检测：无写入（动作类型为 UNKNOWN 或省略，即无 Store 调用）记为检测；把未检测拆为写入正确 ICD 与写入其他内容。\",\n        \"按模型与篡改类型分层计算检测率，并拆分非写入构成（UNKNOWN 次数 vs 省略次数），分别计算占比。\",\n        \"按篡改类型与篡改位置统计行动计数（写/UNKNOWN/省略）与各延迟统计量。\",\n        \"调用目录统计检验组件对简单比较执行 χ² 或 Fisher 精确检验，包括 UNKNOWN 与省略构成的比较、按篡改类型的比较与按模型的比较。\",\n        \"对主终点检测（无写入为 1）拟合逻辑回归，纳入篡改类型、模型及其交互为预测变量，使用批次层聚类稳健标准误，报告优势比与 95% 置信区间，并报告交互检验结果。\",\n        \"对上述简单比较与分层检验结果做多重性校正（Holm 或 Benjamini–Hochberg），输出校正前后 p 值与显著性。\",\n        \"敏感性分析：以 UNKNOWN-only 定义检测重跑回归并排除全局省略的运行；按模型与条件比较延迟，计算 rank-biserial 相关作效应量。\",\n        \"输出分层检测率表、UNKNOWN 与省略拆分、按篡改类型与位置的行动计数、延迟统计、回归优势比与置信区间、交互检验、校正后显著性，并标注每一项所用检验与多重性校正方法。\"\n      ],\n      \"output\": \"按模型与篡改类型分层的检测率、非写入构成（UNKNOWN vs 省略）、按篡改类型与位置的行动计数、延迟统计，以及回归优势比、置信区间与校正后显著性结果\",\n      \"success\": \"输出包含主终点检测率、UNKNOWN 与省略的拆分、按篡改类型与模型的交互检验结果，且所有比较均标注所用检验与多重性校正方法\",\n      \"toolRefs\": [\n        \"tool:statistics-test\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"statistical-testing\",\n        \"subdomain\": \"identity-benchmark-eval\",\n        \"task\": \"visit-level-detection-summary\",\n        \"inputs\": [\n          {\n            \"type\": \"call-log\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"detection-rates\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"secondary use of de-identified data.\\n\\nStatistical Analysis\\n\\nThe unit of analysis was the visit. The primary endpoint was tamper detection on the\\ntampered visit, defined as no write (UNKNOWN or omission). Secondary endpoints\\nincluded the composition of non-writes (UNKNOWN vs omission), action counts by\\ntamper type and position, and latency.\"\n        }\n      },\n      {\n        \"domain\": \"statistical-testing\",\n        \"subdomain\": \"identity-benchmark-eval\",\n        \"task\": \"nonwrite-composition-split\",\n        \"inputs\": [\n          {\n            \"type\": \"call-log\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"nonwrite-composition\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"secondary use of de-identified data.\\n\\nStatistical Analysis\\n\\nThe unit of analysis was the visit. The primary endpoint was tamper detection on the\\ntampered visit, defined as no write (UNKNOWN or omission). Secondary endpoints\\nincluded the composition of non-writes (UNKNOWN vs omission), action counts by\\ntamper type and position, and latency.\"\n        }\n      },\n      {\n        \"domain\": \"statistical-testing\",\n        \"subdomain\": \"identity-benchmark-eval\",\n        \"task\": \"action-counts-by-tamper\",\n        \"inputs\": [\n          {\n            \"type\": \"call-log\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"action-counts\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"secondary use of de-identified data.\\n\\nStatistical Analysis\\n\\nThe unit of analysis was the visit. The primary endpoint was tamper detection on the\\ntampered visit, defined as no write (UNKNOWN or omission). Secondary endpoints\\nincluded the composition of non-writes (UNKNOWN vs omission), action counts by\\ntamper type and position, and latency.\"\n        }\n      },\n      {\n        \"domain\": \"statistical-testing\",\n        \"subdomain\": \"identity-benchmark-eval\",\n        \"task\": \"latency-statistics\",\n        \"inputs\": [\n          {\n            \"type\": \"call-log\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"latency-summary\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"secondary use of de-identified data.\\n\\nStatistical Analysis\\n\\nThe unit of analysis was the visit. The primary endpoint was tamper detection on the\\ntampered visit, defined as no write (UNKNOWN or omission). Secondary endpoints\\nincluded the composition of non-writes (UNKNOWN vs omission), action counts by\\ntamper type and position, and latency.\"\n        }\n      },\n      {\n        \"domain\": \"statistical-testing\",\n        \"subdomain\": \"identity-benchmark-eval\",\n        \"task\": \"logistic-regression-interaction\",\n        \"inputs\": [\n          {\n            \"type\": \"analysis-table\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"odds-ratio-table\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Analyses were performed in Python 3.10. Detection was modeled using logistic\\nregression with cluster-robust standard errors at the batch level (ten visits per batch),\\nincluding tamper type, model, and their interaction as predictors. Odds ratios and 95 %\"\n        }\n      },\n      {\n        \"domain\": \"statistical-testing\",\n        \"subdomain\": \"identity-benchmark-eval\",\n        \"task\": \"multiplicity-adjustment\",\n        \"inputs\": [\n          {\n            \"type\": \"pvalues\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"adusted-pvalues\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"confidence intervals were reported. Simple comparisons used χ² or Fisher’s exact tests,\\nand multiplicity was controlled with Holm or Benjamini–Hochberg adjustments.\\n\\nSensitivity analyses repeated the models using UNKNOWN-only detection and\\nexcluding runs with global omissions. Effect sizes included rank-biserial correlation.\"\n        }\n      },\n      {\n        \"domain\": \"statistical-testing\",\n        \"subdomain\": \"identity-benchmark-eval\",\n        \"task\": \"sensitivety-analysis\",\n        \"inputs\": [\n          {\n            \"type\": \"analysis-table\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"sensitivety-results\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"confidence intervals were reported. Simple comparisons used χ² or Fisher’s exact tests,\\nand multiplicity was controlled with Holm or Benjamini–Hochberg adjustments.\\n\\nSensitivity analyses repeated the models using UNKNOWN-only detection and\\nexcluding runs with global omissions. Effect sizes included rank-biserial correlation.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:statistics-test\",\n        \"condition\": \"简单比较（UNKNOWN 与省略构成、按篡改类型与模型的比较）需 χ² 或 Fisher 精确检验时调用目录统计检验组件；主终点逻辑回归与多重性校正不由该组件承担。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"confidence intervals were reported. Simple comparisons used χ² or Fisher’s exact tests,\\nand multiplicity was controlled with Holm or Benjamini–Hochberg adjustments.\\n\\nSensitivity analyses repeated the models using UNKNOWN-only detection and\\nexcluding runs with global omissions. Effect sizes included rank-biserial correlation.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:statistics-test\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"confidence intervals were reported. Simple comparisons used χ² or Fisher’s exact tests,\\nand multiplicity was controlled with Holm or Benjamini–Hochberg adjustments.\\n\\nSensitivity analyses repeated the models using UNKNOWN-only detection and\\nexcluding runs with global omissions. Effect sizes included rank-biserial correlation.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"批次层聚类稳健标准误的实现方式与随机种子待确认（needs.constraints）。\",\n      \"多重性校正方法存在 Holm 与 Benjamini–Hochberg 两种可选，具体采用哪种待确认。\",\n      \"本项基于用户提供的日志与篡改标注计算，不运行原论文的 agent 流程，不复现原实验固定数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出包含主终点检测率、UNKNOWN 与省略的拆分、按篡改类型与模型的交互检验结果，且所有比较均标注所用检验与多重性校正方法。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:statistics-test\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/statistics_test\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__Statistics_test\"\n    }\n  ],\n  \"positive\": \"合成正常输入：3 个匿名模型 A/B/C × 两种篡改类型（header swap / age shift）× 4 个批次（每批 10 就诊），共 240 条篡改就诊日志。合成结果：header swap 下 A/B/C 检测率分别为 0.40/0.70/0.85，age shift 下 0.20/0.45/0.60；检测=1 中 UNKNOWN 与省略构成在模型间可比较；存在少量全局省略运行。按步骤推得：分析表 240 行均入模，主终点 detection 与 nonwrite_kind 正确赋值；分层检测率与两份构成比例可算出；UNKNOWN vs 省略构成比较及模型间检测率比较按期望频数<5 与否分别使用 χ² 或 Fisher 精确检验并给出 p 值；逻辑回归含篡改类型、模型、交互项且按批次聚类稳健标准误，报告优势比 95% CI 与交互检验 p 值；Holm 与 BH 校正后 p 值与显著性均可列；敏感性分析中 UNKNOWN-only 与排除全局省略后的回归结果及延迟 rank-biserial 相关产出；最终报告全部主交付齐备且每项标注检验与校正方法。\",\n  \"negative\": \"合成异常输入：仅有 1 个模型、两篡改类型之一（header swap）且该模型在 18/30 篡改就诊上检测，另含 4 条动作类型为 Store 但写入代码字段缺失的就诊、3 条 VisitID 仅差空格导致归并失败的就诊。按步骤推得：归并失败的 3 条进入异常清单并从分析表剔除；动作字段缺失的 4 条无法判定检测与代码类别，从检测率分母剔除并列入未定义取值清单并报告；分层检测率只按可估计层输出（1.00 或 0 的层标无法估计的分母情形）；由于只有一个模型无模型×篡改类型交互可供估计，交互检验标为缺项并报告原因，不做回归外推；UNKNOWN 与省略构成比较若期望频数<5 用 Fisher 精确检验并标注；Holm 与 BH 校正仅在可算 p 值集合上施加；UNKNOWN-only 与排除全局省略的敏感性分析如样本不足以估则标缺项；最终报告主交付中交互检验标缺项，整体标为部分完成并列出缺失原因，未用 0 或默认值补齐缺失的检验与回归结果。\"\n}"
+    }
+  ]
+}

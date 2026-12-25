@@ -1,0 +1,104 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:0b16c3dc4336c0a031456b6c623032e74825327c0451010d334c1cbbefab8f83",
+    "name": "py-judge-presence-from-similarity-503b17964dcc",
+    "source": {
+      "repository": "https://github.com/Edisonhimself/MedVeriSeg",
+      "revision": "fba21c696e23eebf1dd5b289a62d1e548f108a4b"
+    },
+    "description": "py-judge-presence-from-similarity-503b17964dcc --json <JSON 对象> · def judge_presence_from_similarity(\n    similarity: torch.Tensor,\n    *,\n    topk_ratio: float = 0.05,\n    active_quantile: float = 0.80,\n    active_abs_floor: float = 0.40,\n    smooth_kernel: int = 3,\n    strength_tau: float = 1.20,\n    strength_temp: float = 0.60,\n    compactness_tau: float = 0.18,\n    # weights: Tuple[float, float, float] = (0.35, 0.30, 0.35),\n    total_tau: float = 0.55,\n    min_subscores: Optional[Tuple[float, float, float]] = (0.20, 0.20, 0.20),\n    eps: float = 1e-6,\n) -> Dict[str, Any]: Judge whether a target is present from a flattened similarity map.\n\nArgs:\n    similarity: Similarity tensor. After ``squeeze()``, it must be 1D.\n        Supported examples include shapes ``[N]``, ``[N, 1]``, and\n        ``[1, N, 1]``. ``N``",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Judge whether a target is present from a flattened similarity map.\n\nArgs:\n    similarity: Similarity tensor. After ``squeeze()``, it must be 1D.\n        Supported examples include shapes ``[N]``, ``[N, 1]``, and\n        ``[1, N, 1]``. ``N``",
+        "inputs": [
+          {
+            "type": "torch.Tensor",
+            "format": "similarity"
+          },
+          {
+            "type": "float",
+            "format": "topk_ratio"
+          },
+          {
+            "type": "float",
+            "format": "active_quantile"
+          },
+          {
+            "type": "float",
+            "format": "active_abs_floor"
+          },
+          {
+            "type": "int",
+            "format": "smooth_kernel"
+          },
+          {
+            "type": "float",
+            "format": "strength_tau"
+          },
+          {
+            "type": "float",
+            "format": "strength_temp"
+          },
+          {
+            "type": "float",
+            "format": "compactness_tau"
+          },
+          {
+            "type": "float",
+            "format": "total_tau"
+          },
+          {
+            "type": "Optional[Tuple[float, float, float]]",
+            "format": "min_subscores"
+          },
+          {
+            "type": "float",
+            "format": "eps"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, Any]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-image",
+      "subdomain": "similarity-response-scoring",
+      "task": "response-metric-computation",
+      "inputs": [
+        {
+          "type": "tensor",
+          "format": "similarity-map"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "json",
+          "format": "srqs-subscores"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Edisonhimself/MedVeriSeg\",\n  \"revision\": \"fba21c696e23eebf1dd5b289a62d1e548f108a4b\",\n  \"directory\": \"\",\n  \"bin\": \"py-judge-presence-from-similarity-503b17964dcc\",\n  \"python\": {\n    \"path\": \"presence_judge.py\",\n    \"sha256\": \"dd14ac588b6b95be384c9af4b502aaa2a2161257c1060de555814b4dd642afde\",\n    \"name\": \"judge_presence_from_similarity\",\n    \"signature\": \"def judge_presence_from_similarity(\\n    similarity: torch.Tensor,\\n    *,\\n    topk_ratio: float = 0.05,\\n    active_quantile: float = 0.80,\\n    active_abs_floor: float = 0.40,\\n    smooth_kernel: int = 3,\\n    strength_tau: float = 1.20,\\n    strength_temp: float = 0.60,\\n    compactness_tau: float = 0.18,\\n    # weights: Tuple[float, float, float] = (0.35, 0.30, 0.35),\\n    total_tau: float = 0.55,\\n    min_subscores: Optional[Tuple[float, float, float]] = (0.20, 0.20, 0.20),\\n    eps: float = 1e-6,\\n) -> Dict[str, Any]:\",\n    \"description\": \"Judge whether a target is present from a flattened similarity map.\\n\\nArgs:\\n    similarity: Similarity tensor. After ``squeeze()``, it must be 1D.\\n        Supported examples include shapes ``[N]``, ``[N, 1]``, and\\n        ``[1, N, 1]``. ``N``\",\n    \"parameters\": [\n      {\n        \"name\": \"similarity\",\n        \"annotation\": \"torch.Tensor\",\n        \"required\": true\n      },\n      {\n        \"name\": \"topk_ratio\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"active_quantile\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"active_abs_floor\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"smooth_kernel\",\n        \"annotation\": \"int\",\n        \"required\": false\n      },\n      {\n        \"name\": \"strength_tau\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"strength_temp\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"compactness_tau\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"total_tau\",\n        \"annotation\": \"float\",\n        \"required\": false\n      },\n      {\n        \"name\": \"min_subscores\",\n        \"annotation\": \"Optional[Tuple[float, float, float]]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"eps\",\n        \"annotation\": \"float\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"Dict[str, Any]\"\n  },\n  \"project\": {\n    \"entry\": \"presence_judge.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"presence_judge.py\",\n        \"sha256\": \"dd14ac588b6b95be384c9af4b502aaa2a2161257c1060de555814b4dd642afde\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

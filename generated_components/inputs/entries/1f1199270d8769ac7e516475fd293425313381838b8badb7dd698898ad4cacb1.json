@@ -1,0 +1,134 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:475e9e8d7bcd3e26671d402ffc157d1b422e96b37d45ecf2d55e2bb183b0e273",
+    "name": "py-discussion-d4078a88d29d",
+    "source": {
+      "repository": "https://github.com/ytz300/CardAIc-Agents",
+      "revision": "4cf6199f98efdbeae7b8af0817df7365df1d45f7"
+    },
+    "description": "py-discussion-d4078a88d29d --json <JSON 对象> · def discussion(task_name,filename,label,textProcessor_1,echoProcessor_1,ecgPeremater,ecgProcessor_1,save_seg,HFLabEcgEchoExpert,\n                image_path, video_path, save_beats,\n                model_key=\"InfeMedGemmaLLM\",\n                doctor_model_key=[\"InfeMedGemmaVLM\",\"InfeQwenVLM\"],\n                logs_dir=None): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "discussion",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "task_name"
+          },
+          {
+            "type": "unknown",
+            "format": "filename"
+          },
+          {
+            "type": "unknown",
+            "format": "label"
+          },
+          {
+            "type": "unknown",
+            "format": "textProcessor_1"
+          },
+          {
+            "type": "unknown",
+            "format": "echoProcessor_1"
+          },
+          {
+            "type": "unknown",
+            "format": "ecgPeremater"
+          },
+          {
+            "type": "unknown",
+            "format": "ecgProcessor_1"
+          },
+          {
+            "type": "unknown",
+            "format": "save_seg"
+          },
+          {
+            "type": "unknown",
+            "format": "HFLabEcgEchoExpert"
+          },
+          {
+            "type": "unknown",
+            "format": "image_path"
+          },
+          {
+            "type": "unknown",
+            "format": "video_path"
+          },
+          {
+            "type": "unknown",
+            "format": "save_beats"
+          },
+          {
+            "type": "unknown",
+            "format": "model_key"
+          },
+          {
+            "type": "unknown",
+            "format": "doctor_model_key"
+          },
+          {
+            "type": "unknown",
+            "format": "logs_dir"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "cardiac-care",
+      "subdomain": "multidisciplinary-discussion",
+      "task": "case-discussion-entry",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "clinical-data"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "text",
+          "format": "case-history-json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/7af3f721b8628321f968f08e",
+      "condition": "缺少 run_consultation 无法执行多轮讨论与最终决定",
+      "target": {
+        "source": {
+          "repository": "https://github.com/ytz300/CardAIc-Agents",
+          "revision": "4cf6199f98efdbeae7b8af0817df7365df1d45f7"
+        },
+        "componentId": "user:7af3f721b8628321f968f08e"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "name\"] = task_name\n    \n    itemOther = {}\n    itemOther[\"ECGPeremater1\"]  = ecgPeremater\n    itemOther[\"image_paths\"] = load_paths(save_beats)\n    itemOther[\"ECGPeremater2\"] = ecgProcessor_1\n    itemOther[\"video_paths\"] = load_paths(save_seg)\n    itemOther[\"expert\"] = HFLabEcgEchoExpert\n    result_path = os.path.join(logs_dir, f\"{task_name}-teamResult.json\")\n   \n    # Initialize consultation\n    mdt = MDTConsultation(\n        max_rounds=2,  \n        model_key=model_key,\n        doctor_model_key = doctor_model_key)\n\n    # Run consultation\n    result = mdt.run_consultation(\n        qid=str(item[\"qid\"]),\n        question=item.get(\"question\"),\n        task_type=str(item.get(\"task_name\")),\n        item=item,\n        itemOther=itemOther)\n    \n    mdt.close_agents()\n\n    # Add output to the original item and save\n    item_result = {\n        \"qid\": str(item[\"qid\"]),\n        \"timestamp\": int(time.time()),\n        \"task_name\": task_name,\n        \"ground_truth\": int(label),\n        \"predicted_value\": result[\"final_decision\"][\"answer\"],\n        \"case_history\": result\n    }\n    save_json(item_result, result_path)\n    \n    item_result1 =",
+        "quote": "mdt = MDTConsultation(\n        max_rounds=2,  \n        model_key=model_key,\n        doctor_model_key = doctor_model_key)\n\n    # Run consultation\n    result = mdt.run_consultation(\n        qid=str(item[\"qid\"]),\n        question=item.get(\"question\"),\n        task_type=str(item.get(\"task_name\")),\n        item=item,\n        itemOther=itemOther)"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/ytz300/CardAIc-Agents\",\n  \"revision\": \"4cf6199f98efdbeae7b8af0817df7365df1d45f7\",\n  \"directory\": \"\",\n  \"bin\": \"py-discussion-d4078a88d29d\",\n  \"python\": {\n    \"path\": \"tools/MultiDiscussion.py\",\n    \"sha256\": \"69f7cf66a09887d55a030f690f681713c70b1271a17b362692f0c312dcc57654\",\n    \"name\": \"discussion\",\n    \"signature\": \"def discussion(task_name,filename,label,textProcessor_1,echoProcessor_1,ecgPeremater,ecgProcessor_1,save_seg,HFLabEcgEchoExpert,\\n                image_path, video_path, save_beats,\\n                model_key=\\\"InfeMedGemmaLLM\\\",\\n                doctor_model_key=[\\\"InfeMedGemmaVLM\\\",\\\"InfeQwenVLM\\\"],\\n                logs_dir=None):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"task_name\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"filename\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"label\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"textProcessor_1\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"echoProcessor_1\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"ecgPeremater\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"ecgProcessor_1\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"save_seg\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"HFLabEcgEchoExpert\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"image_path\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"video_path\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"save_beats\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model_key\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"doctor_model_key\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"logs_dir\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"tools/MultiDiscussion.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"tools/MultiDiscussion.py\",\n        \"sha256\": \"69f7cf66a09887d55a030f690f681713c70b1271a17b362692f0c312dcc57654\"\n      },\n      {\n        \"path\": \"tools/models/DeepSeekLLM.py\",\n        \"sha256\": \"92f6da0215887f8a54c94bf245c7fbe92a5801b5b8158cfa580b0417c8dc81ef\"\n      },\n      {\n        \"path\": \"tools/models/MedgemmaVLM.py\",\n        \"sha256\": \"5c50219e7cf31595e5355d494e838fe439b3cc25cc4d1aa6cde3c389ec1646c9\"\n      },\n      {\n        \"path\": \"tools/models/QwenVLM.py\",\n        \"sha256\": \"5a195c42ca0128f26fffc181a01f59d87df9575a7c0df0231dc378b1fc7f626f\"\n      },\n      {\n        \"path\": \"tools/models/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"tools/models/base.py\",\n        \"sha256\": \"f9a9b1db5d44f83348fecc760e7c5e73eea4d95c1775bb29e361d2c46253065c\"\n      },\n      {\n        \"path\": \"tools/models/utils.py\",\n        \"sha256\": \"81345b7a47595e3627f66b68b4eaa5a11b3b83f3967c686fda94c61b79177376\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"decord\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"decord==0.6.0\"\n        }\n      },\n      {\n        \"module\": \"langchain\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"langchain==0.3.26\"\n        }\n      },\n      {\n        \"module\": \"langchain_core\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"langchain-core==0.3.66\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"numpy==2.3.1\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"pandas==2.3.1\"\n        }\n      },\n      {\n        \"module\": \"pydantic\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"pydantic==2.11.7\"\n        }\n      },\n      {\n        \"module\": \"qwen_vl_utils\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"qwen-vl-utils==0.0.11\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"requests==2.32.4\"\n        }\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"scipy==1.16.0\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"torch==2.7.1+cu126\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"966494582bd209194e06630f6da05f3e85ac91e1cbd7443e18cfc27d8c5209e1\",\n          \"requirement\": \"transformers==4.53.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

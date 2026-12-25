@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/be11d6e564aab3fcc93ac225",
+  "entryVersion": "37c71a5a3b4eae2071b7aaeaa72a65db9b7658f076583f48f4416d67c1bd7265",
+  "description": "本插件实现 MedMCP 运行现场的可复用上下文注入机制。宿主通过插件自有服务 medContextMemory 在请求到达时调用 recordWorkspaceRequest，把用户请求与当时显示或选中文件的标识说明追加到按会话隔离的上下文；工具完成后调用 recordToolResult，把结果转发进同一会话上下文；通过 setInstalledStacks 提供当前已安装工具栈及其工具描述，未提供时尝试用 ctx.tools.definitions 读取当前暴露工具。插件在 systemPrompt.section（名称 medContextMemory-context）中动态渲染当前文件说明、已追加请求与工具结果、当前暴露工具描述；状态清空后相应文本消失。插件只改变送入模型的消息上下文，不执行工具、不做事前审批放行或拦截，也不编排模型与用户循环。导出纯函数 createState、normalizeTools、normalizeStacks、flattenStackTools、normalizeDisplayedFile、formatToolResult、appendWorkspaceRequest、appendToolResult、renderContext、resolveSessionKey 供双层测试复用。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5c047e775211e7fea84b7b3ce04dd12a56b71125d8f5d7fe5ffac9b72dbb029b"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "a21f32b28159db2f53d44e5d8394f3e03bd37067a98a9f9346e0462475e455bc"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "7e673f044be3e1c74d7bd66738f40854d86b3a76718da8264fed6f6e5f036520"
+    }
+  ]
+}

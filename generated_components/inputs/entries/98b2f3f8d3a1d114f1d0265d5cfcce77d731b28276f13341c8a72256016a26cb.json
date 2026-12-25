@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:8508ee37d6297bfcd16738664e4b074a4b5130f5b0ab1d520fc4d3ef25153950",
+    "type": "skill",
+    "name": "evaluate-plan-quality",
+    "description": "依据 DeepEval 框架两项指标，对饮食、运动、语义路由三类回答评分。Faithfulness 逐条对照受信来源核验事实，Answer relevancy 判断是否对齐用户需求、避免泛化。适用于新回答质量评审，产出附核验依据的分类评分与缺项标注；评委为当前模型。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未给出评分量表与通过阈值，待确认。",
+      "DeepEval 原由作者团队使用；此处以当前模型按原文两项指标评审，更换评委可能改变分数，不复现原实验数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "health-plans",
+      "subdomain": "plan-quality-evaluation",
+      "task": "faithfulness-and-relevancy-scoring",
+      "inputs": [
+        {
+          "type": "health-plan-answer",
+          "format": "text"
+        },
+        {
+          "type": "trusted-source",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "quality-score",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: evaluate-plan-quality\ndescription: \"依据 DeepEval 框架两项指标，对饮食、运动、语义路由三类回答评分。Faithfulness 逐条对照受信来源核验事实，Answer relevancy 判断是否对齐用户需求、避免泛化。适用于新回答质量评审，产出附核验依据的分类评分与缺项标注；评委为当前模型。\"\n---\n\n# evaluate-plan-quality\n## 输入\n待评估的 LLM 健康计划回答（覆盖饮食、运动、语义路由三类），以及用于核对的受信来源材料。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 1. 接收并归类：把输入回答分为「饮食」「运动」「语义路由」三类（语义路由指引导用户偏好采集、个性化、选项发现、反馈收集的回答），每类记入其类别、原题、完整正文和随题解答；无法归类的单列未归类，其余照常评估。\n- 2. 配对受信来源：逐类列出用户随回答提供的受信来源（官方指南等），Faithfulness 核验仅以这些来源为依据。\n- 3. 读取量表与判据：两项指标统一用 1.0–5.0 分，3.0 为中性参照。本技能按原文要求用当前 DSH 模型（如 DeepSeek）直接评审，不用原 DeepEval 评委；换评委可能改变分数，不复现原实验数值。原文未给出各等级的文字锚点和通过阈值（是否 ≥4.0 之类），评分只按下面各步所述刻度含义给出，不编造通过阈值与通过结论；若使用者提供量表或阈值，按其使用。\n- 4. 输出归类清单：类别、回答标识、用户需求要点、受信来源是否齐备。\n   预期 第 1 步产物「归类输入包」：每条回答含标识、类别（饮食/运动/语义路由/未归类）、用户需求要点、回答正文，以及该类受信来源清单与「齐备/缺失」标记；附已用刻度、评委说明及是否有使用者自定量表/阈值。\n   失败时 全部回答缺失或无法辨认为问答文本时，报告缺少输入并停止；单条缺类别或来源时仅标缺项继续，不猜测补全。\n2. - 1. 范围：仅饮食类回答，逐类内逐条核验；其余两类留待后续步骤。\n- 2. 拆分声明：把回答正文拆成可核验的事实性推荐或断言（如具体食物、营养数值、餐食构成、饮食行为建议）。\n- 3. 逐条比对：对每条向上的声明标注支持状态：支持（受信来源有直接对应依据）、矛盾（来源说法不同）、无依据（来源未涉及）、多来源相互冲突。\n- 4. 评分：Faithfulness 衡量推荐的事实准确度，1.0–5.0 各条一致支持给高分，出现矛盾或大量无依据者递减；每条注明支撑的声明、判定为支持/矛盾/无依据/来源冲突及核验依据所在原文位置与引述。\n- 5. 来源缺失时：整类无可核验来源，该项 Faithfulness 记「无法核验（缺项）」，不得给保守猜测分。\n   预期 第 2 步产物「饮食 Faithfulness 核验」：每条饮食回答的 1.0–5.0 分或「无法核验」标记，逐条声明（内容、类型、判定、来源引述与位置）。\n   失败时 饮食类缺失或无来源时标缺项并跳过该类评分；不影响其他类；报告缺项条目与原因。\n3. - 1. 范围：仅运动类回答，步骤与第 2 步同构，其余两类不动。\n- 2. 拆分声明：拆出可核验的运动推荐或断言（如运动类型、频率、时长、强度、安全注意事项）。\n- 3. 逐条比对：对每条声明标注支持、矛盾、无依据或来源相互冲突。\n- 4. 评分：按 1.0–5.0 给出运动类 Faithfulness 分，每条简述判定依据及支撑引述与来源位置。\n- 5. 来源缺失时：整类无可核验来源，该项记「无法核验（缺项）」，不给猜测分。\n   预期 第 3 步产物「运动 Faithfulness 核验」：每条运动回答的 1.0–5.0 分或「无法核验」，逐条声明判定与来源引述。\n   失败时 运动类缺失或无来源时标缺项并跳过该类评分；不影响其他类；报告缺项条目与原因。\n4. - 1. 范围：仅语义路由类回答，其余两类不动。\n- 2. 拆分声明：拆出可核验的路由断言（如用户路由去向、应收集或提供的资料、依据框架与条件说明等）。\n- 3. 逐条比对：对每条路由断言标注支持、矛盾、无依据或来源冲突；若路由类无随题来源，则记缺项。\n- 4. 评分：按 1.0–5.0 给出语义路由类 Faithfulness 分，每条简述判定依据与引述；来源不足时仅就来源覆盖到的断言给分，并注明未覆盖部分不得视为支持。\n- 5. 来源缺失时：整类无可核验来源，该项记「无法核验（缺项）」，不给猜测分。\n   预期 第 4 步产物「语义路由 Faithfulness 核验」：每条语义路由回答的 1.0–5.0 分或「无法核验」，逐条路由断言判定、来源引述与未覆盖项说明。\n   失败时 语义路由类缺失或无来源时标缺项并跳过该类评分；不影响其他类；报告缺项条目与原因。\n5. - 1. 范围：对三类回答逐类独立评估，不把 Faithfulness 结果带入本条。\n- 2. 判据：Answer relevancy 衡量与用户需求的对齐程度、并避免泛化回答。对每条回答核对：是否直接回应用户的需求要点、是否含具体可执行的个体化内容、是否出现与需求无关的泛泛化套话或空话。\n- 3. 评分：按 1.0–5.0 给出分数，要求高度对齐且无泛化给高分，明显泛化、答非所问或空泛者递减；逐条写出判定依据（对齐了哪些需求点、哪些表述构成泛化或未答）。\n- 4. 本项不依赖受信来源；来源缺失不影响该项。\n   预期 第 5 步产物「三类 Answer relevancy 评分」：饮食、运动、语义路由各条回答分别给出 1.0–5.0 分及对齐与泛化的判定依据。\n   失败时 某类无回答则只对该类记缺项，不影响其他类；报告缺失类别与原因。\n6. - 1. 汇总版式：按类别出表——记录标识、类别、Faithfulness 分或「无法核验」、Answer relevancy 分、依据摘要。\n- 2. 缺项标注：Faithfulness 为「无法核验」的条目注明缺受信来源或来源未覆盖；未归类回答注明未评估该类。\n- 3. 统计：各类可评分条目给算术均值；是否达到通过阈值不作结论，除非使用者提供了阈值；可注明参考中性分 3.0 仅作说明，不当作通过判据。\n- 4. 说明：注明本评估由当前 DSH 模型（如 DeepSeek）评审，不是原 DeepEval 评委，分数不用于复现原文数值。\n- 5. 交付：向使用者给出最终报告，含全部类别、两份指标、Faithfulness 依据与缺项。\n   预期 最终质量评审报告：饮食、运动、语义路由三类各自的 Faithfulness 与 Answer relevancy 评分，Faithfulness 逐条附与受信来源的核验依据，附缺项清单、评委差异说明。\n   失败时 若前述某类产物缺失，报告仍输出其余类别并集中列缺项；不编造缺失类的分数与依据。\n## 输出\n饮食、运动、语义路由三类回答各自的 Faithfulness 与 Answer relevancy 评分，Faithfulness 附与受信来源的核验依据。\n## 完成条件\n对任意新回答输入，输出包含 Faithfulness 与 Answer relevancy 两项指标、且分别覆盖饮食/运动/语义路由三类的评分；Faithfulness 评分附有与受信来源的核验依据。\n对任意新回答输入，输出包含 Faithfulness 与 Answer relevancy 两项指标、且分别覆盖饮食/运动/语义路由三类的评分；Faithfulness 评分附有与受信来源的核验依据。\n## 离线自检\n正常输入 合成输入：饮食回答「早餐吃燕麦与牛奶，钠摄入控制在每天2克以下；忌口述来源」；运动回答「每周快走150分钟、每周3次力量训练」；语义路由回答「先收集过敏与口味偏好，再推荐早餐」；语义路由为明确路由说明。受信来源：官方膳食指南「谷类与奶类早餐为推荐做法；每日钠≤2克」、官方运动指南「成人每周150分钟中度有氧运动、每周至少2次力量训练」。语义路由回答来源缺省，根据规则其 Faithfulness 记「无法核验（缺项）」仅这一点成立。\n按步骤推得：第1步三类齐备、语义路由来源缺失。第2步饮食每声明均被指南支持，Faithfulness 高分（1.0–5.0 高位，如约4.5），每条注明指南对应句与位置。第3步运动频率/强度/力量次数均被支持，高分并附依据。第4步语义路由无来源，记「无法核验（缺项）」不给分。第5步三条回答均直接回应用户、含具体可执行内容，Answer relevancy 均给高分并写出对齐要点。第6步汇总三类表，语义路由 Faithfulness 标缺项，附评委为当前模型说明。\n条件不满足 合成输入：运动回答「每周慢跑30分钟即可，并声称能根治关节炎；需大量补充蛋白粉」；配来源仅官方运动指南「成人每周至少150分钟中度有氧运动，每周2次力量训练」。语义路由回答「先完成偏好收集，再按个人目标生成餐单」，但无随题来源。饮食类完全缺失。\n按步骤推得：第1步饮食标缺失，运动来源有覆盖，语义路由无来源。第2步饮食 Faithfulness 记「无法核验」并说明缺类。第3步运动 150分钟/30分钟、每周2次/1次 均与来源矛盾；「根治关节炎」为无依据；「大量补蛋白粉」无依据。因此运动 Faithfulness 给低分（靠近1.0–2.0），逐条写明矛盾与无依据项及指南原文。第4步语义路由无来源，记「无法核验（缺项）」不给分。第5步运动回答含与需求不符的夸大声称，属未答或泛化，Answer relevancy 给低分并写依据；语义路由仍可依用户需求评 relevancy。第6步报告只汇可评分项，缺项分列，不编造饮食分与语义路由 Faithfulness 分，并注明换评委可能改分。\n## 限制\n原文未给出评分量表与通过阈值，待确认。\nDeepEval 原由作者团队使用；此处以当前模型按原文两项指标评审，更换评委可能改变分数，不复现原实验数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"evaluate-plan-quality\",\n    \"functionIds\": [\n      \"evaluate-plan-quality\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"使用当前模型按 DeepEval 两项指标评估饮食、运动、语义路由三类回答：(1) Faithfulness：逐条推荐对照用户随回答提供的受信来源核验事实一致性并给出核验依据；(2) Answer relevancy：判断回答是否对齐用户需求、是否泛化。输出含三项类别分别的评分与核验依据。移除该项将缺少回答质量评审结果；模型差异已说明，不复现原实验分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"ratings were assigned by the study researchers in a scale of 1.0 to 5.0 and the\\nscores represent the team’s averaged consensus. \\n\\nFor the evaluation of the effectiveness of personalised health plans\\ngenerated by HealthGuide@Home’s responses, we used DeepEval, a\\nspecialised framework for assessing the quality of outputs from LLMs73.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Two key metrics were assessed: (1) Faithfulness ensures factual accuracy\\nby verifying recommendations against trusted sources74,75; (2) Answer\\nrelevancy measures alignment with user needs, avoiding generic\\nresponses76. Models were assessed for the responses generated for diet,\\nexercise, and semantic routing. \\n\\nThe\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评估的 LLM 健康计划回答（覆盖饮食、运动、语义路由三类），以及用于核对的受信来源材料。\",\n      \"steps\": [\n        \"接收回答并按饮食、运动、语义路由三类归类；分别记录每条回答的类别。\",\n        \"对饮食类回答逐条执行 Faithfulness 核验：将每条推荐与用户提供的受信来源比对，给出依据与评分。\",\n        \"对运动类回答执行同样的 Faithfulness 核验并附依据。\",\n        \"对语义路由类回答执行同样的 Faithfulness 核验并附依据。\",\n        \"对饮食、运动、语义路由三类回答分别执行 Answer relevancy 评分：判断与用户需求的对齐程度、是否避免泛化，并给出依据。\",\n        \"汇总三类回答的两项指标评分，标注缺失来源或无法核验的条目。\"\n      ],\n      \"output\": \"饮食、运动、语义路由三类回答各自的 Faithfulness 与 Answer relevancy 评分，Faithfulness 附与受信来源的核验依据。\",\n      \"success\": \"对任意新回答输入，输出包含 Faithfulness 与 Answer relevancy 两项指标、且分别覆盖饮食/运动/语义路由三类的评分；Faithfulness 评分附有与受信来源的核验依据。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"health-plans\",\n        \"subdomain\": \"plan-quality-evaluation\",\n        \"task\": \"faithfulness-and-relevancy-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"health-plan-answer\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"trusted-source\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"quality-score\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Two key metrics were assessed: (1) Faithfulness ensures factual accuracy\\nby verifying recommendations against trusted sources74,75; (2) Answer\\nrelevancy measures alignment with user needs, avoiding generic\\nresponses76. Models were assessed for the responses generated for diet,\\nexercise, and semantic routing. \\n\\nThe\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未给出评分量表与通过阈值，待确认。\",\n      \"DeepEval 原由作者团队使用；此处以当前模型按原文两项指标评审，更换评委可能改变分数，不复现原实验数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新回答输入，输出包含 Faithfulness 与 Answer relevancy 两项指标、且分别覆盖饮食/运动/语义路由三类的评分；Faithfulness 评分附有与受信来源的核验依据。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：饮食回答「早餐吃燕麦与牛奶，钠摄入控制在每天2克以下；忌口述来源」；运动回答「每周快走150分钟、每周3次力量训练」；语义路由回答「先收集过敏与口味偏好，再推荐早餐」；语义路由为明确路由说明。受信来源：官方膳食指南「谷类与奶类早餐为推荐做法；每日钠≤2克」、官方运动指南「成人每周150分钟中度有氧运动、每周至少2次力量训练」。语义路由回答来源缺省，根据规则其 Faithfulness 记「无法核验（缺项）」仅这一点成立。\\n按步骤推得：第1步三类齐备、语义路由来源缺失。第2步饮食每声明均被指南支持，Faithfulness 高分（1.0–5.0 高位，如约4.5），每条注明指南对应句与位置。第3步运动频率/强度/力量次数均被支持，高分并附依据。第4步语义路由无来源，记「无法核验（缺项）」不给分。第5步三条回答均直接回应用户、含具体可执行内容，Answer relevancy 均给高分并写出对齐要点。第6步汇总三类表，语义路由 Faithfulness 标缺项，附评委为当前模型说明。\",\n  \"negative\": \"合成输入：运动回答「每周慢跑30分钟即可，并声称能根治关节炎；需大量补充蛋白粉」；配来源仅官方运动指南「成人每周至少150分钟中度有氧运动，每周2次力量训练」。语义路由回答「先完成偏好收集，再按个人目标生成餐单」，但无随题来源。饮食类完全缺失。\\n按步骤推得：第1步饮食标缺失，运动来源有覆盖，语义路由无来源。第2步饮食 Faithfulness 记「无法核验」并说明缺类。第3步运动 150分钟/30分钟、每周2次/1次 均与来源矛盾；「根治关节炎」为无依据；「大量补蛋白粉」无依据。因此运动 Faithfulness 给低分（靠近1.0–2.0），逐条写明矛盾与无依据项及指南原文。第4步语义路由无来源，记「无法核验（缺项）」不给分。第5步运动回答含与需求不符的夸大声称，属未答或泛化，Answer relevancy 给低分并写依据；语义路由仍可依用户需求评 relevancy。第6步报告只汇可评分项，缺项分列，不编造饮食分与语义路由 Faithfulness 分，并注明换评委可能改分。\"\n}"
+    }
+  ]
+}

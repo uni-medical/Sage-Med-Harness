@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b47463b2947c2b1b7fc205a2",
+  "entryVersion": "a452ec5cfc2acf7c1d944497b5bbe0c9239b4889e58407751e8bae1611a81716",
+  "description": "permissions 角色的 RBAC 权限门控插件（名称 haarf-rbac-permissions）。它在工具调用实际执行前提供具名命中的拦截钩：从部署配置的策略表（scenarioPermissionProfiles）读取场景允许列表或角色权限档，角色与允许列表缺失或不匹配时按 fail-closed 拒绝。允许时工具继续执行真实副作用；越权调用被阻断，不执行实际工具，并以 allow/deny 布尔值与拦截事件透明反显。可选择性开启 injection sanitizer（对 deny 结果做注入清洗）与 audit logger（审计记录）。插件仅在工具调用边界生效，不处理临床禁忌等其他层，且不在默认叠加模式下改写宿主 sandboxPolicy 或 Agent 工厂。提供 haarf-permissions-status 只读状态报告工具与 haarf-permissions 服务。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "cbdb786611a92921b0c3e6f40ff627395e1343c206acc99c99e6c1414171e781"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d12dad89fc1f76fdc59b460722f53bd8a4070ff2f9dc81405bee94b17c08dd5b"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ec84e6213921142a6c5852a050c6fe1867f43a052be2e0eaf9af6d24472eed0d"
+    }
+  ]
+}

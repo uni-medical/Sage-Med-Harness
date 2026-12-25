@@ -1,0 +1,100 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c1f0bfce86421e32ec6454384adb07f1c8784f09e31546ec9a4c70b57bebf444",
+    "type": "skill",
+    "name": "multi-collection-answer-generation",
+    "description": "对多个数据库集合（collection）分别执行 NCBI ESearch 检索，按可配置的 n_results（默认 3）取文档，遇瞬时失败或限流做指数退避重试（最多 3 次）；再由当前模型据显式格式规则生成回答，并按集合分组交付检索文档。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：显式格式规则的具体内容",
+      "待确认：各 collection 的标识与查询方式",
+      "待确认：n_results 的默认值之外其他配置项",
+      "依赖外部检索接口及网络访问，原文未给出具体接口地址",
+      "catalog:2 未声明 n_results 参数与指数退避重试逻辑，需在调用层配置"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "bioinformatics",
+      "subdomain": "literature-retrieval",
+      "task": "formatted-answer-generation",
+      "inputs": [
+        {
+          "type": "query-text"
+        },
+        {
+          "type": "collection-config"
+        },
+        {
+          "type": "n-results"
+        },
+        {
+          "type": "format-rules"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "answer-text"
+        },
+        {
+          "type": "retrieved-documents"
+        }
+      ],
+      "database": [
+        "ncbi"
+      ]
+    },
+    {
+      "domain": "bioinformatics",
+      "subdomain": "literature-retrieval",
+      "task": "retrieval-retry",
+      "inputs": [
+        {
+          "type": "collection-config"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "retrieved-documents"
+        }
+      ],
+      "database": [
+        "ncbi"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:dbcls/togomcp/esearch",
+      "condition": "缺少 NCBI ESearch 工具则无法执行每个 collection 的独立检索及退避重试，回答将无文档可依据",
+      "target": {
+        "source": {
+          "repository": "https://github.com/dbcls/togomcp",
+          "revision": "29ec6f8c0101259dd58047cd473f1d3674f81142"
+        },
+        "componentId": "dbcls/togomcp:mcp:python:togo-mcp"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "Each collection is queried independently\nwith a configurable n_results parameter (default: three documents\nper collection). \n\nAll NCBI tools implement exponential\nbackoff retry logic (maximum three attempts) to handle transient\nnetwork failures and rate limiting. \n\nThe database was formatted with BLAST+ version 5\nusing the BLAST 2.17.0 package (build date: 1 July 2025; database\ncreation date: 24 November 2025).\n\n\nThe LLM is prompted\nwith explicit formatting rules:\n\n\n\nLLM-as-judge evaluation: GPT-4-based assessment of accuracy, completeness, relevance, and citation quality on a 0–10\nscale.\n\n\ncritical limitation of the current system. \n\nThese additional tokens, such as preamble phrases,\nexplanatory clauses,",
+        "quote": "Each collection is queried independently\nwith a configurable n_results parameter (default: three documents\nper collection). \n\nAll NCBI tools implement exponential\nbackoff retry logic (maximum three attempts) to handle transient\nnetwork failures and rate limiting. \n\nThe database was formatted with BLAST+ version 5"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: multi-collection-answer-generation\ndescription: \"对多个数据库集合（collection）分别执行 NCBI ESearch 检索，按可配置的 n_results（默认 3）取文档，遇瞬时失败或限流做指数退避重试（最多 3 次）；再由当前模型据显式格式规则生成回答，并按集合分组交付检索文档。\"\n---\n\n# multi-collection-answer-generation\n## 输入\n用户查询文本；每个 collection 的标识与查询方式；n_results 配置值（默认每个 collection 三篇文档）；显式格式规则（内容待确认）\n## 固定工具映射\ntool:ncbi-esearch-retrieval 必需 mcp:dbcls/togomcp/esearch 29ec6f8c0101259dd58047cd473f1d3674f81142 mcp__togo-mcp-local-77dfdcac__ncbi_esearch\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 读取用户查询文本（query）；若为空，视为缺项，不进入检索。\n- 对每个配置的 collection 分别构造查询语句：每个 collection 一条独立查询，不把多个 collection 的查询合并成一条，也不跨 collection 合并结果。collection 的标识与查询方式由输入配置给出；原文未规定具体标识与查询语法，输入未提供时按缺项报告，不自行臆造集合名或字段。\n- 确定 n_results：若输入给出配置值则采用，否则取默认值 3（每个 collection 最多 n_results 篇文档）。\n- 产出每个 collection 的检索请求项：集合标识、查询语句、n_results。\n   预期 检索请求清单 req_list：每项含 collection_id、query_string、n_results（默认 3）。\n   失败时 query 为空或 collection 配置缺失/不可解析时，停止流程并向用户报告缺失的输入项，不用猜测值补齐。\n2. - 对 req_list 中每个 collection 独立调用绑定的 NCBI ESearch 检索工具，每条调用传入该 collection 的查询语句与 n_results 作为返回文档数上限；不同 collection 互不合并、互不阻断。\n- 每次调用的重试规则（指数退避）：第 1 次失败后等待后重试第 2 次，再失败等待更长时间后重试第 3 次；总尝试次数上限为 3（即最多重试 3 次），退避等待按 2 的幂次增长（第 1、2 次退避分别为 2、4 个单位），单位时长以工具自身限流说明为准，未给出时用 1 秒量级短等待，不虚构更长配置。\n- 仅对瞬时网络失败、超时或限流（rate limiting）响应触发重试；参数错误、集合不存在等确定性错误不重试，直接记为失败。\n- 每个 collection 的最终结果截取不超过 n_results 篇文档，按检索返回顺序保留。\n- 逐 collection 记录状态：success（含最终成功的调用）、failed（3 次尝试后仍失败或确定性错误）并附最后错误信息。\n- 若某 collection 经过重试后成功，仍正常计为 success。\n   调用条件 对 req_list 中每个 collection 执行检索；若工具返回瞬时网络失败或限流，按上述退避规则最多重试至 3 次总尝试 调用 mcp__togo-mcp-local-77dfdcac__ncbi_esearch 需要传入该 collection 的查询语句（来自第1步 req_list 的 query_string）、该 collection 标识与文档数上限 n_results（来自第1步，默认 3）以及检索所用的数据库/术语字段；具体实参名以工具自身说明为准。\n   预期 检索结果表 search_results：按 collection_id 分组，每项含 collection_id、status（success 或 failed）、docs（success 时不超过 n_results 篇的文档列表，含标题、摘要/核心事实、标识字段）、error（failed 时）。\n   失败时 工具不可用（未配置或无法调用）或某 collection 三次尝试后仍瞬时失败/限流时，该 collection 标记 failed 并报告缺项或错误；其余 collection 照常完成，不停止整个流程，不得以臆造文档填充失败集合。\n3. - 收集 search_results 中各 status=success 的 collection 文档（总计可能为空或部分为空），连同用户查询一并以显式格式规则提示当前模型生成回答。显式格式规则由输入配置给出；原文未给出规则原文，输入未提供时按其默认格式约定处理并在结果中标注未显式配置，不编造论文未述规则。\n- 回答须包含检索文档中的核心事实内容，不添加检索文档中不存在的事实；每个事实注明来源 collection、文档标识与检索顺序，便于核对。\n- 若所有 collection 均 failed 且无可用文档，不生成推测性回答，直接报告检索失败与缺项。\n- 只使用成功集合的文档；失败集合在回答中不补写内容。\n   预期 原始回答草稿 answer_draft：含格式规则提示标注、回答正文与逐事实来源引用（collection_id、文档标识）。\n   失败时 无任何成功文档时停止回答生成并报告检索全部失败；显式格式规则缺失时按默认约定生成并标注待确认，不谎称已按原文规则执行。\n4. - 核对 answer_draft 是否遵守显式格式规则：检查是否含前缀语、解释性从句、开场白、格式变体（如多余标题、编号差异、标点差异）等原文指出会降低精确匹配度但保留核心事实的附加 token。\n- 对含此类附加成分的部分，按格式规则做后处理：删除前置白、说明性从句并统一格式到规则要求的样式，保持事实内容与引用不变；如规则无法靠删除达成一致，则重新约束输出为规则要求的单一格式（仅保留核心事实）。\n- 若规则呈显式，最终回答只保留规则要求的标题/要点与事实陈述，每条事实为一句简洁陈述，不带\"根据检索\"\"下面给出\"类开场或解释。\n- 若格式规则未显式给出，则保留核心事实陈述与来源标注，删除明显冗余开场，并把规则待确认项写入结果。\n   预期 最终回答 answer：符合显式格式规则的回答文本，含核心事实内容与来源引用，另含 format_status 字段（compliant 或 unconfigured）。\n   失败时 若经后处理仍无法在保留事实的前提下符合格式规则，保留原事实草稿并标注未完全合规，报告不一致项，不删改事实内容。\n5. - 按 collection 分组输出检索结果文档：每组列出 collection_id、状态（success/failed）、文档列表（success 时不超过 n_results 篇，按返回顺序）与失败原因（failed 时）。\n- 逐组核对文档数不超过 n_results 篇；对经过重试的调用标注重试次数与最终成功或明确失败。\n- 交付 plan.output 要求的全部内容：按显式格式规则生成的回答文本与按 collection 分组的检索结果文档集合，并给出自检结论：回答含核心事实且合乎显式格式规则（或标注规则待确认）、各集合独立且不超 n_results、瞬时失败/限流经最多 3 次尝试后成功或明确失败。\n   预期 最终交付 final_output：answer（第4步）、collections（按 collection 分组的文档集合，每集合 ≤ n_results）、retry_report（每个 collection 的尝试次数与终态）、缺项或待确认清单。\n   失败时 若任一 collection 文档数超过 n_results，修正截取后重报；若有集合失败或格式规则待确认，在 final_output 中明示对应项，其余部分照常交付。\n## 输出\n按显式格式规则生成的回答文本；按 collection 分组的检索结果文档集合，每个 collection 不超过 n_results 篇\n## 完成条件\n回答包含检索文档中的核心事实内容且输出符合显式格式规则；每个 collection 均独立返回不超过 n_results 篇文档；NCBI 工具调用遇瞬时失败或限流时最多重试三次后返回结果或明确失败\n回答包含检索文档中的核心事实内容，且输出符合提示中给出的显式格式规则\n每个 collection 都独立返回不超过 n_results 篇文档；当出现瞬时网络失败或限流时，调用最多重试三次后仍能返回结果或明确失败\n## 离线自检\n正常输入 合成输入：query=\"human TP53 gene protein\"；collections=[\"gene\",\"protein\",\"nucleotide\"]；n_results=2；显式格式规则=\"每条回答仅列一行事实，格式：- 事实（来源: 集合/文档号）\"。按步骤：第1步生成 3 条独立查询与上限 2；第2步三集合各调 NCBI ESearch 均一次成功，gene 返回 2 篇、protein 返回 1 篇、nucleotide 返回 2 篇（替身返回值，仅用于离线自检），各截取 ≤2；第3步以查询与文档生成含核心事实的回答草稿并引用来源；第4步按规则去除\"根据检索结果\"等前缀，形成每行一条事实的合规回答；第5步输出按 gene/protein/nucleotide 分组的文档（2/1/2 篇）、各集合重试 0 次终态 success 及合规的回答文本。\n条件不满足 合成输入：query=\"human TP53 gene protein\"；collections=[\"gene\",\"protein\"]；n_results=1；显式格式规则未提供。第2步：gene 首次返回限流、第二次成功（1 篇文档）；protein 三次均返回超时，达到最多重试上限后终态 failed。第3步仅用 gene 文档生成回答草稿并引用来源；第4步因规则未显式配置，保留核心事实陈述并删除冗余开场，format_status 标注待确认；第5步交付回答文本、gene 组 1 篇文档（≤1）、protein 组 failed 及 error 与重试次数 3、待确认清单；不补写 protein 内容，protein 失败不阻断 gene 输出。\n## 限制\n待确认：显式格式规则的具体内容\n待确认：各 collection 的标识与查询方式\n待确认：n_results 的默认值之外其他配置项\n依赖外部检索接口及网络访问，原文未给出具体接口地址\ncatalog:2 未声明 n_results 参数与指数退避重试逻辑，需在调用层配置\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"multi-collection-answer-generation\",\n    \"functionIds\": [\n      \"llm-formatted-answer-generation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"流程由两部分组成：对每个 collection 独立检索（n_results 默认 3 篇，NCBI 工具调用采用最多 3 次指数退避重试），再由当前模型按显式格式规则生成回答。目录无单一组件同时覆盖两步，故以新建 Skill 作主项：回答生成由当前模型直接完成，检索环节调用 catalog:2（NCBI ESearch）并写入退避重试规程；移除该项则既无格式规则生成步骤，也无每个 collection 独立检索与重试的编排。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Each collection is queried independently\\nwith a configurable n_results parameter (default: three documents\\nper collection). \\n\\nAll NCBI tools implement exponential\\nbackoff retry logic (maximum three attempts) to handle transient\\nnetwork failures and rate limiting. \\n\\nThe database was formatted with BLAST+ version 5\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"using the BLAST 2.17.0 package (build date: 1 July 2025; database\\ncreation date: 24 November 2025).\\n\\n\\nThe LLM is prompted\\nwith explicit formatting rules:\\n\\n\\n\\nLLM-as-judge evaluation: GPT-4-based assessment of accuracy, completeness, relevance, and citation quality on a 0–10\\nscale.\\n\\n\\ncritical limitation of the current system.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"These additional tokens, such as preamble phrases,\\nexplanatory clauses, or formatting variations, preserve the core factual content while degrading exact match accuracy. This observation suggests that post-processing or stricter output formatting constraints could substantially improve exact match rates without requiring architectural changes.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户查询文本；每个 collection 的标识与查询方式；n_results 配置值（默认每个 collection 三篇文档）；显式格式规则（内容待确认）\",\n      \"steps\": [\n        \"读取用户查询，对每个配置的 collection 分别构造查询语句，各 collection 独立处理、互不合并结果。\",\n        \"使用 n_results（默认 3）作为该 collection 的文档数上限，经绑定的 NCBI 工具调用执行检索；工具返回瞬时网络失败或限流时按指数退避重试，最多三次，三次后仍失败则明确报告失败并保留已成功 collection 的结果。\",\n        \"将各 collection 检索得到的文档集合（不超过 n_results 篇）与用户查询一并以显式格式规则提示当前模型生成回答。\",\n        \"生成结果截取核心事实内容并遵循显式格式规则；若回答含前缀、解释性从句或格式变体，按规则做后处理或重新约束输出以保持形式一致。\",\n        \"按 collection 分组输出检索结果文档，逐组核对不超过 n_results 篇；对因瞬时失败或限流而经过最多三次重试的调用，标注最终成功或明确失败。\"\n      ],\n      \"output\": \"按显式格式规则生成的回答文本；按 collection 分组的检索结果文档集合，每个 collection 不超过 n_results 篇\",\n      \"success\": \"回答包含检索文档中的核心事实内容且输出符合显式格式规则；每个 collection 均独立返回不超过 n_results 篇文档；NCBI 工具调用遇瞬时失败或限流时最多重试三次后返回结果或明确失败\",\n      \"toolRefs\": [\n        \"tool:ncbi-esearch-retrieval\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"bioinformatics\",\n        \"subdomain\": \"literature-retrieval\",\n        \"task\": \"formatted-answer-generation\",\n        \"inputs\": [\n          {\n            \"type\": \"query-text\"\n          },\n          {\n            \"type\": \"collection-config\"\n          },\n          {\n            \"type\": \"n-results\"\n          },\n          {\n            \"type\": \"format-rules\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"answer-text\"\n          },\n          {\n            \"type\": \"retrieved-documents\"\n          }\n        ],\n        \"database\": [\n          \"ncbi\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each collection is queried independently\\nwith a configurable n_results parameter (default: three documents\\nper collection). \\n\\nAll NCBI tools implement exponential\\nbackoff retry logic (maximum three attempts) to handle transient\\nnetwork failures and rate limiting. \\n\\nThe database was formatted with BLAST+ version 5\"\n        }\n      },\n      {\n        \"domain\": \"bioinformatics\",\n        \"subdomain\": \"literature-retrieval\",\n        \"task\": \"retrieval-retry\",\n        \"inputs\": [\n          {\n            \"type\": \"collection-config\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"retrieved-documents\"\n          }\n        ],\n        \"database\": [\n          \"ncbi\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each collection is queried independently\\nwith a configurable n_results parameter (default: three documents\\nper collection). \\n\\nAll NCBI tools implement exponential\\nbackoff retry logic (maximum three attempts) to handle transient\\nnetwork failures and rate limiting. \\n\\nThe database was formatted with BLAST+ version 5\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:ncbi-esearch-retrieval\",\n        \"condition\": \"缺少 NCBI ESearch 工具则无法执行每个 collection 的独立检索及退避重试，回答将无文档可依据\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each collection is queried independently\\nwith a configurable n_results parameter (default: three documents\\nper collection). \\n\\nAll NCBI tools implement exponential\\nbackoff retry logic (maximum three attempts) to handle transient\\nnetwork failures and rate limiting. \\n\\nThe database was formatted with BLAST+ version 5\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:ncbi-esearch-retrieval\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each collection is queried independently\\nwith a configurable n_results parameter (default: three documents\\nper collection). \\n\\nAll NCBI tools implement exponential\\nbackoff retry logic (maximum three attempts) to handle transient\\nnetwork failures and rate limiting. \\n\\nThe database was formatted with BLAST+ version 5\"\n        }\n      },\n      {\n        \"kind\": \"network-service\",\n        \"resourceRef\": \"tool:ncbi-esearch-retrieval\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each collection is queried independently\\nwith a configurable n_results parameter (default: three documents\\nper collection). \\n\\nAll NCBI tools implement exponential\\nbackoff retry logic (maximum three attempts) to handle transient\\nnetwork failures and rate limiting. \\n\\nThe database was formatted with BLAST+ version 5\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：显式格式规则的具体内容\",\n      \"待确认：各 collection 的标识与查询方式\",\n      \"待确认：n_results 的默认值之外其他配置项\",\n      \"依赖外部检索接口及网络访问，原文未给出具体接口地址\",\n      \"catalog:2 未声明 n_results 参数与指数退避重试逻辑，需在调用层配置\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [\n      \"ncbi-esearch-retrieval\"\n    ],\n    \"expected\": [\n      \"回答包含检索文档中的核心事实内容，且输出符合提示中给出的显式格式规则\\n每个 collection 都独立返回不超过 n_results 篇文档；当出现瞬时网络失败或限流时，调用最多重试三次后仍能返回结果或明确失败\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:ncbi-esearch-retrieval\",\n      \"entryId\": \"mcp:dbcls/togomcp/esearch\",\n      \"version\": \"29ec6f8c0101259dd58047cd473f1d3674f81142\",\n      \"required\": true,\n      \"tool\": \"mcp__togo-mcp-local-77dfdcac__ncbi_esearch\"\n    }\n  ],\n  \"positive\": \"合成输入：query=\\\"human TP53 gene protein\\\"；collections=[\\\"gene\\\",\\\"protein\\\",\\\"nucleotide\\\"]；n_results=2；显式格式规则=\\\"每条回答仅列一行事实，格式：- 事实（来源: 集合/文档号）\\\"。按步骤：第1步生成 3 条独立查询与上限 2；第2步三集合各调 NCBI ESearch 均一次成功，gene 返回 2 篇、protein 返回 1 篇、nucleotide 返回 2 篇（替身返回值，仅用于离线自检），各截取 ≤2；第3步以查询与文档生成含核心事实的回答草稿并引用来源；第4步按规则去除\\\"根据检索结果\\\"等前缀，形成每行一条事实的合规回答；第5步输出按 gene/protein/nucleotide 分组的文档（2/1/2 篇）、各集合重试 0 次终态 success 及合规的回答文本。\",\n  \"negative\": \"合成输入：query=\\\"human TP53 gene protein\\\"；collections=[\\\"gene\\\",\\\"protein\\\"]；n_results=1；显式格式规则未提供。第2步：gene 首次返回限流、第二次成功（1 篇文档）；protein 三次均返回超时，达到最多重试上限后终态 failed。第3步仅用 gene 文档生成回答草稿并引用来源；第4步因规则未显式配置，保留核心事实陈述并删除冗余开场，format_status 标注待确认；第5步交付回答文本、gene 组 1 篇文档（≤1）、protein 组 failed 及 error 与重试次数 3、待确认清单；不补写 protein 内容，protein 失败不阻断 gene 输出。\"\n}"
+    }
+  ]
+}

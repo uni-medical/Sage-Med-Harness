@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/2e70d755a65470ef74f30a26",
+  "entryVersion": "66a83e8a20390f945086797e0c7bbe7b42125ec02c5dae34e9764d17bae64cd7",
+  "description": "本插件为 contextMemory 角色实现 RETROSUM 的回溯式摘要与历史感知上下文机制：挂载于 systemPrompt 的 section，按会话隔离保存步数与交互历史，每累计 w 步（j ≡ 0 mod w）触发一次回溯摘要，将历史划分为远距 Hdist 与近期 Hrec，并调用 Summarizer(Hrec, Sprev, Hdist, X) 生成新摘要并替换旧摘要；原始交互历史始终完整保留，并与最新摘要一起注入提示上下文。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "55caeae4cdad508539d2ba5a05200e8c19ef7a15dce2f74b6065c00eadf8b081"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "785b160cb9498166aa0892707164249b302daf13741a6aa565922f092c8f545c"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d7a94a50b86086c92e438cc256bad51057ca0e60091c8289361a0cf844886032"
+    }
+  ]
+}

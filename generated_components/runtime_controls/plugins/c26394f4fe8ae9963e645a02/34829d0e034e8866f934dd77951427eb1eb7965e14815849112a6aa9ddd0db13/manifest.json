@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c26394f4fe8ae9963e645a02",
+  "entryVersion": "34829d0e034e8866f934dd77951427eb1eb7965e14815849112a6aa9ddd0db13",
+  "description": "orchestration 执行编排插件（默认叠加模式）。原文规则：每个预定义步骤由独立 LLM 步骤执行，以结构化输出作为后续步骤的简洁摘要；每步最终结果须通过 JSON 结构校验与步骤级功能校验；失败则把错误回传同一步，阻止推进并重试同一当前步骤，直至通过。存在多轮迭代上限与总运行时间预算；达到上限时运行结束，回退到验证指标得分最佳的已完成迭代（仅比较共享最新训练-验证切分的迭代）。本插件通过 ctx.agents 创建并驱动托管的步骤执行 Agent，监听 session/event 的 turn/end，识别子 Agent 对最终结果工具 medOrchSubmitStepResult 的提交：结构/功能校验失败时，在同一会话注入错误并保持步骤索引不变、累加重试计数；通过则写入已校验步骤输出缓冲并推进到下一条步骤。超过迭代上限或时间预算时终止运行，并回退到验证指标最佳迭代（最优解不确定时保留最后完成迭代作为后备）。ctx.on('session/event') 仅按 session.id 精确匹配本插件托管的 Agent；决策守卫只消费一次，并兼容空回合协议，自动连续回合数受 maxAutoTurns 限制。对外工具：medOrchRun、medOrchStatus、medOrchSetMetric、medOrchCancel。关闭（config.enabled=false）时不拦截失败、不推进、不回退，宿主行为保持原样。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "3e1b0f1aad0248340d66f6129a370660be61724d4432872dbac1ce2e3447f83f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "033a509285ca7dbabff2d283212c9cbf3121e8f6538cac654696ad02463424ad"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "41b46fa3ad1b3eb16f5866376bbbdec0802a4a4a770c733e6eafa6d7b27789ae"
+    }
+  ]
+}

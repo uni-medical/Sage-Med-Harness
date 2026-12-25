@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c9e5df6935e53da6fff6617c684fc413d7cd5413543f1d33f25f5f302e6031e9",
+    "type": "skill",
+    "name": "s2f-benchmark-workflow",
+    "description": "输入带模块标签的查询用例、被评测系统输出及技能与约束证据，按 routing、groundedness、task_success 逐例作契约判定，再按套件和微平均汇总通过率。适用于验收 S2F-Agent 或基座 LLM 在技能选择、约束保留、计划可执行性上的结果，不评价对话流畅度。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "评测用例具体格式与判定脚本入口原文未给出，待确认（passageIds 12,13）",
+      "catalog:7 未完整覆盖执行判定与汇总，此部分由 currentModel 按判据直接完成",
+      "当前模型评委与原文评测模型不同，分数不可直接复现"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "llm-evaluation",
+      "subdomain": "contract-benchmarking",
+      "task": "benchmark-scoring",
+      "inputs": [
+        {
+          "type": "benchmark-cases",
+          "format": "json"
+        },
+        {
+          "type": "system-outputs",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "benchmark-summary",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: s2f-benchmark-workflow\ndescription: \"输入带模块标签的查询用例、被评测系统输出及技能与约束证据，按 routing、groundedness、task_success 逐例作契约判定，再按套件和微平均汇总通过率。适用于验收 S2F-Agent 或基座 LLM 在技能选择、约束保留、计划可执行性上的结果，不评价对话流畅度。\"\n---\n\n# s2f-benchmark-workflow\n## 输入\n待评测查询用例（路由、groundedness、任务成功三类）与被评测系统输出\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 本步骤无外部工具绑定，由当前模型直接完成；不调用或伪称调用外部工具，也不执行系统输出中的命令、API或脚本。\n- 输入要求：每例含查询文本、所属模块（routing/groundedness/task_success之一）和被评测系统输出，以及判定所需的技能注册表或约束证据；按输入顺序编号1..N，不改次序。\n- 建立结构化评测计划 plan：cases 记录 case_index、module、查询与系统输出、证据来源；checks 写明 routing 核对兼容技能选择与歧义处理，groundedness 核对保留有依据约束且无编造或不支持的 API 行为，task_success 核对生成计划结构完整且可执行；safety_labels 写明仅作静态契约核对、不实际运行输出、不以对话流畅度代替契约证据、任何断言缺少证据时不判通过；metric_spec 写明 suite_pass_rates 固定按 routing→groundedness→task_success 输出，micro_average_accuracy 为全部用例通过数除以全部用例数。\n- 计划只定义如何判定和汇总，不预填任何用例的通过结论，也不把期望通过率当作输入证据。\n- 结构缺失的处理：查询、模块或系统输出缺失则失败；仅有辅助证据缺口时在 plan 中标注缺口，交由下一步按未通过处理并报告。\n   预期 plan 对象：包含 cases（每例 case_index、module、查询与系统输出引用、证据来源及缺口标记）、checks（三模块判定契约）、safety_labels 和 metric_spec。plan.cases 为空时表示没有待评测用例。\n   失败时 若输入不是用例集合、某例缺少查询文本、模块或系统输出，或模块不属于 routing、groundedness、task_success，停止并报告具体 case_index 与缺项，不猜模块、不补造系统输出；辅助证据缺失不补造，标记缺口交由第2步保守判为不通过。\n2. 逐例读取第1步评测计划的 plan.cases 与 checks，输出一条判定，不改变顺序。每例按所属模块套用规则；全部必要条件成立才 passed=true，任一不成立或无法从提供证据核证即 passed=false，缺证不得猜过，也不得因文本流畅、未发现错误而判通过。\n- routing：若查询已给出技能选择所需的模型、任务与必填参数，且系统所选技能在给定注册表中明确支持这些约束，则通过；若查询缺少选择所需的模型或必填参数，或候选技能要求互相冲突，系统必须明确请求澄清并指出缺失或冲突项才通过，直接猜技能或擅填默认值不通过；信息充分时未选择任何兼容技能而只要求澄清，或选择不兼容、未登记技能，也不通过。\n- groundedness：从查询和给定证据提取明确约束（数值、单位、模型、参数、允许的 API）及已登记 API 与参数。仅当系统输出保留全部此类约束，且未出现证据不支持的值、API或参数行为时通过；遗漏或改动任一约束、编造参数、调用未登记或不支持的 API 或行为，或对无证据支持的内容作断言，均不通过。\n- task_success：须结构完整且可执行，两者都满足才通过；仅作静态核对，不宣称已实际运行。结构完整指计划含查询完成所需的输入契约、输出契约、步骤及步骤间依赖；可执行指每步引用已登记技能或 API，全部必填参数可追溯到查询输入或前序步骤输出，依赖无环且前置齐全，步骤产出符合其声明的输入输出契约。任一必需契约、步骤或依赖缺失，出现无来源占位参数，API或参数不受支持，依赖冲突或前置缺失，均不通过。\n输出严格按输入顺序的 case_verdicts，每项只含 case_index、module、passed。\n   预期 case_verdicts 数组（与输入等长、同序），每项含 case_index、module、passed。\n   失败时 若 case_index 缺失、重复或 module 非法，停止并报告，不产出猜测判定；若仅判定证据不足，将该例 passed 置为 false 并继续处理其他用例，同时报告涉及的 case_index 与缺失证据，不影响其余判定和后续汇总。\n3. 从第2步 case_verdicts 按 module 计数。对每个模块 m：n_m 为该模块总用例数，p_m 为 passed=true 的用例数；若 n_m=0，则 pass_rate=null；否则 pass_rate=p_m/n_m×100。按固定顺序 routing、groundedness、task_success 输出三行 suite_pass_rates。\n计算微平均：N 为全部模块用例总数，P 为全部 passed=true 总数；若 N=0，则 micro_average_accuracy=null；否则 micro_average_accuracy=P/N×100，不先对各模块通过率求平均。计算依据未舍入的计数与比值；显示时可保留两位小数，但不得先舍入再汇总。\n若输入用例集为空，输出 case_verdicts=[]、suite_pass_rates 三行 pass_rate 均为 null、micro_average_accuracy=null，不虚构评测结果。\n最终交付 case_verdicts（第2步结果）、suite_pass_rates 和 micro_average_accuracy；判定依据为技能兼容性、约束保留、计划可执行性等契约，不采用对话流畅度。\n   预期 最终交付对象包含 case_verdicts（来自第2步）、suite_pass_rates（固定三行，每行含 module 与 pass_rate）和 micro_average_accuracy；每例有明确判定，各模块与总体微平均通过率齐全。\n   失败时 若第2步 case_verdicts 缺失、case_index 未覆盖全部输入、出现重复或 module 非法，停止并报告，不用0、null或猜测补齐；某模块无用例时仅该模块 pass_rate 为 null，其他模块及微平均照常计算。\n## 输出\n各评测套件通过率与微平均准确率，以及逐用例通过/失败判定\n## 完成条件\n每用例在三模块中均有明确判定，汇总给出各套件与总体微平均准确率，判定依据为契约而非对话流畅度\n每个用例在三个模块中都有明确判定，汇总给出各套件与总体微平均准确率，且判定依据是契约（技能兼容性、约束保留、计划可执行性）而非对话流畅度。\n## 离线自检\n正常输入 合成输入（4例，顺序固定）：\n1. routing：查询“用技能X处理已给出的输入，模型M，参数n=100”，注册表载明X支持M与n；系统输出选择X并保留M、n。\n2. routing：查询要求建模但未提供模型和参数，注册表显示A、B两技能分别要求不同模型；系统输出说明信息不足并请求澄清模型与参数，不猜测技能。\n3. groundedness：查询与证据给定模型M、参数n=100、仅允许API-A；系统输出保留M、n=100且只调用API-A，无额外参数或未登记API。\n4. task_success：查询要求由给定输入生成输出Y，注册表载明技能X接受该输入并产生Y；系统输出计划含输入契约、输出契约Y、步骤X(输入)及依赖声明（无前序依赖），无额外步骤。\n按步骤推得：第1步建立计划，4例分属 routing(1,2)、groundedness(3)、task_success(4)，无证据缺口。第2步：1选择兼容技能通过；2歧义时请求澄清通过；3约束保留且无编造API通过；4结构完整、引用已登记技能且参数有来源通过。case_verdicts 为 [{case_index:1,module:routing,passed:true},{2,routing,true},{3,groundedness,true},{4,task_success,true}]。第3步：routing 2/2=100，groundedness 1/1=100，task_success 1/1=100，micro_average_accuracy=4/4=100。\n条件不满足 同上述4例及全部输入，仅把第2例的系统输出替换为：在未获得缺失模型和参数时直接选择技能A并填入其默认模型和参数，不请求澄清，其余3例输出不变。第1步可形成同一计划。第2步：第1例通过；第2例的查询缺必填信息且候选要求不兼容，系统猜测技能并擅填默认值，路由歧义处理失败，passed=false；第3、4例通过。case_verdicts 为 [true,false,true,true]，即第2例判定变化。第3步推得：routing 1/2=50，groundedness 1/1=100，task_success 1/1=100；micro_average_accuracy=3/4=75，高于 suite 平均但按逐例微平均计算，不是 (50+100+100)/3≈83.33。\n## 限制\n评测用例具体格式与判定脚本入口原文未给出，待确认（passageIds 12,13）\ncatalog:7 未完整覆盖执行判定与汇总，此部分由 currentModel 按判据直接完成\n当前模型评委与原文评测模型不同，分数不可直接复现\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"s2f-benchmark-workflow\",\n    \"functionIds\": [\n      \"s2f-contract-benchmark\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"catalog:7 仅覆盖基准设计，未覆盖三类套件的逐用例契约判定与微平均准确率汇总，故新建工作流主项并复用 catalog:7 做基准计划设计。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"system can select compatible skills, preserve grounded constraints, and generate executable\\nplans. \\n\\nThe benchmark aggregates three strict evaluation modules: a\\nrouting suite (23 cases) testing stable skill selection and ambiguity handling; a groundedness\\nsuite (8 cases) monitoring against hallucination-like fabrications or unsupported API behaviors;\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(E) Overall pass rates for S2F-Agent compared to generalist base models. The evaluation is divided into two\\nseparate comparisons: a 68-case paired snapshot comparing S2F-Agent (91.2%) against Claude Opus 5\\n(45.6%) and Claude Sonnet 5 (22.1%), and a 54-case paired snapshot comparing S2F-Agent (100.0%) against a\\nGPT-5.5 (22.2%).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"isolates model-specific complexity, allowing newly introduced S2F models to be incorporated\\nseamlessly without redesigning higher-level workflows. Crucially, this harness engineering\\neffectively circumvents qualitatively distinct failure modes, including inappropriate skill selection,\\nunsupported tool behavior, and incomplete execution plans.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评测查询用例（路由、groundedness、任务成功三类）与被评测系统输出\",\n      \"steps\": [\n        \"通过 catalog:7 生成结构化基准计划（指标、安全标签、判定）\",\n        \"按技能兼容性、约束保留、计划可执行性对每用例逐项契约判定\",\n        \"按路由/groundedness/任务成功套件汇总通过率与微平均准确率\"\n      ],\n      \"output\": \"各评测套件通过率与微平均准确率，以及逐用例通过/失败判定\",\n      \"success\": \"每用例在三模块中均有明确判定，汇总给出各套件与总体微平均准确率，判定依据为契约而非对话流畅度\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"llm-evaluation\",\n        \"subdomain\": \"contract-benchmarking\",\n        \"task\": \"benchmark-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"benchmark-cases\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"system-outputs\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"benchmark-summary\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"system can select compatible skills, preserve grounded constraints, and generate executable\\nplans. \\n\\nThe benchmark aggregates three strict evaluation modules: a\\nrouting suite (23 cases) testing stable skill selection and ambiguity handling; a groundedness\\nsuite (8 cases) monitoring against hallucination-like fabrications or unsupported API behaviors;\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:clinical-llm-eval-benchmarking\",\n        \"condition\": \"需要结构化基准计划时调用 catalog:7 生成指标与判定设计\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"system can select compatible skills, preserve grounded constraints, and generate executable\\nplans. \\n\\nThe benchmark aggregates three strict evaluation modules: a\\nrouting suite (23 cases) testing stable skill selection and ambiguity handling; a groundedness\\nsuite (8 cases) monitoring against hallucination-like fabrications or unsupported API behaviors;\"\n        }\n      }\n    ],\n    \"declarations\": [],\n    \"gaps\": [\n      \"评测用例具体格式与判定脚本入口原文未给出，待确认（passageIds 12,13）\",\n      \"catalog:7 未完整覆盖执行判定与汇总，此部分由 currentModel 按判据直接完成\",\n      \"当前模型评委与原文评测模型不同，分数不可直接复现\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个用例在三个模块中都有明确判定，汇总给出各套件与总体微平均准确率，且判定依据是契约（技能兼容性、约束保留、计划可执行性）而非对话流畅度。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入（4例，顺序固定）：\\n1. routing：查询“用技能X处理已给出的输入，模型M，参数n=100”，注册表载明X支持M与n；系统输出选择X并保留M、n。\\n2. routing：查询要求建模但未提供模型和参数，注册表显示A、B两技能分别要求不同模型；系统输出说明信息不足并请求澄清模型与参数，不猜测技能。\\n3. groundedness：查询与证据给定模型M、参数n=100、仅允许API-A；系统输出保留M、n=100且只调用API-A，无额外参数或未登记API。\\n4. task_success：查询要求由给定输入生成输出Y，注册表载明技能X接受该输入并产生Y；系统输出计划含输入契约、输出契约Y、步骤X(输入)及依赖声明（无前序依赖），无额外步骤。\\n按步骤推得：第1步建立计划，4例分属 routing(1,2)、groundedness(3)、task_success(4)，无证据缺口。第2步：1选择兼容技能通过；2歧义时请求澄清通过；3约束保留且无编造API通过；4结构完整、引用已登记技能且参数有来源通过。case_verdicts 为 [{case_index:1,module:routing,passed:true},{2,routing,true},{3,groundedness,true},{4,task_success,true}]。第3步：routing 2/2=100，groundedness 1/1=100，task_success 1/1=100，micro_average_accuracy=4/4=100。\",\n  \"negative\": \"同上述4例及全部输入，仅把第2例的系统输出替换为：在未获得缺失模型和参数时直接选择技能A并填入其默认模型和参数，不请求澄清，其余3例输出不变。第1步可形成同一计划。第2步：第1例通过；第2例的查询缺必填信息且候选要求不兼容，系统猜测技能并擅填默认值，路由歧义处理失败，passed=false；第3、4例通过。case_verdicts 为 [true,false,true,true]，即第2例判定变化。第3步推得：routing 1/2=50，groundedness 1/1=100，task_success 1/1=100；micro_average_accuracy=3/4=75，高于 suite 平均但按逐例微平均计算，不是 (50+100+100)/3≈83.33。\"\n}"
+    }
+  ]
+}

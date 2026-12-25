@@ -1,0 +1,80 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ee2d436b132086279e5e2a26b81fda7ab6e7ba15964dc58e72a143dcf8fe6d4a",
+    "type": "skill",
+    "name": "structural-match-evaluation",
+    "description": "输入系统输出数据集、ground-truth ADaM 数据集、过程 DAG 与技能选择记录、生成 R 代码及 R 4.4.1 执行记录（如有），按五级框架直接评估：L1 路由一致性、L2 代码质量、L3 执行、L4 变量名交集 Struct%、L5 逐列精确率及安慰剂计数/年龄均值/ITT 计数抽查；无法判定项标 null 并报告缺项。适用于临床分析数据集生成结果验收。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "L3 执行判定需 R 4.4.1 及 pharmaverse 包的隔离执行环境与实际执行日志，本项未绑定该执行入口，无法自行完成 L3；使用者需提供执行记录或由目录组件（catalog:1/catalog:2）产出的执行结果。",
+      "L5 逐列值比对的容差规则（浮点舍入、文本格式差异）需使用者确定，原文仅提示该差异影响 ADAE 列值准确率。",
+      "本项由当前模型直接完成评审而非 Claude Sonnet 4.6，更换评委可能改变评分，不复现论文中的 73.7%/67.6% 等数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-trial-evaluation",
+      "subdomain": "five-level-evaluation",
+      "task": "structural-match-and-value-comparison",
+      "inputs": [
+        {
+          "type": "output-dataset",
+          "format": "adam"
+        },
+        {
+          "type": "ground-truth-dataset",
+          "format": "adam"
+        },
+        {
+          "type": "generated-code",
+          "format": "r"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evaluation-report",
+          "format": "report"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-trial-evaluation",
+      "subdomain": "five-level-evaluation",
+      "task": "structural-match-calculation",
+      "inputs": [
+        {
+          "type": "output-variable-names",
+          "format": "text"
+        },
+        {
+          "type": "ground-truth-variable-names",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "structural-match-percentage",
+          "format": "numeric"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: structural-match-evaluation\ndescription: \"输入系统输出数据集、ground-truth ADaM 数据集、过程 DAG 与技能选择记录、生成 R 代码及 R 4.4.1 执行记录（如有），按五级框架直接评估：L1 路由一致性、L2 代码质量、L3 执行、L4 变量名交集 Struct%、L5 逐列精确率及安慰剂计数/年龄均值/ITT 计数抽查；无法判定项标 null 并报告缺项。适用于临床分析数据集生成结果验收。\"\n---\n\n# structural-match-evaluation\n## 输入\n系统输出数据集与对应 ground-truth ADaM 数据集（如 ADSL 254 条记录、49 个变量；ADAE 1,191 条记录、55 个变量），以及被选中的过程 DAG 与所用技能记录、生成的 R 代码文本（用于 L1、L2）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取任务规格要求的过程 DAG 与必需技能，以及系统实际选择的过程 DAG 与绑定 skills 记录，逐项比对目标数据类型对应的 DAG 和每个技能是否一致。若所需路由记录缺失，或无法确定应选 DAG/技能，则 l1_routing_ok=null 并记录缺口；若记录齐全且 DAG 与全部绑定技能均一致，则 l1_routing_ok=true；只要 DAG 或任一绑定技能不一致，则 l1_routing_ok=false。仅评价路由选择，不评价代码质量、执行或数据值。输出 l1_routing_ok 与逐项依据。\n   预期 第1步产物 routing_result：含 l1_routing_ok（true/false/null）、DAG 与技能的逐项比对说明、缺失或不确定原因。\n   失败时 缺少路由选择记录或任务要求无法确定时，l1_routing_ok 置 null 并记录缺口，继续后续可执行检查；不得猜测路由结果。\n2. 取生成的 R 代码文本，按钉定环境和节点要求静态审查：包名是否正确，函数名、签名与参数是否匹配，是否遵守节点规定惯用法，包括 DERIVE_DATE 节点使用 as.Date() 而非 admiral 日期函数、INGEST 节点只保存主数据框、MERGE 节点直接加载 .xpt 文件；环境按 R 4.4.1 与 admiral 1.4.1、metacore 0.2.1、metatools 0.2.0、xportr 0.5.0 核验。缺代码，或缺少可核验的包、函数签名、节点要求时，l2_code_quality_ok=null；发现包名、函数签名或节点惯用法至少一处错误时=false 并列明缺陷；全部无问题=true。静态审阅不等同执行。\n   预期 第2步产物 code_quality_result：含 l2_code_quality_ok（true/false/null）、缺陷清单（包名、函数签名、节点惯用法）或无法核验的缺项。\n   失败时 代码或钉定环境/节点要求不足时，l2_code_quality_ok=null 并报告缺项；审查到错误时继续列出全部缺陷，不因单项错误中断。\n3. 读取生成 R 代码在 R 4.4.1 下的真实执行记录，包括 R 版本、退出状态与错误信息。仅当记录明确表明代码在 R 4.4.1 下完整执行且无错误时，l3_execution_ok=true；记录表明执行报错时=false；未在 R 4.4.1 下执行、缺少代码或缺少执行记录时=null。不得用 L2 静态审查推断 L3，不得把其他 R 版本或模拟执行当作 R 4.4.1 执行记录。若需补执行，须由具备 R 4.4.1 及所需包隔离环境的外部执行入口产生真实日志，本步骤只汇总真实记录。\n   预期 第3步产物 execution_result：含 l3_execution_ok（true/false/null）、R 版本、退出状态、错误摘要或缺失原因。\n   失败时 无真实 R 4.4.1 执行记录时，l3_execution_ok=null 并报告需补充 R 4.4.1 隔离执行日志；不得声称执行成功，不停止其余可算字段。\n4. 提取输出数据集变量名集合 output_vars 与 ground-truth 数据集变量名集合 GT_vars，变量名精确匹配，重复名只计一次。若输出数据集缺失或 GT_vars 为空，则 l4_struct_match_pct=null；否则按 Struct% = |output_vars ∩ GT_vars| / |GT_vars| × 100 计算，不舍入。另行核对输出记录数与 GT 记录数是否一致（例如 ADSL 254 条、ADAE 1,191 条），仅作附加记录数对照，不改变 Struct% 公式。输出交集变量名、分母与记录数对照。\n   预期 第4步产物 structural_result：含 l4_struct_match_pct（数值或 null）、交集变量名、分母 GT 变量数、输出记录数与 GT 记录数对照及一致性、缺失原因。\n   失败时 输出数据集或 GT 变量集缺失时，l4_struct_match_pct=null 并说明；记录数无法读取时仅将记录数对照标为不可判，不影响已可算的 Struct%；不停止 L5 中仍可执行部分。\n5. 基于第4步结果解释结构覆盖：l4_struct_match_pct=100 仅表示 GT 全部变量名都出现在输出中，不表示任何计算值正确；记录数一致同样不证明值正确。因此只要存在需核对的计算值，无论 Struct% 高低，都必须继续执行第6步逐列值比对与第7步抽查。若 l4_struct_match_pct=null 或部分变量名缺失，仍应对已存在列执行 L5，缺失列不计精确；若 GT 变量集为空或没有可比较列，则说明 L5 无法执行。\n   预期 第5步产物 structure_interpretation：含 Struct% 含义、记录数对照含义、是否必须继续 L5 及继续范围。\n   失败时 若第4步结果缺失，记录结构覆盖无法解释，继续检查可用输出中是否存在可比对列；不得把变量名齐全表述为计算值正确。\n6. 在给定使用者比较规则时，对 GT 每个变量列按全部记录逐一比较输出值。规则包括数值容差（如绝对误差阈值或指定舍入精度）与文本格式规则（如空白、字母大小写、格式差异的处理）；严格采用使用者规则，不自行设阈值。整列所有记录均一致才计为精确列；任一记录不一致或该列缺失均不计精确。l5_column_exact_pct = 精确列数 / GT 列总数 × 100，不舍入。未给定比较规则、GT 变量集为空，或规则不足以致无法判定一致性时，该字段为 null。若输出数据集整体缺失但比较规则已给定且 GT 非空，则全部 GT 列按缺失计 0 个精确列，比率 0。若记录对应关系无法确定，该列不能判为精确并在报告中注明。\n   预期 第6步产物 column_value_result：含 l5_column_exact_pct（数值或 null）、精确列数、GT 总列数、不一致或缺失列清单、所用容差与文本规则或缺失原因。\n   失败时 缺比较规则或 GT 变量集为空时，l5_column_exact_pct=null 并报告；能比较的列照常比对，无法对应或缺少规则的列单列说明，不猜测其是否精确。\n7. 独立执行三项抽查，不因一项缺失而连带判空：- 安慰剂组记录数：识别安慰剂组并计数，恰为 86 则 l5_spot_placebo_count_ok=true，否则 false；无法识别组别或无法读取记录数则 null。- 安慰剂组年龄均值：计算该组年龄均值，按使用者给定数值容差判定是否与 75.21 一致，一致则 l5_spot_placebo_mean_age_ok=true，否则 false；未给定容差、缺年龄或无法识别组别则 null。- ITT 标志计数：统计 ITT 标志为真的记录数，恰为 254 则 l5_spot_itt_flag_count_ok=true，否则 false；缺标志或无法计数则 null。\n   预期 第7步产物 spot_result：含 l5_spot_placebo_count_ok、l5_spot_placebo_mean_age_ok、l5_spot_itt_flag_count_ok，及各自实测值、容差或缺失原因。\n   失败时 单项组别、年龄、容差、标志或计数不可得时，仅该项置 null 并报告，其他项照常完成；不得用近似值替代实测值。\n8. 汇总第1至7步产物，按五级列出可核对判定：L1 路由 l1_routing_ok、L2 代码质量 l2_code_quality_ok、L3 执行 l3_execution_ok、L4 结构匹配 l4_struct_match_pct 与记录数对照、L5 值正确性 l5_column_exact_pct 及三项抽查。每项独立保留 true、false、数值或 null，并写明依据与 null 的缺项原因（如缺路由记录、缺代码或钉定环境/节点要求、无 R 4.4.1 执行日志、缺比较规则、缺变量/组别/容差等）。明确 100% 结构匹配不代表值正确。说明评审由当前模型按给定规则直接完成，更换评审模型可能改变判断，不声称复现既有报告的百分数；L3 需真实 R 4.4.1 隔离执行记录，L5 容差需使用者给定。\n   预期 第8步产物 evaluation_summary：五级判定汇总、各字段依据、未判定项与缺口清单、模型差异与使用限制说明。\n   失败时 任一字段无法判定时保留 null 并记录原因，不用估计值补齐；即使存在缺口，仍汇总并交付已有可核对结果。\n9. 生成最终五级评估报告，覆盖全部交付要求：包含固定字段 l1_routing_ok、l2_code_quality_ok、l3_execution_ok、l4_struct_match_pct、l5_column_exact_pct、l5_spot_placebo_count_ok、l5_spot_placebo_mean_age_ok、l5_spot_itt_flag_count_ok，以及每项输入依据、公式或判据、输出实测值与 GT 对照、缺失原因与局限。报告用分节列表或 JSON 均可；数值照录不舍入，null 不等同 false。输入不完整时仍输出报告，逐项标 null 与缺口，不得编造执行、容差、路由或数据。\n   预期 最终产物 five_level_report：含全部八个固定字段、五级可核对判定、抽查对照、逐列比较结果、缺口与使用限制，满足验收交付。\n   失败时 若输出或 GT 均不存在，仍报告无法评估并逐项标 null 与原因；只有完全无法形成报告时才停止。不得把模拟执行或角色扮演结果写入报告。\n## 输出\n五级评估结果：L1 路由判定、L2 代码质量审阅项、L3 执行状态、L4 结构匹配百分比（Struct%）与记录数核对、L5 逐列值准确率与指定值抽查比对结果。\n## 完成条件\n每一级都给出可核对的判定；L4 结构匹配按 |output_vars ∩ GT_vars| / |GT_vars| × 100 计算；L5 给出逐列值比对结果而非仅变量名覆盖；无法判定的级别明确标注原因。\n每一级都给出可核对的判定；结构匹配按变量名交集公式计算，L5 给出逐列值比对结果而非仅变量名覆盖。\n## 离线自检\n正常输入 匿名合成输入：任务要求 ADSL 类过程 DAG 与两个技能，系统选择的 DAG 与技能记录均一致；生成 R 代码包名与函数签名正确，DERIVE_DATE 使用 as.Date()、INGEST 只保存主数据框、MERGE 直接加载 .xpt；R 4.4.1 执行记录显示完整运行无错误。输出与 GT 均为 254 条记录、3 个变量 ARM/AGE/ITTFL，变量名与全部记录值一致；数据集按如下方式构造：ARM 前 86 条为安慰剂、其余非安慰剂，安慰剂组 86 条 AGE 均为 75.21，ITTFL 全为真。使用者规则为数值 |Δ|≤0.01、文本去首尾空白。按步骤推得：l1_routing_ok=true；l2_code_quality_ok=true；l3_execution_ok=true；L4 交集 3/3，l4_struct_match_pct=100；L5 三列全部记录一致，l5_column_exact_pct=100；抽查计数得 86、均值得 75.21、ITT 真值计数得 254，三项均 true。\n条件不满足 匿名合成输入：任务要求 ADSL DAG，实际选择 ADAE DAG，l1_routing_ok=false；代码在 DERIVE_DATE 中使用 admiral 日期函数而非 as.Date()，l2_code_quality_ok=false；R 4.4.1 执行日志报错，l3_execution_ok=false。GT 为 4 条记录、4 个变量 ARM/AGE/SEX/ITTFL；输出为 4 条记录、3 个变量 ARM/AGE/SEX，缺 ITTFL。未给数值容差或文本格式比较规则。构造 4 条记录中 2 条 ARM 为安慰剂、该组 AGE 均为 70.50。按步骤推得：L4 交集 3/4，l4_struct_match_pct=75；无比较规则，l5_column_exact_pct=null；安慰剂组可识别且计数 2≠86，l5_spot_placebo_count_ok=false；未给数值容差，l5_spot_placebo_mean_age_ok=null；ITT 标志缺失，l5_spot_itt_flag_count_ok=null；其余不推断。\n## 限制\nL3 执行判定需 R 4.4.1 及 pharmaverse 包的隔离执行环境与实际执行日志，本项未绑定该执行入口，无法自行完成 L3；使用者需提供执行记录或由目录组件（catalog:1/catalog:2）产出的执行结果。\nL5 逐列值比对的容差规则（浮点舍入、文本格式差异）需使用者确定，原文仅提示该差异影响 ADAE 列值准确率。\n本项由当前模型直接完成评审而非 Claude Sonnet 4.6，更换评委可能改变评分，不复现论文中的 73.7%/67.6% 等数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"structural-match-evaluation\",\n    \"functionIds\": [\n      \"structural-match-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"材料中无任何目录组件或仓库入口提供 L1 路由判定、L2 代码质量审阅、L4 变量名交集 Struct% 计算与 L5 逐列值比对；这些均基于使用者给定的输出数据集与 ground-truth 数据集，由当前模型直接完成，无需外部工具。L4 按原文公式 Struct% = |output_vars ∩ GT_vars| / |GT_vars| × 100 计算（测变量覆盖而非值正确性），L5 需给出逐列值比对与指定抽查值结果，不能仅报变量名覆盖。移除该项将缺少五级评估的全部可核对判定。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"It is built from CDISCPilot01, the FDA’s publicly available CDISC pilot submission\\n3\\n\\n\\nTable 1: CDISC-Bench five-level evaluation framework.\\n\\n\\nWhat It Measures\\n\\n\\n\\nCode Quality\\n\\n\\n\\nExecution\\nStructural Match\\n\\n\\n\\nDoes the system select the correct process DAG and\\nskills?\\nDoes generated R code use correct packages, functions,\\nand idioms?\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This paper focuses on L3 (execution) and L4 (structural match), which together determine whether\\nthe generated dataset is structurally correct.\\nStructural match is defined as the fraction of the 49 ground-truth ADSL variable names present in\\nthe output dataset (measuring variable coverage, not value correctness):\\nStruct% =\\n\\n|output_vars ∩ GT_vars|\\n× 100\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"|GT_vars|\\n\\n\\n\\nA 100% structural match means all expected variable names are present; it does not guarantee that\\nall computed values match ground truth. We therefore also verify L5 spot checks on specific values:\\nplacebo arm count (expected: 86), mean age in placebo arm (expected: 75.21), and ITT flag count\\n(expected: 254).\\n\\n\\n\\nExperimental Setup\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The ADaM Specifications document (converted to markdown) defines the derivation\\nlogic for each variable, including source domains, business rules, and controlled terminology.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"系统输出数据集与对应 ground-truth ADaM 数据集（如 ADSL 254 条记录、49 个变量；ADAE 1,191 条记录、55 个变量），以及被选中的过程 DAG 与所用技能记录、生成的 R 代码文本（用于 L1、L2）。\",\n      \"steps\": [\n        \"L1 路由判定：比对系统选择的过程 DAG 与技能是否与任务规格要求的数据集类型一致，给出可核对判定。\",\n        \"L2 代码质量审阅：检查生成代码是否使用正确包、函数与惯用法（如 as.Date()、MERGE 直接加载 .xpt、INGEST 只保存主数据框），记录不满足项。\",\n        \"L3 执行记录：汇合 R 4.4.1 下的实际执行结果与错误信息（若无执行记录则标明该项未能判定），不以静态审查替代执行。\",\n        \"L4 结构匹配：取输出数据集的变量名集合与 ground-truth 变量名集合，按 Struct% = |output_vars ∩ GT_vars| / |GT_vars| × 100 计算，并核对记录数是否与 ground-truth 一致（如 ADSL 254、ADAE 1,191）。\",\n        \"L4 补充明确：声明 100% 结构匹配仅表示变量名齐全，不代表计算值正确，须继续执行 L5。\",\n        \"L5 逐列值比对：对 ground-truth 全部变量逐列比较输出值，按使用者确定的容差规则（浮点舍入、文本格式差异）判定精确一致与否，报告逐列准确率与精确列数。\",\n        \"L5 指定值抽查：按任务指定值核对（如安慰剂臂计数、安慰剂臂平均年龄、ITT 标志计数、SAFFL 计数），逐项给出输出值与 ground-truth 值及一致判定。\",\n        \"汇总五级结果，指明每级可核对判定；对 L3 无执行条件与 L5 容差规则未定的情形明确标注为未判定而非编造。\",\n        \"输出五级评估报告：含 L1 判定、L2 质量项、L3 执行状态、Struct% 数值、L5 逐列值比对与抽查结论。\"\n      ],\n      \"output\": \"五级评估结果：L1 路由判定、L2 代码质量审阅项、L3 执行状态、L4 结构匹配百分比（Struct%）与记录数核对、L5 逐列值准确率与指定值抽查比对结果。\",\n      \"success\": \"每一级都给出可核对的判定；L4 结构匹配按 |output_vars ∩ GT_vars| / |GT_vars| × 100 计算；L5 给出逐列值比对结果而非仅变量名覆盖；无法判定的级别明确标注原因。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-trial-evaluation\",\n        \"subdomain\": \"five-level-evaluation\",\n        \"task\": \"structural-match-and-value-comparison\",\n        \"inputs\": [\n          {\n            \"type\": \"output-dataset\",\n            \"format\": \"adam\"\n          },\n          {\n            \"type\": \"ground-truth-dataset\",\n            \"format\": \"adam\"\n          },\n          {\n            \"type\": \"generated-code\",\n            \"format\": \"r\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evaluation-report\",\n            \"format\": \"report\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"It is built from CDISCPilot01, the FDA’s publicly available CDISC pilot submission\\n3\\n\\n\\nTable 1: CDISC-Bench five-level evaluation framework.\\n\\n\\nWhat It Measures\\n\\n\\n\\nCode Quality\\n\\n\\n\\nExecution\\nStructural Match\\n\\n\\n\\nDoes the system select the correct process DAG and\\nskills?\\nDoes generated R code use correct packages, functions,\\nand idioms?\"\n        }\n      },\n      {\n        \"domain\": \"clinical-trial-evaluation\",\n        \"subdomain\": \"five-level-evaluation\",\n        \"task\": \"structural-match-calculation\",\n        \"inputs\": [\n          {\n            \"type\": \"output-variable-names\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"ground-truth-variable-names\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"structural-match-percentage\",\n            \"format\": \"numeric\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"This paper focuses on L3 (execution) and L4 (structural match), which together determine whether\\nthe generated dataset is structurally correct.\\nStructural match is defined as the fraction of the 49 ground-truth ADSL variable names present in\\nthe output dataset (measuring variable coverage, not value correctness):\\nStruct% =\\n\\n|output_vars ∩ GT_vars|\\n× 100\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"L3 执行判定需 R 4.4.1 及 pharmaverse 包的隔离执行环境与实际执行日志，本项未绑定该执行入口，无法自行完成 L3；使用者需提供执行记录或由目录组件（catalog:1/catalog:2）产出的执行结果。\",\n      \"L5 逐列值比对的容差规则（浮点舍入、文本格式差异）需使用者确定，原文仅提示该差异影响 ADAE 列值准确率。\",\n      \"本项由当前模型直接完成评审而非 Claude Sonnet 4.6，更换评委可能改变评分，不复现论文中的 73.7%/67.6% 等数值。\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"每一级都给出可核对的判定；结构匹配按变量名交集公式计算，L5 给出逐列值比对结果而非仅变量名覆盖。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：任务要求 ADSL 类过程 DAG 与两个技能，系统选择的 DAG 与技能记录均一致；生成 R 代码包名与函数签名正确，DERIVE_DATE 使用 as.Date()、INGEST 只保存主数据框、MERGE 直接加载 .xpt；R 4.4.1 执行记录显示完整运行无错误。输出与 GT 均为 254 条记录、3 个变量 ARM/AGE/ITTFL，变量名与全部记录值一致；数据集按如下方式构造：ARM 前 86 条为安慰剂、其余非安慰剂，安慰剂组 86 条 AGE 均为 75.21，ITTFL 全为真。使用者规则为数值 |Δ|≤0.01、文本去首尾空白。按步骤推得：l1_routing_ok=true；l2_code_quality_ok=true；l3_execution_ok=true；L4 交集 3/3，l4_struct_match_pct=100；L5 三列全部记录一致，l5_column_exact_pct=100；抽查计数得 86、均值得 75.21、ITT 真值计数得 254，三项均 true。\",\n  \"negative\": \"匿名合成输入：任务要求 ADSL DAG，实际选择 ADAE DAG，l1_routing_ok=false；代码在 DERIVE_DATE 中使用 admiral 日期函数而非 as.Date()，l2_code_quality_ok=false；R 4.4.1 执行日志报错，l3_execution_ok=false。GT 为 4 条记录、4 个变量 ARM/AGE/SEX/ITTFL；输出为 4 条记录、3 个变量 ARM/AGE/SEX，缺 ITTFL。未给数值容差或文本格式比较规则。构造 4 条记录中 2 条 ARM 为安慰剂、该组 AGE 均为 70.50。按步骤推得：L4 交集 3/4，l4_struct_match_pct=75；无比较规则，l5_column_exact_pct=null；安慰剂组可识别且计数 2≠86，l5_spot_placebo_count_ok=false；未给数值容差，l5_spot_placebo_mean_age_ok=null；ITT 标志缺失，l5_spot_itt_flag_count_ok=null；其余不推断。\"\n}"
+    }
+  ]
+}

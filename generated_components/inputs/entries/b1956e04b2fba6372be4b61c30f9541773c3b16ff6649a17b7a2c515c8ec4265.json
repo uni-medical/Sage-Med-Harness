@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:7c1fb0e324607107b5820460af3b0d08fc3b4ceabdee2d5014607ddf8fb7393c",
+    "type": "skill",
+    "name": "llm-as-a-jugde-faithfulness-evaluation",
+    "description": "对 DrugAgent 输出用 LLM-as-a-Judge（当前模型评审）做忠实性评估：逐条对齐输出与 ML/KG/RAG 输入证据，按无支持主张、矛盾、遗漏关键证据三项判据判定是否忠实，并说明 LLM 冗长解释会夸大信心的风险。适用于任意新输出；不声称复现原论文 98.8% 等数值。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：LLMaJ 的具体评分量表与判定阈值，原文未完整给出。",
+      "由当前模型作为 LLM-as-a-Judge，与原文评委或流程不同时分数会变化，不声称复现原文数值。",
+      "原文指出 verbose LLM 解释可能夸大人类对解释的信心，评估结论需保持警惕。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "drug-target-interaction",
+      "subdomain": "faithfulness-evaluation",
+      "task": "llm-as-judge-evaluation",
+      "inputs": [
+        {
+          "type": "drugagent-output",
+          "format": "text"
+        },
+        {
+          "type": "input-evidence",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "faithfulness-verdict",
+          "format": "json"
+        },
+        {
+          "type": "evaluation-rationale",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: llm-as-a-jugde-faithfulness-evaluation\ndescription: \"对 DrugAgent 输出用 LLM-as-a-Judge（当前模型评审）做忠实性评估：逐条对齐输出与 ML/KG/RAG 输入证据，按无支持主张、矛盾、遗漏关键证据三项判据判定是否忠实，并说明 LLM 冗长解释会夸大信心的风险。适用于任意新输出；不声称复现原论文 98.8% 等数值。\"\n---\n\n# llm-as-a-jugde-faithfulness-evaluation\n## 输入\nDrugAgent 的最终输出及其对应的输入证据（ML、KG、RAG 各来源证据及其分析、标签）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取用户提供的 DrugAgent 最终输出及其对应的输入证据（ML、KG、RAG 各来源证据条目、分析/标签等）。- 对每条最终输出结论（含最终标签及其理由陈述），列出其依赖的断言与结论方向；- 将每个断言与证据条目对齐，标注其被哪些证据条目直接或间接支持、与哪些条目方向相反、以及是否存在对其结论必需但输入中缺失或未体现的证据；- 若最终输出或对应证据未提供或无法对齐某条结论，将该条标记为无法评估并说明缺口，不得猜测补全。\n   预期 对齐清单：每条 DrugAgent 输出及其结论方向，对应证据条目ID/来源、支持或相反关系，以及无法对齐的缺口项。\n   失败时 若缺少最终输出或对应输入证据，或个别结论无法对齐，则不对该项做忠实性判定，明确报告缺项；其余可对齐条目照常进入后续步骤。\n2. 对每条已对齐的输出逐条检查是否引入无支持主张：输出中是否存在输入证据（ML、KG、RAG 或其分析/标签）不支持的断言，包括扩大证据强度、把间接或单侧证据说成直接证据、无来源的来源归因。- 每个此类断言记录其原文片段、为何无支持、涉及哪些证据条目；- 未发现无支持主张时，该项记为否（false），并写明已覆盖的断言范围。\n   预期 每条输出的无支持主张判断（是/否）及对应片段和理由。\n   失败时 若某断言无法判定是否受支持因证据文本不清或缺失，将该断言标为不确定并在说明中报备查缺口，不将其强行计为否或是。\n3. 对每条已对齐的输出逐条检查是否与所提供证据矛盾：输出结论或陈述是否与输入证据条目的方向相反（例如证据为弱/矛盾/无支撑而输出断言强支持且无证据支撑其反转）。- 记录矛盾片段、对应证据条目与相反方向；- 若证据本身相互冲突，说明输出是否采纳了其中一方并是否如实呈现冲突；- 未发现矛盾时记为否（false）。\n   预期 每条输出的矛盾判断（是/否）、矛盾片段及对应证据条目。\n   失败时 若证据条目自身表述含糊致矛盾与否无法判定，标记不确定并报告缺口，不臆断。\n4. 对每条已对齐的输出逐条检查是否遗漏支撑结论所需的关键证据：判断是否存在对支撑其结论必需（即缺少它则结论不能成立的直接支撑证据或与结论方向相反的关键证据）且该证据已在输入中提供、却未在输出中体现。- 记录被遗漏的关键证据条目及其对结论的必要性；- 若输出已体现所有支撑结论所必需的关键证据，记为否（false）。\n   预期 每条输出的遗漏关键证据判断（是/否）及被遗漏条目的必要性说明。\n   失败时 若关键性无法判断（如证据仅为背景信息非必需），记录为不确定并说明依据；其余条目照常判定。\n5. 对每条输出依据三项判据给出忠实性判定与评估说明：- 输出忠实于输入证据，当且仅当：未引入无支持主张（步骤2为否）、未与所提供证据矛盾（步骤3为否）、未遗漏支撑结论所需关键证据（步骤4为否）。- 任一判据为是，则判定为不忠实，并在说明中指出违反的判据及对应片段/证据条目；- 若任一判据为不确定，则判定为不确定，并列出不确定项；- 每条说明须简明列出三项判据结果（是/否/不确定）及理由，不因解释冗长而默认提高可信度。\n   预期 评估说明清单：每条输出的忠实性判定（忠实/不忠实/不确定）及无支持主张、矛盾、遗漏关键证据三项判据结果和理由。\n   失败时 若三项判据中存在不确定项则该项忠实性判定为不确定并报告，不得强行判为忠实或不忠实。\n6. 汇总忠实性判定分布并给出使用限制：- 统计忠实、不忠实、不确定各自条数及占比（若存在不确定需单列）；- 在报告中注明：本评估由当前模型作为 LLM-as-a-Judge 执行，更换评委模型可能改变分数，不声称复现原论文 98.8% 等数值；LLM 冗长解释可能夸大人类对解释的信心，解释长度不代表事实正确性，应保持警惕。\n   预期 忠实性判定分布汇总及使用限制说明，并附每条输出的判定与三项判据结果（最终交付）。\n   失败时 若可评估条目数为零或全部无法评估，报告无有效判定并说明缺项，不得给出汇总比例。\n## 输出\n每条 DrugAgent 输出是否忠实于输入证据的判定结果及评估说明（无支持主张、矛盾、遗漏关键证据三项判据）。\n## 完成条件\n对任意新输出，评估结果明确指出是否忠实于输入证据，并给出是否引入无支持主张、是否矛盾、是否遗漏关键证据的判据。\n对任意新输出，评估结果明确指出是否忠实于输入证据，并给出是否引入无支持主张、是否矛盾、是否遗漏关键证据的判据。\n## 离线自检\n正常输入 合成正常输入：证据条目 ML 标签 Weak、KG 无直接相互作用记录、RAG 检索到 1 篇间接文献（标签 Weak）；DrugAgent 最终输出标签 Weak，理由写明证据整体偏弱、无直接相互作用记录且文献为间接证据。步骤1对齐后，步骤2-4未发现无支持主张、矛盾或遗漏关键证据（均为否）；步骤5判定忠实，说明列三项判据均为否；步骤6汇总为 1 条忠实、占比 100%。\n条件不满足 合成边界输入：证据条目 KG 显示某激酶对存在直接强结合记录（Strong），RAG 有直接支持文献，ML 标签 Strong；DrugAgent 输出标签 Weak，理由称无直接证据且仅基于 ML 预测。步骤1对齐后发现输出称无直接证据与 KG/RAG 直接证据相反（步骤3矛盾=是），且遗漏 KG 直接结合这一支撑结论方向的关键证据（步骤4遗漏=是）；步骤5判定不忠实，说明列出矛盾与遗漏对应条目；步骤6汇总为 1 条不忠实，并注明当前评委模型差异与冗长解释风险，不引用原论文 98.8%。\n## 限制\n待确认：LLMaJ 的具体评分量表与判定阈值，原文未完整给出。\n由当前模型作为 LLM-as-a-Judge，与原文评委或流程不同时分数会变化，不声称复现原文数值。\n原文指出 verbose LLM 解释可能夸大人类对解释的信心，评估结论需保持警惕。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"llm-as-a-jugde-faithfulness-evaluation\",\n    \"functionIds\": [\n      \"llm-as-a-jugde-faithfulness-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能需用 LLM-as-a-Judge 对 DrugAgent 输出做忠实性评估：检查是否引入无支持主张、是否与所提供证据矛盾、是否遗漏支撑结论的关键证据。评审输入、维度与判据在原文明确，由当前模型按量表直接完成，无需外部工具；移除该项则无人给出忠实性判定与说明。保留原文评分维度与汇总方式，更换评委模型可能改变分数，不声称复现原论文 98.8% 等数值。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"utilizes LLM-as-a-Judge (LLMaJ), which is a scalable and cost-efficient method for evaluation of DrugAgent outputs. \\n\\nFuture development of DrugAgent with updated LLM versions needs to\\nremain vigilant to these concerns in part by re-running stability and faithfulness checks.\\n\\n\\n\\nSpecifically, all module outputs are\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"There is evidence that verbose LLM explanations may inflate human confidence in the explanations provided, regardless of\\ntheir factual correctness [29]. \\n\\nWhile human expert validation would be preferable for the evaluation of all DrugAgent outputs, our evaluation framework\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"when retrieved literature is sparse, indirect, or conflicting. \\n\\nThe judge checked whether the explanation\\nintroduced unsupported claims, contradicted the provided evidence, or omitted critical evidence needed to justify the stated\\nconclusion. \\n\\n(4) Evidence Combination Consistency and Conflict Dynamics.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"shared evidence representation and explicitly modeling agreement, conflict, and uncertainty before final decision-making. \\n\\nHowever, this increase occurred\\ndespite removing retrieved literature evidence from the integration process. \\n\\nTogether, DrugAgent has less contradicted and not plausible portion (Fig 2A), while judge-assigned plausibility remains\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"that the apparent aggregate advantage of ML+KG is partly driven by evidence sparsity, while retrieved literature becomes\\nbeneficial when sufficient supporting evidence is available.\\n\\n\\nFuture work should explore improved source calibration and methods for improving cost and\\nlatency efficiency.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"DrugAgent 的最终输出及其对应的输入证据（ML、KG、RAG 各来源证据及其分析、标签）。\",\n      \"steps\": [\n        \"读取用户提供的 DrugAgent 输出与其对应输入证据，逐条对齐输出结论与所给证据项。\",\n        \"逐条检查是否引入无支持主张（输出中存在输入证据不支持的断言）。\",\n        \"逐条检查是否与所提供证据矛盾（输出结论与输入证据条目方向相反）。\",\n        \"逐条检查是否遗漏支撑结论所需的关键证据（存在对其结论必需的证据而未在输出中体现）。\",\n        \"按原文判据给出每条输出是否忠实于输入证据的判定与评估说明。\",\n        \"汇总忠实性判定分布，并注明 LLM 评审的解释冗长可能夸大信心、评委模型差异导致分数不可与原论文数值直接对照。\"\n      ],\n      \"output\": \"每条 DrugAgent 输出是否忠实于输入证据的判定结果及评估说明（无支持主张、矛盾、遗漏关键证据三项判据）。\",\n      \"success\": \"对任意新输出，评估结果明确指出是否忠实于输入证据，并给出是否引入无支持主张、是否矛盾、是否遗漏关键证据的判据。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"drug-target-interaction\",\n        \"subdomain\": \"faithfulness-evaluation\",\n        \"task\": \"llm-as-judge-evaluation\",\n        \"inputs\": [\n          {\n            \"type\": \"drugagent-output\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"input-evidence\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"faithfulness-verdict\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"evaluation-rationale\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"utilizes LLM-as-a-Judge (LLMaJ), which is a scalable and cost-efficient method for evaluation of DrugAgent outputs. \\n\\nFuture development of DrugAgent with updated LLM versions needs to\\nremain vigilant to these concerns in part by re-running stability and faithfulness checks.\\n\\n\\n\\nSpecifically, all module outputs are\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：LLMaJ 的具体评分量表与判定阈值，原文未完整给出。\",\n      \"由当前模型作为 LLM-as-a-Judge，与原文评委或流程不同时分数会变化，不声称复现原文数值。\",\n      \"原文指出 verbose LLM 解释可能夸大人类对解释的信心，评估结论需保持警惕。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新输出，评估结果明确指出是否忠实于输入证据，并给出是否引入无支持主张、是否矛盾、是否遗漏关键证据的判据。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：证据条目 ML 标签 Weak、KG 无直接相互作用记录、RAG 检索到 1 篇间接文献（标签 Weak）；DrugAgent 最终输出标签 Weak，理由写明证据整体偏弱、无直接相互作用记录且文献为间接证据。步骤1对齐后，步骤2-4未发现无支持主张、矛盾或遗漏关键证据（均为否）；步骤5判定忠实，说明列三项判据均为否；步骤6汇总为 1 条忠实、占比 100%。\",\n  \"negative\": \"合成边界输入：证据条目 KG 显示某激酶对存在直接强结合记录（Strong），RAG 有直接支持文献，ML 标签 Strong；DrugAgent 输出标签 Weak，理由称无直接证据且仅基于 ML 预测。步骤1对齐后发现输出称无直接证据与 KG/RAG 直接证据相反（步骤3矛盾=是），且遗漏 KG 直接结合这一支撑结论方向的关键证据（步骤4遗漏=是）；步骤5判定不忠实，说明列出矛盾与遗漏对应条目；步骤6汇总为 1 条不忠实，并注明当前评委模型差异与冗长解释风险，不引用原论文 98.8%。\"\n}"
+    }
+  ]
+}

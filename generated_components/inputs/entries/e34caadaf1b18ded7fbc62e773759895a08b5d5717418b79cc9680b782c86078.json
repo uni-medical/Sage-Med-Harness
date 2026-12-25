@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:d44ce2da4f2f1079f4053e21f4d771b399e5cb5871ecdd97426055e067203f9c",
+    "name": "py-behaviorprocessor-process-record-286793ed8062",
+    "source": {
+      "repository": "https://github.com/zhihuanglab/Pathology-CoT",
+      "revision": "5ae3d0499e1c4d694ab1682236277118e8b6bf25"
+    },
+    "description": "py-behaviorprocessor-process-record-286793ed8062 --json {\"init\":{...},\"args\":{...}} ·     def process_record(self, record: BehaviorRecord) -> List[VLMAction]: Converts a BehaviorRecord into a list of VLMAction objects.\n\nNote: This implementation uses heuristics based on the provided text.\nIt prioritizes clarity and can be tuned for more complex scenarios.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Converts a BehaviorRecord into a list of VLMAction objects.\n\nNote: This implementation uses heuristics based on the provided text.\nIt prioritizes clarity and can be tuned for more complex scenarios.",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "init/static_inspect_threshold_s"
+          },
+          {
+            "type": "unknown",
+            "format": "init/pan_inspect_threshold_s"
+          },
+          {
+            "type": "BehaviorRecord",
+            "format": "args/record"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "List[VLMAction]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology-data-engineering",
+      "subdomain": "behavior-discretization",
+      "task": "map-record-to-vlm-action",
+      "inputs": [
+        {
+          "type": "behavior-record",
+          "format": "object-list"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "behavior-action",
+          "format": "object-list"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/zhihuanglab/Pathology-CoT\",\n  \"revision\": \"5ae3d0499e1c4d694ab1682236277118e8b6bf25\",\n  \"directory\": \"\",\n  \"bin\": \"py-behaviorprocessor-process-record-286793ed8062\",\n  \"python\": {\n    \"path\": \"ai-session-recorder/VLMAction.py\",\n    \"sha256\": \"203c288c7ba84b6f4530748c486f3d03added2f323d2da38e017c9db0a9e5834\",\n    \"name\": \"BehaviorProcessor.process_record\",\n    \"signature\": \"    def process_record(self, record: BehaviorRecord) -> List[VLMAction]:\",\n    \"description\": \"Converts a BehaviorRecord into a list of VLMAction objects.\\n\\nNote: This implementation uses heuristics based on the provided text.\\nIt prioritizes clarity and can be tuned for more complex scenarios.\",\n    \"parameters\": [\n      {\n        \"name\": \"record\",\n        \"annotation\": \"BehaviorRecord\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"List[VLMAction]\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, static_inspect_threshold_s=1.0, pan_inspect_threshold_s=2.0):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"static_inspect_threshold_s\",\n          \"annotation\": \"\",\n          \"required\": false\n        },\n        {\n          \"name\": \"pan_inspect_threshold_s\",\n          \"annotation\": \"\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"ai-session-recorder/VLMAction.py\",\n    \"root\": \"ai-session-recorder\",\n    \"files\": [\n      {\n        \"path\": \"ai-session-recorder/NucleiioLog.py\",\n        \"sha256\": \"8bdaf0e43f56c01c9c4a88fc491b7e0dc3239dd5e68b0e003549acb11af962a9\"\n      },\n      {\n        \"path\": \"ai-session-recorder/VLMAction.py\",\n        \"sha256\": \"203c288c7ba84b6f4530748c486f3d03added2f323d2da38e017c9db0a9e5834\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"matplotlib\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

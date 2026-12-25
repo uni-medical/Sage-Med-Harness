@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8d939e32e3c28e39b70bf693",
+  "entryVersion": "990eb68ea29d66d37208c486be125f237525c3a9b253521eab1b5e9668907fd6",
+  "description": "med-summary-diff-suppression 是独立可启停的 Findings–Impressions 不匹配上报过滤插件（evaluationFeedback，挂载 session/event）。插件用注册工具提供可调用的上报前端：med-summary-diff-suppression-ingest 接收带抽象标签的候选差异事件（eventId 与 category，取值仅为 acceptable-summarization-difference 或 other-inconsistency），med-summary-diff-suppression-switch 在运行期启停，med-summary-diff-suppression-report 读取当前会话已放行的候选与开关状态。判定只读取宿主提供的抽象标签，不作任何临床判断。开启时，可接受总结差异被抑制：不写入上报列表、不生成 findings-impression-mismatch 标记，ingest 返回 disposition=suppressed、reported=false、marker=null；其他不一致照常放行并生成带 findings-impression-mismatch 的上报项。关闭时，两类候选都放行并产生不匹配标记（可接受总结差异恢复上报）；其他不一致在两种状态下都继续上报。配置项 enaabled：默认 true 对应原文将抑制可接受总结差异作为 QA 方法行为，显式 false 可给出关闭对照。状态按 Session 对象通过 WeakMap 隔离，无会话裸调使用独立默认桶。session/event 监听只处理 event.data.type 或 event.type 等于 med-summary-diff-suppression/candidate-difference 的事件，与工具共用纯判定逻辑。纯函数 resolveInitialFilterOn、evaluateCandidate、processCandidate 导出供本地单元测试。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "74b895794eacd468f4842cf79144e40b499d2f2e4618f622d44b3314f052f455"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8b348c21b800ba035eaab22108cda95ced42b75e554e6e5d239d81dd67a3bb81"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "39f189e28579b3536f8d7e6d115299f57b64a277999368f65bd40d01875714b9"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:6c3498bd51cf1ba31a501765f29e3e1308c426dcaccca7294cb2a20987af94a5",
+    "type": "skill",
+    "name": "socratic-tutor-scaffolding",
+    "description": "苏格拉底式导师提示技能：依据回合级评估器的干预需求信号（缺失关键信息、对话僵局、过早结束、沟通破裂、专业性问题），仅在有意义的干预需求时生成反思性问题或简短提示，显示在聊天框上方并记录触发信息，不直接披露诊断答案。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "干预需求的判定阈值与触发策略配置、提示版本管理为待确认项（原文提到保守阈值与提示版本记录）。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-education",
+      "subdomain": "tutor-scaffolding",
+      "task": "generate-socratic-prompt",
+      "inputs": [
+        {
+          "type": "intervention-signal",
+          "format": "json"
+        },
+        {
+          "type": "dialogue-history",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "tutor-prompt",
+          "format": "text"
+        },
+        {
+          "type": "trigger-log",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: socratic-tutor-scaffolding\ndescription: \"苏格拉底式导师提示技能：依据回合级评估器的干预需求信号（缺失关键信息、对话僵局、过早结束、沟通破裂、专业性问题），仅在有意义的干预需求时生成反思性问题或简短提示，显示在聊天框上方并记录触发信息，不直接披露诊断答案。\"\n---\n\n# socratic-tutor-scaffolding\n## 输入\n回合级评估器写入的干预需求信号（含触发原因枚举）、当前学生发言、会话历史、病例脚本。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取第1项输入“回合级评估器干预需求信号”。判定是否需要导师提示：仅当信号明确标记存在有意义的干预需求（缺失关键信息、对话僵局、过早结束、沟通破裂、专业性问题之一）时才进入后续提示生成。\n- 分支A（信号为空/null、或明确表示“无需干预/评估未标记干预”）：本轮不生成导师提示，不输出任何提示文本，结束本轮，不调用后续步骤。\n- 分支B（信号标记需要干预但触发原因无法归入上述列举原因）：仍按“有干预需求”处理，trigger_reason记为null，不臆造原因；后续按通用苏格拉底式提示方向（询问现有信息是否足以支持结论、是否已回应患者表达的不适、能否总结已确认信息）生成，并在触发记录中如实保留trigger_reason为null。\n- 分支C（信号包含可归类的触发原因）：记录该触发原因，进入下一步骤。\n阈值说明：原文未给出触发干预的数值阈值与提示版本管理配置；若信号来源未提供判定，则视为缺失，不得自行臆造阈值或触发条件。\n   预期 干预判定结果：是否需要提示（布尔）、触发原因（枚举值或null）。分支A时结果标为“不生成提示，本轮结束”；分支B/C时结果含触发原因并进入后续。\n   失败时 若“回合级评估器干预需求信号”完全缺失，无法判定，则停止本步并报告缺项：缺少干预需求信号，无法判断本轮是否应触发导师提示，不生成提示。\n2. 对分支B/C的输入，按触发原因选择提示方向（互斥分支，一一对应）：\n- 缺失关键信息 → 指向聚焦式病史采集：提示询问现有信息是否足以支持结论、是否尚有未采集的关键病史信息需要确认。\n- 对话僵局或过早结束 → 指向总结确认：建议总结已获得的信息、确认已掌握的关键病史，再决定下一步。\n- 沟通破裂或患者表达痛苦 → 指向共情/建立关系沟通：提醒先回应患者表达的痛苦/不适，再进行后续询问。\n- 专业性问题 → 提醒保持专业与共情沟通，先确认患者表达的顾虑并妥善回应。\n- 触发原因无法归入上述类别（trigger_reason为null）→ 采用通用方向：提示询问现有信息是否足以支持初步结论、是否已回应患者不适、能否总结已确认的关键信息。\n若同一信号同时含多个原因，按原文列举顺序（缺失关键信息、对话僵局、过早结束、沟通破裂、专业性问题）取首个，或分别对应生成后合并为一条简短提示，但不得偏离上述方向。\n   预期 提示方向：与本例触发原因对应的主题类别（聚焦式病史采集／总结确认／共情与建立关系／专业与共情沟通／通用）。\n   失败时 若触发原因无法对应任何已知类别且不具备通用方向条件，则记录trigger_reason为null，采用通用方向；若连输入学生发言与会话历史都缺失，则仅给出方向性提问而不引用具体患者内容，并报告输入不完整。\n3. 按第2步确定的提示方向撰写提示文本。要求：\n- 形式必须为反思性问题或简短引导语，例如“现有信息是否足以支持你的结论？”“是否已先回应患者表达的不适？”“能否总结你已确认的关键信息？”；不得写成诊断结论、鉴别诊断名称、标准答案、评分或纠正性断言。\n- 内容与触发原因严格对应，不引入与触发原因无关的诊断答案。\n- 若输入中提供了患者表达的痛苦、学生发言或会化历史，可引用其表达主题（不引用具体敏感细节）使提示贴合语境；不得透露病例脚本中的诊断线索或答案。\n- 不得输出任何“诊断答案”“正确诊断”“管理方案答案”类文本。\n   预期 候选提示文本：一条反思性问题或简短引导语，未包含诊断答案。\n   失败时 若生成的候选文本包含诊断名称、鉴别方向或答案性断言，则不得输出该文本，改为该方向的通用苏格拉底式问题；仍无法满足时报告生成失败，不输出答案性文本。\n4. 核对提示覆盖范围：确认提示指向以下至少一域，并与第2步的触发原因对应：聚焦式病史采集、诊断推理、总结确认、共情/建立关系沟通。可依据固定字段的判定：\n- promopt_matches_trigger_reason：提示内容与触发原因对应（如缺失信息对应询问现有信息是否足以支持结论），对应为true，否则false。\n- promopt_covers_focused_history_taking：提示指向聚焦式病史采集时为true。\n- promopt_covers_reasoning_summarizing_empathic：覆盖诊断推理、总结确认、共情/建立关系沟通中至少一域时为true。\n- promopt_is_socratic_question_or_brief_hint：提示为反思性问题或简短提示时为true。\n- promopt_discloses_diagnostic_answer：出现直接披露诊断答案时为true。\n若promopt_matches_trigger_reason=false或promopt_discloses_diagnostic_answer=true，则退回第3步重写成对应方向的苏格拉底式提示；不得保留答案性内容。\n   预期 核验后的提示文本及其覆盖域判定（各固定字段布尔值）。\n   失败时 若重写后仍无法满足“与触发原因对应”且“不披露诊断答案”，则停止输出该用户可见提示，保留触发记录并把提示文本标为空，向用户报告：本轮提示未通过自检，未显示。\n5. 输出最终结果（面向用户可见）：\n- 在聊天框上方显示第4步核验后的导师提示文本。\n- 返回触发记录，含触发原因（trigger_reason，枚举值或null）与提示文本原文。\n- 若第1步分支A（无需干预），则不显示提示、不输出触发记录或按“无提示”处理，fixed字段全为false、trigger_reason为no_intervention_needed。\n- 若信号无法归入原文原因，trigger_reason为null，trigger_record_present据记录是否含原因与提示文本判定。\n- 提示仅在有意义的干预需求时出现；提示必须为问题或简短提示，不直接给出诊断答案；内容与触发原因对应。\n   预期 最终交付：聊天框上方的导师提示文本（分支A时为空/不显示）；触发记录（trigger_reason、提示文本）；各固定字段判定值。\n   失败时 若输出结构与上述要求不符（缺少触发记录或提示文本未通过核验），则停止展示提示，仅返回缺口说明并报告原因；不输出诊断答案。\n## 输出\n显示在聊天框上方的导师提示文本；触发记录（触发原因、提示内容）。\n## 完成条件\n提示仅出现在评估器标记干预需求时；提示形式为问题或简短提示；内容与触发原因对应；不直接给出诊断答案。\n提示仅在评估器标记干预需求时出现；提示为问题或简短提示而非诊断答案；提示内容与触发原因对应（如缺失信息对应询问信息是否充分）。\n## 离线自检\n正常输入 合成输入：开放式病例访谈第5轮，回合级评估器信号标记为“缺失关键信息”（学生提问“我大概知道是什么病了，我先记下来”，但未询问相关全身与既往病史），学生发言与会话历史可读。\n第1步：信号明确标记干预需求，触发原因可归入“缺失关键信息”，进入分支C。\n第2步：方向选择“缺失关键信息→聚焦式病史采集”。\n第3步：生成“在形成结论前，现有信息是否足以支持你的判断？还有哪些关键病史尚未确认？”\n第4步：核验为苏格拉底式问题、与触发原因对应、覆盖聚焦式病史采集与诊断推理、不含诊断答案，各字段为true/对应真值。\n第5步：在聊天框上方显示该提示，并返回触发记录（trigger_reason=missing_key_information、提示文本）。\n条件不满足 合成输入：回合级评估器信号标明“no meaningful intervention needed”（无需干预），学生当前轮正常采集病史。\n第1步：走分支A，不生成提示，结束本轮。\n第2–4步：不进入。\n第5步：不显示任何提示，固定字段全为false、trigger_reason=no_intervention_needed，不输出提示文本。\n另一边界：信号含干预需求但触发原因无法归入原文五类，则trigger_reason=null，按通用方向生成苏格拉底式问题并如实保留null，不臆造原因，也不得输出诊断答案或编造阈值。\n## 限制\n干预需求的判定阈值与触发策略配置、提示版本管理为待确认项（原文提到保守阈值与提示版本记录）。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"socratic-tutor-scaffolding\",\n    \"functionIds\": [\n      \"socratic-tutor-scaffolding\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"当前模型依据回合级评估器给出的干预需求信号（缺失关键信息、对话僵局、过早结束、沟通破裂、专业性问题）生成反思性问题或简短提示，不直接给出诊断答案；无额外执行入口依赖。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"not visible during the live examination interaction.\\n\\n\\nTutor prompts were triggered only when the turn evaluator identified\\na meaningful need for intervention, such as missing key information, conversational impasse, premature\\nclosure, communication breakdown, or professionalism concerns. \\n\\nInstead, prompts were phrased as\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"reflective questions or brief hints, such as asking whether the current information was sufficient to support a\\nconclusion, reminding the student to address the patient’s expressed distress before continuing, or suggesting\\nthat the student summarize what had already been learned.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"turn evaluator provided phased support for focused history taking, diagnostic reasoning, summarization, and\\nempathic communication rather than relying on a single undifferentiated conversational agent. The design\\nalso intentionally avoided direct disclosure of diagnostic answers, aligning with the principle that AI should\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"回合级评估器写入的干预需求信号（含触发原因枚举）、当前学生发言、会话历史、病例脚本。\",\n      \"steps\": [\n        \"接收回合级评估器的干预需求信号；若信号为空或未标记需要干预，则不生成提示并结束本轮（提示仅在评估器标记有意义干预需求时出现）。\",\n        \"按触发原因选择提示方向：缺失关键信息→询问现有信息是否足以支持结论；沟通破裂/患者表达痛苦→提醒先回应患者表达的痛苦再继续；过早结束或对话僵局→建议总结已获信息；专业性问题→指出需维持专业与共情沟通。\",\n        \"将提示写成反思性问题或简短引导语（如“现有信息是否足以支持你的结论？”“是否已先回应患者表达的不适？”“能否总结你已确认的关键信息？”），禁止包含诊断名称、鉴别方向或答案性断言。\",\n        \"覆盖聚焦式病史采集、诊断推理、总结确认与共情/建立关系四类提示主题，并与触发原因一一对应。\",\n        \"输出显示在聊天框上方的导师提示文本，并记录触发原因与提示内容。\"\n      ],\n      \"output\": \"显示在聊天框上方的导师提示文本；触发记录（触发原因、提示内容）。\",\n      \"success\": \"提示仅出现在评估器标记干预需求时；提示形式为问题或简短提示；内容与触发原因对应；不直接给出诊断答案。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-education\",\n        \"subdomain\": \"tutor-scaffolding\",\n        \"task\": \"generate-socratic-prompt\",\n        \"inputs\": [\n          {\n            \"type\": \"intervention-signal\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"dialogue-history\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"tutor-prompt\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"trigger-log\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"not visible during the live examination interaction.\\n\\n\\nTutor prompts were triggered only when the turn evaluator identified\\na meaningful need for intervention, such as missing key information, conversational impasse, premature\\nclosure, communication breakdown, or professionalism concerns. \\n\\nInstead, prompts were phrased as\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"干预需求的判定阈值与触发策略配置、提示版本管理为待确认项（原文提到保守阈值与提示版本记录）。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"提示仅在评估器标记干预需求时出现；提示为问题或简短提示而非诊断答案；提示内容与触发原因对应（如缺失信息对应询问信息是否充分）。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：开放式病例访谈第5轮，回合级评估器信号标记为“缺失关键信息”（学生提问“我大概知道是什么病了，我先记下来”，但未询问相关全身与既往病史），学生发言与会话历史可读。\\n第1步：信号明确标记干预需求，触发原因可归入“缺失关键信息”，进入分支C。\\n第2步：方向选择“缺失关键信息→聚焦式病史采集”。\\n第3步：生成“在形成结论前，现有信息是否足以支持你的判断？还有哪些关键病史尚未确认？”\\n第4步：核验为苏格拉底式问题、与触发原因对应、覆盖聚焦式病史采集与诊断推理、不含诊断答案，各字段为true/对应真值。\\n第5步：在聊天框上方显示该提示，并返回触发记录（trigger_reason=missing_key_information、提示文本）。\",\n  \"negative\": \"合成输入：回合级评估器信号标明“no meaningful intervention needed”（无需干预），学生当前轮正常采集病史。\\n第1步：走分支A，不生成提示，结束本轮。\\n第2–4步：不进入。\\n第5步：不显示任何提示，固定字段全为false、trigger_reason=no_intervention_needed，不输出提示文本。\\n另一边界：信号含干预需求但触发原因无法归入原文五类，则trigger_reason=null，按通用方向生成苏格拉底式问题并如实保留null，不臆造原因，也不得输出诊断答案或编造阈值。\"\n}"
+    }
+  ]
+}

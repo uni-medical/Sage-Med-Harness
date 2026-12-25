@@ -1,0 +1,84 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:42bc85f716c81d490d9c36e4fe525c111f75755016adacd6410bf175a9d91551",
+    "name": "py-build-support-matrix-7debee33c6c5",
+    "source": {
+      "repository": "https://github.com/bryanwong17/BEACON",
+      "revision": "a5e8774c183c25224634280d89be5dd5eb9f8a4e"
+    },
+    "description": "py-build-support-matrix-7debee33c6c5 --json <JSON 对象> · def build_support_matrix(\n    R: Dict[str, Dict[str, float]],\n    candidates: List[str],\n    choices: List[str],\n    eps: float = 1e-6,\n) -> np.ndarray: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "build_support_matrix",
+        "inputs": [
+          {
+            "type": "Dict[str, Dict[str, float]]",
+            "format": "R"
+          },
+          {
+            "type": "List[str]",
+            "format": "candidates"
+          },
+          {
+            "type": "List[str]",
+            "format": "choices"
+          },
+          {
+            "type": "float",
+            "format": "eps"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "np.ndarray"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "acquisition",
+      "task": "build-support-matrix",
+      "inputs": [
+        {
+          "type": "support-scores",
+          "format": "dict"
+        },
+        {
+          "type": "patch-list",
+          "format": "list-str"
+        },
+        {
+          "type": "choices",
+          "format": "list-str"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "matrix",
+          "format": "ndarray"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/bryanwong17/BEACON\",\n  \"revision\": \"a5e8774c183c25224634280d89be5dd5eb9f8a4e\",\n  \"directory\": \"\",\n  \"bin\": \"py-build-support-matrix-7debee33c6c5\",\n  \"python\": {\n    \"path\": \"pipeline/acquisition.py\",\n    \"sha256\": \"a4e2a198cc1332f0df17d855f0901e82c671277917af6c4f3bd61fab5efca279\",\n    \"name\": \"build_support_matrix\",\n    \"signature\": \"def build_support_matrix(\\n    R: Dict[str, Dict[str, float]],\\n    candidates: List[str],\\n    choices: List[str],\\n    eps: float = 1e-6,\\n) -> np.ndarray:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"R\",\n        \"annotation\": \"Dict[str, Dict[str, float]]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"candidates\",\n        \"annotation\": \"List[str]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"choices\",\n        \"annotation\": \"List[str]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"eps\",\n        \"annotation\": \"float\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"np.ndarray\"\n  },\n  \"project\": {\n    \"entry\": \"pipeline/acquisition.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"pipeline/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"pipeline/acquisition.py\",\n        \"sha256\": \"a4e2a198cc1332f0df17d855f0901e82c671277917af6c4f3bd61fab5efca279\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

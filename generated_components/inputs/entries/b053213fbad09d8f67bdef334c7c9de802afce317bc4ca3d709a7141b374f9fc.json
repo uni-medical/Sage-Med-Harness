@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:04169b457348e026b115d16434e2e22208c266638f640098de6a5a60b3f1e3ae",
+    "type": "skill",
+    "name": "matched-active-control-session",
+    "description": "依据干预组会话时长、提示轮次数、音频反馈频率、设备新颖度与研究者行为，生成仅移除AI个性化与记忆锚点叙述的对照组会话脚本、逐轮提示、会话记录与转写，并输出5维匹配及AIGC残留字段。适用于单次配对会话的主动对照条件交付与记录核对；不替代正式保真度检查。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：主动对照条件的手动交付保真度检查方式，原文指出未做正式保真度检查。",
+      "会话时长、提示轮次数等匹配参数需由使用者提供，原文仅说明匹配维度而未给固定数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "control-delivery",
+      "subdomain": "matched-session",
+      "task": "active-control-script",
+      "inputs": [
+        {
+          "type": "matching-parameters",
+          "format": "json"
+        },
+        {
+          "type": "session-uttrance",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "control-session-script",
+          "format": "text"
+        },
+        {
+          "type": "control-transcript",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: matched-active-control-session\ndescription: \"依据干预组会话时长、提示轮次数、音频反馈频率、设备新颖度与研究者行为，生成仅移除AI个性化与记忆锚点叙述的对照组会话脚本、逐轮提示、会话记录与转写，并输出5维匹配及AIGC残留字段。适用于单次配对会话的主动对照条件交付与记录核对；不替代正式保真度检查。\"\n---\n\n# matched-active-control-session\n## 输入\n干预组会话的匹配参数：会话时长、提示轮次数、音频反馈频率、设备新颖度与研究者行为；对照组逐轮参与者发言记录。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从输入读取干预组参数：会话时长D_i、提示轮次数N_i（不是参与者发言轮次数）、音频反馈频率F_i、设备新颖度V_i、研究者行为B_i；以及对照组每轮参与者发言记录R_c。确定对照组实际会话时长D_c时严格按优先级：1）若R_c元数据直接记录实际会话时长，优先直接采用该值，即使另有时间戳也不再推算；2）未记录实际时长时，若记录会话起止时间，D_c=结束时间−开始时间；3）仍无时，若仅有各轮起止时间，D_c=最晚结束时间−最早开始时间。统一时长单位后比较D_c与D_i：二者均可得且相等→matched_duration=true；二者均可得但不等→false；任一方缺失或无法确定→null，不得用猜测值补齐。同时记录R_c的参与者发言轮次数M，作为后续不得增删的既有轮次；对照组提示目标数取N_i，不预先取M。输出第1步会话结构：干预参数、D_c、目标提示数N_i、M、matched_duration。\n   预期 第1步会话结构记录，含D_i、N_i、F_i、V_i、B_i、D_c、目标提示数N_i、既有发言轮次数M及matched_duration。\n   失败时 若R_c整体缺失，停止并报告缺少对照组逐轮发言记录；若仅时长数据缺失或无法由记录确定，matched_duration=null并保留其他可用参数继续，报告中注明缺失原因。\n2. 以第1步目标提示数N_i为准生成对照组研究者提示，不得把既有发言轮次数M当作提示轮次数。每条提示须由B_i中可执行的研究者行为形成，去除任何AI生成的个性化内容及记忆锚点驱动的叙述；这些提示是研究者按方案执行的脚本，不属于待移除的AIGC系统个性化内容，但不得添加AI个性化或记忆锚点叙述。把提示挂接到R_c已有的M个发言轮次之前，允许同一轮前放多条、某些轮前不放，严禁为凑提示数增加、删除或合并参与者发言轮次。可行性：N_i=0→生成0条提示，N_c=0；N_i>0且M≥1、B_i有可用行为→可重复使用行为描述在M个既有轮次上布置恰好N_i条提示，N_c=N_i；N_i>0且M=0或B_i无可用行为→无法在不增删发言轮次前提下形成N_i条，按能形成的数量记N_c（含0），不得增删轮次。比较N_c与N_i：N_i可得且N_c=N_i→matched_prompting_turns=true；二者可得但不等→false；N_i缺失→null。输出控制组会话脚本与逐轮提示（含每条提示文本、对应B_i行为、挂接轮次）、提示总数N_c及matched_prompting_turns。\n   预期 第2步对照组会话脚本与逐轮提示，含N_i条目标提示或无法形成时的实际N_c条、每条对应B_i行为与挂接的既有参与者轮次、N_c和matched_prompting_turns。\n   失败时 若N_i缺失，不生成猜测条数，matched_prompting_turns=null并报告；若因不增删既有参与者轮次或缺少可用B_i行为而无法形成目标提示，记录实际N_c、判false并报告缺口，其余字段不因此作废。\n3. 合并第2步提示与R_c参与者逐轮发言，不增删M个参与者轮次，形成对照组会话记录与逐轮转写文本。逐轮保留参与者原发言和研究者提示文本；转写中不得含AI生成的个性化内容或记忆锚点驱动的叙述，此处AIGC指干预系统生成的个性化内容，不是按方案执行的研究者提示。对记录与转写做逐段核验：若发现此类内容，仅删除该内容本身，不改写或删除参与者其他发言，并复核；完全清除→control_session_record_present=false；仍有残留或无法确认其边界→true。再从最终记录读取或统计：音频反馈频率F_c，明确记录为0则取0，未记录则null，采用与F_i同一口径；设备新颖度V_c；实际研究者行为C_c。逐项与干预参数比较：均可得且一致→对应matched_audio_feedback、matched_device_novelty、matched_researcher_behavior为true；均可得但不一致→false；任一方缺失→null。设备或行为描述仅措辞、次序不同但指向同一水平或同一行为集合，视为一致；有实质偏离或额外行为则不一致。D_c沿用第1步、N_c沿用第2步，不重新计算。输出最终会话记录、转写文本、control_session_record_present及三个匹配字段。\n   预期 第3步对照组会话记录与逐轮转写文本，已移除可识别的AIGC个性化与记忆锚点叙述；含control_session_record_present、matched_audio_feedback、matched_device_novelty、matched_researcher_behavior及所用F_c、V_c、C_c。\n   失败时 若无法读取或合并R_c与第2步提示，停止并报告；若AIGC或记忆锚点内容无法清除或边界无法确认，保留记录并置control_session_record_present=true，第4步success将为false；若音频反馈、设备新颖度或研究者行为记录缺失，对应字段记null并报告，不用猜测值补齐，其余字段照常完成。\n4. 汇总第1步matched_duration、第2步matched_prompting_turns及提示数N_c、第3步matched_audio_feedback、matched_device_novelty、matched_researcher_behavior与control_session_record_present，形成5维匹配情况记录，每维写干预值、对照值、判定true/false/null及证据来源。须明确注明：本次仅基于会话记录逐项比对，未进行正式保真度检查，即未由独立评分者核验研究者对匹配方案的依从性，不能据此声称手动交付的主动对照已在临床意义上复制干预的交互结构与节奏。按充要条件计算success：5个matched_*全部严格为true且control_session_record_present严格为false时为true；任一为false、null或control_session_record_present非false时为false。最后交付：对照组会话脚本与逐轮提示（第2步）、对照组会话记录与逐轮转写文本（第3步）、5维匹配记录、6个固定字段及fidelity_check值为not_formally_conducted、success。\n   预期 最终交付包：对照组会话脚本与逐轮提示、对照组会话记录与转写文本、5维匹配记录、control_session_record_present、matched_duration、matched_prompting_turns、matched_audio_feedback、matched_device_novelty、matched_researcher_behavior、fidelity_check值为not_formally_conducted及success。\n   失败时 若任一五维匹配字段为false或null，或control_session_record_present=true，success=false并逐项报告不一致、缺失或残留证据；仍交付已得的脚本、记录、转写与各字段，不得把未完成项标成匹配或将未做的正式保真度检查写成已完成。\n## 输出\n对照组会话脚本与逐轮提示；对照组会话记录与转写文本（不含 AIGC 内容）；5 维匹配情况记录。\n## 完成条件\n对照组会话在 5 个匹配维度上与干预组一致；对照组转写文本不含 AI 生成或记忆锚点驱动的叙述内容。\n对照组会话在 5 个匹配维度上与干预组一致；对照组转写文本不含 AI 生成或记忆锚点驱动的叙述内容。\n## 离线自检\n正常输入 合成正常输入：干预组D_i=20分钟，N_i=5，F_i=2次/会话，V_i=首次使用的标准平板设备，B_i=5项研究者行为（问候确认、开放式回忆提示、倾听与情感确认、细节追问、结束致谢）。对照组R_c元数据直接写“实际会话时长20分钟”，有6个有序参与者发言轮次且均无起止时间戳，参与者发言不含AIGC或记忆锚点叙述；R_c记录音频反馈2次、设备同为首次使用标准平板、研究者实际行为对应上述5项。按步骤：第1步直接采用元数据D_c=20，覆盖无时间戳情形，M=6，matched_duration=true；第2步不取M=6而按N_i=5，将5条提示分布到6个既有轮次（前5个轮次各1条，第6个轮次0条），N_c=5，matched_prompting_turns=true；第3步保留6个发言轮次，转写无AIGC，control_session_record_present=false，F_c=2、V_c同、C_c覆盖5项，三个匹配字段均为true；第4步五项全true且无AIGC，success=true，并注明未做正式保真度检查。\n条件不满足 合成边界输入：干预组D_i=25分钟，N_i=3，F_i=2次/会话，V_i=首次使用设备Y，B_i=3项研究者行为。对照组R_c未直接记录实际会话时长，但记录会话起止0—25分钟，故D_c=25，matched_duration=true；M=2个参与者发言轮次且M小于N_i，均无起止时间；R_c明确记录音频反馈为缺失或未记录，设备为首次使用设备Y，研究者实际行为覆盖B_i三项，参与者发言无AIGC。按步骤：第1步用起止时间得D_c=25，M=2；第2步按N_i=3在2个既有轮次前分配3条提示，同一轮前可多条且不增删发言轮次，N_c=3，matched_prompting_turns=true；第3步记录与转写无AIGC，control_session_record_present=false，matched_device_novelty=true、matched_researcher_behavior=true，但音频反馈未记录→F_c=null、matched_audio_feedback=null；第4步因存在null，success=false，其余已得产出照常交付并报告音频反馈记录缺口。\n## 限制\n待确认：主动对照条件的手动交付保真度检查方式，原文指出未做正式保真度检查。\n会话时长、提示轮次数等匹配参数需由使用者提供，原文仅说明匹配维度而未给固定数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"matched-active-control-session\",\n    \"functionIds\": [\n      \"active-control-condition-delivery\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能是会话实施规程，可由 currentModel 依原文 5 个匹配维度（会话时长、提示轮次数、音频反馈频率、设备新颖度、研究者行为）生成对照组会话脚本与逐轮提示，仅移除 AI 生成的个性化与记忆锚点驱动的叙述内容，并整理对照组会话记录与转写文本（不含 AIGC 内容）。原文明确未做正式保真度检查，故保真度核对作为待确认约束记录，不构成缺失入口。移除该项将缺少对照组会话脚本、会话记录与不含 AIGC 的转写文本。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The intervention group received assistance from the AIGC system, while the control group received an active control condition matched to the intervention group in session duration, number of prompting turns, frequency of audio feedback, device novelty, and researcher behavior, with only the AI-generated personalization and memory anchor–driven narrative remo\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"As described in the Procedures section, the control group received an active control matched to the intervention group on session duration, number of prompting turns, frequency of audio feedback, device novelty, and researcher behavior, with only the AI-generated personalization and memory anchor–driven narrative content removed.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This design was intended to isolate the specific contribution of AI-generated scaffolding rather than general attention or novelty effects. However, no formal fidelity check (eg, independent rating of researcher adherence to the matched protocol) was conducted to confirm that the manually delivered control condition in fact replicated the intervention’s int\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"干预组会话的匹配参数：会话时长、提示轮次数、音频反馈频率、设备新颖度与研究者行为；对照组逐轮参与者发言记录。\",\n      \"steps\": [\n        \"依据干预组会话的 5 个匹配维度确定对照组会话结构：会话时长、提示轮次数、音频反馈频率、设备新颖度与研究者行为保持一致。\",\n        \"生成对照组逐轮研究者提示与会话脚本，仅移除 AI 生成的个性化内容与记忆锚点驱动的叙述内容。\",\n        \"按脚本整理对照组会话记录与逐轮转写文本，核验转写文本中不含 AI 生成或记忆锚点驱动的叙述内容。\",\n        \"据实记录 5 个匹配维度的对照情况，并标明保真度检查未正式进行。\"\n      ],\n      \"output\": \"对照组会话脚本与逐轮提示；对照组会话记录与转写文本（不含 AIGC 内容）；5 维匹配情况记录。\",\n      \"success\": \"对照组会话在 5 个匹配维度上与干预组一致；对照组转写文本不含 AI 生成或记忆锚点驱动的叙述内容。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"control-delivery\",\n        \"subdomain\": \"matched-session\",\n        \"task\": \"active-control-script\",\n        \"inputs\": [\n          {\n            \"type\": \"matching-parameters\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"session-uttrance\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"control-session-script\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"control-transcript\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The intervention group received assistance from the AIGC system, while the control group received an active control condition matched to the intervention group in session duration, number of prompting turns, frequency of audio feedback, device novelty, and researcher behavior, with only the AI-generated personalization and memory anchor–driven narrative remo\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：主动对照条件的手动交付保真度检查方式，原文指出未做正式保真度检查。\",\n      \"会话时长、提示轮次数等匹配参数需由使用者提供，原文仅说明匹配维度而未给固定数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对照组会话在 5 个匹配维度上与干预组一致；对照组转写文本不含 AI 生成或记忆锚点驱动的叙述内容。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：干预组D_i=20分钟，N_i=5，F_i=2次/会话，V_i=首次使用的标准平板设备，B_i=5项研究者行为（问候确认、开放式回忆提示、倾听与情感确认、细节追问、结束致谢）。对照组R_c元数据直接写“实际会话时长20分钟”，有6个有序参与者发言轮次且均无起止时间戳，参与者发言不含AIGC或记忆锚点叙述；R_c记录音频反馈2次、设备同为首次使用标准平板、研究者实际行为对应上述5项。按步骤：第1步直接采用元数据D_c=20，覆盖无时间戳情形，M=6，matched_duration=true；第2步不取M=6而按N_i=5，将5条提示分布到6个既有轮次（前5个轮次各1条，第6个轮次0条），N_c=5，matched_prompting_turns=true；第3步保留6个发言轮次，转写无AIGC，control_session_record_present=false，F_c=2、V_c同、C_c覆盖5项，三个匹配字段均为true；第4步五项全true且无AIGC，success=true，并注明未做正式保真度检查。\",\n  \"negative\": \"合成边界输入：干预组D_i=25分钟，N_i=3，F_i=2次/会话，V_i=首次使用设备Y，B_i=3项研究者行为。对照组R_c未直接记录实际会话时长，但记录会话起止0—25分钟，故D_c=25，matched_duration=true；M=2个参与者发言轮次且M小于N_i，均无起止时间；R_c明确记录音频反馈为缺失或未记录，设备为首次使用设备Y，研究者实际行为覆盖B_i三项，参与者发言无AIGC。按步骤：第1步用起止时间得D_c=25，M=2；第2步按N_i=3在2个既有轮次前分配3条提示，同一轮前可多条且不增删发言轮次，N_c=3，matched_prompting_turns=true；第3步记录与转写无AIGC，control_session_record_present=false，matched_device_novelty=true、matched_researcher_behavior=true，但音频反馈未记录→F_c=null、matched_audio_feedback=null；第4步因存在null，success=false，其余已得产出照常交付并报告音频反馈记录缺口。\"\n}"
+    }
+  ]
+}

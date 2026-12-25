@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/92088470e1464784b28c9cbc",
+  "entryVersion": "1b8d9ba3d85f6d33edf772d7b142d7d3596c8c6b20de8d2d9746122e653d2ef0",
+  "description": "本插件以默认叠加方式接入 DSH 的 systemPrompt 服务，实现 MedicalHarness 论文中的上下文管理（context management）机制：按次轮估算请求输入 token，当估算输入达到预算扣除 5% 预留给估算误差之后的 80% 阈值时，把较旧回合归纳入摘要队列并更新摘要片段，保留近期原始交互；通过 ctx.systemPrompt.context 动态注入当前上下文片段与 compaction 摘要，并在生成摘要时订阅上报 compaction 事件。工具结果超过 24K 字符时截断并标注。插件只暴露纯函数与提示片段，不改变任务工具与会话存储后端。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "90af79a2b998eb1fc549f9ec0be1fe0bbff23f0a0731d792f59dd3a9cafd7930"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "dea1477f1d02cb825e19c5c7f47b6af3e9d1495266df79ff847cc2292cb53b47"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "c116e86701b1b85173d09483ac355ff95abcd41aee65affed6d4fa1dca5d3921"
+    }
+  ]
+}

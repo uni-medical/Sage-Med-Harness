@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5ce0e4fc603668b0592eb452",
+  "entryVersion": "23545e61d99b40192c2b2f9a4e844eabf1c14c32b8105a661dabfece9ec54543",
+  "description": "本插件实现“激活前披露报告与显式确认闸门”。在 permissions 角色，它通过 ctx.tools.guard 注册执行前工具守卫，并注册三个带插件前缀的合成工具：preactivation_gate_prepare 接收合成的功能源码、声明的数据访问范围、受影响抽象工作流、通信接口和由宿主显式提供的预设风险模式集合，执行基于预设 token 的静态匹配并保存结构化披露报告；preactivation_gate_confirm 仅在 confirmed 为 true 且 reportId 与当前报告一致时记录显式确认；preactivation_gate_activate 表示合成新功能的激活动作。未生成报告、未显式确认或确认绑定旧报告时，守卫在激活工具执行前拦截并返回原因；确认后放行，激活状态更新且返回 activated:true。插件默认 gateEnabled=true，只有宿主显式设置才能关闭闸门以作基线。插件不提供默认风险模式，不调用外部模型，不接入真实业务系统，也不作临床判断。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b2156a5a63bb3a54a21726536401fb7ad386f4a221bd90be7af9e4d61b38f10f"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f6abfcbc1b1d0021e7cb00949bd8a4e4c35c1a3f360dc2da838c8e41422d9f4c"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "e882fcadd5be82b9b421dd287b64b89081febca24049c28ff89b826a224ecc2f"
+    }
+  ]
+}

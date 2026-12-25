@@ -1,0 +1,104 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3d7d87108a41abfdf6c3539775d523447260d34d5db023b92d99cc218033dd71",
+    "type": "skill",
+    "name": "care-image-grounded-adjudication",
+    "description": "针对医学图像二选一互斥判别的 CORE 式对比裁决技能：在零样本、无微调、无外部工具条件下运行假设条件化的方案。使用当前多模态模型生成 EA/EB，由 Judge 行逐条图像一致性核对、核对被拒主张、重校准跨证据解释、多视角交叉核对后给出标签与理由。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未给出 Judge 对主张与图像一致性评分的具体评分或阈值规则。",
+      "原文未给出判定主张“与图像不符”的具体标准。",
+      "原文未给出触发跨证据重校准的具体条件。",
+      "原文未给出多视角信息的组织方式与核对规则。",
+      "原文实验使用 Gemini-3-Flash 与开源 MLLM，此处由当前 DSH 模型执行 Judge，属 LLM-as-judge，模型差异可能改变判定，不复现原文报告的准确率等数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-image-reasoning",
+      "subdomain": "contrastive-adjudication",
+      "task": "image-grounded-claim-adjudication",
+      "inputs": [
+        {
+          "type": "medical-image",
+          "format": "image"
+        },
+        {
+          "type": "binary-hypotheses",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "decision-label",
+          "format": "text"
+        },
+        {
+          "type": "evidence-consistency-assessment",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "evidence-verification",
+      "subdomain": "cross-agent-recalibration",
+      "task": "reject-unsupported-claims",
+      "inputs": [
+        {
+          "type": "evidence-set",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "rejected-claim-list",
+          "format": "text"
+        },
+        {
+          "type": "recalibrated-evidence",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "evidence-verification",
+      "subdomain": "multi-view-cross-check",
+      "task": "localized-claim-cross-check",
+      "inputs": [
+        {
+          "type": "evidence-set",
+          "format": "text"
+        },
+        {
+          "type": "multi-view-image",
+          "format": "image"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "excluded-localized-claim",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: care-image-grounded-adjudication\ndescription: \"针对医学图像二选一互斥判别的 CORE 式对比裁决技能：在零样本、无微调、无外部工具条件下运行假设条件化的方案。使用当前多模态模型生成 EA/EB，由 Judge 行逐条图像一致性核对、核对被拒主张、重校准跨证据解释、多视角交叉核对后给出标签与理由。\"\n---\n\n# care-image-grounded-adjudication\n## 输入\n一张医学图像 x，以及用户给定的互斥二选一标签假设 A、B（如 atypical nevus 对 melanoma、pulmonary edema 对 pneumonia，须互斥）；零样本、无任务微调、无外部工具。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 本步由当前执行者直接完成，不调用外部工具；在零样本、无任务微调条件下运行，并保留以下输入的真实形态与来源：\n- 医学图像 x：用户提供，可以是皮肤病变图像（如 atypical nevus 对 melanoma）、胸部影像（如 pulmonary edema 对 pneumonia）或其他二选一互斥判别图像；多视角或多区域信息以图像本身或随附说明提供。\n- 两个互斥标签假设 A、B：用户给定，必须互斥；若未给出互斥假设，则停止并报告缺少任务标签。\n本步按 Agent1 角色执行：仅在假设 y=A 成立的条件下，对图像 x 生成证据集 EA。\n- 只做证据生成，不做最终决策，不比较 A 与 B，也不引入外部工具、检索结果或任务微调。\n- 每条证据为独立编号的具体视觉主张，写清三件事：所见视觉内容（位置、形态、颜色、边界、结构关系等可核对描述）、该所见如何支持 A 的推断句、该主张是否涉及局部区域或单视角。\n- 证据集只保留与 A 一致的主张；若图像内容无法支持某主张，则不得写入。\n- 证据集格式：EA=[{id:\"A1\",claim:\"具体主张\",visual_basis:\"可核对视觉依据\",support:\"支持 A 的推断\",scope:\"全局/局部及哪一视角\"},...]。\n完成后把 EA 交给第 2 步的 Judge 使用；本步产出仅作后续核对的输入，不输出任何标签。\n   预期 EA：假设 y=A 下的编号证据集，每条含 id、claim（具体视觉主张）、visual_basis（图像可核对依据）、support（支持 A 的推断）、scope（是否局部或单视角）。不含最终判定。\n   失败时 若图像不可读、缺少语义或未给出互斥标签 A、B，则停止并报告输入缺项；不自行补造标签、图像描述或医学事实。若模型无法从图像得到任何可核对主张，返回空证据集并注明，交由后续步骤按缺乏支持处理，不输出标签。\n2. 本步由当前执行者直接完成，不调用外部工具。\n角色：Agent2，仅在假设 y=B 成立的条件下，对同一图像 x 生成证据集 EB。\n- 不参考、不模仿 EA 的结论，不比较 A 与 B，不做最终决策。\n- 每条证据为独立编号的具体视觉主张，写清三件事：所见视觉内容（位置、形态、颜色、边界、结构关系等可核对描述）、该所见如何支持 B 的推断句、该主张是否涉及局部区域或单视角。\n- 证据集只保留与 B 一致的主张；图像内容无法支持或与图像不符的主张不得写入。\n- 证据集格式：EB=[{id:\"B1\",claim:\"具体主张\",visual_basis:\"可核对视觉依据\",support:\"支持 B 的推断\",scope:\"全局/局部及哪一视角\"},...]。\n- 若图像含两个及以上视角或多区域信息，EB 中涉及局部区域的主张必须写明它对应哪一个视角或区域；本步只负责生成，不自行排除。\n完成后把 EA（第 1 步）与 EB（本步）连同原图 x 交给第 3 步。本步不输出标签。\n   预期 EB：假设 y=B 下的编号证据集，每条含 id、claim、visual_basis、support、scope；局部主张标明对应视角或区域。不含最终判定。\n   失败时 若图像不可读或标签定义不足，则停止并报告输入缺项；若无法从图像得到可核对主张，返回空 EB 并注明，交由后续按缺乏支持处理。不得用 A 的证据替代 B 的证据。\n3. 本步由当前执行者直接完成，不调用外部工具。Judge 接收原图 x、EA（第 1 步）与 EB（第 2 步），执行图像一致性核对：\n- 逐条核对 EA 与 EB 中的每一条主张，将其 visual_basis 与图像 x 的实际可见内容对照，判断该主张与图像是“一致”“矛盾”还是“缺乏图像支持”。\n- 只使用原图与两份证据集内容进行视觉一致性判断；不引入新的医学证据、外部检索、外部知识、概率评分阈值或原文未给出的评分规则。\n- 对每条主张保留原 id、原主张文本与核对结论；不得篡改原主张后再核对。\n- 当无法从图像确认某项主张且无相反可见内容时，记为“缺乏图像支持”；当图中可见内容与该主张相反时，记为“矛盾”。\n- 具体一致性评分或数值阈值没有原文依据，本步不做数值打分。\n产出：EA 与 EB 的一致性核对记录，每条含 source(A/B)、id、claim、basis_check（图像实际所见）、status（一致/矛盾/缺乏图像支持）。\n   预期 claim_consistency_records：EA、EB 每条主张的图像核对表，含 source、id、claim、basis_check、status；status 取一致、矛盾、缺乏图像支持，不含评分或新医学证据。\n   失败时 若图像或任一证据集缺失，无法核对，则停止并要求补齐输入；若某条主张无法与图像对照，记入该条 status 为缺乏图像支持并在记录中注明原因，不猜测补齐。\n4. 本步由当前执行者直接完成，不调用外部工具。基于第 3 步的一致性核对记录执行拒绝与一致性评估：\n- 对被核对为“矛盾”或“缺乏图像支持”的主张逐条明确拒绝，并写明其与图像不符或缺乏支持之处，例如指出图中实际可见特征与该主张相反，或图像中未提供该主张所需证据。\n- 每条拒绝均须列出：来源假设（A/B）、id、原主张、拒绝理由（与图像不符或缺乏支持）、核对时看到的实际图像内容。\n- 被拒绝的主张不再作为支持该假设的依据；在统计每侧有效支持时，只计 status=一致 的主张。\n- 逐条核对每侧主张后，给出整组状态：该侧所有主张均获图像支持为 supported；存在与图像矛盾的主张为 contradictory；仅存在缺乏图像支持而未矛盾的主张时归为 unsupported（此处按整体结论归类：全部获支持用 supported，存在矛盾用 contradictory，否则为 unsupported）。\n- 两侧分别独立给出状态；任何一侧没有主张时，该侧记 unsupported 并说明图像未产生可核对主张。\n产出：拒绝清单与两侧一致性汇总。\n   预期 rejected_claims 列表（每条含 source、id、claim、reason、image_observed）及两侧汇总：A/B 各自一致性状态（supported/contradictory 之外的用词：supported、contradictory、unsupported）与有效支持项数。拒绝主张已从支持依据中排除。\n   失败时 若第 3 步记录缺失，停止并报告无法拒绝；若图像核对未完成，无法给出整体状态，报告缺项；部分主张无法核对时仅将其记为缺乏支持并拒绝，其余照常完成。\n5. 本步由当前执行者直接完成，不调用外部工具。在对比 EA、EB 时执行跨证据重校准：\n- 检查每条被某侧当作支持该假设的依据、但从图像对照看解释有误或在相反假设下更恰当的证据（如将 fragmented and non-cohesive architecture 误判为支持 atypical nevus 的情形）。\n- 对被重校准条目给出四项对照：原归属假设与原解释、图像实际所见、修正后解释、修正后它支持哪一侧或为何不支持原假设。\n- 重校准须与第 3、4 步的图像核对结果一致；重校准后若某条不再支持原假设，也须从该假设支持依据中移除或改判。\n- 对第 4 步已拒绝的主张，不再作为支持依据；重校准关注未被拒绝但被误读、误归属或解释不当的条目。\n- 若没有条目同时满足“被当作支持依据但经图像对照解释有误”这一条件，则重校准清单为空并注明未发现须重校准条目，不得编造条目。\n产出：重校准对照记录。\n   预期 recalibration_records：每条含 source、id、original_interpretation、image_observed、corrected_interpretation、post_calibration_support；若无则记录空清单及说明。\n   失败时 若图像核对记录缺失，无法判断误读，停止并报告；若某条重校准判断不确定，注明不确定而不将其纳入明确支持依据，其余照常完成。\n6. 本步由当前执行者直接完成，不调用外部工具。执行多视角交叉核对：\n- 仅当图像包含多视角或多区域信息时进行：把 EA、EB 中 scope 为局部区域或单视角的主张，与其他视角或区域的实际图像信息交叉核对。\n- 若某局部化主张在其他视角找不到对应支持，或与多视角信息不符（例如 focal RLL consolidation 缺乏多视角支持），则识别为缺乏多视角支持的局部化主张，写明它对应哪些视角、哪些视角未支持或不符。\n- 被排除的局部化主张不得作为最终判定的支持依据，须从对应侧的支持依据中移除。\n- 若图像为单视角或无多视角信息，本核对不适用；记录 multi_view_check_performed=false 并注明未执行，不得把单视角中无法交叉核对的局部主张自动当作被排除。\n产出：多视角核对记录与被排除局部化主张清单（若适用）。\n   预期 multi_view_records：是否执行多视角核对、每项局部主张对应视角及是否获多视角支持；unsupported_localized_claims 列表含 source、id、claim、views_checked、不符说明。局部主张已从支持依据中排除。\n   失败时 若图像存在多视角信息但视角对应关系无法从材料确认，则报告缺项并不对该局部主张作明确支持判断，其余核对照常完成；单视角时按不适用处理。\n7. 本步由当前执行者直接完成，不调用外部工具。汇总第 3-6 步结果并给出最终判定：\n- 判定只依据经图像一致性核对后仍为 status=一致的依据、重校准后的解释，以及排除缺乏多视角支持的局部化主张后的支持依据。被拒绝主张与被排除的局部主张不得用于判定。\n- 比较两侧经核对后剩余的有效支持依据，在 A、B 中给出恰为 A 或 B 之一的最终判定；不得为空或给出第三类。\n- 最终判定必须与修正后证据一致：选择有效支持依据更充分或更强的一侧；若两侧均无有效支持依据，仍须在 A、B 中选择其一但须注明证据不足，不得把缺乏支持的一方当作已有依据。\n- 输出：final_judgement（A 或 B）、整组一致性评估（claim_consistency_status 取 supported/contradictory/unsupported）、rejected_claims_listed 及拒绝清单、recalibration_applied 及对照记录、multi_view_check_performed 及被排除局部主张、supplementary_evidence_fixed=true（未引入新医学证据）、两侧修订后支持结论。\n- 说明：本技能由当前多模态模型执行 Judge，模型差异可能改变判定，不声称复现原文报告的准确率等数值。\n   预期 最终交付：final_judgement（恰为 A 或 B）、claim_consistency_status、rejected_claims_listed 及拒绝清单与理由、recalibration_applied 及原解释与修正后解释对照、multi_view_check_performed 及缺乏多视角支持的局部主张、supplementary_evidence_fixed、两侧修订后支持结论。\n   失败时 若第 3-6 步记录不完整，停止并报告缺项，不输出标签；若两侧有效依据均不足，仍给出 A 或 B 之一并明确标注证据不足与理由，不编造新医学证据。\n## 输出\n恰为 A 或 B 之一的最终二选一判定标签；Judge 对 EA、EB 的视觉一致性评估结果，含被识别为与图像不符的主张清单及其不符之处、跨证据重校准的原解释与修正后解释对照、被识别为缺乏多视角支持的局部化主张。\n## 完成条件\n对任意新输入图像输出恰为 A 或 B 之一；EA、EB 中每条主张均附图像一致性核对结果，被拒绝的主张明确标出不符之处且不再作为支持依据；被重校准条目给出原解释与修正后解释对照且最终判定与修正后证据一致；被排除的局部化主张指明与多视角信息不符之处且判定不基于该主张。\n对任意新输入图像，输出恰为 A 或 B 之一；判定附有对 EA、EB 中主张的图像一致性核对结果，且被判定为与图像不符的主张被明确标出。\n对任意新输入，每条被拒绝的主张都指明其与图像不符之处；被拒绝的主张不再作为支持该假设的依据。\n对任意新输入，被重校准的证据条目给出原解释与修正后解释的对照，且最终判定与修正后的证据一致。\n对任意新输入，被排除的局部化主张指明其与多视角信息不符之处，且最终判定不基于该主张。\n## 离线自检\n正常输入 合成输入：用户提供一张匿名胸部 CT 多视角影像（正位+侧位）与互斥标签 A=pulmonary edema、B=pneumonia。\n第1步：EA 生成如“双侧胸腔积液样密度影支持 A、心影增大提示液体负荷、无局部致密实变”等编号主张。\n第2步：EB 生成如“右肺下叶局部实变影支持 B（focal RLL consolidation）”等主张，并标注其为单视角局部主张。\n第3-4步：Judge 逐条对照原图；EA 主张获图像支持，B 的 focal RLL consolidation 在正侧位均未见对应支持，记为缺乏多视角支持并拒绝，理由写明多视角下未见该局部实变。B 侧整体标 unsupported，A 侧 supported。\n第5步：若有被误读条目则给对照，否则记录空清单。\n第6步：多视角核对执行，确认 focal RLL 主张缺乏其他视角支持并从 B 支持依据中排除。\n第7步：依据有效支持，在 A/B 中判定为 A（pulmonary edema），输出拒绝清单、重校准记录、多视角核对结果，supplementary_evidence_fixed=true。\n条件不满足 合成输入：用户提供一张匿名皮肤病变图像（单视角），给出互斥标签 A=melanoma、B=atypical nevus；图像显示病变整体对称、边界较规则。\n第1步：EA 作为假定 melanoma 的 Agent1 生成“病变内部明显混乱不对称（marked internal chaotic asymmetry）”等主张。\n第2步：EB 生成“整体架构对称、边界规则”等支持 B 的主张。\n第3步：Judge 逐条对照原图，发现整体架构对称与“内部显著混乱不对称”矛盾，记为 status=矛盾；“边界规则”等获图像支持，记为一致。\n第4步：拒绝 EA 的“内部显著混乱不对称”主张，理由写明图中病变整体架构对称、未见对应内部混乱不对称；A 侧整体 status=contradictory（与图像矛盾）；B 侧 supported。\n第5步：对被当作支持 A 但属误读的条目若存在则给重校准对照，并据此移除其支持作用。\n第6步：图像为单视角，multi_view_check_performed=false，注明不适用。\n第7步：仅依据经核对的有效支持（B 侧规则、对称等一致条），在 A/B 中判定为 B（atypical nevus），final_judgement 恰为 B，rejected_claims_listed 列出拒绝的 A 主张及不符之处，supplementary_evidence_fixed=true。\n## 限制\n原文未给出 Judge 对主张与图像一致性评分的具体评分或阈值规则。\n原文未给出判定主张“与图像不符”的具体标准。\n原文未给出触发跨证据重校准的具体条件。\n原文未给出多视角信息的组织方式与核对规则。\n原文实验使用 Gemini-3-Flash 与开源 MLLM，此处由当前 DSH 模型执行 Judge，属 LLM-as-judge，模型差异可能改变判定，不复现原文报告的准确率等数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"care-image-grounded-adjudication\",\n    \"functionIds\": [\n      \"contrastive-multi-agent-adjudication\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"CARE 三角色多步推理（Agent1/Agent2 在互斥假设下分头生成证据集，Judge 在不引入新医学证据的前提下逐条将主张与图像对照、拒绝不符主张、跨证据重校准、多视角交叉核对并给出二选一判定）可由 currentModel 直接完成，无需外部工具或专用权重。缺少此 Skill 则没有按原文 Judge 规程产出经图像核对的证据评估与最终标签的入口；目录中无覆盖该流程的候选。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"2, CARE is training-free and does not require external tools\\nor fine-tuning, but uses a structured multi-call inference with three roles. \\n\\nRole-conditioned evidence generation. \\n\\nThis\\nrole conditioning ensures that each agent is dedicated solely to evidence generation, rather than decision making. \\n\\nFinal Decision\\n(with recognized\\nfake evidence)\\n\\nAgent 3:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The Judge\\n\\n\\n\\nThe overview of Contrastive Agent Reasoning (CARE). \\n\\nevidence becomes hypothesis-consistent but potentially image-inconsistent. \\n\\nThe judge agent receives three inputs: the\\noriginal medical image x, the evidence set EA generated under hypothesis y = A,\\nand the evidence set EB generated under hypothesis y = B. Its task is to evaluate\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the plausibility of each evidence set by grounding the claims in the image. \\n\\nImportantly, the\\njudge does not introduce new medical evidence. \\n\\nWhy Contrastive Reasoning Benefits\\n\\nThe rationale of contrastive reasoning can be illustrated probabilistically. A single agent implicitly commits to a decision\\nŷ = arg max p(y | x),\\ny∈{A,B}\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"– We propose CARE, a novel multi-agent system that improves agent performance by explicitly structuring disagreement, without additional training.\\n\\n\\nIn this study, we focus on image-only prediction of report-derived labels under\\na forced exclusive-or (XOR) setting.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"detecting fabricated or misinterpreted claims and for effective adjudication.\\n\\n\\nIn the first case, the melanoma\\nagent claims “marked internal chaotic asymmetry” that conflicts with the lesion’s overall symmetric architecture, which the judge explicitly flags and rejects\\nvia image-grounded claim checking, yielding the correct atypical nevus decision.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Second, CARE enables cross-agent evidence recalibration. \\n\\nIn our example, a fragmented\\nand non-cohesive architecture is mistakenly interpreted during evidence generation as favoring atypical nevus. \\n\\nFinally, CARE can identify an unsupported localized claim from the pneumonia agent by cross-checking\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一张医学图像 x，以及用户给定的互斥二选一标签假设 A、B（如 atypical nevus 对 melanoma、pulmonary edema 对 pneumonia，须互斥）；零样本、无任务微调、无外部工具。\",\n      \"steps\": [\n        \"Agent1 仅在假设 y=A 下对图像 x 生成证据集 EA；Agent2 仅在假设 y=B 下对图像 x 生成证据集 EB。两者只做证据生成，不做最终决策。\",\n        \"Judge 接收原图 x 与 EA、EB；对两份证据集中的每一条具体主张，逐条与图像实际内容对照，评估其视觉一致性，不引入新的医学证据。\",\n        \"对与图像不符或缺乏图像支持的主张明确标出，并指明其与图像不符之处（例如声称 marked internal chaotic asymmetry，而病变整体架构对称）；被拒绝的主张不再作为支持该假设的依据。\",\n        \"对在证据生成阶段被误读或解释不当的证据执行跨证据重校准，给出原解释与修正后解释的对照（例如将 fragmented and non-cohesive architecture 误判为支持 atypical nevus）。\",\n        \"对含多视角或多区域信息的图像，将局部化主张（例如 focal RLL consolidation）与多视角信息交叉核对，识别缺乏多视角支持的主张并从判定依据中排除。\",\n        \"依据经上述核对和重校准后的证据，在 A、B 中给出恰为其一的最终判定标签。\",\n        \"输出最终标签，以及两份证据集主张的视觉一致性评估结果（含被拒绝的主张清单与理由）。\"\n      ],\n      \"output\": \"恰为 A 或 B 之一的最终二选一判定标签；Judge 对 EA、EB 的视觉一致性评估结果，含被识别为与图像不符的主张清单及其不符之处、跨证据重校准的原解释与修正后解释对照、被识别为缺乏多视角支持的局部化主张。\",\n      \"success\": \"对任意新输入图像输出恰为 A 或 B 之一；EA、EB 中每条主张均附图像一致性核对结果，被拒绝的主张明确标出不符之处且不再作为支持依据；被重校准条目给出原解释与修正后解释对照且最终判定与修正后证据一致；被排除的局部化主张指明与多视角信息不符之处且判定不基于该主张。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-image-reasoning\",\n        \"subdomain\": \"contrastive-adjudication\",\n        \"task\": \"image-grounded-claim-adjudication\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-image\",\n            \"format\": \"image\"\n          },\n          {\n            \"type\": \"binary-hypotheses\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"decision-label\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"evidence-consistency-assessment\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The Judge\\n\\n\\n\\nThe overview of Contrastive Agent Reasoning (CARE). \\n\\nevidence becomes hypothesis-consistent but potentially image-inconsistent. \\n\\nThe judge agent receives three inputs: the\\noriginal medical image x, the evidence set EA generated under hypothesis y = A,\\nand the evidence set EB generated under hypothesis y = B. Its task is to evaluate\"\n        }\n      },\n      {\n        \"domain\": \"evidence-verification\",\n        \"subdomain\": \"cross-agent-recalibration\",\n        \"task\": \"reject-unsupported-claims\",\n        \"inputs\": [\n          {\n            \"type\": \"evidence-set\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"rejected-claim-list\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"recalibrated-evidence\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Second, CARE enables cross-agent evidence recalibration. \\n\\nIn our example, a fragmented\\nand non-cohesive architecture is mistakenly interpreted during evidence generation as favoring atypical nevus. \\n\\nFinally, CARE can identify an unsupported localized claim from the pneumonia agent by cross-checking\"\n        }\n      },\n      {\n        \"domain\": \"evidence-verification\",\n        \"subdomain\": \"multi-view-cross-check\",\n        \"task\": \"localized-claim-cross-check\",\n        \"inputs\": [\n          {\n            \"type\": \"evidence-set\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"multi-view-image\",\n            \"format\": \"image\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"excluded-localized-claim\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"against multi-view evidence, preventing a false pneumonia prediction and correctly concluding pulmonary edema. \\n\\nIn this study, we benchmark multiple MLLM-based agents and find their performance limited. \\n\\nSecond, agents were evaluated without external tools. Future work could investigate\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未给出 Judge 对主张与图像一致性评分的具体评分或阈值规则。\",\n      \"原文未给出判定主张“与图像不符”的具体标准。\",\n      \"原文未给出触发跨证据重校准的具体条件。\",\n      \"原文未给出多视角信息的组织方式与核对规则。\",\n      \"原文实验使用 Gemini-3-Flash 与开源 MLLM，此处由当前 DSH 模型执行 Judge，属 LLM-as-judge，模型差异可能改变判定，不复现原文报告的准确率等数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新输入图像，输出恰为 A 或 B 之一；判定附有对 EA、EB 中主张的图像一致性核对结果，且被判定为与图像不符的主张被明确标出。\\n对任意新输入，每条被拒绝的主张都指明其与图像不符之处；被拒绝的主张不再作为支持该假设的依据。\\n对任意新输入，被重校准的证据条目给出原解释与修正后解释的对照，且最终判定与修正后的证据一致。\\n对任意新输入，被排除的局部化主张指明其与多视角信息不符之处，且最终判定不基于该主张。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：用户提供一张匿名胸部 CT 多视角影像（正位+侧位）与互斥标签 A=pulmonary edema、B=pneumonia。\\n第1步：EA 生成如“双侧胸腔积液样密度影支持 A、心影增大提示液体负荷、无局部致密实变”等编号主张。\\n第2步：EB 生成如“右肺下叶局部实变影支持 B（focal RLL consolidation）”等主张，并标注其为单视角局部主张。\\n第3-4步：Judge 逐条对照原图；EA 主张获图像支持，B 的 focal RLL consolidation 在正侧位均未见对应支持，记为缺乏多视角支持并拒绝，理由写明多视角下未见该局部实变。B 侧整体标 unsupported，A 侧 supported。\\n第5步：若有被误读条目则给对照，否则记录空清单。\\n第6步：多视角核对执行，确认 focal RLL 主张缺乏其他视角支持并从 B 支持依据中排除。\\n第7步：依据有效支持，在 A/B 中判定为 A（pulmonary edema），输出拒绝清单、重校准记录、多视角核对结果，supplementary_evidence_fixed=true。\",\n  \"negative\": \"合成输入：用户提供一张匿名皮肤病变图像（单视角），给出互斥标签 A=melanoma、B=atypical nevus；图像显示病变整体对称、边界较规则。\\n第1步：EA 作为假定 melanoma 的 Agent1 生成“病变内部明显混乱不对称（marked internal chaotic asymmetry）”等主张。\\n第2步：EB 生成“整体架构对称、边界规则”等支持 B 的主张。\\n第3步：Judge 逐条对照原图，发现整体架构对称与“内部显著混乱不对称”矛盾，记为 status=矛盾；“边界规则”等获图像支持，记为一致。\\n第4步：拒绝 EA 的“内部显著混乱不对称”主张，理由写明图中病变整体架构对称、未见对应内部混乱不对称；A 侧整体 status=contradictory（与图像矛盾）；B 侧 supported。\\n第5步：对被当作支持 A 但属误读的条目若存在则给重校准对照，并据此移除其支持作用。\\n第6步：图像为单视角，multi_view_check_performed=false，注明不适用。\\n第7步：仅依据经核对的有效支持（B 侧规则、对称等一致条），在 A/B 中判定为 B（atypical nevus），final_judgement 恰为 B，rejected_claims_listed 列出拒绝的 A 主张及不符之处，supplementary_evidence_fixed=true。\"\n}"
+    }
+  ]
+}

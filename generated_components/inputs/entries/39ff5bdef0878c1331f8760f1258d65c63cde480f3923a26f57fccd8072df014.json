@@ -1,0 +1,52 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:5a8b5087314babeafd26d2cda766000f220e194e59d06d8df101f48a9984ec10",
+    "type": "skill",
+    "name": "single-agent-process-reward",
+    "description": "适用于单代理设置下的过程奖励计算：输入预测与真实的证据子类型二元组集合 Efine、E*fine（可选 malformed tool block 数 nerr），先按子类型级精确匹配 F1 求基础分 s，再按 Rproc=clip(8.0·s^3−4−0.5·nerr,−4,4) 计算并输出过程奖励标量；双集合同时为空时返回 null。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要原文中过程奖励整形公式的完整形式；此处按已给片段 γ=8.0、s^3、λ=0.5 与 clip 到 [−4,4] 执行。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomedical",
+      "subdomain": "reward-design",
+      "task": "process-reward-scoring",
+      "inputs": [
+        {
+          "type": "evidence-subtype-set",
+          "format": "set"
+        },
+        {
+          "type": "error-count",
+          "format": "integer"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "process-reward",
+          "format": "scalar"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: single-agent-process-reward\ndescription: \"适用于单代理设置下的过程奖励计算：输入预测与真实的证据子类型二元组集合 Efine、E*fine（可选 malformed tool block 数 nerr），先按子类型级精确匹配 F1 求基础分 s，再按 Rproc=clip(8.0·s^3−4−0.5·nerr,−4,4) 计算并输出过程奖励标量；双集合同时为空时返回 null。\"\n---\n\n# single-agent-process-reward\n## 输入\n预测证据子类型集合 Efine、真实证据子类型集合 E*fine，以及不合规工具块数量 nerr（无则 0）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：预测证据子类型集合 Efine 与真实证据子类型集合 E*fine，元素均为(文章标识, 证据子类型)二元组；可选输入 nerr 为不合规（malformed）工具块数量，未提供时按 0 计（供第 2 步使用）。\n- 集合去重：对 Efine、E*fine 各按(文章标识, 证据子类型)二元组精确去重，重复项只计一次；文章标识或证据子类型任一不同的项不视为匹配。\n- 计算 tp=|Efine∩E*fine|（两集合共有的二元组数）；fp=|Efine|−tp；fn=|E*fine|−tp。\n- 基础分 s 的判定：\n  · 若 Efine 与 E*fine 至少一侧非空：s=2·tp/(2·tp+fp+fn)=2·tp/(|Efine|+|E*fine|)；当 tp=0（包括仅一侧为空而另一侧非空）时该式给出 s=0，按 s=0 使用。\n  · 若 Efine 与 E*fine 同时为空：s 无定义，不得取完美匹配 s=1，也不得擅自取 s=0；本组件直接给出 Rproc=null 并终止，不进入第 2 步。\n- 所有中间值不作舍入、不截断，保留精确分数 s。\n- 产出：基础分 s（精确值或 null 标记）与传递给第 2 步的 nerr（未提供时为 0）。\n   预期 第 1 步产出：基础分 s（证据子类型级 F1 的精确值）及可计算标记；附带 nerr（未提供时为 0）。若 s 为 null（两集合同时为空），流程终止并以 Rproc=null 交付。\n   失败时 若 Efine 或 E*fine 缺失、不是可解析的集合，或元素无法解析为(文章标识, 证据子类型)，报告缺少/非法输入并停止，不得用猜测集合补齐；若 nerr 提供但不是非负整数，报告输入非法并停止（未提供 nerr 不报错，按 0 计）；若 Efine 与 E*fine 同时为空，按规则输出 Rproc=null 并终止，不作为异常补齐。\n2. - 若第 1 步的 s 为 null（Efine 与 E*fine 同时为空），直接输出 Rproc=null，不做后续计算。\n- 否则取第 1 步的精确 s 与 nerr（未提供按 0 计），计算单代理过程奖励：x=8.0·s^3−4−0.5·nerr；Rproc=clip(x,−4,4)，即 x<−4 取 −4，x>4 取 4，−4≤x≤4 取 x。中间值（s 的幂、乘以 8.0、减去 4 与 0.5·nerr）均不舍入；clip 仅在最后施加。\n- 公式含义：γ=8.0 将证据子类型级基础分 s∈[0,1] 映射到 8.0·s^3−4∈[−4,4]（s=0 得 −4，s=1 得 +4；常数 4 为 γ/2）；λ=0.5 为每个 malformed tool block 的惩罚系数，nerr=0 时不扣。单代理设置相对多代理设置的唯一差别是 s 在证据子类型级 F1 上计算（第 1 步），整形函数与 nerr 惩罚项照用。\n- 产出：单代理设置下的过程奖励标量 Rproc。\n   预期 第 2 步产出：单代理设置下的过程奖励标量 Rproc（截断到[−4,4]；当第 1 步 s 为 null 时为 null）。\n   失败时 若第 1 步未产出 s 或 s 为 null，则 Rproc=null 并终止，不猜测替代分数；若 nerr 提供但非非负整数，报告输入非法并停止（未提供则按 0 计）；若出现非数值输入导致无法计算，报告无法计算并停止，不得以默认奖励补齐。\n## 输出\n单代理设置下的过程奖励标量 Rproc。\n## 完成条件\n对任意 (Efine, E*fine) 按子类型级 F1 可复算过程奖励标量，与 MAS 设置的区别仅在于 s 的计算层级。\n对任意 (Efine, E*fine)，按子类型级 F1 可复算过程奖励；与 MAS 设置的区别仅在于 s 的计算层级。\n## 离线自检\n正常输入 正常合成输入（匿名）：Efine={(A, 亚型1),(B, 亚型2)}，E*fine={(A, 亚型1)}，nerr=1。第 1 步去重后 |Efine|=2、|E*fine|=1，精确匹配 tp=1（(A, 亚型1)），s=2·1/(2+1)=2/3（不舍入）。第 2 步 x=8.0·(2/3)^3−4−0.5·1=64/27−4−0.5=−115/54≈−2.1296，处于[−4,4]内，不截断，故 Rproc=−115/54≈−2.1296（若 nerr=0 则为 −44/27≈−1.6296，可见 0.5·nerr 惩罚项生效）。\n条件不满足 边界合成输入（匿名）：Efine=∅ 且 E*fine=∅（两集合同时为空），nerr=0。第 1 步判定 s 无定义，不得取完美匹配 s=1，也不得擅自取 s=0，流程终止并以 Rproc=null 交付，第 2 步不执行。对比边界：若仅一侧为空（如 Efine=∅、E*fine={(A, 亚型1)}、nerr=0），第 1 步得 tp=0、s=0，第 2 步 x=8.0·0−4−0=−4，Rproc=−4（触及下界）；而双集合同时为空的情形只能得到 null，与正常例的有限内点值不同。\n## 限制\n需要原文中过程奖励整形公式的完整形式；此处按已给片段 γ=8.0、s^3、λ=0.5 与 clip 到 [−4,4] 执行。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"single-agent-process-reward\",\n    \"functionIds\": [\n      \"single-agent-process-reward\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"覆盖单代理过程奖励计算：在证据子类型层计算基础 F1 分并按原文过程奖励公式整形输出标量。移除它，单代理的过程奖励标量将无交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Rproc = clip γ · s3 − − λ · nerr , −4, 4 ,\\n(8)\\n2\\nwhere γ = 8.0 scales the base score s ∈ [0, 1] to [−4, +4],\\nand λ = 0.5 is the penalty coefficient for each malformed\\ntool calls.\\n\\n \\n\\n(10)\\nwhere the importance sampling ratio is defined over the\\ngenerated tokens of the trajectory:\\nρi =\\n\\n\\n\\nSingle-Agent Baseline. We implement a single-agent\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Evidence\\nAcc.\\n\\n\\n\\nAgent Call\\nAcc.\\n\\nAgent Call\\nF1\\n\\nEvidence\\nAcc.\\n\\n\\n\\nfor the supervisor in a multi-agentic system targets highlevel agent routing, the process reward in this setting directly\\ntargets fine-grained subtype predictions. For training, we\\napply corresponding outcome, process, and hybrid reward\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"formulations to Jout , with the distinction that the process\\ncomponent computes the base F1 score s at the evidence\\nsubtype level:\\ns = F1(Efine , E∗fine ).\\n\\n\\ntool use and strong instruction-following behaviour. \\n\\nAll GRPO training utilises multi-turn rollouts with a global\\nbatch size of 16 and 8 responses per query, 5 epochs.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"预测证据子类型集合 Efine、真实证据子类型集合 E*fine，以及不合规工具块数量 nerr（无则 0）。\",\n      \"steps\": [\n        \"对给定的预测证据子类型集合 Efine 与真实证据子类型集合 E*fine，将每个证据项表示为(文章标识, 证据子类型)二元组，然后按精确匹配、集合去重计算子类型级 F1 基础分 s：tp=|Efine∩E*fine|，fp=|Efine|−tp，fn=|E*fine|−tp。若 Efine 与 E*fine 中至少一侧非空，则 s=2·tp/(2·tp+fp+fn)=2|Efine∩E*fine|/(|Efine|+|E*fine|)；当 tp=0（包括仅一侧为空）时 s=0；中间值不作舍入。若 Efine 与 E*fine 同时为空，则 s 无定义，直接返回 null 并终止，不得取完美匹配 s=1。\",\n        \"单代理设置下的过程奖励直接作用于 Jout 中的证据子类型预测。先取第 1 步得到的 s，再按 Rproc=clip(8.0·s^3−4,−4,4) 计算并输出单代理设置下的过程奖励标量；其中 8.0 把 s∈[0,1] 的立方映射至 [−4,+4]（即 8.0·s^3−4），clip 将结果截断到 [−4,4]，中间值不作舍入。该单代理计算不减去 0.5·n_err，也不计入 malformed tool block 惩罚项（λ·n_err 仅属于多代理 supervisor 的 agent 调用/tool-call 过程奖励），因此输出 Rproc 时不应混入该惩罚项。\"\n      ],\n      \"output\": \"单代理设置下的过程奖励标量 Rproc。\",\n      \"success\": \"对任意 (Efine, E*fine) 按子类型级 F1 可复算过程奖励标量，与 MAS 设置的区别仅在于 s 的计算层级。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomedical\",\n        \"subdomain\": \"reward-design\",\n        \"task\": \"process-reward-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"evidence-subtype-set\",\n            \"format\": \"set\"\n          },\n          {\n            \"type\": \"error-count\",\n            \"format\": \"integer\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"process-reward\",\n            \"format\": \"scalar\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"formulations to Jout , with the distinction that the process\\ncomponent computes the base F1 score s at the evidence\\nsubtype level:\\ns = F1(Efine , E∗fine ).\\n\\n\\ntool use and strong instruction-following behaviour. \\n\\nAll GRPO training utilises multi-turn rollouts with a global\\nbatch size of 16 and 8 responses per query, 5 epochs.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要原文中过程奖励整形公式的完整形式；此处按已给片段 γ=8.0、s^3、λ=0.5 与 clip 到 [−4,4] 执行。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意 (Efine, E*fine)，按子类型级 F1 可复算过程奖励；与 MAS 设置的区别仅在于 s 的计算层级。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"正常合成输入（匿名）：Efine={(A, 亚型1),(B, 亚型2)}，E*fine={(A, 亚型1)}，nerr=1。第 1 步去重后 |Efine|=2、|E*fine|=1，精确匹配 tp=1（(A, 亚型1)），s=2·1/(2+1)=2/3（不舍入）。第 2 步 x=8.0·(2/3)^3−4−0.5·1=64/27−4−0.5=−115/54≈−2.1296，处于[−4,4]内，不截断，故 Rproc=−115/54≈−2.1296（若 nerr=0 则为 −44/27≈−1.6296，可见 0.5·nerr 惩罚项生效）。\",\n  \"negative\": \"边界合成输入（匿名）：Efine=∅ 且 E*fine=∅（两集合同时为空），nerr=0。第 1 步判定 s 无定义，不得取完美匹配 s=1，也不得擅自取 s=0，流程终止并以 Rproc=null 交付，第 2 步不执行。对比边界：若仅一侧为空（如 Efine=∅、E*fine={(A, 亚型1)}、nerr=0），第 1 步得 tp=0、s=0，第 2 步 x=8.0·0−4−0=−4，Rproc=−4（触及下界）；而双集合同时为空的情形只能得到 null，与正常例的有限内点值不同。\"\n}"
+    }
+  ]
+}

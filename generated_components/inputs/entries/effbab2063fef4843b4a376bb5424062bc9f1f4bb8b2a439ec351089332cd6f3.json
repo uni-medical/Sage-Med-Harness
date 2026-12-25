@@ -1,0 +1,55 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:b6b2a298712b49b7c54318e38809b390edae3fbc78d8ad1e95f7bc8b6c93220d",
+    "name": "py-aggregate-clinician-review-27ef6957d960",
+    "source": {
+      "repository": "https://github.com/HKUSTGZ-ML4Health-Lab/ATLAS",
+      "revision": "160dd376c4f480feb94bfe36947637b46616b2cd"
+    },
+    "description": "py-aggregate-clinician-review-27ef6957d960 --help · __main__ Aggregate blinded clinician-review ratings and create paper-ready outputs.\n\nThe script maps A/B labels back to ATLAS and Gemini through the private key,\nchecks all ratings, computes five mean clinician scores, case-level majority\nunsafe and",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Aggregate blinded clinician-review ratings and create paper-ready outputs.\n\nThe script maps A/B labels back to ATLAS and Gemini through the private key,\nchecks all ratings, computes five mean clinician scores, case-level majority\nunsafe and",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-medication-safety",
+      "subdomain": "clinician-review",
+      "task": "clinician-review-aggregation",
+      "inputs": [
+        {
+          "type": "clinician-ratings",
+          "format": "csv"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "review-summary",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/HKUSTGZ-ML4Health-Lab/ATLAS\",\n  \"revision\": \"160dd376c4f480feb94bfe36947637b46616b2cd\",\n  \"directory\": \"\",\n  \"bin\": \"py-aggregate-clinician-review-27ef6957d960\",\n  \"python\": {\n    \"path\": \"CODE_APPENDIX/experiments/BLINDED_CLINICIAN_EVALUATION/scripts/aggregate_clinician_review.py\",\n    \"sha256\": \"8ebf67996e60ab37d14ecbb532e6d4a25ce1cd3e46215e764f9dda1209fc87a1\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"Aggregate blinded clinician-review ratings and create paper-ready outputs.\\n\\nThe script maps A/B labels back to ATLAS and Gemini through the private key,\\nchecks all ratings, computes five mean clinician scores, case-level majority\\nunsafe and\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"CODE_APPENDIX/experiments/BLINDED_CLINICIAN_EVALUATION/scripts/aggregate_clinician_review.py\",\n    \"root\": \"CODE_APPENDIX/experiments/BLINDED_CLINICIAN_EVALUATION/scripts\",\n    \"files\": [\n      {\n        \"path\": \"CODE_APPENDIX/experiments/BLINDED_CLINICIAN_EVALUATION/scripts/aggregate_clinician_review.py\",\n        \"sha256\": \"8ebf67996e60ab37d14ecbb532e6d4a25ce1cd3e46215e764f9dda1209fc87a1\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"docx\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

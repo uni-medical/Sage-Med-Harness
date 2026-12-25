@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/364abac9c8a0ee1d4b06dfa3",
+  "entryVersion": "156538c6d2e9d318c90e1099854ffa839e06beb52f1d83bfe547ba519a2fea92",
+  "description": "权限治理插件 tool-call-gate：在 Cordis ctx.tools 的执行守卫上拦截抽象检索工具 tavily（通用网页检索）与 medisearch（医学知识库）的调用，按显式输入 queryId 与 features 门控；非检索工具直接放行，不改写参数。features 必须由调用方/宿主给出三个布尔值：timeSensitive（需时效或最新信息）、specificDetails（需一般知识外的具体细节）、clinicalEvidence（需循证医学内容）。规则一（iterationCapEnabled，默认 true）：同一 sessionId+queryId 每次被放行的检索调用计数加一，前五次放行，达到 5 后拦截第六次及以后的新增调用，新 queryId 从零计；被路由拒绝的调用不耗计数。规则二（routingEnabled，默认 true）：timeSensitive 或 specificDetails 为真时只放行 tavily；clinicalEvidence 为真时只放行 medisearch；两者均假时两种检索均拦截以走直接作答；两种需求同时为真时必须显式配置 dualNeedPolicy（general/medical/both/block），缺省时以 missing-config:dualNeedPolicy 拒绝。两开关独立。插件同时注册两个最小抽象检索端点（仅返回 {called:true} 确认，不生成检索内容、不联网、不作临床判断），并通过真实守卫路径放行/拦截；放行返回 undefined，拒绝返回以 toolCallGate: 开头的原因字符串。缺失或非法 queryId、features 或配置时失败关闭。状态仅内存 Map，按 session 与 query 隔离，卸载时清空。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "4785dbb2afd211cc264003e26196a2092e458d1f264db38db823c6eccc61b862"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e8afbd23d616ba25dffe91375127f66c38eef0b6ca7364c3ecef838a0f03cc6a"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "43074a7cbfb8782390441d3e2b76ea7e0639178cfd8721a33535ac6f11940aba"
+    }
+  ]
+}

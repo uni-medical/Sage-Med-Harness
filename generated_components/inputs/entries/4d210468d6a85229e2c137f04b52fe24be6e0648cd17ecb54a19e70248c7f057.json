@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:5f6d0706e36bc31df26856fe51e5d9ebcd4ff3558428c1f99dda7c7cc974a7a8",
+    "type": "skill",
+    "name": "live-feedback-top3",
+    "description": "根据医生回复及各维度分数，按维度与患者评价的相关性排序，仅展示前 3 个维度的呈现方式改进建议，并由医生自主采纳或忽略，输出修订回复或保留原回复。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：维度与患者评价相关性的排序依据（原文 Figure 3 数值）未在本批给出。",
+      "待确认：实时部署环境与医生界面（远程医疗平台）属外部系统，本批无 MCP/CLI 接口可绑定，仅能由当前模型完成排序与建议生成。",
+      "以当前 DSH 模型替代原文 MedGemma-27B 生成建议，建议质量可能与原实验不同。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "telemedicine",
+      "subdomain": "live-doctor-feedback",
+      "task": "rank-and-show-top-three",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "doctor-response"
+        },
+        {
+          "type": "json",
+          "format": "dimension-scores"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "json",
+          "format": "top-three-recommendations"
+        },
+        {
+          "type": "text",
+          "format": "revised-doctor-response"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: live-feedback-top3\ndescription: \"根据医生回复及各维度分数，按维度与患者评价的相关性排序，仅展示前 3 个维度的呈现方式改进建议，并由医生自主采纳或忽略，输出修订回复或保留原回复。\"\n---\n\n# live-feedback-top3\n## 输入\n医生在远程医疗平台提交的回复，以及 Scoring Agent 给出的各维度分数；可附经 optimize-agent-prompts 产出的优化评分提示。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：医生在远程医疗平台提交的回复文本（doctor_response）及各维度分数（dimension_scores，可为空）；可附经提示优化产出的评分提示，仅作参考，本步不得把评分提示用于生成建议。\n- 评分规程（当未提供分数或分数缺少某维度时执行）：由当前模型直接对 doctor_response 按 17 个维度评分，各维度 0–5 整数分，5=最佳：同理心（empathy score）、语法（grammatical score）、对患者问题/主诉的针对性与相关性（specificity/relevancy）、信息量（对症状、原因、治疗的解释），以及沟通润色、清晰组织等呈现品质轴；只评呈现与沟通方式，不评医学内容正确性。逐维度输出 {dimension, score, reason}。\n- 若外部评分提供的是更少维度或已含维度相关度排序，原样沿用，不得重命名或改分；若既无分数又未提供患者评价相关度排序，仅完成评分与保留，排序标记为 gap。\n- 实时部署约束：本步不假设医生界面或远程平台接口存在，仅以文本/结构化产物交付，供宿主系统渲染。\n   预期 output of step 1: {doctor_response, dimension_scores:[{dimension,score,reason}], score_source: provided|model_scored, missing_dimensions:[...]}\n   失败时 若 doctor_response 为空，停止并报告缺少待评估回复；若未提供部分/全部维度分数，由当前模型按同一规程补充评分并在产物中注明 score_source=model_scored 及模型差异（当前模型替代原 Recommender/Scoring Agent 分数可能与原实验不同）；如某维度既无分数又无法评分，该维度记入 missing_dimensions 且不参与排序，不臆造分数。\n2. - 使用第 1 步产出的 dimension_scores，无需重新评分。\n- 排序键：各维度与患者评价（在线患者好评/评分）的相关性；若输入包含相关度值或 Figure 3 式权重，直接按该相关度降序；未提供相关度值时，用当前模型依据所给维度分数与患者评价可推断的关联判断，视为模型推断而非原论文 Figure 3 数值，并在产物中标注 basis=model_inferred。\n- 仅保留前 3 个最重要维度：sort desc 后取前 min(3, 可用维度数)。相关度并列时按输入提供顺序，不引入其他优先级。缺失维度不进前 3。\n- 不改变分数、不删除维度记录；只决定展示集合。\n   预期 output of step 2: {top3_dimensions:[{rank,dimension,score,relevance,relevance_basis}], excluded_dimensions:[...], basis}\n   失败时 若可用维度少于 3 个，照常输出全部可用维度并标注 n<3；若没有任何可用维度，停止并报告缺项（无分数且无法推断相关度），不得伪造前 3 维度。\n3. - 以第 2 步 top3_dimensions 为集合，对每个维度基于第 1 步 doctor_response 生成针对性、明确、可操作的呈现方式改进建议：只针对呈现（表达结构、同理措辞、清晰度、对患者问题回应方式、信息组织），绝不改写或评判医学内容/诊断/治疗决策；不替医生撰写完整医学答复，由医生自行决定是否采纳。\n- 措辞统一以“可改进呈现”呈现（如“可改进呈现：……”），每条含：维度名、当前分数、具体问题、一条可直接采纳的修改动作。仅生成前 3 个维度的建议，不生成被排除维度的建议，避免建议过多。\n- 输出建议列表，供医生界面渲染；本 Skill 不做界面部署，不自动修改回复。\n   预期 output of step 3: {recommendations:[{dimension, score, issue, action, label:\"可改进呈现\"}], total_suggested:n（<=3）}\n   失败时 若前 3 步输入缺失或 top3_dimensions 为空，停止并报告缺项；若某维度无法形成具体呈现建议，保留该维度条目并注明无可用建议，不编造内容。建议质量依赖当前 DSH 模型，替代原 MedGemma-27B 可能产生不同建议，注明方法差异。\n4. - 向医生展示第 3 步 recommendations，由医生自主决定：逐条或整体选择采纳（incorporate）或忽略（ignore）。\n- 分支：全采纳→按每条采纳建议对 doctor_response 做呈现层面修改，形成 revision_response；仅部分采纳→只按采纳条目修改，未采纳部分保持不变；全忽略或无采纳→revision_response 保持等于原 doctor_response，不强制修改。修改不得改变医学内容、诊断或治疗建议。\n- 医生可修改后再提交；修订回复由医生确认。若需验证效果，可对修订回复按第 1 步同一评分规程重新打分（由当前模型执行），输出 before/after 维度分数并列作参考，非必需。\n- 最终交付：界面可展示的前 3 维建议（recommendations）、采纳决定记录、修订或保持不变的最终回复。\n   预期 最终产物 {displayed_recommendations, doctor_decision, revision_response, (可选) rescored_scores, unchanged: true|false}\n   失败时 若医生未作决定或只读取建议，按忽略处理并原样保留 doctor_response，不阻塞交付；若修订请求尝试改动医学内容，拒绝该改动并保留原医学内容，仅应用呈现层修改；所有产物照常交付。\n## 输出\n医生界面中展示的前 3 个维度的改进建议，以及医生采纳后修订的回复。\n## 完成条件\n每次评估只展示按相关性与患者评价排序的前 3 个维度的建议，且医生可自主选择采纳或忽略。\n每次评估只展示按相关性与患者评价排序的前 3 个维度的建议，且医生可自主选择采纳或忽略。\n## 离线自检\n正常输入 合成医生回复：'男，38岁，高血压，吃氨氯地平，两片一天，少吃盐，多动。' 评分输入含 17 维分数（如同理心2/5、语法3/5、清晰度2/5、针对回答4/5 等），另有一个5维患者评价相关度排序（同理心0.8、清晰度0.7、对问题针对0.6、语法0.3、信息量0.2）。第2步取相关度前3：同理心、清晰度、对问题针对；第3步为这3维生成“可改进呈现：……”建议，共3条，不涉及医学内容；第4步医生采纳同理心与清晰度建议、忽略对问题针对，据此修订呈现（添加同理措辞与分段），修订回复医学内容不变并交付建议与修订稿。\n条件不满足 合成输入无维度分数且无可推断相关度，医生回复仅一句话；第1步由当前模型补充评分并标 model_scored；第2步因缺相关度基础且可用维度不足或未提供患者评价相关度，标记 basis=model_inferred 或若完全无任何可用排序依据则仅按模型推断并列超过3个时只取输入顺序前3；若缺失所有分数且无法评分，第2步停止并报告缺项，不伪造前3。另边界：医生对全部建议选择“忽略”→第4步 revision_response 原样等于 doctor_response，unchanged=true，建议仍照常展示交付。\n## 限制\n待确认：维度与患者评价相关性的排序依据（原文 Figure 3 数值）未在本批给出。\n待确认：实时部署环境与医生界面（远程医疗平台）属外部系统，本批无 MCP/CLI 接口可绑定，仅能由当前模型完成排序与建议生成。\n以当前 DSH 模型替代原文 MedGemma-27B 生成建议，建议质量可能与原实验不同。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"live-feedback-top3\",\n    \"functionIds\": [\n      \"live-feedback-top3\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它就无法在实时部署中按维度与患者评价的相关性仅向医生展示前 3 个维度的改进建议并保留医生自主采纳。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"During the deployment period, Dr.Copilot processed 212 evaluation requests\\nacross 41 doctors. A total of 449 recommendations\\nwere suggested. In the UI, doctors view recommendations for only the top 3 most important metrics,\\nranked by their correlation with patient reviews\\n(i.e., Figure 3), to avoid overwhelming them with\\nexcessive suggestions. \\n\\nA) we\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"should be related only to presentation and not the\\nmedical content of the response; (iii) there should\\nbe targeted, explicit and actionable improvement\\nsuggestions; (iv) the doctor decides whether to incorporate the feedback or ignore the suggestions.\\nOne of the reasons for the reduced autonomy\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"doctors’ final responses. As the number of questions received varies by doctor due to factors such\\nas availability, reputation and average response\\nquality, we used the like-to-response ratio to assess Dr.Copilot’s impact on perceived patient satisfaction. During the deployment period, responses\\nthat incorporated Dr.Copilot’s suggestions received\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"医生在远程医疗平台提交的回复，以及 Scoring Agent 给出的各维度分数；可附经 optimize-agent-prompts 产出的优化评分提示。\",\n      \"steps\": [\n        \"读取医生提交的回复与各维度分数，若未提供分数则按同一评分规程补充评分。\",\n        \"按各维度与患者评价的相关性排序（原文 Figure 3），仅保留最重要的前 3 个维度。\",\n        \"为这 3 个维度生成仅针对呈现方式的改进建议，并以“可改进呈现”的措辞展示给医生；医生自行决定是否采纳，可忽略。\",\n        \"医生采纳后按其修改形成修订回复；未采纳时回复保持不变。若需验证效果，可再按评分规程重评。\"\n      ],\n      \"output\": \"医生界面中展示的前 3 个维度的改进建议，以及医生采纳后修订的回复。\",\n      \"success\": \"每次评估只展示按相关性与患者评价排序的前 3 个维度的建议，且医生可自主选择采纳或忽略。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"telemedicine\",\n        \"subdomain\": \"live-doctor-feedback\",\n        \"task\": \"rank-and-show-top-three\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"doctor-response\"\n          },\n          {\n            \"type\": \"json\",\n            \"format\": \"dimension-scores\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"json\",\n            \"format\": \"top-three-recommendations\"\n          },\n          {\n            \"type\": \"text\",\n            \"format\": \"revised-doctor-response\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"During the deployment period, Dr.Copilot processed 212 evaluation requests\\nacross 41 doctors. A total of 449 recommendations\\nwere suggested. In the UI, doctors view recommendations for only the top 3 most important metrics,\\nranked by their correlation with patient reviews\\n(i.e., Figure 3), to avoid overwhelming them with\\nexcessive suggestions. \\n\\nA) we\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：维度与患者评价相关性的排序依据（原文 Figure 3 数值）未在本批给出。\",\n      \"待确认：实时部署环境与医生界面（远程医疗平台）属外部系统，本批无 MCP/CLI 接口可绑定，仅能由当前模型完成排序与建议生成。\",\n      \"以当前 DSH 模型替代原文 MedGemma-27B 生成建议，建议质量可能与原实验不同。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每次评估只展示按相关性与患者评价排序的前 3 个维度的建议，且医生可自主选择采纳或忽略。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成医生回复：'男，38岁，高血压，吃氨氯地平，两片一天，少吃盐，多动。' 评分输入含 17 维分数（如同理心2/5、语法3/5、清晰度2/5、针对回答4/5 等），另有一个5维患者评价相关度排序（同理心0.8、清晰度0.7、对问题针对0.6、语法0.3、信息量0.2）。第2步取相关度前3：同理心、清晰度、对问题针对；第3步为这3维生成“可改进呈现：……”建议，共3条，不涉及医学内容；第4步医生采纳同理心与清晰度建议、忽略对问题针对，据此修订呈现（添加同理措辞与分段），修订回复医学内容不变并交付建议与修订稿。\",\n  \"negative\": \"合成输入无维度分数且无可推断相关度，医生回复仅一句话；第1步由当前模型补充评分并标 model_scored；第2步因缺相关度基础且可用维度不足或未提供患者评价相关度，标记 basis=model_inferred 或若完全无任何可用排序依据则仅按模型推断并列超过3个时只取输入顺序前3；若缺失所有分数且无法评分，第2步停止并报告缺项，不伪造前3。另边界：医生对全部建议选择“忽略”→第4步 revision_response 原样等于 doctor_response，unchanged=true，建议仍照常展示交付。\"\n}"
+    }
+  ]
+}

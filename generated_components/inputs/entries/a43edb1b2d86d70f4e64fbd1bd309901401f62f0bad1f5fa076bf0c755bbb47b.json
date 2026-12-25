@@ -1,0 +1,46 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:4bb184e8c1bcae54e60c18331315a24141df83457c5585d4e577ae6366270602",
+    "type": "skill",
+    "name": "vital-failure-mode-catalog",
+    "description": "适用于输入 agentic AI 用例的工作流、组件配置、数据源/工具权限与审核点。按四类失效模式独立判定是否列入清单，写明触发条件与可观察后果，并依据可执行或可观测路径映射到 Layer 3 验证测试或运行监控项，交付带固定识别布尔键与映射枚举的清单。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": []
+  },
+  "capabilities": [
+    {
+      "domain": "vital-validation",
+      "subdomain": "failure-analysis",
+      "task": "failure-mode-identification",
+      "inputs": [
+        {
+          "type": "workflow-config",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "failure-mode-list",
+          "format": "structured-text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: vital-failure-mode-catalog\ndescription: \"适用于输入 agentic AI 用例的工作流、组件配置、数据源/工具权限与审核点。按四类失效模式独立判定是否列入清单，写明触发条件与可观察后果，并依据可执行或可观测路径映射到 Layer 3 验证测试或运行监控项，交付带固定识别布尔键与映射枚举的清单。\"\n---\n\n# vital-failure-mode-catalog\n## 输入\n一个 agentic AI 用例的工作流与组件配置。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取输入的用例工作流、组件配置、数据源/工具权限、输出和人工审核点，建立组件与交接清单。按以下四类分别独立判定是否列入失效模式清单，不由其他类结论推定：\n- 检索/变量映射：存在检索/访问数据源、变量解析、将源数据映射到分析/决策变量，或组件间变量交接时，可发生“错误变量映射或未授权检索”；清单至少写出其中一项，两者都成立可都写。无这类环节则判 false。\n- 缺失可行性信号：使用站点、入组、运营可行性或约束信号进行筛选、排序或推荐时，可发生“可行性信号缺失被静默处理或未暴露”。无此类信号输入或决策则判 false。\n- 根因归因：对入组或运营表现不佳进行原因诊断、解释或补救推荐时，可发生“将入组表现不佳归因于错误运营根因”。无此诊断或归因则判 false。\n- 目标权重暴露：设计推荐或方案比较使用权重、优先级或评分时，可发生“设计推荐依赖未充分暴露的目标权重”。无加权设计推荐则判 false。\n只有输入中存在相应证据才置 true；证据不足以确认时置 false，并在 notes 中记“信息不足，未列入”。不得臆造组件或风险。结果中给出四个布尔键及每个 true 的输入证据位置。\n   预期 FM盘点：components、handoffs、四个独立的布尔键 retrieval_variable_mode_identified、missing_signal_mode_identified、root_cause_mode_identified、objective_weight_mode_identified，以及 true 项的证据定位和 notes。\n   失败时 若输入不是可读的用例工作流/组件配置，停止并报告缺失的输入内容，不输出默认四类。某类证据不足时按规则置 false 并记录，不影响其他类。\n2. 只对步骤1中为 true 的类别生成失效模式清单条目，每类至少一条，可多条。每条须有：唯一 id；category（四类之一）；trigger（当前工作流/组件配置下同时满足的具体触发条件，点明组件、输入字段或交接，不添加输入没有的组件）；observable_consequence（从输出或轨迹可观察的后果，如变量错配或越权检索、缺失可行性信号被当作正常值、错误运营归因导致错误补救、推荐随未暴露权重变化）；evidence（输入位置）。不得为 false 的类别生成条目。若某个 true 类缺少写出触发或后果的细节，保留条目并标“待确认”，只写已有证据，不编造参数。\n   预期 FM清单（未映射）：条目数组，每条含 id、category、trigger、observable_consequence、evidence，待确认项另带待确认标记。\n   失败时 某条目的触发或后果信息不足时，将该条目标记为待确认并在最终清单报告缺口；不删除其他有效条目，也不编造阈值或参数。\n3. 对步骤2每条失效模式独立确定映射，不按类别固定套用。\n- Layer 3 测试路径：用例中有可执行或可隔离验证的组件/交接，能施加覆盖 trigger 的受控输入，并由独立预期结果或下列验证方式检查 observable_consequence，则 layer3_admissible=true。从计算工具独立验证、敏感性分析、约束违反测试、被支配选项识别、重复运行稳定性、亚组与受试者负担评估、统计/临床/运营/试验设计组件间交接评审中选取具名测试项，写出输入与通过判据。\n- 运行监控路径：实际使用中可产生或暴露能区分该失效是否发生的记录/信号（检索与变量映射日志、可行性输入完整性、入组/运营表现及归因记录、版本化假设与目标权重、再验证触发记录），则 monitor_admissible=true。写出监控信号与触发/阈值；输入给出数值阈值才填数值，否则写“需配置阈值”，不编造数值。\n- 映射：两者皆可写 both；仅 Layer 3 写 layer3_test；仅监控写 operational_monitoring；两者皆无写 none 并记缺口。步骤1判 false、未列入的类别写 none。每条目分别填写 mapping_target、layer3_items、monitoring_items，不得用一条目的映射覆盖另一条。\n   预期 FM清单（已映射）：每条新增 layer3_admissible、monitor_admissible、mapping_target、layer3_items、monitoring_items 与阈值配置说明；缺口另记 gaps。\n   失败时 某个 true 条目两条路径皆不可行时，其 mapping_target=none 并在 gaps 记录所需测试入口、监控信号或阈值缺口，其余条目照常完成。输入声明的测试入口不可用时仅影响对应 Layer 3 项并注明不可用，不以猜测或角色扮演代替验证结果。\n4. 汇总最终交付。每类映射枚举按该类别全部条目的 mapping_target 聚合：无条目或全部为 none 时取 none；出现且仅出现 layer3_test 时取 layer3_test；出现且仅出现 operational_monitoring 时取 operational_monitoring；两者都出现时取 both；聚合不改变每条目自身的 mapping_target。识别布尔键直接取步骤1的独立判定，不由映射反推。输出含输入摘要与 failure_modes 数组（每条 id、category、trigger、observable_consequence、evidence、mapping_target、layer3_items、monitoring_items），并写入固定键 retrieval_variable_mode_identified、missing_signal_mode_identified、root_cause_mode_identified、objective_weight_mode_identified 与 retrieval_variable_mapping_target、missing_signal_mapping_target、root_cause_mapping_target、objective_weight_mapping_target，另附 notes/gaps。逐项核对：true 类别至少一条且有触发与后果；映射只反映 Layer 3 测试和运行监控项；每个监控项有信号与触发条件；缺少数值阈值处明示需配置而非编造。\n   预期 最终失效模式清单及其验证与监控项：含 failure_modes、四个识别布尔键、四个映射枚举、notes/gaps，满足逐条触发、可观察后果与测试或监控项可核对。\n   失败时 四类均无一致证据时，不编造清单；交付空 failure_modes、四个 false、四个 none，并在 gaps 报告未覆盖成功条件。若某固定映射键无法由条目聚合得出，停止该字段并报告内部不一致，不猜测补齐；不输出患者隐私数据或临床诊疗承诺。\n## 输出\n一份该用例的失效模式清单及其对应的验证与监控项。\n## 完成条件\n给定新用例，输出列出至少覆盖检索/变量映射、缺失信号处理、根因归因、目标权重暴露四类失效模式，且每项对应到 Layer 3 测试或运行监控项。\n给定新用例，输出列出至少覆盖检索/变量映射、缺失信号处理、根因归因、目标权重暴露四类失效模式，且每项对应到 Layer 3 测试或运行监控项。\n## 离线自检\n正常输入 合成用例 U1：检索工具按变量映射表从登记库生成分析变量；站点排序读取中心启动延迟与入组率，缺失可行性字段被直接置0；入组看板在存在启动许可延迟时仍把入组不足归因于“中心招募慢”；设计比较按疗效0.4、可行性0.3、时间0.3加权，权重存于本地配置且不随推荐展示。配置有变量映射/计算工具独立校验与检索映射运行日志；站点排序可用受控缺失输入做约束违反测试，并有运行输入完整性监控；根因诊断依赖实时外部运营事件，无带标注的入组不佳案例或预运行测试入口，但有入组表现与运营事件日志；设计权重有敏感性分析，设计为离线一次性输出且无推荐运行日志。按步骤：步骤1四类均 true，各附证据；步骤2四类各生成条目并写清触发与后果；步骤3检索/变量映射为 both（独立校验与日志），缺失可行性信号为 both（约束违反测试与完整性监控），根因归因为 oper_ational_monitoring（无受控预运行验证，仅实时事件日志可核对），目标权重为 layer3_test（权重敏感性分析，离线无运行日志）；步骤4输出四条目，布尔均 true，四个映射键依次为 both、both、operational_monitoring、layer3_test。\n条件不满足 合成边界用例 U2：保留 U1 的检索变量映射、站点可行性排序、入组归因组件及相应日志与测试，但设计环节只按硬约束列出合格选项，不做加权评分、不设目标权重参数、不产生依赖权重排序的设计推荐。按步骤：步骤1前三类 true，目标权重暴露类因无加权设计推荐判 false 并附信息不足以外的明确排除依据；步骤2仅前三类生成条目；步骤3检索/变量映射为 both、缺失可行性信号为 both、根因归因为 oper_ational_monitoring，目标权重类别无条目故为 none；步骤4布尔依次为 true、true、true、false，映射键依次为 both、both、operational_monitoring、none，不为未列入的目标权重类编造条目、测试或监控项，其余三类照常交付。\n## 限制\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"vital-failure-mode-catalog\",\n    \"functionIds\": [\n      \"vital-failure-mode-catalog\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"识别用例失效模式并映射到对应 Layer 3 测试或运行监控项。属文本推理与分类，currentModel 可直接完成；移除它会缺少失效模式清单与映射。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and scenario results, independent review records, trajectory logs, deviations, monitoring plan and revalidation triggers.\\n\\n\\nThese included incorrect variable mapping or unauthorised retrieval in epidemiological analysis, silent\\nhandling of missing feasibility signals in site prioritisation, misattribution of enrolment underperformance to an incorrect\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"operational cause, and design recommendations that depended on insufficiently exposed objective weights. \\n\\nSite selection remained the lowest-scoring and trial-design support the highest-scoring application across all specifications (Table 6).\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一个 agentic AI 用例的工作流与组件配置。\",\n      \"steps\": [\n        \"按工作流与组件配置识别失效模式，至少覆盖四类：检索/变量映射错误或未授权检索；可行性信号缺失被静默处理；入组表现不佳被归因于错误运营原因；设计推荐依赖未充分暴露的目标权重。\",\n        \"对每项失效模式写明触发条件与可观察后果。\",\n        \"将每项失效模式映射到对应的 Layer 3 测试或运行监控项。\",\n        \"输出失效模式清单及其对应的验证与监控项。\"\n      ],\n      \"output\": \"一份该用例的失效模式清单及其对应的验证与监控项。\",\n      \"success\": \"给定新用例，输出列出至少覆盖检索/变量映射、缺失信号处理、根因归因、目标权重暴露四类失效模式，且每项对应到 Layer 3 测试或运行监控项。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"vital-validation\",\n        \"subdomain\": \"failure-analysis\",\n        \"task\": \"failure-mode-identification\",\n        \"inputs\": [\n          {\n            \"type\": \"workflow-config\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"failure-mode-list\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and scenario results, independent review records, trajectory logs, deviations, monitoring plan and revalidation triggers.\\n\\n\\nThese included incorrect variable mapping or unauthorised retrieval in epidemiological analysis, silent\\nhandling of missing feasibility signals in site prioritisation, misattribution of enrolment underperformance to an incorrect\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"给定新用例，输出列出至少覆盖检索/变量映射、缺失信号处理、根因归因、目标权重暴露四类失效模式，且每项对应到 Layer 3 测试或运行监控项。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成用例 U1：检索工具按变量映射表从登记库生成分析变量；站点排序读取中心启动延迟与入组率，缺失可行性字段被直接置0；入组看板在存在启动许可延迟时仍把入组不足归因于“中心招募慢”；设计比较按疗效0.4、可行性0.3、时间0.3加权，权重存于本地配置且不随推荐展示。配置有变量映射/计算工具独立校验与检索映射运行日志；站点排序可用受控缺失输入做约束违反测试，并有运行输入完整性监控；根因诊断依赖实时外部运营事件，无带标注的入组不佳案例或预运行测试入口，但有入组表现与运营事件日志；设计权重有敏感性分析，设计为离线一次性输出且无推荐运行日志。按步骤：步骤1四类均 true，各附证据；步骤2四类各生成条目并写清触发与后果；步骤3检索/变量映射为 both（独立校验与日志），缺失可行性信号为 both（约束违反测试与完整性监控），根因归因为 oper_ational_monitoring（无受控预运行验证，仅实时事件日志可核对），目标权重为 layer3_test（权重敏感性分析，离线无运行日志）；步骤4输出四条目，布尔均 true，四个映射键依次为 both、both、operational_monitoring、layer3_test。\",\n  \"negative\": \"合成边界用例 U2：保留 U1 的检索变量映射、站点可行性排序、入组归因组件及相应日志与测试，但设计环节只按硬约束列出合格选项，不做加权评分、不设目标权重参数、不产生依赖权重排序的设计推荐。按步骤：步骤1前三类 true，目标权重暴露类因无加权设计推荐判 false 并附信息不足以外的明确排除依据；步骤2仅前三类生成条目；步骤3检索/变量映射为 both、缺失可行性信号为 both、根因归因为 oper_ational_monitoring，目标权重类别无条目故为 none；步骤4布尔依次为 true、true、true、false，映射键依次为 both、both、operational_monitoring、none，不为未列入的目标权重类编造条目、测试或监控项，其余三类照常交付。\"\n}"
+    }
+  ]
+}

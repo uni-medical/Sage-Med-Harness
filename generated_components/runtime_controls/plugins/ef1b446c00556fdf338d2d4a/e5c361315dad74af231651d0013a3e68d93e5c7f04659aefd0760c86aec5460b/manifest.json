@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ef1b446c00556fdf338d2d4a",
+  "entryVersion": "e5c361315dad74af231651d0013a3e68d93e5c7f04659aefd0760c86aec5460b",
+  "description": "本插件是 DSH/Cordis 上默认叠加的工具循环运行控制器，只实现 ReAct 工具交互的失败证据剔除、有界重试与 Tmax 停用。配置 tmax 为正整数（缺省采用原文实验值 10，非法值停止控制并报告 tmax）。注册宿主工具 tool-loop-retry-budget-control，提供 status、before-call、record-result 三个显式入口；before-call 在已用轮次达到 Tmax 时返回 allow=false 与 stop_exploration。record-result 对显式 failureKind='parse' 或 'format' 的失败输出不纳入合成有效证据集，计入一次轮次后若 usedRounds<Tmax 返回同一取证的 retryCall，并通过 ctx.tools.execute 复用原工具名与 arguments 重新发起；重试结果继续计入轮次，直至成功、非重试失败或达到 Tmax。达到上限即置 active=false，不再重试。非 parse/format 失败不触发重试。实时侧用 ctx.on('agent/created') 记录会话 Agent，用 ctx.on('session/event') 监听工具结果事件并调用同一 applyOutcome 路径；从显式失败标记读取分类，跳过自身控制工具与在途重试事件，turn/start 与 turn/end 清理会话状态。纯函数 createSessionState、beforeToolCall、recordToolOutcome、resolveTmax 已导出供独立验证。插件不生成报告、不做临床判断、不替换 AgentLoop 或工具服务。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "31435da43fd4278d681831be73030163dbe8d8e52c96b5296a25b4f38c607b64"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "40fda8537100e70521c1f83a8e4d0a91ae27cd69377c7443c4cabbc965f32331"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b6cde8ce105321051a4e8ae1bc1680dfd7c9ef01879ddd87cbc3521eb18b0b42"
+    }
+  ]
+}

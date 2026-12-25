@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/dbd2a62f0421c0627aa883d3",
+  "entryVersion": "e6975bceb420c82de2652c95a2fe89b62fb3c17e94235d8ed534dafc6be98ca9",
+  "description": "名称 med-independent-debate。插件挂载到 Cordis/DSH 的 orchestration 角色，提供工具 medIndependentDebate 与服务 medIndependentDebateService。调用者经 evaluate 动作提交同一合成病例的多个独立判定结果。若多个结果不一致且 debateEnabled 为 true，插件按原文建立辩论分支：不预设固定轮数，先调度 Positive 角色发言，收到其 report 后再调度 Negative，收到后调度 Judge 每轮评估；Judge 的 report 只有 conclude 为 true 才终止并接收 finalDecision 与 reasons 作为分支输出，conclude 为 false 则进入下一轮 Positive。角色代理由 ctx.agents.create 创建，并用 agent.followup 发送动态角色提示，要求角色调用 medIndependentDebate 的 report 动作回报发言或裁决；插件监听 session/event 的 turn/end 记录角色回合结束信号。若停用 config.debateEnabled=false 或独立结果已一致，则 evaluate 直接返回汇总的 independentResults（一致时附带共同 decision，未一致且停用时 decision 为 null），不创建角色、不产生辩论轮次、裁决终止信号或辩论后最终判定。状态按会话与病例隔离，以唯一 branchId 索引；结论、cancel 或插件卸载时释放角色代理并清理状态。支持 status 与 cancel 动作。仅处理抽象事件与合成状态，不产生临床判断。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "94645017d906e20e80352995917588d9273997bac6456927afcad08cc1ec2cca"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "914e6d25c40a738ac0d6a32de6166addd73c967a4548a7da346e41a7577e786e"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "0633df6a0c153e91e982095ce0b8e2915432384343aa6f8bb196412c4927e102"
+    }
+  ]
+}

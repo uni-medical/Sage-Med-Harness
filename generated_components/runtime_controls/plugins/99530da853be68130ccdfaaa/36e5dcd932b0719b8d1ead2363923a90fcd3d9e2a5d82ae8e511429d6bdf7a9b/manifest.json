@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/99530da853be68130ccdfaaa",
+  "entryVersion": "36e5dcd932b0719b8d1ead2363923a90fcd3d9e2a5d82ae8e511429d6bdf7a9b",
+  "description": "本插件为 DSH 执行编排角色（默认叠加，replaces=[]），不替换原生 ReAct 循环。它消费 ctx.agents 并挂载 agent/created 与 session/event（turn/end）全局 Hook，按会话隔离维护共享状态 S：任务描述、当前冠军 p*、实验日志 L、共享论坛 F、各团队死路登记表 Dk、团队队列 Qk、名册 R={(Tk,directionk,membersk)}，以及各团队最近 N 次实验是否提升 p* 的滑动窗口。纯函数 stepHeartbeat 决定每步阶段与角色动作：分析师在名册写出未测方向提案至 Qk；实验代理认领 Qk 任务、回写 L/F 并把失败记入 Dk。当某团队最近 N 次实验均未提升 p*（默认 N=10，非原文硬性规定，可配置）时转入讨论阶段：停止执行、论坛开放 create/merge/split/rebalance 提案，须经受影响团队认可；末位代理 consolidateRoster 将结果塑成名册 R 写入 S，后续心跳采用。插件在 turn/end 时为自建 Agent 按上限排程下一回合（followup，上限 MAX_HEARTBEATS），达到上限即停。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "2db6f21af6333955ab5f6f0638df5b0ea5abc8c0236b188bf26c34e4f22c23e2"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "6f3d42106feeddc0ee95ade3cb4cb9be84fda8c177bd37949496407e1502c9c2"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ad7f840eb37f8cfb52b6e7cd5e43d9c5d1774e7af96d8e324f9dcaba59099cf3"
+    }
+  ]
+}

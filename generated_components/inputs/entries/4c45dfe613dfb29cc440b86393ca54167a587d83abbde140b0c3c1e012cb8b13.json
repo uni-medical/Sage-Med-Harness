@@ -1,0 +1,126 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:84e5a84e20ea0934eb84f2536f4738351bbe421cab28b4e713dc8cabe6bf3249",
+    "name": "py-myknowledgegraph-calculate-egcd-score-8b34bfd872ec",
+    "source": {
+      "repository": "https://github.com/shenshaowei/RE-MCDF",
+      "revision": "dda5cc6f7bb9b633a3a838bc301daebea7bdd3c7"
+    },
+    "description": "py-myknowledgegraph-calculate-egcd-score-8b34bfd872ec --json {\"init\":{...},\"args\":{...}} ·     def calculate_egcd_score(self, disease: str, evidence_entities: list, entity_weights: dict, \r\n                            alpha=0.7, beta=0.3, epsilon=0.1, max_hops=3): 优化版 Evidence-Graph Connectivity Degree (EGCD) 得分计算\n:param disease: 候选疾病名称\n:param evidence_entities: 证据实体列表\n:param entity_weights: 实体类型权重字典，格式: {\"sym\": 0.63, \"dis\": 0.16, ...}\n:param alpha, beta: 连通性项和覆盖率项的混合系数 (alpha + beta = 1)\n:param epsi",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "优化版 Evidence-Graph Connectivity Degree (EGCD) 得分计算\n:param disease: 候选疾病名称\n:param evidence_entities: 证据实体列表\n:param entity_weights: 实体类型权重字典，格式: {\"sym\": 0.63, \"dis\": 0.16, ...}\n:param alpha, beta: 连通性项和覆盖率项的混合系数 (alpha + beta = 1)\n:param epsi",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "init/uri"
+          },
+          {
+            "type": "unknown",
+            "format": "init/username"
+          },
+          {
+            "type": "unknown",
+            "format": "init/password"
+          },
+          {
+            "type": "unknown",
+            "format": "init/kg_database"
+          },
+          {
+            "type": "unknown",
+            "format": "init/subgraph_name"
+          },
+          {
+            "type": "unknown",
+            "format": "init/kg_entity_path"
+          },
+          {
+            "type": "unknown",
+            "format": "init/entity_type_map_path"
+          },
+          {
+            "type": "unknown",
+            "format": "init/use_semantic_similarity"
+          },
+          {
+            "type": "str",
+            "format": "args/disease"
+          },
+          {
+            "type": "list",
+            "format": "args/evidence_entities"
+          },
+          {
+            "type": "dict",
+            "format": "args/entity_weights"
+          },
+          {
+            "type": "unknown",
+            "format": "args/alpha"
+          },
+          {
+            "type": "unknown",
+            "format": "args/beta"
+          },
+          {
+            "type": "unknown",
+            "format": "args/epsilon"
+          },
+          {
+            "type": "unknown",
+            "format": "args/max_hops"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-diagnosis",
+      "subdomain": "graph-connectivity",
+      "task": "egcd-score",
+      "inputs": [
+        {
+          "type": "disease-name",
+          "format": "text"
+        },
+        {
+          "type": "evidence-entities",
+          "format": "json"
+        },
+        {
+          "type": "entity-type-weights",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "connectivity-scores",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "medical-knowledge-graph"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/shenshaowei/RE-MCDF\",\n  \"revision\": \"dda5cc6f7bb9b633a3a838bc301daebea7bdd3c7\",\n  \"directory\": \"\",\n  \"bin\": \"py-myknowledgegraph-calculate-egcd-score-8b34bfd872ec\",\n  \"python\": {\n    \"path\": \"src/main/kg_func.py\",\n    \"sha256\": \"a1a79a3ee4684338c3ccc99e4972aaad4dd073235b27fa1ab8d292bde70acc1a\",\n    \"name\": \"MyKnowledgeGraph.calculate_egcd_score\",\n    \"signature\": \"    def calculate_egcd_score(self, disease: str, evidence_entities: list, entity_weights: dict, \\r\\n                            alpha=0.7, beta=0.3, epsilon=0.1, max_hops=3):\",\n    \"description\": \"优化版 Evidence-Graph Connectivity Degree (EGCD) 得分计算\\n:param disease: 候选疾病名称\\n:param evidence_entities: 证据实体列表\\n:param entity_weights: 实体类型权重字典，格式: {\\\"sym\\\": 0.63, \\\"dis\\\": 0.16, ...}\\n:param alpha, beta: 连通性项和覆盖率项的混合系数 (alpha + beta = 1)\\n:param epsi\",\n    \"parameters\": [\n      {\n        \"name\": \"disease\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"evidence_entities\",\n        \"annotation\": \"list\",\n        \"required\": true\n      },\n      {\n        \"name\": \"entity_weights\",\n        \"annotation\": \"dict\",\n        \"required\": true\n      },\n      {\n        \"name\": \"alpha\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"beta\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"epsilon\",\n        \"annotation\": \"\",\n        \"required\": false\n      },\n      {\n        \"name\": \"max_hops\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, uri, username, password, kg_database, subgraph_name, kg_entity_path, entity_type_map_path, use_semantic_similarity=False):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"uri\",\n          \"annotation\": \"\",\n          \"required\": true\n        },\n        {\n          \"name\": \"username\",\n          \"annotation\": \"\",\n          \"required\": true\n        },\n        {\n          \"name\": \"password\",\n          \"annotation\": \"\",\n          \"required\": true\n        },\n        {\n          \"name\": \"kg_database\",\n          \"annotation\": \"\",\n          \"required\": true\n        },\n        {\n          \"name\": \"subgraph_name\",\n          \"annotation\": \"\",\n          \"required\": true\n        },\n        {\n          \"name\": \"kg_entity_path\",\n          \"annotation\": \"\",\n          \"required\": true\n        },\n        {\n          \"name\": \"entity_type_map_path\",\n          \"annotation\": \"\",\n          \"required\": true\n        },\n        {\n          \"name\": \"use_semantic_similarity\",\n          \"annotation\": \"\",\n          \"required\": false\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"src/main/kg_func.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/configs/config_e2e/config_main.py\",\n        \"sha256\": \"4c32d6e3c9d62dc906363ec439dc9a13507f081701adb951b62a6783650d8789\"\n      },\n      {\n        \"path\": \"src/main/config.py\",\n        \"sha256\": \"436d6b63a73620953032a97a6321c7e254ed73f69a18fe6c17b143e76b04d393\"\n      },\n      {\n        \"path\": \"src/main/kg_func.py\",\n        \"sha256\": \"a1a79a3ee4684338c3ccc99e4972aaad4dd073235b27fa1ab8d292bde70acc1a\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"configs\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"graphdatascience\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"de136cedd0b9ac42d74977bdb2c40fc66572393126f6d977c57b6c6e7f574162\",\n          \"requirement\": \"graphdatascience==1.17\"\n        }\n      },\n      {\n        \"module\": \"neo4j\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"de136cedd0b9ac42d74977bdb2c40fc66572393126f6d977c57b6c6e7f574162\",\n          \"requirement\": \"neo4j==5.28.2\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"de136cedd0b9ac42d74977bdb2c40fc66572393126f6d977c57b6c6e7f574162\",\n          \"requirement\": \"numpy==1.26.4\"\n        }\n      },\n      {\n        \"module\": \"rapidfuzz\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"de136cedd0b9ac42d74977bdb2c40fc66572393126f6d977c57b6c6e7f574162\",\n          \"requirement\": \"RapidFuzz==3.14.3\"\n        }\n      },\n      {\n        \"module\": \"sentence_transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"de136cedd0b9ac42d74977bdb2c40fc66572393126f6d977c57b6c6e7f574162\",\n          \"requirement\": \"sentence-transformers==3.2.1\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"de136cedd0b9ac42d74977bdb2c40fc66572393126f6d977c57b6c6e7f574162\",\n          \"requirement\": \"torch==2.6.0+cu124\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"de136cedd0b9ac42d74977bdb2c40fc66572393126f6d977c57b6c6e7f574162\",\n          \"requirement\": \"tqdm==4.66.5\"\n        }\n      },\n      {\n        \"module\": \"xlrd\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"de136cedd0b9ac42d74977bdb2c40fc66572393126f6d977c57b6c6e7f574162\",\n          \"requirement\": \"xlrd==2.0.1\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

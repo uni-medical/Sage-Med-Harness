@@ -1,0 +1,89 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:db36d84541228511335d1072b04b06290092f2ff429a51e552b197324dba006f",
+    "type": "skill",
+    "name": "esub-package-create",
+    "description": "依据 esub-packager 模板的 Step 1 目录骨架，在目标位置创建 eSub 提交包的目录结构，并把已完成的输出文件放入对应目录，最终核对目录结构与模板是否一致。适用于 eSub 打包提交阶段。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "parse_esub_skeleton 只解析模板目录集合，不执行建目录与文件复制；写入需运行环境可写目录",
+      "原文仅示例 5 个 eSub 包目录结构，实际包数与内容由用户输出文件决定"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-programming",
+      "subdomain": "esub-packaging",
+      "task": "esub-skeleton-parse",
+      "inputs": [
+        {
+          "type": "skill-template",
+          "format": "markdown"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "directory-paths",
+          "format": "set"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-programming",
+      "subdomain": "esub-packaging",
+      "task": "esub-folder-create",
+      "inputs": [
+        {
+          "type": "directory-paths",
+          "format": "set"
+        },
+        {
+          "type": "output-files",
+          "format": "directory"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "esub-folder-tree",
+          "format": "filesystem"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/a6e114ec6b8723b86c715b4a",
+      "condition": "缺少 parse_esub_skeleton 从 esub-packager SKILL.md Step 1 提取 eSub 目录骨架的步骤，无法按模板建目录",
+      "target": {
+        "source": {
+          "repository": "https://github.com/yanmingyu92/ClinAgent",
+          "revision": "a0938bfa2987fffb991f7f025448ef0c406e812f"
+        },
+        "componentId": "user:a6e114ec6b8723b86c715b4a"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": " // 4, line[m.end():].strip()\n        if not name:\n            continue\n        parents = [p for p in parents if p[0] < depth]\n        prefix = '/'.join(p[1] for p in parents)\n        paths.add((prefix + '/' + name) if prefix else name)\n        if name.endswith('/'):\n            parents.append((depth, name.rstrip('/')))\n    return paths\n\n\ndef parse_folder_template(skill_md: Path) -> set[str]:\n    \"\"\"Extract dirs from study-setup SKILL.md Step 2 code block.\"\"\"\n    return _parse_tree_block(skill_md.read_text(encoding='utf-8'),\n                             '### Step 2: Create Directory Structure')\n\n\ndef parse_esub_skeleton(skill_md: Path) -> set[str]:\n    \"\"\"Extract dirs from esub-packager SKILL.md Step 1 code block.\"\"\"\n    return _parse_tree_block(skill_md.read_text(encoding='utf-8'),\n                             '### Step 1: Create eSub Folder Structure')\n\nbench-program/track1-pilot01/fixtures.py\n\"\"\"Pilot01 fixture paths, domain enumerations, and dataset loaders.\"\"\"\n\nfrom pathlib import Path\n\nimport pandas as pd\nimport pyreadstat\n\nSUBMODULE_ROOT: Path = Path(__file__).resolve().parent / \"external/eSubmission-B",
+        "quote": "\"\"\"Extract dirs from study-setup SKILL.md Step 2 code block.\"\"\"\n    return _parse_tree_block(skill_md.read_text(encoding='utf-8'),\n                             '### Step 2: Create Directory Structure')\n\n\ndef parse_esub_skeleton(skill_md: Path) -> set[str]:\n    \"\"\"Extract dirs from esub-packager SKILL.md Step 1 code block.\"\"\""
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: esub-package-create\ndescription: \"依据 esub-packager 模板的 Step 1 目录骨架，在目标位置创建 eSub 提交包的目录结构，并把已完成的输出文件放入对应目录，最终核对目录结构与模板是否一致。适用于 eSub 打包提交阶段。\"\n---\n\n# esub-package-create\n## 输入\n文件系统与已完成的输出文件、esub-packager SKILL.md 模板\n## 固定工具映射\nbin:esub-skeleton-cli 必需 cli:user/added/a6e114ec6b8723b86c715b4a 252b9eb4f059763428e42e1f5ce38a5f12ca233412bafff784199ba6f4446d2e bash py-parse-esub-skeleton-5e3d283340b9\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 读取 esub-packager 的 SKILL.md 模板文件；核对其中存在标题 “### Step 1: Create eSub Folder Structure” 及其代码块，且代码块内至少有一个以 “├── ” 或 “└── ” 开头的目录行。若文件不存在、不可读、缺少该标题或无任何目录行，则停止流程并报告缺项。\n- 调用已绑定的目录骨架解析工具：参数传入该 SKILL.md 的路径，该参数名按工具自身接口说明填写（peers 中 Python 接口参数名为 skill_md）。\n- 从工具结果读取目录骨架路径集合：每行去注释符 “#” 之后的内容、去末尾括号说明、去首尾空白；以 “├── ” 或 “└── ” 的起始列位置除以 4 得到深度，其后文字去掉末尾 “/” 为节点名；父节点取最近一个深度更小的节点，路径为 “父路径/节点名”，顶层节点直接为节点名。仅以 “/” 结尾的行作为后续行的父目录。\n- 解析结果为空集或调用报错时停止并报告缺项，不得自行编造目录名。\n   调用条件 始终 调用 bash py-parse-esub-skeleton-5e3d283340b9 --json {\"skill_md\": <esub-packager SKILL.md 的路径>}（参数名以工具自身说明为准，工具返回目录骨架路径集合）\n   预期 目录骨架路径集合（set，元素为 “父目录/子目录” 形式的相对路径，顶层节点为单个目录名），来自第1步，供第2步建目录使用。\n   失败时 SKILL.md 缺失、不可读、缺少 “### Step 1: Create eSub Folder Structure” 标题或有该标题但代码块中无目录行时停止本流程并报告缺项；工具不可用、返回空集或异常时停止并报告工具错误与缺项，不得臆造目录骨架。\n2. - 确定目标位置：以用户给定的 eSub 文件系统根目录（或待建包所在的工作目录）为基目录；若用户未指定或基目录不存在、不可写，则停止并报告缺项，不自行假设其他位置。\n- 对第1步目录骨架集合中的每一个相对路径，按路径中 “/” 的层级依次创建各级目录，使 “父目录/子目录” 的父目录先于子目录存在；顶层节点在其父级下创建。\n- 跟踪记录：实际创建的目录集合，以及已存在且无需创建的目录集合。若任一目录因权限、路径非法或同名文件占用而创建失败，停止本流程并报告失败路径与错误信息。\n   预期 目标位置下按第1步目录骨架创建完成的 eSub 目录结构，含实际新建目录列表与已存在目录列表，来自第2步，供第3步放入文件与第4步核对使用。\n   失败时 基目录未指定、不存在或不可写，或任一目录创建失败时立即停止，报告失败路径与错误；不得跳过失败目录后继续宣称结构完整。\n3. - 以第2步创建完成的 eSub 目录结构为放置目标，收集用户已完成的输出文件清单（用户明确给出的文件路径及其对应目录）。\n- 对清单中每个文件：核对它属于目标 eSub 目录结构中的某个目录；若不属于，停止该文件及其对应目录的放置并报告该文件无对应目录；若属于，则把该文件复制到该目录下，保留原文件名（同名文件已存在时覆盖为本次复制内容，并记录被覆盖的事实）。\n- 原文未规定各输出文件与 eSub 各目录的对应规则；若用户给出的清单未指明文件应放入哪个目录，则该文件的对应关系缺失，停止该文件的放置并报告缺项，不得自行推断归属。\n- 记录每个文件的源路径、目标路径与复制结果（已复制、所属目录不存在、对应关系缺失）。\n   预期 eSub 包内已放入的输出文件清单（每项含源路径、目标路径、对应目录、复制结果），以及未能放置的文件及原因，来自第3步，供第4步核对使用。\n   失败时 任何文件复制失败、目标目录不存在或归属关系缺失时，停止受影响的文件放置并报告缺项；其余归属明确且已放入的文件结果照常保留。\n4. - 以第1步解析得到的目录骨架路径集合为基准，对第2步目标位置下的目录结构逐项核对：检查每个模板相对路径在目标位置下是否存在且为目录。\n- 对每个模板路径分别判定：存在为目录记 “一致”；不存在记 “缺失”；存在但不是目录记 “冲突”。同时记录目标位置中实际存在但不在模板内的目录作为 “模板外目录”，不自动删除或判定失败。\n- 汇总是通过条件：全部模板路径均判定为 “一致”。只要存在任一 “缺失” 或 “冲突”，则整体判定为未通过并停止交付，报告缺失或冲突的路径；若均一致，则同时列出模板外目录与第3步放入的文件清单，交付 eSub 包目录结构结果。\n   预期 eSub 包目录结构核对结论：模板路径逐项判定（一致/缺失/冲突）、模板外目录列表、放入文件清单（来自第3步）与整体是否通过，作为最终交付。\n   失败时 若存在任一模板路径缺失或类型冲突，整体判定未通过并报告具体路径；此时不宣称 eSub 文件夹结构已按模板创建完成，仅交付已核对的部分结果与失败清单。\n## 输出\neSub 包目录结构\n## 完成条件\neSub 文件夹结构按模板创建完成\neSub 文件夹结构按模板创建完成\n## 离线自检\n正常输入 合成正常输入：esub-packager SKILL.md 含 “### Step 1: Create eSub Folder Structure” 代码块，目录行为 “├── docs”、“│   ├── ads”、“└── programs”，附件与 shell 缺失无关；在空的合成基目录 /tmp/esub 下执行。第1步经工具返回目录骨架集合 {docs, docs/ads, programs}（替身返回值，仅用于离线自检）。第2步在 /tmp/esub 下创建 docs、docs/ads、programs 三个目录。第3步用户清单给出文件 a.txt 归入 programs、b.txt 归入 docs/ads，分别复制进入。第4步核对三个模板路径均为目录：全部一致，整体通过，交付含 programs/a.txt 与 docs/ads/b.txt 的 eSub 包结构。\n条件不满足 合成异常输入：同一模板下（替身返回集合 {docs, docs/ads, programs}），用户为 /tmp/esub2 指定的文件清单中 c.txt 未指明所属目录，且基目录下 programs 被同名普通文件占据。第2步创建 programs 目录失败，流程即停止并报告该路径冲突；第3步中 c.txt 因归属关系缺失被停止放置并报告缺项，其余归属明确的文件结果照常保留；第4步即便继续核对也会对 programs 判定为冲突、整体不通过。流程不编造目录、不推断 c.txt 归属，也不宣称 eSub 文件夹结构已按模板创建完成。\n## 限制\nparse_esub_skeleton 只解析模板目录集合，不执行建目录与文件复制；写入需运行环境可写目录\n原文仅示例 5 个 eSub 包目录结构，实际包数与内容由用户输出文件决定\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"esub-package-create\",\n    \"functionIds\": [\n      \"esub-package-create\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"目录骨架解析由 bin:5 parse_esub_skeleton 承担，实际建目录/放入文件需新建规程驱动；移除本项将缺少按 eSub 模板创建的提交包目录结构。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"SK-005 LogReviewer 13 logs PASS 2.500 1 Error detected; 0 false positives\\nSK-006 DataValidator 56 vars PASS 3.500 56/56 Values match specification\\nSK-007 TLFCoder 16 TLFs PASS 2.000 12 Generated, 4 skipped (no macro)\\nSK-008 RTFQC 20 outputs PASS 0.004 20 RTF pairs comparedc\\nSK-009 eSubPackager 5 packages PASS 0.003 5 eSub folder structures createdd\\na\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"\\\"\\\"\\\"Extract dirs from study-setup SKILL.md Step 2 code block.\\\"\\\"\\\"\\n    return _parse_tree_block(skill_md.read_text(encoding='utf-8'),\\n                             '### Step 2: Create Directory Structure')\\n\\n\\ndef parse_esub_skeleton(skill_md: Path) -> set[str]:\\n    \\\"\\\"\\\"Extract dirs from esub-packager SKILL.md Step 1 code block.\\\"\\\"\\\"\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"return _parse_tree_block(skill_md.read_text(encoding='utf-8'),\\n                             '### Step 1: Create eSub Folder Structure')\\n\\nbench-program/track1-pilot01/fixtures.py\\n\\\"\\\"\\\"Pilot01 fixture paths, domain enumerations, and dataset loaders.\\\"\\\"\\\"\\n\\nfrom pathlib import Path\\n\\nimport pandas as pd\\nimport pyreadstat\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"文件系统与已完成的输出文件、esub-packager SKILL.md 模板\",\n      \"steps\": [\n        \"调用 bin:esub-skeleton-cli 的 parse_esub_skeleton 传入 esub-packager SKILL.md，解析出 Step 1 的 eSub 目录骨架路径集合\",\n        \"按模板路径集合在目标位置创建 eSub 目录结构\",\n        \"将已完成的输出文件复制放入对应目录\",\n        \"核对创建后的 eSub 文件夹结构是否与模板一致并输出\"\n      ],\n      \"output\": \"eSub 包目录结构\",\n      \"success\": \"eSub 文件夹结构按模板创建完成\",\n      \"toolRefs\": [\n        \"bin:esub-skeleton-cli\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-programming\",\n        \"subdomain\": \"esub-packaging\",\n        \"task\": \"esub-skeleton-parse\",\n        \"inputs\": [\n          {\n            \"type\": \"skill-template\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"directory-paths\",\n            \"format\": \"set\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"\\\"\\\"\\\"Extract dirs from study-setup SKILL.md Step 2 code block.\\\"\\\"\\\"\\n    return _parse_tree_block(skill_md.read_text(encoding='utf-8'),\\n                             '### Step 2: Create Directory Structure')\\n\\n\\ndef parse_esub_skeleton(skill_md: Path) -> set[str]:\\n    \\\"\\\"\\\"Extract dirs from esub-packager SKILL.md Step 1 code block.\\\"\\\"\\\"\"\n        }\n      },\n      {\n        \"domain\": \"clinical-programming\",\n        \"subdomain\": \"esub-packaging\",\n        \"task\": \"esub-folder-create\",\n        \"inputs\": [\n          {\n            \"type\": \"directory-paths\",\n            \"format\": \"set\"\n          },\n          {\n            \"type\": \"output-files\",\n            \"format\": \"directory\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"esub-folder-tree\",\n            \"format\": \"filesystem\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"SK-005 LogReviewer 13 logs PASS 2.500 1 Error detected; 0 false positives\\nSK-006 DataValidator 56 vars PASS 3.500 56/56 Values match specification\\nSK-007 TLFCoder 16 TLFs PASS 2.000 12 Generated, 4 skipped (no macro)\\nSK-008 RTFQC 20 outputs PASS 0.004 20 RTF pairs comparedc\\nSK-009 eSubPackager 5 packages PASS 0.003 5 eSub folder structures createdd\\na\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:esub-skeleton-cli\",\n        \"condition\": \"缺少 parse_esub_skeleton 从 esub-packager SKILL.md Step 1 提取 eSub 目录骨架的步骤，无法按模板建目录\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"\\\"\\\"\\\"Extract dirs from study-setup SKILL.md Step 2 code block.\\\"\\\"\\\"\\n    return _parse_tree_block(skill_md.read_text(encoding='utf-8'),\\n                             '### Step 2: Create Directory Structure')\\n\\n\\ndef parse_esub_skeleton(skill_md: Path) -> set[str]:\\n    \\\"\\\"\\\"Extract dirs from esub-packager SKILL.md Step 1 code block.\\\"\\\"\\\"\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"bin:esub-skeleton-cli\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"\\\"\\\"\\\"Extract dirs from study-setup SKILL.md Step 2 code block.\\\"\\\"\\\"\\n    return _parse_tree_block(skill_md.read_text(encoding='utf-8'),\\n                             '### Step 2: Create Directory Structure')\\n\\n\\ndef parse_esub_skeleton(skill_md: Path) -> set[str]:\\n    \\\"\\\"\\\"Extract dirs from esub-packager SKILL.md Step 1 code block.\\\"\\\"\\\"\"\n        }\n      },\n      {\n        \"kind\": \"write-file\",\n        \"resourceRef\": \"repo:1\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"return _parse_tree_block(skill_md.read_text(encoding='utf-8'),\\n                             '### Step 1: Create eSub Folder Structure')\\n\\nbench-program/track1-pilot01/fixtures.py\\n\\\"\\\"\\\"Pilot01 fixture paths, domain enumerations, and dataset loaders.\\\"\\\"\\\"\\n\\nfrom pathlib import Path\\n\\nimport pandas as pd\\nimport pyreadstat\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"parse_esub_skeleton 只解析模板目录集合，不执行建目录与文件复制；写入需运行环境可写目录\",\n      \"原文仅示例 5 个 eSub 包目录结构，实际包数与内容由用户输出文件决定\"\n    ],\n    \"requires\": [\n      \"esub-skeleton-cli\"\n    ],\n    \"expected\": [\n      \"eSub 文件夹结构按模板创建完成\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"bin:esub-skeleton-cli\",\n      \"entryId\": \"cli:user/added/a6e114ec6b8723b86c715b4a\",\n      \"version\": \"252b9eb4f059763428e42e1f5ce38a5f12ca233412bafff784199ba6f4446d2e\",\n      \"required\": true,\n      \"tool\": \"bash\",\n      \"bin\": \"py-parse-esub-skeleton-5e3d283340b9\"\n    }\n  ],\n  \"positive\": \"合成正常输入：esub-packager SKILL.md 含 “### Step 1: Create eSub Folder Structure” 代码块，目录行为 “├── docs”、“│   ├── ads”、“└── programs”，附件与 shell 缺失无关；在空的合成基目录 /tmp/esub 下执行。第1步经工具返回目录骨架集合 {docs, docs/ads, programs}（替身返回值，仅用于离线自检）。第2步在 /tmp/esub 下创建 docs、docs/ads、programs 三个目录。第3步用户清单给出文件 a.txt 归入 programs、b.txt 归入 docs/ads，分别复制进入。第4步核对三个模板路径均为目录：全部一致，整体通过，交付含 programs/a.txt 与 docs/ads/b.txt 的 eSub 包结构。\",\n  \"negative\": \"合成异常输入：同一模板下（替身返回集合 {docs, docs/ads, programs}），用户为 /tmp/esub2 指定的文件清单中 c.txt 未指明所属目录，且基目录下 programs 被同名普通文件占据。第2步创建 programs 目录失败，流程即停止并报告该路径冲突；第3步中 c.txt 因归属关系缺失被停止放置并报告缺项，其余归属明确的文件结果照常保留；第4步即便继续核对也会对 programs 判定为冲突、整体不通过。流程不编造目录、不推断 c.txt 归属，也不宣称 eSub 文件夹结构已按模板创建完成。\"\n}"
+    }
+  ]
+}

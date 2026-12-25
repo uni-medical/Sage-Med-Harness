@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:20d5e456747b8663de15b3d7f8c21981ad61d5326f2b84310b28969a205da5cd",
+    "name": "py-evaluate-f33c86f86fd8",
+    "source": {
+      "repository": "https://github.com/MadhumitaSushil/BreastCaPathClassification",
+      "revision": "ccf413641925bf64282257353e4d934d50e7a937"
+    },
+    "description": "py-evaluate-f33c86f86fd8 --json <JSON 对象> · def evaluate(args, model, tokenizer, prefix=\"\"): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "evaluate",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "args"
+          },
+          {
+            "type": "unknown",
+            "format": "model"
+          },
+          {
+            "type": "unknown",
+            "format": "tokenizer"
+          },
+          {
+            "type": "unknown",
+            "format": "prefix"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-qa",
+      "subdomain": "dermatology",
+      "task": "vlm-baseline-inference",
+      "inputs": [
+        {
+          "type": "image-question-sample",
+          "format": "image-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "answer-set",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MadhumitaSushil/BreastCaPathClassification\",\n  \"revision\": \"ccf413641925bf64282257353e4d934d50e7a937\",\n  \"directory\": \"\",\n  \"bin\": \"py-evaluate-f33c86f86fd8\",\n  \"python\": {\n    \"path\": \"src/bert/run_transformers_classification.py\",\n    \"sha256\": \"8cf1ce2ddded67d0801a0c37a3a8e4a48639261f47a1dbe3b5ce0192c55743d1\",\n    \"name\": \"evaluate\",\n    \"signature\": \"def evaluate(args, model, tokenizer, prefix=\\\"\\\"):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"args\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"tokenizer\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"prefix\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"src/bert/run_transformers_classification.py\",\n    \"root\": \"src/bert\",\n    \"files\": [\n      {\n        \"path\": \"src/bert/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"src/bert/dataprocessor_transformers.py\",\n        \"sha256\": \"50c520de9442de532ec714b890ffba27b5bdb06774b03a8045bd1791590ca0ef\"\n      },\n      {\n        \"path\": \"src/bert/hierarchical_models.py\",\n        \"sha256\": \"a5db1fd1c95f79deda4251a6e357aacadecd2dfcad97681efeb1f2d44cb0f951\"\n      },\n      {\n        \"path\": \"src/bert/modeling_utils.py\",\n        \"sha256\": \"53edfc94153acf9a77e77161336d463a5bde497c9480b8e822d4f74f82cbe44f\"\n      },\n      {\n        \"path\": \"src/bert/run_transformers_classification.py\",\n        \"sha256\": \"8cf1ce2ddded67d0801a0c37a3a8e4a48639261f47a1dbe3b5ce0192c55743d1\"\n      },\n      {\n        \"path\": \"src/bert/transformers_chunking.py\",\n        \"sha256\": \"4064752a7fecc57640cac45dba390436a97adf996d7062f7497936cdab62247f\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"apex\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"ptvsd\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

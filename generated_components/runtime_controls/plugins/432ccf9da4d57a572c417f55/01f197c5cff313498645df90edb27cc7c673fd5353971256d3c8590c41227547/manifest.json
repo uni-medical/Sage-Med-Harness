@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/432ccf9da4d57a572c417f55",
+  "entryVersion": "01f197c5cff313498645df90edb27cc7c673fd5353971256d3c8590c41227547",
+  "description": "宿主运行控制插件 adaptive-evidence-loop-control（orchestration 叠加，不替换原生 AgentFactory）。维护按 sessionId + runId 隔离的合成推理循环状态；注册 adaptive-evidence-loop-control_step 与 adaptive-evidence-loop-control_inspect 工具，并挂载 global session/event 监听本插件定义的抽象步骤事件。当调用方显式传入 enabled=true、低置信/高不确定判据、足够一致性判据与最大推理深度时，控制器逐步读取宿主提供的步置信度/不确定性、证据图一致性、动作步骤池 S、候选假设与深度：未达一致性判据且未达最大深度且触发条件成立时，生成一个无临床内容的替代验证子目标占位条目并追加到 S，返回 continue；先达一致性或深度上限时不追加并永久记录终止原因，后续同 run 调用保持终止门不再追加。每次处理记录证据图状态、触发、插入与终止依据轨迹。enabled=false 或未触发时不插入、不进入追加迭代且不改变状态。缺判据或非法输入返回 stopped 及缺失/非法字段名，不采用默认阈值。纯转换函数 applyStepEvent、evaluateTrigger、checkTermination、validateControlParams、createSubgoalPlaceholder 均从 index.mjs 导出供独立测试。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ba5b207108da2848c574959ba54ec6a54464ad16b86216a89f36b246d3482fb5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "6213dbeb3852e0d1fda1f61add8127df01261017c238fccd9f696c12ea54ea82"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "e94c4dbb481fe0a6f06b8b6d08e6a81c6b803273d4cdf46b59a2a8738ffd845a"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:935f55662c47ff159a2659b51dc9709e6a9211dcb8ee0876efea7d9fee6f0dc1",
+    "type": "skill",
+    "name": "surgraw-ci-reasoning",
+    "description": "对一帧 RAS 手术图像与认知-推理（CI）选择题，先归类为动作预测、手术结果或患者细节，再用问题检索外部医学知识语料并按六阶段结构化 CoT 推理，输出选项答案、分步推理链（含检索引用标识）与被排除选项的冲突理由。需操作者先提供可查询的医学科语料或检索接口，无检索来源时明确记录缺口，不编造知识。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "填充 MedlinePlus 医学资源的检索库构建方式、查询接口与返回格式未在材料给出，需补齐后才能实际执行检索。",
+      "CI 三任务（动作预测、手术结果、患者细节）的 CoT 模板原文全文未给出，阶段划分依据原文Fig.2 整体描述，需按原文补全。",
+      "视觉特征提取由当前 DeepSeek 承担，缺少 VLM 时仅能以视觉描述文字作为输入。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "surgical-video",
+      "subdomain": "cognitive-inference",
+      "task": "scene-reasoning",
+      "inputs": [
+        {
+          "type": "image",
+          "format": "frame"
+        },
+        {
+          "type": "question",
+          "format": "multiple-choice"
+        },
+        {
+          "type": "query",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "answer",
+          "format": "option"
+        },
+        {
+          "type": "reasoning-trace",
+          "format": "staged-cot"
+        },
+        {
+          "type": "retrieved-content",
+          "format": "citations"
+        }
+      ],
+      "database": [
+        "medical-resource-corpus"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: surgraw-ci-reasoning\ndescription: \"对一帧 RAS 手术图像与认知-推理（CI）选择题，先归类为动作预测、手术结果或患者细节，再用问题检索外部医学知识语料并按六阶段结构化 CoT 推理，输出选项答案、分步推理链（含检索引用标识）与被排除选项的冲突理由。需操作者先提供可查询的医学科语料或检索接口，无检索来源时明确记录缺口，不编造知识。\"\n---\n\n# surgraw-ci-reasoning\n## 输入\n一帧 RAS 视频图像或该帧视觉描述，一个含候选选项的认知-推理（CI）类问题（动作预测、手术结果或患者细节三类之一），以及一个可查询的医学知识语料（MedlinePlus 资源文档）；问题文本用于检索。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从输入中读取：一帧 RAS 手术图像或该帧的视觉描述、CI 问题文本及候选选项。判定问题所属 CI 子类型：\n- 问接下来/预期出现的动作或手术步骤 -> 动作预测；\n- 问术后或操作导致的结果、并发症、转归 -> 手术结果；\n- 问患者特征、病情、既往史等隐含细节 -> 患者细节。\n由问题措辞与选项内容判定；若问题同时涉及多类或措辞无法归属，不猜测，向操作者确认类别后再继续。同时记录输入中是否仅有文字视觉描述而无真实图像（此时视觉证据只能来自该描述，并在推理中如实标注）。\n   预期 ci_task_type（动作预测/手术结果/患者细节三选一或待确认）、问题文本与候选选项列表（含选项标识）、视觉输入形式（图像或文字描述）。\n   失败时 若问题文本或候选选项缺失，或类别无法归属且操作者未确认，停止流程并报告缺项（具体缺失的字段），不得自行编造选项或类别。\n2. 以第1步的问题文本（可附任务类别关键词）为查询，向操作者提供或已配置的医学知识语料/检索接口发起检索，获取与问题相关的手术知识片段。对每个返回片段记录：片段标识（来源标识，如文档编号或返回的 id）、片段内容文本、来源文档名（若有）。检索结果形式未在输入材料中规定，以操作者提供的语料文件或接口实际返回为准。\n- 若语料或检索接口可用且有返回：保留全部片段及其来源标识供第4、5、6步引用。\n- 若无可检索语料、接口不可用或返回为空：明确记录检索缺口（缺口类型与原因），不得用模型自行编造的“医学知识”冒充检索内容；后续推理中凡需外部知识支持的环节标注为缺外部知识依据。\n   预期 retrieved_passages 列表（每项含来源标识、片段文本、来源），或 retrieval_gap 缺口记录（说明无可用语料/接口不可用/返回为空）。\n   失败时 检索不可用或为空时不终止整个流程，但必须记录 retrieval_gap，并在最终输出的引用列表中如实标注缺口；若用编造内容填充检索结果则视为违规失败。\n3. 按 CI 结构化六阶段 CoT 组织推理链，先完成前三阶段：\n(1) 问题分解：识别问题隐含或半显式的子成分（如当前手术阶段/情境、目标解剖结构、预期操作或结果、患者相关属性等），列出需回答的子问题。\n(2) 图像特征提取：从图像或视觉描述中提取与各子成分相关的视觉证据（当前动作、可见器械、组织/解剖结构、空间关系等），并标注可观测与不可观测之分；对患者细节、手术结果等隐含信息，明确其不能仅由单帧直接观测。\n(3) 逐子问题作答：结合视觉与情境证据对每个子问题给出初步答案，并标注置信与不确定处。\n   预期 三阶段推理链文本：(1) 子问题列表；(2) 视觉证据清单（含可观测/不可观测标注）；(3) 各子问题初步答案。\n   失败时 若图像或视觉描述缺失导致无法提取视觉证据，阶段(2)记为缺口，阶段(3)仅能依据问题文本与情境给出标注为“无视觉依据”的初步答案，并在最终输出中说明。\n4. 完成 CI CoT 第(4)阶段：与第2步检索到的领域知识交叉参照。对第3步的每个初步答案，查找 retrieved_passages 中相关的手术程序规范、解剖或临床知识片段，引用其来源标识，判断初步推断是否与检索内容一致；若冲突或检索内容提供了更准确依据，据此精化中间结论并写明修改原因。对隐含情境问题（患者细节、手术结果）必须结合检索到的程序或临床知识得出推断，不得仅凭单帧视觉直接断定。\n- 若第2步为 retrieval_gap：本阶段标注“无外部检索依据，结论仅基于视觉与情境推断，可靠性受限”，不得编造引用。\n所有引用必须使用第2步记录的来源标识，禁止引用未出现在检索结果中的内容。\n   预期 第(4)阶段交叉参照结果：每个子问题/初步答案对应的检索引用（来源标识+要点）及精化后的中间结论，或缺口标注。\n   失败时 若初步答案与所有检索片段均不匹配，标注“无直接对应检索依据”，保留视觉推断并降低确定性；不得编造来源标识或知识内容。\n5. 完成 CI CoT 第(5)阶段：选项排除。对第1步的每个候选选项（除暂定最符合者外，逐项）检查其是否与第(2)步视觉证据或第(4)步检索内容/程序规范冲突：\n- 与视觉证据冲突：写明冲突的具体视觉事实；\n- 与检索内容冲突：写明冲突的检索片段来源标识与内容要点；\n- 两者均冲突或任一冲突：排除该选项并记录冲突理由；\n- 与视觉证据及检索内容均不冲突：保留为可行选项。\n对患者细节、手术结果类选项，若其要求超出单帧可观测范围且无检索依据支持，标注为“缺乏依据”，不直接断言其错误。\n   预期 选项评估表：每个选项的保留/排除状态及冲突理由（引用来源标识或视觉事实）；被排除选项均有具体冲突依据。\n   失败时 若所有选项均被排除，回到第(4)步核对是否误判检索冲突；仍无可行选项时停止并报告选项集与证据冲突的缺项，不强行选择。\n6. 完成 CI CoT 第(6)阶段并交付最终输出：最终答案验证——校验所选选项（若多个可行，选择与视觉证据和检索内容整体最一致者并说明理由，不编造多余优先级）与整体手术情境、第(4)阶段精化结论一致；输出：\n- 最终选项答案（选项标识及内容）；\n- 按 (1)—(6) 编号的完整推理链，其中引用检索内容处均标注第2步记录的来源标识；\n- 被引用的检索内容列表（来源标识+片段要点）；\n- 被排除选项及其冲突理由清单；\n- 若存在检索缺口或无视觉依据，如实列出。\n   预期 最终交付物：option_answer、六阶段编号推理链、retrieved_citations 列表（含来源标识及在推理链中的引用位置）、excluded_options 及冲突理由、缺口说明（若有）。\n   失败时 若所选选项与整体情境或检索结论存在未解决的矛盾，标注矛盾并说明最一致的可行选项或报告无法确定；不得输出无依据的确定答案。\n## 输出\n该帧的 CI 任务选项答案、按阶段编号组织的逐步 CoT 推理链，以及被引用的检索内容及其在推理中的引用位置。\n## 完成条件\n对任意新帧与 CI 问题，输出一个选项答案并附分步推理链；推理链明确引用检索到的医学内容，且每个被排除的选项都给出与视觉证据或检索内容冲突的理由。\n对任意新帧与 CI 问题，输出一个选项答案，并附分步推理链；推理链中明确引用检索到的医学内容，且被排除的选项均给出与视觉证据或检索内容冲突的理由。\n对任意 CI 问题，输出检索到的医学内容，且 agent 的推理链中明确引用这些内容作为交叉参照依据。\n## 离线自检\n正常输入 合成输入：匿名 RAS 帧描述（视野中为腹腔镜视角下分离组织界面，一把抓钳牵拉组织、一把电钩在间隙处操作），CI 问题为动作预测类，候选选项 A“电钩切开/剥离当前间隙”、B“吻合器进行吻合”、C“退出腹腔镜”。第1步归为动作预测，第2步从操作者提供的语料检索到片段 P1（来源标识=doc#12，描述电钩用于组织间隙分离）与 P2（来源标识=doc#27，描述吻合器用于管腔吻合）。第3步分解出当前动作、使用器械、预期下一步等子问题，提取牵拉与间隙电钩操作视觉证据并初步作答。第4步引用 P1 精化“电钩对应间隙分离”结论；第5步排除 B（与视觉器械及 P2 适用场景冲突）、C（与仍在术野内操作的视觉证据冲突）；第6步验证选 A，输出六阶段链、引用 doc#12 与 doc#27、排除理由。\n条件不满足 合成输入：匿名帧仅给出机器人镜头下组织场景的文字描述，CI 问题为患者细节类“该患者最可能患有何种基础疾病？”，选项 A/B/C 均涉及患者基础病；第1步归为患者细节并标注仅有文字描述；第2步操作者未提供任何医学语料或检索接口不可用，记录 retrieval_gap；第3步分解该问题为患者病史隐含属性，指出其不能由单帧观测，仅给出无视觉依据的初步猜测标注；第4步标注无外部检索依据、不得编造引用；第5步各选项与视觉证据无直接冲突也无检索支持，均标注“缺乏依据”，无确定排除；第6步输出时明确报告检索缺口，给出在当前证据下信息不足、无法可靠确定选项的结论，而非编造医学知识作答。\n## 限制\n填充 MedlinePlus 医学资源的检索库构建方式、查询接口与返回格式未在材料给出，需补齐后才能实际执行检索。\nCI 三任务（动作预测、手术结果、患者细节）的 CoT 模板原文全文未给出，阶段划分依据原文Fig.2 整体描述，需按原文补全。\n视觉特征提取由当前 DeepSeek 承担，缺少 VLM 时仅能以视觉描述文字作为输入。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"surgraw-ci-reasoning\",\n    \"functionIds\": [\n      \"surgraw-ci-scene-reasoning\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"单独交付 CI 任务的完整流程：向填充了 MedlinePlus 医学资源的检索库发起查询，把检索到的手术知识注入任务专用 agent 的 CI 结构化 CoT，逐子问题作答并与检索内容交叉参照、排除冲突选项后给出选项答案与推理链。所需医学检索库其填充方式、查询接口与返回格式未在材料给出，需操作者维护可查的医学知识语料（如 MedlinePlus 资源）后方可实际运行。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The CI Coordinator queries repository\\npopulated with medical resources from MedlinePlus [41],\\n[42].The retrieved content is dynamically incorporated into\\nthe corresponding CoT-embedded VLM agents, allowing\\nthem to refine outputs by cross-referencing validated medical information. \\n\\nThrough\\nvisual evidence validation and cross-referencing medically\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"that filters out unlikely predictions and maintains clinical\\nplausibility. In contrast, CI tasks rely on contextual or procedural cues that cannot be inferred from visual information\\nalone. For these tasks, SurgRAW integrates RAG to provide\\nexternal surgical knowledge that helps the CI agents reason\\nabout patient details, outcomes, or procedural logic.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"tasks in how they begin. Unlike VS CoTs, which explicitly\\nanalyze the input questions and visible elements, CI tasks often involve information that is implicit or only partly visible.\\n\\n\\nThe chain then extracts the visual\\ncues relevant to each component, addresses the resulting subquestions, and refines these intermediate conclusions using\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"procedural norms or retrieved surgical knowledge. Next, the\\nprocess eliminates answer options that conflict with either the\\nvisual evidence or retrieved content. The reasoning concludes\\nwith a final verification step to ensure the selected answer is\\nconsistent with the overall surgical context.\\n\\n\\nChain 3 answers these sub-components using visual and\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"refines these matches by interpreting unclear or partial cues\\nusing retrieved content.\\nAcross all CI tasks, Chain 5 removes options that\\nconflict with procedural reasoning or retrieved knowledge,\\nreducing hallucination. \\n\\nImplementation and Evaluation Metrics\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一帧 RAS 视频图像或该帧视觉描述，一个含候选选项的认知-推理（CI）类问题（动作预测、手术结果或患者细节三类之一），以及一个可查询的医学知识语料（MedlinePlus 资源文档）；问题文本用于检索。\",\n      \"steps\": [\n        \"判定 CI 子任务归属：动作预测、手术结果或患者细节；不确定时向操作者确认类别。\",\n        \"对 CI 问题检索医学知识语料：以问题内容为查询，获取相关手术知识片段并记录每个片段的来源标识；若无可检索文档或接口不可用，明确记录缺口，不以模型编造知识替代检索。\",\n        \"按 CI 结构化六阶段 CoT 组织推理链：(1) 问题分解：识别问题隐含或半显式的子成分（如当前手术阶段、目标解剖结构、预期操作等）；(2) 图像特征提取：提取图像中涉及的当前动作与组织等视觉证据；(3) 逐子问题作答：使用视觉与情境证据回答分解出的各子成分；(4) 与检索到的领域知识交叉参照：引用检索片段中的程序规范或手术知识修正中间推断；(5) 选项排除：逐项排除与视觉证据或检索内容冲突的选项并写明冲突依据；(6) 最终答案验证：校验所选 option 与整体手术情境、检索结论一致，输出选项与阶段编号推理链。\",\n        \"对患者细节、手术结果等隐含情境问题，按\\\"隐含信息不能仅由单帧直接观测\\\"处理：视觉证据只支持推断，必须结合检索到的程序或临床知识交叉参照得出。\",\n        \"输出阶段编号推理链中的引用须可追溯到检索时记录的片段来源标识；被排除的选项均给出与视觉证据或检索内容冲突的理由。\",\n        \"输出最终 CI 任务答案（选项）、六阶段推理链及所引用的检索内容列表。\"\n      ],\n      \"output\": \"该帧的 CI 任务选项答案、按阶段编号组织的逐步 CoT 推理链，以及被引用的检索内容及其在推理中的引用位置。\",\n      \"success\": \"对任意新帧与 CI 问题，输出一个选项答案并附分步推理链；推理链明确引用检索到的医学内容，且每个被排除的选项都给出与视觉证据或检索内容冲突的理由。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"surgical-video\",\n        \"subdomain\": \"cognitive-inference\",\n        \"task\": \"scene-reasoning\",\n        \"inputs\": [\n          {\n            \"type\": \"image\",\n            \"format\": \"frame\"\n          },\n          {\n            \"type\": \"question\",\n            \"format\": \"multiple-choice\"\n          },\n          {\n            \"type\": \"query\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"answer\",\n            \"format\": \"option\"\n          },\n          {\n            \"type\": \"reasoning-trace\",\n            \"format\": \"staged-cot\"\n          },\n          {\n            \"type\": \"retrieved-content\",\n            \"format\": \"citations\"\n          }\n        ],\n        \"database\": [\n          \"medical-resource-corpus\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The CI Coordinator queries repository\\npopulated with medical resources from MedlinePlus [41],\\n[42].The retrieved content is dynamically incorporated into\\nthe corresponding CoT-embedded VLM agents, allowing\\nthem to refine outputs by cross-referencing validated medical information. \\n\\nThrough\\nvisual evidence validation and cross-referencing medically\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"填充 MedlinePlus 医学资源的检索库构建方式、查询接口与返回格式未在材料给出，需补齐后才能实际执行检索。\",\n      \"CI 三任务（动作预测、手术结果、患者细节）的 CoT 模板原文全文未给出，阶段划分依据原文Fig.2 整体描述，需按原文补全。\",\n      \"视觉特征提取由当前 DeepSeek 承担，缺少 VLM 时仅能以视觉描述文字作为输入。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新帧与 CI 问题，输出一个选项答案，并附分步推理链；推理链中明确引用检索到的医学内容，且被排除的选项均给出与视觉证据或检索内容冲突的理由。\\n对任意 CI 问题，输出检索到的医学内容，且 agent 的推理链中明确引用这些内容作为交叉参照依据。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：匿名 RAS 帧描述（视野中为腹腔镜视角下分离组织界面，一把抓钳牵拉组织、一把电钩在间隙处操作），CI 问题为动作预测类，候选选项 A“电钩切开/剥离当前间隙”、B“吻合器进行吻合”、C“退出腹腔镜”。第1步归为动作预测，第2步从操作者提供的语料检索到片段 P1（来源标识=doc#12，描述电钩用于组织间隙分离）与 P2（来源标识=doc#27，描述吻合器用于管腔吻合）。第3步分解出当前动作、使用器械、预期下一步等子问题，提取牵拉与间隙电钩操作视觉证据并初步作答。第4步引用 P1 精化“电钩对应间隙分离”结论；第5步排除 B（与视觉器械及 P2 适用场景冲突）、C（与仍在术野内操作的视觉证据冲突）；第6步验证选 A，输出六阶段链、引用 doc#12 与 doc#27、排除理由。\",\n  \"negative\": \"合成输入：匿名帧仅给出机器人镜头下组织场景的文字描述，CI 问题为患者细节类“该患者最可能患有何种基础疾病？”，选项 A/B/C 均涉及患者基础病；第1步归为患者细节并标注仅有文字描述；第2步操作者未提供任何医学语料或检索接口不可用，记录 retrieval_gap；第3步分解该问题为患者病史隐含属性，指出其不能由单帧观测，仅给出无视觉依据的初步猜测标注；第4步标注无外部检索依据、不得编造引用；第5步各选项与视觉证据无直接冲突也无检索支持，均标注“缺乏依据”，无确定排除；第6步输出时明确报告检索缺口，给出在当前证据下信息不足、无法可靠确定选项的结论，而非编造医学知识作答。\"\n}"
+    }
+  ]
+}

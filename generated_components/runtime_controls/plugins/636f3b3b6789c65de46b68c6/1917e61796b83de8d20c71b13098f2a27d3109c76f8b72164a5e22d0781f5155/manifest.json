@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/636f3b3b6789c65de46b68c6",
+  "entryVersion": "1917e61796b83de8d20c71b13098f2a27d3109c76f8b72164a5e22d0781f5155",
+  "description": "recycle-rejected-candidates 通过叠加方式挂载宿主 session/event 并注册同名工具，实现原文的多轮回流与候选状态维护。事件协议导出两个类型：recycle-rejected-candidates/verdict（Rcrit 校验结论批次，可携带 closeRound）与 recycle-rejected-candidates/round-end（结束当前轮）；工具动作提供 init、verdict、closeRound、status、clear，run-config 的 K 可用 args.rounds 或 args.runConfig.rounds 传入，默认 2 轮（原文实验值）。状态按 session id 与 runId 隔离：接受结论把代码补入最终集合且最终说明 si=yi，拒绝结论保留排除状态并记录 xi 与错误说明 yi；closeRound 读取本轮被排除候选，将 code 与错误描述生成回流请求（pendingRecycle/recycleRecord），进入下一轮，外部经同一 verddict 路径送回新说明与再次校验结论，通过者补入最终集合，达到 K 轮即停止。纯函数 createState、validateVerdict、applyVerdict、applyVerdicts、closeRound、buildResult、parseSessionEvent 已导出供独立测试。插件不生成临床判断或模型输出，Rcode/Rcrit 未绑定时只维护状态并给出可消费的回流请求。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "50f66019321367b223de34924efac9dfcf69d444848e382b5dfd1883612620fc"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e645f4a156ea5842024504c8082a0918856ed9746bf150ae04424c3300825332"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "bb0fee1ce8109d83efb6507c0853c04ee5729320089f6e2f7c4d0a269354407c"
+    }
+  ]
+}

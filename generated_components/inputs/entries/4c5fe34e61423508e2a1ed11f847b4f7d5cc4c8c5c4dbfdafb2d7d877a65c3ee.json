@@ -1,0 +1,68 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:d4bea7f45453f8c9664d5f73b91dfe71ffe82c40f1afa9d767d611bc26b30a2f",
+    "name": "py-triageagent-metrics-from-results-b3f5dc6bc62e",
+    "source": {
+      "repository": "https://github.com/Karthick47v2/ED-Triage-Agent",
+      "revision": "12cb8e82d1b984c7064cfb8198ee0d712b2dae5a"
+    },
+    "description": "py-triageagent-metrics-from-results-b3f5dc6bc62e --json <JSON 对象> · def triageagent_metrics_from_results(\n    results: List[EvaluationResult], *, phase: int\n) -> Dict[str, Any]: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "triageagent_metrics_from_results",
+        "inputs": [
+          {
+            "type": "List[EvaluationResult]",
+            "format": "results"
+          },
+          {
+            "type": "int",
+            "format": "phase"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "Dict[str, Any]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "emergency-triage",
+      "subdomain": "evaluation",
+      "task": "metrics-from-results",
+      "inputs": [
+        {
+          "type": "evaluation-result",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metric-summary",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/Karthick47v2/ED-Triage-Agent\",\n  \"revision\": \"12cb8e82d1b984c7064cfb8198ee0d712b2dae5a\",\n  \"directory\": \"\",\n  \"bin\": \"py-triageagent-metrics-from-results-b3f5dc6bc62e\",\n  \"python\": {\n    \"path\": \"eval/metrics/triageagent.py\",\n    \"sha256\": \"b74cd3880fd766340dd99cd6922a61fe68cf52b93876cd8c8be547e53bce9c1d\",\n    \"name\": \"triageagent_metrics_from_results\",\n    \"signature\": \"def triageagent_metrics_from_results(\\n    results: List[EvaluationResult], *, phase: int\\n) -> Dict[str, Any]:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"results\",\n        \"annotation\": \"List[EvaluationResult]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"phase\",\n        \"annotation\": \"int\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"Dict[str, Any]\"\n  },\n  \"project\": {\n    \"entry\": \"eval/metrics/triageagent.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"ed_triage/__init__.py\",\n        \"sha256\": \"893cf2a691bb7d91415c2b416b28a15c9edf9fa003d79d88c35f7972fe008cb8\"\n      },\n      {\n        \"path\": \"ed_triage/common/__init__.py\",\n        \"sha256\": \"f3b1a746f974f35853f0f154699185e1fe83fe5f3b009e98a7973c07e98d394a\"\n      },\n      {\n        \"path\": \"ed_triage/common/age.py\",\n        \"sha256\": \"d20edb9a408b207dcfe1a97ea2b36ff6999eb0a0a78f0840d82fa6fc2c6f15df\"\n      },\n      {\n        \"path\": \"ed_triage/common/esi_resource_rubric.py\",\n        \"sha256\": \"0c99a1372aedc1f1b6ee25e9069c756b44a53dcd5f9ca2094a20becffa276018\"\n      },\n      {\n        \"path\": \"ed_triage/common/llm.py\",\n        \"sha256\": \"62d68dce183f9405c320da1601a1498e4f3bf1daec0dae2e2329fcf7ac4d225f\"\n      },\n      {\n        \"path\": \"ed_triage/common/message_sanitize.py\",\n        \"sha256\": \"cafca3a601b216c3c3c978e7535be6a1906d6a60d96a79a52bed2dd5ca145448\"\n      },\n      {\n        \"path\": \"ed_triage/common/retry.py\",\n        \"sha256\": \"f39910ca6d32c4bcbc4af090dbfa7663556b79a56aa4f81ad169dc13f461c80e\"\n      },\n      {\n        \"path\": \"ed_triage/common/schemas.py\",\n        \"sha256\": \"364f8a2417f859362aa3827abbfa00ec34725728e06d397272a89719a94fe75a\"\n      },\n      {\n        \"path\": \"ed_triage/common/vital_assessment/__init__.py\",\n        \"sha256\": \"7875d1775a2d1105d70b5d2a263f4f714c1ce5a6b6930dbab26b133a851054d0\"\n      },\n      {\n        \"path\": \"ed_triage/common/vital_assessment/age.py\",\n        \"sha256\": \"3fbba86b55f1f92672a64747162a980d73d2ee919db51feaeee05c9f62698e95\"\n      },\n      {\n        \"path\": \"ed_triage/common/vital_assessment/assess.py\",\n        \"sha256\": \"0ea1ffaf66332c175f07b976c03475df5a014062ba7afc525a50486b14820ca9\"\n      },\n      {\n        \"path\": \"ed_triage/common/vital_assessment/format.py\",\n        \"sha256\": \"6c21364d1f09aaba4728af0af68c3a69db68b2b6a738ce02958f919eeab96a47\"\n      },\n      {\n        \"path\": \"ed_triage/common/vital_assessment/tables.py\",\n        \"sha256\": \"7cd96e9c4da90879e272828d1b2c3fd93f7f2a4f670f581c4029e6f1d69784d6\"\n      },\n      {\n        \"path\": \"ed_triage/cra/__init__.py\",\n        \"sha256\": \"83b2d02ba05f74987fd013c645210e7b63e252724cb0d709fb1004f6f1f7600b\"\n      },\n      {\n        \"path\": \"ed_triage/cra/agent.py\",\n        \"sha256\": \"a9a2f2dac77a4be4bd950438807a32c12062bd5cfa8600be9661bcbae4015a36\"\n      },\n      {\n        \"path\": \"ed_triage/cra/prompts.py\",\n        \"sha256\": \"5bdc89233493c493bf375607905a71fc32ba0d35693394ee6b9e928e8e8f3169\"\n      },\n      {\n        \"path\": \"ed_triage/cra/schema.py\",\n        \"sha256\": \"e4b9ad3222337264eaa7dfaefdbbbea7fd02f1af858695a236ef6fb73fd3952e\"\n      },\n      {\n        \"path\": \"ed_triage/cra/vital_rag.py\",\n        \"sha256\": \"f3d3f90e6feabea56470ebf6f8e1b5d8fd57ec6cbdab7d32a794f0ee609cbaa5\"\n      },\n      {\n        \"path\": \"ed_triage/iia/__init__.py\",\n        \"sha256\": \"65c5cd3b177b4dd685df0a979518818272b5738b4b17121a472e84031f659f62\"\n      },\n      {\n        \"path\": \"ed_triage/iia/agent.py\",\n        \"sha256\": \"0ad2838c3a6d22c83915e834c757ca2b04849dcd06792f02c0da69b8e8f79714\"\n      },\n      {\n        \"path\": \"ed_triage/iia/extractor_prompts.py\",\n        \"sha256\": \"86c1e7527f92cd8063b2d66a8cdb3837db352056e21f3f72e75ae95ad7e646b6\"\n      },\n      {\n        \"path\": \"ed_triage/iia/prompts.py\",\n        \"sha256\": \"77048574e8464f22feeafbd580dc352b15233c62371a019e348701a7405846ec\"\n      },\n      {\n        \"path\": \"ed_triage/iia/schema.py\",\n        \"sha256\": \"5608d6a2eb5b90621afd2ca1146412b742ef8430d2442580116d391810bff1ed\"\n      },\n      {\n        \"path\": \"ed_triage/iia/state.py\",\n        \"sha256\": \"3b8b2e65def93fb4ba4445d1f3907a5f78cb9972587946b8c6427f3fa868c291\"\n      },\n      {\n        \"path\": \"ed_triage/paa/__init__.py\",\n        \"sha256\": \"2c1473a71d30afdff1218137faf8571592ef3593394d7d3178d9ec662bf89b64\"\n      },\n      {\n        \"path\": \"ed_triage/paa/agent.py\",\n        \"sha256\": \"3fe5faed3e29ba153ff70c56e83f852b47fcb68512f55db43a97facdd121eb67\"\n      },\n      {\n        \"path\": \"ed_triage/paa/prompts.py\",\n        \"sha256\": \"3d0605812a4bdf315ec1bb8351a358368ba632cecb4e409c21c3aefa8d7ad019\"\n      },\n      {\n        \"path\": \"ed_triage/paa/schema.py\",\n        \"sha256\": \"5ef50589acc18adb808c3b2bc3585ec7fbe3655a187d70579222714023b7dbce\"\n      },\n      {\n        \"path\": \"ed_triage/tca/__init__.py\",\n        \"sha256\": \"5551fce459335be8831d4d9483f03fb02f27e0f69101c69052c29b5f37c221b0\"\n      },\n      {\n        \"path\": \"ed_triage/tca/agent.py\",\n        \"sha256\": \"1b660ac568283ac059c573163e2dcdf44a320e8710cae5ddd689d530eee4e7af\"\n      },\n      {\n        \"path\": \"ed_triage/tca/missing_vitals_prompt.py\",\n        \"sha256\": \"98326dabe6f1ccc964daeaefbe3a5ccfe4092aabc7e73fd7674d78adebdf2c08\"\n      },\n      {\n        \"path\": \"ed_triage/tca/prompts.py\",\n        \"sha256\": \"71ca30f0e38da5df0ee0db8b42908f8077c2da6e2dbc4b21bcd83c89bcc033ef\"\n      },\n      {\n        \"path\": \"ed_triage/tca/schema.py\",\n        \"sha256\": \"0b102f822e70276511d57bb732b2cae82129f30c83dc773812e497b969529fa8\"\n      },\n      {\n        \"path\": \"eval/__init__.py\",\n        \"sha256\": \"38f02efc7b021c06b7b4df436eaa9a7625d40c6b15662eab99c0d14f1ec65469\"\n      },\n      {\n        \"path\": \"eval/metrics/__init__.py\",\n        \"sha256\": \"c44c7332475b97b50e83adf11a446d3e877a1f95abdc61eddabc0cf0342e9d70\"\n      },\n      {\n        \"path\": \"eval/metrics/advanced.py\",\n        \"sha256\": \"d7b058d44e5c971f2c69b3f24464a46bdc8f8638d6861ee691f95316917a8dea\"\n      },\n      {\n        \"path\": \"eval/metrics/aggregate.py\",\n        \"sha256\": \"5cc034c691d43352f48482b7be18f57757e64f6603678bea06d5e64786ae097a\"\n      },\n      {\n        \"path\": \"eval/metrics/ordinal.py\",\n        \"sha256\": \"83fdf5f91251fedd8fa3d8a492502ef906500a5cb5b161054304fbb8470f09f5\"\n      },\n      {\n        \"path\": \"eval/metrics/report.py\",\n        \"sha256\": \"98c4dc8d43b3432629d737911a0cee2fdfde17ddb4dbdf30bf1f1d457163fe69\"\n      },\n      {\n        \"path\": \"eval/metrics/triageagent.py\",\n        \"sha256\": \"b74cd3880fd766340dd99cd6922a61fe68cf52b93876cd8c8be547e53bce9c1d\"\n      },\n      {\n        \"path\": \"eval/patient_agent.py\",\n        \"sha256\": \"35ccc3a50b49674db551f4286ebf80f3074e9cc66efe94369e07e28b336b9f8e\"\n      },\n      {\n        \"path\": \"eval/schemas.py\",\n        \"sha256\": \"8df9de68a88a84f11cc165ea1f1fb48c790228cb0311f6cea2eeeb72ce751e78\"\n      },\n      {\n        \"path\": \"eval/shared/__init__.py\",\n        \"sha256\": \"17bc7a087538a863f7e77d1d58cf5bbe8d3933b94fceccb8cc19e4f84b6ca80c\"\n      },\n      {\n        \"path\": \"eval/shared/io.py\",\n        \"sha256\": \"4dd6c314ca6ed674a87ebe84cdad92be2013610b5cfdda015ac223318028fcbb\"\n      },\n      {\n        \"path\": \"eval/shared/metric_utils.py\",\n        \"sha256\": \"22c76a87fd07cb34d557b480bfa1e4c19ee0693b18c6db56767bea72f3ba05fd\"\n      },\n      {\n        \"path\": \"eval/shared/triage.py\",\n        \"sha256\": \"6a065217965484b26feb13c818f5eae0c914d09f287520d89dbfb6e5e6837852\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"langchain_chroma\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"3a9634851cfd942e7dfe5f899429e30f3e60ef2a7dcb7152b6b22e6c5bf2ee31\",\n          \"requirement\": \"langchain-chroma==1.1.0\"\n        }\n      },\n      {\n        \"module\": \"langchain_core\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"3a9634851cfd942e7dfe5f899429e30f3e60ef2a7dcb7152b6b22e6c5bf2ee31\",\n          \"requirement\": \"langchain-core==1.4.0\"\n        }\n      },\n      {\n        \"module\": \"langchain_openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"3a9634851cfd942e7dfe5f899429e30f3e60ef2a7dcb7152b6b22e6c5bf2ee31\",\n          \"requirement\": \"langchain-openai==1.2.1\"\n        }\n      },\n      {\n        \"module\": \"langgraph\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"3a9634851cfd942e7dfe5f899429e30f3e60ef2a7dcb7152b6b22e6c5bf2ee31\",\n          \"requirement\": \"langgraph==1.1.10\"\n        }\n      },\n      {\n        \"module\": \"matplotlib\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"3a9634851cfd942e7dfe5f899429e30f3e60ef2a7dcb7152b6b22e6c5bf2ee31\",\n          \"requirement\": \"matplotlib==3.10.9\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"3a9634851cfd942e7dfe5f899429e30f3e60ef2a7dcb7152b6b22e6c5bf2ee31\",\n          \"requirement\": \"numpy==2.4.4\"\n        }\n      },\n      {\n        \"module\": \"pydantic\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"3a9634851cfd942e7dfe5f899429e30f3e60ef2a7dcb7152b6b22e6c5bf2ee31\",\n          \"requirement\": \"pydantic==2.13.4\"\n        }\n      },\n      {\n        \"module\": \"sklearn\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"typing_extensions\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"3a9634851cfd942e7dfe5f899429e30f3e60ef2a7dcb7152b6b22e6c5bf2ee31\",\n          \"requirement\": \"typing_extensions==4.15.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

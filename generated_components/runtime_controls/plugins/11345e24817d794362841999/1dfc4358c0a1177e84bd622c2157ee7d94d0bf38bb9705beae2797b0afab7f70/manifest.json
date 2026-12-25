@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/11345e24817d794362841999",
+  "entryVersion": "1dfc4358c0a1177e84bd622c2157ee7d94d0bf38bb9705beae2797b0afab7f70",
+  "description": "phi-pii-masking 是叠加式上下文访问控制插件，作为 DataMasker 的运行时实现：注入 systemPrompt 与 tools，通过插件专属上下文 section 仅输出已屏蔽内容。调用方通过工具 phi-pii-masking.mask-context 提交待进入代理上下文的合成内容与可执行规则（pattern/replacement/flags/name）；启用时按规则顺序强制全局正则替换，以字面替换处理每个匹配，返回屏蔽后的文本和不含原始匹配内容的 JSON 日志，同时把屏蔽后的文本写入当前会话的上下文槽。调用 ctx.systemPrompt.assemble({}) 时，提示中看到的是屏蔽后的内容，原始 PHI/PII 不会进入提示；未提供规则时拒绝操作且不改写上下文；masking=false 或插件配置 masking=false 时原样放行，用于启停对照；action=clear 清理会话槽。无会话的裸调用使用独立默认槽，有会话时按会话标识隔离。插件不联网、不读文件、不读环境变量，默认仅本地处理；不构成合规认证。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "71c529305e6f0ab174e1574f42337753d47d07980a9f110468d6c05473a19b87"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e4da532bba95dd74a31233eec263f524baeee4873e1489b6d811c83b16651fec"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a646b06af28f3316b598bcb2d51983dd30fcbb5747d93ef98750456436ae7da4"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:4c80d6cb56bcb45e852582e4fb6ab4078654e763e7343bcdf5712a5a36dc73ba",
+    "type": "skill",
+    "name": "structural-code-review-skill",
+    "description": "对生成的分析脚本与对应SAP做逐行结构代码审查，针对出现数值偏差的运行核查数据预处理、队列过滤边界与回归公式，输出可核对审查记录。适用于脚本执行完成但数值与参照标准不一致、需人工复核代码逻辑与变量选择时使用。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需具备临床数据分析经验的研究者执行人工审查。",
+      "审查记录的格式待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-research",
+      "subdomain": "code-audit",
+      "task": "review-code-against-sap",
+      "inputs": [
+        {
+          "type": "analysis-script",
+          "format": "text"
+        },
+        {
+          "type": "sap",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "code-review-record",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: structural-code-review-skill\ndescription: \"对生成的分析脚本与对应SAP做逐行结构代码审查，针对出现数值偏差的运行核查数据预处理、队列过滤边界与回归公式，输出可核对审查记录。适用于脚本执行完成但数值与参照标准不一致、需人工复核代码逻辑与变量选择时使用。\"\n---\n\n# structural-code-review-skill\n## 输入\nagent 生成的脚本与对应 SAP，以及出现数值偏差的运行清单。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 识别每个出现数值偏差的运行并逐一建立审查记录条目。\n- 输入：待审脚本清单（每个运行对应一个脚本文件及运行标识）与运行清单；运行清单中标明相对参照标准出现数值偏差的运行集合（偏差由数值比对环节给出，不在本步重新计算）。\n- 处理：只对标记为出现数值偏差的运行建立逐行审查条目；未出现偏差的运行不进入本步审查，仅在记录中注明“无数值偏差、未触发逐行审查”。\n- 数据预处理：逐行读取脚本中读取数据、变量重编码、缺失值与异常值处理、派生变量（如年龄、随访时间、事件指示）构造的语句，并与SAP中对应的数据准备部分逐条比对，记录一致处与不一致处。\n- 与SAP条目的对应：为每个条目写出运行标识、脚本文件路径、SAP对应小节（队列定义、统计模型、变量与协变量、报告要求），以及偏差所在的输出指标名称。\n- 不作判断的范围：不在此步评价数值大小是否正确，只做定位与映射。\n- 缺项：若某运行找不到对应脚本或找不到SAP条目，记录缺项，该运行标记为不可审查，其余运行照常进入后续步骤。\n   预期 偏差运行定位清单：每条含运行标识、脚本文件路径、SAP对应小节、偏差指标名称、预处理语句位置与初步比对备注；若无偏差运行则输出空清单并注明。\n   失败时 若输入的待审脚本或运行清单缺失，或无法确认哪些运行出现数值偏差，停止并报告缺失字段；单个运行缺少脚本或SAP对应条目时，仅将该运行标记为不可审查并报告缺项，其余运行继续。\n2. 对第1步定位的每个偏差运行逐行审查代码逻辑，核查三类内容并记录结论。\n- 队列过滤边界：逐行找出入组与排除条件，写出比较符号（如>、>=、<、<=）、阈值、变量取值、逻辑连接符（与/或/非）以及条件运算顺序；与SAP描述的队列定义逐条核对，明确记录严格/非严格边界是否与SAP一致、缺失值在过滤中如何被处理、入组与排除条件的先后顺序是否与SAP一致。\n- 回归公式：逐行写出模型类型、因变量与事件指示、时间变量、协变量列表与形式（连续、分类、参照水平）、项之间的交互或分层、权重与估计方法，与SAP中的统计模型规格逐条比对；核对估计目标与报告值（如效应量、置信区间、检验统计量）是否由该公式产生。\n- 数据结构与变量选择：核对每行使用的变量名是否存在于数据字典、类型与编码是否与SAP假设一致（如事件指示取值、分类水平数、时间单位），有无隐含的默认值、单位换算或未在SAP中声明的变换。\n- 结论格式：每条运行记录按“预处理/队列边界/回归公式/数据结构与变量选择”四栏写出“与SAP一致”“与SAP不一致（写出具体差异行与内容）”或“SAP未载明（缺项，不臆断）”；只依据脚本与SAP文本判断，不依据数值大小反推代码对错。\n   预期 逐行代码审查记录：每个偏差运行对应一个条目，含运行标识、脚本路径、四栏结论（预处理、队列边界、回归公式、数据结构与变量选择）及每项的具体行号与差异描述。\n   失败时 若某运行的脚本无法逐行读取或SAP缺少该类分析的定义，则该运行相应栏目标注“不可核查（缺项：具体缺失内容）”，不猜测结论，其余栏目标常记录；不停止其他运行的审查。\n3. 汇总并交付结构代码审查记录。\n- 汇总：合并第1步定位清单与第2步逐行审查记录，对每个偏差运行给出总体结论：三类结论均为“与SAP一致”则记为“结构核查未发现与SAP偏离”，任一为“与SAP不一致”则记为“发现与SAP偏离”并列出差异要点，任一为“SAP未载明”则记为“存在SAP缺项未定论”。\n- 缺项与限制：明示本审查由模型按脚本与SAP文本完成，原研究中的审查为具备临床数据分析经验的研究者人工完成并由参照研究作者确认，两者可靠性不等同；审查记录格式未在材料中固定，此输出为建议字段结构。\n- 交付前核对：确认每个数值偏差运行在记录中都有对应条目，且每个条目均含公式、队列边界与数据结构的核查结论。\n- 不改变数值结论：本记录只说明代码是否反映SAP，不替代数值复算，也不对SAP本身未载明的设定作补充。\n   预期 最终结构代码审查记录：含各偏差运行条目、四栏逐行结论、总体结论、缺项与限制说明，以及无偏差运行未触发审查的注明。\n   失败时 若最终汇总中仍有偏差运行缺少对应条目，则交付现有条目并列出未覆盖的运行清单与原因；未触发审查的运行不记为通过。\n## 输出\n逐行代码审查记录，含公式、队列边界与数据结构的核查结论。\n## 完成条件\n每个出现数值偏差的运行均有逐行代码审查记录；记录指出公式、队列边界与数据结构的核查结论。\n每个出现数值偏差的运行均有逐行代码审查记录；记录指出公式、队列边界与数据结构的核查结论。\n## 离线自检\n正常输入 合成输入：运行清单含2个运行，R1标记为出现数值偏差、R2无偏差；R1脚本含入组条件“followup >= 2”与SAP队列定义“随访>=2年、排除随访<2年者”一致，回归行写“Cox(formula=~age+sex, data=cohort)”与SAP协变量“年龄、性别”一致，变量都出现在数据字典且事件指示为0/1。第1步只为R1建条目并注明R2未触发；第2步四栏均记“与SAP一致”并给出行号；第3步总体结论为“结构核查未发现与SAP偏离”，同时注明审查由模型完成、可靠性不等同于研究者人工审查。\n条件不满足 合成输入：运行清单含R1偏差运行；其脚本入组条件写“followup > 2”，SAP为“随访>=2年”，且SAP未说明性别变量是否分层。第1步建条目；第2步队列边界栏记“与SAP不一致（>与>=）”，回归公式栏记“SAP未载明（分层未定义）”，预处理与数据结构栏按文本核对；第3步总体结论记为“发现与SAP偏离且存在SAP缺项未定论”并列出两处要点，不断言数值对错、不补写分层设定。若另一运行无对应脚本，则仅该运行标记“不可审查（缺项：脚本）+未覆盖”，其余运行照常交付。\n## 限制\n需具备临床数据分析经验的研究者执行人工审查。\n审查记录的格式待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"structural-code-review-skill\",\n    \"functionIds\": [\n      \"structural-code-review\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它会缺少逐行代码审查：需对出现数值偏差的运行逐行审查脚本，核对数据预处理、队列过滤边界与回归公式是否反映 SAP，而非只看头条估计值。代码阅读与核查判据由当前模型完成。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Lastly, for implementation (code logic and variable selection), for any run that exhibited a numerical deviation from the reference standard, we manually reviewed the lines of code in each script to verify whether the data preprocessing, cohort-filtering boundaries, and regression formulas correctly reflected the SAP.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The manual validation was conducted by a researcher with 6 years of clinical data analysis experience, and confirmed by the author of the reference study, who performed the ground truth data analysis.\\nAnalysis Execution Quality (Prompts B and C)\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The framework used prompt A (data to questions), prompt B (aim to SAP plus execution), and prompt C (SAP to execution). \\n\\nStructural code review, not output review alone Inspect formulas, eligibility rules, and data structure, not just headline estimates. \\n\\nError taxonomy linked to audit steps Convert recurring failures into a reusable checklist.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"agent 生成的脚本与对应 SAP，以及出现数值偏差的运行清单。\",\n      \"steps\": [\n        \"定位每个数值偏差运行对应的脚本文件与 SAP 条目。\",\n        \"逐行审查数据预处理、队列过滤边界（严格/非严格不等式等）与回归公式是否反映 SAP。\",\n        \"记录公式、队列边界与数据结构的核查结论。\"\n      ],\n      \"output\": \"逐行代码审查记录，含公式、队列边界与数据结构的核查结论。\",\n      \"success\": \"每个出现数值偏差的运行均有逐行代码审查记录；记录指出公式、队列边界与数据结构的核查结论。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-research\",\n        \"subdomain\": \"code-audit\",\n        \"task\": \"review-code-against-sap\",\n        \"inputs\": [\n          {\n            \"type\": \"analysis-script\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"sap\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"code-review-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Lastly, for implementation (code logic and variable selection), for any run that exhibited a numerical deviation from the reference standard, we manually reviewed the lines of code in each script to verify whether the data preprocessing, cohort-filtering boundaries, and regression formulas correctly reflected the SAP.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需具备临床数据分析经验的研究者执行人工审查。\",\n      \"审查记录的格式待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个出现数值偏差的运行均有逐行代码审查记录；记录指出公式、队列边界与数据结构的核查结论。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：运行清单含2个运行，R1标记为出现数值偏差、R2无偏差；R1脚本含入组条件“followup >= 2”与SAP队列定义“随访>=2年、排除随访<2年者”一致，回归行写“Cox(formula=~age+sex, data=cohort)”与SAP协变量“年龄、性别”一致，变量都出现在数据字典且事件指示为0/1。第1步只为R1建条目并注明R2未触发；第2步四栏均记“与SAP一致”并给出行号；第3步总体结论为“结构核查未发现与SAP偏离”，同时注明审查由模型完成、可靠性不等同于研究者人工审查。\",\n  \"negative\": \"合成输入：运行清单含R1偏差运行；其脚本入组条件写“followup > 2”，SAP为“随访>=2年”，且SAP未说明性别变量是否分层。第1步建条目；第2步队列边界栏记“与SAP不一致（>与>=）”，回归公式栏记“SAP未载明（分层未定义）”，预处理与数据结构栏按文本核对；第3步总体结论记为“发现与SAP偏离且存在SAP缺项未定论”并列出两处要点，不断言数值对错、不补写分层设定。若另一运行无对应脚本，则仅该运行标记“不可审查（缺项：脚本）+未覆盖”，其余运行照常交付。\"\n}"
+    }
+  ]
+}

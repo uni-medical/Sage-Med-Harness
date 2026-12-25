@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/793f3eb2c286b5e2eebbde70",
+  "entryVersion": "95ede0bcef1d2dae51c7c6689c30a3c4bb41362759b73ab95f1cdb3cdf0fff50",
+  "description": "本插件实现 MetaBOT Entry Agent 的会话上下文路由机制（contextMemory 角色）。它通过 ctx.systemPrompt.section 动态注入当前会话的追问上下文，并提供工具 metabot-routing-classify（将问题分类为 new_knowledge_question 或 help_me_understand 并取回相关历史上下文）、metabot-routing-record（追加助手回答到会话历史）与 metabot-routing-histor（读取当前会话历史）。路由判定由纯函数 routeQuestion 完成：命中澄清标记或指代先前回答时判为澄清追问，返回 route:'clarification' 与 retrievedContext；否则判为新知识问题，返回 route:'validator'。每会话状态隔离存储，未触发时表现为无历史的新问题。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "558f3628038d924300b1961ba7c3f0646491e762d78a600cc7a27062e903611d"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "dbf74c9c38db03d02125424228778d069ea74023b5c3e116f6f9f37cd3676735"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "f903f440dfddddda2141a10b6d00a8532992f6ad69c683e14640ee5eea2758fb"
+    }
+  ]
+}

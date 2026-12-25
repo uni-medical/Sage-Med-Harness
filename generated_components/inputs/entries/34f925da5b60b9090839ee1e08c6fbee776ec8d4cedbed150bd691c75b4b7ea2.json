@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:7b87d9aa637db0882ba9e30d6eb811a2a9cc9ff7f4cbded8ba7012c7ddd28d12",
+    "type": "skill",
+    "name": "category-and-disagreement-analysis",
+    "description": "对用户提供的逐题结果表（含ROUTE VERIFY、AllTools-Raw、VLM-only三方法答案或答对标记、金标与MedRAX类别标签）按类别统计三方法准确率，并在全部题目整体上计算两两方法一方答对另一方答错的重叠计数，最后校验并交付类别准确率表、有效格数与重叠计数；适用于已有逐题结果需要做类别级与分歧分析时。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：类别标签的来源字段（逐题记录中对应 MedRAX 七类的具体列名）材料未给出。",
+      "输入需要使用者提供逐题结果与题目类别标签；材料中未给出该类标签文件的可读入口。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging",
+      "subdomain": "chest-xray-reasoning",
+      "task": "category-and-disagreement-analysis",
+      "inputs": [
+        {
+          "type": "per-question-result",
+          "format": "multi-method-answers"
+        },
+        {
+          "type": "question-category-label",
+          "format": "medrax-seven-class"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "category-accuracy-table",
+          "format": "per-method-per-category"
+        },
+        {
+          "type": "pairwise-overlap-count",
+          "format": "correct-missed-directions"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: category-and-disagreement-analysis\ndescription: \"对用户提供的逐题结果表（含ROUTE VERIFY、AllTools-Raw、VLM-only三方法答案或答对标记、金标与MedRAX类别标签）按类别统计三方法准确率，并在全部题目整体上计算两两方法一方答对另一方答错的重叠计数，最后校验并交付类别准确率表、有效格数与重叠计数；适用于已有逐题结果需要做类别级与分歧分析时。\"\n---\n\n# category-and-disagreement-analysis\n## 输入\n逐题结果（ROUTE VERIFY、AllTools-Raw、VLM-only 的逐题答案）与题目类别标签（MedRAX 七类）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入为用户提供的逐题结果表（每行一题）。逐行核对并读取：题目唯一标识（可选，用于发现重复）、MedRAX类别标签、金标答案、ROUTE VERIFY答案、AllTools-Raw答案、VLM-only答案；若表中直接给出各方法的答对标记（布尔或0/1）则以该标记为准。判定答对的分支：- 有答对标记：直接采用；- 无答对标记：须同时有金标答案和输入随附的判定口径（如精确匹配、归一化规则等），按该口径比较该法答案与金标答案得布尔值；- 两者都无：该题该法正确性记为不可判，记入缺失清单。缺失类别标签、金标答案与判定口径、或某方法答案/标记的题目均记入缺失清单，不得默认答对或答错，不得补造类别名。类别标签的具体列名未预先给定，须由用户表头或输入说明确认其对应MedRAX七类；若无法确认，登记类别标签缺失，并停止依赖类别的输出。全部可判题的逐题正确性表进入第2、3步。\n   预期 产出逐题核对表（题目标识、类别标签、三方法答对布尔或不可判、缺失原因）、缺失清单与总题数；后续步骤沿用此表。\n   失败时 若未提供逐题结果表，或全部题目的类别标签均无法确认，停止并报告missing-input（缺逐题结果/类别标签列）；若仅个别题缺字段，则其余题照常进入后续步骤，受影响题按不可判记录并报告，不猜测补值。若发现同一题目标识重复出现，先报告重复并请确认计数单位，不擅自去重。\n2. 基于第1步逐题核对表，对输入中的每个MedRAX类别c分别统计三种方法m∈{ROUTE VERIFY, AllTools-Raw, VLM-only}。记N_c为该类别在输入中的总题数（包含该方法不可判的题，但不含类别缺失的题），A_{c,m}为第1步判为该类且该方法答对的题数。分情况输出：- N_c=0：该类别三法准确率均标“无数据”，类别行保留不跳过；- N_c>0且该类该方法存在不可判题：该格准确率标“不可算”，不输出数值；- N_c>0且该类该方法全部可判：accuracy_{c,m}=A_{c,m}/N_c，同时保留分子和分母，按精确值计算，不做提前舍入。逐格判定：类别c有题且该格准确率可算且精确等于A_{c,m}/N_c时该格计1，否则计0；仅对可确认属于MedRAX的类别三法格计数，合计为category_accuracy_valid_cells（0–21，缺席类别计0）。输出每类别一行、含三方法分子/分母/准确率或状态标注的类别准确率表。七类完整名称与类别列名未预先给出，类别以输入确认的标签为准，不补造缺席类别名；若输入标签多于7类或无法确认对应MedRAX七类，先报告类别口径不符。\n   预期 产出类别级准确率表（每个已确认MedRAX类别一行，N_c及三方法的答对数、总题数、准确率或“无数据/不可算”）与category_accuracy_valid_cells。\n   失败时 若没有任何可确认的类别标签或所有题均不可判，报告类别准确率无法计算并停止该输出；部分类别缺席或某格不可算时，其余类别照常输出，状态格明确标注，不用0或猜测值填充。类别口径无法确认时报告缺类别标签定义，不强行算成21格。\n3. 基于第1步逐题核对表，在用户提供的全部逐题记录整体上统计两对方法，不按matched或held-out等数据划分拆开，也不先按类别拆分。对(ROUTE VERIFY, AllTools-Raw)：rv_correct_raw_wrong为RV=答对且Raw=答错的题数，raw_correct_rv_wrong为Raw=答对且RV=答错的题数。对(ROUTE VERIFY, VLM-only)：rv_correct_vlm_wrong为RV=答对且VLM=答错的题数，vlm_correct_rv_wrong为VLM=答对且RV=答错的题数。计数规则：只有参与该对比较的两种方法正确性均可判的题才纳入；任一方法不可判的题不计入任一方向、不视为答错，单独记录为该对的排除题数。每道符合条件（一方答对且另一方答错）的题计1，四个计数均为非负整数；正反方向互斥，同一题不会同时进入同一对的两个方向。输出四个计数及每对可判题数、排除题数。\n   预期 产出rv_correct_raw_wrong、raw_correct_rv_wrong、rv_correct_vlm_wrong、vlm_correct_rv_wrong四个计数，以及两对方法的可判题数与排除题数。\n   失败时 若某一对所比较方法的正确性全部无法取得（无该方法答案/标记或均不可判），报告该对计数缺失并停止该对两个计数，不用0或猜测值补齐；另一对仍可判时照常计算。\n4. 汇总第2、3步结果并做一致性校验后交付。校验：- 每对两方向计数之和不超过输入总题数：rv_correct_raw_wrong+raw_correct_rv_wrong≤总题数，rv_correct_vlm_wrong+vlm_correct_rv_wrong≤总题数（总题数取第1步输入逐题记录数；有重复题未确认时不强行定数）；- category_accuracy_valid_cells与类别表逐格复核：有题且准确率可算且精确等于答对/总题数记1，空/无数据/不可算/不等记0，合计在0–21；- 四个计数均为非负整数。任一项校验不通过，定位冲突并报告，不修改原始统计、不强行通过。校验通过后按以下结构交付：类别级准确率表（覆盖输入中每个已确认MedRAX类别，每类含ROUTE VERIFY、AllTools-Raw、VLM-only三法准确率或“无数据/不可算”状态）、四个重叠计数rv_correct_raw_wrong、raw_correct_rv_wrong、rv_correct_vlm_wrong、vlm_correct_rv_wrong、category_accuracy_valid_cells，以及缺失题、不可判题、各对排除题数的说明。所有数值须由输入逐题记录统计得到，不得用预设或示例数值替代。\n   预期 最终交付：类别级准确率表（三方法×各类别）、rv_correct_raw_wrong、raw_correct_rv_wrong、rv_correct_vlm_wrong、vlm_correct_rv_wrong、category_accuracy_valid_cells及缺失/排除说明。\n   失败时 若第2或第3步必需产物缺失、四项计数或有效格数校验不通过，报告具体缺项与冲突并停止相应交付，不编造数值；仅部分配对或部分类别受影响时，其余已通过校验的结果仍可交付并注明缺口。\n## 输出\n七类各有准确率的类别级准确率表（三种方法）与两两方法的重叠计数。\n## 完成条件\n七类均有准确率（或明确无数据标注）；重叠计数满足两方向计数之和不超过总题数。\n七类均有准确率；重叠计数满足两方向计数之和不超过总题数。\n## 离线自检\n正常输入 合成正常输入：14道题分属合成的MedRAX类别A–G（每类2题），直接给出每题的答对标记三元组(RV,Raw,VLM)：q1(1,0,0),q2(1,0,1),q3(1,0,0),q4(0,1,0),q5(1,1,0),q6(1,1,1),q7(0,0,1),q8(0,0,1),q9(1,0,1),q10(1,0,0),q11(0,1,0),q12(0,1,0),q13(1,1,1),q14(1,0,0)。全部可判。按步骤2得类别准确率：A RV1、Raw0、VLM0.5；B RV0.5、Raw0.5、VLM0；C RV1、Raw1、VLM0.5；D RV0、Raw0、VLM1；E RV1、Raw0、VLM0.5；F RV0、Raw1、VLM0；G RV1、Raw0.5、VLM0.5；21格均可算并精确等于答对数/2，故category_accuracy_valid_cells=21。按步骤3：RV答对Raw答错为q1,q2,q3,q9,q10,q14共6；Raw答对RV答错为q4,q11,q12共3；RV答对VLM答错为q1,q3,q5,q10,q14共5；VLM答对RV答错为q7,q8共2。按步骤4：6+3=9≤14，5+2=7≤14，四个计数均为非负整数，校验通过，交付上述表与计数。\n条件不满足 合成边界输入：合成的MedRAX类别A–F各有2题，类别G为0题；q3的VLM标记缺失，其余可判，三元组(RV,Raw,VLM)为q1(1,0,0),q2(1,0,1),q3(1,0,缺),q4(0,1,0),q5(1,1,0),q6(1,1,1),q7(0,0,1),q8(0,0,1),q9(1,0,1),q10(1,0,0),q11(0,1,0),q12(1,0,0)。按步骤1，q3的VLM正确性记为不可判并列入缺失清单。按步骤2，G三类格均标无数据；B的VLM因该类有不可判题标不可算；其余可算格为：A(RV1,Raw0,VLM0.5)、B(RV0.5,Raw0.5,VLM不可算)、C(RV1,Raw1,VLM0.5)、D(RV0,Raw0,VLM1)、E(RV1,Raw0,VLM0.5)、F(RV0.5,Raw0.5,VLM0)，有效格=3+2+3+3+3+3=17。按步骤3，RV/Raw对12题全可判：RV对Raw错为q1,q2,q3,q9,q10,q12共6，Raw对RV错为q4,q11共2；RV/VLM对排除q3共11题：RV对VLM错为q1,q5,q10,q12共4，VLM对RV错为q7,q8共2。按步骤4，6+2=8≤12，4+2=6≤12，校验通过，交付17、6、2、4、2及全部状态标注。\n## 限制\n待确认：类别标签的来源字段（逐题记录中对应 MedRAX 七类的具体列名）材料未给出。\n输入需要使用者提供逐题结果与题目类别标签；材料中未给出该类标签文件的可读入口。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"category-and-disagreement-analysis\",\n    \"functionIds\": [\n      \"category-and-disagreement-analysis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按 MedRAX 七类题目标签统计 ROUTE VERIFY 与 AllTools-Raw、VLM-only 的类别级准确率，并对两种方法做两两重叠计数（一方答对另一方答错的题数）；可对给定的逐题结果与类别标签直接完成，CLI 目录为空、MCP 无对应入口，故新建规程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"uniform across reasoning patterns.\\nFigure 3 shows that ROUTE V ERIFY improves\\nover AllTools-Raw on six of the seven MedRAX\\ncategories, with the largest shifts on localization,\\ndiagnosis, and characterization.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Relative to VLMonly, it remains close across categories, which supports the paper’s main claim: routed tool use reduces much of the inefficiency of naive always-calltools execution, but only rarely exceeds a strong\\ndirect VLM answer.\\nMethod disagreement analysis. Pairwise overlap further clarifies the discussion. On the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"matched 300-question subset, ROUTE V ERIFY answers 52 questions correctly that AllTools-Raw\\nmisses, whereas AllTools-Raw answers only 25\\nthat ROUTE V ERIFY misses; on the held-out 749question split, this margin widens to 114 versus 64.\\n\\n\\n\\nAllTools-Raw\\n\\n\\n\\n0.55\\n0.50\\n0.45\\n0.40\\n0.35\\n0.30\\n\\n\\n\\nQuestion category\\n\\nFigure 3: Category-wise accuracy on matched 300.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"逐题结果（ROUTE VERIFY、AllTools-Raw、VLM-only 的逐题答案）与题目类别标签（MedRAX 七类）。\",\n      \"steps\": [\n        \"核对逐题记录是否同时具备三方法答案、金标答案与类别标签字段，记录缺失的题目。\",\n        \"按类别标签分组，分别计算 ROUTE VERIFY、AllTools-Raw、VLM-only 的类别级准确率，确保七类各自输出（题量为零的类别标注为无数据而非跳过）。\",\n        \"对 ROUTE VERIFY 与 AllTools-Raw、ROUTE VERIFY 与 VLM-only 逐对方法计算两方向的重叠计数：一方答对另一方答错的题数。\",\n        \"检查两方向计数之和是否不超过总题数，并分别对匹配 300 与 held-out 749 输出类别准确率表与两两重叠计数。\"\n      ],\n      \"output\": \"七类各有准确率的类别级准确率表（三种方法）与两两方法的重叠计数。\",\n      \"success\": \"七类均有准确率（或明确无数据标注）；重叠计数满足两方向计数之和不超过总题数。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-imaging\",\n        \"subdomain\": \"chest-xray-reasoning\",\n        \"task\": \"category-and-disagreement-analysis\",\n        \"inputs\": [\n          {\n            \"type\": \"per-question-result\",\n            \"format\": \"multi-method-answers\"\n          },\n          {\n            \"type\": \"question-category-label\",\n            \"format\": \"medrax-seven-class\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"category-accuracy-table\",\n            \"format\": \"per-method-per-category\"\n          },\n          {\n            \"type\": \"pairwise-overlap-count\",\n            \"format\": \"correct-missed-directions\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"uniform across reasoning patterns.\\nFigure 3 shows that ROUTE V ERIFY improves\\nover AllTools-Raw on six of the seven MedRAX\\ncategories, with the largest shifts on localization,\\ndiagnosis, and characterization.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：类别标签的来源字段（逐题记录中对应 MedRAX 七类的具体列名）材料未给出。\",\n      \"输入需要使用者提供逐题结果与题目类别标签；材料中未给出该类标签文件的可读入口。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"七类均有准确率；重叠计数满足两方向计数之和不超过总题数。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：14道题分属合成的MedRAX类别A–G（每类2题），直接给出每题的答对标记三元组(RV,Raw,VLM)：q1(1,0,0),q2(1,0,1),q3(1,0,0),q4(0,1,0),q5(1,1,0),q6(1,1,1),q7(0,0,1),q8(0,0,1),q9(1,0,1),q10(1,0,0),q11(0,1,0),q12(0,1,0),q13(1,1,1),q14(1,0,0)。全部可判。按步骤2得类别准确率：A RV1、Raw0、VLM0.5；B RV0.5、Raw0.5、VLM0；C RV1、Raw1、VLM0.5；D RV0、Raw0、VLM1；E RV1、Raw0、VLM0.5；F RV0、Raw1、VLM0；G RV1、Raw0.5、VLM0.5；21格均可算并精确等于答对数/2，故category_accuracy_valid_cells=21。按步骤3：RV答对Raw答错为q1,q2,q3,q9,q10,q14共6；Raw答对RV答错为q4,q11,q12共3；RV答对VLM答错为q1,q3,q5,q10,q14共5；VLM答对RV答错为q7,q8共2。按步骤4：6+3=9≤14，5+2=7≤14，四个计数均为非负整数，校验通过，交付上述表与计数。\",\n  \"negative\": \"合成边界输入：合成的MedRAX类别A–F各有2题，类别G为0题；q3的VLM标记缺失，其余可判，三元组(RV,Raw,VLM)为q1(1,0,0),q2(1,0,1),q3(1,0,缺),q4(0,1,0),q5(1,1,0),q6(1,1,1),q7(0,0,1),q8(0,0,1),q9(1,0,1),q10(1,0,0),q11(0,1,0),q12(1,0,0)。按步骤1，q3的VLM正确性记为不可判并列入缺失清单。按步骤2，G三类格均标无数据；B的VLM因该类有不可判题标不可算；其余可算格为：A(RV1,Raw0,VLM0.5)、B(RV0.5,Raw0.5,VLM不可算)、C(RV1,Raw1,VLM0.5)、D(RV0,Raw0,VLM1)、E(RV1,Raw0,VLM0.5)、F(RV0.5,Raw0.5,VLM0)，有效格=3+2+3+3+3+3=17。按步骤3，RV/Raw对12题全可判：RV对Raw错为q1,q2,q3,q9,q10,q12共6，Raw对RV错为q4,q11共2；RV/VLM对排除q3共11题：RV对VLM错为q1,q5,q10,q12共4，VLM对RV错为q7,q8共2。按步骤4，6+2=8≤12，4+2=6≤12，校验通过，交付17、6、2、4、2及全部状态标注。\"\n}"
+    }
+  ]
+}

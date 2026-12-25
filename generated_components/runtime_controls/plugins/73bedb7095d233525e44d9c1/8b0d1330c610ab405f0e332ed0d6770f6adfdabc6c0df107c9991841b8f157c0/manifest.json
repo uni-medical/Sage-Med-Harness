@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/73bedb7095d233525e44d9c1",
+  "entryVersion": "8b0d1330c610ab405f0e332ed0d6770f6adfdabc6c0df107c9991841b8f157c0",
+  "description": "本插件名为 approval-gated-dispatch-gate，仅实现模型部署前的用户明确批准门控，不实现训练、特征校验、早停、过采样或实际部署逻辑。它通过同步 ctx.tools.guard 接入宿主工具执行路径：宿主用 config.deployToolBindings（每项 {toolName, candidateField}）或运行时服务 approvalGatedDispatchGate.registerDeploymentCall(toolName, candidateField) 显式声明哪些工具属于部署调用及其候选标识字段；未声明的工具按原路径放行，且不产生任何门控状态。对已声明的部署调用，守卫同步解析候选标识（支持对象或 JSON 字符串参数）与会话标识（优先 exec.agent.session.id 等，无会话时使用隔离默认域），未获批即拦截并返回含候选和批准请求的原因，同时在对应会话域登记 approval-request 待批准记录；已获批返回 undefined 放行；已拒绝或缺少候选绑定信息时按拒绝处理。批准只能经宿主服务 submitExternalUserDecision({sessionId, candidateId, decision}) 输入，服务不作为模型工具注册，外部的用户同意界面必须将其接入并禁止代理调用。pendingApprovalRequests(sessionId) 读取待批准请求，clearCandidate/clearSession 清理状态，registerDeploymentCall 返回撤绑函数。批准按会话加候选绑定，未设默认有效期；卸载时由 ctx.effect 释放守卫与状态。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "97abec44f3a3b60059b391e575c3b82b28d0160f1b9cd320971fb19be8249317"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "abc5609638d60c68addaa28098bce7a50669edbdd952417049efb86d751c376c"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d7ab5783955e8290bed73980005aa423811d7eb533fbcfe8454eef8d52d5b418"
+    }
+  ]
+}

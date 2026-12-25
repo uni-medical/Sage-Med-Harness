@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:b919f95d6ea89ab126efe0ad195dc100cd62883911760e65dde066ac7d668753",
+    "type": "skill",
+    "name": "blv-formative-needs-analysis",
+    "description": "对 BLV 参与者的半结构化访谈记录做主题分析：提取持续挑战、现有 AI 助手的失败模式与下一代期望，归纳设计原则并逐条追溯到参与者证据。由当前模型直接执行（非原样复现），输入为逐条含参与者代号与原文的访谈记录。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "访谈提纲与主题编码流程待确认，原文未给出编码流程，本次由当前模型直接归纳，不沿用未经确认的编码谱系。",
+      "需要 BLV 真人参与者的访谈数据作为输入；不假定用户已经提供中间编码结果或整理后的摘要。",
+      "当前模型执行归纳，与原文的分析者或参与者判断可能存在差异；不作原样复现声明。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "accessibility-research",
+      "subdomain": "formative-needs-analysis",
+      "task": "theme-coding",
+      "inputs": [
+        {
+          "type": "interview-transcripts",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "failure-pattern-list",
+          "format": "text"
+        },
+        {
+          "type": "design-principle-list",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: blv-formative-needs-analysis\ndescription: \"对 BLV 参与者的半结构化访谈记录做主题分析：提取持续挑战、现有 AI 助手的失败模式与下一代期望，归纳设计原则并逐条追溯到参与者证据。由当前模型直接执行（非原样复现），输入为逐条含参与者代号与原文的访谈记录。\"\n---\n\n# blv-formative-needs-analysis\n## 输入\n用户提供的 BLV 参与者的半结构化访谈记录（逐条记录含参与者代号与原文，覆盖日常挑战、AI 工具挫败、未来期望），以及待确认的访谈提纲与编码流程。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 核对输入：接受用户提供的访谈记录（逐条含参与者代号与原文，覆盖日常挑战、AI 工具挫败、未来期望）。若某条无参与者代号、非访谈来源或只有整理后摘要，标为不可追溯，不纳入后续引证。访谈提纲与主题编码流程若未提供，不假定其存在，不套用任何未确认的编码谱系。本步仅作预处理与缺口标注。\n   预期 输入核对表：可作为证据的记录清单（参与号、原文、所覆盖议题）、不可追溯条目清单、提纲与编码流程的提供状态。\n   失败时 输入为空或完全没有带参与者代号的访谈原文时，停止流程并报告缺少 BLV 访谈记录；部分条目不合格时仅排除该条目并报告。\n2. 逐条提取持续挑战证据：对每条带代号的记录，判断是否描述参与者在日常动态任务（移动、寻物、购物、厨房定位等）中的持续困难，或点名当前设备无法满足的实时性需求。命中的记一行：参与号、原文、挑战类别（动态环境/实时反馈/信息负荷/其他）。可选作面向所有被引引文，不推断未写出的原因。\n   预期 持续挑战证据表（参与号、原文、挑战类别、来源条目）。\n   失败时 无命中时说明该议题无直接证据，不杜撰；其余议题照常处理。\n3. 提取现有 AI 助手的系统性失败模式：对每条记录判断是否涉及实际用过的 AI 工具及以下模式之一：(a) 响应不及时，且用者不能在移动中安全中断等待；(b) 输出信息过载，超出盲人或低视力用户的串行听觉加工能力；(c) 断言未标注不确定性（幻觉/过度自信），假定用户可目视复核。每项保留参与号与原文，并由人工编码专家整理为当前编码输入。每行要同时将参与号、原文、模式代码与维度及原文行。\n   预期 失败模式证据表（参与号、原文、模式代码 a/b/c 或“其他”、是否基于实际使用）。\n   失败时 无命中或某模式无证据时保留为“无证据”空缺，不补写猜测。\n4. 提取下一代助视设备期望并核证：对每条记录识别期望，归入类别：(1) 实时连续反馈；(2) 以目标任务为导向的指导，而非泛泛场景描述；(3) 明确披露不确定性；(4) 对准确性与隐私取舍的条件性说明（仅在准确性可证高时接受风险）；(5) 其他。每项记录参与号、原文、类别。若同参引文多处一致，归并进同引。对每项检查原记录中确实存在对应原文，无原文的断言进行剔除或标记“无依据不纳入”，不得补全。\n   预期 期望与引证表（参与号、原文、类别、核证状态）、剔除/未归纳清单。\n   失败时 未通过引文对照的条目移出，并报告其缺失依据；其余继续。\n5. 证据互核与覆盖统计：对每个失败模式与每个期望列出支撑参与号清单，合并重复；原文给出的感受支持为经验参与者报告两项不满（7/7、11/15 等仅在记录本身支撑时标注，不从外部段补充数字）。对每条设计原则如已有原始记录支持，将其源与失败模式/期望关联；无关联的条目标为“未归纳项”。不把单条示例当作普遍规律，只记录出现的事实。\n   预期 证据覆盖表（模式或期望——支撑参与号与引文）与未归纳项清单。\n   失败时 若证据关系无法判定，标为待确认而不强行关联；缺失不阻止其他有证据的条目。\n6. 逐条归纳设计原则：从已核证的证据项中归纳，形成原则代码、定义、适用范围及可追溯的来源失败模式/期望与参与号。每项原则必须写明它解决哪一/哪几项证据模式（如响应延迟→连续流式指导；信息过载→以目标为导向的简短回应；未标注断言→将输出限定在可证证据上并标注不确定），同一条须逐条关联、不能仅有总体标签。无法由证据推导的原则合并或删除；已有证据才能列原则。后续一步会反馈重建的规范化组合，以便与新旧描述区分顺序。\n   预期 设计原则草案清单（原则名、定义、对应失败模式或期望、参与号与引文链接）。\n   失败时 若无任何可核证证据，则停止归纳并报告证据缺项；部分原则缺关联时单列为未归纳项，其余照常输出。\n7. 最终汇总与可追溯校验：输出总体结论（设计原则清单、对应失败模式清单、期望类别、证据引文、未归纳项与访谈提纲/编码流程的缺口声明）。校验每条原则均可回查至至少一个失败模式/期望/参与号，并核对编号、标签与范围。声明：由当前模型归纳，编码者设定/样本来自未给出原做法，不声称复现原实验的分数或结论。若无依据断言，不与其他原则并列。\n   预期 最终交付：设计原则清单（每条可追溯失败模式/期望与参与证据）、失败模式清单、未归纳项清单及限制声明。\n   失败时 最终校验若发现某原则无追溯来源，将该原则移入未归纳项并在报告中说明；原交付含缺项时仍完整报告。\n## 输出\n设计原则清单（每条对应访谈中可追溯的失败模式或用户诉求）及其对应的失败模式清单。\n## 完成条件\n每条设计原则都能对应到访谈记录中可追溯的失败模式或用户诉求；归纳结果与原始记录一致，证据可回查。\n每条设计原则都对应到访谈中可追溯的失败模式或用户诉求。\n## 离线自检\n正常输入 合成输入：3 条匿名半结构化访谈记录，分别含 P-A 说“我指向门很久都没有回应，只希望实时告知”，P-B 说“AI 冲出一大段场景描述，打断不了”，P-C 说“AI 自信说有杯子但看不到也不提示”。按步骤：第1步三条均合格；第2步提取 P-A 实时挑战；第3步得 (a) P-A 延迟、(b) P-B 过载、(c) P-C 过度自信三模式；第4步得实时反馈与不确定披露期望；第5步证据各关联单一参与号；第6步归纳三条原则并逐一关联；第7步输出完整可追溯清单与声明。\n条件不满足 合成输入：2 条匿名记录，其中一条无参与者代号且仅称“用户抱怨 AI”，另一条含原文但只述日常困难，未提任何 AI 工具。按步骤：第1步将无代号条标为不可追溯并排除；第2步记日常困难；第3步与第4步无匹配，保留“无证据”；第5步没有任何 AI 失败模式或期望证据可关联；第6步无原则可归纳，停止并报告无足够证据；第7步输出仅有的挑战证据、未归纳项及缺口报告，不补造失败模式或原则。\n## 限制\n访谈提纲与主题编码流程待确认，原文未给出编码流程，本次由当前模型直接归纳，不沿用未经确认的编码谱系。\n需要 BLV 真人参与者的访谈数据作为输入；不假定用户已经提供中间编码结果或整理后的摘要。\n当前模型执行归纳，与原文的分析者或参与者判断可能存在差异；不作原样复现声明。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"blv-formative-needs-analysis\",\n    \"functionIds\": [\n      \"blv-formative-needs-analysis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"给定 15 名 BLV 参与者的半结构化访谈记录后，由当前模型完成主题分析、失败模式识别与设计原则归纳，无需外部工具或专用权重。移除该技能将缺少从访谈记录到设计原则及对应失败模式的可追溯归纳结果。当前模型替代论文中的分析与编码者属于方法差异，不宣称复现原实验的分数或结论。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"daily challenges, AI-tool frustrations, and future expectations. \\n\\nP1 noted the\\nAI’s failure to react in real time: “I said ‘tell me when you recognize\\nthe door,’ but I pointed it at the door for a long time and got no reaction.” The problem is especially acute in mobile situations, where a\\ndelayed answer is useless.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"I hope it can give real-time feedback.”\\n\\nFormative Study\\n\\nTo ground system design in authentic user needs, we conducted\\na formative study investigating: (1) persistent challenges for BLV\\nusers; (2) systematic failure patterns of current AI assistants; and\\n(3) expectations for next-generation assistive devices.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Participants with prior AI experience reported two primary\\nfrustrations: (1) A crisis of confidence. All experienced participants (7/7) reported significant frustration with unreliable model\\noutputs. \\n\\nBoth point to a shared structural\\nassumption: that users can visually filter or verify the AI’s output—a\\n\\n\\n\\nPrivacy\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"trade-offs were deemed acceptable only if accuracy was demonstrably high; as P5 noted, “if info is accurate, benefits outweigh the risks.”\\n(2) Goal-oriented, truthful intelligence. 11/15 participants demanded a shift from generic scene descriptions to task-aligned\\nguidance. P13 emphasized that “exhaustive narration is useless if it\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"fails to match my needs.” Trust is paramount; participants required\\nexplicit uncertainty disclosure rather than confident hallucinations,\\nwith P4 warning against AI that “supplements the parts it can’t see”\\nwithout notice. \\n\\nIt manifests as: (1) verbosity that overwhelms serial auditory processing;\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(2) latency that assumes users can safely pause; and (3) overconfidence that assumes users can visually verify claims. This is not\\nmerely an interface flaw but a structural mismatch between visioncentric AI logic and the audio-first perceptual ecology of BLV users.\\nFindings yield three design principles: (1) Continuity: Abandoning\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户提供的 BLV 参与者的半结构化访谈记录（逐条记录含参与者代号与原文，覆盖日常挑战、AI 工具挫败、未来期望），以及待确认的访谈提纲与编码流程。\",\n      \"steps\": [\n        \"核对输入记录仅来源访谈材料，并检查是否包含参与者代号与议题分组的原始文本；不假定未给出的提纲或编码流程已经存在。\",\n        \"逐条提取参与者在日常动态任务中的持续挑战证据，保留参与者代号与原文。\",\n        \"提取现有 AI 助手的系统失败模式：识别与访谈中实际使用过的 AI 工具相关的挫败、不可靠中断等待的实时性需求、信息过载，以及未标注不确定性的断言。\",\n        \"提取下一代助视设备的期望：实时反馈、以目标为准的指导、对准确性与隐私取舍的条件性说明，以及明确的不确定性披露诉求。\",\n        \"核对每个识别出的失败模式或诉求在原始记录中均有可追踪的引文或参与者代号；无依据的断言不得补全，保留为待确认或未归纳。\",\n        \"由已核证的访谈证据逐条归纳设计原则，并为每条原则列出对应的失败模式或用户诉求及其参与者证据。\",\n        \"输出设计原则清单与对应的失败模式清单，标明每条原则可追溯到哪条访谈证据或诉求；无法归因的条目单列为未归纳项。\"\n      ],\n      \"output\": \"设计原则清单（每条对应访谈中可追溯的失败模式或用户诉求）及其对应的失败模式清单。\",\n      \"success\": \"每条设计原则都能对应到访谈记录中可追溯的失败模式或用户诉求；归纳结果与原始记录一致，证据可回查。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"accessibility-research\",\n        \"subdomain\": \"formative-needs-analysis\",\n        \"task\": \"theme-coding\",\n        \"inputs\": [\n          {\n            \"type\": \"interview-transcripts\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"failure-pattern-list\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"design-principle-list\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"I hope it can give real-time feedback.”\\n\\nFormative Study\\n\\nTo ground system design in authentic user needs, we conducted\\na formative study investigating: (1) persistent challenges for BLV\\nusers; (2) systematic failure patterns of current AI assistants; and\\n(3) expectations for next-generation assistive devices.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"访谈提纲与主题编码流程待确认，原文未给出编码流程，本次由当前模型直接归纳，不沿用未经确认的编码谱系。\",\n      \"需要 BLV 真人参与者的访谈数据作为输入；不假定用户已经提供中间编码结果或整理后的摘要。\",\n      \"当前模型执行归纳，与原文的分析者或参与者判断可能存在差异；不作原样复现声明。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条设计原则都对应到访谈中可追溯的失败模式或用户诉求。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：3 条匿名半结构化访谈记录，分别含 P-A 说“我指向门很久都没有回应，只希望实时告知”，P-B 说“AI 冲出一大段场景描述，打断不了”，P-C 说“AI 自信说有杯子但看不到也不提示”。按步骤：第1步三条均合格；第2步提取 P-A 实时挑战；第3步得 (a) P-A 延迟、(b) P-B 过载、(c) P-C 过度自信三模式；第4步得实时反馈与不确定披露期望；第5步证据各关联单一参与号；第6步归纳三条原则并逐一关联；第7步输出完整可追溯清单与声明。\",\n  \"negative\": \"合成输入：2 条匿名记录，其中一条无参与者代号且仅称“用户抱怨 AI”，另一条含原文但只述日常困难，未提任何 AI 工具。按步骤：第1步将无代号条标为不可追溯并排除；第2步记日常困难；第3步与第4步无匹配，保留“无证据”；第5步没有任何 AI 失败模式或期望证据可关联；第6步无原则可归纳，停止并报告无足够证据；第7步输出仅有的挑战证据、未归纳项及缺口报告，不补造失败模式或原则。\"\n}"
+    }
+  ]
+}

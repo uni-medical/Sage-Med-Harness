@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5d948e46fd676aec37e779e2",
+  "entryVersion": "6960c3539f95b2463bf6217f1e5ec51969a2586cf77a991eafd4247824410a82",
+  "description": "本插件是 Cordis/DSH 的后处理叠加插件（默认叠加模式，不替换任何原生服务）。它把同一 session/event 实时回调与自有服务 postprocessFormatDedup 接到同一条确定性处理路径：读取显式 formatSwitch、dedupSwitch 两个独立开关；先按任务提供的 answerSchema（allowedLabels/allowedPatterns 及 rules[{regex, flags, output}]）做唯一正则匹配，只有唯一命中且输出落在允许标签或完整答案模式内才改写草稿，否则原样保留；随后在 dedupSwitch 为真时按 sessionId 隔离的映射，用 inputKey 查询，命中则交付已存标准文本，未命中则用任务提供的 standardize.rules[{regex, flags, replacement}] 顺序替换，成功才写入映射并交付。缺省或非法开关、缺少 schema/规则/会话 ID/输入键等时相关步骤停用并报告错误，不补造默认值。session/event 监听 event.data.postprocess（或同时含 draft 和开关的 event.data），并在原对象上写回 draft；会话结束事件清理状态，插件卸载时清空。服务接口：processDelivery(input)、readOutputMap(sessionId)、clearSession(sessionId)。仅处理抽象文本与合成状态，不做临床判断，不联网、不起子进程、不替换持久化服务。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "018d40bb5510c2241f1c914d0097bb392d8a96ceaa3e742c4c584a4ac0c3beb2"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "3510ff0f342a11165538a664d8e5206956923f5562955160d360d658f247e74e"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ec62a3421fcb572608c7c8c523b7354371a33b9461b1827b1a151e513cdda798"
+    }
+  ]
+}

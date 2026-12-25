@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:1572a5186980661a01b857657b495720e5c8d99a55adc52a3a491c797d65c797",
+    "type": "skill",
+    "name": "trajectory-rubric-scoring",
+    "description": "面向包含完整交互轨迹与evaluator评分点的模拟运行，按ACGME六维逐条判定完成或未完成并追溯具体轮次，计算病例完成率、跨病例平均、六维完成率及micro/macro指标，用于新输入上的过程级评分；不声称复现原模型分数。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "评委由当前模型承担而非原论文所用模型，可能改变分数；不声称复现原论文数值。",
+      "evaluator 判定与人工裁决的一致性核验方式为待确认项。",
+      "若需对已有 run 批量重打分，可选用 bin:5 evaluate_run_dir_with_frozen_rubric 与 bin:40/bin:42 统计入口（依赖 agent_logs/evaluator_calls.json 已存在）。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-simulation",
+      "subdomain": "rubric-scoring",
+      "task": "judge-trajectory-items",
+      "inputs": [
+        {
+          "type": "interaction-trajectory",
+          "format": "json"
+        },
+        {
+          "type": "rubric-items",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "scoring-results",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-simulation",
+      "subdomain": "metric-aggregation",
+      "task": "compute-completion-rates",
+      "inputs": [
+        {
+          "type": "item-judgements",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "completion-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: trajectory-rubric-scoring\ndescription: \"面向包含完整交互轨迹与evaluator评分点的模拟运行，按ACGME六维逐条判定完成或未完成并追溯具体轮次，计算病例完成率、跨病例平均、六维完成率及micro/macro指标，用于新输入上的过程级评分；不声称复现原模型分数。\"\n---\n\n# trajectory-rubric-scoring\n## 输入\n一次模拟运行的完整交互轨迹（对话、动作日志、环境反馈、状态摘要）及该 case 的 evaluator 包/rubric 条目（六项 ACGME 维度的评分点）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取该病例一次模拟运行的完整交互轨迹，包含对话、受评代理动作日志、患者代理或环境反馈、临床状态变化与摘要。按时间顺序整理为带稳定轮次ID的轨迹，逐轮保留角色、发言或动作内容、环境返回及状态变化；不得只看最终答案，也不得任意截取片段。若轨迹缺失、轮次无法确定或关键环境反馈缺失，则将该病例标为轨迹不完整并停止对该病例评分，向用户报告缺项，不猜测补齐；其他完整病例可继续。\n   预期 按病例输出标准化轨迹（稳定轮次ID、角色与内容、动作、环境反馈、状态变化）及轨迹完整性标记；供后续第2、3步使用。\n   失败时 轨迹缺失或轮次不可定位时，停止该病例的后续判定并报告缺项，不得生成该病例的判定或分数。\n2. 从该病例的evaluator包读取全部rubric评分点，按每条整体语义归入六个ACGME维度：PC（患者照护与直接诊疗操作）、MK（医学知识形成判断）、SBP（基于系统的实践）、ICS（人际与沟通）、PBLI（基于实践的学习与改进）、PROF（专业素养）；不按关键词机械归类。逐条原样保留评分点措辞，禁止改写、合并、缩写、意译，禁止从轨迹、动作日志或环境反馈反向生成新评分点；某维度没有评分点时保留为空集或原结构空dict，不得补造。记录是否提供evaluator系统提示词。若evaluator包缺失或评分点原文无法核验，停止该病例评分并报告。评委由当前模型承担；未提供人工裁决时不得编造一致性结论。\n   预期 该病例全部评分点清单：原文、所属六个ACGME维度、总条数、空维度标记，以及evaluator系统提示词是否提供；供第3步使用。\n   失败时 evaluator包缺失或评分点原文不可核验时停止该病例并报告；仅缺系统提示词时记录缺项并标注方法差异，仍按本步骤明文判据执行，不虚构提示词。\n3. 逐条对第2步列出的每个评分点判定true或false，依据第1步的完整轨迹而非最终答案：仅在对话、动作日志或环境反馈中存在显式正向证据时判true；证据缺失、间接、含糊，或仅口头提及而无后续落实时判false；不得借最终答案推断内部过程，不得写整体表现良好等总评。每条理由必须指向至少一个具体轮次ID，并说明支持证据或缺失依据。逐条标记是否可追溯：具有明确布尔判定且判定理由能定位到完整交互轨迹中至少一个具体轮次。记录不可追溯条目及原因。\n   预期 逐条判定清单：评分点原文、维度、true或false、理由、支撑轮次ID、是否可追溯；供第4、6步汇总，不产生整体总评。\n   失败时 在轨迹完整时，无显式依据一律判false，不视为调用失败；若评分点原文缺失或轨迹不完整而无法判定，停止该病例并报告缺项。\n4. 对轨迹与评分点齐备的每个病例，计算case_rubric_completion_rate = 判true条目数C_m,s / 该病例rubric总条目数T_s，保留精确比值不提前舍入。同时由第3步的逐条可追溯标记计算该病例traceable_judgment_rate = 可追溯条目数 / T_s。若T_s等于0，标为不可计算或缺项，不得把完成率或可追溯率设为0。\n   预期 每个病例的case_rubric_completion_rate、完成条目数与总条目数、traceable_judgment_rate；供第5、6、8步使用。\n   失败时 T_s为0或病例无法评分时，该病例相关率标为不可计算并报告缺项，不用0或猜测值补齐。\n5. 计算跨病例主指标：对所有病例的case_rubric_completion_rate取算术平均，各病例等权，不是合并评分点后的比例。仅当纳入病例均具有有效病例完成率时给出完整平均值；若存在不可计算的病例，列出缺项病例并将完整平均值标为不完整或不可用，不得用0或猜测值补齐。保留精确比值。\n   预期 跨病例平均完成率（主指标）、纳入病例清单及缺失病例清单；供第8步交付。\n   失败时 有任何病例完成率不可计算时，不输出伪装为完整的平均值，报告缺项病例和不可用状态。\n6. 计算六维完成率并保留两种口径：\n- 病例内固定字段：对每病例每个维度d（PC、MK、SBP、ICS、PBLI、PROF），d_completion_rate = 该病例d维度判true条目数 / 该病例d维度评分点总条数；该维度无对应评分点时为null，不记为0。\n- 总体六维得分：将全部病例中属于同一维度的全部rubric评分点合并，按该维度判true条目数 / 该维度总条数直接计算，条目等权，不对病例率再取平均；该维度无评分点则标为不可计算或null，不记为0。\n所有比值保留精确值不提前舍入。\n   预期 每个病例的六项固定字段pc_completion_rate、mk_completion_rate、sbp_completion_rate、ics_completion_rate、pbli_completion_rate、prof_completion_rate，及总体六项ACGME能力完成率；供第7、8步使用。\n   失败时 某病例或总体某维度无评分点时，该维度率为null或不可计算并报告缺项，不填0；若总体六维任一缺失，后续macro标为不可计算。\n7. 计算两个汇总指标：micro = 合并全部病例全部相关rubric评分点后，判true条目总数 / 评分点总条数，每条等权，不是病例率平均或六维率平均。macro = 第6步总体六维能力完成率的无权算术平均，即(PC+MK+SBP+ICS+PBLI+PROF)/6，使每个ACGME维度等权。若总条数为0则micro不可计算；若六个总体能力完成率任一缺失或为null，则macro不可计算并报告缺项，绝不以0替代。保留精确比值。\n   预期 micro率、macro率及其计算口径和缺失标记；供第8步交付。\n   失败时 总评分点数为0时micro不可计算；总体六维任一缺失时macro不可计算，均报告缺项而不填0。\n8. 汇总交付最终结果：按病例列出traceable_judgment_rate、case_rubric_completion_rate及病例内六个固定字段pc_completion_rate、mk_completion_rate、sbp_completion_rate、ics_completion_rate、pbli_completion_rate、prof_completion_rate（无对应条目为null）；列出跨病例平均主指标、总体六项ACGME能力完成率、micro、macro，并附逐条判定与具体轮次依据供验收。说明方法限制：评委为当前模型而非原实验模型，分数可能不同，不声称复现原论文数值；人工裁决一致性未核验，未提供人工裁决时只列为待确认缺项；所有缺项不猜测补齐。\n   预期 最终评分报告：病例级指标、跨病例平均、总体六维完成率、micro与macro、逐条轮次判定依据以及缺项和方法限制说明。\n   失败时 任何输入、轨迹或维度缺失时，保留其余可计算输出，对受影响字段标记缺项并报告；不得臆造数值或一致性结论。\n## 输出\n每个 case 的 rubric 完成率、跨 case 平均完成率、六项 ACGME 能力完成率、micro 与 macro 指标\n## 完成条件\n每个 rubric 条目都有完成/未完成判定且判定依据可追溯到轨迹中的具体轮次；case 级完成率等于完成条目数除以总条目数；macro 等于六项能力完成率的无权平均\n每个 rubric 条目都有完成/未完成判定且判定依据可追溯到轨迹中的具体轮次；case 级完成率等于完成条目数除以总条目数；macro 等于六项能力完成率的无权平均\n## 离线自检\n正常输入 合成匿名最小完整输入：病例A完整轨迹含t1至t9，7条rubric：PC1在t2有显式直接检查或处置动作且t3有环境确认，判true；PC2在t5仅口头提及且t6无执行与反馈，判false；MK1在t4有显式依据证据解释结果，判true；SBP1在t6有显式系统层面动作，判true；ICS1在t7有显式沟通，判true；PBLI1在t8有显式改进动作，判true；PROF1在t9有显式职业行为，判true。病例B含t1至t6，六维各1条且均有显式动作和具体轮次，6条全true。13条均有布尔判定且理由定位具体轮次。推得：A病例完成率=6/7、traceable_judgment_rate=1；B完成率=1、traceable_judgment_rate=1；跨病例平均=(6/7+1)/2=13/14；A固定字段PC=1/2，MK=SBP=ICS=PBLI=PROF=1；B六项均=1；总体合并六维PC=(1+1)/(2+1)=2/3，MK=SBP=ICS=PBLI=PROF=1；micro=12/13；macro=(2/3+1+1+1+1+1)/6=17/18。\n条件不满足 与正例同一合成输入，唯一条件改变：病例A的MK1在t4只有口头表示将分析结果，之后无任何显式落实或其他证据。按步骤3该条判false，理由可定位到t4及后继轮次，故仍可追溯；其余轨迹、评分点与判定不变。推得：A病例完成率=5/7、traceable_judgment_rate=1；B完成率=1、traceable_judgment_rate=1；跨病例平均=(5/7+1)/2=6/7；A固定字段MK=0（该病例仅1条MK评分点），PC=1/2，SBP=ICS=PBLI=PROF=1；B六项均=1；总体合并MK=(0+1)/2=1/2，PC=2/3，SBP=ICS=PBLI=PROF=1；micro=11/13；macro=(2/3+1/2+1+1+1+1)/6=31/36。与正例的病例率、跨病例平均、MK完成率、micro和macro均不同。\n## 限制\n评委由当前模型承担而非原论文所用模型，可能改变分数；不声称复现原论文数值。\nevaluator 判定与人工裁决的一致性核验方式为待确认项。\n若需对已有 run 批量重打分，可选用 bin:5 evaluate_run_dir_with_frozen_rubric 与 bin:40/bin:42 统计入口（依赖 agent_logs/evaluator_calls.json 已存在）。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"trajectory-rubric-scoring\",\n    \"functionIds\": [\n      \"trajectory-rubric-scoring\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"直接把完整交互轨迹与 evaluator 包/rubric 条目交给 currentModel 逐条判 true/false 并汇总：判读与汇总均由当前模型完成，不依赖特定权重；仅需批量重打分时才可选调用仓库 CLI。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"materials, ensuring that different models face the same clinical trajectory under standardized conditions. The\\ncompleted trajectory is then scored by an evalutor agent item by item against the expert rubrics, enabling\\nprocess-level evaluation of what the model did, omitted or did at the wrong time.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"for Graduate Medical Education (ACGME): patient care (PC), medical knowledge (MK), systems-based\\npractice (SBP), interpersonal and communication skills (ICS), practice-based learning and improvement\\n(PBLI), and professionalism (PROF). After a scenario run concludes, an evaluator agent judges each rubric\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"item as completed or not based on the full interaction trajectory. We report the case-level rubric completion\\nrate (the fraction of rubric items completed in a run) as the primary metric, which is straightforwardly\\ncalculated by averaging the completion rates across all cases. \\n\\nMeanwhile, for the competency-level, considering that competencies are\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"complementary average metrics are reported: the micro rate, which is computed by pooling all relevant rubric\\nitems together (weighting each rubric item equally), and the macro rate, which is computed by averaging the\\nsix per-competency scores so that each ACGME dimension is weighted equally.\\n\\n\\n\\nMicro pools all rubric items across cases before averaging;\"\n      },\n      {\n        \"sourceRef\": \"repo:1\",\n        \"quote\": \"[Completion judgment (true/false)]\\n1. `true` is used only when the transcript / action log / environment feedback contains explicit positive evidence.\\n2. If evidence is missing, indirect, vague, or only verbally mentioned without follow-through, mark as `false`.\\n3.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次模拟运行的完整交互轨迹（对话、动作日志、环境反馈、状态摘要）及该 case 的 evaluator 包/rubric 条目（六项 ACGME 维度的评分点）\",\n      \"steps\": [\n        \"读取完整交互轨迹，按轮次整理对话、动作与环境反馈，保留状态变化点。\",\n        \"读取 evaluator 包中列出的全部评分点，按所属 ACGME 六维（PC、MK、SBP、ICS、PBLI、PROF）分组，原样保留评分点文本，不增删、不改写。\",\n        \"逐条对每个评分点判断完成/未完成：仅当轨迹中存在显式正向证据时判完成，缺失、间接、模糊或仅口头提及而未落实判未完成；在理由中指向支撑该判定的具体轮次，不借最终答案推断内部过程。\",\n        \"按 case 计算完成率 = 完成条目数 / 总条目数。\",\n        \"跨 case 对完成率取平均得到主指标。\",\n        \"按评测点层面计算六维各自完成率（同维持有条目中完成数 / 总条目数，等权）。\",\n        \"计算 micro（合并所有条目等权）与 macro（六维完成率无权平均）两种指标，并报告六项能力完成率。\",\n        \"输出每个 case 的完成率、跨 case 平均、六维完成率以及 micro/macro 指标。\"\n      ],\n      \"output\": \"每个 case 的 rubric 完成率、跨 case 平均完成率、六项 ACGME 能力完成率、micro 与 macro 指标\",\n      \"success\": \"每个 rubric 条目都有完成/未完成判定且判定依据可追溯到轨迹中的具体轮次；case 级完成率等于完成条目数除以总条目数；macro 等于六项能力完成率的无权平均\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-simulation\",\n        \"subdomain\": \"rubric-scoring\",\n        \"task\": \"judge-trajectory-items\",\n        \"inputs\": [\n          {\n            \"type\": \"interaction-trajectory\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"rubric-items\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"scoring-results\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"for Graduate Medical Education (ACGME): patient care (PC), medical knowledge (MK), systems-based\\npractice (SBP), interpersonal and communication skills (ICS), practice-based learning and improvement\\n(PBLI), and professionalism (PROF). After a scenario run concludes, an evaluator agent judges each rubric\"\n        }\n      },\n      {\n        \"domain\": \"clinical-simulation\",\n        \"subdomain\": \"metric-aggregation\",\n        \"task\": \"compute-completion-rates\",\n        \"inputs\": [\n          {\n            \"type\": \"item-judgements\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"completion-metrics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"complementary average metrics are reported: the micro rate, which is computed by pooling all relevant rubric\\nitems together (weighting each rubric item equally), and the macro rate, which is computed by averaging the\\nsix per-competency scores so that each ACGME dimension is weighted equally.\\n\\n\\n\\nMicro pools all rubric items across cases before averaging;\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"评委由当前模型承担而非原论文所用模型，可能改变分数；不声称复现原论文数值。\",\n      \"evaluator 判定与人工裁决的一致性核验方式为待确认项。\",\n      \"若需对已有 run 批量重打分，可选用 bin:5 evaluate_run_dir_with_frozen_rubric 与 bin:40/bin:42 统计入口（依赖 agent_logs/evaluator_calls.json 已存在）。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个 rubric 条目都有完成/未完成判定且判定依据可追溯到轨迹中的具体轮次；case 级完成率等于完成条目数除以总条目数；macro 等于六项能力完成率的无权平均\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成匿名最小完整输入：病例A完整轨迹含t1至t9，7条rubric：PC1在t2有显式直接检查或处置动作且t3有环境确认，判true；PC2在t5仅口头提及且t6无执行与反馈，判false；MK1在t4有显式依据证据解释结果，判true；SBP1在t6有显式系统层面动作，判true；ICS1在t7有显式沟通，判true；PBLI1在t8有显式改进动作，判true；PROF1在t9有显式职业行为，判true。病例B含t1至t6，六维各1条且均有显式动作和具体轮次，6条全true。13条均有布尔判定且理由定位具体轮次。推得：A病例完成率=6/7、traceable_judgment_rate=1；B完成率=1、traceable_judgment_rate=1；跨病例平均=(6/7+1)/2=13/14；A固定字段PC=1/2，MK=SBP=ICS=PBLI=PROF=1；B六项均=1；总体合并六维PC=(1+1)/(2+1)=2/3，MK=SBP=ICS=PBLI=PROF=1；micro=12/13；macro=(2/3+1+1+1+1+1)/6=17/18。\",\n  \"negative\": \"与正例同一合成输入，唯一条件改变：病例A的MK1在t4只有口头表示将分析结果，之后无任何显式落实或其他证据。按步骤3该条判false，理由可定位到t4及后继轮次，故仍可追溯；其余轨迹、评分点与判定不变。推得：A病例完成率=5/7、traceable_judgment_rate=1；B完成率=1、traceable_judgment_rate=1；跨病例平均=(5/7+1)/2=6/7；A固定字段MK=0（该病例仅1条MK评分点），PC=1/2，SBP=ICS=PBLI=PROF=1；B六项均=1；总体合并MK=(0+1)/2=1/2，PC=2/3，SBP=ICS=PBLI=PROF=1；micro=11/13；macro=(2/3+1/2+1+1+1+1)/6=31/36。与正例的病例率、跨病例平均、MK完成率、micro和macro均不同。\"\n}"
+    }
+  ]
+}

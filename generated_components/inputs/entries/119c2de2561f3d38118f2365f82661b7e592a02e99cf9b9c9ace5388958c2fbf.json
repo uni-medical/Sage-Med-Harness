@@ -1,0 +1,96 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:e6beb4ab3d2bf15eba39f1e3f6e481d72cc9d2a4c82cd6c9750d28ae5bbca997",
+    "name": "py-evaluate-scored-rows-2b3a419d0ce1",
+    "source": {
+      "repository": "https://github.com/xiaointo/HEM-Med",
+      "revision": "6265b70801910ee2e3bcb4c72ce25dc59d12c2f5"
+    },
+    "description": "py-evaluate-scored-rows-2b3a419d0ce1 --json <JSON 对象>。每次调用通过 rows、med_to_class、ctx、threshold、min_k、max_k、class_thresholds、class_caps、ddi_cfg 提供 ICU EHR test split and candidate score rows · def evaluate_scored_rows(\n    rows: list[dict[str, Any]], med_to_class: dict[str, str], ctx: dict[str, Any],\n    threshold: float, min_k: int, max_k: int, class_thresholds: dict[str, float],\n    class_caps: dict[str, int], ddi_cfg: dict[str, Any],\n) -> dict[str, Any]: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "evaluate_scored_rows",
+        "inputs": [
+          {
+            "type": "list[dict[str, Any]]",
+            "format": "rows"
+          },
+          {
+            "type": "dict[str, str]",
+            "format": "med_to_class"
+          },
+          {
+            "type": "dict[str, Any]",
+            "format": "ctx"
+          },
+          {
+            "type": "float",
+            "format": "threshold"
+          },
+          {
+            "type": "int",
+            "format": "min_k"
+          },
+          {
+            "type": "int",
+            "format": "max_k"
+          },
+          {
+            "type": "dict[str, float]",
+            "format": "class_thresholds"
+          },
+          {
+            "type": "dict[str, int]",
+            "format": "class_caps"
+          },
+          {
+            "type": "dict[str, Any]",
+            "format": "ddi_cfg"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "dict[str, Any]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "healthcare",
+      "subdomain": "icu-medication",
+      "task": "set-metric-evaluation",
+      "inputs": [
+        {
+          "type": "scored-rows",
+          "format": "jsonl"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metric-row",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/xiaointo/HEM-Med\",\n  \"revision\": \"6265b70801910ee2e3bcb4c72ce25dc59d12c2f5\",\n  \"directory\": \"\",\n  \"bin\": \"py-evaluate-scored-rows-2b3a419d0ce1\",\n  \"python\": {\n    \"path\": \"paper_experiments/memory_and_reranking/have_anchor_L1L2_full_reranker_ddi_ablation_v11/run_full_experiment.py\",\n    \"sha256\": \"6704c9a29482048d9e570d27bd18551f1d082873ce6a2e08e08e70a169ac340c\",\n    \"name\": \"evaluate_scored_rows\",\n    \"signature\": \"def evaluate_scored_rows(\\n    rows: list[dict[str, Any]], med_to_class: dict[str, str], ctx: dict[str, Any],\\n    threshold: float, min_k: int, max_k: int, class_thresholds: dict[str, float],\\n    class_caps: dict[str, int], ddi_cfg: dict[str, Any],\\n) -> dict[str, Any]:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"rows\",\n        \"annotation\": \"list[dict[str, Any]]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"med_to_class\",\n        \"annotation\": \"dict[str, str]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"ctx\",\n        \"annotation\": \"dict[str, Any]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"threshold\",\n        \"annotation\": \"float\",\n        \"required\": true\n      },\n      {\n        \"name\": \"min_k\",\n        \"annotation\": \"int\",\n        \"required\": true\n      },\n      {\n        \"name\": \"max_k\",\n        \"annotation\": \"int\",\n        \"required\": true\n      },\n      {\n        \"name\": \"class_thresholds\",\n        \"annotation\": \"dict[str, float]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"class_caps\",\n        \"annotation\": \"dict[str, int]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"ddi_cfg\",\n        \"annotation\": \"dict[str, Any]\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"dict[str, Any]\"\n  },\n  \"inputDataset\": {\n    \"name\": \"ICU EHR test split and candidate score rows\",\n    \"previousConfigRef\": \"HEM_MED_DATA_DIR\",\n    \"arguments\": [\n      \"rows\",\n      \"med_to_class\",\n      \"ctx\",\n      \"threshold\",\n      \"min_k\",\n      \"max_k\",\n      \"class_thresholds\",\n      \"class_caps\",\n      \"ddi_cfg\"\n    ],\n    \"functionLines\": [\n      73,\n      300,\n      304,\n      358,\n      388\n    ],\n    \"helpers\": [\n      {\n        \"path\": \"paper_experiments/memory_and_reranking/have_anchor_L1L2_full_reranker_ddi_ablation_v11/run_experiment.py\",\n        \"sha256\": \"48981d589e1fa6325e2ea80fb2dc00dedaf0f38abe3ae82272f803445c2d638e\",\n        \"functionLines\": [\n          120,\n          124,\n          128,\n          140,\n          181,\n          301,\n          870,\n          892,\n          933,\n          960\n        ]\n      }\n    ],\n    \"fields\": [\n      {\n        \"argument\": \"ctx\",\n        \"key\": \"ddi_pairs\",\n        \"collection\": \"set\",\n        \"elements\": [\n          \"str\",\n          \"str\"\n        ],\n        \"nullable\": true\n      },\n      {\n        \"argument\": \"ctx\",\n        \"key\": \"vocabulary\",\n        \"collection\": \"set\",\n        \"elements\": [\n          \"str\"\n        ],\n        \"nullable\": false\n      }\n    ]\n  },\n  \"project\": {\n    \"entry\": \"paper_experiments/memory_and_reranking/have_anchor_L1L2_full_reranker_ddi_ablation_v11/run_full_experiment.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"paper_experiments/memory_and_reranking/have_anchor_L1L2_full_reranker_ddi_ablation_v11/run_experiment.py\",\n        \"sha256\": \"48981d589e1fa6325e2ea80fb2dc00dedaf0f38abe3ae82272f803445c2d638e\"\n      },\n      {\n        \"path\": \"paper_experiments/memory_and_reranking/have_anchor_L1L2_full_reranker_ddi_ablation_v11/run_full_experiment.py\",\n        \"sha256\": \"6704c9a29482048d9e570d27bd18551f1d082873ce6a2e08e08e70a169ac340c\"\n      }\n    ],\n    \"missing\": []\n  }\n}"
+    }
+  ]
+}

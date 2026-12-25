@@ -1,0 +1,130 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c32138715344cccc5e3019048d80c204108ce3eed483430262618de2f421a791",
+    "type": "skill",
+    "name": "auditable-clinical-assessment",
+    "description": "读取患者元数据与分窗 lead II ECG/PPG，按“模型初评→双路指南检索→裁判权衡→逐条核验修订”的流程产出可审计的临床建议评估，含紧急程度与可追溯的指南引用编号。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：语料库的具体来源、规模与检索接口的调用方式（passageIds 2）。",
+      "待确认：裁判环节的具体实现方式与参与方数量（passageIds 2）；当前按单会话内当前模型行使裁判角色，若有独立盲评或隔离要求须另行落实。",
+      "原文实验使用 GPT-4o 等模型，当前由 deepseek-v4.1-flash-1017 执行评估与裁判，判读可能不同，不复现原实验分数；输出仅为可审计建议，不宣称临床有效。",
+      "若两个检索工具对同一临床主题返回的记录不一致，原文未规定取舍规则，需在缺项中确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "assessment",
+      "task": "auditable-evaluation",
+      "inputs": [
+        {
+          "type": "patient-metadata",
+          "format": "json"
+        },
+        {
+          "type": "ecg-ppg-window-signal",
+          "format": "ndarray"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "auditabl-clinical-assesment",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical",
+      "subdomain": "guideline-retrieval",
+      "task": "guideline-search",
+      "inputs": [
+        {
+          "type": "clinical-topic-query",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "guideline-records",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical",
+      "subdomain": "evidence-verification",
+      "task": "citation-gronding",
+      "inputs": [
+        {
+          "type": "clinic-assessment",
+          "format": "json"
+        },
+        {
+          "type": "guideline-records",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "verification-raport",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/nice_clinical_guidelines_search",
+      "condition": "评估涉及 NICE 覆盖的临床主题时调用，取回带引用编号的指南段落",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ed lead II ECG and PPG. \n\nGPT-4o prescribes\nrate control and anticoagulation with no evidence at all, never naming the ectopy. \n\nA second line of work reaches further, to the document a\nphysician actually reads. \n\nAnd\nwhat should be done: further monitoring or intervention, at\nwhat urgency, on what evidence.\n\n\n\nA\nlanguage model reads a raw physiological trace only weakly\non its own (Zhou et al. \n\n• A referee weighs the exchange and issues the verdict,\nso a correct minority reading can prevail on its evidence\nrather than be outvoted (Du et al. \n\nEach retrieved passage\ncarries its citation, so the evidence it supplies arrives already referenced; the corpus and retrieval details are in\nthe supplement.\n\n\n\nA final pass checks the assessment against those\npassages—that each claim is grounded in the profile\nand supported by a citation actually retrieved, not one\ninvented—and revises it where it is not, before the outputs are returned.\n\n\nWe hope a decision a clinician can audit, rather than one\nmore unexplained alert, is a step toward systems usable in\ncontinuous monitoring.",
+        "quote": "• A referee weighs the exchange and issues the verdict,\nso a correct minority reading can prevail on its evidence\nrather than be outvoted (Du et al. \n\nEach retrieved passage\ncarries its citation, so the evidence it supplies arrives already referenced; the corpus and retrieval details are in\nthe supplement.\n\n\n\nA final pass checks the assessment against those"
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/europepmc_guidelines_search",
+      "condition": "评估涉及 Europe PMC 档案覆盖的临床主题时调用，取回带引用的指南记录",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "ed lead II ECG and PPG. \n\nGPT-4o prescribes\nrate control and anticoagulation with no evidence at all, never naming the ectopy. \n\nA second line of work reaches further, to the document a\nphysician actually reads. \n\nAnd\nwhat should be done: further monitoring or intervention, at\nwhat urgency, on what evidence.\n\n\n\nA\nlanguage model reads a raw physiological trace only weakly\non its own (Zhou et al. \n\n• A referee weighs the exchange and issues the verdict,\nso a correct minority reading can prevail on its evidence\nrather than be outvoted (Du et al. \n\nEach retrieved passage\ncarries its citation, so the evidence it supplies arrives already referenced; the corpus and retrieval details are in\nthe supplement.\n\n\n\nA final pass checks the assessment against those\npassages—that each claim is grounded in the profile\nand supported by a citation actually retrieved, not one\ninvented—and revises it where it is not, before the outputs are returned.\n\n\nWe hope a decision a clinician can audit, rather than one\nmore unexplained alert, is a step toward systems usable in\ncontinuous monitoring.",
+        "quote": "• A referee weighs the exchange and issues the verdict,\nso a correct minority reading can prevail on its evidence\nrather than be outvoted (Du et al. \n\nEach retrieved passage\ncarries its citation, so the evidence it supplies arrives already referenced; the corpus and retrieval details are in\nthe supplement.\n\n\n\nA final pass checks the assessment against those"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: auditable-clinical-assessment\ndescription: \"读取患者元数据与分窗 lead II ECG/PPG，按“模型初评→双路指南检索→裁判权衡→逐条核验修订”的流程产出可审计的临床建议评估，含紧急程度与可追溯的指南引用编号。\"\n---\n\n# auditable-clinical-assessment\n## 输入\n患者的元数据（metadata）与分窗 lead II ECG、PPG 生理信号，以及临床主题查询词。\n## 固定工具映射\ntool:guideline-search-nice 可选 mcp:mims-harvard/tooluniverse/nice_clinical_guidelines_search 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__NICE_Clinical_Guidelines_Search\ntool:guideline-search-europepmc 可选 mcp:mims-harvard/tooluniverse/europepmc_guidelines_search 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__EuropePMC_Guidelines_Search\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 读取同一份输入：患者元数据（metadata）、分窗的 lead II ECG 与 PPG 生理信号、临床主题查询词。\n- 将三者整理为“患者档案”，逐字段编号以便后续引用：元数据（年龄/性别/既往史等存在的字段）、ECG/PPG 各窗口的时长、采样率、幅值范围、波形特征描述、已声明的不完整或缺失项。\n- 若原始数值数组过长，在档案中以统计量（每窗的最小/最大/均值/节律等由数据直接算得者）加关键窗口样本形式保存，并注明来源窗口。\n- 不变项：所有后续主张只能引用本档案中的字段，不得引入档案外信息。\n   预期 患者档案（第1步产物），含：元数据字段列表、ECG/PPG 各窗口统计量与样本、缺失项清单、可按编号引用的字段索引。\n   失败时 若元数据或两个生理信号中任一整体缺失，停止并报告缺少的具体输入项；无法解析的数值记为档案缺失项并继续，但不得据此做定量判读。\n2. - 由当前模型（deepseek-v4.1-flash-1017）仅依据第1步患者档案的原始生理轨迹生成初步评估。\n- 初步评估必须包含三项输出：建议动作（进一步监测或干预，明确写出具体行为）、紧急程度（依据所观察生理特征给出的相对等级，原文未规定统一分级阈值，不得编造数值阈值）、所依据的证据（逐条标注对应档案字段编号）。\n- 每条结论写成“主张”条目，并标注其判据来自哪一档案字段。建议动作与紧急程度须落在档案可观察的特征上，禁止在证据不足时给出具体用药或剂量建议。\n- 明确标注不确定项：当波形质量、窗口长度或缺失项使某判读不可靠时，把该判读写为不确定而非结论。\n- 说明模型差异：本步结果由当前模型作出，与原实验所用模型不同，仅作可审计建议，不宣称临床有效。\n   预期 初步评估（第2步产物），含：建议动作条目、紧急程度、逐条结论及其档案字段依据、不确定项清单。\n   失败时 若档案中生理信号全部不可用（无任何窗口数值），只输出“无法评估”及缺失项报告并结束，不生成建议动作。\n3. - 从初步评估中提取所涉及的临床主题，作为检索查询词。\n- 调用指南检索：以这些主题分别查询两路语料库。每路返回的记录含其引用编号与段落文本；每个检索到的段落作为一条证据候选，保存其引用编号、来源工具与主题。\n- 分别记录两路检索是否返回与主题相关的记录；若某路返回空或与主题无关，写明“该路无可用记录”，不得以另一路结果冒充。\n- 若两路对同一主题返回记录不一致，原文未规定取舍规则，须把两组记录都保留并列为待确认项。\n   调用条件 始终，使用主题查询词检索 NICE 临床指南 调用 mcp__tooluniverse-7d627abe__NICE_Clinical_Guidelines_Search --json 对象由工具自身说明确定参数名：传入来自第2步初步评估提取的临床主题查询词（字符串），返回匹配的指南记录及其引用编号与段落文本\n   调用条件 始终，使用主题查询词检索 Europe PMC 生命科学文献档案 调用 mcp__tooluniverse-7d627abe__EuropePMC_Guidelines_Search --json 对象由工具自身说明确定参数名：传入来自第2步初步评估提取的临床主题查询词（字符串），返回带引用的指南与循证建议记录\n   预期 检索证据表（第3步产物），含：每次调用的主题、工具/来源、返回记录的引用编号与段落文本、以及各路的“无可用记录”标记。\n   失败时 若某一路工具不可用或返回异常，标记该路不可用并继续用另一路；若两路都不可用，停止并报告缺项（无法为结论提供实际检索到的引用）。严禁把未检索到的编号写入证据表。\n4. - 判断是否需要多路意见交换：当初步评估中存在不确定判读、两路检索证据指向不同判读、或同一档案特征支持多种互斥解释时，进入交换与裁决；否则记录“无分歧，无需裁决”。\n- 需要时，由当前模型在单会话内提出至少两种基于同一档案的候选判读并各自列出依据。\n- 裁判角色由当前模型承担：逐条权衡各候选判读的证据强度与档案字段，给出裁决，使有证据支持的少数判读可以胜出，而不是按候选数量或票数决定。\n- 裁决须写明被采纳判读、被否决判读与否决理由、以及所依据的档案字段编号；无法裁决时保留为不确定项并列明原因。\n- 若存在独立盲评或隔离要求，须另行落实；当前单会话裁判仅用于本流程内部裁决。\n   预期 裁决记录（第4步产物），含：是否需要裁决的判断、候选判读列表、裁决结果、否决理由、不确定项。\n   失败时 若存在分歧但无任何候选获得档案证据支持，则不改动初步评估原条目，全部标为不确定并继续后续步骤。\n5. - 对当前评估（第2步初评及其经第4步裁决修改后的定稿）逐条核验：\n  1) 档案依据核验：每条主张必须能在第1步患者档案对应字段找到支撑；找不到者标“无档案依据”。\n  2) 引用核验：每条结论所附的引用编号必须出现在第3步实际检索到的证据表（引用编号、来源、主题）中；不在表中者标“无有效引用”，包括任何本次未检索到的编号。\n  3) 空缺核验：建议动作与紧急程度是否已明确写出；未写明者标“缺项”。\n- 每条核验结果按互斥分支列出结论：档案依据与引用均满足为“通过”；仅档案依据满足或仅引用满足为“部分通过”并写清缺哪项；两者都不满足为“不通过”。\n- 不得替任何未通过条目修补为通过，只作标记。\n   预期 核验表（第5步产物），含：逐条主张的档案依据核验结果、引用核验结果、空缺核验结果、总体状态与缺陷描述。\n   失败时 若没有任何条目被引用或没有可核验的评估条目，报告“无法核验”并停止交付评估。\n6. - 依据第5步核验表修订未通过条目：\n  - 无档案依据的主张：删除或改写为仅档案可支持的内容。\n  - 引用不在证据表的主张：删除该引用，替换为第3步证据表中本次实际检索到的相关编号；若不存在相关编号，删除该结论的引用并将该结论降为“不确定/无引证”，不得保留编造或未检索到的编号。\n  - 缺少建议动作或紧急程度的条目：按已有档案与证据补齐，无法补齐则明确写为缺项。\n- 删除的条目须写明删除原因；通过核验的条目保持原样不变。\n- 修订后对改动项再按第5步同一判据复核一次，确保无残留问题。\n   预期 修订记录与定稿评估（第6步产物），含：逐条改动及原因列表、未改动的通过条目、修订后复核结果。\n   失败时 若某条未通过但无法在档案或已检索证据内修订，保留其“不通过”状态并列入缺项报告，不删除整份评估的其他部分。\n7. - 汇总输出最终可审计临床评估，逐一包含：建议动作（进一步监测或干预）、紧急程度、所依据的证据（标注档案字段编号）、以及每条结论所引用的指南编号（取自第3步证据表且经第5步核验）。\n- 同时列明不确定项、各检索来源标记（含某路无可用记录的说明）、原实验模型与当前模型差异声明（仅供可审计建议，不宣称临床有效）。\n- 逐条复核最终交付满足：每条结论的引用编号均存在于本次检索到的证据表中；每条主张均能在患者档案中找到依据；不存在未检索到却被引用的编号；建议动作与紧急程度均已明确写出。\n   预期 最终可审计临床评估（第7步产物，满足交付要求），含：建议动作、紧急程度、逐条结论及引用编号、档案依据编号、不确定项与模型差异声明。\n   失败时 若任一必要条件（引用可追溯、主张有档案依据、建议动作或紧急程度明确）在最终复核中仍不满足，则将该条标为缺项并随评估一并报告，不得宣称已通过。\n## 输出\n一份可审计的临床评估：包含进一步监测或干预的建议、紧急程度及所依据的证据，且每条结论都追溯到被引用的指南并附本次实际检索到的引用编号。\n## 完成条件\n每条结论都附有引用编号且该编号存在于本次检索到的指南段落中；每条主张都能在输入的患者档案中找到依据；不存在未检索到却被引用的编号；评估中明确给出建议动作与紧急程度。\n换一份新输入后，输出的每条结论都附有来源引用编号，且该编号能在本次检索到的语料库段落中找到；每条主张都能在输入的患者档案中找到依据；不存在未检索到却被引用的编号；评估中明确给出建议动作与紧急程度。\n## 离线自检\n正常输入 合成输入：患者A为60岁男性，既往高血压，2个10秒窗口的 lead II ECG（含一段节律异常）与PPG，主题查询词“心律失常”。第1步生成患者档案并编号字段。第2步当前模型初评给出建议动作“加密心电图监测/第3窗口复核”，紧急度中偏高，结论逐条标档案字段依据。第3步两路指南工具为替身返回值（仅用于离线自检）各返回带编号的段落。第4步对节律异常存在两种候选判读，裁判按档案证据采纳其中证据更强的一种。第5步逐条核验全部通过。第6步无改动。第7步交付评估，每条结论附编号且存在于证据表、每条主张有档案字段依据、建议动作与紧急程度明确。\n条件不满足 合成输入：患者B缺少PPG信号，且初评中某结论附有“REF-X-99”引用编号而检索证据表无此编号，并有一条结论未标档案依据且未给紧急程度。第1步记录PPG缺失。第2步/第4步正常生成评估与裁决。第3步检索返回若干带引用的记录（替身返回值，仅用于离线自检）。第5步核验标出：REF-X-99不在证据表（无有效引用）、该结论无档案依据、缺紧急程度（总体不通过）。第6步删除无依据主张或改为不确定、移除REF-X-99而不替换为编造编号、紧急程度无法补齐时标缺项并保留通过条目。第7步交付评估时不宣称已通过，并在缺项报告与模型差异声明中写明缺失PPG、引用无效与缺项情况。\n## 限制\n待确认：语料库的具体来源、规模与检索接口的调用方式（passageIds 2）。\n待确认：裁判环节的具体实现方式与参与方数量（passageIds 2）；当前按单会话内当前模型行使裁判角色，若有独立盲评或隔离要求须另行落实。\n原文实验使用 GPT-4o 等模型，当前由 deepseek-v4.1-flash-1017 执行评估与裁判，判读可能不同，不复现原实验分数；输出仅为可审计建议，不宣称临床有效。\n若两个检索工具对同一临床主题返回的记录不一致，原文未规定取舍规则，需在缺项中确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"auditable-clinical-assessment\",\n    \"functionIds\": [\n      \"auditable-clinical-assessment\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文流程为：语言模型读取同一份输入（metadata 与分窗 lead II ECG/PPG）生成评估（应做什么、紧急程度、依据何种证据）→ 检索指南段落（每段携带引用）→ 裁判权衡交换意见并裁决，使有证据的少数正确判读可胜出 → 最终逐条核验主张是否落在患者档案、引用是否为实际检索所得而非编造，不满足处修订后输出。目录仅有两个指南检索 MCP 覆盖检索子步骤，无单一组件可交付完整评估，故新建 Skill 作唯一主项，通过 relations 绑定两个检索工具。模型评估、裁判与核验由当前模型（deepseek-v4.1-flash-1017）按原文判据执行；原文用 GPT-4o 等实验模型，更换模型可能改变判读，不复现原实验分数，也不宣称临床有效。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"rate control and anticoagulation with no evidence at all, never naming the ectopy. \\n\\nA second line of work reaches further, to the document a\\nphysician actually reads. \\n\\nAnd\\nwhat should be done: further monitoring or intervention, at\\nwhat urgency, on what evidence.\\n\\n\\n\\nA\\nlanguage model reads a raw physiological trace only weakly\\non its own (Zhou et al.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"• A referee weighs the exchange and issues the verdict,\\nso a correct minority reading can prevail on its evidence\\nrather than be outvoted (Du et al. \\n\\nEach retrieved passage\\ncarries its citation, so the evidence it supplies arrives already referenced; the corpus and retrieval details are in\\nthe supplement.\\n\\n\\n\\nA final pass checks the assessment against those\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"passages—that each claim is grounded in the profile\\nand supported by a citation actually retrieved, not one\\ninvented—and revises it where it is not, before the outputs are returned.\\n\\n\\nWe hope a decision a clinician can audit, rather than one\\nmore unexplained alert, is a step toward systems usable in\\ncontinuous monitoring.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者的元数据（metadata）与分窗 lead II ECG、PPG 生理信号，以及临床主题查询词。\",\n      \"steps\": [\n        \"读取同一份输入：患者 metadata 与分窗 lead II ECG、PPG，形成患者档案。\",\n        \"由当前模型读取原始生理轨迹生成初步评估，明确给出建议动作（进一步监测或干预）、紧急程度、所依据的证据，并标注各结论的证据线索。\",\n        \"依据评估涉及的临床主题分别调用 NICE 与 Europe PMC 指南检索工具，取回带引用编号的候选段落；分别说明两次检索的触发主题；若某路工具未返回相关记录，写明该路无可用记录，不以其他来源冒充。\",\n        \"判断是否需要多路意见交换（例如存在少数判读或证据分歧）：需要时由当前模型扮演裁判，权衡交换意见并给出裁决，使有证据支持的判读胜出而非被多数票压过；无分歧时记录无需裁决。\",\n        \"逐条核验评估：每条主张须能在输入的患者档案中找到依据，每条结论须附本次实际检索到的指南引用编号且该编号确在检索结果中存在；标出无档案依据或无有效引用的结论。\",\n        \"修订核验未通过的条目：删去或改写无依据主张，替换为实际检索到的引用；被删除的条目须写明删除原因，保留经核验通过的条目不变。\",\n        \"输出最终可审计评估，包含建议动作、紧急程度、所依据的证据，以及每条结论所引用的指南编号。\"\n      ],\n      \"output\": \"一份可审计的临床评估：包含进一步监测或干预的建议、紧急程度及所依据的证据，且每条结论都追溯到被引用的指南并附本次实际检索到的引用编号。\",\n      \"success\": \"每条结论都附有引用编号且该编号存在于本次检索到的指南段落中；每条主张都能在输入的患者档案中找到依据；不存在未检索到却被引用的编号；评估中明确给出建议动作与紧急程度。\",\n      \"toolRefs\": [\n        \"tool:guideline-search-nice\",\n        \"tool:guideline-search-europepmc\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"assessment\",\n        \"task\": \"auditable-evaluation\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-metadata\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"ecg-ppg-window-signal\",\n            \"format\": \"ndarray\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"auditabl-clinical-assesment\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"rate control and anticoagulation with no evidence at all, never naming the ectopy. \\n\\nA second line of work reaches further, to the document a\\nphysician actually reads. \\n\\nAnd\\nwhat should be done: further monitoring or intervention, at\\nwhat urgency, on what evidence.\\n\\n\\n\\nA\\nlanguage model reads a raw physiological trace only weakly\\non its own (Zhou et al.\"\n        }\n      },\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"guideline-retrieval\",\n        \"task\": \"guideline-search\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-topic-query\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"guideline-records\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"• A referee weighs the exchange and issues the verdict,\\nso a correct minority reading can prevail on its evidence\\nrather than be outvoted (Du et al. \\n\\nEach retrieved passage\\ncarries its citation, so the evidence it supplies arrives already referenced; the corpus and retrieval details are in\\nthe supplement.\\n\\n\\n\\nA final pass checks the assessment against those\"\n        }\n      },\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"evidence-verification\",\n        \"task\": \"citation-gronding\",\n        \"inputs\": [\n          {\n            \"type\": \"clinic-assessment\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"guideline-records\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"verification-raport\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"passages—that each claim is grounded in the profile\\nand supported by a citation actually retrieved, not one\\ninvented—and revises it where it is not, before the outputs are returned.\\n\\n\\nWe hope a decision a clinician can audit, rather than one\\nmore unexplained alert, is a step toward systems usable in\\ncontinuous monitoring.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:guideline-search-nice\",\n        \"condition\": \"评估涉及 NICE 覆盖的临床主题时调用，取回带引用编号的指南段落\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"• A referee weighs the exchange and issues the verdict,\\nso a correct minority reading can prevail on its evidence\\nrather than be outvoted (Du et al. \\n\\nEach retrieved passage\\ncarries its citation, so the evidence it supplies arrives already referenced; the corpus and retrieval details are in\\nthe supplement.\\n\\n\\n\\nA final pass checks the assessment against those\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:guideline-search-europepmc\",\n        \"condition\": \"评估涉及 Europe PMC 档案覆盖的临床主题时调用，取回带引用的指南记录\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"• A referee weighs the exchange and issues the verdict,\\nso a correct minority reading can prevail on its evidence\\nrather than be outvoted (Du et al. \\n\\nEach retrieved passage\\ncarries its citation, so the evidence it supplies arrives already referenced; the corpus and retrieval details are in\\nthe supplement.\\n\\n\\n\\nA final pass checks the assessment against those\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:guideline-search-nice\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"• A referee weighs the exchange and issues the verdict,\\nso a correct minority reading can prevail on its evidence\\nrather than be outvoted (Du et al. \\n\\nEach retrieved passage\\ncarries its citation, so the evidence it supplies arrives already referenced; the corpus and retrieval details are in\\nthe supplement.\\n\\n\\n\\nA final pass checks the assessment against those\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:guideline-search-europepmc\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"• A referee weighs the exchange and issues the verdict,\\nso a correct minority reading can prevail on its evidence\\nrather than be outvoted (Du et al. \\n\\nEach retrieved passage\\ncarries its citation, so the evidence it supplies arrives already referenced; the corpus and retrieval details are in\\nthe supplement.\\n\\n\\n\\nA final pass checks the assessment against those\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：语料库的具体来源、规模与检索接口的调用方式（passageIds 2）。\",\n      \"待确认：裁判环节的具体实现方式与参与方数量（passageIds 2）；当前按单会话内当前模型行使裁判角色，若有独立盲评或隔离要求须另行落实。\",\n      \"原文实验使用 GPT-4o 等模型，当前由 deepseek-v4.1-flash-1017 执行评估与裁判，判读可能不同，不复现原实验分数；输出仅为可审计建议，不宣称临床有效。\",\n      \"若两个检索工具对同一临床主题返回的记录不一致，原文未规定取舍规则，需在缺项中确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"换一份新输入后，输出的每条结论都附有来源引用编号，且该编号能在本次检索到的语料库段落中找到；每条主张都能在输入的患者档案中找到依据；不存在未检索到却被引用的编号；评估中明确给出建议动作与紧急程度。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:guideline-search-nice\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/nice_clinical_guidelines_search\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__NICE_Clinical_Guidelines_Search\"\n    },\n    {\n      \"ref\": \"tool:guideline-search-europepmc\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/europepmc_guidelines_search\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__EuropePMC_Guidelines_Search\"\n    }\n  ],\n  \"positive\": \"合成输入：患者A为60岁男性，既往高血压，2个10秒窗口的 lead II ECG（含一段节律异常）与PPG，主题查询词“心律失常”。第1步生成患者档案并编号字段。第2步当前模型初评给出建议动作“加密心电图监测/第3窗口复核”，紧急度中偏高，结论逐条标档案字段依据。第3步两路指南工具为替身返回值（仅用于离线自检）各返回带编号的段落。第4步对节律异常存在两种候选判读，裁判按档案证据采纳其中证据更强的一种。第5步逐条核验全部通过。第6步无改动。第7步交付评估，每条结论附编号且存在于证据表、每条主张有档案字段依据、建议动作与紧急程度明确。\",\n  \"negative\": \"合成输入：患者B缺少PPG信号，且初评中某结论附有“REF-X-99”引用编号而检索证据表无此编号，并有一条结论未标档案依据且未给紧急程度。第1步记录PPG缺失。第2步/第4步正常生成评估与裁决。第3步检索返回若干带引用的记录（替身返回值，仅用于离线自检）。第5步核验标出：REF-X-99不在证据表（无有效引用）、该结论无档案依据、缺紧急程度（总体不通过）。第6步删除无依据主张或改为不确定、移除REF-X-99而不替换为编造编号、紧急程度无法补齐时标缺项并保留通过条目。第7步交付评估时不宣称已通过，并在缺项报告与模型差异声明中写明缺失PPG、引用无效与缺项情况。\"\n}"
+    }
+  ]
+}

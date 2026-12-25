@@ -1,0 +1,81 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:f69e46242c644a39a5b68842247d50005c4687379b6102b8d9dd0c26ea1f42ca",
+    "name": "py-train-clip-feefe272898b",
+    "source": {
+      "repository": "https://github.com/qingfengtommy/SpineAgent",
+      "revision": "f3721242f69332e0592b65d728c826aa06bd12f3"
+    },
+    "description": "py-train-clip-feefe272898b --help · __main__ CLIP-based text-image alignment for SpineFM.\n\nAligns T1 and T2 DINOv3 encoder representations with clinical report\nembeddings from BiomedBERT using a symmetric contrastive objective.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "CLIP-based text-image alignment for SpineFM.\n\nAligns T1 and T2 DINOv3 encoder representations with clinical report\nembeddings from BiomedBERT using a symmetric contrastive objective.",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging",
+      "subdomain": "spine-mri-report",
+      "task": "clip-contrastive-alignment",
+      "inputs": [
+        {
+          "type": "encoder-embeddings",
+          "format": "pth"
+        },
+        {
+          "type": "radiology-report",
+          "format": "csv"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "clip-checkpoint",
+          "format": "pth"
+        },
+        {
+          "type": "text-embeddings",
+          "format": "pt"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "cli:user/added/e1a9199ff49479ea193bf6e9",
+      "condition": "缺少已训练的 T1/T2 DINOv3 编码器嵌入目录（--t1_embedding_dir/--t2_embedding_dir）则 CLIP 对齐无法读取视觉特征",
+      "target": {
+        "source": {
+          "repository": "https://github.com/qingfengtommy/SpineAgent",
+          "revision": "f3721242f69332e0592b65d728c826aa06bd12f3"
+        },
+        "componentId": "user:e1a9199ff49479ea193bf6e9"
+      },
+      "evidence": {
+        "source": "repo:1",
+        "content": "dir, \"checkpoint_latest.pt\")\n            torch.save(checkpoint, latest_path)\n\n    writer.close()\n    if args.distributed:\n        dist.destroy_process_group()\n\n\nif __name__ == \"__main__\":\n    logging.basicConfig(level=logging.INFO)\n\n    parser = argparse.ArgumentParser(description=\"CLIP alignment for SpineFM\")\n    parser.add_argument(\"--data_json\", type=str, required=True,\n                        help=\"Path to patient data JSON\")\n    parser.add_argument(\"--report_csv\", type=str, required=True,\n                        help=\"Path to clinical reports CSV\")\n    parser.add_argument(\"--t1_embedding_dir\", type=str, required=True,\n                        help=\"Directory with T1 encoder embeddings\")\n    parser.add_argument(\"--t2_embedding_dir\", type=str, required=True,\n                        help=\"Directory with T2 encoder embeddings\")\n    parser.add_argument(\"--output_dir\", type=str, default=\"checkpoints/clip_alignment\")\n    parser.add_argument(\"--text_encoder_name\", type=str,\n                        default=\"microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract\")\n    parser.add_argument(\"-",
+        "quote": "help=\"Path to patient data JSON\")\n    parser.add_argument(\"--report_csv\", type=str, required=True,\n                        help=\"Path to clinical reports CSV\")\n    parser.add_argument(\"--t1_embedding_dir\", type=str, required=True,\n                        help=\"Directory with T1 encoder embeddings\")"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/qingfengtommy/SpineAgent\",\n  \"revision\": \"f3721242f69332e0592b65d728c826aa06bd12f3\",\n  \"directory\": \"\",\n  \"bin\": \"py-train-clip-feefe272898b\",\n  \"python\": {\n    \"path\": \"model_alignment/train_clip.py\",\n    \"sha256\": \"83febe1f7cb170152d7df2c1ab64d245748241a2dd2f6fac1496b8029e6d6680\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"CLIP-based text-image alignment for SpineFM.\\n\\nAligns T1 and T2 DINOv3 encoder representations with clinical report\\nembeddings from BiomedBERT using a symmetric contrastive objective.\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"model_alignment/train_clip.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"model_alignment/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"model_alignment/dataset.py\",\n        \"sha256\": \"840543fc7e722dfc8c3112d49cfca8f884045b98ce4b40bd9e03e43f9cabc0ba\"\n      },\n      {\n        \"path\": \"model_alignment/models.py\",\n        \"sha256\": \"06ef649cfadfc80987f941b20c0240e716cd482e5dc3ea83c3a2b6c121081f97\"\n      },\n      {\n        \"path\": \"model_alignment/train_clip.py\",\n        \"sha256\": \"83febe1f7cb170152d7df2c1ab64d245748241a2dd2f6fac1496b8029e6d6680\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"a12394097bab519859ebddaadf00b0a48b6764e16bc4fe84175a3a444da64cc8\",\n          \"requirement\": \"numpy\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"a12394097bab519859ebddaadf00b0a48b6764e16bc4fe84175a3a444da64cc8\",\n          \"requirement\": \"torch>=2.1.0\"\n        }\n      },\n      {\n        \"module\": \"torchvision\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"a12394097bab519859ebddaadf00b0a48b6764e16bc4fe84175a3a444da64cc8\",\n          \"requirement\": \"torchvision>=0.16.0\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"a12394097bab519859ebddaadf00b0a48b6764e16bc4fe84175a3a444da64cc8\",\n          \"requirement\": \"tqdm\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"a12394097bab519859ebddaadf00b0a48b6764e16bc4fe84175a3a444da64cc8\",\n          \"requirement\": \"transformers\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

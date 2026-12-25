@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/09a77b9b004aa52e02b6e608",
+  "entryVersion": "405850d58ab443fa09b520f6f98c33e28eae2b908007f78314f9bf24a73e43e1",
+  "description": "本插件实现候选修订晋升与细化循环终止的宿主运行时控制（evaluationFeedback，默认叠加，不接管任何原生服务）。它只处理抽象事件与合成状态：按会话维护当前实现标识、验证集标识、当前验证集性能、宿主提供的细化剩余步数（插件不推算、不递减）、循环活动状态和晋升历史。它监听 session/event 的 tool/result 事件，从 evaluate 工具结果中解析 submissionId，并调用同一纯状态转移函数；同时提供 init、evaluate、updateSteps、gate、status 五个带插件前缀的工具。准入顺序是：先检查程序执行成功（executedOk）且预定义约束满足（predefinedRulesOk）；仅对合格候选，在同一 validationSetId 上比较 validationPerformance，严格大于当前值才接受并替换当前实现，向 history 追加 {finding, change, before, after}；不合格、非严格提升或当前循环不活动时拒绝且不写历史；无合格提升时终止循环；剩余步数为 0 时即使接受并完成替换也终止。gate 用于阻止在终止后继续发起候选生成与评估。插件停用（纯函数 enabled:false 或宿主未加载）时不比较、不替换、不写历史、不改变循环状态。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d75240b109957751a5e58d4e87f826ec0eabb2120ce9c7f9c5d8710bcfc75f73"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e67c4478b02542e8c2bba343817d7331213de5196c94468537143597587c6770"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "921530697dec5a72a3a67f23f2a0c6b58a76d90b85ba7b55126365268a87254b"
+    }
+  ]
+}

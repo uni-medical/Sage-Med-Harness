@@ -1,0 +1,56 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:09122065966356fd881659786787b38f3b528ae93585d9851444f19a525a9634",
+    "type": "skill",
+    "name": "vital-evidence-pack-assembly",
+    "description": "依据用例的 context-of-use、风险声明、Layer 2 控制清单与 Layer 3 验证结果，按风险等级汇编十类 Layer 4 证据文档并附来源索引，供独立评审者追溯系统行为与验证结论。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：证据文档的格式与保留期限需由使用者按组织要求确定。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "vital-validation",
+      "subdomain": "evidence-packing",
+      "task": "evidence-pack-assembly",
+      "inputs": [
+        {
+          "type": "risk-statement",
+          "format": "text"
+        },
+        {
+          "type": "control-checklist",
+          "format": "structured-text"
+        },
+        {
+          "type": "validation-results",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evidence-pack",
+          "format": "structured-text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: vital-evidence-pack-assembly\ndescription: \"依据用例的 context-of-use、风险声明、Layer 2 控制清单与 Layer 3 验证结果，按风险等级汇编十类 Layer 4 证据文档并附来源索引，供独立评审者追溯系统行为与验证结论。\"\n---\n\n# vital-evidence-pack-assembly\n## 输入\nagentic AI 用例的 context-of-use、风险声明、Layer 2 控制清单和 Layer 3 验证结果。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 为十类证据建立证据包骨架，逐类填写：\n- 1 context-of-use 规范：预期使用、用户群体、工作流情境、允许数据源、受影响决策、系统边界。\n- 2 治理运行模型：设计、批准、部署、异常处理、监督的问责与决策门、升级通道及 HITL/HOTL 分配。\n- 3 数据规范：提示、检索、输出、评估所用数据的来源、质量、代表性、访问控制与生命周期处理。\n- 4 设计与控制规范：agent 角色、工具访问、权限、阻断动作、升级触发、防不安全或未授权行为的护栏与系统架构。\n- 5 验证与再验证协议：测试策略与方法（回溯核查、参考数据集基准、仿真或对抗测试、专家评审等）、验收标准、通过/失败规则、偏差与再验证触发。\n- 6 验证结果：测试结果、性能摘要、专家评估、偏差记录与结论。\n- 7 可追溯性规范：输入、检索源、中间步骤、工具调用、输出、系统版本、决策轨迹的日志与保留。\n- 8 透明性与可审计性机制：暴露决策逻辑、证据来源与执行轨迹的机制，使独立评审者能理解、核实并评估某时点行为。\n- 9 运行监控计划。\n- 10 第三方依赖登记。\n若某类在四份输入中没有对应内容，标注“输入未提供”，不得编造。\n   预期 证据包骨架：十类证据文档条目，每类含“用例对应内容”或“输入未提供”标记及所引输入字段。\n   失败时 四份必需输入任一缺失时停止汇编，列出缺项并报告；某类证据无对应输入时仅该类标注缺项，其余照常建立。\n2. 从风险声明中提取该用例声明的风险等级。等级到证据范围的映射：\n- 低：每个证据域仅保留一份主要证据文档。\n- 中：保留基线证据包（十类证据）并附已记录的风险理由。\n- 高：全面证据包（十类证据均完整填充）。\n- 很高：全面证据包，并按等级路径对材料性输出落实 HITL。\n若风险等级映射规则由组织规定，或风险声明与风险等级映射规则的依据不足，标注“待确认”而不擅自重判。\n   预期 风险等级与范围决定：声明的风险等级、适用于本用例的十类证据范围要求、HITL 要求（若声明的等级需要）。\n   失败时 风险声明缺失或无法识别风险等级时停止流程，报告缺少风险声明，不默认取最低等级。\n3. 在骨架与范围决定基础上按十类逐一填入用例内容：\n- context-of-use 规范：写明预期使用、用户群体、工作流情境、允许数据源、受影响决策与系统边界。\n- 治理运行模型：写明设计、批准、部署、异常处理与监督的问责，含决策门、升级通道与 HITL/HOTL 分配。\n- 数据规范：写明来源、质量、代表性、访问控制与生命周期处理，细节须足以让独立评审者评估适格性。\n- 设计与控制规范：写明 agent 角色、工具访问、权限、阻断动作、升级触发与护栏，并引用 Layer 2 控制清单中对应项。\n以 Layer 2 控制清单为准；四项内容在清单中没有时，不得补造。\n   预期 前四类证据文档（context-of-use 规范、治理运行模型、数据规范、设计与控制规范），各项均注明所引输入来源。\n   失败时 Layer 2 控制清单缺失时停止该步并报告；清单存在但某类证据内容不全时，保留已填项，缺项标注“输入未提供”并列入缺项报告。\n4. 依据 Layer 3 验证结果与前步的验证与再验证协议骨架，填写第 5、6 类证据：\n- 验证与再验证协议：测试策略、测试方法、验收标准、通过/失败规则、偏差处理与再验证触发。\n- 验证结果：汇总测试结果、性能摘要、专家评估、偏差记录与结论，并核对结论与验收标准是否对应。\n- 结论须能表明系统是否满足预定验收标准；如结果未覆盖全部验收标准，结论只写已覆盖部分并标注未覆盖项。\n   预期 第 5 类（验证与再验证协议）与第 6 类（验证结果）文档，含结论与验收标准的对应关系。\n   失败时 Layer 3 验证结果缺失时停止该步并报告；验收标准缺失时，结论标注“无法判定是否满足验收标准”，其余结果照常汇总。\n5. 填写第 7、8、9、10 类证据：\n- 可追溯性规范：写明输入、检索源、中间步骤、工具调用、输出、系统版本、决策轨迹的日志与保留要求。\n- 透明性与可审计性机制：写明决策逻辑、证据来源与执行轨迹的暴露方式，以及评审界面对检索遗漏、交接损坏或不当工具调用等事件的呈现方式。\n- 运行监控计划：写明监控安排。\n- 第三方依赖登记：写明外部依赖清单。\n数据规范、日志保留期限或证据文档格式未由四份输入给出时，标注“待确认：需按组织要求确定”，不得编造期限或格式。\n   预期 第 7 至 10 类证据文档（可追溯性规范、透明性与可审计性机制、运行监控计划、第三方依赖登记），含标注的待确认项。\n   失败时 输入未提供某类内容时仅该类标注缺项并列入报告，其余照常完成；不得以猜测值补齐。\n6. 按风险等级决定落实范围：\n- 低：每域保留一份主要证据。\n- 中：附加已记录的风险理由。\n- 高：十类证据全部完整，不省略任何一类。\n- 很高：十类证据全部完整，并对材料性输出落实 HITL。\n- 等级对应的 HITL 或强制 HITL 要求依据不足时，该项标注“待确认”。\n为证据包编制来源索引：每条证据列出所引用的输入及具体字段，使独立评审者据此追溯系统行为与验证结论。输出最终证据包，并列出仍未确认的缺项（如文档格式、保留期限）。\n   预期 最终 Layer 4 证据包：十类证据文档及各自范围落实情况、风险等级对应的范围说明、来源索引、缺项与待确认项清单。\n   失败时 若前步因必需输入缺失而停止，则本步不输出证据包并报告缺项；若仅个别证据项未提供或等级要求待确认，则照常输出其余内容并在缺项清单中逐项列出，不得用猜测值补齐。\n## 输出\n一份 Layer 4 证据包，含上述十类证据文档及风险等级对应的范围（低：每域一份主要证据；中：基线证据包加风险理由；高/很高：全面证据包）。\n## 完成条件\n给定新用例，证据包包含十类证据且每类有对应该用例的内容；范围与风险等级要求一致；独立评审者可据此追溯系统行为与验证结论。\n给定新用例，证据包包含十类证据且每类有对应该用例的内容；范围与风险等级要求一致；独立评审者可据此追溯系统行为与验证结论。\n## 离线自检\n正常输入 匿名合成用例：一份含预期使用、用户群体、数据源、系统边界与决策门的 context-of-use；风险声明为“中”；Layer 2 控制清单含 agent 角色、工具访问、权限、阻断动作、护栏；Layer 3 验证结果含测试摘要、专家评估、偏差记录与验收结论。按步骤推得：十类证据条目全部建立并填入对应内容；风险理由附入证据包；结果步骤将结论与验收标准逐项对应；第5步因输入未给出日志保留期限与文档格式，标注“待确认”；最后输出十类证据包、中等范围说明、来源索引与待确认清单。\n条件不满足 匿名合成用例：风险声明为空或无法识别风险等级，Layer 2 控制清单存在但缺“阻断动作与护栏”内容，Layer 3 验证结果缺少验收标准。按步骤推得：第2步停止流程并报告缺少风险等级，不默认取最低等级；在第1步已建立的骨架中，第3步该项标“输入未提供”，第4步结论标“无法判定是否满足验收标准”；第6步因第2步停止而不输出证据包并报告缺项。\n## 限制\n待确认：证据文档的格式与保留期限需由使用者按组织要求确定。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"vital-evidence-pack-assembly\",\n    \"functionIds\": [\n      \"vital-layer4-evidence-pack\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按风险等级汇编十类 Layer 4 证据文档，并按风险等级调整范围。属规程性文档组织，currentModel 可直接完成；移除它会缺少 Layer 4 证据包交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"hand-off or inappropriate tool invocation if those events are not exposed in the review interface. \\n\\nLayer 4: DOCUMENT evidence outputs\\n\\n\\n\\nRepresentative outputs include the context-of-use specification, validation and revalidation protocol, traceability and logging specification, operational monitoring plan and third-party dependency register\\n(Table 4).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Table 4: Ten evidence categories for agentic AI system validation.\\n\\n\\nDescribes the intended use, user population, workflow context, permitted data sources,\\ndecisions, and system boundaries, providing a clear statement against which validation is\\nassessed.\\nDefines accountability for design, approval, deployment, exception handling and oversight,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"retention of inputs, retrieved sources, intermediate steps, tool calls, outputs, system\\nversions, and decision traces.\\n\\nGovernance operating model\\nData specification\\nDesign specifications and controls\\nValidation and revalidation protocol\\n\\n\\n\\nDocuments how system behaviour is made observable and reviewable, including\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"agentic AI 用例的 context-of-use、风险声明、Layer 2 控制清单和 Layer 3 验证结果。\",\n      \"steps\": [\n        \"按十类证据建立证据包结构：context-of-use 规范、治理运行模型、数据规范、设计与控制规范、验证与再验证协议、验证结果、可追溯性规范、透明性与可审计性机制、运行监控计划、第三方依赖登记。\",\n        \"逐一填入该用例内容：context-of-use 规范写明预期使用、用户群体、工作流情境、允许数据源、受影响决策与系统边界；治理运行模型写明设计、批准、部署、异常处理与监督的问责及决策门，含 HITL/HOTL 分配；数据规范写明来源、质量、代表性、访问控制与生命周期处理；设计与控制规范写明 agent 角色、工具访问、权限、阻断动作、升级触发与护栏。\",\n        \"验证与再验证协议写明测试策略、方法、验收标准、通过/失败规则、偏差与再验证触发；验证结果汇总测试结果、性能摘要、专家评估、偏差记录与结论。\",\n        \"可追溯性规范写明输入、检索源、中间步骤、工具调用、输出、系统版本与决策轨迹的日志与保留；透明性与可审计性机制写明决策逻辑、证据来源与执行轨迹的暴露机制；运行监控计划与第三方依赖登记分别填入监控安排与依赖清单。\",\n        \"按风险等级确定范围：低为每域一份主要证据；中为基线证据包加已记录的风险理由；高与很高为全面证据包，并按等级路径落实材料性输出 HITL 或强制 HITL。\",\n        \"输出证据包并附来源索引，使独立评审者可据此追溯系统行为与验证结论。\"\n      ],\n      \"output\": \"一份 Layer 4 证据包，含上述十类证据文档及风险等级对应的范围（低：每域一份主要证据；中：基线证据包加风险理由；高/很高：全面证据包）。\",\n      \"success\": \"给定新用例，证据包包含十类证据且每类有对应该用例的内容；范围与风险等级要求一致；独立评审者可据此追溯系统行为与验证结论。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"vital-validation\",\n        \"subdomain\": \"evidence-packing\",\n        \"task\": \"evidence-pack-assembly\",\n        \"inputs\": [\n          {\n            \"type\": \"risk-statement\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"control-checklist\",\n            \"format\": \"structured-text\"\n          },\n          {\n            \"type\": \"validation-results\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evidence-pack\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"hand-off or inappropriate tool invocation if those events are not exposed in the review interface. \\n\\nLayer 4: DOCUMENT evidence outputs\\n\\n\\n\\nRepresentative outputs include the context-of-use specification, validation and revalidation protocol, traceability and logging specification, operational monitoring plan and third-party dependency register\\n(Table 4).\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：证据文档的格式与保留期限需由使用者按组织要求确定。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"给定新用例，证据包包含十类证据且每类有对应该用例的内容；范围与风险等级要求一致；独立评审者可据此追溯系统行为与验证结论。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成用例：一份含预期使用、用户群体、数据源、系统边界与决策门的 context-of-use；风险声明为“中”；Layer 2 控制清单含 agent 角色、工具访问、权限、阻断动作、护栏；Layer 3 验证结果含测试摘要、专家评估、偏差记录与验收结论。按步骤推得：十类证据条目全部建立并填入对应内容；风险理由附入证据包；结果步骤将结论与验收标准逐项对应；第5步因输入未给出日志保留期限与文档格式，标注“待确认”；最后输出十类证据包、中等范围说明、来源索引与待确认清单。\",\n  \"negative\": \"匿名合成用例：风险声明为空或无法识别风险等级，Layer 2 控制清单存在但缺“阻断动作与护栏”内容，Layer 3 验证结果缺少验收标准。按步骤推得：第2步停止流程并报告缺少风险等级，不默认取最低等级；在第1步已建立的骨架中，第3步该项标“输入未提供”，第4步结论标“无法判定是否满足验收标准”；第6步因第2步停止而不输出证据包并报告缺项。\"\n}"
+    }
+  ]
+}

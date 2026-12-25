@@ -1,0 +1,56 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:8796cf9712cc09dd4e4129b9b5e0c55c085a292865035d79402dcf1b0b32507a",
+    "type": "skill",
+    "name": "tool-use-reframed-eval",
+    "description": "用于按工具使用设定评测临床计算器：输入临床 vignette 与计算器规格（公式、参数、单位、换算）及模型输出的抽取参数值和最终结果，拆出参数抽取步与最终结果比对步，分别产出参数抽取分与最终答案分（规则型精确匹配或方程型 ±5% 相对容差，无可比对结果记 null）。仅当使用者持有上述完整材料时使用；参数抽取评分的逐参数细则在来源中未给出，交付时须标注为待确认缺项。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：参数抽取的评分细则（逐参数精确匹配还是部分得分）原文未给出。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-calculation",
+      "subdomain": "tool-use-evaluation",
+      "task": "parameter-and-answer-scoring",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "vignette"
+        },
+        {
+          "type": "text",
+          "format": "calculator-spec"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "numeric",
+          "format": "parameter-score"
+        },
+        {
+          "type": "numeric",
+          "format": "answer-score"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: tool-use-reframed-eval\ndescription: \"用于按工具使用设定评测临床计算器：输入临床 vignette 与计算器规格（公式、参数、单位、换算）及模型输出的抽取参数值和最终结果，拆出参数抽取步与最终结果比对步，分别产出参数抽取分与最终答案分（规则型精确匹配或方程型 ±5% 相对容差，无可比对结果记 null）。仅当使用者持有上述完整材料时使用；参数抽取评分的逐参数细则在来源中未给出，交付时须标注为待确认缺项。\"\n---\n\n# tool-use-reframed-eval\n## 输入\n临床 vignette 与对应计算器规格（公式、参数、单位、换算），以及模型输出的抽取参数值与最终结果。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从输入中读取每条样本的临床 vignette、计算器规格（公式、参数清单、单位、换算规则）以及模型输出（抽取参数值列表与最终计算结果）。按输入给出的顺序逐条处理，样本之间独立，不做跨样本汇总。步骤1只做材料拆解与完整性登记，不重新计算、不改写抽取值：\n- 对每条样本登记：样本标识、vignette 文本、规格中声明的参数名/单位/换算、模型输出的参数名→抽取值对、模型给出的最终结果及其单位（若有）。\n- 若某样本缺少 vignette 或计算器规格（公式、参数清单、单位、换算）中的任一必需项，标记该样本规格不完整，后续只能产出缺项报告，不得自行补全公式或单位。\n- 若某样本的模型输出缺少抽取参数值或缺少最终结果，分别标记对应子项为不可比对；二者可各自独立处置，不因一项缺失而丢弃另一项。\n- 不要求使用者补做尚未产出的中间值；缺失即如实标记。\n   预期 逐样本的结构化记录（解析结果），每条含 sample_id、vignette、规格（公式、参数清单、单位、换算）、模型抽取参数值映射、模型最终结果与单位、以及规格不完整/抽取缺失/结果缺失三个布尔标记；该记录作为第2步与第3步的共同输入。\n   失败时 若输入整体为空或无法读出任何样本的 vignette 与规格，则停止整个流程并向使用者报告缺项（缺少 vignette、计算器规格或模型输出）。若仅个别样本缺项，只为缺项样本记录标记与缺项报告，其余样本照常完成。\n2. 对每条样本独立产出参数抽取分。判定基准：以计算器规格声明的参数及单位/换算为准，将诊断参考参数值与模型的抽取参数值逐参数比对，先核对单位与换算再核对数值。\n- 原文只声明“参数抽取分按抽取值与参考参数值比对”，未给出是逐参数精确匹配还是部分得分的评分细则；该细则目前列为待确认缺项。因此在细则确认前，不对缺失部分得分规则作任何假设，交付时必须明示该缺项。\n- 当细则未确认时，可确定的部分照常完成：对每个声明的参数，标注模型抽取值是否存在、单位与换算是否正确、数值是否与参考值相等（相等/不相等/不可比对）；无可比对基准（参考值缺失、或模型未给出该参数、或样本规格不完整）时标注为不可比对。\n- 不得用臆造阈值把不相等改成相等，也不得把待确认的“部分得分”补成猜测分数；若使用者从外部确认了细则，则按该确认细则产出数值分数，并在报告注明依据来源。\n- 全部声明的参数按计算器规格确定，不自行增删参数或改变换算。\n   预期 逐样本的参数抽取记录（parameter_extraction_score）：含每个参数的比对明细（是否给出、单位/换算是否正确、数值是否相等）与参数抽取分；细则未确认时为“仅明细、分数待确认（缺项）”。该记录与第1步解析结果一并交给第3步作为其独立评分的参考。\n   失败时 若某样本计算器规格不完整或参考参数值不可得，则该样本参数抽取分不产出分数，只记录不可比对与缺项；不得猜测数值或补造细则。只影响该样本与参数抽取分，最终答案分照常在第3步独立判定；报告遗漏与影响范围。\n3. 对每条样本独立产出最终答案分（final_answer_score），此步不重算参数抽取分、不改动第2步结果。\n- 识别该计算器的答案类型：计算器规格/临床标准判定为规则型（分类、分级、评分、标签等离散答案）或方程型（连续数值结果、公式计算）。类型依据必须来自规格或标准本身，不得凭外观猜测。\n- 规则型精确匹配：将模型的最终结果与参考答案按同一标准化（同义、去空格、同大小写约定等），完全一致记 1，否则记 0。\n- 方程型 ±5% 相对容差：比对模型数值与参考答案的数值，差值相对参考答案的绝对值 ≤ 5% 记 1，> 5% 记 0（参考值为 0 时按绝对差判等，判定依据须在报告中注明）。单位需先按规格换算到同一单位后再比对。\n- 无可比对结果（参考答案缺失、模型未给出最终结果、或规格缺失导致无法判定答案类型）时，记 null，不做汇总。\n- 每条样本只产出一个 0、1 或 null；不做跨样本汇总或平均。\n   预期 逐样本最终答案分记录（final_answer_score_per_sample）：含 final_answer_score（1/0/null）、答案类型判定、比对方式与所用参考值/容差。与来自第2步的参数抽取分合并，交付两份独立评分。\n   失败时 若参考答案缺失或样本规格不完整，该样本 final_answer_score 记 null 并说明原因；若无法判定答案类型，同样记 null 并报告待确认缺项。不得用猜测补齐分值，其余样本照常完成。\n## 输出\n参数抽取得分与最终答案得分两份独立评分。\n## 完成条件\n每条样本都产出参数抽取分与最终答案分两个独立分数；最终答案分按规则型精确匹配或方程型 ±5% 容差比对。\n每条样本都产出参数抽取分与最终答案分两个独立分数；参数抽取分按抽取值与参考参数值比对，最终答案分按规则型精确匹配或方程型 ±5% 容差比对。\n## 离线自检\n正常输入 合成输入（匿名、非真实临床病例）：样本A为单参数规则型——vignette含“50岁男性，血压120/80 mmHg”；计算器规格给出参数 only_sbp、单位 mmHg、分级规则（收缩压<130为“正常”）；模型输出抽取值 bp=120 mmHg、最终结果“正常”。第1步解析：规格完整，三个标记均为false。第2步：参数bp存在、单位一致、数值与参考值120相等→比对明细“相等”，细则未确认故分数标注待确认（缺项）。第3步：规格判定为规则型；模型结果“正常”与参考答“正常”精确一致→final_answer_score=1。交付：参数抽取分（仅明细、分数待确认）与最终答案分=1，两份独立评分。\n条件不满足 合成边界输入（匿名）：样本B为方程型——vignette含“尿肌酐1.1 mg/dL，血肌酐1.3 mg/dL，年龄58岁，女性”；计算器规格含公式、参数与单位换算；模型输出抽取肌酐1.3 mg/dL但最终结果给出数值且与参考值偏差超过5%（参考值=2.0，模型给出2.4：相对差=(2.4-2.0)/2.0=20%>5%）→第3步方程型 ±5% 相对容差判为不相等，final_answer_score=0。样本C为缺条件：模型未给出最终结果且规格缺单位换算→第1步标记规格不完整与结果缺失；第2步该样本参数抽取分标为不可比对/缺项；第3步无最终结果可比→final_answer_score=null，报告缺项与原因，其余样本照常完成，不猜测补值。\n## 限制\n待确认：参数抽取的评分细则（逐参数精确匹配还是部分得分）原文未给出。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"tool-use-reframed-eval\",\n    \"functionIds\": [\n      \"tool-use-reframed-eval\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按工具使用设定，输入 vignette 加计算器规格，输出抽取参数值与最终结果，并分别打分，均可由当前模型直接完成，新建独立评测流程。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"A physician who cannot recall the APACHE-II formula is\\nnot incompetent; a physician who extracts the wrong lab value from a chart is.\\n\\n\\n\\nRecommendation: Reframe as Tool-Use Benchmark\\n\\nWe propose that MedCalc-Bench (or a successor) adopt an open-book, tool-enabled setting as\\nthe default evaluation, with the task explicitly framed as:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"• Input: Clinical vignette + calculator specification (formula, parameters, units, conversions).\\n• Output: Extracted parameter values + computed result.\\n• Evaluation: Score parameter extraction and final answer separately.\\nThis reframing would make the benchmark a more valid measure of clinical NLP capability\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"临床 vignette 与对应计算器规格（公式、参数、单位、换算），以及模型输出的抽取参数值与最终结果。\",\n      \"steps\": [\n        \"将临床 vignette 与计算器规格一并作为输入，由模型输出抽取的参数值与最终计算结果。\",\n        \"按抽取参数值与参考参数值比对给出参数抽取分。\",\n        \"按规则型精确匹配或方程型 ±5% 容差比对最终答案给出最终答案分，分别输出两份独立评分。\"\n      ],\n      \"output\": \"参数抽取得分与最终答案得分两份独立评分。\",\n      \"success\": \"每条样本都产出参数抽取分与最终答案分两个独立分数；最终答案分按规则型精确匹配或方程型 ±5% 容差比对。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-calculation\",\n        \"subdomain\": \"tool-use-evaluation\",\n        \"task\": \"parameter-and-answer-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"vignette\"\n          },\n          {\n            \"type\": \"text\",\n            \"format\": \"calculator-spec\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"numeric\",\n            \"format\": \"parameter-score\"\n          },\n          {\n            \"type\": \"numeric\",\n            \"format\": \"answer-score\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"• Input: Clinical vignette + calculator specification (formula, parameters, units, conversions).\\n• Output: Extracted parameter values + computed result.\\n• Evaluation: Score parameter extraction and final answer separately.\\nThis reframing would make the benchmark a more valid measure of clinical NLP capability\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：参数抽取的评分细则（逐参数精确匹配还是部分得分）原文未给出。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条样本都产出参数抽取分与最终答案分两个独立分数；参数抽取分按抽取值与参考参数值比对，最终答案分按规则型精确匹配或方程型 ±5% 容差比对。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入（匿名、非真实临床病例）：样本A为单参数规则型——vignette含“50岁男性，血压120/80 mmHg”；计算器规格给出参数 only_sbp、单位 mmHg、分级规则（收缩压<130为“正常”）；模型输出抽取值 bp=120 mmHg、最终结果“正常”。第1步解析：规格完整，三个标记均为false。第2步：参数bp存在、单位一致、数值与参考值120相等→比对明细“相等”，细则未确认故分数标注待确认（缺项）。第3步：规格判定为规则型；模型结果“正常”与参考答“正常”精确一致→final_answer_score=1。交付：参数抽取分（仅明细、分数待确认）与最终答案分=1，两份独立评分。\",\n  \"negative\": \"合成边界输入（匿名）：样本B为方程型——vignette含“尿肌酐1.1 mg/dL，血肌酐1.3 mg/dL，年龄58岁，女性”；计算器规格含公式、参数与单位换算；模型输出抽取肌酐1.3 mg/dL但最终结果给出数值且与参考值偏差超过5%（参考值=2.0，模型给出2.4：相对差=(2.4-2.0)/2.0=20%>5%）→第3步方程型 ±5% 相对容差判为不相等，final_answer_score=0。样本C为缺条件：模型未给出最终结果且规格缺单位换算→第1步标记规格不完整与结果缺失；第2步该样本参数抽取分标为不可比对/缺项；第3步无最终结果可比→final_answer_score=null，报告缺项与原因，其余样本照常完成，不猜测补值。\"\n}"
+    }
+  ]
+}

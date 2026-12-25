@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/46deb2064c40781d541b38ed",
+  "entryVersion": "62bfa9bd2685497c86636a33f51e4c917106893e3167fbc17218961a7ac77c84",
+  "description": "Observer-Guided Harness 的执行编排机制：在诊断多步循环中拦截 Diagnostician 的 finish 动作，按原文公式 B(Tt)=H(t)<τH(t) ∧ V(Tt)>τV(t) 判定放行与否；未达标则阻断本轮结束并注入继续取证反馈，达到 Tmax 后兜底放行。通过 agent/created 与 session/event(turn/end) 全局钩子实现，仅对挂钩的 agent 生效，不替换任何原生服务。提供纯函数 terminateDecision、observe.runtime(service obsCharge：以插件前缀 'evidx-observer' 提供，供宿主或测试主动驱动一步并返回放行/阻断决策，同时执行真实 followup 续步)。阈值随步数按可配置张弛计划变化。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "612161aa87a463eaf63e4be3d2fbff20991c1e0628c81da09a682fbd4bdec2ad"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "cc525e3c8cff9e9869c795dddcaf0895f075b6a08e36e5582a72c29b74832ae2"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "628a4293230a0432517bbf3d507b7ef6760f0fbc22120728d4b45f27c630571d"
+    }
+  ]
+}

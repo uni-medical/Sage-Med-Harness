@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/58c46a7fcc0a724ec05105ca",
+  "entryVersion": "7935aa88b3e6712af9d259bdeaf695c934fe394e8900870ef72839c1759b76ea",
+  "description": "本插件实现面向任意工具的通用上下文与候选装配机制，并通过宿主 systemPrompt 动态注入决策模型可读的问题状态与有限候选。插件提供自有服务 ctxmemAssembly：宿主/编排器调用 prepare 提交当前请求、工具名与描述、工具 schema、环境（如另一参数所指 CSV 的表头）和前序步骤；插件从请求、固定规则派生、schema、环境、前序步骤五类来源生成候选，过滤词项命中工具名或服务器名的候选。插件按请求中写出次数维护已用值容量（未在请求写出的候选至少可填一次），用尽后的值保留在已用值状态中但不再进入可选候选。两参数争用同一值且剩余容量不足时生成归属问题，只有 resolveOwnership 收到达到 0.7 的概率才采纳；未达阈值或直接绕过的普通 settle 不会定案。多步时每个前序调用的 call 与结果首 1,200 字符并入问题状态及前序结果候选。插件不实现工具选择、能力核查、拒绝、缺参提示、是否续步或自由文本生成；不读取外部文件，环境和表头由宿主显式传入。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "413a2f3b88ee88e426765cffe9c8fcdfeea8802d00c2d347cdf1c1b27458d10b"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "104d5210a8dc6e0aad4a3a268a13acc269a95e713dad5763e9e8c8c4daa66930"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "f1933bfa799efee5ba01e6f9dca014f7470eb7e5ba868d1083d7dee632c1a363"
+    }
+  ]
+}

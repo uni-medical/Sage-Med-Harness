@@ -1,0 +1,61 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9bee353321277fcfcbd1ffda1142a257fc42a52b8d02864daa30fa53ca7d95be",
+    "type": "skill",
+    "name": "two-comparison-decision",
+    "description": "对人机协同工作流是否同时优于人单独与智能体单独两个替代方案做双比较部署判定。输入为每任务两个基线得分 ψ_ij、记录的 replay 概率 q_j(W_i)、增益估计与阈值 δ_H、δ_A；用重放得分估计方差、构造两个下置信界，仅当两个下界都越过各自阈值时宣布工作流胜出，否则输出不成立并给出两个下界。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未完整给出下置信界的具体构造方式（置信水平与方差估计细节需由用户确认），本项按得分样本方差与正态近似选定，并会在输出中明示所用置信水平与复现限制。",
+      "除非另行指定，阈值取 δ_H=δ_A=0。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evaluation",
+      "subdomain": "deployment-decision",
+      "task": "dual-lower-bound-decision",
+      "inputs": [
+        {
+          "type": "per-task-scores",
+          "format": "table"
+        },
+        {
+          "type": "gain-estimate",
+          "format": "number"
+        },
+        {
+          "type": "thresholds",
+          "format": "object"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "binary-decision",
+          "format": "object"
+        },
+        {
+          "type": "lower-confidence-bound",
+          "format": "number"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: two-comparison-decision\ndescription: \"对人机协同工作流是否同时优于人单独与智能体单独两个替代方案做双比较部署判定。输入为每任务两个基线得分 ψ_ij、记录的 replay 概率 q_j(W_i)、增益估计与阈值 δ_H、δ_A；用重放得分估计方差、构造两个下置信界，仅当两个下界都越过各自阈值时宣布工作流胜出，否则输出不成立并给出两个下界。\"\n---\n\n# two-comparison-decision\n## 输入\n评测池上由 replay 得到的每任务得分 ψ_ij 及其记录的 replay 概率 q_j(W_i)；两个增益估计 Δ̂_H、Δ̂_A；阈值 δ_H、δ_A\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 对评测池每个任务 i 与每个基线 j∈{H,A}，按 ψ_ij = T_i − m_j(W_i) − (R_ij/q_j(W_i)){Y_ij − m_j(W_i)} 计算单任务增益得分：未被 replay（R_ij=0）时修正项为 0，即 ψ_ij = T_i − m_j(W_i)。\n- 先核对输入：每任务须有工作流结果 T_i、基线预测 m_j(W_i)、记录的 replay 概率 q_j(W_i)，以及是否被 replay 的指示 R_ij；仅被 replay 的任务需要真实基线结果 Y_ij。若用户已直接给出 ψ_ij，则直接沿用。\n- 概率与分母：q_j(W_i) 必须落在 (0,1]，否则该任务该项不能计算，报告为缺失，不得自行改值。\n- 输出两个得分集合 {ψ_iH}、{ψ_iA}，以及各基线的样本量 n_j（实际有定义得分的任务数）与各任务的 q_j(W_i)。\n   预期 step1_scores：字段 psi_H（每任务 H 基线得分数组）、psi_A（A 基线得分数组）、q_H、q_A（每任务记录的 replay 概率）、n_H、n_A（各基线有效样本量），以及 missing（缺失任务索引与原因，可为空）。\n   失败时 若任一任务缺少 T_i、m_j(W_i) 或 q_j(W_i)，或 q_j(W_i)≤0，或 R_ij=1 却缺 Y_ij，将该任务在该基线的得分记为缺失并写入 missing；不臆造补值。若某一基线 n_j=0，则停止后续该基线的统计并报告缺项，另一基线仍按规则推进。\n2. 由各任务 ψ_ij 得到两个增益估计，并估计各自方差。\n- 增益估计：Δ̂_j = (1/n_j)·Σ_i ψ_ij（对基线的全部有效任务取平均），j∈{H,A}。若用户直接给出 Δ̂_j，则直接采用。\n- 得分方差估计：σ̂_j² = (1/(n_j−1))·Σ_i (ψ_ij − Δ̂_j)²；近似方差为 σ̂_j²/n_j。\n- 置信水平 1−α（默认 α=0.05，即 95% 单侧置信）须在输出明示；样本方差与正态近似为原文未完整给出的细节，属待确认的实现选择，不是原文规定。\n- 若某基线 n_j<2，方差无法估计，记该基线为缺失，不得输出下界。\n   预期 step2_estimate：字段 delta_hat_H、delta_hat_A（增益估计）、sigma2_H、sigma2_A（得分样本方差）、se_H、se_A（标准误，σ̂_j/√n_j）、n_H、n_A、alpha（所用显著性水平）。\n   失败时 若某基线有效样本量 n_j<2 或 n_j=0，报告该基线方差不可估计，将该基线下界标为缺失；另一基线照常估计。不得用猜测值或零方差代替。\n3. 为两个比较分别构造下置信界，并与阈值比较；仅当两个下界同时越过各自阈值时判定工作流胜出。\n- 下界：LB_j = Δ̂_j − z_{1−α}·(σ̂_j/√n_j)，其中 z_{1−α} 是标准正态分位数（α=0.05 时取 1.6449；α=0.025 时取 1.96，具体取值由所用 α 决定）。\n- 阈值：δ_H、δ_A 由用户给定，未指定时取 δ_H=δ_A=0（即只问是否同时优于两个替代方案）。\n- 判定：定义过关条件为 LB_j > δ_j（严格大于，不取 ≥）。分支如下：\n  - 两个下界都满足 LB_H > δ_H 且 LB_A > δ_A：输出 decision=\"workflow 胜出\"。双界同时过关的判定不需要多重性校正，保留同一 α。\n  - 任一比较未满足 LB_j > δ_j（含等于 δ_j）：输出 decision=\"不成立\"，并指出是哪个比较未过关。\n  - 任一下界因样本不足或方差异常而缺失：无法完成双界判定，输出 decision=\"信息不足\"，并列出缺失的下界，不假设其过关或不过关。\n- 每次输出均须同时给出两个比较各自的下界 LB_H、LB_A（或缺失标记）。\n- 决策与下界一并报告，不把 σ̂ 或置信水平改动以凑出结论。\n   预期 step3_decision：字段 LB_H、LB_A（各比较下界，或 null）、δ_H、δ_A、alpha（所用置信水平）、decision（\"workflow 胜出\" / \"不成立\" / \"信息不足\"）、failed_comparisons（未过关或缺失的比较列表）。\n   失败时 若任一下界无法计算（n_j<2、方差缺失或阈值未给且无法采用 δ_j=0 默认），则该比较标为缺失，整体输出 decision=\"信息不足\" 并列出缺项；两个下界仍可计算的部分照常给出。不得将缺失当作过关或不过关。\n4. 输出最终二元部署决策与两个下界的汇总结果。\n- 汇总结：最终结论为 decision ∈ {\"workflow 胜出\",\"不成立\",\"信息不足\"}；说明所用置信水平 1−α 与阈值 δ_H、δ_A，并指出方差构造（样本方差 + 正态近似）为待确认的实现细节。\n- 若 decision=\"workflow 胜出\"：明确两个比较下界均严格大于其阈值，故宣称工作流同时优于 human-only 与 agent-only 两个替代方案。\n- 若 decision=\"不成立\"：给出未过关的比较及其下界与阈值。\n- 写明复现限制：置信水平、方差估计方式为待确认项；阈值未指定时采用 0 为默认假设。\n   预期 final_decision_report：包含 decision、LB_H、LB_A、δ_H、δ_A、alpha、delta_hat_H、delta_hat_A、se_H、se_A、n_H、n_A 与说明文字。\n   失败时 若前一步输出 decision=\"信息不足\"，则本步直接以其输出为最终结论，不接受任何猜测补全；报告缺少的下界或输入字段，并停止。任一步对同一输入给出与前面矛盾的结论时，以先出现的计算输出为准并报告不一致，不重造数字。\n## 输出\n对 workflow 是否同时胜过 human-only 与 agent-only 两个替代方案的二元部署决策，以及两个比较各自的下界\n## 完成条件\n仅当两个比较的下界都越过各自阈值时输出 workflow 胜出；任一比较未越过则输出不成立；决策结果与两个下界一并给出\n仅当两个比较的下界都越过阈值时才输出“workflow 胜出”；任一比较未越过则输出不成立；决策结果与两个下界一并给出\n## 离线自检\n正常输入 合成输入：某评测池 4 个任务，R_iH=R_iA=1，q_j(W_i)=1（故修正项为真实基线误差，ψ_ij=T_i−Y_ij）；human-only 差值 ψ_H 取 [2,2,2,2]，agent-only ψ_A 取 [1,1,1,1]，δ_H=δ_A=0。按步骤：第1步 ψ_ij 计算后 n_H=n_A=4。第2步 Δ̂_H=2，Δ̂_A=1；σ̂_H²=σ̂_A²=0，se=0。第3步 α=0.05，z=1.6449，LB_H=2−0=2>0，LB_A=1>0，两界均严格大于阈值，故 decision=\"workflow 胜出\"，同时报告 LB_H=2.0、LB_A=1.0。\n条件不满足 合成边界输入：同 4 任务但 agent-only 的 ψ_A 取 [0.3,0.3,−0.2,−0.4]，Δ̂_A=0，σ̂_A²=(0.3²·2+0.2²+0.4²)/3≈0.1267，se_A≈0.178，LB_A=0−1.6449·0.178≈−0.293<0；human-only ψ_H=[2,2,2,2] 使 LB_H=2>0。第3步解除 A 条件不满足 LB_A>δ_A（−0.293 不 > 0），故输出 decision=\"不成立\"，failed_comparisons=[\"A\"]，并给出 LB_H=2.0、LB_A≈−0.293。另一缺条件情形：若 q_A(W_i)≤0 或 n_A<2，LB_A 缺失，整体输出 decision=\"信息不足\"并列出缺失下界，不把缺失当作过关或不过关。\n## 限制\n原文未完整给出下置信界的具体构造方式（置信水平与方差估计细节需由用户确认），本项按得分样本方差与正态近似选定，并会在输出中明示所用置信水平与复现限制。\n除非另行指定，阈值取 δ_H=δ_A=0。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"two-comparison-decision\",\n    \"functionIds\": [\n      \"two-comparison-decision\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"在评测池上，按记录的 replay 概率得到每任务得分 ψ_ij（式 (6)），据此估计两个增益 Δ̂_H、Δ̂_A 并分别构造下置信界，仅当两个下界都越过各自阈值 δ_j 时宣布 workflow 同时胜过两个替代方案；该双界判定按原文不需要多重性校正。数值统计与逻辑判定可由当前模型按给定输入直接完成，目录候选项无对应入口，故新建 skill。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and a fintech team deploying Claude Code is moving toward developers reviewing the agent’s pull\\nrequests [2]. \\n\\nIn both settings, the organization observes the outcome of the human–AI workflow it actually runs, in\\nwhich the human and the agent work the same task together. What it does not observe is how the same\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"to make that one as easy as possible to resolve. \\n\\nWe prove that choosing the replay probabilities from the pilot and then\\ndrawing the replays at random from the recorded probabilities still controls the chance of wrongly\\ndeclaring that the workflow beats both, and that requiring both bounds to clear needs no multiplicity\\ncorrection.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"for its expected squared error on tasks with information W , the prediction difficulty of baseline j\\nthere. \\n\\nTake the n evaluation tasks, disjoint from the pilot\\nand indexed by i = 1, . \\n\\nFor each task, define a score ψij\\nthat estimates the gain over baseline j from that task alone,\\nRij\\nψij = Ti − m\\ne j (Wi ) −\\n{Yij − m\\ne j (Wi )} .\\n(6)\\nqj (Wi )\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The first term uses the predicted baseline in place of the missing one; when the task is replayed, the\\nsecond corrects that prediction by the observed error. The factor 1/qj (Wi ) accounts for how rarely\\ncorrections are seen: at qj (Wi ) = 0.2 only one task in five reveals Yij , so an observed correction\\ncarries weight 5. \\n\\nIt\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"iA ∼ Bernoulli(qiA ) separately, replay baseline j only when\\n⋆ .\\nRij = 1, and record every qij\\nbH, ∆\\nb A from (7) and report the decision (11).\\n\\n\\nFirst, we\\nshow why the harder comparison determines the approximate number of evaluation tasks needed.\\n\\n\\nThird,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"评测池上由 replay 得到的每任务得分 ψ_ij 及其记录的 replay 概率 q_j(W_i)；两个增益估计 Δ̂_H、Δ̂_A；阈值 δ_H、δ_A\",\n      \"steps\": [\n        \"对评测池每个任务与每个基线 j，按 ψ_ij = T_i − m_j(W_i) − (R_ij/q_j(W_i)){Y_ij − m_j(W_i)} 计算单任务增益得分，未被 replay 时修正项为 0。\",\n        \"由各任务 ψ_ij 得到两个增益估计 Δ̂_H、Δ̂_A，并按重放任务构造的得分估计各自方差 σ_j²(q_j)/n。\",\n        \"对两个比较分别构造下置信界，并各自与阈值 δ_j 比较；仅当两个下界都越过其阈值时宣布 workflow 胜出，否则输出判定不成立并给出两个下界。\",\n        \"输出二元决策（workflow 胜出/不成立）及两个比较各自的下界。\"\n      ],\n      \"output\": \"对 workflow 是否同时胜过 human-only 与 agent-only 两个替代方案的二元部署决策，以及两个比较各自的下界\",\n      \"success\": \"仅当两个比较的下界都越过各自阈值时输出 workflow 胜出；任一比较未越过则输出不成立；决策结果与两个下界一并给出\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evaluation\",\n        \"subdomain\": \"deployment-decision\",\n        \"task\": \"dual-lower-bound-decision\",\n        \"inputs\": [\n          {\n            \"type\": \"per-task-scores\",\n            \"format\": \"table\"\n          },\n          {\n            \"type\": \"gain-estimate\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"thresholds\",\n            \"format\": \"object\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"binary-decision\",\n            \"format\": \"object\"\n          },\n          {\n            \"type\": \"lower-confidence-bound\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"for its expected squared error on tasks with information W , the prediction difficulty of baseline j\\nthere. \\n\\nTake the n evaluation tasks, disjoint from the pilot\\nand indexed by i = 1, . \\n\\nFor each task, define a score ψij\\nthat estimates the gain over baseline j from that task alone,\\nRij\\nψij = Ti − m\\ne j (Wi ) −\\n{Yij − m\\ne j (Wi )} .\\n(6)\\nqj (Wi )\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未完整给出下置信界的具体构造方式（置信水平与方差估计细节需由用户确认），本项按得分样本方差与正态近似选定，并会在输出中明示所用置信水平与复现限制。\",\n      \"除非另行指定，阈值取 δ_H=δ_A=0。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"仅当两个比较的下界都越过阈值时才输出“workflow 胜出”；任一比较未越过则输出不成立；决策结果与两个下界一并给出\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：某评测池 4 个任务，R_iH=R_iA=1，q_j(W_i)=1（故修正项为真实基线误差，ψ_ij=T_i−Y_ij）；human-only 差值 ψ_H 取 [2,2,2,2]，agent-only ψ_A 取 [1,1,1,1]，δ_H=δ_A=0。按步骤：第1步 ψ_ij 计算后 n_H=n_A=4。第2步 Δ̂_H=2，Δ̂_A=1；σ̂_H²=σ̂_A²=0，se=0。第3步 α=0.05，z=1.6449，LB_H=2−0=2>0，LB_A=1>0，两界均严格大于阈值，故 decision=\\\"workflow 胜出\\\"，同时报告 LB_H=2.0、LB_A=1.0。\",\n  \"negative\": \"合成边界输入：同 4 任务但 agent-only 的 ψ_A 取 [0.3,0.3,−0.2,−0.4]，Δ̂_A=0，σ̂_A²=(0.3²·2+0.2²+0.4²)/3≈0.1267，se_A≈0.178，LB_A=0−1.6449·0.178≈−0.293<0；human-only ψ_H=[2,2,2,2] 使 LB_H=2>0。第3步解除 A 条件不满足 LB_A>δ_A（−0.293 不 > 0），故输出 decision=\\\"不成立\\\"，failed_comparisons=[\\\"A\\\"]，并给出 LB_H=2.0、LB_A≈−0.293。另一缺条件情形：若 q_A(W_i)≤0 或 n_A<2，LB_A 缺失，整体输出 decision=\\\"信息不足\\\"并列出缺失下界，不把缺失当作过关或不过关。\"\n}"
+    }
+  ]
+}

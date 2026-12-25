@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/cee8228dea9a1ec1162c3ce2",
+  "entryVersion": "45c09f978dbdefde9d2c7a1fe44f6087dfea0d65ac432aee98ba818c6f2470b8",
+  "description": "本插件实现 DSH contextMemory 运行控制：监听宿主 session/event，在每个抽象交互 step 完成事件上按会话累计已用步数并派生剩余回合；启用且 turnBudget 合法时，在下一步模型调用的 systemPrompt 段注入“当前剩余回合数：N。请在该额度内优先获取关键信息，避免重复或无效询问。”提醒，停用时只跳过注入，步数与日志照常维护。配置项为 turnBudget（显式正整数，无默认）与 eneabled。插件注册自有控制工具 turn-budget-reminder-control，提供 configure、step、state、reset、clear，用于配置、读取逐步骤运行日志或向同一 applyStep 转换送入抽象步事件；真实 session/event 与工具共用同一状态机。仅处理抽象运行状态与合成预算，不做临床判断，不执行训练、问诊或评估，不接入真实业务系统。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "370f97fb1f84b0a04d2679e0fd4e8bac81ed4c6036f1d713ceb1262c97bc7b13"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d27ce601d93b4e1080cfd57c2a4384d25cef0e3a431d483a80990202bceec97b"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "2972005fcbf62bc84a490845ad152c47d2b1496a1292d2a1728fc0e16e0827d0"
+    }
+  ]
+}

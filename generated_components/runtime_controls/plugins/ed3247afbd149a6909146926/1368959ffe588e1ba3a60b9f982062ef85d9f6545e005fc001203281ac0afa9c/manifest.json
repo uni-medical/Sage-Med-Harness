@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ed3247afbd149a6909146926",
+  "entryVersion": "1368959ffe588e1ba3a60b9f982062ef85d9f6545e005fc001203281ac0afa9c",
+  "description": "MedGate evaluation-feedback 插件面向 Cordis 的 evaluationFeedback 角色：在默认叠加模式下不改写宿主服务，不调用 sandboxPolicy、setFactory 或 AgentLoop。插件注册确定性评价工具 medgate_verify_candidate 与门控工具 medgate_check_admission，并通过 ctx.on('session/event') 监听 tool/call 与 tool/result，在受管工具产出候选后自动运行配置声明的 detector 集合，计算每个 detector 的通过/失败、缺陷码、定位到行/路径/值的诊断与整体 veredict（clean 或 blocked），将状态按会话与候选分别写回 medgateEvaluation 服务。非 clean 时记录反馈状态并向会话追加真实 user/message，使后续提示看到阻断与修复要求；干净产物放行。修复后以相同 candidateId 重新验证时重新跑全部 detector，按候选内容指纹变化累加 revision，只有重新验证为 clean 才允许 medgate_check_admission 放行；未评价候选按拒绝处理。manifest 可提供锁定数值、离线文献权威集合与文件哈希，配合候选数值、计数、清单、范围、生成代码与文件哈希做保守的确定性检查。支持配置 detetors、guardedTools、numericTolerance、extensionBases、requiredChecklistItems、emitFeedbackMessages、appendOnTool、maxHistory 与默认 manifest/sourceData。输出为可 JSON 序列化对象，使用宿主 loader 尝试写入 plugin:medgate-evaluation/audit 审计记录。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "bc841f57d4960dacf3982bf41176cb91d5cbbfc04cec59f6f61e297b5af3e937"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ed4aac4c4da635e9aae411caecfa1e8a7b017caa1185c00a0c3529e4332c5b5d"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "52d9c16724f679d6d18e31519f8ea4b4aba85a1a3685684af4bdcf861b5d2639"
+    }
+  ]
+}

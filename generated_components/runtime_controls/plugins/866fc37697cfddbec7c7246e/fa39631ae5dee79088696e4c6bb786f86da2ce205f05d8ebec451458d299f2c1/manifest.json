@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/866fc37697cfddbec7c7246e",
+  "entryVersion": "fa39631ae5dee79088696e4c6bb786f86da2ce205f05d8ebec451458d299f2c1",
+  "description": "实现 MedGuards 检测阶段的候选冲突路由控制。注册工具 medguards-det-conflict-route，接收原始输入 x、两份检测候选 d1/d2、各自推理链 r1/r2 与置信分 c1/c2。纯决策函数先比较候选：d1=d2 时零仲裁直通并保留一致 d；d1≠d2 且门控停用时返回未消解 d=null，不调用仲裁也不填默认值；门控启用时只发起一次仲裁调用，经宿主 AgentRegistry 创建 AgentDet 仲裁代理，把 x 与双方候选（含 d/r/c）交给该代理，并由 session/event 的 turn/end 或 whenIdle 读取其 JSON 回复 d∈{0,1}，以该 d 更新当前运行结果。同一运行已有仲裁进行中时不重复发起。另注册 medguards-det-conflict-route-gate，可按运行独立启停门控，默认取原文一致行为的启用状态。状态按会话 id（裸调用按显式 runId）隔离，不重算基础检测候选，不实现定位、纠错或临床判断。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "a05c4a3e083ae74cf2c8a6d749d595f4c4cdbc8add6fe9cad5de1f6954b77c8c"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1897643e5ecb093f036a01c8cc54f72ccf13c3dfa542fbe84f8c07859e5019ac"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a6604a10cd14f82a60e76ab09372eb583368274c8dfc3c6437034bcc2e3842ce"
+    }
+  ]
+}

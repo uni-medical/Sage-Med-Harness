@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/43afca6ba3c3af327496016d",
+  "entryVersion": "ab857fe81ae9a8aa074c09142d7231671fd9e16e2836c07edf78cda297900e10",
+  "description": "本插件在 DSH 中实现 Tester 校验失败后的迭代式错误纠正控制（orchestration，执行编排）。它注册两个带专属前缀的工具：testerFailureIterationReport 供 Tester 提交校验结果（valid、failureReport、problems、agentOutputs）以及迭代配置（config.maxIterations、config.iterate、Project Manager、Tester 与候选 worker 的 sessionId）；testerFailureIterationReassign 供 Project Manager 在待处理迭代中把纠正任务重新分配给相关 agent，并传入其 sessionId 列表。独立的校验失败且迭代计数小于 T 时，插件会递增计数，用真实 followup 把错误报告交给 Project Manager；PM 重新分配后，用 followup 把任务派发给目标 agent；session/event 钩子监听到目标 agent 的 turn/end 后，若所有目标都完成，就用 followup 触发 Tester 再次验证。获得可行且满足约束的解、达到最大迭代次数 T 或关闭该控制时停止；关闭（config.iterate=false 或插件配置 iterate=false）时保留失败，不递增计数，也不派发 followup。状态按 loopId 隔离，停止后随 Tester 回合结束清理，插件卸载时清空。核心判定函数导出供单元测试。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "bbef55ad858280b6ca5ea0a4ac9320c23afe458b74b4a8add892affed1b9cfda"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "ad19ed78cb514fc321f6feb90ab012568e819c989cd2a5c51a0d218f22169627"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "e19084e804ff5a46395eb23f623a6c890d229a38b7e481ba2d58f54a326ff002"
+    }
+  ]
+}

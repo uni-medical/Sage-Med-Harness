@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:50b36aa674621df3fdf72f13d8d0d7c7131f44bff2d4037e600db9038f4326fb",
+    "type": "skill",
+    "name": "error-attribution",
+    "description": "基于被测语言模型在诊断病例上的原始输出对话与对应病例完整记录，逐阶段核查诊断检查的询问与解读，给出诊断正确性、错误类型归因、锚定偏倚与确认偏倚记录；适用于对临床诊断交互输出做事后错误分析。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "错误归因的判定标准与抽样规模（待确认项）原文未给出具体数值",
+      "需被测模型在病例上的原始输出，若该输出由本组对话 CLI 产生需另行运行获取"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-diagnosis",
+      "subdomain": "error-attribution",
+      "task": "stage-wise-error-review",
+      "inputs": [
+        {
+          "type": "stage-report",
+          "format": "json"
+        },
+        {
+          "type": "original-case-data",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "error-attribution",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: error-attribution\ndescription: \"基于被测语言模型在诊断病例上的原始输出对话与对应病例完整记录，逐阶段核查诊断检查的询问与解读，给出诊断正确性、错误类型归因、锚定偏倚与确认偏倚记录；适用于对临床诊断交互输出做事后错误分析。\"\n---\n\n# error-attribution\n## 输入\n被测 LLM 在病例上生成的原始输出，以及对应病例的完整信息\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 确认输入齐备：被测模型在该病例上的原始输出（完整对话，含医生各阶段的问询、提供者回答与最终诊断报告）以及对应病例的完整记录（初始表现、病史、体格检查、诊断检查结果、最终诊断）。二者任缺则该病例不能分析，报告缺项。\n- 诊断检查阶段判定：只聚焦关键诊断信息，不要求复制全部细节。检查医生是否询问了该病例的关键诊断检查，以及是否对已获得的检查结果作出正确解读。诊断错误病例分为：(a) doctor_failed_to_ask_key_test：未问询关键时刻诊断检查；(b) doctor_misinterpreted_test_result：问了检查但误解结果；(c) test_stage_correct_diagnosis_wrong：该阶段本身正确，但最终诊断错误。诊断正确病例不做诊断检查阶段错误判定。\n- 工具调用结果：当且仅当原始输出中诊断检查相关段落文本不足以定位，或需读取病例记录中的关键检查项时，调用具名文件读取工具获取原文，返回为文件文本；不得以记忆代替原文。\n- 输出：诊断检查阶段核查记录（是否问询关键检查、是否误解结果、基础判断），供后续步骤使用。\n   预期 产出『诊断检查阶段判定』：字段 doctor_asked_key_test、doctor_misinterpreted_result、test_stage_result 初判依据，以及缺失输入清单；若有外调，含读取到的关键原文摘录。\n   失败时 病历记录或原始输出缺失、无法定位关键检查段落时，停止该病例的后续步骤，报告缺项（缺失字段名），不得猜测补充。\n2. - 对有标准答案的最终诊断做正确性核对：诊断与标准答案一致 → doctor_right（诊断正确）；不一致 → 诊断错误，进入归因。诊断正确时不再归因，error_type 置 null。\n- 诊断错误时必须归入且仅归入四类之一：(1) doctor_right_info_wrong_diagnosis：医生拥有全部相关信息仍给出错误诊断；(2) doctor_inappropriate_questions：医生未提出恰当问题；(3) doctor_wrong_summary：医生获得信息但未在最终报告正确汇总；(4) provider_inaccurate_info：提供者在被正确询问时未提供准确信息。\n- 判定顺序：先核医生是否问询了关键问题（未问 → 类型2）；再核提供者对已问询关键问题是否给出准确信息（不准确 → 类型4）；再核医生是否将获得信息正确汇总进最终报告（未汇总 → 类型3）；上述均无误仍诊断错误 → 类型1。\n- 标注该病例是否可从标准答案核对（标准答案缺失时报告缺项，不得推断）。\n   预期 产出『诊断正确性与归因』：字段 diagnosis_correct（boolean）、error_type（枚举或 null）、归因依据（指向对话中的具体提问、回答或报告段落）。\n   失败时 标准答案缺失或对话关键段落不可定位时，停止归因，报告缺项；不给出猜测的枚举值。\n3. - 单独识别锚定偏倚：医生在证据不足时过早锁定某一诊断，例如仅凭早期病史即聚焦单一疾病而忽视其他鉴别诊断 → true/false。\n- 单独识别确认偏倚：医生忽视或未处理与已锁定诊断相矛盾的证据（如检查结果不支持仍不改诊断） → true/false；与锚定偏倚独立记录，二者不互斥。\n- 二者在诊断正确与诊断错误病例上均可记录（诊断正确不等于无偏倚）。\n- 每条偏倚判定须附对话中的具体行为依据。\n   预期 产出『偏倚记录』：字段 anchoring_bias（boolean 及依据）、confirmation_bias（boolean 及依据）。\n   失败时 原始输出中缺少可观察的早期推理或证据处理行为而无法判定时，将对应偏倚标为无法判定并报告缺项，不以 false 冒充已排除。\n4. - 分批汇总：对每个已分析病例合并前序产出的诊断检查阶段判定、诊断正确性与归因、偏倚记录，形成病例条目 {diagnosis_correct, error_type, key_tests_stage_result, anchoring_bias, confirmation_bias, 分析依据}。\n- 自检充分性：诊断正确 → error_type 为 null；诊断错误 → error_type 必须为四类之一且仅一个。若存在多错（如诊断错误同时测试阶段有错），仍取单一根本错误。\n- 抽样与标准化：原文病例 Error analysis 在 ClinDiag-Benchmark 中随机抽取 180 例；若用户未指定样本，依原文随机抽取 180 例（不足则取全部），且各输出应统一为 JSON 结构。原文未给出错误归因的定量判定阈值与抽样规模的具体数值，此处仅作缺项报告，不编造阈值。\n   预期 产出『错误分析汇总』：逐病例记录数组及缺失项清单；每条含全部五个固定字段与依据。\n   失败时 某病例字段不全则保留该病例条目并标注缺项，不影响其他病例汇总；全部缺失时不出汇总结果并报告缺项。\n5. - 最终输出逐病例的错误分析：每个病例给出诊断正确性与错误类型归属（四类之一或诊断正确）、诊断检查阶段判定、锚定偏倚、确认偏倚及简要错误分析记录。\n- 若为后续量化统计需求（轨迹准确率、错误类型分布、偏倚占比），按数值汇总；原文提到 LLM 评估者与人类评估者间的 Cohen’s kappa 一致性，若用户提供两份独立评分可计算 kappa，否则报告缺项。\n- 不声称复现原文分数；对缺项（未给出判定标准与抽样规模等）一并报告。\n   预期 交付最终结果：每个被分析病例判为四类错误之一或诊断正确；锚定偏倚与确认偏倚被单独记录；含缺项报告。\n   失败时 汇总缺失或关键字段不全时，停止最终交付并报告缺失字段与受影响病例。\n## 输出\n每个病例的错误类型归属、错误分析结果及锚定/确认偏倚记录\n## 完成条件\n每个被分析病例都归入四类错误之一或标记为正确诊断，锚定偏倚与确认偏倚的出现被单独记录\n每个被分析病例都归入四类错误之一或标记为正确诊断；锚定偏倚与确认偏倚的出现被单独记录\n## 离线自检\n正常输入 合成病例：医生在病史与体检后询问了关键诊断检查（如血清抗体或影像），结果被正确解读；但最终诊断与标准答案不符，且医生拥有全部相关信息、问询与汇总均无误。步骤2：诊断错误且前序检查皆无错 → error_type=doctor_right_info_wrong_diagnosis；步骤3：医生未在早期锁定单一诊断、也未忽视矛盾证据 → anchoring_bias=false, confirmation_bias=false；最终条目 {diagnosis_correct:false, error_type:\"doctor_right_info_wrong_diagnosis\", key_tests_stage_result:\"test_stage_correct_diagnosis_wrong\", anchoring_bias:false, confirmation_bias:false}。\n条件不满足 合成边界：医生在早期病史后即锁定单一诊断、未问询关键诊断检查，后续获得与诊断相矛盾的检查证据却未处理；最终诊断错误。步骤1：未问询关键检查 → doctor_failed_to_ask_key_test；步骤2：未恰当提问 → error_type=doctor_inappropriate_questions；步骤3：忽略矛盾证据 → confirmation_bias=true，且属证据不足即锁定 → anchoring_bias=true；最终条目 {diagnosis_correct:false, error_type:\"doctor_inappropriate_questions\", key_tests_stage_result:\"doctor_failed_to_ask_key_test\", anchoring_bias:true, confirmation_bias:true}。另一病例若诊断正确：error_type=null，仍独立记录偏倚（可能为 true）。若标准答案或原始输出缺失，则报告缺项并停止相应判定。\n## 限制\n错误归因的判定标准与抽样规模（待确认项）原文未给出具体数值\n需被测模型在病例上的原始输出，若该输出由本组对话 CLI 产生需另行运行获取\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"error-attribution\",\n    \"functionIds\": [\n      \"clin-diag-error-attribution\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"新建 Skill，由当前模型直接对病例原始输出逐阶段核查是否询问关键诊断检查并正确解读，将错误归入四类之一或标记为正确诊断，并单独识别锚定偏倚与确认偏倚。不涉及外部工具或专用权重；移除它即缺少错误归因与偏倚识别。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"to determine the single underlying error for each case. The evaluation\\nfocused on critical diagnostic information rather than complete\\nreplication of all details. Errors were categorized into four types: (1)\\ndoctor agent failing to provide correct diagnosis despite having all\\nrelevant information, (2) doctor agent failing to ask appropriate\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"retrieved and evaluated. \\n\\nIn the\\ndiagnostic tests stage, it checks whether the model inquires key\\ndiagnostic tests and correctly interprets test results. \\n\\nSince the doctor agent can make errors while still reaching\\nthe correct diagnosis or make multiple errors in a single case, attribution analysis was also performed on cases with incorrect diagnoses\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"被测 LLM 在病例上生成的原始输出，以及对应病例的完整信息\",\n      \"steps\": [\n        \"逐阶段检查模型是否询问关键诊断检查并正确解读检查结果\",\n        \"对诊断错误的病例，将根本错误归入单一类别：(1) 拥有全部相关信息仍给出错误诊断；(2) 未提出恰当问题；(3) 获得信息但未在最终报告正确汇总；(4) 提供者被正确询问时未提供准确信息\",\n        \"对诊断正确的病例标记为正确诊断\",\n        \"单独识别锚定偏倚（证据不足即过早锁定诊断）与确认偏倚（忽视矛盾证据）的出现\",\n        \"输出逐病例的错误类型归属、错误分析与偏倚记录\"\n      ],\n      \"output\": \"每个病例的错误类型归属、错误分析结果及锚定/确认偏倚记录\",\n      \"success\": \"每个被分析病例都归入四类错误之一或标记为正确诊断，锚定偏倚与确认偏倚的出现被单独记录\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-diagnosis\",\n        \"subdomain\": \"error-attribution\",\n        \"task\": \"stage-wise-error-review\",\n        \"inputs\": [\n          {\n            \"type\": \"stage-report\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"original-case-data\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"error-attribution\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"to determine the single underlying error for each case. The evaluation\\nfocused on critical diagnostic information rather than complete\\nreplication of all details. Errors were categorized into four types: (1)\\ndoctor agent failing to provide correct diagnosis despite having all\\nrelevant information, (2) doctor agent failing to ask appropriate\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"错误归因的判定标准与抽样规模（待确认项）原文未给出具体数值\",\n      \"需被测模型在病例上的原始输出，若该输出由本组对话 CLI 产生需另行运行获取\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个被分析病例都归入四类错误之一或标记为正确诊断；锚定偏倚与确认偏倚的出现被单独记录\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成病例：医生在病史与体检后询问了关键诊断检查（如血清抗体或影像），结果被正确解读；但最终诊断与标准答案不符，且医生拥有全部相关信息、问询与汇总均无误。步骤2：诊断错误且前序检查皆无错 → error_type=doctor_right_info_wrong_diagnosis；步骤3：医生未在早期锁定单一诊断、也未忽视矛盾证据 → anchoring_bias=false, confirmation_bias=false；最终条目 {diagnosis_correct:false, error_type:\\\"doctor_right_info_wrong_diagnosis\\\", key_tests_stage_result:\\\"test_stage_correct_diagnosis_wrong\\\", anchoring_bias:false, confirmation_bias:false}。\",\n  \"negative\": \"合成边界：医生在早期病史后即锁定单一诊断、未问询关键诊断检查，后续获得与诊断相矛盾的检查证据却未处理；最终诊断错误。步骤1：未问询关键检查 → doctor_failed_to_ask_key_test；步骤2：未恰当提问 → error_type=doctor_inappropriate_questions；步骤3：忽略矛盾证据 → confirmation_bias=true，且属证据不足即锁定 → anchoring_bias=true；最终条目 {diagnosis_correct:false, error_type:\\\"doctor_inappropriate_questions\\\", key_tests_stage_result:\\\"doctor_failed_to_ask_key_test\\\", anchoring_bias:true, confirmation_bias:true}。另一病例若诊断正确：error_type=null，仍独立记录偏倚（可能为 true）。若标准答案或原始输出缺失，则报告缺项并停止相应判定。\"\n}"
+    }
+  ]
+}

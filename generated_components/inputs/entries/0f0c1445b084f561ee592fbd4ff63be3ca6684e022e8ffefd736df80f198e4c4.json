@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:b15116e42452c32b594a16c33e5d75b01c507abb63bd24b57cb330c82c5c7cda",
+    "name": "py-get-final-summary-120b75b15e28",
+    "source": {
+      "repository": "https://github.com/zhihuanglab/Pathology-CoT",
+      "revision": "5ae3d0499e1c4d694ab1682236277118e8b6bf25"
+    },
+    "description": "py-get-final-summary-120b75b15e28 --json <JSON 对象> · def get_final_summary(initial_response: str, region_responses: list, model_name: str = \"gpt-4o\", client: openai.OpenAI = None): Generate final diagnostic summary.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Generate final diagnostic summary.",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "initial_response"
+          },
+          {
+            "type": "list",
+            "format": "region_responses"
+          },
+          {
+            "type": "str",
+            "format": "model_name"
+          },
+          {
+            "type": "openai.OpenAI",
+            "format": "client"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology-diagnostics",
+      "subdomain": "diagnosis-summary",
+      "task": "get-final-summary",
+      "inputs": [
+        {
+          "type": "roi-reasoning",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "final-summary",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/zhihuanglab/Pathology-CoT\",\n  \"revision\": \"5ae3d0499e1c4d694ab1682236277118e8b6bf25\",\n  \"directory\": \"\",\n  \"bin\": \"py-get-final-summary-120b75b15e28\",\n  \"python\": {\n    \"path\": \"pathology-o3/think_ln_classify.py\",\n    \"sha256\": \"931b4214734d4fbbcd0b929c9c5d71418a19bccff1f8cbc1697815f0af8c51fe\",\n    \"name\": \"get_final_summary\",\n    \"signature\": \"def get_final_summary(initial_response: str, region_responses: list, model_name: str = \\\"gpt-4o\\\", client: openai.OpenAI = None):\",\n    \"description\": \"Generate final diagnostic summary.\",\n    \"parameters\": [\n      {\n        \"name\": \"initial_response\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"region_responses\",\n        \"annotation\": \"list\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model_name\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"client\",\n        \"annotation\": \"openai.OpenAI\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"pathology-o3/think_ln_classify.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"pathology-o3/think_ln_classify.py\",\n        \"sha256\": \"931b4214734d4fbbcd0b929c9c5d71418a19bccff1f8cbc1697815f0af8c51fe\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"reportlab\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

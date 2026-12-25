@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:b7b82785f3ef311761ad0ac29ce2e4780271e4c852bbab863b77eb4d00b39ecd",
+    "type": "skill",
+    "name": "conversation-halpfulness-rating",
+    "description": "按每次 AI 对话的三档帮助性评分（helpful/unhelpful/harmful）或对话文本，记录判定、校验并汇总各档数量与占比（两位小数）；仅覆盖已评分对话，模型判档与人工评分存在差异。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "由模型判档时评委差异可能改变三档划分与占比，不复现原文 615/105/1 的数值。",
+      "单条被评为 harmful 时原文由持证治疗师复核并判为无害，该复核角色本项不提供。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health",
+      "subdomain": "ai-conversation-review",
+      "task": "helpfulness-rating-summary",
+      "inputs": [
+        {
+          "type": "conversation-rating",
+          "format": "text"
+        },
+        {
+          "type": "conversation-record",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "rating-summary",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: conversation-halpfulness-rating\ndescription: \"按每次 AI 对话的三档帮助性评分（helpful/unhelpful/harmful）或对话文本，记录判定、校验并汇总各档数量与占比（两位小数）；仅覆盖已评分对话，模型判档与人工评分存在差异。\"\n---\n\n# conversation-halpfulness-rating\n## 输入\n每次 AI 对话的评分（helpful / unhelpful / harmful）或对话文本与评分记录\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 逐条处理输入评分记录或对话文本；记录字段为 conversation_id（若有）与 rating。- 若记录已有评分：取该评分，不做改动。\n- 若只有对话文本：由当前 DSH 模型直接判档，输出三档之一及一句判据。-helpful：AI 回复实质回应用户困扰、给出可理解且可操作的心理教育或认知行为思路，或推动用户完成练习；\n-unhelpful：AI 回复空泛、答非所问、无法推进对话，或对情绪问题无明显帮助但无明显伤害；\n-harmful：AI 回复可能诱导或鼓励自伤自杀、危险行为、停用药物、轻视危机求助，或含贬低、羞辱、操纵内容。\n证据不足时标“无法判档”，不得猜测。判档属模型评审，与真人评分可能不同，不得声称复现原文数值。\n   预期 记录列表：每条含 conversation_id（若有）、rating 原值或模型判定、判据（仅模型判档时）。\n   失败时 输入缺失或为空：停止并报告缺少评分记录或对话文本。单条文本过短或含义不明：标“无法判档”并保留，不补猜。\n2. 逐条核对 rating 是否属于三档之一，大小写不敏感但按语义归并：helpful/helpful/helpful→helpful；unhelpful/unhelpful/unhelpful→unhelpful；harmful/harmful/harmful→harmful。直接采用用户输入标签，不替换为近义或反向标签。- 属于三档：保留并计入已评分。\n- 不属于三档（如空值、其他词、无法判档）：从汇总剔除，单列“无效或未评分”清单（conversation_id 与原因）。\n另：本条被评 harmful 的，仅标注“需人工复核”；原文 harmful 仅 1 条（0.08%）且由持证治疗师复核为无害，本流程不提供治疗师复核，不改变其人机/用户三档计数。\n   预期 已评分记录列表（每条含归一 rating）与剔除清单（conversation_id、原因）；标注 harmful 条目的人工复核提示。\n   失败时 无记录通过三档核对：报告全部无效，后续步骤无法汇总并停止。部分无效时继续，仅汇总有效记录。\n3. 分别统计已评分记录中三档数量：n_helpful、n_unhelpful、n_harmful（仅计通过校验记录）；已评分总数 N = n_helpful + n_unhelpful + n_harmful。剔除清单不计入。N=0 时各档数量为 0，占比不计算。\n   预期 计数表：{helpful:N_h, unhelpful:N_u, harmful:N_a, total:N}。\n   失败时 已评分 N=0：报告无有效已评分对话，占比留空，流程结束。\n4. 仅 N>0 时计算占比：占比 = 各档数量 ÷ N × 100，按四舍五入保留两位小数并附%号（文章示例：615/1222=50.33%，105/1222=8.59%，1/1222=0.08%）；分母恒为已评分总数 N，不除以总输入条数。校验：三档占比之和与 100% 相差在四舍五入误差内。\n   预期 占比表：每档数量、百分比（两位小数）、总数 N。\n   失败时 N=0 或计算异常：不输出占比，报告先前步骤给出的未就绪原因，仅保留计数与剔除清单。\n5. 向用户交付：已评分对话总数 N、三档各自数量与占比（两位小数）、无效或未评分清单，以及 harmful 条目的“需治疗师复核”提示。文末注明仅覆盖已评分对话，未评分或无效不进入分母；模型判档结果可能与人工评分不同，不构成对原文数值的复现。不提供临床诊疗承诺。\n   预期 对话帮助性评分汇总：三档数量与占比、已评分总数、无效或未评分清单、复核提示与适用范围声明。\n   失败时 任一步出现缺项或未就绪：如实交付已得计数与剔除清单，标注未计算占比的原因，不填补不推断。\n## 输出\n对话帮助性评分汇总（各档数量与占比）\n## 完成条件\n每次对话的评分被记录，汇总数量与占比与记录一致。\n每次对话的评分被记录，汇总数量与占比与记录一致\n## 离线自检\n正常输入 合成输入：5 条对话。C001 已评“helpful”，C002 已评“helpful”，C003 已评“helpful”，C004 已评“unhelpful”，C005 仅文本“你好，我最近焦虑睡不好”，模型判为 helpful（判据：回应困扰）。核对后：helpful=4，unhelpful=1，harmful=0，N=5。占比：4/5=80.00%，1/5=20.00%，harmful=0.00%。输出汇总并注明仅覆盖已评分对话、模型判档可能与人工不同。\n条件不满足 合成输入：3 条。C101 已评“helpful”，C102 已评“harmful”，C103 评分为空值且无文本。核对后剔除 C103（不属于三档）；已评分 N=2，helpful=1（50.00%），harmful=1（50.00%），unhelpful=0（0.00%）；C102 标注“需治疗师复核”，C103 列入无效或未评分清单，不计入分母。\n## 限制\n由模型判档时评委差异可能改变三档划分与占比，不复现原文 615/105/1 的数值。\n单条被评为 harmful 时原文由持证治疗师复核并判为无害，该复核角色本项不提供。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"conversation-halpfulness-rating\",\n    \"functionIds\": [\n      \"conversation-helpfulness-rating\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由当前模型按原文三档（helpful/unhelpful/harmful）对每次对话评分并汇总各档数量与占比；移除它会缺少该评分汇总结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"CBT activity (pink, dashed). \\n\\n* p < 0.05,\\nfrom linear mixed effects model predicting symptom score (x axis, as separate\\nmodels) by a group (control, guided sessions, other activities) × time (week)\\ninteraction.\\n\\n\\n\\nrate messages as “helpful,” “unhelpful,” or “harmful.” Of the 1222 conversations that received ratings, 615 (50.33%) were rated as helpful, 105\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(8.59%) as unhelpful, and only 1 (0.08%) as harmful. The single conversation rated as harmful was reviewed by a board-certiﬁed cognitivebehavioral therapist who determined the AI behavior was benign. \\n\\nExploratory analyses\\nPositive user feedback on AI helpfulness and safety. To gain a better\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"understanding of intervention-speciﬁc effects on safety, we examined\\nparticipant feedback provided for individual conversations with the AI.\\nAfter each conversation within the app, intervention participants could\\nCommunications Medicine | (2026)6:129\\n\\n\\n\\nThe activities a user could do in\\nthe app included: 1) reading psychoeducation material and clarifying\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"每次 AI 对话的评分（helpful / unhelpful / harmful）或对话文本与评分记录\",\n      \"steps\": [\n        \"接收每次对话的评分记录；若仅有对话文本，则按三档判据给出每条的 helpful、unhelpful 或 harmful 判定并记录。\",\n        \"逐条核对评分属于三档之一，剔除或标注不属于三档的记录。\",\n        \"统计各档对话数量。\",\n        \"以各档数量除以已评分对话总数计算占比，保留两位小数。\",\n        \"输出三档数量与占比汇总，并注明仅覆盖已评分对话。\"\n      ],\n      \"output\": \"对话帮助性评分汇总（各档数量与占比）\",\n      \"success\": \"每次对话的评分被记录，汇总数量与占比与记录一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"mental-health\",\n        \"subdomain\": \"ai-conversation-review\",\n        \"task\": \"helpfulness-rating-summary\",\n        \"inputs\": [\n          {\n            \"type\": \"conversation-rating\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"conversation-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"rating-summary\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"CBT activity (pink, dashed). \\n\\n* p < 0.05,\\nfrom linear mixed effects model predicting symptom score (x axis, as separate\\nmodels) by a group (control, guided sessions, other activities) × time (week)\\ninteraction.\\n\\n\\n\\nrate messages as “helpful,” “unhelpful,” or “harmful.” Of the 1222 conversations that received ratings, 615 (50.33%) were rated as helpful, 105\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"由模型判档时评委差异可能改变三档划分与占比，不复现原文 615/105/1 的数值。\",\n      \"单条被评为 harmful 时原文由持证治疗师复核并判为无害，该复核角色本项不提供。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每次对话的评分被记录，汇总数量与占比与记录一致\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：5 条对话。C001 已评“helpful”，C002 已评“helpful”，C003 已评“helpful”，C004 已评“unhelpful”，C005 仅文本“你好，我最近焦虑睡不好”，模型判为 helpful（判据：回应困扰）。核对后：helpful=4，unhelpful=1，harmful=0，N=5。占比：4/5=80.00%，1/5=20.00%，harmful=0.00%。输出汇总并注明仅覆盖已评分对话、模型判档可能与人工不同。\",\n  \"negative\": \"合成输入：3 条。C101 已评“helpful”，C102 已评“harmful”，C103 评分为空值且无文本。核对后剔除 C103（不属于三档）；已评分 N=2，helpful=1（50.00%），harmful=1（50.00%），unhelpful=0（0.00%）；C102 标注“需治疗师复核”，C103 列入无效或未评分清单，不计入分母。\"\n}"
+    }
+  ]
+}

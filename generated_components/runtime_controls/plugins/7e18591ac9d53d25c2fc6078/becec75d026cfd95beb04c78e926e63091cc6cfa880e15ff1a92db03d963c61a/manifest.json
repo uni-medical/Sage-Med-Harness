@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7e18591ac9d53d25c2fc6078",
+  "entryVersion": "becec75d026cfd95beb04c78e926e63091cc6cfa880e15ff1a92db03d963c61a",
+  "description": "本插件是复杂度检查后的独立运行控制：监听宿主 session/event，在宿主显式配置的复杂度检查事件类型与标签路径命中时读取合成标签，并按标签分派分析结构（low→单一 PCP 直接处理；moderate→MDT 迭代讨论；high→ICT 分阶段团队并汇合报告），分派记录按会话隔离保存于自有服务 complexityRoute，同时通过 complexity_route_event 工具提供合成事件入口。插件不实现临床推理、专家招募、迭代共识或最终决策合成。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ffed1398c2a83b513557bd287900102f17a74c25267fef1878a80b2ca23cd026"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5665c3e4f22b04431fbe8bf90cd7bd0981462662bb61e18f02faece28d48f3dc"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "001eeb3e10908129268f7df0c39308b312a09a71af1628e3c7d54f71502205c3"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/172d08138e908ee063adcff2",
+  "entryVersion": "551c3fde4a499f9f0ecb76b7420cf1943b9cc62d2ef820a475eff1a8cc9e9b48",
+  "description": "HealthFlow 受治理经验记忆插件（contextMemory 角色）。通过 ctx.systemPrompt.section 在规划上下文组装点注入由记忆库 M 和当前任务画像 ct 动态筛选出的有界规划上下文 Ri：先按记忆类型做资格门控（safeguard 要求风险标签重叠、dataset_anchor 要求数据集签名精确匹配、workflow 要求任务族一致、code_snippet 要求 schema/操作级相关），再按归一化五元加权兼容性函数 score(Ej,ct)=Σu∈{task,dataset,schema,risk,conf} wu·su 排序（参考配置权重相等，su∈[0,1]），按全局预算 K=6 与每类预算 Ktype=2 截断，最后按（memory_type, routing_category, applicability_scope）分组冲突去重，同组仅保留最高分活跃项。任务终局后由宿主调用公开函数 applyTerminalUpdate 或通过 emit('hf-context-memory-e0fffd/terminal') 事件触发：执行 M_{t+1}=Update(M_t\\D_t,U_t)∪Enew_t，先移除终局反思器判定失效的 D_t，再对保留项施加置信度类非退役更新，最后按终局结局类别 o_t 的门控（failed 仅允许 safeguard，recovered 仅允许 safeguard 与修正轨迹支撑的过程类，success 允许全部四类）追加新经验。未被选中或输掉一次冲突不算删除依据。仅关闭本插件时规划上下文不含经验项且终局后库不变。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "9aedb8466c268a7ec1e96bbd187e498e121a022e59ba28a1cec65588f77a5a16"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "63c74fd63f0194d5d0c9b0fe533721d7d3be46b34d8db7d3104685ef3e0db625"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "0ec0443d9698a8253da894e20db2f1bbd7760f7ef8e76bfd52020f44f0e60373"
+    }
+  ]
+}

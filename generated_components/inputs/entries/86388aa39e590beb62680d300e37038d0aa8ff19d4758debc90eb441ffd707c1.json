@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e84489336ec1d00b4d6e6e3f939d11b03cadbcd3d3535eccbb0eaf568fc9b772",
+    "type": "skill",
+    "name": "memory-usage-quantify",
+    "description": "从一次通话的实际消息记录中识别 AI 代理主动引用的记忆，统计记忆使用量（0-22）并区分是否使用记忆，同时结合本患者既往通话记录给出通话前已存记忆条数（首次通话为 0）。适用于需要逐次通话量化多轮记忆使用情况的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：单次通话记忆使用量上限 22 的来源与是否需强制截断。",
+      "通话前已存记忆条数需来自外部持久存储；本次组合无该存储入口，需另行配置后才能给出该字段。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "health-care",
+      "subdomain": "patient-memory",
+      "task": "usage-quantification",
+      "inputs": [
+        {
+          "type": "memory-reference-record",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "memory-usage-count",
+          "format": "integer"
+        },
+        {
+          "type": "available-memory-count",
+          "format": "integer"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: memory-usage-quantify\ndescription: \"从一次通话的实际消息记录中识别 AI 代理主动引用的记忆，统计记忆使用量（0-22）并区分是否使用记忆，同时结合本患者既往通话记录给出通话前已存记忆条数（首次通话为 0）。适用于需要逐次通话量化多轮记忆使用情况的场景。\"\n---\n\n# memory-usage-quantify\n## 输入\n一次通话中 AI 代理实际引用的记忆记录。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：一次通话中 AI 代理与患者（及系统）的消息记录，按时间顺序排列，每条含发言人角色（AI 代理 / 患者 / 系统 / 工具）与文本内容。\n- 判定每个 AI 代理消息是否主动引用了一条已存记忆：仅当 AI 代理消息的内容明确提及、按编号/要点加载了先前存下的患者信息（如既往报告的症状、用药顾虑、生活方式因素、照护偏好、非临床信息）时，才记一次引用；每条消息可引用多条。\n- 不计入引用：患者或系统消息中的内容；仅为确认患者同意或安全护栏的提示；AI 代理一般性、与既往患者信息无关的寒暄或临床建议；未在消息中实际出现的“可能引用”。\n- 去重计数：同一记忆条目在一次通话中被多处引用只计 1 条（以消息中标识的记忆序号或内容所对应的不同记忆条目为计）；无法区分的逐条列出并各自计数，并标记“无法去重”风险。\n- 标记每条引用，为第2步提供“本次通话主动引用记忆清单”。\n   预期 通话逐条引用记录，字段：call_id、referenced_memories（每条含对话轮次/消息序号、所引记忆条目标识或摘要、AI 原句片段）；空清单表示未发现 AI 主动引用。\n   失败时 消息记录缺失、无时间顺序或无法识别 AI 代理发言人时停止该次通话处理，报告缺失字段（如 speaker_role、utterance_text）与不可判定原因；不得凭推测补写引用。\n2. - 输入：第1步的“本次通话主动引用记忆清单”。\n- 记忆使用量 = 清单中不同记忆条目数（0 条即未使用记忆）。\n- 取值范围 0 至 22。若计数超过 22，不截断原计数，保留原值并标记 usage_exceeds_22=true，注明该方法原文未说明 22 是否为硬截断上限。\n- 分类（互斥）：计数 = 0 -> “未使用记忆”；计数 > 0 -> “使用记忆”。\n- 不将未引用但已存的记忆计入使用量。\n   预期 每次通话的 memory_usage_count（整数 0-22，附越界标记）、memory_used（布尔）、usage_category（“未使用记忆”/“使用记忆”），继承引用明细。\n   失败时 若第1步无有效引用记录，则该通话标记为不可判定，不填 0 也不填其他猜测值；保留原引用风险标记。\n3. - 输入：本次通话的 memory_usage_count 与 memory_used（第2步）。\n- 区分并分别输出：memory_used=false（使用量 0）的通话标识为 memory_zero；memory_used=true（使用量 > 0）的通话标识为 memory_positive。\n- 两者互斥，同一通电话只落入一类；不得从使用量为 0 推断“患者无记忆”，也不得从 > 0 推断“患者使用意愿低/高”。\n- 按类分别汇总：计数 memory_zero 通话数、memory_positive 通话数、各自占比；占比分母为已成功判定通话数的总和，跳过不可判定通话并单独报告其数量。\n- 若需报告“使用记忆通话”内部的平均使用量分布，只在 memory_used=true 的通话中计算，不混入 0 使用通话。\n   预期 分类结果数组：每通话含 call_id、memory_class（memory_zero/memory_positive）、memory_usage_count、memory_used；汇总字段 memory_zero_count、memory_positive_count、占比及不可判定通话数。\n   失败时 当某通电话使用量不可判定时，不将其归入两类，并列入不可判定名单；没有有效通话时输出空分类与缺项说明，不得用 0 填充缺失记录。\n4. - 输入：本患者既往通话的已存记忆清单（来自外部持久化存储或用户提供的该患者历史数据）。\n- 通话前已存记忆条数 = 本次通话开始前该患者已有的不同记忆条目数。\n- 首次通话（该患者无任何既往通话记录、无已存记忆）时，可用记忆条数 = 0，并在输出中标记 is_first_call=true。\n- 非首次通话时，按传入的既往已存记忆清单计数，记录命名来源来源的输入来源标识。\n- 不把本次通话新产生的信息或引用算入“通话前”可用条数；该字段与 memory_usage_count 相互独立。\n- 若该患者历史记录与本次引用内容不一致，不改写历史数据，仅标注差异。\n   预期 每次通话的 pre_call_available_memories（整数）、is_first_call（布尔）、source_of_history（“无既往通话/外部存储/用户提供”之一），首次通话必为 0。\n   失败时 若非首次通话且未提供该患者既往已存记忆清单、也无外部持久存储入口时，停止该通话的该字段并报告缺项：pre_call_available_memories 为不可判定（不得用 0 冒充首次通话，也不得用引用条数代替）；memory_usage_count 等其他字段照常输出。\n5. - 汇总输出每个通话一条记录，字段：call_id、memory_usage_count（0-22，越界保留并标记）、memory_used、memory_class（memory_zero/memory_positive）、pre_call_available_memories、is_first_call。\n- 全部通话都产出 memory_usage_count；is_first_call=true 的通话 pre_call_available_memories 为 0；非首次且历史可得时给出计数，历史缺失时给出缺项状态。\n- 给出使用量为 0 与 >0 的通话划分及各自计数。\n- 更新记忆使用时，不改变本通话已给出的使用量与分类；缺项通话在输出中明确留空并附说明。\n   预期 最终逐通话表：包含 plan.output 要求的全部字段（memory_usage_count、pre_call_available_memories），以及 memory_used、memory_class、is_first_call 和缺项说明列表。\n   失败时 任一通话关键字段（消息记录、发言角色）缺失时输出缺项清单并保留其余通话结果；不得用猜测值、0 或默认类别补齐缺失值。\n## 输出\n每次通话的记忆使用量（0-22）及通话前可用记忆条数。\n## 完成条件\n每次通话都产出记忆使用量；使用量为 0 的通话与使用量大于 0 的通话可区分；首次通话的可用记忆条数为 0。\n每次通话都产出记忆使用量；使用量为 0 的通话与使用量大于 0 的通话可区分；首次通话的可用记忆条数为 0。\n## 离线自检\n正常输入 合成输入：患者 P1 有两条通话。第1次通话（首次）消息记录：AI 代理开场问候并询问血压与用药情况，未提及任何既往信息；被引用记忆清单为空。第2次通话消息记录：AI 代理先引用第1次患者提到的“早晨服药后头晕”（记忆 A），随后在第3轮再次提到该头晕条目（同一记忆 A），并在第5轮引用“偏好电话联系”这一居家偏好（记忆 B）。第1步列出第2次通话不同引用条目 {A,B}；第2步计数 2，类别“使用记忆”；第3步 memory_positive；第4步第1次 is_first_call=true、pre_call_available_memories=0，第2次输入既往已存记忆清单 [A,B,C]（3 条），is_first_call=false、pre_call_available_memories=3；第5步输出第1次：memory_usage_count=0、memory_zero、pre=0；第2次：memory_usage_count=2、memory_positive、pre=3。\n条件不满足 合成输入：患者 P2 第1次通话消息记录：AI 代理与系统完成同意确认并给出一般性随访建议，未提及既往信息，第1步空清单；第2次通话消息记录：AI 代理连续引用同一记忆条目 C 三次（人为重复），第1步去重后为 {C}，第2步计数 1；但患者 P2 的既往已存记忆清单未提供且无外部持久存储入口，第4步 is_first_call=false 因本次引用 C 可判断非首次，但 pre_call_available_memories 标为不可判定并报告缺项，第5步输出第2次 memory_usage_count=1、memory_positive、pre_call_available_memories=null（缺项说明：缺乏该患者通话前已存记忆输入）；第1次照常输出 memory_usage_count=0、memory_zero、pre=0。若某通话消息缺少发言人角色，则该通话整体不可判定并列入缺项清单，不用 0 填充。\n## 限制\n待确认：单次通话记忆使用量上限 22 的来源与是否需强制截断。\n通话前已存记忆条数需来自外部持久存储；本次组合无该存储入口，需另行配置后才能给出该字段。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"memory-usage-quantify\",\n    \"functionIds\": [\n      \"memory-usage-quantify\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"currentModel 可直接完成：从通话记录中识别并计数被主动引用的记忆条数（0-22），区分使用量为 0 与大于 0 的通话，并记录通话前已存记忆条数（首次通话为 0）；若移除它将缺少“每次通话记忆使用量及通话前可用记忆条数”这一独立结果。属独立多步计数规程，无需外部入口。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Memory usage was quantified as the number of memories actively referenced during each call, ranging from 0\\n(no memory usage) to 22 memories per interaction. The\\nsystem’s memory use algorithm prioritized conversationally\\nand clinically relevant information, with specific optimizations to improve the smoothness of memories; to avoid\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Importantly, first\\ncalls with any patient cannot use memories since none have\\nbeen generated yet; only second and subsequent calls have\\nthe potential to reference previously stored memories from\\nearlier interactions. The distribution of memory usage showed\\nthat 94.3% (4165/4415) of calls used no memories, 2.2%\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"us to examine whether memory effects were consistent across\\ndifferent analytical samples and to isolate the impact of\\nmemory usage from general call completion patterns.\\nTwo features of the data constrained power for patientreported outcomes: (1) memory use was rare (≈5.7%,\\n250/4415 of all calls; 94.3%, 4165/4415 had 0 memories),\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次通话中 AI 代理实际引用的记忆记录。\",\n      \"steps\": [\n        \"读取该次通话中被 AI 代理主动引用的记忆记录。\",\n        \"统计被主动引用的记忆条数作为记忆使用量，取值范围 0（未使用记忆）至 22 条。\",\n        \"区分使用量为 0 的通话与使用量大于 0 的通话。\",\n        \"记录该患者本次通话前已存记忆条数；首次通话因尚无记忆，可用记忆为 0。\",\n        \"输出每次通话的记忆使用量（0-22）及通话前可用记忆条数。\"\n      ],\n      \"output\": \"每次通话的记忆使用量（0-22）及通话前可用记忆条数。\",\n      \"success\": \"每次通话都产出记忆使用量；使用量为 0 的通话与使用量大于 0 的通话可区分；首次通话的可用记忆条数为 0。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"health-care\",\n        \"subdomain\": \"patient-memory\",\n        \"task\": \"usage-quantification\",\n        \"inputs\": [\n          {\n            \"type\": \"memory-reference-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"memory-usage-count\",\n            \"format\": \"integer\"\n          },\n          {\n            \"type\": \"available-memory-count\",\n            \"format\": \"integer\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Memory usage was quantified as the number of memories actively referenced during each call, ranging from 0\\n(no memory usage) to 22 memories per interaction. The\\nsystem’s memory use algorithm prioritized conversationally\\nand clinically relevant information, with specific optimizations to improve the smoothness of memories; to avoid\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：单次通话记忆使用量上限 22 的来源与是否需强制截断。\",\n      \"通话前已存记忆条数需来自外部持久存储；本次组合无该存储入口，需另行配置后才能给出该字段。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每次通话都产出记忆使用量；使用量为 0 的通话与使用量大于 0 的通话可区分；首次通话的可用记忆条数为 0。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：患者 P1 有两条通话。第1次通话（首次）消息记录：AI 代理开场问候并询问血压与用药情况，未提及任何既往信息；被引用记忆清单为空。第2次通话消息记录：AI 代理先引用第1次患者提到的“早晨服药后头晕”（记忆 A），随后在第3轮再次提到该头晕条目（同一记忆 A），并在第5轮引用“偏好电话联系”这一居家偏好（记忆 B）。第1步列出第2次通话不同引用条目 {A,B}；第2步计数 2，类别“使用记忆”；第3步 memory_positive；第4步第1次 is_first_call=true、pre_call_available_memories=0，第2次输入既往已存记忆清单 [A,B,C]（3 条），is_first_call=false、pre_call_available_memories=3；第5步输出第1次：memory_usage_count=0、memory_zero、pre=0；第2次：memory_usage_count=2、memory_positive、pre=3。\",\n  \"negative\": \"合成输入：患者 P2 第1次通话消息记录：AI 代理与系统完成同意确认并给出一般性随访建议，未提及既往信息，第1步空清单；第2次通话消息记录：AI 代理连续引用同一记忆条目 C 三次（人为重复），第1步去重后为 {C}，第2步计数 1；但患者 P2 的既往已存记忆清单未提供且无外部持久存储入口，第4步 is_first_call=false 因本次引用 C 可判断非首次，但 pre_call_available_memories 标为不可判定并报告缺项，第5步输出第2次 memory_usage_count=1、memory_positive、pre_call_available_memories=null（缺项说明：缺乏该患者通话前已存记忆输入）；第1次照常输出 memory_usage_count=0、memory_zero、pre=0。若某通话消息缺少发言人角色，则该通话整体不可判定并列入缺项清单，不用 0 填充。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3eaba33d98de567c92f0e4ecf3d901d66ac343962da71932c344108df6b40218",
+    "type": "skill",
+    "name": "llm-judge-report-evaluation",
+    "description": "给定同一图像对应的模型生成报告 r̂i 与参考报告 r，由当前 DSH 模型按五个维度各评 1–10 分，计算单例总分 Si，并汇总各维度均值与 Si 总均值。适用于成对文本评审；评委为当前模型，分数不可直接与原实验对比。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "评委模型由原文 GPT-4o-mini 换为当前 DSH 模型（如 DeepSeek），按相同五维与 1–10 量表评分，分数可能与原文不同，不声称复现原实验分数。",
+      "待确认：原文称判官在“固定评估提示”下评分，但该提示的具体文本未在材料中给出；本项按原文五维定义与评分规则执行，提示文本未固定。",
+      "待确认：原文要求判官独立于报告生成方；本项仅做文本评审，用户需提供成对的生成报告与参考报告，不含判官自身参与生成的情形。",
+      "原文指出报告需在同一图像下与参考报告配对；若用户给出的报告对中 r̂i 与 ri 并非来自同一图像，评审结论无效，需由用户保证配对正确。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-reporting",
+      "subdomain": "radiology-report-evaluation",
+      "task": "llm-as-judge-scoring",
+      "inputs": [
+        {
+          "type": "report-pair",
+          "format": "text"
+        },
+        {
+          "type": "test-case-list",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "per-case-judge-scores",
+          "format": "table"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-reporting",
+      "subdomain": "radiology-report-evaluation",
+      "task": "score-aggregation",
+      "inputs": [
+        {
+          "type": "per-case-judge-scores",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "aspect-and-overall-averages",
+          "format": "table"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: llm-judge-report-evaluation\ndescription: \"给定同一图像对应的模型生成报告 r̂i 与参考报告 r，由当前 DSH 模型按五个维度各评 1–10 分，计算单例总分 Si，并汇总各维度均值与 Si 总均值。适用于成对文本评审；评委为当前模型，分数不可直接与原实验对比。\"\n---\n\n# llm-judge-report-evaluation\n## 输入\n同一图像对应的模型生成报告 r̂i 与参考报告 ri 的成对列表（每例一份 r̂i 与一份 ri，按测试例编号对应），以及需要评估的测试例清单。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 从输入读取需要评估的测试例清单，逐例取出一份生成报告 r̂i 与同一图像的参考报告 ri，按测试例编号一一配对；不改写、不截断报告文本。\n- 若某例只有 r̂i 或只有 ri，标记该例缺项（缺 r̂i 或缺 ri），不得用猜测文本补齐。\n- 若用户声明 r̂i 与 ri 并非来自同一图像，标记该例配对无效，评审结论不成立。\n- 输出完整配对列表，每行含例号、r̂i、ri。\n   预期 成对列表：每行含例号、r̂i、ri，以及该例是否缺项或配对无效的标记。\n   失败时 输入无测试例清单或报告对为空时停止并报告缺项；某例仅缺一侧时只在该例标缺项，其余例照常进入后续步骤。\n2. - 由当前 DSH 模型充当判官，对每例 (r̂i, ri) 在 1–10 整数量表上分别评定五项，分数越高表示质量越好：\n- ① scov 关键发现覆盖度：r̂i 是否覆盖 ri 中的关键发现。\n- ② scons 与原报告一致性：r̂i 与 ri 内容相符的程度。\n- ③ sdiag 诊断准确性：r̂i 的诊断结论是否正确。\n- ④ sstyle 与典型放射报告风格对齐：是否符合常规放射科报告写法。\n- ⑤ sconc 简洁清晰度：是否简明清晰。\n- 每例五个维度都必须给出整数分，不得缺项；未在材料中给出固定评估提示的具体文本，以及各分值对应的等级判据，按上述五维定义直接评分，不编造固定阈值。\n- 评委为当前模型，非 GPT-4o-mini，分数可能不同，不声称复现原实验分数。\n- 标记缺项或配对无效的例不给分。\n   预期 评分表：每例一行，含例号与 (scov, scons, sdiag, sstyle, sconc) 五个 1–10 整数分，或标记缺项/配对无效。\n   失败时 某例无法评出五维分数时只标记该例缺项，不猜测分补齐；其余例照常评分。\n3. - 对每个给出五维分数的例，计算单例总分 Si=(scov+scons+sdiag+sstyle+sconc)/5。\n- 缺项或配对无效的例不计算 Si，保持缺项标记。\n   预期 单例总分表：每例含例号、五维分数与 Si，或标记缺项/配对无效。\n   失败时 若某例分数缺失或不在 1–10 整数范围内，标记该例无效、不计入汇总，并报告该例。\n4. - 按测试例编号逐行输出：例号、scov、scons、sdiag、sstyle、sconc 五个 1–10 分与单例总分 Si；每行与输入报告对一一对应，不遗漏、不合并测试例，缺项例也保留其行并写明缺失项。\n   预期 逐测试例表：例号、scov、scons、sdiag、sstyle、sconc、Si（或缺失标记）。\n   失败时 若有例缺五项之一或 Si，在表中明确指出缺失项，不删除该行，不补分。\n5. - 对全部有效例（五维分数与 Si 齐全的例）求各维度分均值（scov、scons、sdiag、sstyle、sconc 各自均值）以及 Si 的跨例总均值。\n- 在汇总表注明：评委为当前模型而非 GPT-4o-mini，分数不可直接与原实验对比；并注明有效例数与排除例数。\n   预期 汇总表：五个维度分均值与 Si 跨例总均值，附评委差异说明与有效例数。\n   失败时 若没有任何有效例，不输出均值，报告全部例缺项/无效的清单。\n6. - 检查每个测试例均有五个 1–10 整数分与一个 Si；汇总表含五维均值与 Si 总均值；逐测试例表行数与输入测试例清单数一致。\n- 任一项不满足时指出具体缺失例号或缺项，不用猜测分补齐，其余输出照常交付。\n   预期 完整交付：逐测试例表、汇总表与核对结论（一致或列明缺项）。\n   失败时 核对发现缺失或错位时，在最终报告中列出缺项例号与缺失项；不补分、不重写已给出且有效的分数。\n## 输出\n逐测试例表（例号、scov、scons、sdiag、sstyle、sconc 五个 1–10 分及单例总分 Si），以及汇总表（五个维度分均值与 Si 跨例总均值）。\n## 完成条件\n每个测试例给出五个 1–10 分与一个总分 Si；汇总给出五个维度均值与总均值；每行分数与输入报告对一一对应，无缺项或错位。\n每个测试例输出五个 1–10 的分数和一个总分；汇总给出五维平均与总平均；分数与输入报告对一一对应。\n## 离线自检\n正常输入 合成输入：两例。例1：r̂1 与 r1 均描述同一图像、均含“右肺底小结节影、心影不大”，r̂1 以“所见/结论”分节简明写出。例2：r̂2 遗漏 r2 的“左上肺尖纤维灶”，但诊断结论一致，写法略啰嗦。步骤推得：例1 判官给 scov=9、scons=9、sdiag=9、sstyle=8、sconc=8，S1=(9+9+9+8+8)/5=8.6；例2 给 scov=6、scons=7、sdiag=8、sstyle=6、sconc=6，S2=(6+7+8+6+6)/5=6.6。汇总均值：scov=7.5、scons=8.0、sdiag=8.5、sstyle=7.0、sconc=7.0、Si 总均值=7.6，并注明评委为当前模型、非 GPT-4o-mini。逐测试例表2行与输入例数一致。\n条件不满足 合成输入：三例。例1 配对有效且文本完整，判官给五维分 (8,8,8,7,8)，S1=7.8。例2 只提供 r̂2、缺 r2，步骤1标缺项并保留行，不评分、不计入汇总。例3 用户声明其 r̂3 与 r3 来自不同图像，步骤1标配对无效，不给分。步骤4逐表保留3行并写明例2缺参考报告、例3配对无效；步骤5仅以例1计算汇总（五维均值即例1各分值，Si 总均值=7.8，有效例数1、排除例数2），并注明评委差异；步骤6核对报告例2、例3的缺失项，不以猜测分补齐。\n## 限制\n评委模型由原文 GPT-4o-mini 换为当前 DSH 模型（如 DeepSeek），按相同五维与 1–10 量表评分，分数可能与原文不同，不声称复现原实验分数。\n待确认：原文称判官在“固定评估提示”下评分，但该提示的具体文本未在材料中给出；本项按原文五维定义与评分规则执行，提示文本未固定。\n待确认：原文要求判官独立于报告生成方；本项仅做文本评审，用户需提供成对的生成报告与参考报告，不含判官自身参与生成的情形。\n原文指出报告需在同一图像下与参考报告配对；若用户给出的报告对中 r̂i 与 ri 并非来自同一图像，评审结论无效，需由用户保证配对正确。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"llm-judge-report-evaluation\",\n    \"functionIds\": [\n      \"llm-as-a-judge-report-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"给定同一图像的模型生成报告 r̂i 与参考报告 ri，由当前 DSH 模型（如 DeepSeek）充当判官，对每对 (r̂i, ri) 按五个固定维度各评 1–10 分：关键发现覆盖度 scov、与原报告一致性 scons、诊断准确性 sdiag、与典型放射报告风格对齐 sstyle、简洁清晰度 sconc；按 Si=(scov+scons+sdiag+sstyle+sconc)/5 计算单例总分，并对全部测试例求各维度均值与 Si 总均值。评分对象是用户提供的文本，全部由当前模型直接完成，无需专用权重或外部工具。评委模型由原文 GPT-4o-mini 换为当前模型，维度、等级与汇总方式不变，但分数可能不同，不声称复现原实验分数。移除本项则缺少五个维度、单例总分与跨例均值的全部评审输出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"VinBigData Chest X-ray Abnormalities Detection Dataset\\nhttps://www.kaggle.com/datasets/raddar/chest-xray-images-and-reports\\n(originally from https://openi.nlm.nih.gov)\\n\\n\\n\\n\\nSayeedi et al.\\n\\non GPT-4o-mini. Given the reference report and the model-generated report for\\nthe same image, GPT-4o-mini is prompted to rate five key aspects on a 1–10\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"scale: (i) coverage of key findings, (ii) consistency with the original report, (iii)\\ndiagnostic accuracy, (iv) stylistic alignment with typical radiology reporting,\\nand (v) conciseness and clarity. Higher scores indicate better quality. We report\\nper-aspect averages as well as an overall average score across aspects and test\\ncases.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Let r̂i and ri denote the generated and reference reports for test case i. The\\njudge model takes this pair and, under a fixed evaluation prompt, outputs five\\nscores between 1 and 10:\\n \\ncons\\n, sconc\\n= J(r̂i , ri ),\\n(25)\\n, sstyle\\nscov\\n, sdiag\\ni\\ni , si\\ni\\ni\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"where the components correspond respectively to coverage of key findings, consistency with the original report, diagnostic accuracy, stylistic alignment, and\\nconciseness/clarity. We then define a simple overall judge score for case i as\\nSi =\\n\\nscov\\n+ scons\\n+ sdiag\\n+ sstyle\\n+ sconc\\ni\\ni\\ni\\ni\\ni\\n,\\n5\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and report averages of each component score and of Si over all test cases. Higher\\nvalues indicate better judged quality. On the VinBigData Chest X-ray Abnormalities Detection dataset, we compute mean Average Precision (mAP) at IoU\\n0.5 across the 14 abnormality classes. Given a predicted box b̂ and ground-truth\\nbox b, we use\\narea(b̂ ∩ b)\\n,\\n(27)\\nIoU(b̂, b) =\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"同一图像对应的模型生成报告 r̂i 与参考报告 ri 的成对列表（每例一份 r̂i 与一份 ri，按测试例编号对应），以及需要评估的测试例清单。\",\n      \"steps\": [\n        \"读取测试例清单，逐例取出一份生成报告 r̂i 与同一图像的参考报告 ri，按测试例编号一一配对；不改写或截断输入报告文本。\",\n        \"对每个测试例 i，由当前 DSH 模型充当判官，在 1–10 整数量表上分别评定五项：① 关键发现覆盖度 scov（生成报告是否覆盖参考报告的关键发现）；② 与原报告一致性 scons（与参考报告内容相符的程度）；③ 诊断准确性 sdiag（诊断结论是否正确）；④ 与典型放射报告风格对齐 sstyle（是否符合常规放射科报告写法）；⑤ 简洁清晰度 sconc（是否简明清晰）。分数越高表示质量越好；每例五个维度都必须给出，不得缺项。\",\n        \"记录该例五维分数（scov, scons, sdiag, sstyle, sconc），并计算单例总分 Si=(scov+scons+sdiag+sstyle+sconc)/5。\",\n        \"按测试例编号逐行输出：例号、五维分数、单例总分 Si，保证每行与输入报告对一一对应，不遗漏、不合并测试例。\",\n        \"对全部测试例求各维度分均值（scov、scons、sdiag、sstyle、sconc 各自均值）以及 Si 的跨例总均值，输出汇总表，并注明评委为当前模型、非原文 GPT-4o-mini，分数不可直接与原实验对比。\",\n        \"检查每个测试例均有五个 1–10 分与一个总分、汇总表含五维均值与总均值、行数与测试例清单数一致；不满足则指出缺失项，不用猜测分补齐。\"\n      ],\n      \"output\": \"逐测试例表（例号、scov、scons、sdiag、sstyle、sconc 五个 1–10 分及单例总分 Si），以及汇总表（五个维度分均值与 Si 跨例总均值）。\",\n      \"success\": \"每个测试例给出五个 1–10 分与一个总分 Si；汇总给出五个维度均值与总均值；每行分数与输入报告对一一对应，无缺项或错位。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-reporting\",\n        \"subdomain\": \"radiology-report-evaluation\",\n        \"task\": \"llm-as-judge-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"report-pair\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"test-case-list\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"per-case-judge-scores\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Let r̂i and ri denote the generated and reference reports for test case i. The\\njudge model takes this pair and, under a fixed evaluation prompt, outputs five\\nscores between 1 and 10:\\n \\ncons\\n, sconc\\n= J(r̂i , ri ),\\n(25)\\n, sstyle\\nscov\\n, sdiag\\ni\\ni , si\\ni\\ni\"\n        }\n      },\n      {\n        \"domain\": \"medical-reporting\",\n        \"subdomain\": \"radiology-report-evaluation\",\n        \"task\": \"score-aggregation\",\n        \"inputs\": [\n          {\n            \"type\": \"per-case-judge-scores\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"aspect-and-overall-averages\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"and report averages of each component score and of Si over all test cases. Higher\\nvalues indicate better judged quality. On the VinBigData Chest X-ray Abnormalities Detection dataset, we compute mean Average Precision (mAP) at IoU\\n0.5 across the 14 abnormality classes. Given a predicted box b̂ and ground-truth\\nbox b, we use\\narea(b̂ ∩ b)\\n,\\n(27)\\nIoU(b̂, b) =\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"评委模型由原文 GPT-4o-mini 换为当前 DSH 模型（如 DeepSeek），按相同五维与 1–10 量表评分，分数可能与原文不同，不声称复现原实验分数。\",\n      \"待确认：原文称判官在“固定评估提示”下评分，但该提示的具体文本未在材料中给出；本项按原文五维定义与评分规则执行，提示文本未固定。\",\n      \"待确认：原文要求判官独立于报告生成方；本项仅做文本评审，用户需提供成对的生成报告与参考报告，不含判官自身参与生成的情形。\",\n      \"原文指出报告需在同一图像下与参考报告配对；若用户给出的报告对中 r̂i 与 ri 并非来自同一图像，评审结论无效，需由用户保证配对正确。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个测试例输出五个 1–10 的分数和一个总分；汇总给出五维平均与总平均；分数与输入报告对一一对应。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：两例。例1：r̂1 与 r1 均描述同一图像、均含“右肺底小结节影、心影不大”，r̂1 以“所见/结论”分节简明写出。例2：r̂2 遗漏 r2 的“左上肺尖纤维灶”，但诊断结论一致，写法略啰嗦。步骤推得：例1 判官给 scov=9、scons=9、sdiag=9、sstyle=8、sconc=8，S1=(9+9+9+8+8)/5=8.6；例2 给 scov=6、scons=7、sdiag=8、sstyle=6、sconc=6，S2=(6+7+8+6+6)/5=6.6。汇总均值：scov=7.5、scons=8.0、sdiag=8.5、sstyle=7.0、sconc=7.0、Si 总均值=7.6，并注明评委为当前模型、非 GPT-4o-mini。逐测试例表2行与输入例数一致。\",\n  \"negative\": \"合成输入：三例。例1 配对有效且文本完整，判官给五维分 (8,8,8,7,8)，S1=7.8。例2 只提供 r̂2、缺 r2，步骤1标缺项并保留行，不评分、不计入汇总。例3 用户声明其 r̂3 与 r3 来自不同图像，步骤1标配对无效，不给分。步骤4逐表保留3行并写明例2缺参考报告、例3配对无效；步骤5仅以例1计算汇总（五维均值即例1各分值，Si 总均值=7.8，有效例数1、排除例数2），并注明评委差异；步骤6核对报告例2、例3的缺失项，不以猜测分补齐。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c324aa40cc871888cb07b0cb",
+  "entryVersion": "a02f9f29f2bae9022f2cd9be1f338656668b6ed56e9ec92ebe91fe3bc93550a1",
+  "description": "本插件只实现 RadCouncil 原文的记忆窗口控制：按 session id 分别维护合成轮次状态，并在 systemPrompt 读取路径裁剪或隔离 Radiologist 与 Reviewer 的上下文窗口。控制开启（config.controlEnabled 默认 true，依据原文始终限制记忆）时，首轮 Radiologist 只读取用户任务与 exemplar 报告，Reviewer 只读取用户任务与 Radiologist 初稿；进入后续轮次后，两方只读取用户任务与最近一轮通信，先前 exemplar 与更早轮次被移除且不可读取。控制关闭时保留并暴露全部已累计合成内容，形成可观察对照。两路宿主入口共用 processWindowEvent：1）ctx.on('session/event') 仅处理命名空间合成事件；2）无条件注册工具 agent-memory-window-control-sync，用 event 对象提交合成轮次并写入同一状态，再经注册的 systemPrompt section 在 assemble 时立即反映。仅处理合成任务、消息与抽象状态，不含真实个人记录、临床判断或外部服务调用；三轮上限及生成、审查、修订逻辑不在本项范围。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "77a5ec427292860fade8e1204a6aedb1ea405a9e3fc6c6a35915ffcbffdfa837"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "97084708d3c3afb06edc33aaab957fa1e18c503c973c25a04a09a9193b65df40"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b1b033c13713da9e2e641e8c5057bf2e1c8284cc239f0bc95ead3a110703d83d"
+    }
+  ]
+}

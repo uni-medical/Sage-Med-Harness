@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d7dc9d64dc37e73fb5001ef6",
+  "entryVersion": "798fa803e7cd10e8d0bc6a181b6d39bad781d39e65041c2559a6b61a74ab3c68",
+  "description": "本插件是在默认叠加模式下运行的 DSH context-memory 单文件 ESM 插件，inject 仅含 systemPrompt 与 tools。它把原始任务策略、本地证据和累计轨迹保存在按会话或默认作用域隔离的内存状态中，并通过 systemPrompt 动态 section 将当前本地上下文暴露给后续组装。工具 care-ctx-memory-tool 提供：loadRubric 一次性载入并冻结任务级 rubic（states 的顺序、语义与 evidenceRequirements，以及 transitionStructure），同一 task 后续载入不同 rubic 会被拒绝复现；initInstance 绑定初始类别和本地观测值；selectFeatures 按当前类别证据要求减去已观测特征键，得到待补取特征；recordEvidence 把新证据写入本地上下文并重算待补取项；buildRemoteView 只输出 currentCategory、排序后的 availableFeatureTypes 和规则级 transitionStructure，不携带任何原始观测值；applyGuidance 接收抽象 guidance.candidateStateIds 与宿主本地模型产生的 localRecompute（category、reason、evidenceFeatureTypes），校验所引用证据确实存在于本地，再执行约束合并：仅允许保持当前类别或迁移到指导候选类别，成功则更新类别、理由并追加轨迹；getContext 读取初始类别、本地证据、更新类别、理由和累计更新；clear 清理作用域或任务状态。插件不负责证据充分性门控、阶段推进、远端模型调用或最终合规拦截；不生成医疗推断或阈值。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "96a402fcd12f6984705b4f804692f5398ddfdaa19aaace307236b3e19579120c"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "2ed44198431006d26797e31b1f9386e2f9fb5fdbbea0e4c5c7080b60769e2214"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "afe4168245a534ebcd72ea655210fd96eabf8ada64e9376aee8160f81faf60af"
+    }
+  ]
+}

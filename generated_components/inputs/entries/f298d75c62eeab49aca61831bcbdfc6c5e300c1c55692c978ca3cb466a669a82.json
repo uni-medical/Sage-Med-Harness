@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:c61b0938ec0f594f0bfddb312b35a519c91e302bb51ff33b78b74adac429a81f",
+    "type": "skill",
+    "name": "scientific-critic-review",
+    "description": "对同一问题下全部 scientist agent 已提交的回答逐一审阅，指出每条回答的局限并汇总跨回答的系统性局限。输入为问题本身和回答列表，输出覆盖全部回答的批评意见，无需外部工具。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：Scientific Critic 与各 scientist agent 的调用方式、回答数量及交互轮次原文未交代；当前 Skill 仅接受已提交的回答列表作为输入，不决定回答的收集或轮次。",
+      "若原文评审依赖特定评委模型产生隐藏评分或固定结论，当前模型直接评审会与原文不同，不复现原实验分数；材料未表明该评审需要原模型权重。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "scientific-review",
+      "subdomain": "multi-agent-response-critique",
+      "task": "limitation-aggregation",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "markdown"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "text",
+          "format": "markdown"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: scientific-critic-review\ndescription: \"对同一问题下全部 scientist agent 已提交的回答逐一审阅，指出每条回答的局限并汇总跨回答的系统性局限。输入为问题本身和回答列表，输出覆盖全部回答的批评意见，无需外部工具。\"\n---\n\n# scientific-critic-review\n## 输入\n同一问题下全部 scientist agent 已提交的回答列表（每条含其观点与局限表述），以及原始问题本身。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 1) 从用户提供的原始问题与已提交回答列表中取输入，不索取未提供的数据。\n2) 为每条回答建立清单条目「回答编号、提出者标识、观点摘要、原文局限表述（无则记无）」。\n3) 该步由当前模型直接审阅，不使用外部工具。\n4) 清单仅整理，不新增或替换回答。\n   预期 回答清单：原问题 + 回答数量 + 每条条目的四字段 + 缺失项（若某条无正文或无可识别观点）。\n   失败时 输入为空或某条无法识别为回答时，停止整体审阅并向用户报告该条缺失/无法识别，不得补写未提供的回答。\n2. 1) 对清单中每条回答逐一审阅，检查：回应范围是否覆盖问题要点；论据是否与该回答陈述一致；结论适用范围是否被过度泛化。\n2) 局限只认回答原文明确表述的，或可从该回答内容直接核出的（如自承未验证某个关键假设）。每条局限必须标注对应回答编号和原文依据。\n3) 若原文无局限表述且无法直接核出，则记为「未自述且无可核出局限」。\n4) 该步由当前模型直接执行，不使用外部工具。\n   预期 逐条局限记录：每条回答的编号、局限项列表（每项含「局限描述、原文依据、可核出/自述」标记），无局限者单列。\n   失败时 某条无法审阅（原文缺失或自相矛盾无法判定）时，该条记为未审阅，其余照常审阅，并在报告中标明未审阅条。\n3. 1) 在逐条记录上汇总跨回答局限：\n- 共同局限：两个或以上回答共享的同类局限。\n- 共有缺口：同一问题要点在全部回答中均未被回应。\n- 跨回答冲突：两条仅有的原文结论互相矛盾。\n2) 区分「单个回答局限」与「跨回答系统局限」，系统局限须列出涉及的回答编号。\n3) 冲突类局限与问题描述局限分开标注；若仅有单条回答，系统局限可记「不适用（仅一条回答）」，不得空着不写。\n4) 该步由当前模型直接执行。\n   预期 汇总局限清单：共同局限、共有缺口、跨回答冲突三类，每项均列涉及的回答编号；单条回答时系统局限记不适用。\n   失败时 无跨回答局限时三类均写「未发现」，不得删除清单项，其余步骤照常。\n4. 1) 将逐条局限与汇总局限组装为最终批评意见：\n- 第一节「原问题与回答总数」；\n- 第二节「逐条批评」：按每条回答单列，格式为标题「回答编号（提出者）＋局限列表＋对结论的影响」；\n- 第三节「整体局限汇总」：共同局限、共有缺口、跨回答冲突。\n2) 若某条回答记为未自述且无可核出局限，在第二节保留该条并写明「未自述且无可核出局限」。\n3) 不遗漏任何回答，不把某条局限归到未作该表述的回答上，不凭推测补足。\n4) 该步由当前模型直接执行。\n   预期 最终批评意见：覆盖全部已提交回答，每条均单列其局限，并附整体局限汇总；不含遗漏回答。\n   失败时 若第二节存在未审阅条，则交付时须显著标出，说明该条局限尚未核实，其余部分照常交付。\n## 输出\n一份覆盖所有 scientist agent 回答的批评意见：对每个回答单独指出其局限并汇总整体局限。\n## 完成条件\n批评意见中每个 scientist agent 的回答都被单独指出其局限，且没有遗漏任何已提交的回答。\n批评意见中每个 scientist agent 的回答都被单独指出其局限，且没有遗漏任何已提交的回答\n## 离线自检\n正常输入 合成输入：原问题为X；三条回答（A、B、C）。A称「实构过的结论」并自述「未验证长期后果」；B称「与A相同的结论」但未自述局限，可从内容核出「仅单一情境验证」；C与A结论相反，称「相反的结论」并自述「样本量不足」。\n按步骤推得：1) 回答清单三条，四条均识别。2) 逐条局限：A「未验证长期后果」；B「仅单一情境验证」；C「样本量不足」。3) 汇总：共同局限「两回答共享同类局限」、共有缺口「未回应的要点」、冲突A与C矛盾。4) 批评意见覆盖A、B、C三条并附汇总。\n条件不满足 合成输入：原问题为Y；三条回答中B的原文缺失，C的原文仅有自相矛盾的无结论句。\n按步骤推得：1) 回答清单三条，B记为缺失，C记为无法识别，停止整体审阅并报告B、C。2) 若仅B、C无法审阅而A完整，则A照常审阅并记其局限，B、C记为未审阅，不补写。3) 汇总仅基于可审阅回答，并对B、C不得作任何跨回答臆断。4) 批评意见显著标出B、C未审阅，交付时说明局限未核实。另：若用户仅给一条回答A，则系统局限记「不适用（仅一条回答）」，逐条部分仍完整输出。\n## 限制\n待确认：Scientific Critic 与各 scientist agent 的调用方式、回答数量及交互轮次原文未交代；当前 Skill 仅接受已提交的回答列表作为输入，不决定回答的收集或轮次。\n若原文评审依赖特定评委模型产生隐藏评分或固定结论，当前模型直接评审会与原文不同，不复现原实验分数；材料未表明该评审需要原模型权重。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"scientific-critic-review\",\n    \"functionIds\": [\n      \"critic-review-scientist-responses\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能是对多个 scientist agent 的回答逐一审阅、指出并汇总局限性的文本评审任务。原文指出 Scientific Critic 必须覆盖每个 scientist agent 回答的局限，其输出体量大于单个 scientist agent 的回答，核心动作是对已给出的回答文本逐条定位局限并汇总。输入与输出判据在材料中明确，可由当前模型直接完成，不需要外部工具、专用权重或命令行入口；目录候选未覆盖此项评审流程，故新建 Skill。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The\\nScientific Critic likely writes more than the scientist agents since the Scientific Critic must\\naddress the limitations of every agents’ response while each scientist agent is only concerned\\nwith providing its own opinions. \\n\\nWhile the new code still computes random\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"同一问题下全部 scientist agent 已提交的回答列表（每条含其观点与局限表述），以及原始问题本身。\",\n      \"steps\": [\n        \"汇总本批次全部 scientist agent 回答，逐条建立回答清单，确认每条回答均被纳入且不新增或替换任何回答。\",\n        \"对每条回答逐一审阅，核对其对原问题的回应范围、论据完整性、结论的适用范围与自述或未自述的局限；已识别的局限必须与该回答原文对应，不得凭推测补足。\",\n        \"汇总各回答的共同局限与彼此冲突之处，区分属于单个回答的局限与跨回答的系统性局限。\",\n        \"形成覆盖每个回答的批评意见：对每个回答单独列出其局限，并说明该局限对其结论的影响；确保不含遗漏条目，也不把局限归错到未作该表述的回答上。\"\n      ],\n      \"output\": \"一份覆盖所有 scientist agent 回答的批评意见：对每个回答单独指出其局限并汇总整体局限。\",\n      \"success\": \"批评意见中每个 scientist agent 的回答都被单独指出其局限，且没有遗漏任何已提交的回答。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"scientific-review\",\n        \"subdomain\": \"multi-agent-response-critique\",\n        \"task\": \"limitation-aggregation\",\n        \"inputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"text\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The\\nScientific Critic likely writes more than the scientist agents since the Scientific Critic must\\naddress the limitations of every agents’ response while each scientist agent is only concerned\\nwith providing its own opinions. \\n\\nWhile the new code still computes random\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：Scientific Critic 与各 scientist agent 的调用方式、回答数量及交互轮次原文未交代；当前 Skill 仅接受已提交的回答列表作为输入，不决定回答的收集或轮次。\",\n      \"若原文评审依赖特定评委模型产生隐藏评分或固定结论，当前模型直接评审会与原文不同，不复现原实验分数；材料未表明该评审需要原模型权重。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"批评意见中每个 scientist agent 的回答都被单独指出其局限，且没有遗漏任何已提交的回答\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：原问题为X；三条回答（A、B、C）。A称「实构过的结论」并自述「未验证长期后果」；B称「与A相同的结论」但未自述局限，可从内容核出「仅单一情境验证」；C与A结论相反，称「相反的结论」并自述「样本量不足」。\\n按步骤推得：1) 回答清单三条，四条均识别。2) 逐条局限：A「未验证长期后果」；B「仅单一情境验证」；C「样本量不足」。3) 汇总：共同局限「两回答共享同类局限」、共有缺口「未回应的要点」、冲突A与C矛盾。4) 批评意见覆盖A、B、C三条并附汇总。\",\n  \"negative\": \"合成输入：原问题为Y；三条回答中B的原文缺失，C的原文仅有自相矛盾的无结论句。\\n按步骤推得：1) 回答清单三条，B记为缺失，C记为无法识别，停止整体审阅并报告B、C。2) 若仅B、C无法审阅而A完整，则A照常审阅并记其局限，B、C记为未审阅，不补写。3) 汇总仅基于可审阅回答，并对B、C不得作任何跨回答臆断。4) 批评意见显著标出B、C未审阅，交付时说明局限未核实。另：若用户仅给一条回答A，则系统局限记「不适用（仅一条回答）」，逐条部分仍完整输出。\"\n}"
+    }
+  ]
+}

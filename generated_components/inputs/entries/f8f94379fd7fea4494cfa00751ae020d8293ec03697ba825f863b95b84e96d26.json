@@ -1,0 +1,84 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3394362b9a6f5fc2b0e5ed4967b1b03779fb6d3ce74cf2a74fe16d69b097be93",
+    "type": "skill",
+    "name": "compare-dhi-paradigm-translatability",
+    "description": "依据原文方法，对治疗师个性化处方逐条核查能否改装进通用 DHI 工作表模板（仅调允许参数可翻译，否则不可翻译，缺模板记缺项），结合使用者提供的 LLM 翻译结果给出两范式可翻译比例汇总。适用于上线判读与计数，不依赖外部工具。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "通用 DHI 参数模板与工作表指令集的具体内容、以及模板中允许调整的参数集合待确认；须由使用者随输入提供",
+      "LLM 范式下的逐条可翻译结果须由使用者随输入提供（本次范围内未含 LLM 软件生成交付）；缺失时 LLM 比例不可复算，不得以论文 100% 数值代替",
+      "用当前模型作判读者而非原文人工判定；不复现原论文 100% vs 55% 固定数值"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "rehabilitation",
+      "subdomain": "digital-health-intervention",
+      "task": "translatability-assessment",
+      "inputs": [
+        {
+          "type": "therapist-prescription",
+          "format": "free-text"
+        },
+        {
+          "type": "dhi-parameter-template",
+          "format": "table"
+        },
+        {
+          "type": "worksheet-instruction-set",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "translatability-verdict",
+          "format": "table"
+        },
+        {
+          "type": "proportion-summary",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "rehabilitation",
+      "subdomain": "digital-health-intervention",
+      "task": "paradigm-comparison",
+      "inputs": [
+        {
+          "type": "therapist-prescription",
+          "format": "free-text"
+        },
+        {
+          "type": "dhi-parameter-template",
+          "format": "table"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "proportion-summary",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: compare-dhi-paradigm-translatability\ndescription: \"依据原文方法，对治疗师个性化处方逐条核查能否改装进通用 DHI 工作表模板（仅调允许参数可翻译，否则不可翻译，缺模板记缺项），结合使用者提供的 LLM 翻译结果给出两范式可翻译比例汇总。适用于上线判读与计数，不依赖外部工具。\"\n---\n\n# compare-dhi-paradigm-translatability\n## 输入\n治疗师针对每个动作目标写下的个性化处方（自由文本，含动作、顺序、目标、家庭/工作环境细节、应急分支等）、对应动作目标的工作表及指令集，以及由近十年数字康复试验汇总的通用 DHI 参数模板（允许参数：动作侧别、重复次数、保持时间、难度/目标选项等）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 接收三类输入：①治疗师为各动作目标（exerciseID）写下的个性化处方（自由文本）；②各动作目标的工作表及指令集；③通用 DHI 参数模板，含允许参数：动作侧别（左/右/双侧）、重复次数、保持时间、难度/目标选项（如关节活动范围或目标位置）。\n- 按 exerciseID 将处方分组并顺序编号 P01、P02……（同一条处方内多个同名目标只编一条；不同治疗师同一目标各编一条）。\n- 逐条核对：该处方所属 exerciseID 在输入的工作表指令集与参数模板中是否存在对应条目。不存在则记 现有-DHI判定=缺模板，理由=缺少该目标的模板，不编造工作表或参数。\n- 核对提示来源：原文 4.6.2 节（通用参数由近十年试验汇总）；模板具体内容由使用者提供。\n- 本步只做归组、编号与模板存在性核对，不做可翻译与否的判定。\n   预期 处方清单：每条含 处方编号、exerciseID、处方全文、模板是否存在（是/否）。模板缺失者已标为待后续记“缺模板”。\n   失败时 若未提供个性化处方或未提供通用 DHI 参数模板/工作表指令集，停止并报告缺失的输入及受影响范围；若只有部分 exerciseID 有模板，仅将无模板项记为缺模板，其余照常进入下一步，不猜测模板内容。\n2. - 对模板存在的每条处方执行两步改装检查，顺序固定：(i) 在对应 exerciseID 的工作表指令集中选择一个指令集，其文本指令须覆盖处方动作内容；(ii) 仅调整模板允许的参数（动作侧别、重复次数、保持时间、难度/目标选项或其子集），将处方中的取值写入参数。\n- 若处方仅给出参数取值（如“左侧 10次”“保持5秒”“ROM 90度”）并与某个工作表指令集一致，判 现有-DHI判定=可翻译，理由类别=仅调参数，写明所调参数名与取值、所选指令集。\n- 若处方未提及某些参数而仅需沿用模板默认值，不视为改动指令；在理由中注明“沿用默认参数”并列出其余所调参数。若连一个参数都未调且与某指令集文本一致，判可翻译，理由类别=仅调参数，所调参数=无，沿用全部默认值。\n- 若处方动作描述与任一工作表指令集文本不相符（需要改指令文本），不在本步判定，留给下一步归类为不可翻译。\n- 触发条件写清：可翻译仅在“存在可覆盖该动作的指令集”且“所有个性化内容均可表达为允许参数取值”时成立。\n   预期 每条模板存在处方的参数改装记录：现有-DHI判定=可翻译 或 待下一步/不可翻译，理由类别（仅调参数/待定），所调参数及取值、所选指令集、是否沿用默认值。\n   失败时 若无法确认处方某项个性化内容是否属于允许参数（模板未列明），记该项为“参数范围未明确”，不判可翻译；仅影响该条，其余条照常判定，并在结果中列出待确认项。\n3. - 检查每条处方的以下任一类内容是否出现：①程序性变化（改变练习程序或顺序、动作质量要求或目标，如把简单肩外展-内收替换为功能性立方体搬运）；②患者特定情境（家务物件、家居布局、工作日程等模板未收录对象，如加橡皮筋增大拇指外展-内收阻力）；③应急分支或替代步骤（患者因特定缺陷不能完成动作时的规则）；④新的补偿策略。\n- 出现任一类，即按原文判 现有-DHI判定=不可翻译，并记录具体触发原因类别（程序性变化/患者特定情境/应急分支/补偿策略），可多类并列。\n- 边界：若处方仅为上述目标选取模板内的“难度/目标选项”（如模板列出的活动范围档位），不计为程序性变化；若处方要求改变指令文本、添加模板未列的物件或规则，必须判不可翻译。\n- 若某条处方既无本步触发、又已在上步判为可翻译，则保持该判定不变；仅在上步标为“待定”且不触发本步时才沿用上步结论，否则触发本步即改为不可翻译。\n- 模板缺失项保持“缺模板”，不进入本步。\n   预期 每条处方的最终 现有-DHI判定（可翻译/不可翻译/缺模板）与理由类别及具体触发原因。可翻译者理由仅为调参数；不可翻译者列明类别。\n   失败时 若某条处方的内容性质难以归类（如同时像参数选项又像改变程序），按保守规则记为不可翻译并注明依据不足；对无法阅读的处方文本记为“无法判定”，不编造判定；其余条照常完成。\n4. - 收集使用者随输入提供的逐条 LLM 翻译结果记录（按处方编号对应）。\n- 对每条处方的 LLM 判定，仅当使用者记录表明该处方在 LLM 约束翻译（模型将自由文本处方转为可执行软件，保留患者特定程序、情境、应急分支、补偿策略）下被原样交付时，记 LLM范式判定=可翻译；若记录表明未能原样保留，记 不可翻译；若无对应记录，记 待提供LLM结果（不推算、不默认）。\n- 不以原研究的 100% 或 55% 数值替代任何一条或汇总；不将本步骤用于生成 LLM 软件。\n- 逐条注明来源（使用者提供的 LLM 结果记录编号/无）。\n   预期 每条处方的 LLM范式判定（可翻译/不可翻译/待提供LLM结果）及来源引用。\n   失败时 若使用者未提供任何 LLM 结果记录，全部条目标为“待提供LLM结果”；若仅部分提供，未提供条目标记该状态；不影响现有-DHI 判定与后续输出；不得以任何数值补齐。\n5. - 汇总每条处方形成判定表，逐行字段：处方编号、exerciseID、现有-DHI判定、现有-DHI理由（仅调参数并写参数名与取值 / 需改文本指令并写触发类别 / 缺模板）、LLM范式判定、LLM理由、来源（处方来源与 LLM 来源）。\n- 再列逐条计数：现有-DHI 可翻译数 A、不可翻译数 B、缺模板数 C；LLM 可翻译数 D、不可翻译数 E、待提供数 F；分别给出各总计。\n- 输出判定表本身，不做比例计算（比例在下一步）。\n   预期 判定表（逐条含判定、理由、来源）与两类范式的逐条计数（A/B/C 与 D/E/F）。\n   失败时 若某条处方状态为“无法判定”，在表中单列并计入对应“无法判定”计数，不并入可翻译或不可翻译；若判定表字段不齐（如来源缺失），标注缺失但仍输出已可确定字段，不补造来源。\n6. - 统计两种范式的可翻译比例，公式统一为：可翻译比例 = 可翻译条数 / 总条数。\n- 现有-DHI 范式：总条数 N = A + B + C（含缺模板项，按原文 40 条处方为总分母的口径，本文 N 以输入处方总数为准）；比例 = A / N。若 N=0 则记“不可算”。同时输出 A、B、C 与 N 供复算。\n- LLM 范式：仅当 D、E 两数均确定且 F=0（每条均有 LLM 结果）时，计算比例 = D / N；若 F>0，则将该比例标记为“不可算（缺 LLM 结果 F 条）”，不做部分比例推算。\n- 输出各中间计数以便逐条复算：A、B、C、N；D、E、F、N。\n   预期 比例汇总：现有-DHI 可翻译比例（A/N 及计数）；LLM 范式比例或其“不可算”状态及计数。\n   失败时 若总条数 N=0，两种比例均记“不可算”；任一计数缺失时不给出比例，仅列出缺项；不以原研究的固定比例填充。\n7. - 交付最终结果：①判定表（处方编号、exerciseID、现有-DHI 判定与理由、LLM 判定与理由、来源）；②两种范式的可翻译计数与比例汇总。\n- 在结果中注明：本判定由当前模型按给定判据直接判读，属模型判读而非原论文的人工判定；LLM 范式结果依赖使用者提供的逐条 LLM 翻译记录；若未提供则不计算 LLM 比例。\n- 自检可复算性：确认可翻译条数之和与比例算式一致、每条均有明确状态与理由；不一致则先修正判读记录再交付。\n   预期 最终交付物：判定表 + 两范式可翻译比例汇总 + 方法差异与限制说明；满足每条有判定及理由、比例可由逐条计数复算。\n   失败时 若交付前发现任一条无判定或比例无法由计数复算，报告差异条目并停止交付该汇总，不编造结论；部分缺 LLM 结果不阻止交付现有-DHI 结果，仅 LLM 比例标记不可算。\n## 输出\n每条个性化处方在现有 DHI 模板与 LLM 范式下的可翻译判定及理由（是否仅调参数或需改文本指令），两种范式的可翻译条目数与比例汇总\n## 完成条件\n每条处方都有明确的可翻译/不可翻译判定及理由，理由区分仅需调参数与需改文本指令；两种范式的可翻译比例可由逐条判定计数复算\n每条处方都有可翻译/不可翻译的明确判定及理由（是否仅调参数或需改文本指令）；两种范式的可翻译比例可复算\n## 离线自检\n正常输入 合成输入：某动作目标 EH01 模板存在，允许参数含侧别/重复/保持/难度选项。处方 P01「左侧、重复10次、保持5秒、难度选项2」→ 仅调参数、有对应指令集 → 现有-DHI 可翻译；P02「在练习中加橡皮筋阻力并改顺序为先搬运」→ 触发患者特定情境与程序性变化 → 不可翻译；P03 目标 EH09 无模板 → 缺模板。使用者提供 LLM 记录：P01 可翻译、P02 可翻译、P03 可翻译。判定表：P01 可翻译(仅调参数)、P02 不可翻译(程序性变化+患者特定情境)、P03 缺模板；LLM 三 条均可翻译（来源=提供的记录）。现有-DHI：A=1,B=1,C=1,N=3，比例 1/3；LLM：D=3,F=0，比例 3/3。比例均可由逐条计数复算。\n条件不满足 合成输入同上 P01、P02，P03 缺模板；但使用者未提供任何 LLM 翻译记录。则 LLM 三条均记“待提供LLM结果”（F=3），LLM 比例标记“不可算（缺 LLM 结果 3 条）”，不以 100% 代替；现有-DHI 结果照常：P01 可翻译（仅调参数）、P02 不可翻译、P03 缺模板，A=1,B=1,C=1,N=3，比例 1/3。另若某条处方文本无法读取，则该条记“无法判定”，单列计数，不计入 A/B/C，并报告该缺项。\n## 限制\n通用 DHI 参数模板与工作表指令集的具体内容、以及模板中允许调整的参数集合待确认；须由使用者随输入提供\nLLM 范式下的逐条可翻译结果须由使用者随输入提供（本次范围内未含 LLM 软件生成交付）；缺失时 LLM 比例不可复算，不得以论文 100% 数值代替\n用当前模型作判读者而非原文人工判定；不复现原论文 100% vs 55% 固定数值\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"compare-dhi-paradigm-translatability\",\n    \"functionIds\": [\n      \"compare-dhi-paradigm-translatability\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它将缺少“逐条判定处方在现有 DHI 模板与 LLM 范式下是否可翻译并统计比例”的独立交付；全部为文本判读与计数，当前模型直接完成，无外部工具依赖。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"For each of the 40 personalized prescriptions, we therefore examined whether it could be retrofitted into the generalized DHI template for the\\ncorresponding exercise goal by (i) selecting the associated worksheet-based instruction\\nset and (ii) adjusting only the allowed parameters. If a prescription required changing\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the textual instructions (for example, adding contingencies or patient-specific context)\\nrather than just tuning parameters, we considered it not translatable into intervention\\nsoftware within the current digital intervention paradigm.\\n\\n4.7 Data Availability & Reproducibility\\nThe study data including exercise prescriptions from therapists, the corresponding\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"pre-programmed intervention software that instantiate standard exercise worksheets\\n\\n\\n\\nThese modules encode fixed textual instructions (for example, generic upper extremity strengthening programs) and expose a\\nlimited set of parameters—such as number of repetitions, difficulty level, or target\\nside—to tailor treatment to individual patients.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"reported in digital rehabilitation trials over the past ten years, including exercise side\\n(left/right/bilateral) [38, 39], number of repetitions [7, 8, 40], pose hold time [9],\\nand predefined difficulty or goal options (for example, ranges of motion or target\\nlocations) [5, 6, 39, 41, 42].\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"whether each personalized exercise prescribed after the standardized-patient session\\ncould be translated into intervention software under (i) our LLM-based paradigm and\\n(ii) a generalized representation of current DHIs (Sec. \\n\\nUnder our proposed paradigm, all 40 personalized prescriptions (100%) could be\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"translated into intervention software, compared with 22/40 (55%) under the generalized existing DHI template (Fisher’s exact test, p < 0.01). All LLM-generated\\nintervention software compiled without syntax errors and were executable. Table 1\\nsummarizes the personalization features that could not be encoded within the existing\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"治疗师针对每个动作目标写下的个性化处方（自由文本，含动作、顺序、目标、家庭/工作环境细节、应急分支等）、对应动作目标的工作表及指令集，以及由近十年数字康复试验汇总的通用 DHI 参数模板（允许参数：动作侧别、重复次数、保持时间、难度/目标选项等）\",\n      \"steps\": [\n        \"逐条读取治疗师个性化处方，按动作目标（exerciseID）归组并编号；核对每条处方所属目标在通用 DHI 模板中是否存在对应的工作表指令集与允许参数集合，缺项记录为“无法判定/缺少模板”，不编造\",\n        \"对现有 DHI 模板范式，按原文判据逐条检查是否能通过以下两步改装：(i) 选择对应工作表指令集，(ii) 仅调整模板允许的参数（侧别、重复次数、保持时间、难度/目标选项）；两条均满足且无需改动文本指令则判“可翻译”，写明所调参数\",\n        \"凡处方需改动文本指令方可实现（例如新增应急分支/替代步骤、患者特定情境如家务物件、家居布局、工作日程、新的补偿策略或改变练习程序/顺序/目标），按原文判为“不可翻译”，并记录具体触发原因（属于修改文本指令的哪一类）\",\n        \"对 LLM 范式，根据使用者输入的逐条 LLM 翻译结果（若随输入提供）或基于同一处方可否在 LLM 约束翻译下保留原样交付的记录，逐条判定可翻译与否；若使用者未提供 LLM 生成/翻译结果，则仅输出“待提供 LLM 结果”标记，不以论文 100% 数值代替\",\n        \"对每条处方输出判定表：处方编号、目标、现有 DHI 范式判定（可翻译/不可翻译/缺模板）及理由（仅调参数或需改文本指令）、LLM 范式判定及理由，并标注来源\",\n        \"分别统计两种范式下可翻译条目数与总条目数，计算可翻译比例（可翻译数/总条目数），输出可复算的计数与比例；若 LLM 条目缺失则其比例标记为不可算\",\n        \"交付判定表与比例汇总，注明采用当前模型作判读者、非原文人工判定，不复现原论文 55% 与 100% 固定数值\"\n      ],\n      \"output\": \"每条个性化处方在现有 DHI 模板与 LLM 范式下的可翻译判定及理由（是否仅调参数或需改文本指令），两种范式的可翻译条目数与比例汇总\",\n      \"success\": \"每条处方都有明确的可翻译/不可翻译判定及理由，理由区分仅需调参数与需改文本指令；两种范式的可翻译比例可由逐条判定计数复算\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"rehabilitation\",\n        \"subdomain\": \"digital-health-intervention\",\n        \"task\": \"translatability-assessment\",\n        \"inputs\": [\n          {\n            \"type\": \"therapist-prescription\",\n            \"format\": \"free-text\"\n          },\n          {\n            \"type\": \"dhi-parameter-template\",\n            \"format\": \"table\"\n          },\n          {\n            \"type\": \"worksheet-instruction-set\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"translatability-verdict\",\n            \"format\": \"table\"\n          },\n          {\n            \"type\": \"proportion-summary\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"For each of the 40 personalized prescriptions, we therefore examined whether it could be retrofitted into the generalized DHI template for the\\ncorresponding exercise goal by (i) selecting the associated worksheet-based instruction\\nset and (ii) adjusting only the allowed parameters. If a prescription required changing\"\n        }\n      },\n      {\n        \"domain\": \"rehabilitation\",\n        \"subdomain\": \"digital-health-intervention\",\n        \"task\": \"paradigm-comparison\",\n        \"inputs\": [\n          {\n            \"type\": \"therapist-prescription\",\n            \"format\": \"free-text\"\n          },\n          {\n            \"type\": \"dhi-parameter-template\",\n            \"format\": \"table\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"proportion-summary\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"translated into intervention software, compared with 22/40 (55%) under the generalized existing DHI template (Fisher’s exact test, p < 0.01). All LLM-generated\\nintervention software compiled without syntax errors and were executable. Table 1\\nsummarizes the personalization features that could not be encoded within the existing\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"通用 DHI 参数模板与工作表指令集的具体内容、以及模板中允许调整的参数集合待确认；须由使用者随输入提供\",\n      \"LLM 范式下的逐条可翻译结果须由使用者随输入提供（本次范围内未含 LLM 软件生成交付）；缺失时 LLM 比例不可复算，不得以论文 100% 数值代替\",\n      \"用当前模型作判读者而非原文人工判定；不复现原论文 100% vs 55% 固定数值\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条处方都有可翻译/不可翻译的明确判定及理由（是否仅调参数或需改文本指令）；两种范式的可翻译比例可复算\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：某动作目标 EH01 模板存在，允许参数含侧别/重复/保持/难度选项。处方 P01「左侧、重复10次、保持5秒、难度选项2」→ 仅调参数、有对应指令集 → 现有-DHI 可翻译；P02「在练习中加橡皮筋阻力并改顺序为先搬运」→ 触发患者特定情境与程序性变化 → 不可翻译；P03 目标 EH09 无模板 → 缺模板。使用者提供 LLM 记录：P01 可翻译、P02 可翻译、P03 可翻译。判定表：P01 可翻译(仅调参数)、P02 不可翻译(程序性变化+患者特定情境)、P03 缺模板；LLM 三 条均可翻译（来源=提供的记录）。现有-DHI：A=1,B=1,C=1,N=3，比例 1/3；LLM：D=3,F=0，比例 3/3。比例均可由逐条计数复算。\",\n  \"negative\": \"合成输入同上 P01、P02，P03 缺模板；但使用者未提供任何 LLM 翻译记录。则 LLM 三条均记“待提供LLM结果”（F=3），LLM 比例标记“不可算（缺 LLM 结果 3 条）”，不以 100% 代替；现有-DHI 结果照常：P01 可翻译（仅调参数）、P02 不可翻译、P03 缺模板，A=1,B=1,C=1,N=3，比例 1/3。另若某条处方文本无法读取，则该条记“无法判定”，单列计数，不计入 A/B/C，并报告该缺项。\"\n}"
+    }
+  ]
+}

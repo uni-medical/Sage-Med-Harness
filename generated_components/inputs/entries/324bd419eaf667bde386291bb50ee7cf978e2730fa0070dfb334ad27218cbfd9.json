@@ -1,0 +1,52 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:999a7ec02d49b9fc7f64eded34843baee5eae7658426260a3eedb02c23e2a048",
+    "type": "skill",
+    "name": "anatomy-backbone-slot-assignment",
+    "description": "实现解剖骨架树诱导与槽位分配：将规范槽库 Φkeep 诱导为合法嵌套解剖骨架树，并完成第一轮槽分配、全局路径重指派与节点内语义重组，交付带唯一解剖路径的槽分配结果、骨架树及被移除槽记录。适用于需把新输入诱导槽挂到解剖层级上的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "解剖骨架的初始来源与节点命名规范待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "radiology",
+      "subdomain": "template-structuring",
+      "task": "anatomy-backbone-and-slot-assignment",
+      "inputs": [
+        {
+          "type": "slot-library",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "anatomy-slot-assignment",
+          "format": "json"
+        },
+        {
+          "type": "anatomy-backbone",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: anatomy-backbone-slot-assignment\ndescription: \"实现解剖骨架树诱导与槽位分配：将规范槽库 Φkeep 诱导为合法嵌套解剖骨架树，并完成第一轮槽分配、全局路径重指派与节点内语义重组，交付带唯一解剖路径的槽分配结果、骨架树及被移除槽记录。适用于需把新输入诱导槽挂到解剖层级上的场景。\"\n---\n\n# anatomy-backbone-slot-assignment\n## 输入\n规范槽库 Φkeep 与解剖层级骨架输入（或待诱导的解剖结构）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取规范槽库 Φkeep 与解剖层级骨架输入（可为空，需自行诱导）。\n- 若解剖骨架为空，则按 desc 嵌套规则诱导：顶层为 {\"desc\": {...}}，在 desc 下按解剖归属嵌套器官/部位节点，例如 chest 下含 lung、pleura、heart、breast 等子节点；每层节点均为 JSON 对象，无子节点时为空对象 {}。\n- 若输入已给出骨架，则校验其为合法嵌套 JSON 树（所有节点为对象、可递归解析），保留其结构；若节点命名规范与 desc 嵌套规则冲突，以已给骨架为准并在结果中标注“骨架命名规范待确认”。\n- 输出骨架树 backbone_tree。\n   预期 backbone_tree：合法嵌套 JSON 解剖骨架树（含 desc 根），及骨架来源标注（诱导或沿用输入）。\n   失败时 若输入骨架不是合法 JSON 或非嵌套树结构，停止本步并报告“骨架输入非法，需提供合法嵌套树或留空以诱导”；不臆造骨架。\n2. 第一轮槽分配：对 Φkeep 中每个诱导槽逐一判断其解剖归属。\n- 若槽的解剖位置能在 backbone_tree 中找到对应已有解剖路径，则将该槽指派到该路径。\n- 若没有匹配的已有路径但槽的解剖归属明确，则在骨架相应层级下提出新分支节点，并将该槽挂到新路径。\n- 若槽的解剖归属无法确定、或不属于解剖可描述范围（无任何可挂载的解剖位置），则移除该槽并记录到 removed_slots（含槽名与移除理由）。\n- 每个槽只产生一个处置结论：已有路径 / 新分支 / 移除，三者互斥。\n   预期 第一轮槽分配表 assignment_r1（槽名->解剖路径或新分支或移除）与 removed_slots 初表。\n   失败时 若某槽的解剖归属信息不足且无法判定，则按移除记录并写明理由，不猜测路径；若 Φkeep 为空则停止并报告“槽库为空，无槽可分配”。\n3. 全局路径重指派：遍历第一轮分配结果，结合更新后的骨架树为每个仍保留的槽确定唯一解剖路径。\n- 若某槽在第一轮挂接路径与新分支结构不一致、或骨架树已含更精确路径，则重指派到唯一对应路径。\n- 保证每个保留槽只挂在一个唯一解剖路径上，不重复挂载；若出现同一槽多路径冲突，按解剖层级最近的唯一路径归并。\n- 已被移除的槽不参与重指派，removed_slots 保持不变。\n   预期 全局重指派表 assignment_global（槽名->唯一解剖路径）与最终 removed_slots。\n   失败时 若存在无法归并到唯一路径的槽，则记录为“路径冲突未决”并保持其原路径，报告冲突槽名；不得任选其一。\n4. 节点内语义重组：仅在同一解剖节点内（同一解剖路径下）对槽做合并判定。\n- 合并的充分必要条件：两槽代表同一临床属性或测量目标，且解剖位置、侧别（左/右/双侧）、极性（正常/异常/方向）兼容；三者全满足才合并，合并后保留一个规范槽名并记录被并入槽。\n- 允许值集合的实质重叠仅作支持证据，不能单独作为合并依据；仅值集重叠而上述条件不全满足时不合并。\n- 位于不同解剖节点的槽不跨节点合并。\n- 合并后仍确保每个保留槽挂在唯一解剖路径上。\n   预期 重组后的槽分配结果 slot_assignment（槽名->唯一解剖路径），及 merged_slots 记录（被并入槽->保留槽）。\n   失败时 若合并条件仅部分满足（属性相同但侧别或极性不兼容），则不合并并保留为独立槽，报告该对槽的判定理由；其余槽照常完成。\n5. 汇总输出：生成带解剖路径的槽分配结果 slot_assignment、解剖骨架树 backbone_tree、被移除槽记录 removed_slots、合并记录 merged_slots。\n- 逐项自检：每个保留槽唯一挂载；合并槽满足位置/侧别/极性兼容；被移除槽均有记录；骨架树为合法嵌套 JSON。\n- 最终按计划输出结构返回全部字段；若存在“命名规范待确认”“路径冲突未决”等限制，在结果中显式标注，不隐瞒。\n   预期 最终产出：{slot_assignment, backbone_tree, removed_slots, merged_slots} 及限制标注。\n   失败时 若任一自检项不通过，停止交付并报告未通过项（哪个槽未唯一挂载/哪对合并不满足兼容/哪个移除缺记录/骨架树解析失败），不得以猜测补齐后交付。\n## 输出\n带解剖路径的槽分配结果与解剖骨架树。\n## 完成条件\n每个保留槽都挂在唯一解剖路径上；被合并的槽满足位置/侧别/极性兼容条件；被移除的槽有记录；骨架树为合法嵌套 JSON。\n每个保留槽都挂在唯一解剖路径上；被合并的槽满足位置/侧别/极性兼容条件；被移除的槽有记录；骨架树为合法嵌套 JSON。\n## 离线自检\n正常输入 合成输入：Φkeep=[左肺结节大小(数值,左侧), 右肺结节大小(数值,右侧), 胸膜积液(类别,双侧)], 骨架为空。\n- 第1步诱导骨架 {\"desc\":{\"chest\":{\"lung\":{},\"pleura\":{}}}}。\n- 第2步：左肺结节大小->chest.lung；右肺结节大小->chest.lung；胸膜积液->chest.pleura，无移除。\n- 第3步：三槽各唯一挂载。\n- 第4步：左/右肺结节经属性相同但侧别不兼容，不合并；胸膜积液独立。\n- 第5步输出 {slot_assignment:{左肺结节大小:desc.chest.lung, 右肺结节大小:desc.chest.lung, 胸膜积液:desc.chest.pleura}, backbone_tree, removed_slots:[], merged_slots:[]}，自检全通过。\n条件不满足 合成输入：Φkeep=[肺结节大小(数值,左侧,极性异常), 肺结节大小(数值,左侧,极性正常), 化验白细胞计数(非解剖槽)], 骨架为空。\n- 第1步诱导骨架含 desc.chest.lung。\n- 第2步：两个肺结节大小均挂 desc.chest.lung；化验白细胞计数无解剖归属，移除并记入 removed_slots（理由：无解剖位置可挂载）。\n- 第3步：保留槽各唯一挂载。\n- 第4步：两槽属性相同但极性不兼容（异常 vs 正常），不合并，仅记录判定理由；即使允许值集有重叠也不作为合并依据。\n- 第5步输出含 removed_slots=[化验白细胞计数]，merged_slots=[]，两槽保留为独立槽；自检通过。若某槽归属信息不足无法判定路径，则报告缺项并停止对应输出，不猜测补齐。\n## 限制\n解剖骨架的初始来源与节点命名规范待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"anatomy-backbone-slot-assignment\",\n    \"functionIds\": [\n      \"anatomy-backbone-and-slot-assignment\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"解剖骨架树诱导、第一轮槽指派（已有路径/新分支/移除）、全局路径重指派与节点内语义重组均为文本推理与嵌套 JSON 输出，无可用 CLI/MCP 入口，可由当前模型直接完成。移除它缺少带解剖路径的槽分配结果与骨架树。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"\\\"reasoning\\\": \\\"One brief sentence explaining the induced schema.\\\"\\n}\\n\\nFigure 44: System prompt for oncology-specific diagnostic predicate induction. \\n\\n- If multiple primary cancers are stated, extract triples for each relevant cancer.\\n\\n\\nFigure 45: System prompt for diagnostic-triple extraction. \\n\\nOutput JSON format as a nested tree:\\n{\\n\\\"desc\\\": {\\n\\\"chest\\\": {\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"\\\"lung\\\": {},\\n\\\"pleura\\\": {},\\n\\\"heart\\\": {},\\n\\\"breast\\\": {},\\n\\\"...\\\"\\n},\\n\\n\\n\\nFigure 46: System prompt for anatomical backbone induction. \\n\\nFigure 47: System prompt for first-round slot assignment. The prompt assigns an induced slot\\nto an existing anatomical path, proposes a new branch when necessary, or removes the slot.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Figure 48: System prompt for global path reassignment. \\n\\nMerge slots only when they represent the same clinical attribute or\\nmeasurement target and have compatible anatomical location, laterality, and\\npolarity; substantial overlap in allowed-value sets may serve as\\nsupporting evidence but is not sufficient on its own.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"规范槽库 Φkeep 与解剖层级骨架输入（或待诱导的解剖结构）。\",\n      \"steps\": [\n        \"诱导解剖骨架为合法嵌套树（按 desc 嵌套 chest/lung/pleura/heart/breast 等）。\",\n        \"第一轮槽分配：将每个诱导槽指派到已有解剖路径，必要时提出新分支或移除该槽。\",\n        \"执行全局路径重指派，使每个保留槽挂在唯一解剖路径。\",\n        \"节点内语义重组：仅当槽代表同一临床属性或测量目标且解剖位置、侧别、极性兼容时合并；允许值集合实质重叠仅作支持证据。\",\n        \"输出带解剖路径的槽分配结果与骨架树，记录被移除的槽。\"\n      ],\n      \"output\": \"带解剖路径的槽分配结果与解剖骨架树。\",\n      \"success\": \"每个保留槽都挂在唯一解剖路径上；被合并的槽满足位置/侧别/极性兼容条件；被移除的槽有记录；骨架树为合法嵌套 JSON。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"radiology\",\n        \"subdomain\": \"template-structuring\",\n        \"task\": \"anatomy-backbone-and-slot-assignment\",\n        \"inputs\": [\n          {\n            \"type\": \"slot-library\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"anatomy-slot-assignment\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"anatomy-backbone\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"\\\"lung\\\": {},\\n\\\"pleura\\\": {},\\n\\\"heart\\\": {},\\n\\\"breast\\\": {},\\n\\\"...\\\"\\n},\\n\\n\\n\\nFigure 46: System prompt for anatomical backbone induction. \\n\\nFigure 47: System prompt for first-round slot assignment. The prompt assigns an induced slot\\nto an existing anatomical path, proposes a new branch when necessary, or removes the slot.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"解剖骨架的初始来源与节点命名规范待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个保留槽都挂在唯一解剖路径上；被合并的槽满足位置/侧别/极性兼容条件；被移除的槽有记录；骨架树为合法嵌套 JSON。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：Φkeep=[左肺结节大小(数值,左侧), 右肺结节大小(数值,右侧), 胸膜积液(类别,双侧)], 骨架为空。\\n- 第1步诱导骨架 {\\\"desc\\\":{\\\"chest\\\":{\\\"lung\\\":{},\\\"pleura\\\":{}}}}。\\n- 第2步：左肺结节大小->chest.lung；右肺结节大小->chest.lung；胸膜积液->chest.pleura，无移除。\\n- 第3步：三槽各唯一挂载。\\n- 第4步：左/右肺结节经属性相同但侧别不兼容，不合并；胸膜积液独立。\\n- 第5步输出 {slot_assignment:{左肺结节大小:desc.chest.lung, 右肺结节大小:desc.chest.lung, 胸膜积液:desc.chest.pleura}, backbone_tree, removed_slots:[], merged_slots:[]}，自检全通过。\",\n  \"negative\": \"合成输入：Φkeep=[肺结节大小(数值,左侧,极性异常), 肺结节大小(数值,左侧,极性正常), 化验白细胞计数(非解剖槽)], 骨架为空。\\n- 第1步诱导骨架含 desc.chest.lung。\\n- 第2步：两个肺结节大小均挂 desc.chest.lung；化验白细胞计数无解剖归属，移除并记入 removed_slots（理由：无解剖位置可挂载）。\\n- 第3步：保留槽各唯一挂载。\\n- 第4步：两槽属性相同但极性不兼容（异常 vs 正常），不合并，仅记录判定理由；即使允许值集有重叠也不作为合并依据。\\n- 第5步输出含 removed_slots=[化验白细胞计数]，merged_slots=[]，两槽保留为独立槽；自检通过。若某槽归属信息不足无法判定路径，则报告缺项并停止对应输出，不猜测补齐。\"\n}"
+    }
+  ]
+}

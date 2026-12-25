@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/28b1d2fb3a665f83998a5fe3",
+  "entryVersion": "0b9ab94494e997f77a0a5c36ea12a910ea55bc721d6f9930214224c5bd54cbeb",
+  "description": "本插件实现材料中 CRC-Router 的逐 finding 风险路由层：在预测步骤完成后，读取当前 finding 的预计算风险分数 rθ,d（或由部署配置的 config.riskModel 从给定信号计算），并与部署时固定载入的校准阈值 τ̂d 比较。风险分数不高于阈值时返回 accept，允许自主预测继续；高于阈值时返回 esca（原文公式拼写，等同 escalate）并置 autonomousAccepted=false，同时通过注册工具 crcRouter_route 在当前 Agent 会话追加一条升级审查请求。插件监听 session/event 的 step/end（可配置事件类型），从 event.findings 或 event.payload.findings 等字段提取 finding；不修改底层预测模型、不接管主循环、不调用外部模型或工具，不生成医疗决策。阈值表在 apply 时复制并冻结。接口：导出 name、inject=['tools']、apply(ctx, config)，导出纯函数 acceptOrEscalate、routeFinding、evaluateFindings、extractFindings、buildPolicy；注册工具 crcRouter_route。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "13db07659fa65259416505b05d45767e0004dd280e2e5f022b0727d83d2c3c05"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "61319506afa7616513c28b624317a1ae36c35176daeb5c023cbf41c33a62e017"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "aa37c0ee2d7c3f4653f0f62e4b173815c8712b4f7919cd6628a00691dc3923dc"
+    }
+  ]
+}

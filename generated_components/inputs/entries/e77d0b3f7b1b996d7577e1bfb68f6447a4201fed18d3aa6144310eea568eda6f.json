@@ -1,0 +1,56 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:5b15aa324996356b4f904e260f606b2092c648087fd1e4e5c74e1468bc9c61f1",
+    "type": "skill",
+    "name": "medical-specialty-selector",
+    "description": "面向医疗咨询分诊场景：输入患者主诉与病史，由当前模型按三阶段顺序生成 N 个候选诊断假设（不足时重复补足）、为每个假设确定最相关医疗专科、为每个诊断-专科对生成三段式中文解释，并给出不完整输出的选择性重生成与成对精度/召回评估口径。适用于需给出候选诊断、推荐转诊专科并透明解释转诊理由的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：N 的取值与并行调用配置。",
+      "当前模型替代原部署 GigaChat 执行三阶段生成，不复现原文实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-dialogue",
+      "subdomain": "specialty-routing",
+      "task": "diagnostic-hypotheses-and-specialist-selection",
+      "inputs": [
+        {
+          "type": "patient-complaints"
+        },
+        {
+          "type": "medical-history"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "diagnostic-hypotheses"
+        },
+        {
+          "type": "specialist-recommendation"
+        },
+        {
+          "type": "explanation-text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: medical-specialty-selector\ndescription: \"面向医疗咨询分诊场景：输入患者主诉与病史，由当前模型按三阶段顺序生成 N 个候选诊断假设（不足时重复补足）、为每个假设确定最相关医疗专科、为每个诊断-专科对生成三段式中文解释，并给出不完整输出的选择性重生成与成对精度/召回评估口径。适用于需给出候选诊断、推荐转诊专科并透明解释转诊理由的场景。\"\n---\n\n# medical-specialty-selector\n## 输入\n患者主诉与病史信息。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：接收患者主诉（complaints）与病史（medical history）；二者任一为空或仅为占位符时视为输入不足。\n- 任务：以患者主诉与病史为唯一依据，一次性直接生成 N 个互不重复、可供临床参考的候选诊断假设（每个为简洁的疾病/状况名称短语）。N 的取值原文未固定，默认 N=5；调用方或用户未另行指定时采用默认值，并在输出中记录所用 N。\n- 判据：每条假设须能对应到主诉或病史中的至少一项症状/既往史；不编造未提供的检查结果或指标。\n- 补足规则：若本次返回的假设数 < N，则把已有假设与本轮已用理由回传给模型，再次请求生成补充假设，并过滤与已有假设重复者，并合并，重复直至达到 N 或达到重试上限（默认 4 轮）；仍不足 N 时输出已得假设并标记“不足 N”。\n- 输出：候选诊断假设列表（按序号排列，每项含假设文本与所依据的主诉/病史要点），以及本次使用的 N、实际返回数与重试次数。\n   预期 候选诊断假设列表（N 条，每条含假设名称与依据要点）；附带 N 取值、重试次数与是否达到 N 的标记。\n   失败时 主诉与病史任一缺失：停止，报告缺少的输入字段，不进入后续步骤。达到重试上限仍不足 N：不猜测补齐，输出已得假设并标注实际条数与不足项，继续后续步骤并在最终结果中保留该缺项标记。\n2. - 输入：第 1 步的候选诊断假设列表及患者主诉、病史。\n- 任务：对每一条诊断假设，分别调用当前模型，使其以该假设与患者主诉、病史为上下文，确定最相关的医疗专科（如心血管症状对应心内科，消化系统问题对应消化科），输出唯一一个专科名称及一句简短依据。各假设之间互不引用彼此结论，调用可并行发出。\n- 判据：所推荐专科须与该假设的典型诊疗范围及本患者症状位置/系统相吻合；对边界不清时可给出一个主专科，不输出专科清单。\n- 重生成规则：仅对以下不完整输出选择性重生成（单条，缺哪个已知输入或空串的说明产物，只重试该已知不完整项，不必全局重做）：返回空的专科名、返回非医疗机构类内容、或明显与主诉/病史矛盾的输出；每条最多重试 2 轮。\n- 输出：诊断-专科配对列表，每项含诊断假设、对应医疗专科、简短依据、是否经重生成及重试轮次。\n   预期 诊断-专科配对列表（数量与第 1 步实际假设数一致，每项含假设、专科、依据、重试标记）。\n   失败时 单条未知科室或为空：仅对该条重试；重试后仍不完整则该条的专科字段标记“待补充”，不阻断其他条目的处理；“待补充”的条目不进入第 3 步解释生成，并在最终结果中保留缺项。输入为空时不生成任何配对。\n3. - 输入：第 2 步的完整诊断-专科配对列表（放弃标为“待补充”的条目），以及患者主诉与病史。\n- 任务：对每一个完整配对，调用当前模型生成一段简短中文解释，须同时包含三要素：①病情描述（该假设所指状况若成立，相关主诉症状与病史表现的解释）；②诊断假设推理（为何主诉与病史指向该假设，引用具体症状/病史要点）；③转诊理由（为何该假设对应到该专科，以及患者向该专科咨询可获得的帮助）。\n- 判据：每段解释须直接含上述三要素，不得用诊断名称本身充当推理；不承诺疗效或治愈结果，不给具体处方；不作“已确诊”表述。\n- 选择性重生成：只有缺少三要素之一、为空、或包含诊断承诺/处方的解释，才对该条重试，最多 2 轮；其余条目保留不重做。\n- 输出：诊断-专科-解释结果列表，每项含诊断假设、专科、解释文本及是否经重生成。\n   预期 诊断-专科-解释结果列表，每项含假设、专科、三段式解释（病情描述/假设推理/转诊理由）及重试标记。\n   失败时 某条解析出缺要素或越界表述：仅对该条重试；仍不合格则保留该条假设与专科，在解释字段标记“解释未通过自检”及缺失要素，其余条目照常交付；不得以占位填充解释。\n4. - 输入：第 1 步假设列表、第 2 步配对列表、第 3 步解释结果。\n- 任务：逐项核对完整性并只对不完整项重生成：\n  ①诊断假设数是否等于 N：若不足且第 1 步重试已达上限，记录缺项，不再重试；否则仅请求补足差额，不重生成已有假设。\n  ②每个假设是否都配有一个有效专科：对“待补充”并达到重试上限的条目，只报告缺项，不再循环。\n  ③每个完整配对是否都有一段包含三要素的解释：对“解释未通过自检”并达重试上限的条目，只标记缺项。\n- 判据：完整性按“条数达到 N、每条有专科、每条有三要素解释”独立逐项判定；条件不全满足时只修正未满足项，已满足项保持不变，严禁由 A 项合格推断 B 项合格。\n- 输出：通过完整性检查的最终结果集，以及缺项清单（逐条列明缺哪一项、已重试次数）。\n   预期 完整性检查后的最终结果集（诊断-专科-解释对齐列表）与缺项清单。\n   失败时 若重试后仍有缺项：不隐瞒、不猜测补值，继续输出完整部分并在最终结果中显式保留缺项清单，由使用者判断是否采纳。\n5. - 输入：第 4 步的最终结果集。\n- 交付输出：按序号逐条列出：候选诊断假设、推荐医疗专科、对应解释文本（含三要素），并附本次使用的 N 与缺项标记说明；解释文本仅作患者理解与转诊透明用途，非医疗诊断结论。\n- 评估口径（成对精度与召回，对照专家标注）：将系统推荐的（诊断假设，专科）配对集合与专家标注配对集合逐配对比较；成对精度 = |系统配对 ∩ 专家配对| / |系统配对|，成对召回 = |系统配对 ∩ 专家配对| / |专家配对|；按“诊断与专科归一化后完全相同”判定为同一配对，专科学术名同义归并（如 cardiologist 与 心内科 视为同一），诊断同义异名按字面归并并保留归并表；两集合为空时分母按 0 处理并单独标注。若使用者提供带专家标注的评测样本（每例含主诉、病史、专家标注配对），按上述公式逐例计算后报告平均成对精度与平均成对召回（算术平均，不做加权）；未提供标注时只输出计算口径不推算分数。\n- 附注：本流程由当前模型直接执行三阶段生成，未复现原部署模型或原文实验结果分数；N 与并行/重试配置未由原文固定，默认 N=5、每条最多重试 2 轮、假设补足总轮数上限 4。\n   预期 最终交付：诊断假设、对应专科推荐、解释文本的完整列表（带缺项说明与 N），以及成对精度/召回评估口径（有标注时附逐例与平均结果）。\n   失败时 若最终结果集为空或关键项缺失，则输出缺项报告（缺输入/缺假设/缺专科/缺解释）而不给出无依据的配对或分数；评估遇标注格式不符时报告格式问题并只保留可计算的配对。\n## 输出\n候选诊断假设、对应医疗专科推荐及每个诊断-专科对的解释文本。\n## 完成条件\n输出 N 个诊断假设（不足时已重试）；每个诊断假设都配有一个专科与一段解释；可在专家标注上按成对精度与召回评估。\n输出 N 个诊断假设（不足时已重试）；每个诊断假设都配有一个专科与一段解释；在专家标注上可按成对精度与召回计算评估结果。\n## 离线自检\n正常输入 合成匿名患者：主诉为“间断胸闷、心悸2周”，病史为“高血压5年，近期夜班多”。按第1步默认 N=5 生成假设：稳定型心绞痛、室上性心动过速、焦虑相关心悸、甲状腺功能亢进、高血压未控。第2步为5条各配专科：心内科、心内科、精神心理科、内风湿科、心内科。第3步各条生成含病情描述、假设推理、转诊理由的解释。第4步完整性检查全部通过，无缺项。第5步交付NC条诊断-专科-解释列表及N=5。若另有专家标注配对3对且全部被系统配对覆盖（系统5对），则成对精度=3/5=0.6，成对召回=3/3=1.0。\n条件不满足 边界输入A（输入缺失）：主诉为空、仅有病史 -> 第1步报告缺少主诉输入并停止，不产生假设、配对或解释；第5步仅输出缺项报告。\n边界输入B（补足与局部失败）：主诉与病史齐全，默认 N=5，第1步首轮仅返回4条假设，重试1轮补足第5条（不重生成前4条）；第2步中第3条一次返回空专科，仅该条重试，仍为空则标记“待补充”；第3步跳过该条，其余4条生成三要素解释；第4步记录缺项清单（1条缺专科）且不重复补已验证条目；第5步交付4条完整配对与解释及1条缺项标记，N=5不变，不虚构第3条专科或解释。\n## 限制\n待确认：N 的取值与并行调用配置。\n当前模型替代原部署 GigaChat 执行三阶段生成，不复现原文实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"medical-specialty-selector\",\n    \"functionIds\": [\n      \"medical-specialty-selector\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文要求三阶段顺序执行：先用 LLM 生成 N 个候选诊断假设，再对每个诊断假设并行调用 LLM 确定最相关医疗专科，最后为每个诊断-专科对生成解释；目录无对应 MCP 或命令，故由新建技能以当前模型按原文三阶段流程完成，不声称复现原模型数值。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The process includes three sequential stages (Appx. \\n\\nDiagnostic Hypotheses Generation: Using\\nthe patient’s complaints and medical history, the\\nsystem queries the LLM to generate N possible diagnostic hypotheses. If fewer than N are returned,\\nthe request is repeated to ensure sufficient coverage.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Figure 2: Dialogue example illustrating the Transparency scenario. Full dialogue examples for Critical,\\nSafety, and Adaptability are provided in Appendix C,\\nTable 4.\\n\\n\\n\\nSpecialist Selection: For each diagnostic\\nhypotheses, a parallel LLM call determines the\\nmost relevant medical specialist (e.g., cardiologist\\nfor cardiovascular symptoms, gastroenterologist\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"for digestive issues), ensuring that each condition\\nis matched with an appropriate expert.\\n\\n\\nExplanation Generation: The system\\nproduces a short explanation for each diagnosisspecialist pair, including a description of the condition, reasoning behind the diagnostic hypotheses,\\nand rationale for the referral. These explanations\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"aim to improve patient understanding and transparency.\\nThe module is optimized via parallel processing and selective regeneration of incomplete outputs, which significantly reduces latency. Its performance is evaluated using pairwise precision and\\nrecall, comparing system recommendations to expert annotations.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者主诉与病史信息。\",\n      \"steps\": [\n        \"以患者主诉与病史为输入，向 LLM 请求生成 N 个候选诊断假设；若返回不足 N 个，重复请求直到补足。\",\n        \"对每个诊断假设并行调用 LLM 确定最相关的医疗专科。\",\n        \"为每个诊断-专科对生成简短解释，包含病情描述、诊断假设推理与转诊理由。\",\n        \"检查输出完整性，对不完整输出选择性重新生成。\",\n        \"输出候选诊断假设、对应专科推荐及每个诊断-专科对的解释文本；保留成对精度与召回作为评估口径。\"\n      ],\n      \"output\": \"候选诊断假设、对应医疗专科推荐及每个诊断-专科对的解释文本。\",\n      \"success\": \"输出 N 个诊断假设（不足时已重试）；每个诊断假设都配有一个专科与一段解释；可在专家标注上按成对精度与召回评估。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-dialogue\",\n        \"subdomain\": \"specialty-routing\",\n        \"task\": \"diagnostic-hypotheses-and-specialist-selection\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-complaints\"\n          },\n          {\n            \"type\": \"medical-history\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"diagnostic-hypotheses\"\n          },\n          {\n            \"type\": \"specialist-recommendation\"\n          },\n          {\n            \"type\": \"explanation-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The process includes three sequential stages (Appx. \\n\\nDiagnostic Hypotheses Generation: Using\\nthe patient’s complaints and medical history, the\\nsystem queries the LLM to generate N possible diagnostic hypotheses. If fewer than N are returned,\\nthe request is repeated to ensure sufficient coverage.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：N 的取值与并行调用配置。\",\n      \"当前模型替代原部署 GigaChat 执行三阶段生成，不复现原文实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出 N 个诊断假设（不足时已重试）；每个诊断假设都配有一个专科与一段解释；在专家标注上可按成对精度与召回计算评估结果。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成匿名患者：主诉为“间断胸闷、心悸2周”，病史为“高血压5年，近期夜班多”。按第1步默认 N=5 生成假设：稳定型心绞痛、室上性心动过速、焦虑相关心悸、甲状腺功能亢进、高血压未控。第2步为5条各配专科：心内科、心内科、精神心理科、内风湿科、心内科。第3步各条生成含病情描述、假设推理、转诊理由的解释。第4步完整性检查全部通过，无缺项。第5步交付NC条诊断-专科-解释列表及N=5。若另有专家标注配对3对且全部被系统配对覆盖（系统5对），则成对精度=3/5=0.6，成对召回=3/3=1.0。\",\n  \"negative\": \"边界输入A（输入缺失）：主诉为空、仅有病史 -> 第1步报告缺少主诉输入并停止，不产生假设、配对或解释；第5步仅输出缺项报告。\\n边界输入B（补足与局部失败）：主诉与病史齐全，默认 N=5，第1步首轮仅返回4条假设，重试1轮补足第5条（不重生成前4条）；第2步中第3条一次返回空专科，仅该条重试，仍为空则标记“待补充”；第3步跳过该条，其余4条生成三要素解释；第4步记录缺项清单（1条缺专科）且不重复补已验证条目；第5步交付4条完整配对与解释及1条缺项标记，N=5不变，不虚构第3条专科或解释。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2d028cfa4bbb8883895496fac9a0664f78d1921988b019bfa6c9c7b09f8ebebf",
+    "type": "skill",
+    "name": "information-gathering-metrics",
+    "description": "从逐模型-病例-轮次的请求记录、释放信息记录、各轮可用信息项清单和模型综合准确率出发，计算总体请求精度、第1–3轮信息利用率、每模型-病例请求均值及模型级利用率与综合准确率的Pearson相关和单侧p值；适用于OncoRounds式多轮主动询问评测的指标复算。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "Pearson 相关为模型级汇总（原文部分统计仅限参数已知的 15/32 模型），纳入口径须按评测集合确定",
+      "逐轮利用率与请求数量的显著性比较（原文 Kruskal-Wallis）规则在原文未展开，仅保留描述统计"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "hematologic-oncology",
+      "task": "information-gathering-metrics",
+      "inputs": [
+        {
+          "type": "request-log",
+          "format": "json"
+        },
+        {
+          "type": "released-items",
+          "format": "json"
+        },
+        {
+          "type": "availability-list",
+          "format": "json"
+        },
+        {
+          "type": "balanced-accuracy",
+          "format": "number"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "request-precision",
+          "format": "number"
+        },
+        {
+          "type": "utilization-rate",
+          "format": "json"
+        },
+        {
+          "type": "pearson-correlation",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: information-gathering-metrics\ndescription: \"从逐模型-病例-轮次的请求记录、释放信息记录、各轮可用信息项清单和模型综合准确率出发，计算总体请求精度、第1–3轮信息利用率、每模型-病例请求均值及模型级利用率与综合准确率的Pearson相关和单侧p值；适用于OncoRounds式多轮主动询问评测的指标复算。\"\n---\n\n# information-gathering-metrics\n## 输入\n模型在各轮的请求记录、释放信息项记录、病例各轮可用信息项总数，以及模型综合准确率。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入为模型在各病例、各轮次（R1–R3）的请求记录、释放信息记录、病例可用信息项清单及模型综合准确率。逐请求核对：有效请求指成功匹配到当时（该轮）可用的信息项并实际释放给模型的请求；仅获“引导改向相似项”、目标项尚未可用、无法匹配或其它无效请求均不计入有效。总体请求精度 request_precision=全部模型×病例×轮次的有效请求数/全部请求数；分母必须计入所有类别（有效、无效、被引导改向、尚未可用），不得只统计已分类或有效请求，不提前舍入。若总请求数为0，request_precision=null（0是有效值）。同时按四种互斥类别统计：有效释放、无效、引导改向、当前轮尚未可用；有显式类别标签直接用，无标签时用有效释放记录确认有效，其余按明确的重定向/未可用/未匹配标记归类，缺标记的非有效请求只计入非有效分母并报告“未分类”，不得猜测归入其他类。按轮次输出请求总数、各类计数，以及每个有记录的模型-病例对的请求数 n_{m,c,r}（包括有记录但0请求的配对）和有记录的配对数 K_r，供第3步计算均值；记录缺失或重复导致无法确定分母时，不臆补。\n   预期 第1步产物 request_stats：request_precision（比例或null）、总请求数与有效数、四类计数、按轮次请求总数、每个有记录模型-病例对的请求数 n_{m,c,r} 及配对数 K_r。\n   失败时 若请求记录或释放记录缺失到无法判定有效请求/总请求，则 request_precision 及受影响轮次请求计数记为缺项并报告缺失字段，不猜测补齐；总请求为0时按规则返回null并继续其余步骤；未分类请求只作非有效分母并报告，不影响已知有效请求的统计。\n2. 输入为各轮可用信息项清单、释放信息记录及第1步的有效释放判定。可用信息项以（病例,信息项ID）唯一标识，同一轮内同一模型-病例重复出现只计一次。对每个轮次r（1、2、3）和每个该轮有记录的模型-病例对：A_{m,c,r}=该病例第r轮可用信息项集合（按ID去重）；O_{m,c,r}=该模型-病例在第r轮实际获得且属于A的释放信息项集合（按ID去重；同一项重复请求/释放只计一次；引导改向、未可用项、无效请求均不计入）。轮次信息利用率 info_utilization_r=Σ_{m,c}|O_{m,c,r}|/Σ_{m,c}|A_{m,c,r}|，分母是这些记录配对在该轮可用项总数之和，不是各配对利用率的平均，也不提前舍入。分母和为0时该轮字段=null。若某释放项不在该轮可用集合内或Σ|O|>Σ|A|，报告数据不一致，不截断、不将错项计入O。保留每个配对的A与O集合（或等值清单），供第4步合并模型级利用率。\n   预期 第2步产物 utilization_by_round：info_utilization_r1、info_utilization_r2、info_utilization_r3（各为比例或null）；每个轮次每个记录配对的可用项集合A、实际获得项集合O及其去重计数。\n   失败时 若某轮可用清单缺失，该轮 info_utilization_r 记为缺项/不计算并报告；若该轮可用项分母和为0，按规则返回null；其他轮照常计算。若释放项与可用清单冲突，报告不一致，受影响轮次不硬算，禁止用猜测值或强行截到[0,1]。\n3. 使用第1步给出的每个记录模型-病例在第r轮的请求数 n_i（含0）及配对数 K_r。对r=1、2、3：mean_requests_r=Σ_i n_i/K_r；分子包含有效、无效、被引导改向与当前轮尚未可用等全部请求类别；若某模型-病例有该轮记录但提出0条请求，应作为0计入分子和K_r；K_r为0（无记录）时 mean_requests_r=null，不能把无记录当作0。不提前舍入。附加描述性标准差：K_r≥2时按样本标准差 s_r=sqrt(Σ_i(n_i−mean)^2/(K_r−1)) 报告（K_r<2时s_r=null）；该SD仅作描述，固定输出以均值为准，且需说明SD分母口径在材料中未明示。逐轮请求量/利用率的Kruskal-Wallis显著性检验及跨轮比较规则未给出，不计算跨轮p值或显著性，只给描述统计，避免臆造。\n   预期 第3步产物 request_volume：mean_requests_r1、mean_requests_r2、mean_requests_r3（单位条/模型-病例对，或null）及各轮K_r、可选描述性样本SD s_r；不做跨轮显著性推断。\n   失败时 若第1步缺少某轮配对记录或请求计数，则对应 mean_requests_r 记缺项并报告，不用其他轮填补；K_r=0时按规则返回null；K_r=1时均值可算而s_r=null；其余轮次照常完成。\n4. 使用第2步的各轮配对A/O集合与输入的模型综合准确率。先算模型级利用率：对每个模型m，在其有记录的每个病例c上，对该模型-病例所有已记录轮次取并集 A_m,c=∪_r A_{m,c,r}、O_m,c=∪_r O_{m,c,r}（同一病例同一信息项ID跨轮只计一次）；u_m=Σ_c|O_m,c|/Σ_c|A_m,c|。分母为0或u_m不可算的模型不配对。模型综合准确率 a_m 直接采用输入值，不由本步骤重算。仅纳入u_m与a_m均非缺失的模型，n为配对数；不插补、不剔除参数未知模型（参数已知15/32的限制只针对模型规模分析）。若n<2或u_m方差为0或a_m方差为0，utilization_accuracy_r=null。否则 Pearson R=Σ(u_m−ū)(a_m−ā)/sqrt[Σ(u_m−ū)^2Σ(a_m−ā)^2]，范围[-1,1]，不提前舍入。单侧检验按研究假设取正相关方向 H1:ρ>0：t=R·sqrt((n−2)/(1−R^2))，df=n−2，p=P(T_df≥t)；R=1且n≥3时p=0，R<1时按该式，n=2时R可算但p因df=0记为缺项，不得编造。若输入明确指定其他方向则需按其方向，否则不擅自改双侧。固定字段只交付utilization_accuracy_r；若还需模型级请求精度与准确率的辅助相关，可令q_m=该模型有效请求总数/总请求数（分母0则不配对）并用同一配对、方差、R与单侧p规则附加报告，不替代固定字段。\n   预期 第4步产物 utilization_accuracy：utilization_accuracy_r（Pearson相关系数或null；空值仅在n<2或任一方差为0等规则条件）、配对数n、模型u_m与a_m配对表、单侧p（可算时；n=2或相关缺失时标缺项）；可选辅助的请求精度-准确率相关不进入固定字段。\n   失败时 若可用项集合不足以形成模型级利用率或准确率缺失，则剔除无法配对的模型并报告n及剔除原因；n<2或任一方差为0时按规则返回null，不编造R或p值；n=2时R仍按公式给出而p标缺项；各轮/各字段的其他已可算产物照常保留。\n## 输出\n请求精度、逐轮信息利用率、逐轮请求数量统计，以及利用率与准确率的相关结果。\n## 完成条件\n请求精度与利用率可由请求记录与可用信息项清单复算；逐轮统计覆盖全部轮次；相关检验给出系数与 p 值。\n请求精度与利用率可由请求记录与可用信息项清单复算；逐轮统计覆盖全部轮次；相关检验给出系数与 p 值。\n## 离线自检\n正常输入 合成正常输入：3个模型M1–M3均在同一合成病例C1的3轮有记录；C1各轮可用项为R1{a,b}、R2{c}、R3{d}。请求/释放：M1 R1请求a(有效释放)、x(无效)，R2 s(引导改向、无释放)，R3 d(有效)；M2 R1 a,b(均有效)，R2 d(当时未可用、无释放)，R3 d(有效)；M3 R1 a,b(均有效)，R2 c(有效)，R3 d(有效)。每轮3个配对所有记录；M1/M2/M3综合准确率=[0.2,0.5,0.2]。\n逐步计算：第1步总请求6+3+3=12，有效9，request_precision=9/12=0.75；类别为有效9、无效1、改向1、未可用1。第2步：R1分子1+2+2=5/分母6=5/6；R2分子0+0+1=1/分母3=1/3；R3分子3/分母3=1。第3步：mean_requests_r1=6/3=2、r2=3/3=1、r3=3/3=1，描述性样本SD均为0。第4步模型级可用项均为{a,b,c,d}：M1获得{a,d}=2/4=0.5，M2{a,b,d}=3/4=0.75，M3全获=4/4=1；与准确率[0.2,0.5,0.2]配对，n=3，两变量方差均非0，R=0；t=0,df=1，单侧正相关p=0.5。全部固定字段均可计算且非空。\n条件不满足 合成边界输入（仅把上一例的模型综合准确率条件替换为三模型均为0.5，其余请求、释放和可用项不变）：request_precision仍为0.75；info_utilization_r1=5/6、r2=1/3、r3=1；mean_requests_r1=2、r2=1、r3=1；模型级利用率仍为[0.5,0.75,1.0]。第4步配对n=3，利用率方差>0，但综合准确率全为0.5、方差=0，按规则utilization_accuracy_r=null，不计算或编造R与p值。其余输出保留，整体不丢弃。\n## 限制\nPearson 相关为模型级汇总（原文部分统计仅限参数已知的 15/32 模型），纳入口径须按评测集合确定\n逐轮利用率与请求数量的显著性比较（原文 Kruskal-Wallis）规则在原文未展开，仅保留描述统计\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"information-gathering-metrics\",\n    \"functionIds\": [\n      \"information-gathering-metrics\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它会缺少请求精度、逐轮信息利用率、逐轮请求数量统计以及与综合准确率的 Pearson 相关检验这一独立指标计算操作。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"precision was defined as the proportion of valid requests (those successfully matched to an available information\\nitem and released to the model) out of total requests made. \\n\\nModel-case pairs with valid diagnosis labels across all three rounds were classified into four mutually exclusive\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"categories: sustained correct (correct at both R1 and R3), recovered (incorrect at R1 but correct at R3), deteriorated\\n(correct at R1 but incorrect at R3), and sustained incorrect (incorrect at both R1 and R3). \\n\\nStatistical Analysis\\nPearson correlations with one-sided tests assessed associations between model-level information-gathering metrics\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(request precision and information utilization). \\n\\nR-IDEA evaluation\\nencompassed 1,008 entries across the 17 models with full thinking traces. \\n\\nData Availability\\nThe OncoRounds benchmark dataset, including all 20 clinical cases, reference standards, and model outputs, will be\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"58.8% yielded released information, 17.2% were invalid, 8.8% received guidance redirecting to a similar item,\\nand 15.2% targeted items not yet available in the current round. The utilization rate (fraction of available clinical\\ninformation actually obtained) showed a strong positive correlation with overall accuracy (R = 0.69, p < 0.001,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"模型在各轮的请求记录、释放信息项记录、病例各轮可用信息项总数，以及模型综合准确率。\",\n      \"steps\": [\n        \"按轮次统计请求总数、有效请求数、无效数、重定向数与未可用数，计算请求精度=有效请求数/总请求数\",\n        \"按轮次计算信息利用率=实际获得的可获取临床信息项数/该轮可用信息项总数\",\n        \"按轮次统计请求数量（均值与 SD）\",\n        \"以模型级请求精度、利用率与综合准确率计算 Pearson 相关并给出单侧检验的系数与 p 值\"\n      ],\n      \"output\": \"请求精度、逐轮信息利用率、逐轮请求数量统计，以及利用率与准确率的相关结果。\",\n      \"success\": \"请求精度与利用率可由请求记录与可用信息项清单复算；逐轮统计覆盖全部轮次；相关检验给出系数与 p 值。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"hematologic-oncology\",\n        \"task\": \"information-gathering-metrics\",\n        \"inputs\": [\n          {\n            \"type\": \"request-log\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"released-items\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"availability-list\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"balanced-accuracy\",\n            \"format\": \"number\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"request-precision\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"utilization-rate\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"pearson-correlation\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"precision was defined as the proportion of valid requests (those successfully matched to an available information\\nitem and released to the model) out of total requests made. \\n\\nModel-case pairs with valid diagnosis labels across all three rounds were classified into four mutually exclusive\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"Pearson 相关为模型级汇总（原文部分统计仅限参数已知的 15/32 模型），纳入口径须按评测集合确定\",\n      \"逐轮利用率与请求数量的显著性比较（原文 Kruskal-Wallis）规则在原文未展开，仅保留描述统计\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"请求精度与利用率可由请求记录与可用信息项清单复算；逐轮统计覆盖全部轮次；相关检验给出系数与 p 值。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：3个模型M1–M3均在同一合成病例C1的3轮有记录；C1各轮可用项为R1{a,b}、R2{c}、R3{d}。请求/释放：M1 R1请求a(有效释放)、x(无效)，R2 s(引导改向、无释放)，R3 d(有效)；M2 R1 a,b(均有效)，R2 d(当时未可用、无释放)，R3 d(有效)；M3 R1 a,b(均有效)，R2 c(有效)，R3 d(有效)。每轮3个配对所有记录；M1/M2/M3综合准确率=[0.2,0.5,0.2]。\\n逐步计算：第1步总请求6+3+3=12，有效9，request_precision=9/12=0.75；类别为有效9、无效1、改向1、未可用1。第2步：R1分子1+2+2=5/分母6=5/6；R2分子0+0+1=1/分母3=1/3；R3分子3/分母3=1。第3步：mean_requests_r1=6/3=2、r2=3/3=1、r3=3/3=1，描述性样本SD均为0。第4步模型级可用项均为{a,b,c,d}：M1获得{a,d}=2/4=0.5，M2{a,b,d}=3/4=0.75，M3全获=4/4=1；与准确率[0.2,0.5,0.2]配对，n=3，两变量方差均非0，R=0；t=0,df=1，单侧正相关p=0.5。全部固定字段均可计算且非空。\",\n  \"negative\": \"合成边界输入（仅把上一例的模型综合准确率条件替换为三模型均为0.5，其余请求、释放和可用项不变）：request_precision仍为0.75；info_utilization_r1=5/6、r2=1/3、r3=1；mean_requests_r1=2、r2=1、r3=1；模型级利用率仍为[0.5,0.75,1.0]。第4步配对n=3，利用率方差>0，但综合准确率全为0.5、方差=0，按规则utilization_accuracy_r=null，不计算或编造R与p值。其余输出保留，整体不丢弃。\"\n}"
+    }
+  ]
+}

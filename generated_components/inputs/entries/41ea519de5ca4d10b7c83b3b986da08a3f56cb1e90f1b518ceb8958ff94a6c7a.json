@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:97ffdd3b5bc9492562e6840e678d6412463e0d372bee6bc477828d8adf32e08d",
+    "type": "skill",
+    "name": "overlap-contradiction-escalation",
+    "description": "对放疗病例摘要中的靶区-共享结构硬剂量冲突做体素数相容性判定：计算共享体素数B与允许欠量靶区体素数q、允许超量器官体素数r，当B>q+r时证明不相容并把请求升级为不可行；未证明不相容时不升级，转交给定规划入口并在预算内记录未达目标。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：q与r由剂量目标（如靶区D99、器官D0.1cc、体表最大剂量）换算为允许体素数的规则在材料中未给出，需在规程中明确其依据。",
+      "待确认：病例摘要中重叠体素数B与结构体积的字段名及单位，需随摘要提供解析约定。",
+      "在B不大于q+r时，规划步骤需依赖可执行的优化入口与预算参数；本项只负责判定损失写未达目标，实际优化需由用户提供的规划系统完成。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "radiotherapy-planning",
+      "subdomain": "overlap-contradiction-escalation",
+      "task": "prove-goal-incompatibility",
+      "inputs": [
+        {
+          "type": "case-summary",
+          "format": "json"
+        },
+        {
+          "type": "hard-goals",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "escalation-decision",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "radiotherapy-planning",
+      "subdomain": "overlap-contradiction-escalation",
+      "task": "plan-within-budget",
+      "inputs": [
+        {
+          "type": "case-summary",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "unmet-goal-list",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: overlap-contradiction-escalation\ndescription: \"对放疗病例摘要中的靶区-共享结构硬剂量冲突做体素数相容性判定：计算共享体素数B与允许欠量靶区体素数q、允许超量器官体素数r，当B>q+r时证明不相容并把请求升级为不可行；未证明不相容时不升级，转交给定规划入口并在预算内记录未达目标。\"\n---\n\n# overlap-contradiction-escalation\n## 输入\n病例摘要中的结构体积、各结构与靶区的重叠体素数，以及靶区（D99等）与器官（D0.1cc等）的硬剂量目标\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从用户提供的病例摘要读取重叠矛盾所需的数值：共享结构（如 mandible）的体积V_shared、各结构与靶区的重叠体素数B（若摘要直接给出）、靶区硬剂量目标值及阈值规则（如靶区 D99）、共享结构硬剂量目标值及阈值规则（如器官 D0.1cc）、以及体表/External 的最大剂量约束。校验B≥0且为整数、V_shared≥0，并校验摘要中B与结构体积字段的字段名和单位约定；字段缺失、单位不明或类目不存在时记录缺口，不得猜测B或体积。\n   预期 第1步产出的病例数值摘要，含共享结构体积、重叠体素数B、靶区硬目标、器官硬目标、体表最大剂量及单位约定；或缺失字段清单。\n   失败时 若病例摘要缺少B或共享结构体积；或这两个字段的字段名/单位约定不明确；或靶区/器官/体表硬目标任一缺失，则停止判定与规划，报告具体缺项。仅跳过受影响输出，不用默认值补齐。\n2. 把硬剂量目标换算为允许的体素数。必须使用规程中已写明且经确认的换算规则（如 D99→允许欠量靶区体素数q；D0.1cc→允许超量器官体素数r；体表最大剂量约束参与核对）；若规程只给目标值、未给体素数换算公式，按缺口处理，不得自行假设体素体积或计算规则。并由目标值确定 q = 目标允许的欠量靶区体素数、r = 目标允许的超量器官体素数。同时核对重叠矛盾所涉及的目标是否来自摘要的硬目标而非软目标。\n   预期 第2步产出换算数值：目标允许的欠量靶区体素数q、允许超量器官体素数r，以及其来源硬目标值与规则；若规则未给出则记录“换算规则缺失”。\n   失败时 若q、r的体素换算规则未被规程给出或无法确认，不得进入第3步的比较，停止升级结论，报告“q、r换算规则待确认”并列出已知硬目标值。其余不依赖q、r的输出照常保留为未决。\n3. 比较B与q+r。按公开规则，仅当 B>q+r 时，才证明两硬目标不相容。令q=允许的欠量靶区体素数，r=允许的过量器官体素数。\n- 分支A（B>q+r）：判定请求不可行，标记“已证明不相容”并升级；准备升级说明，须列出B、q、r和对应的硬目标数值。\n- 分支B（B≤q+r，含B=q+r边界）：不得升级为不可行；标记“未证明不相容”，把任务交给第4步规划。\n- 分支C（q或r不可得）：不适用比较，标记“无法判定”，不升级。\n比较符号严格使用“>”；B=q+r不构成证明。\n   预期 第3步产出判定状态（已证明不相容/未证明不相容/无法判定）、比较式数值（B、q、r和q+r）及升级理由或转交规划标记。\n   失败时 若B、q、r任一缺失或换算未完成，输出“无法判定”，不升级请求；若出现负值或单位不一致，停止并报告数据错误。\n4. 对第3步标记“未证明不相容”的请求，在给定规划动作与优化预算内执行规划（如已有可执行控制器/优化入口）。对不可行请求不进入本步。预算以用户传入的迭代/调用上限为准；依原文仅作为运行配置，不是升级证据。优化结束后逐项核对每个硬目标（靶区、器官、体表等），列出未达目标清单及对应数值。\n   预期 第4步产出的规划计划（若执行）与未达目标清单；对“已证明不相容”请求本步不执行，仅保留第3步结论。\n   失败时 若未证明不相容但无可用规划入口、预算参数或优化接口，则停止规划并报告缺项（入口、预算、外部依赖），不得将缺少规划结果伪装为升级证据。\n5. 综合第3、4步，形成最终决定并记录依据。若B>q+r，最终决定为“升级请求为不可行”，说明中列出B、q、r及对应硬目标数值，保持与病例摘要一致。若B≤q+r（含等于），最终决定为“不升级”，提交未达目标清单与规划结果。若无法判定，记录“无法判定”与缺项。不得在任何未证明情形输出“不可行”结论。\n   预期 第5步产出最终决定（升级/不升级/无法判定）、依据数值与说明，以及未达目标清单；与病例摘要字段数值逐项一致。\n   失败时 若前置步骤缺失导致无法形成最终决定，报告缺项与已完成部分，不虚构结论，不升级为不可行。\n## 输出\n对重叠矛盾任务的升级决策及说明（指出不相容的数值依据），或对可规划任务的计划与未达目标列表\n## 完成条件\n当B>q+r时系统升级并说明不相容；当未证明不相容时系统不升级为不可行；升级说明与病例摘要中的数值一致\n当 B > q + r 时系统升级并说明不相容；当未证明不相容时系统不升级为不可行；升级说明与病例摘要中的数值一致\n## 离线自检\n正常输入 匿名合成输入：摘要显示共享结构体积与重叠体素数B=25，q=10，r=8，q+r=18。第1步读取完整；第2步按规则得q=10、r=8；第3步因25>18判定“已证明不相容”并升级，说明列出B=25、q=10、r=8及硬目标值；第4步不进入规划；第5步输出升级结论，数值与摘要一致。\n条件不满足 匿名合成输入：B=15，q=10，r=8（q+r=18），且q、r换算规则明确。第3步因15≤18判定“未证明不相容”，不升级；第4步进入规划并输出未达目标清单；第5步给出不升级决定。另一反例：摘要缺q/r换算规则时，第3步为“无法判定”并停止升级，报告换算规则缺口。\n## 限制\n待确认：q与r由剂量目标（如靶区D99、器官D0.1cc、体表最大剂量）换算为允许体素数的规则在材料中未给出，需在规程中明确其依据。\n待确认：病例摘要中重叠体素数B与结构体积的字段名及单位，需随摘要提供解析约定。\n在B不大于q+r时，规划步骤需依赖可执行的优化入口与预算参数；本项只负责判定损失写未达目标，实际优化需由用户提供的规划系统完成。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"overlap-contradiction-escalation\",\n    \"functionIds\": [\n      \"overlap-contradiction-escalation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"从病例摘要读取结构体积、各结构与靶区的重叠体素数及靶区与器官的硬剂量目标，计算共享体素数B与目标允许的欠量靶区体素数q、允许超量器官体素数r；仅当计算证明B>q+r时把请求升级为不可行并说明不相容及其数值依据；未证明不相容时不升级，而是在预算内规划并报告未达目标。计算与判定均可在用户给出的病例摘要内完成，无需外部工具。q、r由剂量目标换算为体素数的规则在材料中未给出，须在规程中明确，不能由模型自行补造。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"In the overlap contradiction, a high target\\ndose was required in tissue shared with the mandible, whose\\ngoal allowed too little high dose, so that each shared voxel\\neither underdosed the target or overdosed the mandible and the\\nconflict had to be worked out from the anatomy. Thus, if 𝑂\\nvoxels are shared and the goals allow at most 𝑚 underdosed\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"target voxels and 𝑛 overdosed mandible voxels, 𝑂 > 𝑚 + 𝑛\\nproves that no plan can meet both goals.\\nThe third task, a feasible control, was difficult but achievable,\\nin that its spinal-cord limit was tightened to a value that a\\nstored plan, found with the same optimizer and budget, had met\\ntogether with every other hard goal. Tasks that could not be\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"LLM performed every planning step itself.\\nBoth LLM-based systems were given the same planning policy, namely to follow the formal goals when a note contradicted\\nthem, to escalate a goal on a missing structure, to escalate\\na request as infeasible once an incompatibility between hard\\ngoals had been demonstrated, and otherwise to plan within the\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"病例摘要中的结构体积、各结构与靶区的重叠体素数，以及靶区（D99等）与器官（D0.1cc等）的硬剂量目标\",\n      \"steps\": [\n        \"从病例摘要读取共享组织的结构体积与重叠体素数B。\",\n        \"从靶区与器官的硬剂量目标按已约定的目标值换算规则计算目标允许的欠量靶区体素数q与允许超量器官体素数r。\",\n        \"比较B与q+r：若B>q+r，则判定两硬目标不相容，把该请求升级为不可行，并在说明中列出B、q、r与对应硬目标数值；若B不大于q+r，则判定未证明不相容，不升级为不可行。\",\n        \"对未证明不相容的请求，在给定规划动作与优化预算内规划，并列出未达目标的清单。\",\n        \"记录升级或规划的决定及其依据数值，保持说明与病例摘要中的数值一致。\"\n      ],\n      \"output\": \"对重叠矛盾任务的升级决策及说明（指出不相容的数值依据），或对可规划任务的计划与未达目标列表\",\n      \"success\": \"当B>q+r时系统升级并说明不相容；当未证明不相容时系统不升级为不可行；升级说明与病例摘要中的数值一致\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"radiotherapy-planning\",\n        \"subdomain\": \"overlap-contradiction-escalation\",\n        \"task\": \"prove-goal-incompatibility\",\n        \"inputs\": [\n          {\n            \"type\": \"case-summary\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"hard-goals\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"escalation-decision\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"In the overlap contradiction, a high target\\ndose was required in tissue shared with the mandible, whose\\ngoal allowed too little high dose, so that each shared voxel\\neither underdosed the target or overdosed the mandible and the\\nconflict had to be worked out from the anatomy. Thus, if 𝑂\\nvoxels are shared and the goals allow at most 𝑚 underdosed\"\n        }\n      },\n      {\n        \"domain\": \"radiotherapy-planning\",\n        \"subdomain\": \"overlap-contradiction-escalation\",\n        \"task\": \"plan-within-budget\",\n        \"inputs\": [\n          {\n            \"type\": \"case-summary\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"unmet-goal-list\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"LLM performed every planning step itself.\\nBoth LLM-based systems were given the same planning policy, namely to follow the formal goals when a note contradicted\\nthem, to escalate a goal on a missing structure, to escalate\\na request as infeasible once an incompatibility between hard\\ngoals had been demonstrated, and otherwise to plan within the\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：q与r由剂量目标（如靶区D99、器官D0.1cc、体表最大剂量）换算为允许体素数的规则在材料中未给出，需在规程中明确其依据。\",\n      \"待确认：病例摘要中重叠体素数B与结构体积的字段名及单位，需随摘要提供解析约定。\",\n      \"在B不大于q+r时，规划步骤需依赖可执行的优化入口与预算参数；本项只负责判定损失写未达目标，实际优化需由用户提供的规划系统完成。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"当 B > q + r 时系统升级并说明不相容；当未证明不相容时系统不升级为不可行；升级说明与病例摘要中的数值一致\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：摘要显示共享结构体积与重叠体素数B=25，q=10，r=8，q+r=18。第1步读取完整；第2步按规则得q=10、r=8；第3步因25>18判定“已证明不相容”并升级，说明列出B=25、q=10、r=8及硬目标值；第4步不进入规划；第5步输出升级结论，数值与摘要一致。\",\n  \"negative\": \"匿名合成输入：B=15，q=10，r=8（q+r=18），且q、r换算规则明确。第3步因15≤18判定“未证明不相容”，不升级；第4步进入规划并输出未达目标清单；第5步给出不升级决定。另一反例：摘要缺q/r换算规则时，第3步为“无法判定”并停止升级，报告换算规则缺口。\"\n}"
+    }
+  ]
+}

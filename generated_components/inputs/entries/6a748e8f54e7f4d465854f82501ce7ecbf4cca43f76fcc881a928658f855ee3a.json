@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e51d33d3d40fe5f254b9a6277e673747d055f50ae1be382857bed4fcb847f826",
+    "type": "skill",
+    "name": "manuscript-writing-evaluation-skill",
+    "description": "依据已计算的分析输出撰写手稿式叙述，并由当前模型按三项标准对照参考论文关键发现做初评。适用场景是已有一份计算输出，需要得到手稿式叙述和初评结论；真人临床评审和原实验分数复现不在本 Skill 范围内。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文要求真人临床评审者按三项标准评估，当前模型仅可作初评，不能替代真人评审。",
+      "参考论文关键发现清单格式待确认。",
+      "当前模型替代论文实验模型且评委不同，不声称复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-research",
+      "subdomain": "manuscript-writing",
+      "task": "write-and-evaluate-manuscript",
+      "inputs": [
+        {
+          "type": "analysis-output",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "manuscript-narrative",
+          "format": "text"
+        },
+        {
+          "type": "evaluation-verdict",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: manuscript-writing-evaluation-skill\ndescription: \"依据已计算的分析输出撰写手稿式叙述，并由当前模型按三项标准对照参考论文关键发现做初评。适用场景是已有一份计算输出，需要得到手稿式叙述和初评结论；真人临床评审和原实验分数复现不在本 Skill 范围内。\"\n---\n\n# manuscript-writing-evaluation-skill\n## 输入\n已计算的分析输出与要求撰写手稿式叙述的指令，及参考论文关键发现清单。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 依据已计算的分析输出撰写手稿式叙述。\n- 输入：第1步提供的已计算分析输出（必须包含样本量、基线描述、分析方法、变量和各分析的结果数值，以便引用）；参考论文关键发现清单只用于评审核对，不得在本步写入叙述。\n- 执行：由当前模型直接撰写，不调用外部工具；不设特定篇幅或文风要求，叙述按手稿式行文，覆盖全部已计算输出中的关键统计结果，并形成高层结论。\n- 语言约束：使用关联性语言（如“相关”“与……有关”），不使用因果断言。\n- 方向与量级：每个结论必须写出发现的方向（升高/降低、更长/更短等）和量级（点估计及区间或计数等，按计算输出原值转录），不得改写数值。\n- 推导与比例：临床含义只从给出的结果逻辑推导，结论强度与证据强度相称，不作过度外推。\n- 观察性研究保留：明确说明是观察性研究，结果不表示因果。\n- 信息不足：计算输出中缺少某项结果时，不补写、不臆造；可注明该结果未计算。\n- 产出仅保留手稿式叙述文本本身，评审在后续步骤进行。\n   预期 手稿式叙述文本：面向读论文者的叙述性段落，含样本量、基线、方法、变量、各分析结果的方向与量级、关联性语言、观察性研究说明和高层结论。\n   失败时 若未收到已计算分析输出，或输出中无任何可引用的统计结果，则停止并报告缺少已计算的分析输出；若只有部分结果缺失，则正常撰写已提供的部分，并在叙述中标明缺失项，不得猜测补齐。\n2. 由当前模型作为初评者，对照参考论文关键发现清单，按三项标准逐条评审第2步的手稿式叙述。本步不是真人临床评审，只作初评；不能声称复现原实验分数。\n- 输入：第2步的手稿式叙述文本；第1步提供的参考论文关键发现清单。清单须逐条编号；清单格式尚未确认，接受编号列表或可逐条对应的表格。\n- 初评步骤：\n  1) 解释：检查是否使用关联性语言，检查每项发现的方向与量级是否与第1步计算输出一致；对照手稿引用的数值与计算输出数值。\n  2) 临床含义：检查是否从结果逻辑推导、结论比例是否适当、是否保留观察性研究说明。\n  3) 报告一致性：逐条对照参考论文关键发现清单与手稿，判断每条是关键发现被覆盖、手稿中有但清单中无依据的臆造、还是清单中的关键发现在手稿中被遗漏。\n- 等级：每项标准按“通过 / 部分通过 / 不通过”给出初评，并写明具体判据，包括被检查的句子或数值，以及对应的清单条目编号。\n- 输出结构：手稿式叙述文本；三项标准的初评结论（每项含等级与判据）；逐条对应表：参考论文关键发现编号 → 手稿对应句子；状态（覆盖 / 遗漏 / 臆造），每条均须有一行。\n   预期 评审结论对象：manuscript_text（手稿式叙述）；criteria（三项标准各自的等级与判据）；alignment_table（每条参考关键发现的编号、手稿对应句、状态）。\n   失败时 若参考论文关键发现清单缺失、格式无法逐条拆分，或第2步手稿式叙述缺失，则停止评审并报告缺项（待确认的清单格式）；不得在无清单的情况下给出报告一致性结论。\n3. 整理并交付三项标准的最终初评结论和逐条对应关系。\n- 检查：三项标准（解释、临床含义、报告一致性）是否各自有等级和判据；对应表是否每条参考关键发现都有一行状态（覆盖 / 遗漏 / 臆造）。若同一发现被多处覆盖，可在手稿对应句一栏列出多个句子。\n- 按清单逐条写出对应关系，若三条标准中某一项等级为“部分通过”或“不通过”，在输出中标明对应的句子和发现编号。\n- 在交付结果中明确两项限制：本次评审由当前模型完成，属于初评；原文要求由真人临床评审者按三项标准评估，不能由单一会话替代。参考论文关键发现清单的格式仍待确认。\n- 不声称本 Skill 复现了原实验的分数；当前模型替代论文实验中的模型且评委不同，评审者改变会使分数变化。\n- 交付物：初评结论对象（三项标准）与逐条对应表；与第2步手稿式叙述一并汇总输出。\n   预期 最终交付：手稿式叙述文本；对三项标准逐条的初评结论（解释、临床含义、报告一致性的等级与判据）；与参考论文关键发现逐条对应的对应表；模型初评与真人评审差异的说明。\n   失败时 若第3步评审对象不完整（缺少任一标准的等级或判据、缺少任一关键发现的对应行），则停止交付并列出缺失项；不得用估计补齐等级或对应关系。\n## 输出\n手稿式叙述文本及三项标准的评审结论。\n## 完成条件\n每份手稿均给出三项标准的评审结论；评审结论可逐条对应到参考论文的关键发现。\n每份手稿均给出三项标准的评审结论；评审结论可逐条对应到参考论文的关键发现。\n## 离线自检\n正常输入 合成输入：\n- 第1步提供已计算分析输出：样本量 N=120；基线为年龄均值 63.2 岁；Cox 模型显示暴露组与结局风险升高相关 HR 1.43（95%CI 1.10–1.86），KM 估计中位时间差异等结果；明确为观察性队列研究。\n- 参考论文关键发现清单（编号）：F1 暴露组风险升高，HR 1.43；F2 中位时间更短。\n按步骤推得：\n第2步生成手稿式叙述：以关联性语言说明暴露组风险升高，量级为 HR 1.43（95%CI 1.10–1.86），并写明中位时间的方向与量级，保留观察性研究说明，不写因果结论。\n第3步/第4步评审：解释“通过”（数值与方向与输出一致，使用关联性语言）；临床含义“通过”（推导合理、比例适当、保留观察性说明）；报告一致性“通过”（F1、F2 均被覆盖，无臆造）。对应表中 F1 与 F2 各有对应句子，状态均为“覆盖”。交付附注：此为当前模型初评，非真人评审。\n条件不满足 合成输入：\n- 第1步提供已计算分析输出：样本量 N=90；暴露组风险升高 HR 1.30（95%CI 1.02–1.66），其余结果缺中位时间数据。\n- 参考论文关键发现清单：F1 暴露组风险升高；F2 另一变量降低住院风险（手稿无此依据）。\n按步骤推得：\n第2步叙述只写 HR 1.30 的方向与量级，并标明中位时间结果未计算；不会为 F2 写出无依据的内容。\n评审：若叙述或初评对未计算的中位时间写出结论，则解释不通过并指出该句；若叙述包含因果断言或超出结果强度，则临床含义为部分通过或不通过；对照清单，F2 无前提下仍出现在手稿时状态为“臆造”，若计算输出明确给出 F2 而手稿遗漏则状态为“遗漏”。\n若输入未提供可逐条拆分的清单，则停止评审并报告缺参考论文关键发现清单及格式待确认，不给出报告一致性结论。\n## 限制\n原文要求真人临床评审者按三项标准评估，当前模型仅可作初评，不能替代真人评审。\n参考论文关键发现清单格式待确认。\n当前模型替代论文实验模型且评委不同，不声称复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"manuscript-writing-evaluation-skill\",\n    \"functionIds\": [\n      \"manuscript-writing-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它会缺少手稿式叙述撰写及按解释、临床含义、报告一致性三项标准的评审：需依据已计算输出撰写手稿式叙述并由评审者对照参考论文关键发现评估。撰写与初评由当前模型直接完成，但原文要求真人临床评审者。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Manuscripts were asked to use the computed output to get high-level conclusions in a manuscript-like narrative style, without specific length or style guidance (Methods S1 and S2 in Multimedia Appendix 1).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Each manuscript was evaluated by a clinician reviewer against the reference paper across three criteria: (1) interpretation, about the appropriate use of associative language and the correct direction and magnitude of findings; (2) clinical implications, about logical derivation from results, proportionate conclusions, and appropriate observational caveats;\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"and (3) reporting alignment, about the correspondence with the key findings of the reference paper without omission or invention. \\n\\nError Pattern Taxonomy\\nFailure modes across all pipeline stages were aggregated inductively from the qualitative evaluations above.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"已计算的分析输出与要求撰写手稿式叙述的指令，及参考论文关键发现清单。\",\n      \"steps\": [\n        \"依据已计算输出撰写手稿式叙述，使用关联性语言并给出发现方向与量级。\",\n        \"按三项标准逐条初评：解释（关联性语言、方向与量级正确）、临床含义（逻辑推导、结论比例适当、观察性研究 caveat 适当）、报告一致性（与参考论文关键发现对应、无遗漏或臆造）。\",\n        \"将评审结论逐条对应到参考论文的关键发现清单。\"\n      ],\n      \"output\": \"手稿式叙述文本及三项标准的评审结论。\",\n      \"success\": \"每份手稿均给出三项标准的评审结论；评审结论可逐条对应到参考论文的关键发现。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-research\",\n        \"subdomain\": \"manuscript-writing\",\n        \"task\": \"write-and-evaluate-manuscript\",\n        \"inputs\": [\n          {\n            \"type\": \"analysis-output\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"manuscript-narrative\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"evaluation-verdict\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each manuscript was evaluated by a clinician reviewer against the reference paper across three criteria: (1) interpretation, about the appropriate use of associative language and the correct direction and magnitude of findings; (2) clinical implications, about logical derivation from results, proportionate conclusions, and appropriate observational caveats;\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文要求真人临床评审者按三项标准评估，当前模型仅可作初评，不能替代真人评审。\",\n      \"参考论文关键发现清单格式待确认。\",\n      \"当前模型替代论文实验模型且评委不同，不声称复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每份手稿均给出三项标准的评审结论；评审结论可逐条对应到参考论文的关键发现。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：\\n- 第1步提供已计算分析输出：样本量 N=120；基线为年龄均值 63.2 岁；Cox 模型显示暴露组与结局风险升高相关 HR 1.43（95%CI 1.10–1.86），KM 估计中位时间差异等结果；明确为观察性队列研究。\\n- 参考论文关键发现清单（编号）：F1 暴露组风险升高，HR 1.43；F2 中位时间更短。\\n按步骤推得：\\n第2步生成手稿式叙述：以关联性语言说明暴露组风险升高，量级为 HR 1.43（95%CI 1.10–1.86），并写明中位时间的方向与量级，保留观察性研究说明，不写因果结论。\\n第3步/第4步评审：解释“通过”（数值与方向与输出一致，使用关联性语言）；临床含义“通过”（推导合理、比例适当、保留观察性说明）；报告一致性“通过”（F1、F2 均被覆盖，无臆造）。对应表中 F1 与 F2 各有对应句子，状态均为“覆盖”。交付附注：此为当前模型初评，非真人评审。\",\n  \"negative\": \"合成输入：\\n- 第1步提供已计算分析输出：样本量 N=90；暴露组风险升高 HR 1.30（95%CI 1.02–1.66），其余结果缺中位时间数据。\\n- 参考论文关键发现清单：F1 暴露组风险升高；F2 另一变量降低住院风险（手稿无此依据）。\\n按步骤推得：\\n第2步叙述只写 HR 1.30 的方向与量级，并标明中位时间结果未计算；不会为 F2 写出无依据的内容。\\n评审：若叙述或初评对未计算的中位时间写出结论，则解释不通过并指出该句；若叙述包含因果断言或超出结果强度，则临床含义为部分通过或不通过；对照清单，F2 无前提下仍出现在手稿时状态为“臆造”，若计算输出明确给出 F2 而手稿遗漏则状态为“遗漏”。\\n若输入未提供可逐条拆分的清单，则停止评审并报告缺参考论文关键发现清单及格式待确认，不给出报告一致性结论。\"\n}"
+    }
+  ]
+}

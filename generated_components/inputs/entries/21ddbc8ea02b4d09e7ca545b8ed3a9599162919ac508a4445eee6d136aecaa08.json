@@ -1,0 +1,100 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:d066a47e80de170cda36b55265da4d2af2252d28259102e46f2a23d3323b6c86",
+    "type": "skill",
+    "name": "ecg-response-quality-evaluation",
+    "description": "对ECG多轮对话测试集中的待评回复执行回复质量评估：使用输入提供的PTB-XL心脏科医师诊断码或PTB-XL+的Uni-G PQRST测量值，由当前DSH模型生成ground-truth；再由当前模型按1–5分分别评Accuracy与Completeness，逐条记录并按post-classification、post-measurement、direct及无工具基线直接回答分组汇总均值。适用于已有待评回复和参考数据的新测试集，不要求人工评分；评委由当前模型担任，分数可能不同于其他模型。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文评委为 Gemini-2.5-Pro；本方案由 DSH 当前模型完成 ground-truth 生成与评分，更换评委可能改变分数，不声称复现原文报告分数。",
+      "分类类 ground-truth 必须依据 PTB-XL 心脏科医师标注诊断码生成，测量类必须依据 PTB-XL+ 中 Uni-G 程序的 PQRST 测量值生成；缺少对应参考数据时无法按原文构造该查询的标准答案。",
+      "原文未单独说明 direct 类回复的 ground-truth 来源；运行时需由调用者提供 direct 参考答案、明确可用的生成依据或直接提供 ground-truth 文本，否则无法按原文构造该类标准答案。",
+      "原文公开 Accuracy 与 Completeness 的定义及 1–5 分制，但未公开具体分档标准及 ground-truth 生成/评分提示词；运行时需提供或执行前固定可复核的评分细则并在本次执行内一致适用，否则评分的可复核性受限。",
+      "原文在 300 条随机抽样对话（每种导联配置 100 条）上由人工评分核对评估器可靠性，报告 Accuracy 的 Spearman ρ=0.70、Completeness 的 ρ=0.46（p<0.001）；这是原评估器的观测结果，不是新测试集的输入、必需步骤或达标线。新测试集不要求提供人工评分，也不以 Spearman 相关是否可用或达到某数值作为完成条件。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "ecg-evaluation",
+      "subdomain": "ground-truth-generation",
+      "task": "reference-grounded-response-generation",
+      "inputs": [
+        {
+          "type": "query",
+          "format": "text"
+        },
+        {
+          "type": "reference-data",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ground-truth",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "ecg-evaluation",
+      "subdomain": "response-quality",
+      "task": "llm-as-judge-scoring",
+      "inputs": [
+        {
+          "type": "model-response",
+          "format": "text"
+        },
+        {
+          "type": "ground-truth",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "accuracy-score",
+          "format": "number"
+        },
+        {
+          "type": "completeness-score",
+          "format": "number"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "ecg-evaluation",
+      "subdomain": "response-quality",
+      "task": "score-aggregation",
+      "inputs": [
+        {
+          "type": "scored-response",
+          "format": "record"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "aggregated-score",
+          "format": "table"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ecg-response-quality-evaluation\ndescription: \"对ECG多轮对话测试集中的待评回复执行回复质量评估：使用输入提供的PTB-XL心脏科医师诊断码或PTB-XL+的Uni-G PQRST测量值，由当前DSH模型生成ground-truth；再由当前模型按1–5分分别评Accuracy与Completeness，逐条记录并按post-classification、post-measurement、direct及无工具基线直接回答分组汇总均值。适用于已有待评回复和参考数据的新测试集，不要求人工评分；评委由当前模型担任，分数可能不同于其他模型。\"\n---\n\n# ecg-response-quality-evaluation\n## 输入\n新测试集的待评样本：每条包含查询文本、待评回复文本、模型或回复标识、回复类型（post-classification、post-measurement、direct）；对无工具基线，还需提供其对会触发工具调用的同一查询的直接回答，并标明对应查询与类别。参考数据：分类类查询的 PTB-XL 心脏科医师标注诊断码；测量类查询的 PTB-XL+ 中 Uni-G 程序输出的 PQRST 测量值；direct 类查询的参考答案，或明确可用的生成依据，或直接给出的 ground-truth 文本。另需提供或确认可复核的 Accuracy/Completeness 1–5 分档评分细则（原文未公开，可由调用者提供或在执行前固定）。不要求提供人工评分。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取并逐条核对输入：query_id、查询文本、待评回复文本、模型或回复标识、response_type。response_type取post-classification（分类工具调用后的回复）、post-measurement（测量工具调用后的回复）、direct（不需要工具的回复）或baseline_direct（无工具基线对会触发工具调用的同一查询所作的直接回答）；baseline_direct必须另带对应查询标识与query_category（classification或measurement），且该查询文本与触发查询一致。核对参考数据是否齐备：classification类查询需提供PTB-XL心脏科医师标注诊断码；measurement类查询需提供PTB-XL+中Uni-G程序输出的PQRST测量值；direct类需提供调用者参考答案、明确可用的生成依据或直接给出的ground-truth文本。检查字段完整性与类型，不做评分，不要求人工评分或Spearman相关数值。输出“输入核对表”：每条含query_id、response_id、response_type、baseline对应的query_category、参考数据是否存在及内容摘要、缺失项、可否继续。\n   预期 生成“输入核对表”，逐条列出query_id、response_id、response_type、baseline对应的query_category、参考数据类型与摘要、缺失项及可评/不可评状态。\n   失败时 若整个输入为空或格式不可解析，或某条缺少查询文本、待评回复文本、response_type等参与评估所必需字段，则该条记为输入不完整并停止整个流程，向用户报告缺失字段；仅缺参考数据时记录缺失原因，将该条或该查询标为无法构造ground-truth、不可评分，不臆造数据，其余条目继续。\n2. 仅处理response_type为post-classification、post-measurement的查询，以及baseline_direct所对应的触发查询；以查询为单位，同一查询的多种回复共用同一ground-truth。对classification类查询，仅使用输入提供的PTB-XL心脏科医师标注诊断码；对measurement类查询，仅使用输入提供的PTB-XL+中Uni-G程序PQRST测量值。由当前DSH文本模型直接生成回答该查询的ground-truth回复，生成时只依据所给参考数据，不引入参考数据之外的具体数值、诊断或结论。该生成器由当前DSH模型担任，不使用Gemini-2.5-Pro；模型不同可能改变ground-truth文本及后续分数，不声称复现既有报告中的分数。参考数据缺失、为空或与查询类别不匹配时，不生成、不猜测，将该查询标为不可构造。\n   预期 生成“工具类查询ground-truth表”：每条含query_id、query_category、所用参考数据类型与内容、ground-truth文本、生成器（当前DSH模型）、构造状态（已构造/不可构造及原因）；同一查询的post-classification或post-measurement回复及对应baseline_direct共用该ground-truth。\n   失败时 参考数据缺失、为空或类别不匹配时，仅将该查询标为不可构造并记录原因，不生成猜测性ground-truth；其他查询继续。相关回复在评分步骤记“不可评分”，最终汇总排除并报告数量，不用估计值补齐。\n3. 仅处理response_type为direct的查询，确定其ground-truth；direct的ground-truth来源未被该方法单独规定，按以下互斥顺序判定：- 若调用者已直接给出ground-truth文本，则原样采用，来源记“调用者直接提供”；- 否则，若调用者提供了参考答案或明确可用的生成依据，则由当前DSH模型仅依据该依据生成回答查询的ground-truth，来源记“依据调用者参考生成”；- 两者都未提供或依据为空、明显不足以回答查询时，记“ground-truth不可构造”，不得臆造。baseline_direct不在此步处理。\n   预期 生成“direct查询ground-truth表”：每条含query_id、direct查询文本、采用的ground-truth文本、来源（调用者直接提供/依据调用者参考生成/不可构造及原因）。\n   失败时 direct条目缺少直接ground-truth且无可用生成依据时，仅将该条标为不可构造、不可评分并报告；其余direct及工具类查询继续，不用猜测或外部检索补齐。\n4. 仅对待评回复及其可用ground-truth均存在的条目评分；缺少ground-truth的条目不评分并记“不可评分”。评分由当前DSH模型直接完成，不使用Gemini-2.5-Pro；模型变化可能改变分数，不声称复现其他评委的分数。评分前先确定统一规则：若调用者提供可复核的Accuracy/Completeness 1–5分档细则，则原样采用；否则固定并记录以下本次运行的操作化细则（该方法未公布分档标准与提示词，此细则不声称是原有标准），全部样本使用同一版本，不得临时改动。评分前对每条ground-truth记录关键信息项，作为Completeness依据。Accuracy（已陈述内容与ground-truth的吻合与正确程度；单纯遗漏不在此维度重复扣分）：5=所有已陈述内容与ground-truth一致且无错误；4=核心已陈述内容正确，仅非关键细节轻微不精确；3=部分已陈述内容正确但存在至少一处实质性错误或矛盾；2=大部分已陈述内容不一致，仅个别要素正确；1=与ground-truth矛盾、无可用对应内容或答非所问。Completeness（对ground-truth关键信息的覆盖程度）：5=全部关键信息均完整覆盖；4=覆盖全部关键信息，但至少一项仅部分覆盖；3=覆盖部分关键信息，但至少遗漏一项关键信息；2=仅覆盖个别关键信息；1=几乎未覆盖关键信息。两维均取1–5整数分。逐条将回复与对应ground-truth对照，输出两项分数及所用细则标识。\n   预期 生成“逐条评分表”：每条可评分回复含query_id、response_id、response_type、对应ground-truth、Accuracy得分、Completeness得分、细则标识；不可评分条目标注原因。\n   失败时 缺少可用ground-truth的条目不评分并记“不可评分”；若某次评分结果不是1–5整数或缺少任一维度，不归一化、不补分，标记评分无效并报告，其他条目继续。\n5. 整理并保存逐条评分记录，不改变第4步给定分数。每条记录至少含：query_id、回复或模型标识（response_id/model_id）、response_type；baseline_direct另记其对应的query_category（classification或measurement）；对应ground-truth及其来源；Accuracy得分与Completeness得分（1–5整数）；所用评分细则标识；状态（已评分或不可评分及原因）。不可评分条目保留输入身份与原因，不以空值或猜测分数填入。\n   预期 形成“逐条评分记录表”，覆盖全部待评回复（含无工具基线的直接回答），已评分项字段完整，未评分项保留原因。\n   失败时 若某条记录缺少所需身份字段或分值，标为记录不完整并报告；已获得的有效评分记录继续保留并进入汇总，不用不完整记录计算均值。\n6. 仅使用第5步有效评分记录按组分别计算，不纳入不可评分条目，也不填补缺失。分组为：①post-classification；②post-measurement；③direct；④无工具基线对分类触发查询的直接回答；⑤无工具基线对测量触发查询的直接回答。另将①与②的全部有效记录合并计算Accuracy与Completeness均值（分子为两组全部有效得分之和，分母为两组有效评分数之和，不是两组均值的算术平均）；③direct组的均值单独列出。每组分别计算Accuracy均值=组内有效Accuracy得分之和/组内有效评分数，Completeness均值=组内有效Completeness得分之和/组内有效评分数，并注明样本数n；n=0时标注“无样本”且不计算均值。报告不可评分条目的数量及原因。\n   预期 交付完整评估结果：第5步“逐条评分记录表”和“分组汇总表”；汇总表列出①至⑤各组及①②合并组的样本数、Accuracy均值、Completeness均值，空组标“无样本”，并列出不可评分条目数量与原因。\n   失败时 若所有条目均不可评分，仍交付逐条记录及原因，所有分组标“无样本”，不计算任何均值并明确报告评估未形成有效分数；若只有部分组为空，空组标“无样本”，其余组照常汇总。\n## 输出\n每个待评回复的评分记录（回复/模型标识、回复类型、对应 ground-truth、Accuracy 与 Completeness 的 1–5 分得分），以及按 post-classification、post-measurement、direct 与无工具基线直接回答分组的 Accuracy 与 Completeness 平均分汇总。\n## 完成条件\n新测试集的每条待评回复均得到 Accuracy 与 Completeness 两项 1–5 分评分，且可对应到回复类型与所用 ground-truth；按实际存在的 post-classification、post-measurement、direct 与无工具基线直接回答分组完成汇总。评分维度与 1–5 分制符合原文量表，并在本次执行内使用一致准则；不要求提供人工评分，也不以 Spearman 相关是否可用或达到某数值作为完成条件。\n新测试集的每条待评回复都得到 Accuracy 和 Completeness 两项 1–5 分评分，且可对应到其回复类型与所用 ground-truth；评分过程不要求提供人工评分，也不以 Spearman 相关是否可用或达到某数值作为完成条件。\n## 离线自检\n正常输入 合成输入（匿名）：q1为post-classification，提供PTB-XL诊断码NORM，回复与第2步生成GT均为“该心电图分类为正常（NORM）。”；q2为post-measurement，提供Uni-G值HR=72 bpm、PR=160 ms，回复与第2步生成GT均为“心率72 bpm，PR间期160 ms。”；q3为direct，调用者直接给出GT“I导联是双极肢体导联。”，回复与GT相同；q4为baseline_direct，对应q1同一分类触发查询，回复为“该心电图分类为正常（NORM）。”。第1步核对参考齐备；第2步为q1、q2构造GT，q4共用q1的GT；第3步采用q3所给GT；第4步按固定细则评分，q1、q2、q3、q4均已陈述内容一致且关键信息全覆盖，Accuracy与Completeness均为5；第5步记录4条；第6步分组：post-classification n=1、两项均值5；post-measurement n=1、两项均值5；post分类与测量合并组n=2、两项均值5；direct n=1、两项均值5；baseline_direct分类组n=1、两项均值5；baseline_direct测量组标“无样本”。\n条件不满足 合成输入（匿名）：q1为post-classification，但缺少PTB-XL诊断码；q2为direct，既无直接GT也无生成依据；q3为baseline_direct，对应分类触发查询，提供PTB-XL诊断码NORM，回复为“该心电图分类为正常（NORM）。”。第1步记录q1缺少分类参考、q2缺少direct参考、q3齐备；第2步q1标为ground-truth不可构造，q3依据诊断码构造GT；第3步q2标为不可构造；第4步仅对q3评分，Accuracy=5、Completeness=5，q1、q2记不可评分；第5步保留3条记录及原因；第6步post-classification、post-measurement、direct、baseline_direct测量组及分类与测量合并组均标“无样本”，baseline_direct分类组n=1、Accuracy=5、Completeness=5，报告2条不可评分，不生成猜测性GT或分数。\n## 限制\n原文评委为 Gemini-2.5-Pro；本方案由 DSH 当前模型完成 ground-truth 生成与评分，更换评委可能改变分数，不声称复现原文报告分数。\n分类类 ground-truth 必须依据 PTB-XL 心脏科医师标注诊断码生成，测量类必须依据 PTB-XL+ 中 Uni-G 程序的 PQRST 测量值生成；缺少对应参考数据时无法按原文构造该查询的标准答案。\n原文未单独说明 direct 类回复的 ground-truth 来源；运行时需由调用者提供 direct 参考答案、明确可用的生成依据或直接提供 ground-truth 文本，否则无法按原文构造该类标准答案。\n原文公开 Accuracy 与 Completeness 的定义及 1–5 分制，但未公开具体分档标准及 ground-truth 生成/评分提示词；运行时需提供或执行前固定可复核的评分细则并在本次执行内一致适用，否则评分的可复核性受限。\n原文在 300 条随机抽样对话（每种导联配置 100 条）上由人工评分核对评估器可靠性，报告 Accuracy 的 Spearman ρ=0.70、Completeness 的 ρ=0.46（p<0.001）；这是原评估器的观测结果，不是新测试集的输入、必需步骤或达标线。新测试集不要求提供人工评分，也不以 Spearman 相关是否可用或达到某数值作为完成条件。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ecg-response-quality-evaluation\",\n    \"functionIds\": [\n      \"ecg-response-quality-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能对测试集查询的待评回复执行 LLM-as-a-Judge 回复质量评判：分类类查询依 PTB-XL 心脏科医师标注诊断码、测量类查询依 PTB-XL+ 中 Uni-G 的 PQRST 测量值构造 ground-truth，再按 Accuracy 与 Completeness 的 1–5 分制逐条评分并分组汇总；移除它将缺少 ECG 对话回复质量的独立评分结果。原文评委为 Gemini-2.5-Pro，本方案由 DSH 当前模型完成文本生成与评分，可能改变分数且不声称复现原文分数；原文 300 条人工评分上的 Spearman 相关（Accuracy ρ=0.70、Completeness ρ=0.46）只是评估器可靠性的观测结果，不是新测试集的输入、必需步骤或达标线。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We evaluate our ECG-Agent and the baselines in terms of response\\nquality, next action prediction, faithfulness, and dialogue quality.\\nFor response quality, we measure accuracy and completeness using Gemini-2.5-Pro as an evaluator, based on the LLM-as-a-Judge\\nframework [25].\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We assess three types of assistant turns: postclassification (responses following a classification tool call), postmeasurement (responses following a measurement tool call), and\\ndirect responses (turns not requiring a tool). For baseline models,\\nwhich do not use tools, we evaluate their direct answers to the same\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"queries that trigger a tool call in our ECG-Agent. We generated\\nground-truth responses by prompting Gemini-2.5-Pro to answer each\\ntest set query using reference data: cardiologist-labeled diagnostic\\ncodes from PTB-XL for classification-based queries, and PQRST\\nmeasurements from the Uni-G program in the PTB-XL+ dataset [26]\\nfor measurement-based questions.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Accuracy represents how well\\nthe response matches the ground-truth, and completeness represents\\nhow the response covers key information in the ground-truth. The\\nevaluator scores on a 5-point scale, where 1 represents the least\\nscore and 5 represents the best score. To validate the reliability of\\nthe LLM-as-a-Judge evaluator, we conducted a human evaluation\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"ECG image–text pairs, and GEM [8] uses a 7B backbone with dual\\nencoders for raw signals and images.\\nFirst, we evaluate the response quality. The results in Table 1\\nare the average over post-classification and post-measurement responses, and show that our ECG-Agents consistently outperform all\\nbaseline models in terms of accuracy and completeness across all\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"measure agreement between human judgments and the LLM-based\\nevaluator using Spearman’s rank correlation [27]. We observe a\\nstrong correlation for accuracy (ρ = 0.70, p < 0.001) and a moderate correlation for completeness (ρ = 0.46, p < 0.001), indicating\\nthat the automated evaluator serves as a reliable proxy for human\\njudgment.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"新测试集的待评样本：每条包含查询文本、待评回复文本、模型或回复标识、回复类型（post-classification、post-measurement、direct）；对无工具基线，还需提供其对会触发工具调用的同一查询的直接回答，并标明对应查询与类别。参考数据：分类类查询的 PTB-XL 心脏科医师标注诊断码；测量类查询的 PTB-XL+ 中 Uni-G 程序输出的 PQRST 测量值；direct 类查询的参考答案，或明确可用的生成依据，或直接给出的 ground-truth 文本。另需提供或确认可复核的 Accuracy/Completeness 1–5 分档评分细则（原文未公开，可由调用者提供或在执行前固定）。不要求提供人工评分。\",\n      \"steps\": [\n        \"接收并核对输入：逐条读取查询文本、待评回复文本、模型或回复标识与回复类型（post-classification、post-measurement、direct）；对无工具基线回答，确认其对应会触发工具调用的同一查询及类别。核对分类类查询的 PTB-XL 诊断码、测量类查询的 PTB-XL+ Uni-G PQRST 测量值、direct 类的参考答案或生成依据是否齐备；缺失时记录该条无法按原文构造 ground-truth，不补造数据。\",\n        \"构造工具相关查询的 ground-truth：对分类类查询，以 PTB-XL 心脏科医师标注诊断码为参考数据，由当前 DSH 文本模型生成回答该查询的 ground-truth 回复；对测量类查询，以 PTB-XL+ 中 Uni-G 程序的 PQRST 测量值为参考数据生成 ground-truth 回复。原文由 Gemini-2.5-Pro 依据参考数据生成，本流程换用当前模型，结果可能不同；参考数据缺失时不臆造。\",\n        \"确定 direct 类查询的 ground-truth：原文未单独说明 direct 类的 ground-truth 来源，采用调用者提供的参考答案；若调用者提供明确可用的生成参考，则按与步骤 2 相同的方式生成；若调用者已直接给出 ground-truth 文本则直接采用；缺少参考依据时不臆造。\",\n        \"逐条评分：将每条待评回复与对应 ground-truth 对照，按原文定义分别评 Accuracy（回复与 ground-truth 的吻合程度）与 Completeness（回复对 ground-truth 关键信息的覆盖程度），二者均采用 1–5 分制（1 为最低、5 为最高）。评分前确定并在所有样本间使用同一套可复核的 1–5 分档细则；原文未公开分档标准与提示词，若调用者未提供，则先固定并记录本次所用细则，不得临时改变标准。\",\n        \"记录逐条结果：保存每条待评回复的回复或模型标识、回复类型（无工具基线回答另记其对应查询类别）、对应 ground-truth、Accuracy 得分与 Completeness 得分。\",\n        \"分组汇总：按 post-classification、post-measurement、direct 三个类别及无工具基线对工具触发查询的直接回答，分别计算 Accuracy 与 Completeness 的平均分并注明样本数；基线直接回答按其对应的分类类或测量类查询单列汇总，无样本的组标注“无样本”且不计算平均分。原文表 1 对 post-classification 与 post-measurement 回复取平均，表 2 对 direct 回复取平均。\"\n      ],\n      \"output\": \"每个待评回复的评分记录（回复/模型标识、回复类型、对应 ground-truth、Accuracy 与 Completeness 的 1–5 分得分），以及按 post-classification、post-measurement、direct 与无工具基线直接回答分组的 Accuracy 与 Completeness 平均分汇总。\",\n      \"success\": \"新测试集的每条待评回复均得到 Accuracy 与 Completeness 两项 1–5 分评分，且可对应到回复类型与所用 ground-truth；按实际存在的 post-classification、post-measurement、direct 与无工具基线直接回答分组完成汇总。评分维度与 1–5 分制符合原文量表，并在本次执行内使用一致准则；不要求提供人工评分，也不以 Spearman 相关是否可用或达到某数值作为完成条件。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"ecg-evaluation\",\n        \"subdomain\": \"ground-truth-generation\",\n        \"task\": \"reference-grounded-response-generation\",\n        \"inputs\": [\n          {\n            \"type\": \"query\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"reference-data\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"ground-truth\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"queries that trigger a tool call in our ECG-Agent. We generated\\nground-truth responses by prompting Gemini-2.5-Pro to answer each\\ntest set query using reference data: cardiologist-labeled diagnostic\\ncodes from PTB-XL for classification-based queries, and PQRST\\nmeasurements from the Uni-G program in the PTB-XL+ dataset [26]\\nfor measurement-based questions.\"\n        }\n      },\n      {\n        \"domain\": \"ecg-evaluation\",\n        \"subdomain\": \"response-quality\",\n        \"task\": \"llm-as-judge-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"model-response\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"ground-truth\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"accuracy-score\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"completeness-score\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We evaluate our ECG-Agent and the baselines in terms of response\\nquality, next action prediction, faithfulness, and dialogue quality.\\nFor response quality, we measure accuracy and completeness using Gemini-2.5-Pro as an evaluator, based on the LLM-as-a-Judge\\nframework [25].\"\n        }\n      },\n      {\n        \"domain\": \"ecg-evaluation\",\n        \"subdomain\": \"response-quality\",\n        \"task\": \"score-aggregation\",\n        \"inputs\": [\n          {\n            \"type\": \"scored-response\",\n            \"format\": \"record\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"aggregated-score\",\n            \"format\": \"table\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We assess three types of assistant turns: postclassification (responses following a classification tool call), postmeasurement (responses following a measurement tool call), and\\ndirect responses (turns not requiring a tool). For baseline models,\\nwhich do not use tools, we evaluate their direct answers to the same\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文评委为 Gemini-2.5-Pro；本方案由 DSH 当前模型完成 ground-truth 生成与评分，更换评委可能改变分数，不声称复现原文报告分数。\",\n      \"分类类 ground-truth 必须依据 PTB-XL 心脏科医师标注诊断码生成，测量类必须依据 PTB-XL+ 中 Uni-G 程序的 PQRST 测量值生成；缺少对应参考数据时无法按原文构造该查询的标准答案。\",\n      \"原文未单独说明 direct 类回复的 ground-truth 来源；运行时需由调用者提供 direct 参考答案、明确可用的生成依据或直接提供 ground-truth 文本，否则无法按原文构造该类标准答案。\",\n      \"原文公开 Accuracy 与 Completeness 的定义及 1–5 分制，但未公开具体分档标准及 ground-truth 生成/评分提示词；运行时需提供或执行前固定可复核的评分细则并在本次执行内一致适用，否则评分的可复核性受限。\",\n      \"原文在 300 条随机抽样对话（每种导联配置 100 条）上由人工评分核对评估器可靠性，报告 Accuracy 的 Spearman ρ=0.70、Completeness 的 ρ=0.46（p<0.001）；这是原评估器的观测结果，不是新测试集的输入、必需步骤或达标线。新测试集不要求提供人工评分，也不以 Spearman 相关是否可用或达到某数值作为完成条件。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"新测试集的每条待评回复都得到 Accuracy 和 Completeness 两项 1–5 分评分，且可对应到其回复类型与所用 ground-truth；评分过程不要求提供人工评分，也不以 Spearman 相关是否可用或达到某数值作为完成条件。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入（匿名）：q1为post-classification，提供PTB-XL诊断码NORM，回复与第2步生成GT均为“该心电图分类为正常（NORM）。”；q2为post-measurement，提供Uni-G值HR=72 bpm、PR=160 ms，回复与第2步生成GT均为“心率72 bpm，PR间期160 ms。”；q3为direct，调用者直接给出GT“I导联是双极肢体导联。”，回复与GT相同；q4为baseline_direct，对应q1同一分类触发查询，回复为“该心电图分类为正常（NORM）。”。第1步核对参考齐备；第2步为q1、q2构造GT，q4共用q1的GT；第3步采用q3所给GT；第4步按固定细则评分，q1、q2、q3、q4均已陈述内容一致且关键信息全覆盖，Accuracy与Completeness均为5；第5步记录4条；第6步分组：post-classification n=1、两项均值5；post-measurement n=1、两项均值5；post分类与测量合并组n=2、两项均值5；direct n=1、两项均值5；baseline_direct分类组n=1、两项均值5；baseline_direct测量组标“无样本”。\",\n  \"negative\": \"合成输入（匿名）：q1为post-classification，但缺少PTB-XL诊断码；q2为direct，既无直接GT也无生成依据；q3为baseline_direct，对应分类触发查询，提供PTB-XL诊断码NORM，回复为“该心电图分类为正常（NORM）。”。第1步记录q1缺少分类参考、q2缺少direct参考、q3齐备；第2步q1标为ground-truth不可构造，q3依据诊断码构造GT；第3步q2标为不可构造；第4步仅对q3评分，Accuracy=5、Completeness=5，q1、q2记不可评分；第5步保留3条记录及原因；第6步post-classification、post-measurement、direct、baseline_direct测量组及分类与测量合并组均标“无样本”，baseline_direct分类组n=1、Accuracy=5、Completeness=5，报告2条不可评分，不生成猜测性GT或分数。\"\n}"
+    }
+  ]
+}

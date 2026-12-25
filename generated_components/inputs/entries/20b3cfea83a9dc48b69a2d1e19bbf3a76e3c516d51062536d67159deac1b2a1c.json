@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2c884c97777a4efdaa63b3727b07fc010244a9bba14a263bda96d878f075e4b2",
+    "type": "skill",
+    "name": "agentic-task-evaluation",
+    "description": "用于依据隐藏参考标签、可执行规则或计算基线，对 75 个任务（9 类环境）的 agent 输出按二元判据逐项判定成功或失败，并汇总总体与分任务类成功率。适用于已获得各任务输出、参考标签/规则/基线及判据配置后的统一评测。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：各类任务判据的具体实现（Table 3/Appendix B）。",
+      "catalog:61/62 评测套件命令输入输出格式未文档化，未作为主交付入口复用。",
+      "Model 差异：现模型替代论文实验中的评审流程，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "agentic-evaluation",
+      "subdomain": "benchmark-scoring",
+      "task": "binary-task-scoring-and-aggregation",
+      "inputs": [
+        {
+          "type": "agent-output",
+          "format": "json"
+        },
+        {
+          "type": "hidden-reference-label",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "binary-outcome",
+          "format": "json"
+        },
+        {
+          "type": "overall-success-rate",
+          "format": "number"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: agentic-task-evaluation\ndescription: \"用于依据隐藏参考标签、可执行规则或计算基线，对 75 个任务（9 类环境）的 agent 输出按二元判据逐项判定成功或失败，并汇总总体与分任务类成功率。适用于已获得各任务输出、参考标签/规则/基线及判据配置后的统一评测。\"\n---\n\n# agentic-task-evaluation\n## 输入\n待评测 agent 在 75 个任务（9 类环境）上的输出结果。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取评测输入并解析为统一结构。\n- 定义：M=75（任务总数）；试验次数为 1；任务按 9 个任务类（各环境/环境类）分组；每个任务要求必含唯一 task_id、env_class、agent_output；同时提供参考源 reference 与判据 spec。\n- 参考源只能是三类之一：参考标签（reference labels）、可执行规则（executable rules）、计算基线（computational baselines）。判据必须给出该任务的判据类型及其参数。\n- 对每个任务检查：task_id 出现在清单中；agent_output 非空且可解析；reference 存在；spec 存在且判据参数齐全（例如判据类型、若为阈值则阈值数值、若为可执行规则则规则定义）。\n- 若单个任务缺 agent_output 或 spec 或 reference，不臆造判据，将该任务标记为 bad_case，原因记为“缺少输入/判据”并继续处理其余任务；若存在重名或未知 task_id 且无法唯一定位，将冲突任务记为 bad_case 原因“标识冲突”，无法去重。\n- 输出 parsed_inputs：字段为 per_task 清单（每项含 task_id、env_class、agent_output 原始内容、reference 类型与内容、spec 类型与参数）、bad_cases（含 task_id 与原因）。\n   预期 parsed_inputs（正确名称 parsed_inputs）：包含 per_task（task_id、env_class、agent_output、reference、spec）与 bad_cases（task_id、原因）的规范化输入清单。\n   失败时 若评测输入整体为空、结构无法按任务拆分，或无法确定任务清单与总数，则停止并报告“评测输入或任务清单缺失/不可解析”；若仅个别任务缺字段，该任务标记 bad_case 并继续其余任务，不整体停止。\n2. 对每个非 bad_case 任务按判据类型逐项参照参考源做出二元判定。\n- 判据与参考源的匹配必须由 spec 声明后逐类使用：\n  · 精确或完全正确（exact/complete correctness）：将 agent_output 与参考标签/可执行规则所要求的全部内容比对，要求全部要求项均正确匹配；任一要求项缺失或错误即 fail。\n  · 穷尽召回（exhaustive recovery）：要求对全部目标项完整召回；漏掉任一目标项即 fail。\n  · 零错误输出（error-free output）：要求临床上显著错误数量为零；只要输出中出现 1 个及以上具临床显著性的错误即 fail。\n  · 达到性能阈值：按该任务判据计算性能指标（如 tile-F1、AUROC 等，具体指标与方向以该任务 spec 为准），与阈值比较；当判据为“高于或等于绝对阈值”时按 ≥ 判；当判据为“匹配或超过人工基线”时，要求指标 ≥ 对应计算基线。比较符号必须严格遵守 spec 所载方向（≥ 不可写成 >）。\n- 每个任务的判定是二值的：全部判据满足 → success，否则 fail；不使用部分分替代二元判定，仅可另行记录该任务定义的连续性能指标作为佐证（便于后续汇总并列报告）。\n- 若某任务的 spec 与 reference 类型不匹配、缺阈值、缺可执行规则或无法唯一计算指标，则该任务不得猜测结果，记 fail（或按 bad_case 标注缺判据）并记录原因“判据不可执行”。\n- 输出 per_task_verdict（task_id、env_class、verdict=success|fail、metric（如有）、judgment_note、缺失/计算失败标记）。\n   预期 per_task_verdict：每个任务的二元结果（success/fail），含 task_id、env_class、任务级指标（如可计算）、判定说明及判据不可执行标记。\n   失败时 对单个任务因判据不可计算或参考源缺失导致无法判定时，不臆造成功，按失败处理并记录失败原因；若判据类型整体缺失或全部任务均无可用判据，则停止并报告“缺少任务专有成功判据或执行规则”的缺项。\n3. 汇总统一评测结果。\n- 分母固定：任务总数 N=75；总体任务成功率 = successful_tasks_count / 75，其中 successful_tasks_count 是 per_task_verdict 中 success 的任务数。结果按比例（0~1）报告，保留至少 10 位小数。\n- 按任务类（9 类环境）分别汇总每类成功率 = 该类 success 数 / 该类任务总数，并同时报告每类任务数、成功数。\n- 任务专有指标（如 F1、recall 等）按任务类分别并列报告，不替代总体成功率。\n- 若 bad_case 或判据不可执行的任务计入分母，则它们对应该任务结果为 fail；总体成功率仍以 N=75 为分母，但另需明确列出可判定任务数与不可判定任务数，避免把缺判据冒充真实失败。\n- 每个任务类输出其 success 数、总数与比例；总体输出 overall_task_success_rate、successful_tasks_count、total_tasks=75、可判定任务数、bad_cases 明细。\n- 检查总和：各类任务数之和应等于 75；各任务 outcome 的总和等于 75；如不满足，指出不一致，禁止静默掩盖。\n- 输出汇总对象 aggregate_results（含 overall、per_category、bad_cases、一致性检查）。\n   预期 汇总对象 aggregate_results：overall（比率、成功数、总数75、可判定数）、per_category（每任务类成功数/总数/比例/任务指标）、bad_cases、一致性检查结果。\n   失败时 若任务分类缺失、任务类数不是 9 或各类任务数合计不等于 75，仍输出已知汇总但明确标注不一致，不强行调和数字；若关键字段缺失导致 overall 无法计算，报告缺项并停止对应汇总。\n4. 输出最终评测交付。\n- 交付逐任务二元结果列表：每个任务给出 task_id、env_class、verdict（success/fail）、任务指标（如有）、判定说明。\n- 交付总体任务成功率：successful_tasks_count / 75，格式为 0~1 的比例并保留至少 10 位小数，同时给出成功数、任务总数、可判定任务数与 bad_cases 明细。\n- 交付按 9 个任务类汇总的成功率与各类任务指标（如原文要求并已有数据）。\n- 对 bad_case 与判据不可执行任务：明确列为缺项或失败，不伪装为正常成功；若缺失比例较高，则在外层报告中说明不可判定部分。\n- 各输出仅表达已推出的二值结果与基于此的比率，不编造未提供的任务判据或参考值。\n- 最终产出为可读的结构化结果对象，包含 verdicts（逐任务）、overall_rate、overall_success_count、total_tasks=75、category_summary、task_metrics、bad_cases。\n   预期 最终评测产物：逐任务 verdicts、总体 overall_rate（至少 10 位小数）、overall_success_count、total_tasks=75、category_summary（9 类）、task_metrics、bad_cases。\n   失败时 若此前任一步缺失关键判据或参考源，不得补造输出；在最终结果中显式保留缺项与 bad_cases，总体比例按可得判定计算并注明分母口径；若全部任务不可判定则报告“无法计算总体成功率”并停止。\n## 输出\n每个任务的二元成功/失败结果及总体任务成功率。\n## 完成条件\n每个任务按对应判据给出二元结果，并正确汇总为总体成功率。\n每个任务按对应判据给出二元结果，并正确汇总为总体成功率。\n## 离线自检\n正常输入 合成评测输入：75 个任务（9 类环境，每类若干），每任务均提供 agent_output、对应 reference 与 spec。判定按判据逐项执行：例如某任务判据为精确正确性，agent_output 与参考全部要点一致→success；某任务判据为穷尽召回且输出未漏任何目标项→success；某任务判据为零显著错误且无显著错误→success；某任务判据为阈值 ≥0.90 且指标为 0.92→success；另一任务阈值 ≥0.90、指标为 0.90→按 ≥ 判仍 success；基线类任务指标 ≥ 人工基线→success。空/错项、漏召回、显著错误、低于阈值者→fail。设 75 个中成功 43 个（仅作合成示例），总体成功率=43/75=0.573333333333333...，保留≥10 位小数报告；9 类各类按各自成功数/该类总数报告。最终交付逐任务二元 verdict、总体比例、分类汇总与指标。\n条件不满足 边界/缺条件合成输入：某任务无 spec 或未提供 threshold，另一任务 reference 为空或引用的可执行规则缺失；或取值恰为 0.90 时若原文判据是严格 > 而非 ≥ 则判 fail。此时不得臆造阈值或成功结果：bad_case 或判据不可执行任务按 fail 计入分母或明确列出，整体仍以 75 为分母报告总体比例，并给出可判定任务数与缺项明细。若 9 类任务数合计不等于 75 或关键字段缺失，显式标注不一致；若全部任务缺判据，停止并报告“缺少任务专有成功判据”。\n## 限制\n待确认：各类任务判据的具体实现（Table 3/Appendix B）。\ncatalog:61/62 评测套件命令输入输出格式未文档化，未作为主交付入口复用。\nModel 差异：现模型替代论文实验中的评审流程，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"agentic-task-evaluation\",\n    \"functionIds\": [\n      \"agentic-task-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按每类任务二元判据（精确正确、完全召回、零错误、性能阈值）对照隐藏参考标签、可执行规则、计算基线或计算基线给出二元结果并汇总总体成功率，由现模型直接完成；评测规程可参考评分与失败模式分析规程。移除它则无二元结果与成功率汇总。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"libraries, pre-filter relevant regions, or crop candidate lesions before making a final prediction.\\nFinally, we provide a unified evaluation module to assess agent output by defining success/failure\\ncriteria for each task against reference labels, executable rules, or computational baselines, enabling\\ncomparison of binary task outcomes across the suite.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(vi) Determine task-specific success criteria Each task is evaluated using a binary success/failure criterion, with task-specific performance metrics reported alongside. The success\\ncriterion is determined for each task category separately; Table 3 in Appendix B summarizes these\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We use overall task success rate (i.e. the fraction of benchmark tasks successfully\\nresolved by an agent) as the primary metric for measuring overall agent progress and for comparing\\nbetween tasks. Task-specific metrics, such as F1 and recall, are reported alongside task success rate\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the patient’s prior studies) until it writes the corrected report to /workspace/submission.json. A\\nseparate verifier evaluates the output against hidden references and a binary success criterion. The\\nsame containerized framework instantiates all 9 task categories (right), each in a unique environment,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评测 agent 在 75 个任务（9 类环境）上的输出结果。\",\n      \"steps\": [\n        \"读取每类任务的隐藏参考标签、可执行规则或计算基线，以及 agent 输出。\",\n        \"按每类任务判据（精确正确、完全召回、零错误、性能阈值）逐任务比对，给出二元成功/失败结果。\",\n        \"汇总 75 × 1 试验的总体任务成功率，并对每类任务汇总成功率。\",\n        \"输出逐任务二元结果与总体成功率。\"\n      ],\n      \"output\": \"每个任务的二元成功/失败结果及总体任务成功率。\",\n      \"success\": \"每个任务按对应判据给出二元结果，并正确汇总为总体成功率。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"agentic-evaluation\",\n        \"subdomain\": \"benchmark-scoring\",\n        \"task\": \"binary-task-scoring-and-aggregation\",\n        \"inputs\": [\n          {\n            \"type\": \"agent-output\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"hidden-reference-label\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"binary-outcome\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"overall-success-rate\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"(vi) Determine task-specific success criteria Each task is evaluated using a binary success/failure criterion, with task-specific performance metrics reported alongside. The success\\ncriterion is determined for each task category separately; Table 3 in Appendix B summarizes these\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [\n      {\n        \"kind\": \"read-file\",\n        \"resourceRef\": \"paper:1\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"(vi) Determine task-specific success criteria Each task is evaluated using a binary success/failure criterion, with task-specific performance metrics reported alongside. The success\\ncriterion is determined for each task category separately; Table 3 in Appendix B summarizes these\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：各类任务判据的具体实现（Table 3/Appendix B）。\",\n      \"catalog:61/62 评测套件命令输入输出格式未文档化，未作为主交付入口复用。\",\n      \"Model 差异：现模型替代论文实验中的评审流程，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个任务按对应判据给出二元结果，并正确汇总为总体成功率。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成评测输入：75 个任务（9 类环境，每类若干），每任务均提供 agent_output、对应 reference 与 spec。判定按判据逐项执行：例如某任务判据为精确正确性，agent_output 与参考全部要点一致→success；某任务判据为穷尽召回且输出未漏任何目标项→success；某任务判据为零显著错误且无显著错误→success；某任务判据为阈值 ≥0.90 且指标为 0.92→success；另一任务阈值 ≥0.90、指标为 0.90→按 ≥ 判仍 success；基线类任务指标 ≥ 人工基线→success。空/错项、漏召回、显著错误、低于阈值者→fail。设 75 个中成功 43 个（仅作合成示例），总体成功率=43/75=0.573333333333333...，保留≥10 位小数报告；9 类各类按各自成功数/该类总数报告。最终交付逐任务二元 verdict、总体比例、分类汇总与指标。\",\n  \"negative\": \"边界/缺条件合成输入：某任务无 spec 或未提供 threshold，另一任务 reference 为空或引用的可执行规则缺失；或取值恰为 0.90 时若原文判据是严格 > 而非 ≥ 则判 fail。此时不得臆造阈值或成功结果：bad_case 或判据不可执行任务按 fail 计入分母或明确列出，整体仍以 75 为分母报告总体比例，并给出可判定任务数与缺项明细。若 9 类任务数合计不等于 75 或关键字段缺失，显式标注不一致；若全部任务缺判据，停止并报告“缺少任务专有成功判据”。\"\n}"
+    }
+  ]
+}

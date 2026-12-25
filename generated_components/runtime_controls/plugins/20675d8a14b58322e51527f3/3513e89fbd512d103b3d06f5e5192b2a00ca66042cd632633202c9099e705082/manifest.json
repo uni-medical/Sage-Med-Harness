@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/20675d8a14b58322e51527f3",
+  "entryVersion": "3513e89fbd512d103b3d06f5e5192b2a00ca66042cd632633202c9099e705082",
+  "description": "插件名 relevance-gated-evidence，角色 contextMemory，只注入 systemPrompt；通过 ctx.provide 提供自有服务 rgeGate，并注册动态 systemPrompt 分段 rgeGate-evidence。调用 rgeGate.update({ sessionId?, session?, candidates, judgments }) 提交合成的已重排候选块（{ id, rank, text }）与逐块相关性判断/上下文摘要（{ id, relevant, score?, summary }）；状态按会话隔离，未给会话时使用隔离默认槽。启用时（active 默认 true）按 rank 升序取前 topK（默认 30，取自原文 RCS 默认深度）候选，仅保留 relevant===true、满足可选 minRelevanceScore（默认 null，即不设数值阈值）且摘要非空的摘要，按排名写入动态证据节；原始候选 text 与无关摘要不进入回答上下文。active 为 false 时按无 RCS 对照直接输出前 topK 原始候选块。getAnswerInput 读取当前回答上下文，reset 清理会话状态。摘要与相关性由外部 currentModel 提供；本插件不检索、不调用模型、不联网、不启动子进程，也不声称复现原实验分数。导出 normalizeConfig/selectEvidence/buildAnswerContext 供单元测试。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "32ac238c89b39d0994b0773911472a9fabfdc32e9489ab57ba898d6f222ec737"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "a631bd05d1827ac98c0737a9c74d521cdc3451cbd533a5f6c34a34907c1add82"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "feea24d77db0f2397dbe518bf65cf6f60c2231203f88a849b9a5ea59acb13133"
+    }
+  ]
+}

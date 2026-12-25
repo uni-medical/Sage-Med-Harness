@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e9dd1260a3d728431e2786b8041e2393291ae459cb58c57fc4adc6eadb25842c",
+    "type": "skill",
+    "name": "failure-mode-analysis",
+    "description": "输入为一个MAS方法在数据集上的运行结果及多轮中间输出，对其失败样本按错误类型归类、统计占比并附可核对示例。适用于方法评测后分析失败模式；类型体系与判定规则未在原文完整给出，统计前需先确认分类与判据。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "错误类型的完整分类体系与判定规则未在原文完整给出",
+      "运行结果与中间输出须由用户或推理入口产出后提供"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-evaluation",
+      "subdomain": "failure-mode",
+      "task": "classify-and-count-errors",
+      "inputs": [
+        {
+          "type": "mas-run-results",
+          "format": "json"
+        },
+        {
+          "type": "intermediate-outputs",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "error-distribution",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: failure-mode-analysis\ndescription: \"输入为一个MAS方法在数据集上的运行结果及多轮中间输出，对其失败样本按错误类型归类、统计占比并附可核对示例。适用于方法评测后分析失败模式；类型体系与判定规则未在原文完整给出，统计前需先确认分类与判据。\"\n---\n\n# failure-mode-analysis\n## 输入\n一个 MAS 方法在给定数据集上的运行结果，以及其多轮交互的中间输出\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：一个 MAS 方法在给定数据集上的运行结果（含每题最终输出）及其多轮交互的中间输出。\n- 核对输入完整性：逐条记录读取最终输出字段与中间输出字段（各轮的工具/代理调用、模型回复、解析状态、是否触发轮数上限）。任一失败样本缺少最终输出或中间输出时，记录为“输入不完整”，不得跳过该样本，也不得猜测其内容。\n- 判定成功/失败：检查该样本最终输出是否给出了正确答案。若已有权威答案对照或人工/独立判定结论，直接采用；若未给出成功/失败标签，则由当前模型阅读最终输出与标准答案，判断最终输出是否与正确答案一致，并逐条记录判据。\n- 成功样本：记录“成功”，不进入后续错误归类，仅计数。\n- 失败样本：记录为失败样本，保留最终输出、全部中间输出、是否达到轮次上限、最终回答解析结果（是否为合法 JSON 等结构化格式、是否为空），形成“失败样本清单”，作为第2步输入。\n- 注意：此处不做错误类型分类；轨迹中是否出现“模型认为无答案”“JSON解析失败”等事实只作为第2步的动作判据，不在此提前归类。\n   预期 失败样本清单（含成功计数、失败样本及其最终输出/中间输出/轮次上限标记/解析标记/失败判据）\n   失败时 无任何样本或关键字段全部缺失时停止，报告缺少的字段名；仅部分样本缺字段时，对缺项样本记录“输入不完整”，其余样本正常进入第2步，最终报告不完整样本数。\n2. - 输入：第1步产出的失败样本清单。\n- 分类体系：原文主张的错误类型包括：模型回答错误、轮数上限导致的失败、JSON 解析失败、模型认为无答案。原文未给出完整分类体系与逐类判定规则，也未说明多轮内出现多种现象时以何种优先级归类，故须先按如下判定规则执行：\n- 判定规则（互斥、按优先级自上而下，命中即止）：\n  1. “JSON 解析失败”：最终输出本应解析为结构化（如 JSON）且解析失败，导致系统未得到可用最终答案。若轨迹中某轮出现格式错误但后续恢复并给出最终答案，不算此类。\n  2. “轮数上限导致的失败”：中间输出显示达到最大轮数上限（或明确因轮次用尽而终止），且终止时未给出被判定正确的最终答案。\n  3. “模型认为无答案”：最终输出表示“无答案/无法确定/信息不足”等，且标准答案存在。\n  4. “模型回答错误”：最终输出给出明确回答，但与该题正确答案不一致。\n  5. “其他/未归类”：以上均不满足或无法判定（如信息不完整、现象不明）。此类不得并入前四类。\n- 由于分类体系与判定规则为缺项，第1-4类优先级如与使用者确认的分类口径不一致，须按确认口径调整；无法取得确认时，使用上述规则并在报告中标注“分类口径为缺项下的暂定规则”。\n- 边界情形：一题同时满足多项时，按上述优先级归入首个命中项；若最终输出既为空又非解析失败，按“其他/未归类”。\n   预期 逐样本错误类型标签表（样本编号、失败样本原始现象、归类类型、判定依据），以及分类口径说明\n   失败时 某样本无法匹配任何规则时归入“其他/未归类”，不得猜测归类；若分类口径完全无法确定且无法与使用者确认，仍按暂定规则完成并显著标注缺项。\n3. - 输入：第2步的逐样本错误类型标签表。\n- 计算：失败样本总数 N = 标签表中所有失败样本数；各失败类样本数 n_k；每类占比 r_k = n_k / N（百分比，保留一位小数，按四舍五入）。\n- 也可以按全部样本为分母的报告方式（原文“失败样本占全部样本 58.2%，其中 41.9% 由于模型回答错误、14.0% 由于轮数上限”混用分母），但须统一口径：本节统一以失败样本数为分母，另可附以全部样本数为分母的占比，并明示分母。\n- 一致性核对：逐类计数之和 Σn_k 必须等于 N；以失败样本为分母的占比之和在四舍五入误差内必须为 100%。若不等，逐条复查标签表，不得强行调整数据凑整。\n- 原文提及的引用数值仅用于参照（失败样本占全部样本 58.2%，其中 41.9% 为模型回答错误、14.0% 为轮数上限，二者是针对 MDTeamGPT、LlaVA-1.6-7b、MedQA 的特定结果），不得写成本次数据的预期值或阈值。\n- 若“其他/未归类”占比较高，在分布中单列并说明构成。\n   预期 错误类型分布统计表（类型、样本数、占失败样本比例、占全部样本比例（如给出）、口径与一致性核对结论）\n   失败时 一致性核对不通过时，先逐条复查标签；复查后仍不一致或缺失样本计数时，报告不一致项与原因，不输出不可核对的占比。\n4. - 输入：第3步的错误类型分布统计表与第2步的逐样本标签表。\n- 对每个出现的失败类型，从该类型中选取至少一个具体样本作为示例（优先选判据清晰的样本，覆盖该类型的主要现象）。\n- 每个示例须列出：样本编号、类别、最终输出摘要或关键片段、中间输出中支撑该归类的关键轮次/字段、判定依据。示例须可在标签表中回查，不得修改或补造内容。\n- 交付物合并：错误类型分布统计表（第3步）+ 每类具体示例（本步）+ 暂定分类口径与缺项说明。\n- 最终核对：每个失败样本均归入一个类型；各类计数之和等于失败样本总数；每类均附示例（若某类无样本，注明“无该类样本”，无需示例）。\n- 非医学数据或脱敏处理：示例中只保留判断所需的输出片段，避免保留患者可识别信息。\n   预期 最终交付：错误类型分布统计与各类错误示例报告（含统计表、逐类示例、口径说明与核对结论）\n   失败时 若某样本缺中间输出致示例无法核验，在示例中标注缺项并继续交付，不得编造中间过程；若全部失败样本均无输出可用，则报告无法生成示例，仅交付统计与缺项说明。\n## 输出\n错误类型分布统计与各类错误的示例\n## 完成条件\n每个失败样本被归入一个错误类型；各类占比之和与失败样本总数一致；每类附有可核对的示例。\n每个失败样本被归入一个错误类型；各类占比之和与失败样本总数一致；每类附有可核对的示例。\n## 离线自检\n正常输入 合成正常输入：3个样本（匿名）。S1最终输出给出与标准答案一致，判为成功；S2多轮均能产生回复，最终输出为与标准答案不一致的明确回答，判为“模型回答错误”；S3轨迹显示达到轮次上限后终止、未给出正确答案，判为“轮数上限导致的失败”。第2步按优先级归类得到标签表；第3步 N=2，类型计数：模型回答错误1、轮数上限导致的失败1，占比各50.0%，计数之和2= N，核对一致；第4步为两类各附示例（S2、S3及支撑轮次），并标注分类口径为暂定规则，报告标注失败样本占全部样本66.7%。\n条件不满足 合成缺条件输入（匿名）：2个失败样本，其中样本A最终输出在应有JSON结构时解析失败，样本B中间输出为空（输入不完整）、无法判断是否因轮数上限或回答错误。第1步将B标记“输入不完整”；第2步A归入“JSON 解析失败”，B因不具备判定依据归入“其他/未归类”，不猜测；第3步 N=2，各占50.0%，统计自洽；第4步示例中A正常，B标注缺中间输出、不可核验，并报告分类口径为暂定规则及缺项原因。\n## 限制\n错误类型的完整分类体系与判定规则未在原文完整给出\n运行结果与中间输出须由用户或推理入口产出后提供\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"failure-mode-analysis\",\n    \"functionIds\": [\n      \"failure-mode-analysis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"输入为 MAS 运行结果与多轮中间输出，按错误类型归类、统计占比并附示例，属文本分类与计数，可由 currentModel 直接完成；原文未给出完整分类体系与判定规则，需在规程中明确判据。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the error types and plot them in Figure 9. The failure samples\\naccount for 58.2% of all samples. Among them, 41.9% are due\\nThe limit on the number of\\nto incorrect model responses, and 14.0% resulte from the failure\\nround\\ncaused by the round limit.For each type of error, we provide speThe model answers\\nWrong\\ncific examples in Appendix D for analysis.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This indicates that the\\nincorrectly\\nAnswers\\nmajority of the performance loss comes from the model’s reasoning\\nThe model think there is no answer\\nitself and system-level constraints such as insufficient optimizaJson Parsing failed\\ntion of multi-round conversation strategies, which prevents the\\nNo Answer\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"agent from converging to the correct answer within the limited\\ninteractions. Future optimizations should mainly focus on improv- Figure 9: Error analysis of MDTeamGPT on\\ning the alignment of the model’s medical knowledge, reasoning, MedQA using LLaVA-1.6-7b as the model backend.\\nunderstanding capabilities, and dialogue management strategies.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一个 MAS 方法在给定数据集上的运行结果，以及其多轮交互的中间输出\",\n      \"steps\": [\n        \"逐个失败样本读取其最终输出与多轮中间输出。\",\n        \"按错误类型归类：模型回答错误、轮数上限导致的失败、JSON 解析失败、模型认为无答案等，原文未给出的类目按判据标注。\",\n        \"统计各类占比并核对各类占比之和与失败样本总数一致。\",\n        \"为每类附具体示例以便核对。\"\n      ],\n      \"output\": \"错误类型分布统计与各类错误的示例\",\n      \"success\": \"每个失败样本被归入一个错误类型；各类占比之和与失败样本总数一致；每类附有可核对的示例。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-evaluation\",\n        \"subdomain\": \"failure-mode\",\n        \"task\": \"classify-and-count-errors\",\n        \"inputs\": [\n          {\n            \"type\": \"mas-run-results\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"intermediate-outputs\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"error-distribution\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the error types and plot them in Figure 9. The failure samples\\naccount for 58.2% of all samples. Among them, 41.9% are due\\nThe limit on the number of\\nto incorrect model responses, and 14.0% resulte from the failure\\nround\\ncaused by the round limit.For each type of error, we provide speThe model answers\\nWrong\\ncific examples in Appendix D for analysis.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"错误类型的完整分类体系与判定规则未在原文完整给出\",\n      \"运行结果与中间输出须由用户或推理入口产出后提供\"\n    ],\n    \"requiredResources\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"每个失败样本被归入一个错误类型；各类占比之和与失败样本总数一致；每类附有可核对的示例。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：3个样本（匿名）。S1最终输出给出与标准答案一致，判为成功；S2多轮均能产生回复，最终输出为与标准答案不一致的明确回答，判为“模型回答错误”；S3轨迹显示达到轮次上限后终止、未给出正确答案，判为“轮数上限导致的失败”。第2步按优先级归类得到标签表；第3步 N=2，类型计数：模型回答错误1、轮数上限导致的失败1，占比各50.0%，计数之和2= N，核对一致；第4步为两类各附示例（S2、S3及支撑轮次），并标注分类口径为暂定规则，报告标注失败样本占全部样本66.7%。\",\n  \"negative\": \"合成缺条件输入（匿名）：2个失败样本，其中样本A最终输出在应有JSON结构时解析失败，样本B中间输出为空（输入不完整）、无法判断是否因轮数上限或回答错误。第1步将B标记“输入不完整”；第2步A归入“JSON 解析失败”，B因不具备判定依据归入“其他/未归类”，不猜测；第3步 N=2，各占50.0%，统计自洽；第4步示例中A正常，B标注缺中间输出、不可核验，并报告分类口径为暂定规则及缺项原因。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/3ae2c5270977f426c54257f0",
+  "entryVersion": "f06ce4b56327230ba0be6787dd44455650da0e350f628e0f8d5ce911665c4bed",
+  "description": "本插件是 DSH Cordis 的默认叠加编排插件 tool-loop-terminate，只控制工具调用循环的继续与终止。它注册宿主工具 tool_loop_terminate，供调用方在每次工具返回后提交合成观察与调用方给出的充分性判定 sufficiency（sufficient/insufficient）；插件按会话隔离维护合成累计推理日志、任务查询与目标，不自行推导判定规则或阈值。判定为 insuff...绝缘时追加观察并返回 action=continue，可按 nextRequest 通过 ctx.tools.execute 触发调用方指定的下一工具调用并将返回观察并入日志；判定为 sufficent 时返回 action=terminate 与 handoff.findings 移交累计结果并清理会话状态。插件通过 session/event 的 turn/end 钩子对 pending continue 每回合仅消费一次并调用已登记 agent 的 followup 续接下一回合（config.maxAutoTurns 默认16作为安全上限），判定为 sufficent 时不续接；config.disabled=true 时完全不注册工具与钩子，原生循环不受影响。同时导出 createLoopState、applyLoopStep、applyTurnEnd 纯函数供本地验证。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "be27701c7fa7776a5d8b59ecd5839231cccf36abe85bb2a58704ab4e8027f06b"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "053cdbfeb418f4349c690ecfb237943e2a49be6048257c24ada76e4605708f22"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "0477c9c9aee8d87cd1852e7ebb1683ba912dffd0fd72fe388ed8b6998aac1608"
+    }
+  ]
+}

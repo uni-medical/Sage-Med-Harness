@@ -1,0 +1,68 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:9f048841f0bca1581ddfa3345aa1c86dc9d22b6f3e47e5910b6a8572a4545eb4",
+    "name": "py-analyze-log-0303f19e1cfc",
+    "source": {
+      "repository": "https://github.com/yanmingyu92/ClinAgent",
+      "revision": "a0938bfa2987fffb991f7f025448ef0c406e812f"
+    },
+    "description": "py-analyze-log-0303f19e1cfc --json <JSON 对象> · def analyze_log(log_path: str, context_lines: int = 3) -> LogSummary: Analyze a SAS log file and return structured results.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Analyze a SAS log file and return structured results.",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "log_path"
+          },
+          {
+            "type": "int",
+            "format": "context_lines"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "LogSummary"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-programming",
+      "subdomain": "sas-log-review",
+      "task": "log-classify",
+      "inputs": [
+        {
+          "type": "sas-log",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "log-summary",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/yanmingyu92/ClinAgent\",\n  \"revision\": \"a0938bfa2987fffb991f7f025448ef0c406e812f\",\n  \"directory\": \"\",\n  \"bin\": \"py-analyze-log-0303f19e1cfc\",\n  \"python\": {\n    \"path\": \"skills/adam-coder/scripts/analyze_sas_log.py\",\n    \"sha256\": \"57de4bad760bd1b648047a9ee09c8134eabc45a1687ebdb184502a159dd3b663\",\n    \"name\": \"analyze_log\",\n    \"signature\": \"def analyze_log(log_path: str, context_lines: int = 3) -> LogSummary:\",\n    \"description\": \"Analyze a SAS log file and return structured results.\",\n    \"parameters\": [\n      {\n        \"name\": \"log_path\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"context_lines\",\n        \"annotation\": \"int\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"LogSummary\"\n  }\n}"
+    }
+  ]
+}

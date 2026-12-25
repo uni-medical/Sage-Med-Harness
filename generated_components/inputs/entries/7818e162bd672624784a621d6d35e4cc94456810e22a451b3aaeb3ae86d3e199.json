@@ -1,0 +1,52 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:5ee33ff6941bd824b692c7a49f1fbb1ea0e922887940d9f7df8d798bc059e3f8",
+    "type": "skill",
+    "name": "biomed-task-difficulty",
+    "description": "对给定的 Python 或 R 参考解代码，按“同一操作聚合为一个语义单元”的规则逐行识别、合并并统计 semantic lines，再按 Python<10/10-15/>15、R<6/6-10/>10 的阈值给出 Easy、Medium 或 Hard。适用于评估单条参考解的任务难度；缺少语言或代码时报告缺项，不猜测分级。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：原文提及提取 semantic lines 所用提示模板见 Extended Fig.，本次材料未给出具体模板，本 skill 由 currentModel 按 semantic line 定义（将执行同一操作的多行聚合为一个单元）直接统计，结果可能与原文数量有差异。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "biomed-data-science",
+      "subdomain": "task-complexity",
+      "task": "semantic-line-extraction",
+      "inputs": [
+        {
+          "type": "code-string",
+          "format": "python-or-r"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "semantic-line-count",
+          "format": "integer"
+        },
+        {
+          "type": "difficulty-level",
+          "format": "easy-medium-hard"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: biomed-task-difficulty\ndescription: \"对给定的 Python 或 R 参考解代码，按“同一操作聚合为一个语义单元”的规则逐行识别、合并并统计 semantic lines，再按 Python<10/10-15/>15、R<6/6-10/>10 的阈值给出 Easy、Medium 或 Hard。适用于评估单条参考解的任务难度；缺少语言或代码时报告缺项，不猜测分级。\"\n---\n\n# biomed-task-difficulty\n## 输入\n任务的参考解代码（Python 或 R）及其语言标识。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 校验并归一化输入，得到可计数输入。\n- 接收 language（Python 或 R）与 reference_code（完整可读代码文本）。\n- 若 language 缺失、为空或不属于 Python/R（大小写不敏感者可归一化为 Python 或 R），或 reference_code 缺失、为空、无法读取，停止流程并记录缺失字段及原因，输出“无法分级”；不得假定语言，也不得进入计数或给出等级。\n- 校验通过后固定 language 与 reference_code，作为后续步骤的唯一输入。\n- 不要求用户提供专门的语义行提取提示模板；模板缺失不属于输入失败，但最终输出须附注：计数由当前模型按语义行定义直接完成，可能与既有报告的数量存在差异。\n   预期 validated_input：包含 language（Python/R）与 reference_code（已校验文本），并携带“无专门提取模板、由模型直接统计”的限制说明。\n   失败时 任一必需字段缺失、语言不支持或代码不可读时停止；向用户报告“无法分级”及缺失项，后续步骤不执行，不输出 semantic_line_count 或 difficulty_level。\n2. 按行扫描并提取候选操作块。\n- 逐行读取 reference_code 并保留原始行号，剔除空行、纯注释行、行内注释、仅声明依赖的纯导入语句及无独立语义的重复样板；不按原始代码行数计分。\n- 对剩余代码语句逐块识别执行独立操作的候选块（如读取、清洗、转换、筛选、统计、建模、合并、绘图、写出等），记录每块的起止行号、代码内容与操作摘要。\n- 一行含多个独立操作或跨行语句构成一个操作时，按实际语句边界与操作归属记录；不同操作不得合并，同一操作不得拆散。\n- 若剔除后没有任何可识别操作，或代码残缺无法判断操作边界，停止并报告“无法统计”，不输出 0 或 Easy。\n   预期 candidate_blocks：按出现顺序排列的候选块列表，每项含 block_id、行号范围、代码摘要与操作摘要。\n   失败时 剔除后无操作、代码不可解析或操作边界无法确定时停止，报告“无法统计”及问题位置；不进入聚合和分级。\n3. 将执行同一操作的候选块聚合为一个 semantic line 单元。\n- 按操作目标而非行数或书写格式判断：同一链式调用、同一赋值或管道中为完成一个结果的多步写法、同一数据清洗目标的多步处理、同一子图的多行绘图配置，聚合为一个语义单元；执行不同目标或产生产物的操作保持为独立单元。\n- 逐单元记录 unit_id、operation_summary、source_line_ranges，并保留被合并的候选块编号，形成可核查映射。\n- 若某几行究竟属于同一操作还是不同操作存在实质歧义，不得凭行数猜测；标记不确定位置并停止分级，向用户报告需确认的代码片段。\n   预期 semantic_units：按出现顺序排列的语义单元列表，每项含 unit_id、operation_summary、source_line_ranges 与对应候选块编号。\n   失败时 存在无法判定的操作聚合歧义时停止，报告不确定的代码行号与原因，不输出语义行数或等级。\n4. 统计 semantic lines 总数。\n- 对 semantic_units 逐项计数，每个单元计 1 条 semantic line，得到整数 N；不得对原始代码行、空行、注释或纯导入重复计数。\n- 核对映射：每个单元至少有一个源行号范围，全部候选块分配无遗漏、无重复，且 N 等于单元条目数。\n- 若单元列表为空、N 非整数或映射不一致，停止并报告统计异常，不输出等级。\n   预期 semantic_line_count：整数 N，以及与其一致的 semantic_units 源行号映射明细。\n   失败时 单元列表为空、计数非整数或映射不一致时停止；报告统计异常与受影响单元，不输出 semantic_line_count 或 difficulty_level。\n5. 按语言阈值判定难度等级。\n- 使用第4步的整数 N 与第1步固定的 language 独立判定：\n  - Python：N<10 为 Easy；10≤N≤15 为 Medium；N>15 为 Hard。\n  - R：N<6 为 Easy；6≤N≤10 为 Medium；N>10 为 Hard。\n- 边界值按上述包含关系归入对应等级：Python 的 10 和 15 为 Medium；R 的 6 和 10 为 Medium。阈值区间连续覆盖所有整数，不额外设置阈值或优先级。\n- 判定记录须附注：因缺少专门的提取提示模板，本技能由当前模型按“同一操作聚合为一个单元”的定义直接统计，所得数量可能与既有报告值不同；该限制不改变上述阈值规则。\n- 若 language 不属于 Python/R 或 N 非整数，停止，不给出等级。\n   预期 difficulty_level：Easy、Medium 或 Hard，并含所依据的 language、N 与阈值说明，以及直接统计方法的限制附注。\n   失败时 语言不受支持或 N 非整数时停止；报告判定条件缺失，不输出猜测的 difficulty_level。\n6. 汇总并交付最终结果。\n- 合并第1步 language、第4步 semantic_line_count、第5步 difficulty_level 与第3步 semantic_units 映射，固定字段为 language、semantic_line_count、difficulty_level、semantic_units。\n- 保留单元到源行号的映射明细以便复核每次聚合，并附注直接统计方法与既有报告数量可能的差异。\n- 只有同时给出整数 semantic_line_count 与 Easy/Medium/Hard 之一才视为完成；若前序任一步骤停，则只报告缺项或异常，不输出伪造的计数或等级。\n   预期 最终结果：包含 language、整数 semantic_line_count、difficulty_level 及 semantic_units 映射明细，并含方法限制附注。\n   失败时 任一必需产物缺失或前序已停止时，不生成完整分级结果；向用户报告缺失字段、停止位置与原因。\n## 输出\n每个任务的 semantic lines 数量及其难度等级（Easy/Medium/Hard）。\n## 完成条件\n每个任务输出 semantic lines 数与对应难度等级，且等级符合上述阈值（Python <10/10-15/>15，R <6/6-10/>10）。\n每个任务输出 semantic lines 数与对应难度等级，且等级符合上述阈值。\n## 离线自检\n正常输入 合成输入：language=Python；reference_code 含 2 行纯导入，以及 9 个独立语义操作：读取 data.csv；dropna 删除 age、bmi 缺失值；将 age 转为数值；筛选 age>18；将 sex 映射为 0/1；按 sex 求 bmi 均值；按 id 与 baseline 合并；按 bmi 升序；写出 result.csv。第1步校验通过；第2步剔除纯导入并识别 9 个候选操作块；第3步各操作目标不同，保持 9 个语义单元；第4步 N=9；第5步 Python 且 9<10，判为 Easy。预期输出：semantic_line_count=9、difficulty_level=Easy，并附 9 个单元到源行号的映射。\n条件不满足 合成输入：language=Python；在与正向相同的代码和 9 个操作基础上，仅新增第 10 个独立语义操作“按 sex 绘制 bmi 柱状图并保存图像”，其余条件不变。第1至第3步得到 10 个独立语义单元，第4步 N=10；第5步 Python 且 10≤N≤15，判为 Medium。预期输出：semantic_line_count=10、difficulty_level=Medium，并附 10 个单元映射。此边界仅增加一个独立操作，就从 Easy 变为 Medium；若 language 缺失，则按第1步直接报告无法分级，不假定语言。\n## 限制\n待确认：原文提及提取 semantic lines 所用提示模板见 Extended Fig.，本次材料未给出具体模板，本 skill 由 currentModel 按 semantic line 定义（将执行同一操作的多行聚合为一个单元）直接统计，结果可能与原文数量有差异。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"biomed-task-difficulty\",\n    \"functionIds\": [\n      \"biomed-task-difficulty\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"currentModel 可直接对参考解代码统计 semantic lines（把执行同一操作的多行代码聚合为一个单元）并按原文阈值分级：Python <10 Easy、10-15 Medium、>15 Hard；R <6 Easy、6-10 Medium、>10 Hard。无需外部服务或专用权重，按 choices 生成规程 workflow。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Python tasks, we categorized those with fewer than 10 semantic lines as Easy, 10-15 as Medium, and more\\nthan 15 as Hard. For R tasks, we deﬁned those with fewer than 6 semantic lines as Easy, 6-10 as Medium,\\nand more than 10 as Hard. The prompt used to extract these operations is shown in Extended Fig. \\n\\nLarge language models and adaptation methods\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"output requirements, while reference code solutions span more than 20 lines, sometimes exceeding 50 lines,\\nreﬂecting the complexity of the tasks.\\nWe evaluated the diﬃculty of each coding task by calculating the number of semantic lines in the\\nreference solutions. \\n\\nThis approach prevents the diﬃculty assessment from being skewed by repetitive\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"used for plotting, allowing us to verify the correctness of these inputs as a proxy for validating the accuracy\\nof the visualizations.\\nTo estimate the diﬃculty level of each coding task, we calculated the number of semantic lines in the\\nreference solutions. \\n\\nFor\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"metric aggregates lines of code that serve the same operation into a single unit, providing a clear measure\\nof task complexity. \\n\\nIn this work, we evaluated the extent to which LLM can automate biomedical data science tasks. We\\nbenchmarked six state-of-the-art LLMs using various methods, including chain-of-thought prompting,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"任务的参考解代码（Python 或 R）及其语言标识。\",\n      \"steps\": [\n        \"校验输入：确认参考解代码可读且语言为 Python 或 R；缺失语言或参考解时标记该任务无法分级而不假定。\",\n        \"逐行检查参考解代码，剔除纯导入、空行、注释与无独立语义的重复样板，识别每个执行独立操作的语句块。\",\n        \"把执行同一操作的多行代码（如链式调用、多步数据清理、同一子图的绘图配置）聚合为一个 semantic line 单元，记录每个单元对应的代码行。\",\n        \"统计 semantic lines 总数。\",\n        \"按语言与阈值判定等级：Python 少于 10 为 Easy、10-15 为 Medium、多于 15 为 Hard；R 少于 6 为 Easy、6-10 为 Medium、多于 10 为 Hard；边界按区间落入，处于阈值缺口或边界值时按原文区间明确归类。\",\n        \"对每个任务输出 semantic lines 数量与 Easy/Medium/Hard 等级，保留聚合明细以便核查。\"\n      ],\n      \"output\": \"每个任务的 semantic lines 数量及其难度等级（Easy/Medium/Hard）。\",\n      \"success\": \"每个任务输出 semantic lines 数与对应难度等级，且等级符合上述阈值（Python <10/10-15/>15，R <6/6-10/>10）。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"biomed-data-science\",\n        \"subdomain\": \"task-complexity\",\n        \"task\": \"semantic-line-extraction\",\n        \"inputs\": [\n          {\n            \"type\": \"code-string\",\n            \"format\": \"python-or-r\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"semantic-line-count\",\n            \"format\": \"integer\"\n          },\n          {\n            \"type\": \"difficulty-level\",\n            \"format\": \"easy-medium-hard\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Python tasks, we categorized those with fewer than 10 semantic lines as Easy, 10-15 as Medium, and more\\nthan 15 as Hard. For R tasks, we deﬁned those with fewer than 6 semantic lines as Easy, 6-10 as Medium,\\nand more than 10 as Hard. The prompt used to extract these operations is shown in Extended Fig. \\n\\nLarge language models and adaptation methods\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：原文提及提取 semantic lines 所用提示模板见 Extended Fig.，本次材料未给出具体模板，本 skill 由 currentModel 按 semantic line 定义（将执行同一操作的多行聚合为一个单元）直接统计，结果可能与原文数量有差异。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个任务输出 semantic lines 数与对应难度等级，且等级符合上述阈值。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：language=Python；reference_code 含 2 行纯导入，以及 9 个独立语义操作：读取 data.csv；dropna 删除 age、bmi 缺失值；将 age 转为数值；筛选 age>18；将 sex 映射为 0/1；按 sex 求 bmi 均值；按 id 与 baseline 合并；按 bmi 升序；写出 result.csv。第1步校验通过；第2步剔除纯导入并识别 9 个候选操作块；第3步各操作目标不同，保持 9 个语义单元；第4步 N=9；第5步 Python 且 9<10，判为 Easy。预期输出：semantic_line_count=9、difficulty_level=Easy，并附 9 个单元到源行号的映射。\",\n  \"negative\": \"合成输入：language=Python；在与正向相同的代码和 9 个操作基础上，仅新增第 10 个独立语义操作“按 sex 绘制 bmi 柱状图并保存图像”，其余条件不变。第1至第3步得到 10 个独立语义单元，第4步 N=10；第5步 Python 且 10≤N≤15，判为 Medium。预期输出：semantic_line_count=10、difficulty_level=Medium，并附 10 个单元映射。此边界仅增加一个独立操作，就从 Easy 变为 Medium；若 language 缺失，则按第1步直接报告无法分级，不假定语言。\"\n}"
+    }
+  ]
+}

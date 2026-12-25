@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/76e2c18e5ed1f3d9db16c477",
+  "entryVersion": "43ccb61b317500cd22da3fa3b57b2a52928b300e3b32c00850db72a8fa87a07e",
+  "description": "本插件在 Cordis 运行时中实现依赖图执行的错误传播与来源回溯控制，仅处理合成图状态与抽象错误事件。插件监听 session/event，登记带本插件前缀的服务并注册 errorPropagationTraceback 门控工具。调用方传入 graphState（依赖图的合成节点执行状态、目标节点和可选正常结果）以及抽象 errorEvent 后，纯函数 evaluateGraphExecution 判定是否存在缺失输入或节点执行错误：若存在，就沿依赖边向上传播错误，阻止正常结果返回，并输出包含出错节点、来源节点、缺失输入和 tracebackPath 的结构化错误；若不存在，就原样返回正常结果。createGuard 提供 active 启停，默认 true，以保持原文始终传播错误的语义。session/event 用于关联 tool/call 与 tool/result，把本工具产生的错误作为 user/message 反馈到会话后续上下文，并按 session 保存最后错误供读取。实现不包含图计算、LLM 抽取或临床判断。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "13daac2048e8ce2d7286dda6c821324f87317f93799d213fc81d2f1adc6ceb57"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "13aa5c1888a682d881af76507ebb9ddd3b14249d0f795e6e53d022a81596bfcc"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "7450f369031e3a628f261b45aa31761238bd1a387cee8d9001b73cbe2833731d"
+    }
+  ]
+}

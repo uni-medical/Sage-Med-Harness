@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/280684eb422fdc4e85a563cd",
+  "entryVersion": "1e7de503702084d2b153869aeb8563fc5c6e94cf02f50bb383994a03f98900a2",
+  "description": "本插件为 DSH 提供单个队列的失败隔离运行控制：通过工具 failureNonblockingQueue 管理按会话隔离的合成队列（enqueue、report、inspect），通过 session/event 监听抽象失败事件 failure-nonblocking/item-failure（payload 含 queueId、itemId、可选 code 与 message）。当当前队列项收到失败事件且队列仍有后续项时，插件把失败写成结构化 failureRecords（queueId、itemId、tool、position、code、message、remainingItemIds），然后使用真实宿主 ctx.tools.execute 依次执行剩余队列项（每项调用一个宿主工具）；后续项的失败同样按同一路径记录并继续，直至队列完成。工具 report 与事件监听共用 handleReport 同一处理路径。插件不会发出会话事件、不访问外部网络或文件、不进行临床判断或处理个人记录。failureNonblockingWork 仅作合成工作步，用于实际队列调用和自测。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "1acceaaec6b61480ca7cd19086126422be081122fee2b3f058cc0f0ace896db5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "356203ef93b7be0456eccf1709b05d22b3242b41b55c6601bd5dce0d6feac583"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "eb7f413b462d9f30911e097314e35fbf44231ced790ee0bcf42ff5ca0a38a03b"
+    }
+  ]
+}

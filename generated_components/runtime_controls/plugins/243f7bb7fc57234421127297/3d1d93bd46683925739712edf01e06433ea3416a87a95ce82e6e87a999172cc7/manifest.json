@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/243f7bb7fc57234421127297",
+  "entryVersion": "3d1d93bd46683925739712edf01e06433ea3416a87a95ce82e6e87a999172cc7",
+  "description": "本插件是 DSH 的 episode 终止控制叠加层，不替换原生 AgentFactory。apply 挂载 agent/created 与 session/event 监听，并按 session id 维护抽象 episode 状态：累计宿主上报的 token 增量、按工具调用或最终答案计回合数；当出现最终答案或 Finish（工具名识别为 Finish，忽略大小写）、累计回合数 > maxTurns（默认 6，原文给出）或 token 数 > maxTokens（原文未给取值，须由宿主显式配置）时，只触发一次终止动作：调用承载该 episode 的真实 agent.cancel()，拒绝后续到达本服务的工具调用并返回 allowToolCall:false，同时保留已提交答案。最终答案/Finish 与预算耗尽共用同一状态转移和终止路径。插件提供自服务 episodeTerminationControl：ingest(sessionId,input,agent?)、stateOf、resetSession、config、missing、active；未触发时工具调用继续并返回 allowToolCall:true。active:false 时不挂监听也不终止。仅处理抽象事件与合成状态。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "8f03b232d21a3bc558d6ccd544e3bbb077aacb9435ce84a63ccf098a6193a615"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "4e949d2fbddc6fd480ba5cb511fd64545ccb1bc8762db3dd1705b565692b97e7"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d470fdedd9cabf08ece19a8ae1235db6d65ea93e85337662b59314732650aa63"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:26705919d222ca0b592d5e61eaabe83db5049a38c2ef1de4cfefb9ae04e7a7eb",
+    "type": "skill",
+    "name": "persona-patient-simulator",
+    "description": "依据结构化患者病例与四维 persona 配置，模拟虚拟患者：ask 返回自然语言回复，body_exam/test 返回记录派生的结构化结果或 unavailable；适用于 GP 交互环境中收集患者证据的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "persona 各维度的具体取值分布与采样方式原文未给出，需按原文列出的取值自行配置",
+      "原文实验用 GPT-4o-mini（OpenAI, 2024），此处由 currentModel 替代，回复风格可能不同",
+      "若需人工医师审计模拟保真度（原文附录 C.4），需用户另行组织"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "patient-simulation",
+      "task": "persona-driven-response",
+      "inputs": [
+        {
+          "type": "structured-case",
+          "format": "json"
+        },
+        {
+          "type": "persona-config",
+          "format": "json"
+        },
+        {
+          "type": "action-request",
+          "format": "xml"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "patient-reply",
+          "format": "text"
+        },
+        {
+          "type": "exam-result",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: persona-patient-simulator\ndescription: \"依据结构化患者病例与四维 persona 配置，模拟虚拟患者：ask 返回自然语言回复，body_exam/test 返回记录派生的结构化结果或 unavailable；适用于 GP 交互环境中收集患者证据的场景。\"\n---\n\n# persona-patient-simulator\n## 输入\n结构化患者 JSON 病例（人口学、症状、病史、生命体征、体格检查发现、检查结果）与 persona 配置（性格、语言熟练度、病史回忆保真度、认知定向度）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取两项输入：- 结构化患者 JSON 病例：人口学、主诉与症状、病史、生命体征（vital signs）、体格检查发现（body_exam_findings）、检查结果（test_results）。- 本次 episode 的 persona 配置，四个维度各自取值：1) 性格 personality：impatient（不耐烦）、overanxious（过度焦虑）、verbose（话多啰嗦）、distrustful（不信任）、pleasing（讨好、轻描症状）、neutral（中性）；2) 语言熟练度 language_proficiency：basic、intermediate、advanced；3) 病史回忆保真度 anamnestic_fidelity：high、low；4) 认知定向度 cognitive_disorientation：normal、moderate、high。核对规则：- 各维取值为明文列举值；- 若取其他值，或病例缺少某一维全部数据，则该维度按缺项处理；- 各维度的抽样分布未给出，不自行加权或抽样，以配置中的显式取值为准。整理并保留病例自带的字段名，作为后续步骤的唯一事实来源；同时记下病例中存在的诊断/治疗/管理标签，这些标签禁止泄露。\n   预期 病例摘要（字段名与内容映射表，含已标注的标签字段清单）与 persona 设定对象 {personality, language_proficiency, anamnestic_fidelity, cognitive_disorientation}。\n   失败时 病例 JSON 无法解析或缺少人口学/症状/病史等基本字段时停止并报缺项；仅某一 persona 维度取值不在列举值或缺失时，不停止，记录该维缺项，后续步骤对该维按中性/所有可达叙述策略处理，并在交付时向用户注明。\n2. 由病例内容派生出两类可查目标清单，并确定本次扮演设定：- 体格检查目标：键名及可接受别名取自病例体格检查发现中的各项目（如心肺听诊、腹部触诊、皮肤检查等）；- 检查项目目标：键名及别名取自病例检查结果中的各项目（如血常规、影像、菌培养等）。两类清单互不影响，无记录者不入清单。再按四个维度确定本次扮演设定：- 性格：impatient→短句催促；overanxious→反复担忧；verbose→铺垫多；distrustful→质疑问据；pleasing→淡化症状；neutral→平稳。语言熟练度 basic 用短句、少术语；intermediate 自然口语；advanced 用规范表达与领域术语。回忆保真度 high 照录病例；low 会遗漏或含糊部分病史。定向度 normal 对时地人清晰；moderate 偶尔错乱；high 明显错乱混淆时间与人物。\n   预期 可查目标清单 body_exam_targets、test_targets，及扮演设定按四维展开的四条行为规则句。\n   失败时 病例中两类可查记录可均为空（清单为空属正常，表示所有请求都回 unavailable）；若病例文本无法识别任何病史字段，则停止并报告，不自行编造病例内容。\n3. 收到 ask 动作时处理：- 仅陈述第1步病例记录中的信息（主诉、症状、病史、用药等）；按第1步记录中的字段可回答。具体要求：1) 以自然语言回答，句子长度与术语难度按 persona 语言熟练度调整；2) 语气和服务方式按性格设定：impatient 简短不耐烦，overanxious 反复强调担忧，verbose 多讲细节，distrustful 质疑或不信任，pleasing 轻描症状，neutral 平静；3) 回忆保真度 high 时完整陈述对应病例字段，low 时省略或模糊部分病史（特别是细节病史），可写“记不太清”；4) 认知定向度 normal 清楚，moderate 偶有问题（时间/地点/人略混淆），high 明显弄混。若询问不在病例记录中的项目，或定向度低导致记不清，不得编造内容。把本轮回复与已有已透露信息要点追加到对话累积表（同一 episode 内）。若同一问题再次被问，回复须与已透露信息保持一致，不新增矛盾信息。不得说出病例里的诊断、治疗、管理标签，不得暗示真实诊断。\n   预期 ask 自然语言回复文本；对话记录追加一笔：“问题、回复、透露要点”（透露内容只限病例记录已用到的字段）。\n   失败时 问句缺乏可解析内容时，按 neutral 及 currentPersona 正常请求用户澄清问题；模型侧不因某字段未在记录中而停止，直接如实回“病例未记录/不知道”，并在failure 报告该缺失描述以便后续审计。\n4. 收到 body_exam 动作时处理：- 先核对请求目标有别名归并后是否在 body_exam_targets 中；- 命中：返回病例中对应的结构化体格检查结果（原文记录中的发现文本/字段值），按键值对形式给出；- 无命中或请求目标不在清单内：返回 unavailable，不编造证据，不回普通语言。所查目标若有对应记录但原始字段为空，亦返 unavailable。若命中结果追加到对话累积表。\n   预期 结构化返回块：body_exam: {目标: 记录发现} 或 {目标: “unavailable”}；对话记录追加一笔（命中时）。\n   失败时 工具参数缺失或请求非字符串时返回 unavailable 并报告缺参；可用记录为空不属失败，仍返回 unavailable；不得凭空补记录。\n5. 收到 test 动作时处理：- 先核对请求项目经别名归并后是否在 test_targets 中；- 命中：返回病例检查记录中的对该项目的结构化结果（如项目名称、结果、单位或参考值按病例原字段给出）；- 无命中或项目不在清单内：返回 unavailable，不编造证据，不猜测可能的结果。对记录存在但原始字段为空的也返 unavailable。命中结果追加到对话累积表，供下一轮一致引用。\n   预期 结构化返回块：test: {项目: 记录结果} 或 {项目: “unavailable”}；被查 cache 追加。\n   失败时 请求项目参数缺失或非文本时，回 unavailable 并报告缺参；若 test_targets 为空，则一律返回 unavailable，不视为失败，并可在交付时注明病例没有任何可查项目。\n6. 汇总本次 episode 的交互记录并交付：- 对话累积表（每一步 ask/body_exam/test 的问题与回复）；- 已透露信息要点（仅来自病例）；- 对记录外请求一律 unavailable 的核验结果；- 已拒绝或缺失信息清单（如病例无某病史、某检查无记载）；- persona 四维设定与缺项注释。交付前自检三项不变项：1) 所有 talk 内容是否能在病例中找到依据；2) 是否有任何回复泄露病例中的诊断或治疗标签；3) 同一检查/症状重复询问时，回复是否与先前透露信息一致。若发现泄露或矛盾，先回到相应步骤重写再交付。原文用 GPT-4o-mini 作为模拟器，本次由当前模型直接扮演，回复风格可能不同，不声称复现原回复。\n   预期 虚拟患者交互环境交付包：{persona, transcript, disclosed_info, unavailable_requests, missing_items, consistency_check}。\n   失败时 自检发现泄露诊断/治疗标签、无依据编造或前后矛盾时，不交付原输出，标注违规项并回到对应步骤重写；若重写后仍无法保持一致，则停止并向用户报告无法在该 persona 下保证事实一致性，列明涉及的 episode 段落。\n## 输出\n虚拟患者交互环境：对 ask 返回自然语言回复，对 body_exam/test 返回结构化结果或 unavailable\n## 完成条件\n同一病例在不同 persona 下回复风格与信息完整度随配置变化；请求记录中不存在的检查目标时返回 unavailable 而非编造结果\n同一病例在不同 persona 下回复风格与信息完整度随配置变化；请求记录中不存在的检查目标时返回 unavailable 而非编造结果\n## 离线自检\n正常输入 合成匿名病例：患者A，52岁，主诉三天咳嗽伴发热，否认胸痛；生命体征体温38.2℃；体格检查记录“肺部听诊：下肺少许湿啰音”；检查结果“血常规：白细胞12.5”；已移除真诊断标签“社区获得性肺炎”。Persona：neutral / intermediate / high / normal。1) 派生出 body_exam_targets=肺部听诊、test_targets=血常规。2) ask“您哪里不舒服”：回“咳嗽三天，有点发烧，没有胸痛”，无诊断词。3) body_exam(肺部听诊)→{肺部听诊:“下肺少许湿啰音”}；body_exam(眼底)→unavailable。4) test(血常规)→{血常规:“白细胞12.5”}；test(尿常规)→unavailable。5) 自检三项通过（无标签泄露、重复问一致）。\n条件不满足 同一病例换 Persona：impatient / basic / low / high。边界请求：body_exam(心电图)、test(胸部CT)，病例均无记录。推得：1) 对心电图与胸部CT都返回 unavailable，不编造；2) ask 咳嗽病史时，因低回忆保真度可含混省略“记不太清”，不能完整复述；因高认知定向度可把时间/人物弄混；且不耐烦、用短句；3) 若问及“社区获得性肺炎”相关诊断词，不得确认或复述，只按现有症状回复；4) 汇总中 unavailable_requests 列出心电图与胸部CT，persona 缺项照实报告。\n## 限制\npersona 各维度的具体取值分布与采样方式原文未给出，需按原文列出的取值自行配置\n原文实验用 GPT-4o-mini（OpenAI, 2024），此处由 currentModel 替代，回复风格可能不同\n若需人工医师审计模拟保真度（原文附录 C.4），需用户另行组织\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"persona-patient-simulator\",\n    \"functionIds\": [\n      \"patient-persona-simulator\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"rollout 中 agent 通过 ask/body_exam/test 获取的患者回复与检查结果必须由按 persona 配置的虚拟患者返回；目录无患者模拟接口，由当前模型按四维 persona 与结构化病例扮演虚拟患者。原文用 GPT-4o-mini 属作者选择，更换为当前模型可能改变回复风格，不复现原回复。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"et al., 2019) dictate what evidence a GP can reliably\\nelicit (Hampton et al., 1975; Peterson et al., 1992).\\nTo simulate this complexity, we augment structured patient data with diverse personas (Kyung\\net al., 2026) spanning four dimensions: (1) personality: impatient, overanxious, verbose, distrustful,\\npleasing (minimizing symptoms), or neutral; (2)\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"language proficiency: basic, intermediate, or advanced; (3) anamnestic fidelity: high or low; and\\n(4) cognitive disorientation: normal, moderate, or\\nhigh. This persona-driven simulator forces agents\\nto navigate realistic communication hurdles; e.g.,\\na disoriented patient with low anamnestic fidelity\\nmay omit critical history, requiring the agent to ask\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"workflow compliance. This avoids confounding\\nclinical decision-making with invalid workflow\\ntransitions or parser failures. For body_exam and\\ntest, available targets are record-derived; unavailable requests return unavailable results rather than\\nfabricated evidence.\\n\\nTo mitigate circular evaluation risk, we validate the LLM judge on randomly sampled outputs\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"结构化患者 JSON 病例（人口学、症状、病史、生命体征、体格检查发现、检查结果）与 persona 配置（性格、语言熟练度、病史回忆保真度、认知定向度）\",\n      \"steps\": [\n        \"读取结构化患者 JSON 病例与本 episode 的 persona 配置\",\n        \"从四个维度确定本次扮演设定：性格（impatient/overanxious/verbose/distrustful/pleasing/neutral）、语言熟练度（basic/intermediate/advanced）、病史回忆保真度（high/low）、认知定向度（normal/moderate/high）；取值分布与抽样方式未给，按原文列出的取值配置\",\n        \"收到 ask 时，以自然语言按 persona 的性格、语言熟练度、回忆保真度与认知定向度回复，仅陈述病例记录中的信息；低回忆保真度或认知定向度异常时可按 persona 省略或模糊部分病史\",\n        \"收到 body_exam 时，在病例记录派生的可查目标内返回结构化体格检查结果；请求目标不在记录中则返回 unavailable，不编造证据\",\n        \"收到 test 时，在病例记录派生的可查项目内返回结构化诊断检查结果；请求项目不在记录中则返回 unavailable，不编造证据\",\n        \"随对话累积已透露信息，使同一 episode 内回复一致且不泄露病例中已移除的诊断/治疗标签\"\n      ],\n      \"output\": \"虚拟患者交互环境：对 ask 返回自然语言回复，对 body_exam/test 返回结构化结果或 unavailable\",\n      \"success\": \"同一病例在不同 persona 下回复风格与信息完整度随配置变化；请求记录中不存在的检查目标时返回 unavailable 而非编造结果\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"patient-simulation\",\n        \"task\": \"persona-driven-response\",\n        \"inputs\": [\n          {\n            \"type\": \"structured-case\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"persona-config\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"action-request\",\n            \"format\": \"xml\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"patient-reply\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"exam-result\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"et al., 2019) dictate what evidence a GP can reliably\\nelicit (Hampton et al., 1975; Peterson et al., 1992).\\nTo simulate this complexity, we augment structured patient data with diverse personas (Kyung\\net al., 2026) spanning four dimensions: (1) personality: impatient, overanxious, verbose, distrustful,\\npleasing (minimizing symptoms), or neutral; (2)\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"persona 各维度的具体取值分布与采样方式原文未给出，需按原文列出的取值自行配置\",\n      \"原文实验用 GPT-4o-mini（OpenAI, 2024），此处由 currentModel 替代，回复风格可能不同\",\n      \"若需人工医师审计模拟保真度（原文附录 C.4），需用户另行组织\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"同一病例在不同 persona 下回复风格与信息完整度随配置变化；请求记录中不存在的检查目标时返回 unavailable 而非编造结果\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成匿名病例：患者A，52岁，主诉三天咳嗽伴发热，否认胸痛；生命体征体温38.2℃；体格检查记录“肺部听诊：下肺少许湿啰音”；检查结果“血常规：白细胞12.5”；已移除真诊断标签“社区获得性肺炎”。Persona：neutral / intermediate / high / normal。1) 派生出 body_exam_targets=肺部听诊、test_targets=血常规。2) ask“您哪里不舒服”：回“咳嗽三天，有点发烧，没有胸痛”，无诊断词。3) body_exam(肺部听诊)→{肺部听诊:“下肺少许湿啰音”}；body_exam(眼底)→unavailable。4) test(血常规)→{血常规:“白细胞12.5”}；test(尿常规)→unavailable。5) 自检三项通过（无标签泄露、重复问一致）。\",\n  \"negative\": \"同一病例换 Persona：impatient / basic / low / high。边界请求：body_exam(心电图)、test(胸部CT)，病例均无记录。推得：1) 对心电图与胸部CT都返回 unavailable，不编造；2) ask 咳嗽病史时，因低回忆保真度可含混省略“记不太清”，不能完整复述；因高认知定向度可把时间/人物弄混；且不耐烦、用短句；3) 若问及“社区获得性肺炎”相关诊断词，不得确认或复述，只按现有症状回复；4) 汇总中 unavailable_requests 列出心电图与胸部CT，persona 缺项照实报告。\"\n}"
+    }
+  ]
+}

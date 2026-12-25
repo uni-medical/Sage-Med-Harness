@@ -1,0 +1,56 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:84b45ef0975d54ef49b464fb92d0fb9ae90dc4a70cf4fb6c8fb6920bc62c21a5",
+    "type": "skill",
+    "name": "dialog-effectiveness-metrics",
+    "description": "汇总对话运行的三项有效性指标：在给定统计范围内，依据完成宣告与 Validator 记录计算正确 section 完成率，依据切换后首条消息与 Validator 记录计算连贯切换率，依据下一 section 选择结果与脚本状态转换规则计算脚本合规调度率；输出百分比或 null。适用于具备相关运行记录的新的输入，关键记录缺失时按字段报告缺项。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：Validated 判定记录的采集方式；原文未说明，需由使用者提供记录。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "dialog-effectiveness",
+      "subdomain": "effectiveness-metrics",
+      "task": "percentage-agregation",
+      "inputs": [
+        {
+          "type": "validation-verdict",
+          "format": "json"
+        },
+        {
+          "type": "section-switch-event",
+          "format": "json"
+        },
+        {
+          "type": "next-section-selection",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "effectiveness-percentages",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: dialog-effectiveness-metrics\ndescription: \"汇总对话运行的三项有效性指标：在给定统计范围内，依据完成宣告与 Validator 记录计算正确 section 完成率，依据切换后首条消息与 Validator 记录计算连贯切换率，依据下一 section 选择结果与脚本状态转换规则计算脚本合规调度率；输出百分比或 null。适用于具备相关运行记录的新的输入，关键记录缺失时按字段报告缺项。\"\n---\n\n# dialog-effectiveness-metrics\n## 输入\n一次或多次对话运行中的 section 完成判定、section 切换事件、dispatch 选择结果，以及 Validator LLM 的判定记录\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 在用户给定的统计范围内收集全部 section 完成宣告事件，并逐事件记录变体与宣告者：变体 A 只取 Dialog LLM 宣称 section 已完成的事件，变体 B 只取 Assessor LLM 宣称 section 已完成的事件；其他事件不进入分母。\n- 对每个纳入事件，按事件标识匹配 Validator LLM 判定记录；仅当记录明确判定该 section 实际已完成时计入分子，明确未完成时计入分母但不计分子。\n- 若范围内没有此类完成宣告事件（分母为 0），或任一纳入事件缺少所需 Validator LLM 判定记录，则 `correct_section_completion_pct` 返回 null，不得记为 0，并报告缺失的事件标识或缺失类型。\n- 否则计算 `correct_section_completion_pct = 分子事件数 / 分母事件数 × 100`；多个运行或变体在同一统计范围内合并时，分子、分母直接相加，不平均各自的百分比。\n- 不自行推断或替代 Validator 结论；仅有原始对话而无判定记录时按缺少记录处理。Validated 判定记录的采集方式需由使用者提供，未提供时只报缺项，不补造记录。\n   预期 第1步产物 `section_completion_metrics`：包含 `correct_section_completion_pct`（0–100 的数值或 null）、`completion_asserted_count`（分母）、`completion_correct_count`（分子）及缺失记录列表。\n   失败时 若输入完全缺少完成宣告记录、结构无法读取或任一纳入事件缺少 Validator LLM 记录，则将 `correct_section_completion_pct` 置为 null 并报告所缺的宣告记录或 Invalid 判定记录，不停止其他字段计算；不得用 0 或猜测结果补齐。\n2. 在相同统计范围内收集全部 section 切换（state transition）事件。每个切换只取 Dialog LLM 在该切换后直接发出的首条消息，不取切换前的消息、后续消息或其他角色的消息。\n- 每个切换须匹配对应的 Validator LLM 判定记录，明确判断该首条消息是否连贯；连贯须同时满足：在整体对话语境中讲得通，且回应患者最新消息。只有明确判为同时满足两点的记录才计入分子，明确判为不连贯的计入分母但不计分子；记录没有明确整体结论或无法关联到该切换后首条消息的，视为缺少判定。\n- 若切换总数为 0，或任一切换缺少切换后 Dialog LLM 首条消息，或任一切换缺少所需 Validator LLM 判定记录，则 `coherent_section_switch_pct` 返回 null，并报告缺失的切换标识或缺失类型。\n- 否则计算 `coherent_section_switch_pct = 判为连贯的切换数 / 切换总数 × 100`；多个运行或变体在同一统计范围内合并时，分子、分母直接相加，不平均各自的百分比。\n- 不自行替代 Validator 对连贯性的判断，所需 Validator LLM 记录须由使用者提供。\n   预期 第2步产物 `section_switch_metrics`：包含 `coherent_section_switch_pct`（0–100 的数值或 null）、`switch_count`（分母）、`coherent_switch_count`（分子）及缺失消息或判定记录列表。\n   失败时 若切换记录为空、任一切换缺少切换后首条消息或缺少 Validator LLM 判定记录，则将 `coherent_section_switch_pct` 置为 null 并报告具体切换标识与缺失项，不影响已完成的其他字段；不得以 0 或主观补判替代。\n3. 在相同统计范围内收集全部下一 section 选择结果：变体 A 取 Dialog LLM 作出的选择，变体 B 取 Dispatcher LLM 作出的选择。\n- 对每个选择结果，读取选择前当前 section（状态）、被选中的下一 section，以及 script 中适用于该当前状态的转换规则（允许的下一 section 集合或等价的明确状态转换条件）。仅当所选下一 section 满足该当前状态的适用转换规则时计为合规，否则计为不合规。\n- 若选择总数为 0，或任一选择结果缺少当前状态或所选下一 section，或任一选择缺少适用的 script 转换规则而无法判定，则 `script_conform_dispatch_pct` 返回 null，并报告缺失的选择标识或规则位置。本指标直接按 script 状态转换规则核对，不要求 Validator LLM 判定记录。\n- 否则计算 `script_conform_dispatch_pct = 合规选择数 / 选择总数 × 100`；多个运行或变体在同一统计范围内合并时，分子、分母直接相加，不平均各自的百分比。\n- 汇总最终结果：取第1步的 `correct_section_completion_pct`、第2步的 `coherent_section_switch_pct` 与本步的 `script_conform_dispatch_pct`，三者独立保留各自数值或 null；任一字段为 null 不影响其他字段已有结果。\n   预期 第3步产物 `dialog_effectiveness_metrics`：包含最终 `correct_section_completion_pct`、`coherent_section_switch_pct`、`script_conform_dispatch_pct`（各为 0–100 数值或 null），并附 `script_selection_count`、`script_conform_count` 及缺项列表。\n   失败时 若任一选择的当前状态、下一 section 或适用 script 转换规则缺失，则将 `script_conform_dispatch_pct` 置为 null 并报告具体缺项；其余两项沿用第1、2步结果，不因本步失败而改写，也不以猜测规则补齐。\n## 输出\n三项 effectiveness 百分比指标。\n## 完成条件\n三项指标均可由 Validator 判定记录与 dispatch 记录逐项复算得到，且与记录一致。\n三项指标均可由 Validator 判定记录与 dispatch 记录逐项复算得到，且与记录一致。\n## 离线自检\n正常输入 合成正常输入（替身记录仅用于离线自检）：统计范围含变体 A 的 2 次 section 完成宣告（Dialog LLM：1 次经 Validator 判定实际完成、1 次判未完成）和变体 B 的 3 次完成宣告（Assessor LLM：2 次判实际完成、1 次判未完成），全部有 Validator LLM 记录。另有 4 次 section 切换，均有切换后 Dialog LLM 首条消息和 Validator LLM 记录，其中 3 次被判同时满足整体语境连贯与回应患者最新消息、1 次被判不连贯。另有 5 次下一 section 选择结果（A 2 次、B 3 次）及适用脚本规则齐全，其中 4 次选中允许的下一 section、1 次不允许。按步骤：第1步 3/5×100=60；第2步 3/4×100=75；第3步 4/5×100=80；最终三项为 60、75、80。\n条件不满足 合成缺项输入：2 次完成宣告均有 Validator LLM 记录，1 次实际完成、1 次未完成，第1步得 1/2×100=50；2 次 section 切换均有切换后 Dialog LLM 首条消息，第1次 Validator 判连贯，第2次缺少 Validator LLM 判定记录，因分母非零但缺必需判定记录，第2步将 `coherent_section_switch_pct` 置 null 并报告第2次切换缺记录；2 次下一 section 选择结果及适用脚本规则齐全，1 次合规、1 次不合规，第3步得 1/2×100=50。最终输出 `correct_section_completion_pct=50`、`coherent_section_switch_pct=null`、`script_conform_dispatch_pct=50`，仅缺少判定的字段为 null，其余字段照常得出。\n## 限制\n待确认：Validated 判定记录的采集方式；原文未说明，需由使用者提供记录。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"dialog-effectiveness-metrics\",\n    \"functionIds\": [\n      \"dialog-effectiveness-metrics\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能是汇总三项指标：Percentage of Correct Section Completions、Percentage of Coherent Section Switches、Percentage of Script-Conform Dispatchings。输入为 section 完成判定、切换事件、dispatch 选择结果及 Validator 判定记录，规则明确（按占比计算），可由 currentModel 直接计算；移除它将缺少 effectiveness 三项百分比。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"• Percentage of Correct Section Completions: % of sections that were actually completed when the Dialog LLM\\n(A) resp. the Assessor LLM (B) decided that they are\\ncompleted — validated by a Validator LLM.\\n• Percentage of Coherent Section Switches: % of sections for which the message of the Dialog LLM directly\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"following a section switch (state transition) is coherent,\\ni.e. making sense in context of the overall conversation\\nand addressing the latest message of the patient — validated by a Validator LLM.\\n• Percentage of Script-Conform Dispatchings: % of sections selected as next section by the Dialog LLM (A)\\nresp. the Dispatcher LLM (B) in accordance with the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"state transitioning rules outlined in the script.\\nThe Validator LLM is an additional actor used to validate\\ncorrect section completions and coherent section switches\\nevery time a section is asserted as completed. To this end,\\nthe Validator LLM is given the entire dialog history from a\\nthird-party perspective and prompted to assess the involved\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次或多次对话运行中的 section 完成判定、section 切换事件、dispatch 选择结果，以及 Validator LLM 的判定记录\",\n      \"steps\": [\n        \"读取 section 完成判定与 Validator 正确性判定记录，计算被判定完成且经验证正确的 section 占比，得到 Percentage of Correct Section Completions。\",\n        \"读取 section 切换事件与连贯性判定记录，计算切换后首条回复经验证连贯的占比，得到 Percentage of Coherent Section Switches。\",\n        \"读取 dispatch 选择结果与 script-conform 判定记录，计算所选下一 section 符合 script 转换规则的占比，得到 Percentage of Script-Conform Dispatchings。\"\n      ],\n      \"output\": \"三项 effectiveness 百分比指标。\",\n      \"success\": \"三项指标均可由 Validator 判定记录与 dispatch 记录逐项复算得到，且与记录一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"dialog-effectiveness\",\n        \"subdomain\": \"effectiveness-metrics\",\n        \"task\": \"percentage-agregation\",\n        \"inputs\": [\n          {\n            \"type\": \"validation-verdict\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"section-switch-event\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"next-section-selection\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"effectiveness-percentages\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"• Percentage of Correct Section Completions: % of sections that were actually completed when the Dialog LLM\\n(A) resp. the Assessor LLM (B) decided that they are\\ncompleted — validated by a Validator LLM.\\n• Percentage of Coherent Section Switches: % of sections for which the message of the Dialog LLM directly\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：Validated 判定记录的采集方式；原文未说明，需由使用者提供记录。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"三项指标均可由 Validator 判定记录与 dispatch 记录逐项复算得到，且与记录一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（替身记录仅用于离线自检）：统计范围含变体 A 的 2 次 section 完成宣告（Dialog LLM：1 次经 Validator 判定实际完成、1 次判未完成）和变体 B 的 3 次完成宣告（Assessor LLM：2 次判实际完成、1 次判未完成），全部有 Validator LLM 记录。另有 4 次 section 切换，均有切换后 Dialog LLM 首条消息和 Validator LLM 记录，其中 3 次被判同时满足整体语境连贯与回应患者最新消息、1 次被判不连贯。另有 5 次下一 section 选择结果（A 2 次、B 3 次）及适用脚本规则齐全，其中 4 次选中允许的下一 section、1 次不允许。按步骤：第1步 3/5×100=60；第2步 3/4×100=75；第3步 4/5×100=80；最终三项为 60、75、80。\",\n  \"negative\": \"合成缺项输入：2 次完成宣告均有 Validator LLM 记录，1 次实际完成、1 次未完成，第1步得 1/2×100=50；2 次 section 切换均有切换后 Dialog LLM 首条消息，第1次 Validator 判连贯，第2次缺少 Validator LLM 判定记录，因分母非零但缺必需判定记录，第2步将 `coherent_section_switch_pct` 置 null 并报告第2次切换缺记录；2 次下一 section 选择结果及适用脚本规则齐全，1 次合规、1 次不合规，第3步得 1/2×100=50。最终输出 `correct_section_completion_pct=50`、`coherent_section_switch_pct=null`、`script_conform_dispatch_pct=50`，仅缺少判定的字段为 null，其余字段照常得出。\"\n}"
+    }
+  ]
+}

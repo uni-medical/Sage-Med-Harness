@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/7f13617f3b36251f2a31db5b",
+  "entryVersion": "09485f950506e8704a22a332d7a32a2e0bde02c493a3cbf72e23a6ac170ab4d5",
+  "description": "本插件实现原文中 PHOEBE 代理化最小适配的分页与双池运行控制。工具 omopPaginationControl 按会话维护启停状态、目标词表、seed pool 与 candidate pool：启用后，processPage 显式接收分页推荐事件，按 pageSize 分页处理；把 relevantIds 指明的相关概念并入 seed pool（允许来自任意词表），把 vocabularry 属于用户指定词表的概念并入 candidate pool；更新与后续读取共用同一份会话状态。systemPrompt 动态片段在该会话的每次提示组装时注入两池，停用时片段为空。分页尺寸、相关性、去重规则、淘汰键及停止信号均由事件或配置显式给出，缺失即拒绝而不补默认。接口包含 enable/disable/processPage/inspect/reset 动作，并导出纯逻辑函数供独立验收。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "089e97f7a1e1e667e34c3709af51c086a545c939d309fee03a5d4d3e89f42461"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "64ad1f11915343db93a6e18da5bb497df39a173a4878eeed5789f6df57957cc8"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b1a45ecb1aca15b2f9ff89898ace38247b5593745fa218afc6ec10fa2f302a8f"
+    }
+  ]
+}

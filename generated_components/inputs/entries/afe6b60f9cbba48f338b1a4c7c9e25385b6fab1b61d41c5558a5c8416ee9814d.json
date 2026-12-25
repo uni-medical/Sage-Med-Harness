@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:71d58fb869d2c600eda81c4b7d46fa885865c70a1cda15d3de54a510438dcd3e",
+    "type": "skill",
+    "name": "pathology-report-generation",
+    "description": "将多模态融合模型给出的结构化病理标志物预测结果转换为自然语言病理报告。适用于每例已含五个二值标志物（capsule presence、cancer embolus、Hepa、GPC3、CK19）、MVI 与 tumor grade 的预测值；逐项表述、核对覆盖后交付一份措辞一致、不作超出输入之主观解释的报告文本。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：报告模板与语言风格要求（needs 中标注待确认）。",
+      "原文未给出报告生成框架的具体算法细节，仅说明由 LLM-based framework 转换；由 currentModel 直接生成文本属方法替代，报告文本风格可能与原文不同。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "report-generation",
+      "task": "structured-to-narrative-report",
+      "inputs": [
+        {
+          "type": "structured-pathology-markers",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "pathology-report-text",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: pathology-report-generation\ndescription: \"将多模态融合模型给出的结构化病理标志物预测结果转换为自然语言病理报告。适用于每例已含五个二值标志物（capsule presence、cancer embolus、Hepa、GPC3、CK19）、MVI 与 tumor grade 的预测值；逐项表述、核对覆盖后交付一份措辞一致、不作超出输入之主观解释的报告文本。\"\n---\n\n# pathology-report-generation\n## 输入\n结构化病理标志物预测结果（如各标志物预测状态/分值等结构化字段）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取并解析输入的结构化病理标志物预测结果，列出其中出现的每一个标志物及其预测状态或分值。\n- 五个二值标志物：capsule presence、cancer embolus、Hepa、GPC3、CK19；原文定义阳性记 1、阴性记 0。仅当输入给出 1 或 0 时计为“有预测值”，并分别计入阳性数/阴性数；缺失或空值不计阳性也不计入阴性，记为无预测值。\n- 另外两个标志物：MVI 与 tumor grade（原文为多分类/分级预测，具体类别取值原文未给出，原样读取输入给出的等级或分值，不自行编造等级表）。有值即计为已给出。\n- 输出结构化解析清单：每项含 标志物名、是否给出、原始取值、二值标志物的正/阴归类（若适用）。全部缺失时停止并报告输入缺项。\n   预期 结构化解析清单（flag_parse）：逐标志物记录是否给出、原始取值、二值正/阴归类及总计。\n   失败时 输入为空或无法解析时停止并报告缺失输入；个别标志物缺失不视为失败，记录为无预测值并继续。\n2. 对解析清单中每个“有预测值”的标志物生成一条单句自然语言描述；对无预测值者不生成描述，也不得编造阴性或正常。\n- 二值标志物：阳性（1）表述为“该标志物预测为阳性/存在”，阴性（0）表述为“预测为阴性/未见”，必须逐项单独成句，不得合并计数替代逐项描述，不得把阴性并入缺失。\n- MVI：按输入取值如实表述其为阳性/阴性或给出的分级，仅陈述预测结果本身。\n- tumor grade：按输入的分级取值如实表述肿瘤分级预测，不补造未给出的分级值。\n- 不作超出输入的病理因果、治疗建议或诊断承诺。\n   预期 标志物描述句集合（marker_sentences）：每个有预测值的标志物对应一条，与解析清单一一对应。\n   失败时 某标志物取值格式无法识别（如二值标志物出现非 0/1）时，不得猜测归类，将该条标注为“取值无法解释”并报告，其余标志物照常生成描述。\n3. 将全部标志物描述句组织为一份自然语言病理报告文本，按固定顺序排版：二值标志物（capsule presence、cancer embolus、Hepa、GPC3、CK19）逐项列出，随后为 MVI 与 tumor grade（有值则列）。报告须为自然语言完整句子，前后附简短说明其来源为结构化预测结果、非确诊性病理结论。最终输出为该病例的病理报告文本。\n   预期 该病例自然语言病理报告文本（pathology_report），非空字符串。\n   失败时 标志物描述句集合为空（无任何有预测值标志物）时不生成空壳报告，停止并报告无可报告标志物。\n4. 逐项核对报告文本与解析清单：每个“有预测值”的标志物是否都被单独提及并描述；表述的正/阴性或取值是否与输入一致；对“无预测值”的标志物是否误写为存在或不存在。\n- 逐项通过则进入输出；存在漏列、错述或对缺失值编造时，定位问题条并在报告文本中修正后重新核对。\n- 汇总核对结果：marker_section_present（有值者全部列出为 true，否则 false）、marker_unlisted_count（有值但未被单独描述的数量，非负整数）、binary_positive_markers 与 binary_negative_markers（五个二值标志物中预测为 1 与 0 的个数，分开统计）、mvi_reported 与 tumor_grade_reported（报告是否给出对应描述），以及 report_generated（报告非空即为 true）。\n   预期 修正后的报告文本与覆盖核对汇总：report_generated、marker_section_present、marker_unlisted_count、binary_positive_markers、binary_negative_markers、mvi_reported、tumor_grade_reported。\n   失败时 经一次修正仍有漏列或错述时，报告仍输出修正后文本并在结果中标注未通过项与对应数量，不得以猜测值补齐。\n5. 交付最终产物：该病例的自然语言病理报告文本（修正后已核对的版本）及其覆盖核对汇总字段。报告文本须与输入的病理标志物预测结果一致，并覆盖全部有预测值的标志物。\n   预期 最终交付物：自然语言病理报告文本 + 覆盖核对汇总（report_generated、marker_section_present、marker_unlisted_count、binary_positive_markers、binary_negative_markers、mvi_reported、tumor_grade_reported）。\n   失败时 若报告生成或核对步骤未通过，向用户报告具体失败原因与缺失项；不得伪造报告或补造标志物结论。\n## 输出\n每个病例的自然语言病理报告文本\n## 完成条件\n每个病例生成一份自然语言报告，报告内容与输入的病理标志物预测结果一致，并覆盖全部标志物\n每个病例生成一份自然语言报告，报告内容与输入的病理标志物预测结果一致，覆盖全部标志物\n## 离线自检\n正常输入 合成输入：capsule presence=1、cancer embolus=0、Hepa=1、GPC3=0、CK19=1，MVI=1，tumor grade=2级。第1步解析得五个二值均有值，阳性3（capsule、Hepa、CK19）、阴性2（cancer embolus、GPC3），MVI与tumor grade有值。第2步逐项生成七条单句：1号与3号等写为“预测为阳性/存在”，0号写为“预测为阴性/未见”，MVI 写阳性，tumor grade 写2级。第3步组织为自然语言报告，固定顺序逐项列出。第4步核对全部有值标志物被单独描述且一致，得 report_generated=true、marker_section_present=true、marker_unlisted_count=0、binary_positive_markers=3、binary_negative_markers=2、mvi_reported=true、tumor_grade_reported=true。第5步交付报告文本与汇总。阴性项在报告中明确描述为阴性，未并入缺失。\n条件不满足 合成输入：capsule presence=1、cancer embolus 缺值、Hepa=0、GPC3=1、CK19 缺值，MVI 缺值，tumor grade=2级。第1步解析：capsule 阳性、Hepa 阴性、GPC3 阳性，cancer embolus 与 CK19 记为无预测值（不计入阴/阳），MVI 无值，tumor grade 有值。第2步仅为有值者生成描述：capsule 阳性、Hepa 阴性、GPC3 阳性、tumor grade 2级共四条；不得为缺值的 cancer embolus、CK19、MVI 生成描述或补写阴性。第3步形成报告，仅列有值项。第4步核对：有值者全部单独列出，report_generated=true、marker_section_present=true、marker_unlisted_count=0、binary_positive_markers=2、binary_negative_markers=1（cancer embolus/CK19 缺值不计入阴性）、mvi_reported=false、tumor_grade_reported=true。缺值不计漏列。若二值标志物取值为非0/1（如2）则标注“取值无法解释”并报告，不猜测归类。\n## 限制\n待确认：报告模板与语言风格要求（needs 中标注待确认）。\n原文未给出报告生成框架的具体算法细节，仅说明由 LLM-based framework 转换；由 currentModel 直接生成文本属方法替代，报告文本风格可能与原文不同。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"pathology-report-generation\",\n    \"functionIds\": [\n      \"llm-pathology-report-generation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"将结构化病理标志物预测结果转为自然语言报告，是独立的文本生成交付；需新建 skill 承载“读取结构化结果→逐标志物组织表述→生成报告→核对覆盖”的规程。移除它，用户拿不到每病例一份覆盖全部标志物的自然语言病理报告。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"These profiles were converted into natural language reports using an LLM-based framework. \\n\\nThis study was conducted in accordance with the Declaration of Helsinki and was approved by the institutional ethics committees of both participating centers (approval numbers, ZS: B2024-184R; BTC: 23654-4-01).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Among the seven markers, five (capsule presence, cancer embolus, Hepa, GPC3, and CK19) were treated as binary variables based on pathology reports, indicating either positive (1) or negative (0) status.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Capsule presence 0.5556 0.5570 0.5500 0.5603\\nCK19 0.8642 0.5000 0.4636 0.4321\\nGPC3 0.8272 0.5861 0.7906 0.6007\\nHepa 0.8000 0.5000 0.4444 0.4000\\nMVI 0.5366 0.3853 0.3295 0.3166\\nTumor grade 0.6173 0.4349 0.4374 0.5009\\nFigure 3\\nReceiver operating characteristic (ROC) curves and AUC values of the deep learning feature group\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"结构化病理标志物预测结果（如各标志物预测状态/分值等结构化字段）\",\n      \"steps\": [\n        \"读取并解析输入的结构化病理标志物预测结果，列出其中出现的每一个标志物及其预测状态或分值。\",\n        \"对每个标志物，按统一的自然语言表述方式生成单句描述（保留输入的阳性/阴性或数值信息，不作超出输入的主观解释）。\",\n        \"将全部标志物描述组织为一份自然语言病理报告文本。\",\n        \"逐项核对报告已覆盖输入中的全部标志物且表述与输入一致；若存在遗漏或不一致则修正后重新核对。\",\n        \"输出该病例的自然语言病理报告文本。\"\n      ],\n      \"output\": \"每个病例的自然语言病理报告文本\",\n      \"success\": \"每个病例生成一份自然语言报告，报告内容与输入的病理标志物预测结果一致，并覆盖全部标志物\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"pathology\",\n        \"subdomain\": \"report-generation\",\n        \"task\": \"structured-to-narrative-report\",\n        \"inputs\": [\n          {\n            \"type\": \"structured-pathology-markers\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"pathology-report-text\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"These profiles were converted into natural language reports using an LLM-based framework. \\n\\nThis study was conducted in accordance with the Declaration of Helsinki and was approved by the institutional ethics committees of both participating centers (approval numbers, ZS: B2024-184R; BTC: 23654-4-01).\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：报告模板与语言风格要求（needs 中标注待确认）。\",\n      \"原文未给出报告生成框架的具体算法细节，仅说明由 LLM-based framework 转换；由 currentModel 直接生成文本属方法替代，报告文本风格可能与原文不同。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个病例生成一份自然语言报告，报告内容与输入的病理标志物预测结果一致，覆盖全部标志物\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：capsule presence=1、cancer embolus=0、Hepa=1、GPC3=0、CK19=1，MVI=1，tumor grade=2级。第1步解析得五个二值均有值，阳性3（capsule、Hepa、CK19）、阴性2（cancer embolus、GPC3），MVI与tumor grade有值。第2步逐项生成七条单句：1号与3号等写为“预测为阳性/存在”，0号写为“预测为阴性/未见”，MVI 写阳性，tumor grade 写2级。第3步组织为自然语言报告，固定顺序逐项列出。第4步核对全部有值标志物被单独描述且一致，得 report_generated=true、marker_section_present=true、marker_unlisted_count=0、binary_positive_markers=3、binary_negative_markers=2、mvi_reported=true、tumor_grade_reported=true。第5步交付报告文本与汇总。阴性项在报告中明确描述为阴性，未并入缺失。\",\n  \"negative\": \"合成输入：capsule presence=1、cancer embolus 缺值、Hepa=0、GPC3=1、CK19 缺值，MVI 缺值，tumor grade=2级。第1步解析：capsule 阳性、Hepa 阴性、GPC3 阳性，cancer embolus 与 CK19 记为无预测值（不计入阴/阳），MVI 无值，tumor grade 有值。第2步仅为有值者生成描述：capsule 阳性、Hepa 阴性、GPC3 阳性、tumor grade 2级共四条；不得为缺值的 cancer embolus、CK19、MVI 生成描述或补写阴性。第3步形成报告，仅列有值项。第4步核对：有值者全部单独列出，report_generated=true、marker_section_present=true、marker_unlisted_count=0、binary_positive_markers=2、binary_negative_markers=1（cancer embolus/CK19 缺值不计入阴性）、mvi_reported=false、tumor_grade_reported=true。缺值不计漏列。若二值标志物取值为非0/1（如2）则标注“取值无法解释”并报告，不猜测归类。\"\n}"
+    }
+  ]
+}

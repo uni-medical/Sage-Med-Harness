@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:d740476bed30f21f007433c3bdfdb0b6a82c54d58229a8b8a3a2875dbeceec4a",
+    "name": "py-check-coordinate-correctness-3f03579df066",
+    "source": {
+      "repository": "https://github.com/RadOnc-AI-group/brain-mri-agents",
+      "revision": "afea1424098c1053e863bdd8a56e9030e1adfcb4"
+    },
+    "description": "py-check-coordinate-correctness-3f03579df066 --json <JSON 对象> · def check_coordinate_correctness(parsed_coords: list, expected_coords: list, tolerance_mm: int = 5) -> bool: Check if coordinate data (bounding box, centroid) is correct.\nCompares element-wise with tolerance.\n\nArgs:\n    parsed_coords: List of coordinates from parsed response (e.g., [129, 79, 47, 174, 144, 117])\n    expected_coords: List of expecte",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Check if coordinate data (bounding box, centroid) is correct.\nCompares element-wise with tolerance.\n\nArgs:\n    parsed_coords: List of coordinates from parsed response (e.g., [129, 79, 47, 174, 144, 117])\n    expected_coords: List of expecte",
+        "inputs": [
+          {
+            "type": "list",
+            "format": "parsed_coords"
+          },
+          {
+            "type": "list",
+            "format": "expected_coords"
+          },
+          {
+            "type": "int",
+            "format": "tolerance_mm"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "bool"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "benchmark-evaluation",
+      "subdomain": "agent-workflow-eval",
+      "task": "coordinate-validation",
+      "inputs": [
+        {
+          "type": "base-value",
+          "format": "float"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "similarity-score",
+          "format": "object"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/RadOnc-AI-group/brain-mri-agents\",\n  \"revision\": \"afea1424098c1053e863bdd8a56e9030e1adfcb4\",\n  \"directory\": \"\",\n  \"bin\": \"py-check-coordinate-correctness-3f03579df066\",\n  \"python\": {\n    \"path\": \"util/weave_utils.py\",\n    \"sha256\": \"8fb46065004d68d0a0125498383aeae39fc739f9cab9d3a61aac82106efb0b77\",\n    \"name\": \"check_coordinate_correctness\",\n    \"signature\": \"def check_coordinate_correctness(parsed_coords: list, expected_coords: list, tolerance_mm: int = 5) -> bool:\",\n    \"description\": \"Check if coordinate data (bounding box, centroid) is correct.\\nCompares element-wise with tolerance.\\n\\nArgs:\\n    parsed_coords: List of coordinates from parsed response (e.g., [129, 79, 47, 174, 144, 117])\\n    expected_coords: List of expecte\",\n    \"parameters\": [\n      {\n        \"name\": \"parsed_coords\",\n        \"annotation\": \"list\",\n        \"required\": true\n      },\n      {\n        \"name\": \"expected_coords\",\n        \"annotation\": \"list\",\n        \"required\": true\n      },\n      {\n        \"name\": \"tolerance_mm\",\n        \"annotation\": \"int\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"bool\"\n  },\n  \"project\": {\n    \"entry\": \"util/weave_utils.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"tools/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"tools/register.py\",\n        \"sha256\": \"fb2d1ed96bb62643f29cf4715a3aa50297f8c383326d87824e39eb1b28b953e6\"\n      },\n      {\n        \"path\": \"util/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"util/context_manager.py\",\n        \"sha256\": \"37e64afbdc4d1b25f01a1f761bfaff1456957b8f7e1afd952cc233e3cbbc2763\"\n      },\n      {\n        \"path\": \"util/data_types.py\",\n        \"sha256\": \"1400386d1020505e99d50b9d848a133f078c0d3cdd107936975f2af98cd67bbd\"\n      },\n      {\n        \"path\": \"util/helpers.py\",\n        \"sha256\": \"5b8b3f0238fd029e601892a6d786a22e25be6c8c658514901b0f23092ecef6c3\"\n      },\n      {\n        \"path\": \"util/weave_utils.py\",\n        \"sha256\": \"8fb46065004d68d0a0125498383aeae39fc739f9cab9d3a61aac82106efb0b77\"\n      },\n      {\n        \"path\": \"data/brats_classes.json\",\n        \"sha256\": \"b015b74cff52e732123f226158fb108e058efaa31e40b5fc885e1e254b5e461f\"\n      },\n      {\n        \"path\": \"data/synthseg_classes.json\",\n        \"sha256\": \"870f9535717315dfece8610f14f0c86316379b73c1848f6444063b93ecd4db83\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"agents\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"ants\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"lmstudio\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"lmstudio==1.5.0\"\n        }\n      },\n      {\n        \"module\": \"nibabel\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"nibabel==5.3.3\"\n        }\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"numpy==1.26.4\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"openai==2.21.0\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"pandas==2.3.3\"\n        }\n      },\n      {\n        \"module\": \"pydantic\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"pydantic==2.12.5\"\n        }\n      },\n      {\n        \"module\": \"weave\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"pyproject.toml\",\n          \"sha256\": \"c4501e4faf06ca0e3d66ee8cc26f39c57160604577f8b98de52e7101b0b14874\",\n          \"requirement\": \"weave==0.52.28\"\n        }\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

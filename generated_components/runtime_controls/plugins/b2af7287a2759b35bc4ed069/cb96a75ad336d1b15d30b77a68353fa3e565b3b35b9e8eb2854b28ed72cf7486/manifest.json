@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b2af7287a2759b35bc4ed069",
+  "entryVersion": "cb96a75ad336d1b15d30b77a68353fa3e565b3b35b9e8eb2854b28ed72cf7486",
+  "description": "AGVF 精简编排插件：以黑板的版本化档案持有 (E_s 已验证事实, 政策约束图 G_V, 草稿 δ_s) 与迭代计数 t、预算 B，按同伴留下的 weaknessSet 推进循环。在 session/event(turn/end，仅命中文本内含 marker 的托管 agent) 上，当 W_t≠∅ 且 t<B 时，通过 agent.followup 注入下一轮任务书（类型化产物契约），每轮消费一次决策；合并时只追加已验证事实，不动点判据为 W=∅ 或一轮无新增可采纳事实；达预算、不动点或回合耗尽即终止并以 plugin:agvf-loop-orchestration/audit 暴露残余开放义务。未命中会话不触发任何注入、不追加档案版本。导出纯函数供测试，并注册只读工具 av gfLoop_dossier（仅暴露档案与终止信号）。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "4dfcf4200297bdecbe11153488bb9b219b0eac1a8302e89eb29d36b9ec193cba"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e70307510879bd605b4a17c3607a1bbf651ecb4fa7a730961c5cab0bb41f9286"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "388f925e2a5d6f34f89cffdf8856e06a3081079cb9c652b4c5c812aa765092bb"
+    }
+  ]
+}

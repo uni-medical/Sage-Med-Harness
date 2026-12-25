@@ -1,0 +1,113 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e9fdd1883cecd79276be677604f00a83512b9072d70b3cbf11fb554c51e0fe0a",
+    "type": "skill",
+    "name": "medrax-react-cxr-query-skill",
+    "description": "对胸部X光（CXR）查询按观察—思考—行动（ReAct）循环推进：用当前模型推理并生成结构化工具调用，并行执行已绑定的CXR分类入口，输出与错误写入会话记忆并复用缓存，冲突时给出明确结论，最终返回回答、补充提问或超时响应。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "tmax与超时判定方式待确认（Algorithm 1仅声明输入tmax）。",
+      "工具调用的JSON API具体字段与参数格式待确认（passage 68仅说明为结构化JSON调用）。",
+      "CheXagent、LLaVA-Med、MedSAM、ChestX-Det、Maira-2、报告生成模型、RoentGen等专用工具在目录及仓库中无实际执行入口，完整多工具编排不可达；恢复条件为提供这些工具的可调用入口或类定义。",
+      "短期记忆结构待确认，目前仅能作为会话级缓冲在推理中维护。",
+      "作者参考实现使用GPT-4o，此处由currentModel驱动推理，方法差异可能存在，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-imaging",
+      "subdomain": "chest-x-ray-reasoning",
+      "task": "react-tool-orchestration",
+      "inputs": [
+        {
+          "type": "text-query"
+        },
+        {
+          "type": "image-collection"
+        },
+        {
+          "type": "tool-defined",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "final-response"
+        },
+        {
+          "type": "user-prompt"
+        },
+        {
+          "type": "timeout-response"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-imaging",
+      "subdomain": "chest-x-ray-reasoning",
+      "task": "tool-output-caching",
+      "inputs": [
+        {
+          "type": "tool-output"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "memory-buffer"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-imaging",
+      "subdomain": "chest-x-ray-reasoning",
+      "task": "conflict-resolution",
+      "inputs": [
+        {
+          "type": "tool-output"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "conflict-resolved-conclusion"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/hfinference_classify_image",
+      "condition": null,
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "rateTimeoutResponse(state, M )\n\n\n\nArchitecture of MedRAX. The framework implements\na ReAct loop that processes user queries by integrating shortterm memory (LangChain) and specialized medical tools for visual QA (CheXagent (Chen et al., 2024b), LLaVA-Med (Li et al.,\n2024b)), segmentation (MedSAM (Ma et al., 2024; Kirillov et al.,\n2023; Ma et al., 2025), ChestX-Det (Lian et al., 2021; Zhao et al.,\n2017)), grounding (Maira-2 (Bannur et al., 2024)), report generation (model trained on CheXpert Plus (Irvin et al., 2019; Chambon\net al., 2024)), classification (TorchXRayVision (Cohen et al., 2022;\n2020)), and image generation (RoentGen (Chambon et al., 2022)).\n\n\n\nLLM Driven Agent\n\nAgentClinic (Schmidgall et al., 2024) offers a comprehensive multimodal agent benchmark to evaluate AI in simulated clinical environments, emphasizing interactive dialogue and active data collection processes. These findings\nreinforce the critical need for domain-specific benchmarks\nand highlight that while progress has been made, current\nmedical agents still face significant challenges in tool ",
+        "quote": "2017)), grounding (Maira-2 (Bannur et al., 2024)), report generation (model trained on CheXpert Plus (Irvin et al., 2019; Chambon\net al., 2024)), classification (TorchXRayVision (Cohen et al., 2022;\n2020)), and image generation (RoentGen (Chambon et al., 2022)).\n\n\n\nLLM Driven Agent"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: medrax-react-cxr-query-skill\ndescription: \"对胸部X光（CXR）查询按观察—思考—行动（ReAct）循环推进：用当前模型推理并生成结构化工具调用，并行执行已绑定的CXR分类入口，输出与错误写入会话记忆并复用缓存，冲突时给出明确结论，最终返回回答、补充提问或超时响应。\"\n---\n\n# medrax-react-cxr-query-skill\n## 输入\n用户胸部X光（CXR）相关医学查询Q，可选的CXR图像集合I（可为空），可用医学AI工具集合T（含工具类定义声明的输入/输出格式与能力），短期记忆缓冲M0，最大允许时间tmax。\n## 固定工具映射\ntool:cxr-classification-hfinference 可选 mcp:mims-harvard/tooluniverse/hfinference_classify_image 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__HFInference_classify_image\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 初始化 ReAct 会话。\n- 记录起始时间 tstart = GetCurrentTime()（当前时间单调读数），最大允许时间 tmax 由调用者给定；若未给定，默认 120 秒，并在返回结构中标注 tmax 为默认值。\n- 建立短期记忆缓冲 M0：保存用户查询 Q、输入 CXR 图像集合 I（可为空）、已有交互记录（多轮时含先前轮次的提问、回答、工具输出与图像）及可用工具集合 T（各工具的类定义：名称、输入格式、输出格式、能力描述）。T 中当前可实际调用者只有已绑定的 CXR 分类入口（输入图像 URL 或本地路径，返回按置信度排序的预测标签）。原文提到的视觉问答、分割、定位、报告生成、图像生成、继续生成等其他 CXR 专用工具在 T 中无实际执行入口，这类工具只在 T 中声明而不得编造其输出。\n- 观察状态 state = Observe(Q, I, M0)：汇总查询意图、图像及文件路径/URL、记忆中各工具输出摘要与错误、当前时间。\n- 确认已绑定分类入口在本会话是否可调用；若不可用，在记忆与 state 中记一条工具不可用记录，不中断循环。\n- 接口字段名与 tmax 取值原文均未规定为固定值，以上为本组件约定。\n   预期 初始化结果：tstart、tmax（舍入或被标注为默认）的标志，短期记忆 M（含查询、图像、历史交互、工具类定义、工具可用性记录），初始 state。\n   失败时 若查询 Q 为空且多轮历史中也没有任何查询，停止并报告“缺少查询”；若 I 中的路径既不是可读本地文件也不是 URL 格式，保留该项并在 state 中标注为无效图像，不中断（无图查询仍可推进纯文本分支）。\n2. 超时判定（循环入口）。\n- 计算 elapsed = GetCurrentTime() - tstart。\n- 若 elapsed < tmax：进入第 3 步继续推理。\n- 若 elapsed >= tmax：退出循环，转入第 11 步生成超时响应。\n- 仅当严格小于时才继续；等于或超过即进入超时分支，不得先执行一次推理再退出。\n   预期 分支标志：continue（elapsed < tmax）或 timeout（elapsed >= tmax），以及当前 elapsed。\n   失败时 若时间源不可读，停止并报告“无法获取当前时间，无法执行超时判定”。\n3. 推理：thoughts = Reason(state, M)。\n- 由当前模型直接根据 state 与记忆 M（含查询、图像、既往工具输出与错误、历次思考与工具选择）生成思考，内容包括：当前掌握的证据、是否还能由已有记忆证据直接回答、若不能则下一步需要哪项工具及理由、是否需要用户补充信息、多工具结论是否互相矛盾。\n- 在思考中明确标出四个判定字段：requires_user_input（布尔，需用户补充信息方可继续）、can_generate_response（布尔，当前记忆证据已足以回答）、conflict（布尔，记忆中存在工具对同一发现的矛盾结论）。\n- Reason 只能在 state 与 M 范围内推理；M 中不存在的工具输出不得假设其已存在。\n- 将 thoughts 附加到记忆，供后续步骤引用。\n   预期 thoughts 对象：分析文本、requires_user_input、can_generate_response、conflict 及拟采取的下一步。\n   失败时 若模型推理无有效输出或不符合四个判定字段的结构，停止本轮并报告“推理阶段未产生有效思考”，不进入工具选择。\n4. 按 thoughts.requires_user_input 判定是否需要用户补充输入。\n- 若 requires_user_input 为真：转入第 4 步的提问生成（GenerateUserPrompt），本轮循环结束并等待用户回复。\n- 若为假：进入后续判断（第 5 步检查 CanGenerateResponse）。\n- 优先级：原文中 RequiresUserInput 判定在 CanGenerateResponse 之前，二者同时为真时先按需用户输入处理。\n- 不得借助提问向用户索要系统本可通过工具获得的数据（例如图像本身缺失时可询问，但工具尚未运行不能成为提问理由）。\n   预期 分支标志：ask_user（需生成补充提问）或 proceed（继续判断是否可回答）。\n   失败时 若 thoughts 缺少 requires_user_input 字段，视为结构无效并停止，报告“思考缺少需用户输入判定”。\n5. 在 4 步判定为 proceed 的前提下，按 thoughts.can_generate_response 判定是否可直接回答。\n- 若 can_generate_response 为真：调用 GenerateResponse(thoughts, M) 生成最终回答 R，回答中必须体现所依据的工具输出（若有）及冲突消解依据（若有），然后本轮结束。\n- 若为假：进入第 6 步选择工具。\n- 可回答并不意味着跳过记忆：若记忆为空且无图无工具输出，而查询为纯知识性/文本性问题，可由当前模型直接作答；若查询依赖图像证据却尚未取得，不得据图外推结论。\n   预期 分支标志：respond（返回最终回答 R）或 select_tools（进入工具选择）。\n   失败时 若 can_generate_response 为假但第 6 步也无任何可用工具可满足需求，则不臆造结果，在下一轮推理中把该限制写入记忆并在后续生成明确说明（缺项报告），而不是伪称已调用。\n6. 工具选择：tools = SelectTools(thoughts, T, M)。\n- 根据 thoughts 所需行动，从 T 的类定义（输入/输出格式与能力）中选出相关工具；仅为当前存在可调用入口的工具生成结构化工具调用 JSON（字段建议：tool、arguments，arguments 含图像路径/URL、文本提示等，具体字段名以入口自身说明为准）。\n- 去重与缓存：在生成调用前检查记忆 M 中是否已有同一工具、同一实参组合的既往输出；若已有，直接标记为 cached，在本次执行中复用该输出，不再重新执行该工具。只有同一工具且实参逐项等价时才算命中。\n- 若 thoughts 需要的能力在 T 中没有可调用入口（例如视觉问答、分割、定位、报告生成等仅存在声明），则不生成该工具调用，写入一条“缺工具入口”记录并在记忆中标注。\n- 独立工具可并行；无指定工具时，tools 为空列表。\n   预期 tools 调用计划：待执行调用列表（tool、arguments、是否 cached）、以及缺工具入口清单。\n   失败时 若所选调用的必需参数缺失（如图像路径为空且未从 I 中指定），该调用标记为 invalid 并写明缺参原因，不执行；其余调用照常。\n7. 执行工具：results = ExecuteParallel(tools, state)。\n- 对 tools 中标记非 cached 的独立工具并行执行；标记 cached 的调用直接取记忆中的既往输出作为 result（注明来源缓存），不占用执行时间。\n- 当前唯一可实际外调的是已绑定的 CXR 分类入口：调用时传入图像本地路径或 URL（来自 Q/I 或先前图像产物），要求返回按置信度排序的预测标签列表。该入口经托管视觉模型给出预测；其模型与权重未必是原文献所述 DenseNet-121 的配置，18 类标签的完整度取决于该入口自身模型配置，需在结果说明中如实标注。\n- 每个调用的返回写入 results：成功则含工具名、实参摘要、输出内容（如按置信度排序的标签）；失败或超时则含工具名、错误信息与是否超时（单工具超时阈值与 tmax 中较少者，未指定时以调用入口的默认超时为准），不得阻断其他并行调用。\n- 严禁模拟或角色扮演工具输出；未获真实返回的一律记为错误。\n   调用条件 tools 中存在非 cached 且有效的 CXR 分类/图像分类调用时（需要从输入图像得到病理类别预测）；同一实参已缓存于记忆时走缓存分支不调用。 调用 mcp__tooluniverse-7d627abe__HFInference_classify_image 传入待分类图像来源：Q/I 中指定的图像 URL 或本地路径（第 1 步已记录于 M/state）；与调用入口自身说明一致的图像输入参数名（如 url/image/path；具体参数名以工具自身说明为准）。不需要补充文本提示，除非入口声明显要求；若有则传入 thoughts 中已写明的提示文本。\n   预期 results 列表：每项含工具名、实参摘要、状态（success/error/timeout/cached）、输出或错误信息；cached 项注明复用的记忆来源。\n   失败时 单个工具调用失败、超时或返回空内容时，将该错误记入对应结果项并保留其余结果；若所有调用均失败且无缓存可用，继续进入记忆更新，由后续推理在无工具证据条件下决定回答、提问或超时。分类入口不可用（未配置/调用错误）时明确报“分类工具不可用”，不得用猜测标签替代。\n8. 记忆更新与再观察：\n- 将 (thoughts, tools, results) 并入记忆：M = M ∪ {(thoughts, tools, results)}，同时保留每次工具调用实参与输出的对应关系以支持后续缓存复用。\n- 更新状态 state = Observe(state, results, M)：把新的工具输出、错误记录与思考结论纳入观察摘要，保留先前状态（状态累积，不丢失既有图像与历史交互）。\n- 若本轮包含多工具或历史工具对同一发现给出不同结论，在 state 中保留各方结论与来源工具以便冲突消解时追溯。\n   预期 更新后的短期记忆 M 与新 state（含累计工具输出、错误、缓存记录及矛盾摘要）。\n   失败时 若记忆写入失败（会话级缓冲异常），停止并报告“短期记忆更新失败”；若结果为空列表，记忆照常并入空结果记录，不视为失败。\n9. 回到循环判断：\n- 重新执行第 2 步的时间判定（以 GetCurrentTime() - tstart < tmax 为准）。\n- 满足则回到第 3 步继续观察—思考—行动循环；\n- 不满足则转入第 11 步输出超时响应。\n- 循环仅在生成回答、生成补充提问或超时三种方式之一退出，且每轮至少推进一条新记忆（新工具输出/错误/思考），避免无进展空转；若连续两轮 thoughts、tools、results 均与上一轮等价且无新信息，认为陷入停滞，直接进入第 11 步生成带当前证据的受限响应（在回答中说明无法进一步推进及原因）。\n   预期 循环控制信号：continue_next（elapsed < tmax 且本轮有新信息）或 exit_timeout（elapsed >= tmax 或停滞）。\n   失败时 停滞时不得无限循环；无新信息时按上述受限响应退出，并如实列出已获得的证据与缺失的工具或信息。\n10. 冲突消解（在 Reason/最终回答中体现）：\n- 当记忆中存在多个工具对同一发现给出相互冲突的结论（如分类与分割、视觉问答与报告生成对同一结构判断不同，或同一工具多次结果不一致）时，必须在该发现处给出一个明确的最终结论，并说明依据来自哪些工具输出：列出各冲突结论、来源工具、各自的实参/置信信息（如按置信度排序的标签中最高项及是否出现），据此在当前模型推理中综合判断；无法依据现有输出确定唯一结论时，明确写出“现有工具输出无法确定”，并列出权衡理由，不得隐去矛盾。\n- 冲突消解结论只能来自记忆中的真实工具输出与图像证据，不得编造未调用的工具结论。\n- 注意：当前框架可实际调用的专用工具有限，出现真实多工具冲突的情形只会在记忆中确有多个不同来源输出时发生。\n   预期 最终冲突判断：每个被冲突的发现对应一个结论或“无法确定”标记，附依据的工具输出清单。\n   失败时 若无冲突，本步无额外输出；若冲突但缺少任何可依据的工具输出记录（如仅一方输出存在），只按存在的一方结论表述并标注另一方缺失，不得假设缺失方结论。\n11. 按退出条件返回最终产物（GenerateResponse / GenerateTimeoutResponse）：\n- 若因第 5 步 can_generate_response 退出：返回 R = GenerateResponse(thoughts, M)，回答中明确体现所调用的工具结果与冲突消解依据。\n- 若因第 4/5 步需用户输入退出：返回 GenerateUserPrompt(thoughts, M)，问题应指向确定缺失的具体信息。\n- 若因超时或停滞退出：返回 GenerateTimeoutResponse(state, M)，说明已用时、当前已获得的工具结果与错误，以及因超时未能完成的部分。\n- 三种结果互斥且有且仅有一个返回。回答不得作临床诊疗承诺；未实际调用的工具输出不得出现为已有证据。\n   预期 最终响应 R：类型标识（answer / user_prompt / timeout）、正文文本、所引用工具输出与冲突消解依据摘要、tmax 与耗时（超时时）。\n   失败时 若三种退出条件均未满足（不应发生），返回 timeout 类型的受限响应并说明循环未能收敛。\n## 输出\n针对查询的最终回答R（体现所调用工具结果与冲突消解依据）；需要补充信息时的用户提问；或超时时的超时响应。\n## 完成条件\n对任意新查询按观察—思考—行动循环推进，最终返回回答、用户补充提问或超时响应之一且回答体现工具结果；独立工具并行执行结果均被收集、错误被写入记忆并进入后续推理；同一中间结果在后续步骤取自记忆而不重算，多轮交互可引用先前信息；工具输出矛盾时给出明确最终结论并说明依据来自哪些工具输出。\n对任意新查询，系统按观察—思考—行动循环推进，最终返回回答、用户补充提问或超时响应之一，且回答中体现所调用工具的结果。\n对新增或替换的工具，仅提供其类定义即可被调用并返回结果；并行执行的独立工具结果均被收集，错误被记录并进入后续推理。\n同一中间结果在后续步骤被再次需要时直接取自记忆而不重新执行工具，且多轮交互中先前信息可被引用。\n当工具输出相互矛盾时，系统给出一个明确的最终结论，并说明其依据来自哪些工具输出。\n## 离线自检\n正常输入 合成输入：Q=“这张胸片有无肺炎可能？”，I=[“case_img_001.png”]，M0=[]，T 仅声明分类入口可用；tmax=120s。第1步初始化 tstart、M、state，分类入口可用。第2步 elapsed=0<120 继续。第3步 Reason 判定需图像证据，can_generate_response=false、requires_user_input=false、conflict=false。第4/5步均不触发，第6步 SelectTools 生成调用 {tool: cxr-classification-hfinference, arguments:{图像路径: case_img_001.png}}，记忆无同参缓存。第7步调用分类入口（离线自检中外调不可用，故该步记录工具不可用错误，替身返回值仅用于说明正常路径：如“No_Finding 0.71, Pneumonia 0.18, ...按置信度排序”——标注为替身、仅用于离线自检），results 含 success 标签列表和来源说明（是否 DenseNet-121、标签数是否满 18 如实标注）。第8步并入记忆与 state。第9步回到第2步，若时间未超则再次 Reason：已有工具输出，可生成回答；若需第二工具而入口只支持分类，则记忆标注缺工具入口。第10步仅在有多个来源输出矛盾时给出冲突结论。第11步返回 answer 型 R，正文体现分类标签排序及“标签来自分类工具，模型配置见说明”，或若未拿到工具结果则说明工具不可用。\n条件不满足 合成输入：Q=“请描述这张胸片的病灶并出报告”，I=[]（无图像），T 中仅分类入口可用（无分割、报告生成入口）；tmax=设为一个极短值使首轮 elapsed 即达到 tmax，或合并第二个反例：查询明显缺少图像时。按步骤推得：第1步 state 标注无图像、T 仅声明其他工具无执行入口；第2步若 elapsed>=0 但 tmax 极小设 tmax=0 则直接超时进入第11步返回 timeout 响应，列出尚未可获得分割/报告工具结果及缺失原因（无图像、无执行入口），不得编造报告或标签。若 tmax 正常而 requires_user_input=true（缺图像），第4步直接返回 GenerateUserPrompt 索要 CXR 图像并结束，不调用分类工具。若用户补充同一图像后，缓存复用只针对同工具同实参，不视为新调用。另若分类入口调用返回空或错误，第7步记为 error，第8步写入记忆，最终回答说明工具失败而不能假定标签。\n## 限制\ntmax与超时判定方式待确认（Algorithm 1仅声明输入tmax）。\n工具调用的JSON API具体字段与参数格式待确认（passage 68仅说明为结构化JSON调用）。\nCheXagent、LLaVA-Med、MedSAM、ChestX-Det、Maira-2、报告生成模型、RoentGen等专用工具在目录及仓库中无实际执行入口，完整多工具编排不可达；恢复条件为提供这些工具的可调用入口或类定义。\n短期记忆结构待确认，目前仅能作为会话级缓冲在推理中维护。\n作者参考实现使用GPT-4o，此处由currentModel驱动推理，方法差异可能存在，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"medrax-react-cxr-query-skill\",\n    \"functionIds\": [\n      \"medrax-react-cxr-query\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"ReAct循环（观察—思考—选择工具—并行执行—记忆更新—冲突消解）由currentModel按Algorithm 1直接驱动，图像分类子步骤绑定catalog:1（cxr-classification-hfinference）；移除它将缺少用户CXR查询的回答、补充提问与超时响应。视觉问答、分割、定位、报告生成、图像生成等专用工具在目录中无执行入口，且chestX-ray分类权重未核实，因此完整多工具编排不可达；此外tmax取值与JSON API字段待确认。作者参考实现用GPT-4o，此处以currentModel替代不构成权重依赖，也不复现原实验分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"I: Set of input CXR images (can be empty)\\nT : Available medical AI tools\\nM : Memory buffer\\ntmax : Maximum allowed time\\nOutput:\\nR: Final response to query\\nInitialize:\\ntstart = GetCurrentTime()\\nstate = Observe(Q, I, M )\\nwhile GetCurrentTime() − tstart < tmax do\\nthoughts = Reason(state, M )\\nif RequiresUserInput(thoughts) then\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"return GenerateUserPrompt(thoughts, M )\\nend if\\nif CanGenerateResponse(thoughts) then\\nreturn GenerateResponse(thoughts, M )\\nend if\\ntools = SelectTools(thoughts, T, M )\\nresults = ExecuteParallel(tools, state)\\nM = M ∪ {(thoughts, tools, results)}\\nstate = Observe(state, results, M )\\nend while\\nreturn GenerateTimeoutResponse(state, M )\\n\\n\\n\\nArchitecture of MedRAX.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"cycles of (1) observation - analyzing the current state and\\nquery, (2) thought - determining required actions, and (3) action - executing relevant tools and integrating findings from\\nprevious steps to inform subsequent reasoning. Throughout this process, the system maintains a short-term memory\\nof user interactions, tool outputs, and images to support\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Each tool operates as an independent module with defined\\nloading and inference. Tools can be modified, replaced,\\nor repurposed for multiple tasks without affecting other\\ncomponents. Integration of new tools requires only a class\\ndefinition specifying the tool’s input/output formats and\\ncapabilities, with the LLM learning its usage without any\\ntraining.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"MedRAX, integrated findings from multiple tools like report generation and visual QA, and correctly identifies a\\nchest tube despite one tool (LLaVA-Med (Li et al., 2024b))\\nsuggesting otherwise. This demonstrates MedRAX’s ability to resolve conflicting tool outputs through systematic\\nreasoning.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户胸部X光（CXR）相关医学查询Q，可选的CXR图像集合I（可为空），可用医学AI工具集合T（含工具类定义声明的输入/输出格式与能力），短期记忆缓冲M0，最大允许时间tmax。\",\n      \"steps\": [\n        \"记录tstart=GetCurrentTime()，初始化状态state=Observe(Q,I,M0)，在短期记忆中保存用户查询、图像与已有交互记录。\",\n        \"检查GetCurrentTime()-tstart < tmax；若不成立，转入超时分支。\",\n        \"在热循环内调用Reason(state,M)生成thoughts，观察当前状态、查询与记忆中已有工具输出。\",\n        \"若RequiresUserInput(thoughts)成立，调用GenerateUserPrompt(thoughts,M)生成向用户的补充提问并返回，结束本轮。\",\n        \"否则若CanGenerateResponse(thoughts)成立，调用GenerateResponse(thoughts,M)生成最终回答并返回，结束本轮。\",\n        \"否则调用SelectTools(thoughts,T,M)选择相关工具，为每个工具生成结构化JSON API调用参数（如图像路径、文本提示）；若所需中间结果已存在于M则直接复用缓存，不重复执行。\",\n        \"对选中的独立工具并行执行ExecuteParallel(tools,state)；需要CXR分类时调用已绑定的tool:cxr-classification-hfinference，其余专用工具仅在T中实际存在可调用入口时才执行，不存在的不得编造结果；记录每个工具的错误与超时。\",\n        \"将(thoughts,tools,results)并入记忆M=M∪{(thoughts,tools,results)}，更新state=Observe(state,results,M)。\",\n        \"回到第2步继续循环，直至生成回答、生成补充提问或超出tmax。\",\n        \"当多个工具对同一发现给出冲突结论时，在Reason中综合全部工具输出与记忆证据，确定一个明确最终结论并说明所依据的工具输出。\",\n        \"若循环因超时退出，返回GenerateTimeoutResponse(state,M)。\"\n      ],\n      \"output\": \"针对查询的最终回答R（体现所调用工具结果与冲突消解依据）；需要补充信息时的用户提问；或超时时的超时响应。\",\n      \"success\": \"对任意新查询按观察—思考—行动循环推进，最终返回回答、用户补充提问或超时响应之一且回答体现工具结果；独立工具并行执行结果均被收集、错误被写入记忆并进入后续推理；同一中间结果在后续步骤取自记忆而不重算，多轮交互可引用先前信息；工具输出矛盾时给出明确最终结论并说明依据来自哪些工具输出。\",\n      \"toolRefs\": [\n        \"tool:cxr-classification-hfinference\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-imaging\",\n        \"subdomain\": \"chest-x-ray-reasoning\",\n        \"task\": \"react-tool-orchestration\",\n        \"inputs\": [\n          {\n            \"type\": \"text-query\"\n          },\n          {\n            \"type\": \"image-collection\"\n          },\n          {\n            \"type\": \"tool-defined\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"final-response\"\n          },\n          {\n            \"type\": \"user-prompt\"\n          },\n          {\n            \"type\": \"timeout-response\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The framework implements\\na ReAct loop that processes user queries by integrating shortterm memory (LangChain) and specialized medical tools for visual QA (CheXagent (Chen et al., 2024b), LLaVA-Med (Li et al.,\\n2024b)), segmentation (MedSAM (Ma et al., 2024; Kirillov et al.,\\n2023; Ma et al., 2025), ChestX-Det (Lian et al., 2021; Zhao et al.,\"\n        }\n      },\n      {\n        \"domain\": \"medical-imaging\",\n        \"subdomain\": \"chest-x-ray-reasoning\",\n        \"task\": \"tool-output-caching\",\n        \"inputs\": [\n          {\n            \"type\": \"tool-output\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"memory-buffer\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"subsequent tool selection. Through its memory, MedRAX\\ncaches tool outputs to prevent redundant computations, optimizing performance in multi-step analyses that might reference the same intermediate results.\\n\\nModel: A DenseNet-121 model from the TorchXRayVision library, trained on NIH ChestX-ray, CheXpert,\\nMIMIC-CXR, and PadChest datasets. It can predict 18\"\n        }\n      },\n      {\n        \"domain\": \"medical-imaging\",\n        \"subdomain\": \"chest-x-ray-reasoning\",\n        \"task\": \"conflict-resolution\",\n        \"inputs\": [\n          {\n            \"type\": \"tool-output\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"conflict-resolved-conclusion\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"MedRAX, integrated findings from multiple tools like report generation and visual QA, and correctly identifies a\\nchest tube despite one tool (LLaVA-Med (Li et al., 2024b))\\nsuggesting otherwise. This demonstrates MedRAX’s ability to resolve conflicting tool outputs through systematic\\nreasoning.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:cxr-classification-hfinference\",\n        \"condition\": null,\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"2017)), grounding (Maira-2 (Bannur et al., 2024)), report generation (model trained on CheXpert Plus (Irvin et al., 2019; Chambon\\net al., 2024)), classification (TorchXRayVision (Cohen et al., 2022;\\n2020)), and image generation (RoentGen (Chambon et al., 2022)).\\n\\n\\n\\nLLM Driven Agent\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:cxr-classification-hfinference\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"2017)), grounding (Maira-2 (Bannur et al., 2024)), report generation (model trained on CheXpert Plus (Irvin et al., 2019; Chambon\\net al., 2024)), classification (TorchXRayVision (Cohen et al., 2022;\\n2020)), and image generation (RoentGen (Chambon et al., 2022)).\\n\\n\\n\\nLLM Driven Agent\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"tmax与超时判定方式待确认（Algorithm 1仅声明输入tmax）。\",\n      \"工具调用的JSON API具体字段与参数格式待确认（passage 68仅说明为结构化JSON调用）。\",\n      \"CheXagent、LLaVA-Med、MedSAM、ChestX-Det、Maira-2、报告生成模型、RoentGen等专用工具在目录及仓库中无实际执行入口，完整多工具编排不可达；恢复条件为提供这些工具的可调用入口或类定义。\",\n      \"短期记忆结构待确认，目前仅能作为会话级缓冲在推理中维护。\",\n      \"作者参考实现使用GPT-4o，此处由currentModel驱动推理，方法差异可能存在，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新查询，系统按观察—思考—行动循环推进，最终返回回答、用户补充提问或超时响应之一，且回答中体现所调用工具的结果。\\n对新增或替换的工具，仅提供其类定义即可被调用并返回结果；并行执行的独立工具结果均被收集，错误被记录并进入后续推理。\\n同一中间结果在后续步骤被再次需要时直接取自记忆而不重新执行工具，且多轮交互中先前信息可被引用。\\n当工具输出相互矛盾时，系统给出一个明确的最终结论，并说明其依据来自哪些工具输出。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:cxr-classification-hfinference\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/hfinference_classify_image\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__HFInference_classify_image\"\n    }\n  ],\n  \"positive\": \"合成输入：Q=“这张胸片有无肺炎可能？”，I=[“case_img_001.png”]，M0=[]，T 仅声明分类入口可用；tmax=120s。第1步初始化 tstart、M、state，分类入口可用。第2步 elapsed=0<120 继续。第3步 Reason 判定需图像证据，can_generate_response=false、requires_user_input=false、conflict=false。第4/5步均不触发，第6步 SelectTools 生成调用 {tool: cxr-classification-hfinference, arguments:{图像路径: case_img_001.png}}，记忆无同参缓存。第7步调用分类入口（离线自检中外调不可用，故该步记录工具不可用错误，替身返回值仅用于说明正常路径：如“No_Finding 0.71, Pneumonia 0.18, ...按置信度排序”——标注为替身、仅用于离线自检），results 含 success 标签列表和来源说明（是否 DenseNet-121、标签数是否满 18 如实标注）。第8步并入记忆与 state。第9步回到第2步，若时间未超则再次 Reason：已有工具输出，可生成回答；若需第二工具而入口只支持分类，则记忆标注缺工具入口。第10步仅在有多个来源输出矛盾时给出冲突结论。第11步返回 answer 型 R，正文体现分类标签排序及“标签来自分类工具，模型配置见说明”，或若未拿到工具结果则说明工具不可用。\",\n  \"negative\": \"合成输入：Q=“请描述这张胸片的病灶并出报告”，I=[]（无图像），T 中仅分类入口可用（无分割、报告生成入口）；tmax=设为一个极短值使首轮 elapsed 即达到 tmax，或合并第二个反例：查询明显缺少图像时。按步骤推得：第1步 state 标注无图像、T 仅声明其他工具无执行入口；第2步若 elapsed>=0 但 tmax 极小设 tmax=0 则直接超时进入第11步返回 timeout 响应，列出尚未可获得分割/报告工具结果及缺失原因（无图像、无执行入口），不得编造报告或标签。若 tmax 正常而 requires_user_input=true（缺图像），第4步直接返回 GenerateUserPrompt 索要 CXR 图像并结束，不调用分类工具。若用户补充同一图像后，缓存复用只针对同工具同实参，不视为新调用。另若分类入口调用返回空或错误，第7步记为 error，第8步写入记忆，最终回答说明工具失败而不能假定标签。\"\n}"
+    }
+  ]
+}

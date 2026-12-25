@@ -1,0 +1,96 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:1f77f6dc7a61c2103efa40aee84611b16a027e75474cbf14fb9f58f04aa1e3b1",
+    "name": "py-run-single-3c71172c0e01",
+    "source": {
+      "repository": "https://github.com/hu2274898/FetUSAgents",
+      "revision": "2a88550cf1701ee6ec8d0490cedae83afa250c6e"
+    },
+    "description": "py-run-single-3c71172c0e01 --json <JSON 对象> · def run_single(\n    *,\n    image_path: str,\n    question: str,\n    options: Optional[Dict[str, str]] = None,\n    task_name: Optional[str] = None,\n    metadata: Optional[Dict[str, Any]] = None,\n    cfg: Optional[FetUSConfig] = None,\n    dry_run: bool = False,\n    decision: Optional[CoordinatorDecision] = None,\n) -> WorkflowResult: Run the specific VQA workflow on a single sample.\n\nParameters mirror the high-level CLI; if ``decision`` is omitted, the\nCoordinator is invoked to resolve ``task_type`` from ``question`` and\n``options``.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Run the specific VQA workflow on a single sample.\n\nParameters mirror the high-level CLI; if ``decision`` is omitted, the\nCoordinator is invoked to resolve ``task_type`` from ``question`` and\n``options``.",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "image_path"
+          },
+          {
+            "type": "str",
+            "format": "question"
+          },
+          {
+            "type": "Optional[Dict[str, str]]",
+            "format": "options"
+          },
+          {
+            "type": "Optional[str]",
+            "format": "task_name"
+          },
+          {
+            "type": "Optional[Dict[str, Any]]",
+            "format": "metadata"
+          },
+          {
+            "type": "Optional[FetUSConfig]",
+            "format": "cfg"
+          },
+          {
+            "type": "bool",
+            "format": "dry_run"
+          },
+          {
+            "type": "Optional[CoordinatorDecision]",
+            "format": "decision"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "WorkflowResult"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "fetal-ultrasound",
+      "subdomain": "visual-question-answering",
+      "task": "single-sample-vqa-workflow",
+      "inputs": [
+        {
+          "type": "ultrasound-image",
+          "format": "image-file"
+        },
+        {
+          "type": "question",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "rafined-vqa-result",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/hu2274898/FetUSAgents\",\n  \"revision\": \"2a88550cf1701ee6ec8d0490cedae83afa250c6e\",\n  \"directory\": \"\",\n  \"bin\": \"py-run-single-3c71172c0e01\",\n  \"python\": {\n    \"path\": \"src/fetusagents/workflows/specific_vqa.py\",\n    \"sha256\": \"175a7f7c0bec6102cffb978882bae4136eb444f56a1e9a6d8d600dc3edbd4dd9\",\n    \"name\": \"run_single\",\n    \"signature\": \"def run_single(\\n    *,\\n    image_path: str,\\n    question: str,\\n    options: Optional[Dict[str, str]] = None,\\n    task_name: Optional[str] = None,\\n    metadata: Optional[Dict[str, Any]] = None,\\n    cfg: Optional[FetUSConfig] = None,\\n    dry_run: bool = False,\\n    decision: Optional[CoordinatorDecision] = None,\\n) -> WorkflowResult:\",\n    \"description\": \"Run the specific VQA workflow on a single sample.\\n\\nParameters mirror the high-level CLI; if ``decision`` is omitted, the\\nCoordinator is invoked to resolve ``task_type`` from ``question`` and\\n``options``.\",\n    \"parameters\": [\n      {\n        \"name\": \"image_path\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"question\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"options\",\n        \"annotation\": \"Optional[Dict[str, str]]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"task_name\",\n        \"annotation\": \"Optional[str]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"metadata\",\n        \"annotation\": \"Optional[Dict[str, Any]]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"cfg\",\n        \"annotation\": \"Optional[FetUSConfig]\",\n        \"required\": false\n      },\n      {\n        \"name\": \"dry_run\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      },\n      {\n        \"name\": \"decision\",\n        \"annotation\": \"Optional[CoordinatorDecision]\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"WorkflowResult\"\n  },\n  \"project\": {\n    \"entry\": \"src/fetusagents/workflows/specific_vqa.py\",\n    \"root\": \"src\",\n    \"files\": [\n      {\n        \"path\": \"src/fetusagents/__init__.py\",\n        \"sha256\": \"9b398f61e705b3d742b6ea0be7af003d4c8bc313c93a0dce8ccbc1af07efd8bc\"\n      },\n      {\n        \"path\": \"src/fetusagents/config.py\",\n        \"sha256\": \"9317b5d648ea1426723a77d72f9854c2dd33bd3aa38d780429776f3e6ba0e861\"\n      },\n      {\n        \"path\": \"src/fetusagents/coordinator.py\",\n        \"sha256\": \"10b7d3c4b90a88929c8607aebd5dd74e908cc6f41333a6e20d7c916f7a4525b2\"\n      },\n      {\n        \"path\": \"src/fetusagents/core/__init__.py\",\n        \"sha256\": \"fc51348488e1c85d94210f795ca0ab20f2a86004d166d9c27706f393eb06265b\"\n      },\n      {\n        \"path\": \"src/fetusagents/core/_state.py\",\n        \"sha256\": \"f3a9f122f371cf3dca449cc35e91c04fc1483d98b54c7ba7b11da71f0768e1c6\"\n      },\n      {\n        \"path\": \"src/fetusagents/core/agent_base.py\",\n        \"sha256\": \"fee6db4ca4446c458c4d82a2a7f86c7ca32b4e5be9f49c0c29b6c278ab6b42e1\"\n      },\n      {\n        \"path\": \"src/fetusagents/core/biometry.py\",\n        \"sha256\": \"b9a5eb030b313428bd5b7d55fa6cebbbce1e1cccfec487653f85d1d73e9926bf\"\n      },\n      {\n        \"path\": \"src/fetusagents/core/image_utils.py\",\n        \"sha256\": \"e70d188ac27254ccd75023552212a2fe11e078c0bfe894c170166484a1ccfdb6\"\n      },\n      {\n        \"path\": \"src/fetusagents/core/label_normalize.py\",\n        \"sha256\": \"c84eac881e6e19755b3591bbee6bdd5fde57eea5f588f3f5944d578de05d4f3a\"\n      },\n      {\n        \"path\": \"src/fetusagents/core/llm.py\",\n        \"sha256\": \"6b106ece3b32b0d1cf4cb49858e150a5d2979d4277d0cd4b1daa23a5ef4b9ab0\"\n      },\n      {\n        \"path\": \"src/fetusagents/core/parsing.py\",\n        \"sha256\": \"d7ca2d22c7cfb04572a382a6527177edfae3fd09dc7630415423feeb525d087b\"\n      },\n      {\n        \"path\": \"src/fetusagents/core/tool_runners.py\",\n        \"sha256\": \"2fd4b8a0935d1d463f9da20d042ea0d0c8783bd08f3d62a8d198fa1eebae6791\"\n      },\n      {\n        \"path\": \"src/fetusagents/llm_routing.py\",\n        \"sha256\": \"88687ae3ef11f7465781db479c5ff499f84c6c81ab9ff1f3f841eec7a99bab1a\"\n      },\n      {\n        \"path\": \"src/fetusagents/routing.py\",\n        \"sha256\": \"d132fc1761e16bb57484f774c9630cd8823ccd89f798d5d9d82329e4ac72e0e4\"\n      },\n      {\n        \"path\": \"src/fetusagents/schemas.py\",\n        \"sha256\": \"f4a7b5d85be651d41842badd0f53f41d95ea7ca362c38ed7b317ac9aaa40949a\"\n      },\n      {\n        \"path\": \"src/fetusagents/specific/__init__.py\",\n        \"sha256\": \"f2ccd180246750436f06623980e8a34bff57d8a3b20327d58825e0f4c944baef\"\n      },\n      {\n        \"path\": \"src/fetusagents/specific/experts.py\",\n        \"sha256\": \"a3f86ec7de721e5b6585afc77281708e50530714d650c441d6fa1f1b0cdde0c2\"\n      },\n      {\n        \"path\": \"src/fetusagents/specific/knowledge.py\",\n        \"sha256\": \"a02dc199c041c63982a3bc9023c8b30443ed68137dd3ce55b62ef66c5a7ef61f\"\n      },\n      {\n        \"path\": \"src/fetusagents/specific/parsers.py\",\n        \"sha256\": \"3771ffbba980ea76551bc3fe4e62188d09ba638bd180925373b38338a0944ea5\"\n      },\n      {\n        \"path\": \"src/fetusagents/specific/pipeline.py\",\n        \"sha256\": \"c837c31c3e3e2e44431b2e979c745bd7d92eeeb82e4e6e648fa804b028a49aaf\"\n      },\n      {\n        \"path\": \"src/fetusagents/specific/rag.py\",\n        \"sha256\": \"124ef04e553a3a8b3dc29c6032f3d51c07f133d550ecf75767c2ccca5f600516\"\n      },\n      {\n        \"path\": \"src/fetusagents/specific/tools_for_sample.py\",\n        \"sha256\": \"0547e0d79d043966d734466b8c23bd08a09818119c5112cd68b6acd0ebe3f077\"\n      },\n      {\n        \"path\": \"src/fetusagents/specific/types.py\",\n        \"sha256\": \"f9eea8f837911bd224b5b7c66470caed8f1295d99c19b3a3653869011000a16b\"\n      },\n      {\n        \"path\": \"src/fetusagents/workflows/__init__.py\",\n        \"sha256\": \"35bafbf7d5c6b275fd7dde24abdf91c0145952fc3b4c666faa03b31190b232c5\"\n      },\n      {\n        \"path\": \"src/fetusagents/workflows/specific_vqa.py\",\n        \"sha256\": \"175a7f7c0bec6102cffb978882bae4136eb444f56a1e9a6d8d600dc3edbd4dd9\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"autogen_agentchat\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"autogen_core\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"autogen_ext\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"cv2\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"langchain_chroma\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"langchain_openai\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"conditional\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

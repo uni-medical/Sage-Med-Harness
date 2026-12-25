@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/5ff7ec2c80eb1b631851e3cc",
+  "entryVersion": "e99db13e2195d254b9b68213fadc8a242d0d400a88a7b923e5994a7e2be47bd0",
+  "description": "本插件实现 SkinMind 原文查询入口的快慢路径路由控制。它在宿主侧注册路由工具 skinmind_slow_fast_route 与编排服务 skinmindSlowFastRouteControl，接收合成查询事件中的文本查询 Q、可选图像 I，以及由宿主或策略模型显式给出的三个布尔证据需求信号：是否需要外部证据、是否需要多模态检索、是否需要多步推理。插件不编造评分或阈值：三项信号任一为真时选择 SLOW，并返回进入图探测循环的分支转移；三项均为假时选择 FAST，并返回直接生成分支。配置 enabled 默认为 true；关闭时返回默认生成路径，快慢分支差异消失，用于启停对照。缺少必需信号或类型非法时失败并报出字段名；图像仅作为可选字符串引用，不做图像处理，不涉及临床判断或真实业务数据。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c4bb86f276e1d3514828bb7bbccaafb297024794f1e013a99e2b95a543581c50"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "00c62e24b0b075ea1455d4354bb611f8e803af7521b7238af8a2fd387242c824"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "384c55a2748511c81862df602a1092931710af74aff1b64b5b536e299f5479e2"
+    }
+  ]
+}

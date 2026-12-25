@@ -1,0 +1,66 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:10908da6bc0e229195bb289762609c5db34c60e96aab5fa665a85cbabd1def98",
+    "type": "skill",
+    "name": "prescription-evaluate",
+    "description": "面向临床处方审核：给定匿名化患者档案、逐药处方清单与参考材料，由当前模型逐药判定适应症（APPROPRIATE/INAPPROPRIATE/UNDERPRESCRIBED）、核查处方剂量与给药的安全有效性、给出逐药结论与整张处方整体评估。仅在用户已提供完整三件套材料且无外部工具依赖时使用。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未给出 UNDERPRESCRIBED 的判定条件，规程中标注为待确认规则，不得自行编造。",
+      "原文有基础版与带交互图版两种评估提示；带交互图版需引用材料中的适应症/交互摘要，若提供该参考材料则按其执行，缺失该材料时仅能执行基础版。",
+      "原文系统以 GPT-4o-mini 为底层语言模型；此处由 currentModel 替代执行判读，模型差异可能影响逐药判定与解释，不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-pharmacy",
+      "subdomain": "prescription-evaluation",
+      "task": "indication-dosage-scoring",
+      "inputs": [
+        {
+          "type": "prescription",
+          "format": "text"
+        },
+        {
+          "type": "patient-profile",
+          "format": "text"
+        },
+        {
+          "type": "reference-material",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "indication-verdict",
+          "format": "text"
+        },
+        {
+          "type": "dosage-check",
+          "format": "text"
+        },
+        {
+          "type": "prescription-assessment",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: prescription-evaluate\ndescription: \"面向临床处方审核：给定匿名化患者档案、逐药处方清单与参考材料，由当前模型逐药判定适应症（APPROPRIATE/INAPPROPRIATE/UNDERPRESCRIBED）、核查处方剂量与给药的安全有效性、给出逐药结论与整张处方整体评估。仅在用户已提供完整三件套材料且无外部工具依赖时使用。\"\n---\n\n# prescription-evaluate\n## 输入\n一份处方、患者档案（年龄、医疗状况如肾功能/肝功能/妊娠、过敏史）与参考材料（适应症与药物交互摘要）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 由当前模型直接读取三件输入：处方（逐药列出的活性成分/药名、处方剂量、给药途径与频次、对应诊断）、患者档案（年龄、医疗状况/诊断条件，尤其肾功能不全、肝病、妊娠等、过敏史）与参考材料（适应症与药物相互作用摘要）。\n- 若任一材料整体缺失或处方不可解析：向用户报告缺项并停止，不得猜测。\n- 逐药抽取结构化条目，字段至少含：药名、活性成分、诊断、处方剂量、给药途径与频次\n- 同时抽取患者档案关键字段（年龄、医疗状况、过敏史）与参考材料中可用的适应症/相互作用条目\n- 仅使用三件输入中实际出现的信息：不得补充档案外的检验值、诊断编码或剂量规范\n- 输出为逐药条目清单。\n   预期 已解析的逐药处方条目（药名、活性成分、诊断、处方剂量、给药途径与频次）与患者档案字段、参考材料要点，作为后续逐步审核的输入。\n   失败时 处方、患者档案或参考材料整体不可解析时，报告缺失材料名称并停止全程；个别药物字段缺失时标记该药“信息不足”，不猜测数值，后续步骤对该药仅做可得范围内的审阅。\n2. 逐药执行适应症验证，逐药独立判定，不跨药串联结论：\n- 判据：依据处方中该药对应的诊断/适应证与参考材料（适应症摘要、相互作用摘要）核对患者诊断条件。判定结果仅为 APPROPRIATE、INAPPROPRIATE 或 UNDEPRESCRIBED 三类之一\n- APPROPRIATE：参考材料或适应症证据明确支持该活性成分用于患者诊断\n- INAPPROPRIATE：参考材料显示存在明确不匹配（诊断与药物适应症明示不符，或明确为禁忌）\n- UNDEPRESCRIBED：诊断、参考材料或药物活性成分不足以作出上述任一判定时给出并注明缺项\n- 不得自行补充适应症规则或医学证据\n- 输出每个药物的适应症判定与核对依据。\n   预期 逐药适应症判定清单：药名、诊断、判定（APPROPRIATE/INAPPROPRIATE/UNDEPRESCRIBED）与所依据的适配核对说明。\n   失败时 某药判定依据不足时输出 UNDEPRESCRIBED 并写明缺项，不猜判为 APPROPRIATE 或 INAPPROPRIATE；缺项只影响该药，其余药物继续完成判定。\n3. 对判定为 APPROPRIATE 的药物核查处方剂量与给药是否对患者安全有效；仅用于 APPROPRIATE 药物，INAPPROPRIATE 与 UNDEPRESCRIBED 药物不进入本步剂量核查：\n- 核对出生理参数：患者年龄、医疗状况（尤其肾功能不全、肝病、妊娠）与过敏史\n- 对照参考材料给出的剂量、给药途径与频次规范；偏离推荐基线剂量或存在安全禁忌时，标记该药“剂量/给药问题”并写明具体偏离与原因\n- 参考材料无明确剂量规范时，不自行编造安全阈值，仅标注“无剂量规范可核”，保留该判断为缺项\n- 输出每个 APPROPRIATE 药物的剂量与给药核查结果。\n   预期 APPROPRIATE 药物的剂量与给药核查结论：每药标明是否安全有效、有无剂量/给药偏离、所用患者相关参数及缺项说明。\n   失败时 参考材料无该药剂量规范或患者缺少关键参数（如肾功能、妊娠状态）时，该药仅标注“无剂量规范/信息不足”，其余药继续；不编造数值阈值。\n4. 逐药给出最终结论：\n- APPROPRIATE（且剂量与给药核查通过）：明确写 APPROPRIATE\n- INAPPROPRIATE 或剂量/给药发现问题：写明问题方面（如适应症、剂量、活性成分、给药途径、药物相互作用）并给出详细解释\n- UNDEPRESCRIBED：标注 UNDEPRESCRIBED 并说明缺项原因\n- 不得对已被判为 INNAPPROPRIATE 的药物改判为 APPROPRIATE，也不得因剂量问题而改写其适应症判定\n- 输出每药最终结论，带问题方面与解释。\n   预期 逐药最终结论清单：药名、适应症判定、剂量/给药核查结果、最终判定（APPROPRIATE 或问题方面与解释/缺项）。\n   失败时 某药缺少必需依据时，该药最终结论为 UNDEPRESCRIBED 或缺项说明，不跨药借用结论；其余药照常给出结论。\n5. 汇总逐药结论，给出整张处方的整体评估：\n- 汇总框架：按逐药最终结论统计 APPROPRIATE、INAPPROPRIATE 及 UNDEPRESCRIBED 三类药物数量及各自问题方面\n- 整体评估须与逐药结论一致，不引入未在前述步骤出现的新问题\n- 输出处方的整体评估文字，注明判定依据与任何缺项。\n   预期 整张处方的整体评估报告：AAPPROPRIATE/INAPPROPRIATE/UNDEPRESCRIBED 三类药物清单及数量、各项问题方面与解释、整体评估结论和缺项汇总。\n   失败时 若存在 UNDEPRESCRIBED 或缺项药物，整体评估须照常汇总并明确列为缺项，不得给出掩盖缺项的确定性整体结论。\n## 输出\n每药的适应症判定（APPROPRIATE/INAPPROPRIATE/UNDERPRESCRIBED）、剂量与给药核查、每药最终结论（含问题方面与解释）及整体评估。\n## 完成条件\n每个药物都有适应症判定与最终结论；INAPPROPRIATE 时指明具体问题方面并给出解释；整体评估与逐药结论一致。\n每个药物都有适应症判定与结论；INAPPROPRIATE 时指明具体问题方面并给出解释。\n## 离线自检\n正常输入 合成输入：匿名患者 A，65 岁，高血压、2 型糖尿病。处方：1）Losartan 50 mg 口服每日一次，用于高血压；2）Metformin Hydrochloride 500 mg 口服每日两次，用于 2 型糖尿病。参考材料：适应症摘要显示 Losartan 适用于高血压且成人初剂量 50 mg 每日一次；Metformin 适用于 2 型糖尿病，成人初剂量 500 mg 每日一至两次。按步骤推得：两药均 APPROPRIATE；剂量核查均与参考材料基线一致且安全；最终结论均 APPROPRIATE；整体评估为处方整体 APPROPRIATE。边界：若 Metformin 处方为 5000 mg tid，则剂量核查标记偏离并写剂量问题解释，最终结论标为问题方面含剂量，而适应症判定仍为 APPROPRIATE。\n条件不满足 合成输入：匿名患者 B，40 岁，诊断慢性肝炎；处方：1）Amitriptyline 25 mg 每晚口服，用于无抑郁状态的失眠；2）Cefaclor 500 mg 口服每日三次，用于呼吸道感染。参考材料仅载 Aimitriptyline 适应症为抑郁，未提供 Cefaclor 适应症与剂量规范。按步骤推得：Amitriptyline 适应症判定 INAPPROPRIATE，最终结论写适应症问题并详细解释；Cefaclor 缺适应症依据，判为 UNDEPRESCRIBED 并标注缺项，不进入剂量核查；整体评估须列出 1 项 INAPPROPRIATE 与 1 项 UNDEPRESCRIBED，不得给出整张处方完全通过的结论。\n## 限制\n原文未给出 UNDERPRESCRIBED 的判定条件，规程中标注为待确认规则，不得自行编造。\n原文有基础版与带交互图版两种评估提示；带交互图版需引用材料中的适应症/交互摘要，若提供该参考材料则按其执行，缺失该材料时仅能执行基础版。\n原文系统以 GPT-4o-mini 为底层语言模型；此处由 currentModel 替代执行判读，模型差异可能影响逐药判定与解释，不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"prescription-evaluate\",\n    \"functionIds\": [\n      \"prescription-evaluation-scoring\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文给出评估提示：逐药验证适应症（APPROPRIATE/INAPPROPRIATE/UNDERPRESCRIBED），适应则核查剂量与给药安全有效，最后给出每药结论与整体评估。全部为对处方、患者档案与参考材料的文本判读与按量表评分，由 currentModel 直接完成，无需外部工具，构成独立多步规程。移除它会缺少逐药适应症判定、剂量核查与结论这一独立交付。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"profile and prescription, your task is to thoroughly evaluate the prescription's suitability.\\nPay close attention to the patient's age, medical conditions (especially kidney failure, liver disease, and\\npregnancy), and any relevant allergies.\\nFollow these steps for each medication in the prescription:\\n1.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Verify Indication: Determine if the medication or combination of medication is APPROPRIATE, INAPPROPRIATE, or\\nUNDERPRESCRIBED for the patient's diagnosed condition(s).\\n\\n\\nVerify Dosage and Administration (If Appropriate): If the medication is appropriate, confirm that the prescribed\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"dosage and administration instructions are safe and effective for the patient.\\n\\n\\nConclusion: For each medication, provide a final assessment:\\n* If APPROPRIATE, state \\\"APPROPRIATE\\\".\\n* If INAPPROPRIATE, specify which aspect (e.g., dosage, active ingredient, interaction) is problematic and\\nprovide a detailed explanation.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"2) Evaluation prompt with Interaction graph:\\nYou are a meticulous clinical pharmacist specializing in medication safety and appropriateness.\\nGiven the reference materials bellow.\\n---------------------------------------Indication query summarization\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Verify Indication: Determine if the medication or combination of medication is APPROPRIATE, INAPPROPRIATE,\\nor UNDERPRESCRIBED for the patient's diagnosed condition(s).\\n\\n\\nVerify Dosage and Administration (If Appropriate): If the medication is appropriate, confirm that the prescribed\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一份处方、患者档案（年龄、医疗状况如肾功能/肝功能/妊娠、过敏史）与参考材料（适应症与药物交互摘要）。\",\n      \"steps\": [\n        \"读取患者档案与处方，逐药列出活性成分、诊断、处方剂量与给药途径。\",\n        \"逐药执行适应症验证：对照患者诊断条件，判定该药物或其组合为 APPROPRIATE、INAPPROPRIATE 或 UNDEPRESCRIBED。\",\n        \"对判定为 APPROPRIATE 的药物核查处方剂量与给药说明是否对患者安全有效（结合年龄、肾功能/肝功能/妊娠与过敏史）。\",\n        \"逐药给出结论：APPROPRIATE 则明确写 APPROPRIATE；INAPPROPRIATE 则指明问题方面（如剂量、活性成分、交互）并给出详细解释。\",\n        \"汇总各药结论给出整张处方的整体评估。\"\n      ],\n      \"output\": \"每药的适应症判定（APPROPRIATE/INAPPROPRIATE/UNDERPRESCRIBED）、剂量与给药核查、每药最终结论（含问题方面与解释）及整体评估。\",\n      \"success\": \"每个药物都有适应症判定与最终结论；INAPPROPRIATE 时指明具体问题方面并给出解释；整体评估与逐药结论一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-pharmacy\",\n        \"subdomain\": \"prescription-evaluation\",\n        \"task\": \"indication-dosage-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"prescription\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"patient-profile\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"reference-material\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"indication-verdict\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"dosage-check\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"prescription-assessment\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"profile and prescription, your task is to thoroughly evaluate the prescription's suitability.\\nPay close attention to the patient's age, medical conditions (especially kidney failure, liver disease, and\\npregnancy), and any relevant allergies.\\nFollow these steps for each medication in the prescription:\\n1.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未给出 UNDERPRESCRIBED 的判定条件，规程中标注为待确认规则，不得自行编造。\",\n      \"原文有基础版与带交互图版两种评估提示；带交互图版需引用材料中的适应症/交互摘要，若提供该参考材料则按其执行，缺失该材料时仅能执行基础版。\",\n      \"原文系统以 GPT-4o-mini 为底层语言模型；此处由 currentModel 替代执行判读，模型差异可能影响逐药判定与解释，不复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个药物都有适应症判定与结论；INAPPROPRIATE 时指明具体问题方面并给出解释。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：匿名患者 A，65 岁，高血压、2 型糖尿病。处方：1）Losartan 50 mg 口服每日一次，用于高血压；2）Metformin Hydrochloride 500 mg 口服每日两次，用于 2 型糖尿病。参考材料：适应症摘要显示 Losartan 适用于高血压且成人初剂量 50 mg 每日一次；Metformin 适用于 2 型糖尿病，成人初剂量 500 mg 每日一至两次。按步骤推得：两药均 APPROPRIATE；剂量核查均与参考材料基线一致且安全；最终结论均 APPROPRIATE；整体评估为处方整体 APPROPRIATE。边界：若 Metformin 处方为 5000 mg tid，则剂量核查标记偏离并写剂量问题解释，最终结论标为问题方面含剂量，而适应症判定仍为 APPROPRIATE。\",\n  \"negative\": \"合成输入：匿名患者 B，40 岁，诊断慢性肝炎；处方：1）Amitriptyline 25 mg 每晚口服，用于无抑郁状态的失眠；2）Cefaclor 500 mg 口服每日三次，用于呼吸道感染。参考材料仅载 Aimitriptyline 适应症为抑郁，未提供 Cefaclor 适应症与剂量规范。按步骤推得：Amitriptyline 适应症判定 INAPPROPRIATE，最终结论写适应症问题并详细解释；Cefaclor 缺适应症依据，判为 UNDEPRESCRIBED 并标注缺项，不进入剂量核查；整体评估须列出 1 项 INAPPROPRIATE 与 1 项 UNDEPRESCRIBED，不得给出整张处方完全通过的结论。\"\n}"
+    }
+  ]
+}

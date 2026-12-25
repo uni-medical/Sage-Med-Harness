@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:8f905301c1d76bf32f584a004c254e4faa294118cc46d37edad8373d9e0909dc",
+    "type": "skill",
+    "name": "harness-component-ablation",
+    "description": "在相同测试集上比较完整原始harness与三个消融变体（去跨因子审计及定向修订、去集中式验证档案重建、去声学描述符增强）的raw逐例输出，计算总分误差与筛查指标，判定各消融是否使所有已报告筛查指标下降并定位最大降幅组件。适用于四套配置已实际运行或已提供逐例输出后的独立比较验收。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：消融运行所用的测试划分与统计检验方式。",
+      "待确认：完整原始 harness 及可分别关闭组件的开关实现。",
+      "声学描述符提取入口待配置，去除声学描述符变体需可用的文本与音频输入；骨干模型由当前模型替代，不复现原论文分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-interview",
+      "subdomain": "depression-assessment",
+      "task": "harness-component-ablation-run",
+      "inputs": [
+        {
+          "type": "test-case",
+          "format": "json"
+        },
+        {
+          "type": "questionnaire-rubric",
+          "format": "json"
+        },
+        {
+          "type": "participant-audio",
+          "format": "audio"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ablation-metric",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: harness-component-ablation\ndescription: \"在相同测试集上比较完整原始harness与三个消融变体（去跨因子审计及定向修订、去集中式验证档案重建、去声学描述符增强）的raw逐例输出，计算总分误差与筛查指标，判定各消融是否使所有已报告筛查指标下降并定位最大降幅组件。适用于四套配置已实际运行或已提供逐例输出后的独立比较验收。\"\n---\n\n# harness-component-ablation\n## 输入\n完整原始 harness（含跨因子审计与定向修订、集中式验证档案重建、声学描述符增强）与三个消融变体，以及相同测试集。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 固定并核对四套运行配置与同一测试集，产出对齐清单。输入为完整原始harness（同时含①跨因子审计与定向修订②集中式验证档案重建③声学描述符增强）、三个消融变体及同一测试用例集。定义：F=完整；A=只移除①，不做跨因子审计且不发起定向修订；B=只移除②，不做集中式验证档案重建而直接合并专家输出；C=只移除③，去除声学描述符增强而仅用文本。逐项核对四套配置使用相同测试用例ID与例数、相同金标总分和筛查标签、同一骨干模型、同一实施细则、同一评测代码；每个消融臂只关闭其指定组件，不得同时关闭其他组件。全部使用未做事后校准的raw输出，不得混入校准结果。C仅需文本；F/A/B启用声学描述符增强，需可用音频及描述符提取入口，或输入已附实际描述符。若仅提供组件实现而无逐例输出，必须取得实际运行结果后输入；本技能未绑定外部执行工具，不得模拟运行。\n   预期 配置与测试集对齐清单：字段包含test_case_id列表、金标总分与筛查标签、配置ID（F/A/B/C）、①/②/③开关状态、骨干模型与评测代码版本、输入模态、raw未校准标志；若四套逐例输出已就绪，登记其位置与返回结构。\n   失败时 测试集ID、例数或金标不一致，任一消融臂误关多个组件，混入校准输出，或缺少完整harness执行入口、消融开关实现、声学描述符提取入口且无就绪输出时：停止并列出缺失配置名或输入项，不得继续或伪造。\n2. 取得完整raw harndness基线F的逐例输出：在已对齐的测试集上，三层组件全开运行，即①跨因子审计且至多一轮定向修订②集中式验证档案重建③声学描述符增强均启用。不得做事后校准。每例收集test_case_id、PHQ-8条目分、总分（管线给出时）、筛查决定（管线给出时）、raw标志和配置ID；若输入已附F的实际逐例输出则直接读取并核对配置，否则须由实际运行产生。\n   预期 raw_baseline：完整F配置的逐例输出表，字段包含test_case_id、条目分、总分（若有）、筛查决定（若有）、raw_flag=true、config_id=F。\n   失败时 运行失败、输出缺例、含校准结果或组件开关与F不符：停止全部比较并报告失败项或缺失输入，不得用其他臂替代基线。\n3. 取得A消融变体的逐例输出：在完全相同的测试集、骨干、实施细则、评测代码和raw未校准条件下，只关闭①跨因子审计与定向修订，即不审计完整暂定档案、不请求任何定向修订轮次；②集中式验证档案重建与③声学描述符增强保持开启。收集与基线同结构的逐例输出。\n   预期 raw_ablation_A：A配置逐例输出表，字段与raw_baseline相同且config_id=A，记录①已关闭、②③保持开启。\n   失败时 无法运行A、缺例、混入校准或②③被意外关闭：停止A结果及其布尔字段，报告缺失开关或输出，不得以基线或猜测值补A。\n4. 取得B消融变体的逐例输出：在相同的测试集、骨干、实施细则、评测代码和raw未校准条件下，只关闭②集中式验证档案重建，改为直接合并各专家输出形成最终条目结果；①跨因子审计与定向修订和③声学描述符增强保持开启。收集同结构逐例输出。\n   预期 raw_ablation_B：B配置逐例输出表，字段与raw_baseline相同且config_id=B，记录②已关闭并直接合并专家输出、①③保持开启。\n   失败时 无法运行B、缺例、混入校准或①③被意外关闭：停止B结果及其布尔字段，报告缺失开关或输出，不得伪造直接合并结果。\n5. 取得C消融变体的逐例输出：在相同的测试集、骨干、实施细则、评测代码和raw未校准条件下，只关闭③声学描述符增强，仅使用文本转录而不输入声学描述符；①跨因子审计与定向修订和②集中式验证档案重建保持开启。收集同结构逐例输出。\n   预期 raw_ablation_C：C配置逐例输出表，字段与raw_baseline相同且config_id=C，record文本-only、③已关闭、①②保持开启。\n   失败时 无法运行C、缺例、混入校准、使用了声学描述符或①②被意外关闭：停止C结果及其布尔字段，报告缺失输入或配置，不得猜测。\n6. 将四臂逐例输出转为可比指标。每例先取得由固定PHQ-8规则产生的总分与筛查决定：若输出已含总分和筛查决定，直接使用并核对来源；若仅有条目分，必须使用输入同时提供的固定PHQ-8条目到总分映射/权重及筛查切点。本任务摘录未给出具体映射、总分公式或切点，缺失时停止指标计算并报告缺项，不得自设求和公式或切点。记金标总分y_i、预测总分Yhat_i，N为例数：Total MAE=(1/N)Σ|Yhat_i−y_i|；Total RMSE=sqrt((1/N)Σ(Yhat_i−y_i)^2)。筛查按D类与其他类二分类，统计TP、FP、FN、TN：F1[D]=2TP/(2TP+FP+FN)；F1[其他]=2TN/(2TN+FN+FP)；Macro-F1=(F1[D]+F1[其他])/2；κ=(p_o−p_e)/(1−p_e)，其中p_o=(TP+TN)/N，p_e=((TP+FP)(TP+FN)+(TN+FN)(TN+FP))/N^2。分母为0时按随附评测协议的规定处理；协议未规定则报缺项，不得自定0。若共同评测配置还列出其他已报告筛查指标，按同一评测协议逐一计算，不增删。\n   预期 metrics_by_arm：各臂每例总分与筛查决定、每臂Total MAE与Total RMSE、每臂已报告筛查指标值（至少含F1[D]、Macro-F1、κ及评测配置列出的其他指标）与来源标记。\n   失败时 PHQ-8映射或筛查切点缺失、标签或指标定义缺失导致指标无法计算、预测缺例：停止对应指标及依赖它的下游判定，报告缺项或缺失例，不用0或猜测补齐；可算的总分误差仍单独报告。\n7. 独立比较A/B/C与完整基线F。记M_F,m与M_v,m为完整臂与变体v在已报告筛查指标m上的值，降幅Δ_v,m=M_F,m−M_v,m，正值表示指标下降。三项布尔分别独立判定：audit_revision_screen_all_decrease对应A，centralized_reconstruction_screen_all_decrease对应B，acoustic_descriptor_screen_all_decrease对应C；当且仅当该变体在每个已报告筛查指标上均严格满足M_v,m<M_F,m时为true，任一指标相等或更大即为false，不得由其他变体或总分误差推断。已报告筛查指标以第6步按评测配置列出的集合为准（至少涵盖F1[D]、Macro-F1、κ）。largest_screen_decrease_component逐指标取降幅最大即指标值最小的变体：若同一变体在全部指标上均不劣于其他变体且至少一项严格更大，填cross_factor_audit_targeted_revision（A）、centralized_reconstruction（B）或acoustic_descriptor_augmentation（C）；若同一组两个以上变体在全部指标上降幅完全相同而并列最大，填tie；若输入未给出筛查指标或首位无法从已报告结果取得，填not_reported；若不同指标首位不一致，因无跨指标汇总规则，不填造组件或tie，报告逐指标首位并标为无法唯一判定。另报告总分误差变化ΔMAE=MAE_v−MAE_F、ΔRMSE=RMSE_v−RMSE_F，正值表示误差增大，但不用于上述布尔或最大组件判定。测试划分与统计检验方式未明确，只报告描述性差异，不计算或宣称显著性。\n   预期 最终比较交付：逐指标完整值、各变体值与降幅表；ΔMAE与ΔRMSE；三个独立布尔audit_revision_screen_all_decrease、centralized_reconstruction_screen_all_decrease、acoustic_descriptor_screen_all_decrease；largest_screen_decrease_component及其逐指标首位依据。\n   失败时 基线或某变体的筛查指标缺失时，不得把相应布尔判为true/false或给出最大组件，应报告无法判定及缺失字段；指标首位冲突且无汇总规则时保留无法唯一判定；未提供统计检验方式时不报显著性。其余可计算的描述性变化照常交付。\n## 输出\n各消融变体相对完整 harness 的指标变化。\n## 完成条件\n每个消融变体仅移除对应组件，其余配置一致；能报告各变体相对完整 harness 的指标下降。\n每个消融变体仅移除对应组件，其余配置一致；能报告各变体相对完整 harness 的指标下降。\n## 离线自检\n正常输入 合成正常输入（仅用于离线自检）：6例测试集，金标筛查D={1,2,3}、非D={4,5,6}；共同评测配置列出的筛查指标为F1[D]、Macro-F1、κ；四臂均raw未校准、同骨干同细则同评测代码且只关对应组件。逐例总分相对金标统一加误差：F为0、A为+2.0、B为+0.5、C为+1.0，故Total MAE与Total RMSE均分别为0、2.0、0.5、1.0。筛查预测为D的例集合：F={1,2,3}，A=空集，B={1,2}，C={1,2,4}。按第6步：F的F1[D]=Macro-F1=κ=1；A为0、1/3≈0.3333、0；B为0.8、29/35≈0.8286、2/3≈0.6667；C为2/3≈0.6667、2/3≈0.6667、1/3≈0.3333。第7步三项布尔均为true（每个变体每项指标均严格小于1）；A在全部筛查指标上均为唯一最大降幅，largest_screen_decrease_component=cross_factor_audit_targeted_revision；总分误差相对F分别变化+2.0、+0.5、+1.0。\n条件不满足 合成边界输入（仅用于离线自检）：保持正例同一6例测试集、金标、评测配置、B与C的预测及总分误差不变；唯一改变A消融条件为A输出与完整raw harness完全相同，即移除①不产生任何结果变化。此时A预测D集合恢复{1,2,3}，总分误差0，F1[D]=Macro-F1=κ=1。B仍为F1[D]=0.8、Macro-F1=29/35≈0.8286、κ=2/3≈0.6667；C仍为F1[D]=Macro-F1=2/3≈0.6667、κ=1/3≈0.3333。按第7步：audit_revision_screen_all_decrease=false（三项指标均与基线相等而非严格下降）；centralized_reconstruction_screen_all_decrease与acoustic_descriptor_screen_all_decrease仍为true；三项指标降幅最大者均为C，故largest_screen_decrease_component=acoustic_descriptor_augmentation；总分误差变化A=0、B=+0.5、C=+1.0。\n## 限制\n待确认：消融运行所用的测试划分与统计检验方式。\n待确认：完整原始 harness 及可分别关闭组件的开关实现。\n声学描述符提取入口待配置，去除声学描述符变体需可用的文本与音频输入；骨干模型由当前模型替代，不复现原论文分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"harness-component-ablation\",\n    \"functionIds\": [\n      \"harness-component-ablation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"在相同测试集上分别运行完整原始 harness 与三个消融变体（去除跨因子审计与定向修订、去除集中式验证档案重建、去除声学描述符增强）并定位各组件贡献；没有目录组件覆盖该消融对比，移除它将缺少各消融变体相对完整 harness 的指标变化这一独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Table 3 evaluates the contributions of cross-factor audit with\\ntargeted revision, centralized verified-profile reconstruction,\\nand acoustic descriptor augmentation to the complete raw\\nharness. All three ablations reduce every screening metric.\\nRemoving Cross-Factor Audit and Targeted Revision produces the largest decrease, showing that the audit–revision\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"path contributes most strongly among the tested components. Removing centralized reconstruction also lowers performance, indicating that directly combining specialist outputs is less effective than jointly reconciling the verified\\nprofile. The decline without acoustic descriptors shows that\\nparticipant-speech cues provide useful auxiliary information.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"完整原始 harness（含跨因子审计与定向修订、集中式验证档案重建、声学描述符增强）与三个消融变体，以及相同测试集。\",\n      \"steps\": [\n        \"固定测试集与共用配置：完整原始 harness 与其变体使用同一批测试用例、同一骨干、同一细则与同一评测代码，每次只关闭一个组件。\",\n        \"运行完整原始 harness（原始未校准输出）作为基线。\",\n        \"消融变体一：去除跨因子审计与定向修订，在相同测试集上运行。\",\n        \"消融变体二：去除集中式验证档案重建，直接合并专家输出后在相同测试集上运行。\",\n        \"消融变体三：去除声学描述符增强（仅文本）后在相同测试集上运行。\",\n        \"按固定 PHQ-8 规则由条目分求总分并定筛查决定，对每个变体计算总分误差与筛查指标。\",\n        \"比较各变体相对完整 harness 的指标变化，报告审计–修订路径贡献最大以及集中重建与声学描述符的贡献。\"\n      ],\n      \"output\": \"各消融变体相对完整 harness 的指标变化。\",\n      \"success\": \"每个消融变体仅移除对应组件，其余配置一致；能报告各变体相对完整 harness 的指标下降。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-interview\",\n        \"subdomain\": \"depression-assessment\",\n        \"task\": \"harness-component-ablation-run\",\n        \"inputs\": [\n          {\n            \"type\": \"test-case\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"questionnaire-rubric\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"participant-audio\",\n            \"format\": \"audio\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"ablation-metric\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Table 3 evaluates the contributions of cross-factor audit with\\ntargeted revision, centralized verified-profile reconstruction,\\nand acoustic descriptor augmentation to the complete raw\\nharness. All three ablations reduce every screening metric.\\nRemoving Cross-Factor Audit and Targeted Revision produces the largest decrease, showing that the audit–revision\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：消融运行所用的测试划分与统计检验方式。\",\n      \"待确认：完整原始 harness 及可分别关闭组件的开关实现。\",\n      \"声学描述符提取入口待配置，去除声学描述符变体需可用的文本与音频输入；骨干模型由当前模型替代，不复现原论文分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个消融变体仅移除对应组件，其余配置一致；能报告各变体相对完整 harness 的指标下降。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（仅用于离线自检）：6例测试集，金标筛查D={1,2,3}、非D={4,5,6}；共同评测配置列出的筛查指标为F1[D]、Macro-F1、κ；四臂均raw未校准、同骨干同细则同评测代码且只关对应组件。逐例总分相对金标统一加误差：F为0、A为+2.0、B为+0.5、C为+1.0，故Total MAE与Total RMSE均分别为0、2.0、0.5、1.0。筛查预测为D的例集合：F={1,2,3}，A=空集，B={1,2}，C={1,2,4}。按第6步：F的F1[D]=Macro-F1=κ=1；A为0、1/3≈0.3333、0；B为0.8、29/35≈0.8286、2/3≈0.6667；C为2/3≈0.6667、2/3≈0.6667、1/3≈0.3333。第7步三项布尔均为true（每个变体每项指标均严格小于1）；A在全部筛查指标上均为唯一最大降幅，largest_screen_decrease_component=cross_factor_audit_targeted_revision；总分误差相对F分别变化+2.0、+0.5、+1.0。\",\n  \"negative\": \"合成边界输入（仅用于离线自检）：保持正例同一6例测试集、金标、评测配置、B与C的预测及总分误差不变；唯一改变A消融条件为A输出与完整raw harness完全相同，即移除①不产生任何结果变化。此时A预测D集合恢复{1,2,3}，总分误差0，F1[D]=Macro-F1=κ=1。B仍为F1[D]=0.8、Macro-F1=29/35≈0.8286、κ=2/3≈0.6667；C仍为F1[D]=Macro-F1=2/3≈0.6667、κ=1/3≈0.3333。按第7步：audit_revision_screen_all_decrease=false（三项指标均与基线相等而非严格下降）；centralized_reconstruction_screen_all_decrease与acoustic_descriptor_screen_all_decrease仍为true；三项指标降幅最大者均为C，故largest_screen_decrease_component=acoustic_descriptor_augmentation；总分误差变化A=0、B=+0.5、C=+1.0。\"\n}"
+    }
+  ]
+}

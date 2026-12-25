@@ -1,0 +1,86 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:a2f8ead57dde6c72128ccd23d9929811f6b0c4964aaed02cd95209d96d226a01",
+    "type": "skill",
+    "name": "dual-track-cognitive-memory-dialogue",
+    "description": "从患者记录构建双轨认知记忆（静态语义记忆 Msem 与单调扩张的情节记忆 Mepi），按行为人格 Ψ 生成候选响应，用 NLI-Verifier 对每条记忆事实判定蕴含/矛盾/中性并聚合，按矛盾优先执行拒绝重生成、直接输出或扩张记忆，交付每轮响应、更新后记忆与验证标签。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需要 NLI-Verifier 对 rt 与每条记忆事实给出 entailment/contradiction/neutral 判定的具体实现方式，原文未给出。",
+      "需要行为人格 Ψ 的分类体系（原文引用 Wang et al. 的 taxonomy），具体类别清单待确认。",
+      "需要验证结果 V 的判定输出接口形式，待确认。",
+      "确定性校验层处理生理、算术、人口学、解剖、时序约束的规则（原文 Appendix B.3）待确认。",
+      "以 currentModel 替代原文实验模型，不复现原文交互保真度数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-dialogue",
+      "subdomain": "cognitive-memory",
+      "task": "memory-transfer-and-gatekeeping",
+      "inputs": [
+        {
+          "type": "patient-record",
+          "format": "structured-text"
+        },
+        {
+          "type": "physician-query",
+          "format": "text"
+        },
+        {
+          "type": "persona",
+          "format": "structured-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "dialogue-response",
+          "format": "text"
+        },
+        {
+          "type": "memory-state",
+          "format": "structured-schema"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-dialogue",
+      "subdomain": "logical-verification",
+      "task": "nli-labeling-aggregation",
+      "inputs": [
+        {
+          "type": "candidate-response",
+          "format": "text"
+        },
+        {
+          "type": "memory-facts",
+          "format": "structured-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "verification-label",
+          "format": "structured-text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: dual-track-cognitive-memory-dialogue\ndescription: \"从患者记录构建双轨认知记忆（静态语义记忆 Msem 与单调扩张的情节记忆 Mepi），按行为人格 Ψ 生成候选响应，用 NLI-Verifier 对每条记忆事实判定蕴含/矛盾/中性并聚合，按矛盾优先执行拒绝重生成、直接输出或扩张记忆，交付每轮响应、更新后记忆与验证标签。\"\n---\n\n# dual-track-cognitive-memory-dialogue\n## 输入\n患者记录 P（用于分解为原子命题集 Msem）、每轮医生查询 qt、行为人格 Ψ、当前记忆状态 Mt=Msem∪Mepi、候选响应 rt 与验证结果 V(rt,Mt)\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 输入：患者记录 P、行为人格 Ψ（原文举例 Reserved、Verbose、Upset，完整类别清单待确认，按给定标签与行为描述使用）。\n1. 语义记忆 Msem：将 P 的叙述拆为离散原子命题集合 Msem={f1,…,fn}，每条 fi 为独立可核验的事实命题（如年龄、既往史、过敏、症状及起病/诱因等），保留原文数值与限定词，不推断 P 未述内容。Msem 为静态事实，此后不改。\n2. 情节记忆 Mepi：初始化为空对话日志（按轮 t 记录医生查询与已发射响应的集合）。\n3. 认知状态 J0=(Msem∪Mepi0, Ψ)，并记 Mt=Msem∪Mepi_t。\n4. 若 Ψ 仅有名称无行为描述，记录为待确认缺口，不得自行编造人格类别或细则。\n   预期 初始记忆状态：M0={semantic:[f1..fn] 每条含 fact_id 与 proposition, episodic:[], persona:Ψ 标签及描述(若有)}, J0 记录。\n   失败时 若 P 缺失或无法拆出任何原子命题，停止并报告“缺少患者记录或可拆解事实”；Pass Ψ 类别不在已知清单时仅报告待确认，不臆造人格规则。\n2. 在第 t 轮，以认知状态 Jt=(Msem∪Mepi_t, Ψ)（来自第1步或上一轮的更新后记忆）与医生查询 qt 为条件，生成候选响应 rt。\n- rt 须为患者视角对 qt 的自然回应，仅引用 Mt 中已有事实或与之一致的新细节；保持 Ψ 的语气与行为一致。\n- 新细节（Mt 未记录的病情、经历、偏好等）以显式表述给出，便于第3步识别中性信息。\n- 不承担数值医学校验：生理、算术、人口学、解剖、时序数值约束由确定性校验层处理，本步不额外编造阈值或校验规则。\n- 若为第2步之后的拒绝重生成轮，须同时读取上一轮 Rejection 产出的纠正指令并据此修正 rt。\n   预期 候选响应 rt（文本），连同所用 Jt 与查询 qt 记录，交由第3步验证。\n   失败时 若 Jt 或 qt 缺失，停止该轮并报告缺少输入；若 rt 生成为空，不进入验证并报告生成失败。\n3. NL-Verifier V(rt, Mt, Ψ)，Mt=Msem∪Mepi_t（来自第1步及此前轮次）。\n1. 对 Mt 中每条记忆事实 fi（含语义与情节事实）逐一判定 rt 与 fi 的关系，每条必得且仅得一标签：\n- entailment (E)：fi 已被 rt 明确支持或 rt 内容完全落在 fi 之内（无新信息）；\n- contradiction (C)：rt 与 fi 直接冲突（如事实说无过敏而 rt 称有花生过敏）；\n- neutral (N)：rt 提到 fi 未涵盖且不冲突的新细节。\n2. 人格一致检查：判定 rt 是否偏离 Ψ 的描述（persona_violation 布尔值），单独标出。\n3. 聚合（严格优先级：contradiction 优先于 entailment 与 neutral）：\n- 若任一 fi 标 C 或 persona_violation=true → 聚合判定 Rejection，理由为该矛盾/人格不符；\n- 否则若全部 fi 标 E（且无新信息）→ 聚合判定 Invariance；\n- 否则（无 C、无违背、至少一条 N）→ 聚合判定 Expansion，并提取 Fnew=所有 N 关系对应的新信息命题。\n4. 本门控是语义与人格一致性门控，而非数值医学验证器：不负责生理、算术、人口学、解剖、时序约束判断。\n   预期 验证结果 V：每条 fi 的 {fact_id, relation∈{entailment, contradiction, neutral}} 列表、persona_violation 标记、聚合判定∈{Rejection, Invariance, Expansion}、理由（矛盾时列冲突出事实），以及 Expansion 时的 Fnew 集合。\n   失败时 若 Mt 为空或无事实可判，标记离失并报告“无原子记忆事实可核验”；若某条 fi 未能判定，不得默认标 E，记录为未定并报告缺口。\n4. 确定性记忆转移算子 Mt+1 ← UPDATE(Mt, rt)，按第3步 V 的聚合判定执行，三支互斥：\n- Rejection（V→C 或 persona_violation）：拒绝 rt，不写入记忆；基于检测到的矛盾事实或人格不符生成显式纠正指令，返回第2步（同一 t）带纠正指令重生成 rt。\n- Invariance（V→E）：rt 完全扎根于既有记忆，直接输出，Mt+1=Mt（语义与情节均不变）。\n- Expansion（V→N）：rt 含逻辑一致的新信息，单调扩张情节记忆 Mepi_{t+1} ← Mepi_t ∪ Fnew；Msem 不变；不得覆盖、删除或改写既有事实。\n三种动作分别仅由对应判定触发；未满足触发条件的轨道保持原样。\n   预期 更新后记忆状态 Mt+1={semantic:Msem 原样, episodic:Mepi_t 或 Mepi_t∪Fnew}，以及本轮运行行为（Rejection→重生成指令；Invariance→直接输出；Expansion→扩张后记忆）。\n   失败时 若聚合判定缺失或不在三值内，停止更新并报告验证结果缺口，不得任选一支；Rejection 重生成超过内部次数仍失败时报告未通过门控的响应与矛盾点。\n5. 输出每轮 t 的结果：\n1. 最终被接受并发射的响应 rt（Rejection 则经重生成后接受的候选）。\n2. 更新后记忆状态 Mt+1（含完整语义记忆 Msem 与情节记忆 Mepi 列表）。\n3. 验证标签记录：每条记忆事实的 entailment/contradiction/neutral 标签、persona_violation 标记、聚合判定及对应运行行为。\n仅当对应条件成立时执行相应动作，未变状态保持原样。\n   预期 每轮交付 {turn:t, response:rt, memory_state:Mt+1={semantic, episodic}, verification:{per_fact_labels, persona_violation, aggregate, action}}。\n   失败时 若任一轮缺少 rt 或 Mt+1 任一项，报告缺项轮次并保留已完成轮次产出，不补造。\n6. 跨轮一致性与持续运行：\n1. 多轮中逐轮重复第2–4步，每轮前 Mt 为上轮 Mt+1；每轮验证均覆盖全部语义与情节事实，保证事实与人格在多轮中保持一致。\n2. 结束前汇总：确认所有被发射响应在其验证轮次均无 contradiction 且无 persona_violation；确认 Msem 全程未被修改；确认每次 Expansion 仅追加新事实且未覆盖既有事实；确认被拒绝候选均未进入 Mepi。\n3. 输出完整对话与最终记忆状态及每轮验证标签，覆盖 plan.output 要求的全部内容。\n   预期 最终交付：每轮响应与更新后记忆状态列表、各轮验证标签与聚合判定、未修改 Msem 与单调扩张核验结果。\n   失败时 若发现某轮响应与 Msem/Mepi/Ψ 矛盾或人格违背进入记忆、或 Msem 被改动，标记该轮为实现缺陷并报告；无法完成跨轮一致核验时报告缺项而不影响已核验轮次。\n## 输出\n每轮对话响应 rt 与更新后的记忆状态 Mt+1（含语义记忆与情节记忆），以及验证标签（entailment/contradiction/neutral 及人格违背标记）与聚合判定\n## 完成条件\n每条响应与 Msem、Mepi 及人格 Ψ 无矛盾；矛盾响应被拒绝并重生成；被蕴含响应不改变记忆；中性一致信息被加入 Mepi；多轮对话中人格与事实保持一致。三种验证结果分别触发对应动作；被拒绝响应不进入记忆；被蕴含响应不修改记忆；中性一致信息被单调加入 Mepi 且不覆盖已有事实。\n每条响应与 Msem、Mepi 及人格 Ψ 无矛盾；矛盾响应被拒绝并重生成；被蕴含响应不改变记忆；中性一致信息被加入 Mepi；多轮对话中人格与事实保持一致\n三种验证结果分别触发对应动作；被拒绝响应不进入记忆；被蕴含响应不修改记忆；中性一致信息被单调加入 Mepi 且不覆盖已有事实\n每条记忆事实均获得关系标签；聚合遵循矛盾优先规则；人格违背被单独标出；数值类约束不被该门控处理\n## 离线自检\n正常输入 合成正常输入 P 为患者记录（含 3 条原子事实：无已知药物过敏、主诉腹胀两周、既往无手术），Ψ=Reserved。初始 M0 语义事实 f1..f3、情节为空。第1轮医生问饮食情况，生成假设 G1；离线自检中令第3步替身返回：f1=E、f2=E、f3=E、persona_violation=false → Invariance，直接输出 G1，Mt+1=M0 不变。第2轮问是否吃过新食物，生成 G2；替身返回 f1=E、f2=E、f3=N（“近三日食用过生冷食物”）、persona_violation=false → Expansion，Mepi1=Mepi0∪Fnew 追加该新信息，Msem 不变。语义事实始终原样，无矛盾进入记忆。\n条件不满足 合成边界输入 P 含事实 f1=“无已知药物过敏”，第1轮生成候选 G1=“我对自己有怀疑花生过敏”。替身第3步返回：f1=C、persona_violation=false → 聚合 Rejection（contradiction 优先于其他 E/N），G1 被拒绝、不写入 Mepi，带纠正指令（指出与 f1 冲突）返回第2步重生成；重生成候选 G2 与 f1 一致，词条皆 E → Invariance 输出。若另一轮候选仅与他人格 Ψ 不符但事实均 E，则 persona_violation=true 单独标出并触发 Rejection，而不被词条 E 掩盖。验证结果缺项时停滞并报告缺口，不以猜测补齐。\n## 限制\n需要 NLI-Verifier 对 rt 与每条记忆事实给出 entailment/contradiction/neutral 判定的具体实现方式，原文未给出。\n需要行为人格 Ψ 的分类体系（原文引用 Wang et al. 的 taxonomy），具体类别清单待确认。\n需要验证结果 V 的判定输出接口形式，待确认。\n确定性校验层处理生理、算术、人口学、解剖、时序约束的规则（原文 Appendix B.3）待确认。\n以 currentModel 替代原文实验模型，不复现原文交互保真度数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"dual-track-cognitive-memory-dialogue\",\n    \"functionIds\": [\n      \"dual-track-cognitive-memory-dialogue\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"双轨认知记忆对话无可用 CLI 或 MCP 接口（仓库 bin 为空，目录 MCP 仅提供分类学查询、患者查询与 FHIR ValueSet 展开）：记忆转移算子 UPDATE 与 NLI-Verifier 门控必须由新建 Skill 承载。由 currentModel 直接完成 Msem 原子命题分解、候选响应生成、NL-Verifier 标注并聚合、按 Rejection/Invariance/Expansion 更新 Mepi；移除它会缺少每轮响应 rt 与更新后的记忆状态 Mt+1。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"[ Dynamic Log ]\\n\\n\\n\\nEmit\\nResponse\\n\\nFigure 3: The Dual-Track Cognitive Memory System. This module integrates static semantic memory\\n(Msem ) and dynamic episodic memory (Mepi ) to drive\\ncoherent dialogue. The NLI-Verifier acts as a logical\\ngatekeeper, evaluating candidate responses (rt ) against\\natomic memory (Mt ).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"responses are emitted directly; and neutral but consistent information can update episodic memory.\\nMemory Evolution Policy The agent memory\\nevolves as a deterministic function of the verification outcome. We define the memory transition\\noperator Mt+1 ← U PDATE(Mt , rt ) conditioned\\non the verification result V(rt , Mt ) as follows:\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"temporal constraints are handled by the deterministic validation layer described in Appendix B.3.\\nPersona and Logical Consistency At turn t, the\\npatient agent generates a candidate response rt conditioned on the cognitive state Jt and doctor query\\nqt . We use an NLI-Verifier V(rt , Mt , Ψ) to check\\nboth factual consistency and persona adherence,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"of diverse populations while adhering to medical\\nknowledge. Attribute sampling uses predefined\\npriors, conditional distributions, and deterministic\\nrejection rules without LLM generation. \\n\\nPatient Agent\\nCognitive State ( �� )\\n\\nCandidate\\nResponse (�� )\\n\\n\\n\\nDual-Track Cognitive\\nMemory System\\n\\nSemantic Memory (ℳ��� )\\n[ Static Facts ]\\nEpisodic Memory (ℳ��� )\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者记录 P（用于分解为原子命题集 Msem）、每轮医生查询 qt、行为人格 Ψ、当前记忆状态 Mt=Msem∪Mepi、候选响应 rt 与验证结果 V(rt,Mt)\",\n      \"steps\": [\n        \"将患者记录 P 分解为离散原子命题集语义记忆 Msem={f1,..,fn}（静态事实）；维护动态情节记忆 Mepi 为对话日志；构成认知状态 Jt=(Msem∪Mepi,Ψ)。\",\n        \"在每轮 t，以 Jt 与医生查询 qt 为条件生成候选响应 rt。\",\n        \"用 NLI-Verifier V(rt,Mt,Ψ) 将 rt 与每条记忆事实的关系逐一标为 entailment、contradiction 或 neutral，并检查人格一致性；按严格优先级规则聚合（contradiction 优先于 entailment 与 neutral）；本门控不承担数值医学校验（生理、算术、人口学、解剖、时序约束由确定性校验层处理）。\",\n        \"按验证结果执行确定性记忆转移算子 Mt+1←UPDATE(Mt,rt)：Rejection（V→C 或人格违背）拒绝并带纠正指令重生成；Invariance（V→E）直接输出且不改记忆状态；Expansion（V→N）将逻辑一致的新信息以单调扩张 Mepi←Mepi∪Fnew 加入情节记忆。\",\n        \"输出每轮响应 rt 与更新后的记忆状态 Mt+1、验证标签与聚合判定。\",\n        \"成功判据：每条响应与 Msem、Mepi、Ψ 无矛盾；矛盾或人格违背响应被拒绝且不进入记忆；被蕴含响应不修改记忆；中性一致信息被单调加入 Mepi 且不覆盖已有事实；多轮中人格与事实保持一致。仅当对应条件成立时执行相应动作，未变状态保持原样。\"\n      ],\n      \"output\": \"每轮对话响应 rt 与更新后的记忆状态 Mt+1（含语义记忆与情节记忆），以及验证标签（entailment/contradiction/neutral 及人格违背标记）与聚合判定\",\n      \"success\": \"每条响应与 Msem、Mepi 及人格 Ψ 无矛盾；矛盾响应被拒绝并重生成；被蕴含响应不改变记忆；中性一致信息被加入 Mepi；多轮对话中人格与事实保持一致。三种验证结果分别触发对应动作；被拒绝响应不进入记忆；被蕴含响应不修改记忆；中性一致信息被单调加入 Mepi 且不覆盖已有事实。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-dialogue\",\n        \"subdomain\": \"cognitive-memory\",\n        \"task\": \"memory-transfer-and-gatekeeping\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-record\",\n            \"format\": \"structured-text\"\n          },\n          {\n            \"type\": \"physician-query\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"persona\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"dialogue-response\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"memory-state\",\n            \"format\": \"structured-schema\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"responses are emitted directly; and neutral but consistent information can update episodic memory.\\nMemory Evolution Policy The agent memory\\nevolves as a deterministic function of the verification outcome. We define the memory transition\\noperator Mt+1 ← U PDATE(Mt , rt ) conditioned\\non the verification result V(rt , Mt ) as follows:\"\n        }\n      },\n      {\n        \"domain\": \"medical-dialogue\",\n        \"subdomain\": \"logical-verification\",\n        \"task\": \"nli-labeling-aggregation\",\n        \"inputs\": [\n          {\n            \"type\": \"candidate-response\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"memory-facts\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"verification-label\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"temporal constraints are handled by the deterministic validation layer described in Appendix B.3.\\nPersona and Logical Consistency At turn t, the\\npatient agent generates a candidate response rt conditioned on the cognitive state Jt and doctor query\\nqt . We use an NLI-Verifier V(rt , Mt , Ψ) to check\\nboth factual consistency and persona adherence,\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:synthesize-patient-records\",\n        \"condition\": \"当 Msem 需由合成记录 P 分解得到时，引用其产出的 P 作为记忆初值；否则以用户直接提供的记录 P 为输入\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"this manifests as the tension between rigid medical adherence\\nand open-ended conversational adaptability.\\n\\n\\n\\n1) Semantic Memory (Msem ): In neuroscience,\\nsemantic memory retains general factual knowledge independent of the specific occasion of acquisition (Squire, 2004). \\n\\nTo enable granular logical\\nreasoning, we decompose the complex narrative\"\n        }\n      }\n    ],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需要 NLI-Verifier 对 rt 与每条记忆事实给出 entailment/contradiction/neutral 判定的具体实现方式，原文未给出。\",\n      \"需要行为人格 Ψ 的分类体系（原文引用 Wang et al. 的 taxonomy），具体类别清单待确认。\",\n      \"需要验证结果 V 的判定输出接口形式，待确认。\",\n      \"确定性校验层处理生理、算术、人口学、解剖、时序约束的规则（原文 Appendix B.3）待确认。\",\n      \"以 currentModel 替代原文实验模型，不复现原文交互保真度数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条响应与 Msem、Mepi 及人格 Ψ 无矛盾；矛盾响应被拒绝并重生成；被蕴含响应不改变记忆；中性一致信息被加入 Mepi；多轮对话中人格与事实保持一致\\n三种验证结果分别触发对应动作；被拒绝响应不进入记忆；被蕴含响应不修改记忆；中性一致信息被单调加入 Mepi 且不覆盖已有事实\\n每条记忆事实均获得关系标签；聚合遵循矛盾优先规则；人格违背被单独标出；数值类约束不被该门控处理\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入 P 为患者记录（含 3 条原子事实：无已知药物过敏、主诉腹胀两周、既往无手术），Ψ=Reserved。初始 M0 语义事实 f1..f3、情节为空。第1轮医生问饮食情况，生成假设 G1；离线自检中令第3步替身返回：f1=E、f2=E、f3=E、persona_violation=false → Invariance，直接输出 G1，Mt+1=M0 不变。第2轮问是否吃过新食物，生成 G2；替身返回 f1=E、f2=E、f3=N（“近三日食用过生冷食物”）、persona_violation=false → Expansion，Mepi1=Mepi0∪Fnew 追加该新信息，Msem 不变。语义事实始终原样，无矛盾进入记忆。\",\n  \"negative\": \"合成边界输入 P 含事实 f1=“无已知药物过敏”，第1轮生成候选 G1=“我对自己有怀疑花生过敏”。替身第3步返回：f1=C、persona_violation=false → 聚合 Rejection（contradiction 优先于其他 E/N），G1 被拒绝、不写入 Mepi，带纠正指令（指出与 f1 冲突）返回第2步重生成；重生成候选 G2 与 f1 一致，词条皆 E → Invariance 输出。若另一轮候选仅与他人格 Ψ 不符但事实均 E，则 persona_violation=true 单独标出并触发 Rejection，而不被词条 E 掩盖。验证结果缺项时停滞并报告缺口，不以猜测补齐。\"\n}"
+    }
+  ]
+}

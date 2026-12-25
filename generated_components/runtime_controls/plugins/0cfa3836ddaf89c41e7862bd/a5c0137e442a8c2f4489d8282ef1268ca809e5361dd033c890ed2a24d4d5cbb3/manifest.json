@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0cfa3836ddaf89c41e7862bd",
+  "entryVersion": "a5c0137e442a8c2f4489d8282ef1268ca809e5361dd033c890ed2a24d4d5cbb3",
+  "description": "插件 evidence-guard-verification-control 在 Cordis 中以叠加方式挂载 session/event，并注册可调用的 eyeGuardApply、eyeGuardGate 工具和只读服务 eyeGuardControl。它读取宿主提供的抽象合成状态：是否标记 uncertain/conflict，是否存在 misleadingFeature 或 suggestedConclusion，控制开关 guardEnabled，以及 availableTools 中候选核验工具（必须已注册且给出显式 arguments）。当控制启用且命中 uncertain/conflict 时，插件通过 ctx.tools.execute 调用已注册的分析/检索核验工具；命中误导特征或用户建议结论时，先执行 artifact segmentation，再执行至少两个不同工具的交叉核验。它记录每次工具调用的结果，不把未执行或未注册的调用伪造成成功；只有当工具显式返回 replacement 且修订唯一时才替换草案，并保留修改前后差异；多工具给出不同 replacement 时记为冲突、不应用修订。工具返回的 passed:true 是接受特征或建议的唯一依据，且交叉核验至少需要两个不同工具全部通过。停用或未命中时，不调用任何核验工具，原草案原样送交后续并携带未核验标记。eyeGuardGate 依据最新结果放行或拦截，使评价结论实际改变后续门控。session/event 监听器与工具共用同一 planGuard/composeGuardOutcome 逻辑，仅处理抽象事件、合成状态与工具记录，不作临床判断，不接入真实业务系统，不替换 session persistence，不写会话日志。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5ef0b6101b0062cc72fea35f97d87dff034ce852bf795d5a01f40c09c31f7438"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0c2246597c79815c949107e62ddbb6ec24adf57322e9e9f6f2438ac3c1a00bae"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ce8b44f2a3d73af05289877d25e75b3ed67db181dfce6ed9295e88909c794a32"
+    }
+  ]
+}

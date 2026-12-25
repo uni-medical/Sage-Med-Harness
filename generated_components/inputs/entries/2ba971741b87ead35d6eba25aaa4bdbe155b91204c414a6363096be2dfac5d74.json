@@ -1,0 +1,104 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3a88d3d68275aa124944dc40243e962683f57f5ee1f5d9924fe0f750cedbfc4c",
+    "type": "skill",
+    "name": "evaluate-letter-accuracy-readability-flow",
+    "description": "对任意患者友善信件计算ICD-10编码准确率、可读性等级（加权0.3/0.7得到总分），并给出是否需要修改的布尔判定，输出各项可核对的明细。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "判定需要修改的具体阈值或人工复核规则原文未明示，需确认。",
+      "可读性模块来源及标准化映射规则待确认。",
+      "原文使用GPT-4o提取与比对编码，当前模型替代后不复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "healthcare",
+      "subdomain": "letter-evaluation",
+      "task": "evaluate-accuracy-readability",
+      "inputs": [
+        {
+          "type": "medical-report",
+          "format": "text"
+        },
+        {
+          "type": "patient-friendly-letter",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "accuracy-rate",
+          "format": "number"
+        },
+        {
+          "type": "readability-grade",
+          "format": "number"
+        },
+        {
+          "type": "overall-score",
+          "format": "number"
+        },
+        {
+          "type": "needs-modification",
+          "format": "boolean"
+        }
+      ],
+      "database": [
+        "icd10-code-database"
+      ]
+    },
+    {
+      "domain": "healthcare",
+      "subdomain": "readability-scoring",
+      "task": "flesch-kincaid-grade-level",
+      "inputs": [
+        {
+          "type": "patient-friendly-letter",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "readability-grade",
+          "format": "number"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/icd10_get_code_info",
+      "condition": "缺少编码查询工具则无法验证信件ICD-10编码有效性并取回描述进行比对，准确率与overall_score无法计算。",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "perature\n2\n\n\nis kept at 0 to minimize variance, and these codes are stored to be compared later. A second LLM\ncall is then used to generate a number of patient-friendly reports (n=5, for example) based on the\noriginal, and this time we ask the agent to produce ICD-10 codes based on the content of each\npatient-friendly letter. These ICD-10 codes are verified against the master ICD-10 code database\n(using the simple-icd-10 package [15]) and the description for each code is also retrieved and\ncompared against the LLM’s output to see if they match. The accuracy of each letter is calculated\nas the number of validated and identical ICD-10 codes between the patient-friendly version and the\noriginal medical report, divided by the total number of ICD-10 codes on the original report. This\nvalue should be maximized. Readability is quantified using the Flesch-Kincaid Grade Level. This\nvalue is calculated using a predefined formula incorporating the average sentence length, number of\nsyllables and number of words per sentence [16] and can be accessed by importing the readability\nmodule [",
+        "quote": "(using the simple-icd-10 package [15]) and the description for each code is also retrieved and\ncompared against the LLM’s output to see if they match. The accuracy of each letter is calculated\nas the number of validated and identical ICD-10 codes between the patient-friendly version and the"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: evaluate-letter-accuracy-readability-flow\ndescription: \"对任意患者友善信件计算ICD-10编码准确率、可读性等级（加权0.3/0.7得到总分），并给出是否需要修改的布尔判定，输出各项可核对的明细。\"\n---\n\n# evaluate-letter-accuracy-readability-flow\n## 输入\n一份原始医学报告及其对应患者友好信件（含信件内容）。\n## 固定工具映射\ntool:icd10-code-lookup 必需 mcp:mims-harvard/tooluniverse/icd10_get_code_info 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__ICD10_get_code_info\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. 从原始医学报告中提取全部 ICD-10 编码（含可能的子码），得到基准列表。记录编码出现位置和描述线索，用于后续核对。若报告中无任何 ICD-10 编码，标记为无编码基准，准确率无法定义。注意：此步为当前模型直接比对，不再调用 LLM 抽取（原文使用 GPT-4o 抽取；此处以当前模型执行，不声称复现原实验分数）。\n   预期 基准列表 base_codes（来自第1步，含编码、上下文片段），表示原始报告中的 ICD-10 编码集合。\n   失败时 若原始报告未提供或无法读取，停止并报告缺失。若基准列表为空，标记 base_empty=true，继续后续步骤，但准确率记为不可用，并告知用户。\n2. 从患者友善信件中提取全部 ICD-10 编码及其对应描述（含编码后的名称或括注描述）。逐项与第1步 base_codes 比对，输出：letter_codes（编码与描述），共有的编码交集 matched_codes，只在信件出现的 extra_codes，只在基准出现的 missing_codes。若信件未出现任何编码则 letter_codes 为空，继续下一步。\n   预期 letter_codes（含每个编码和描述）、matched_codes、extra_codes、missing_codes（来自第2步）。\n   失败时 若信件内容缺失则停止并报告。若信件无任何 ICD-10 编码，记录 letter_codes=[]，后续准确率为0（依据原意：验证且一致的编码数/原始报告编码总数），并继续。\n3. 对第2步中每个 letter_codes 的编码调用 ICD-10 编码查询工具，取回库中标准描述。将工具返回的标准描述与信件中该编码附带的描述比对：描述一致且编码确为库中有效编码，则标记为 validated_and_identical（若该编码同时在第1步 base_codes 中，还记入命中计数）。若编码在库中不存在或描述不匹配，标记为未通过。参数名以工具自身说明为准。\n   调用条件 对第2步 letter_codes 中每个 ICD-10 编码逐项调用，需验证编码存在性并获取标准描述以比对信件描述 调用 mcp__tooluniverse-7d627abe__ICD10_get_code_info 需要传入该 ICD-10 编码及可选描述文本（参数名以工具自身说明为准）；编码来自第2步 letter_codes，描述来自信件原文。调用结果应从库中返回编码是否有效及标准描述。\n   预期 validated（每个编码的验证状态与描述匹配结果）、desc_mismatch 列表；由第3步生成。\n   失败时 若查询工具不可用或返回空/异常，则该编码标记为无法验证（unverified），不得伪造为通过；如工具整体不可用，停止并报告缺项。部分编码无法验证时，继续其余，并在输出中报告工具缺失的编码。\n4. 依据第3步结果和第1步基准，计算准确率 accuracy = 验证且在原件与信件中一致匹配的编码数 / 原始报告 ICD-10 编码总数。分子需同时满足：该编码出现在信件中、出现在原始报告基准中、且第3步验证通过（库中存在且描述匹配）。分母为原始报告编码总数。若分母为0，准确率记为不可用（not_available）。准确率范围 0 到 1（或按比例表示并说明）。\n   预期 accuracy（第4步）：一个数值或 not_available，并附带命中编码数/基准总数说明。\n   失败时 若分母为0或工具缺失导致一致编码数不能确定，报告 accuracy=not_available 而非猜测。若仅为部分编码无法验证，如实以已验证命中数计算并在备注说明未验证项。\n5. 用可读性计算模块按 Flesch-Kincaid Grade Level 公式计算信件可读性。原式基于平均句长、音节数、每句词数等参数；可读性模块来源及标准化映射规则原文未明示，属待确认缺项，不得编造阈值/公式参数。若可读性模块可用，按模块返回的 Grade Level 值给出 readability；若不可用，标记 readability=not_available 并说明缺少可读性模块来源。原文要求可读性标准化到尽可能接近6.0，即 6.0 为理想目标，但标准化映射规则未给出，保留为缺项。\n   预期 readability（第5步）：信件 Flesch-Kincaid Grade Level 数值，或 not_available 及原因。\n   失败时 若可读性模块缺失或无法确认公式来源，记录缺项并停止依赖该值的总分汇总，不得编造等级值。\n6. 按 overall_score = (readability * 0.3) + (accuracy * 0.7) 汇总。前提是第4步 accuracy 与第5步 readability 均可用。原文提到可读性标准化应尽量接近6.0，从而 overall_score 最大为1.0，但标准化映射规则未明确：若现有可读性值可直接作为标准化值使用则按此公式计算并说明所用可读性标度；若两者标准化规则不明，标记 overall_score=not_available 并说明缺项。不得臆造标准化公式。\n   预期 overall_score（第6步）：按 0.3*readability+0.7*accuracy 计算的数值，或 not_available 及缺项说明。\n   失败时 若 accuracy 或 readability 任一为 not_available，overall_score 记 not_available，并报告缺失项。不设默认替代值。\n7. 判定信件是否需要修改，need_modification 为布尔值。按原文修改定义：任何医学事实性（包括ICD-10编码）、语法、标点、语气或可读性方面的改动需求，任一存在问题即需要修改。检查维度包括：第2–3步的编码缺失/错配/描述不符；第5步可读性偏离6.0目标或无法确认；以及文本的医学事实、语法、标点、语气问题。注意：原文未给出“需要修改”的具体数值阈值或人工复核规则（属待确认缺项），因此须依据上述定义逐项判定，不得编造硬阈值。例如第4步准确率<1（即缺编码或错配）时按定义属于医学事实性问题，判 need_modification=true；若 acc、可读性及事实/语法/标点/语气均无明显问题，则 false。最后汇总输出 accuracy、readability、overall_score、need_modification 及各项明细。\n   预期 need_modification（第7步布尔值）及问题清单 issues（逐项列出事实性/编码/语法/标点/语气/可读性问题）。最终输出：accuracy、readability、overall_score、need_modification。\n   失败时 若关键指标（accuracy 或 readability）缺失导致无法完成判定，则输出已得部分并明确标注无法判定项，报告缺项而非猜测布尔值。\n## 输出\n信件的准确率、可读性等级、overall_score以及是否需要修改的判定。\n## 完成条件\n输出可逐项核对的准确率（验证且一致的编码数/原始报告编码总数）、可读性等级、按0.3/0.7权重计算的overall_score，以及是否需修改的布尔判定。\n对任意新报告与信件，输出可核对的准确率（验证且一致的编码数/原始报告编码总数）、可读性等级、按 0.3/0.7 权重计算的 overall_score，以及是否需修改的布尔判定。\n## 离线自检\n正常输入 合成正常输入：原始报告列出 ICD-10 编码 A01、B02、C03（无隐私）；患者信件含相同 A01、B02、C03 且描述与库中标准描述一致，工具替身返回三编码描述均匹配。可读性模块替身返回 Grade Level=6.0。按步骤：第1步基准=[A01,B02,C03]；第2步letter_codes匹配齐全，missing/extra为空；第3步三编码验证通过；第4步accuracy=3/3=1.0；第5步readability=6.0；第6步overall_score=6.0*0.3+1.0*0.7=1.8+0.7=2.5（按原文公式未加标准化则标注标度），若按最大1.0标度示意则说明需标准化；第7步无事实/语法/标点/语气问题且可读性达6.0目标，need_modification=false。\n条件不满足 合成边界/缺条件输入：原始报告编码 A01、B02、C03，其中信件仅含 A01 与 D99，且 D99 在库中不存在（工具替身返回无效），A01 描述不匹配标准描述返回。按步骤：第2步matched=[A01]，extra=[D99]，missing=[B02,C03]；第3步A01验证通过描述不符标记未通过，D99无效；第4步accuracy=验证且一致编码数0/3=0；第5步可读性模块不可用记为not_available；第6步overall_score因readability为not_available记not_available；第7步因ICD-10编码缺失/错配属医学事实性问题，need_modification=true。报告缺项：可读性模块来源未明、工具返回无效编码。\n## 限制\n判定需要修改的具体阈值或人工复核规则原文未明示，需确认。\n可读性模块来源及标准化映射规则待确认。\n原文使用GPT-4o提取与比对编码，当前模型替代后不复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"evaluate-letter-accuracy-readability-flow\",\n    \"functionIds\": [\n      \"evaluate-letter-accuracy-readability\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文评价规程（从原始报告提取ICD-10基准编码；从信件提取编码并与基准比对，经编码查询工具取描述核对；计算准确率；按Flesch-Kincaid Grade Level计算可读性；按overall_score=(readability*0.3)+(accuracy*0.7)汇总；判定是否需修改）由当前模型直接完成，编码查询与描述比对交给复用的编码查询工具。移除本项将缺少可读性计算、overall_score汇总与是否需修改判定。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(using the simple-icd-10 package [15]) and the description for each code is also retrieved and\\ncompared against the LLM’s output to see if they match. The accuracy of each letter is calculated\\nas the number of validated and identical ICD-10 codes between the patient-friendly version and the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"original medical report, divided by the total number of ICD-10 codes on the original report. This\\nvalue should be maximized. Readability is quantified using the Flesch-Kincaid Grade Level. This\\nvalue is calculated using a predefined formula incorporating the average sentence length, number of\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Each generated patient letter’s overall score is calculated by weighting the\\nreadability and accuracy - we wanted to prioritize medical accuracy so opted to compute the score as\\nfollows:\\noverall_score = (readability * 0.3) + (accuracy * 0.7)\\nThe readability value is standardized to be as close to 6.0 as possible, therefore, we can aim for an\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"multi-agent workflow) led to 11/16 patient-friendly versions needing to be edited, whilst our agentic\\nworkflow resulted in only 3/16 reports that required modification. We considered ‘modification’ to\\nbe any changes in medical factuality (including ICD-10 codes), grammar, punctuation, tonality and\\nreadability.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一份原始医学报告及其对应患者友好信件（含信件内容）。\",\n      \"steps\": [\n        \"以当前模型从原始报告提取ICD-10编码作为基准列表。\",\n        \"从患者友好信件提取ICD-10编码，与基准列表逐项比对。\",\n        \"对每个编码调用ICD-10查询工具取回标准描述，与信件模型输出描述核对是否一致。\",\n        \"计算准确率=验证且一致的编码数 / 原始报告编码总数。\",\n        \"按Flesch-Kincaid Grade Level公式计算信件可读性等级并标准化至接近6.0级。\",\n        \"按overall_score=(readability*0.3)+(accuracy*0.7)汇总总分。\",\n        \"依据医学事实性（含ICD-10编码）、语法、标点、语气与可读性方面的任何改动要求，判定信件是否需要修改，并输出布尔结果。\"\n      ],\n      \"output\": \"信件的准确率、可读性等级、overall_score以及是否需要修改的判定。\",\n      \"success\": \"输出可逐项核对的准确率（验证且一致的编码数/原始报告编码总数）、可读性等级、按0.3/0.7权重计算的overall_score，以及是否需修改的布尔判定。\",\n      \"toolRefs\": [\n        \"tool:icd10-code-lookup\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"healthcare\",\n        \"subdomain\": \"letter-evaluation\",\n        \"task\": \"evaluate-accuracy-readability\",\n        \"inputs\": [\n          {\n            \"type\": \"medical-report\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"patient-friendly-letter\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"accuracy-rate\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"readability-grade\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"overall-score\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"needs-modification\",\n            \"format\": \"boolean\"\n          }\n        ],\n        \"database\": [\n          \"icd10-code-database\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"(using the simple-icd-10 package [15]) and the description for each code is also retrieved and\\ncompared against the LLM’s output to see if they match. The accuracy of each letter is calculated\\nas the number of validated and identical ICD-10 codes between the patient-friendly version and the\"\n        }\n      },\n      {\n        \"domain\": \"healthcare\",\n        \"subdomain\": \"readability-scoring\",\n        \"task\": \"flesch-kincaid-grade-level\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-friendly-letter\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"readability-grade\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"original medical report, divided by the total number of ICD-10 codes on the original report. This\\nvalue should be maximized. Readability is quantified using the Flesch-Kincaid Grade Level. This\\nvalue is calculated using a predefined formula incorporating the average sentence length, number of\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:icd10-code-lookup\",\n        \"condition\": \"缺少编码查询工具则无法验证信件ICD-10编码有效性并取回描述进行比对，准确率与overall_score无法计算。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"(using the simple-icd-10 package [15]) and the description for each code is also retrieved and\\ncompared against the LLM’s output to see if they match. The accuracy of each letter is calculated\\nas the number of validated and identical ICD-10 codes between the patient-friendly version and the\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:icd10-code-lookup\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"(using the simple-icd-10 package [15]) and the description for each code is also retrieved and\\ncompared against the LLM’s output to see if they match. The accuracy of each letter is calculated\\nas the number of validated and identical ICD-10 codes between the patient-friendly version and the\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"判定需要修改的具体阈值或人工复核规则原文未明示，需确认。\",\n      \"可读性模块来源及标准化映射规则待确认。\",\n      \"原文使用GPT-4o提取与比对编码，当前模型替代后不复现原实验分数。\"\n    ],\n    \"requires\": [\n      \"icd10-code-lookup\"\n    ],\n    \"expected\": [\n      \"对任意新报告与信件，输出可核对的准确率（验证且一致的编码数/原始报告编码总数）、可读性等级、按 0.3/0.7 权重计算的 overall_score，以及是否需修改的布尔判定。\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:icd10-code-lookup\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/icd10_get_code_info\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__ICD10_get_code_info\"\n    }\n  ],\n  \"positive\": \"合成正常输入：原始报告列出 ICD-10 编码 A01、B02、C03（无隐私）；患者信件含相同 A01、B02、C03 且描述与库中标准描述一致，工具替身返回三编码描述均匹配。可读性模块替身返回 Grade Level=6.0。按步骤：第1步基准=[A01,B02,C03]；第2步letter_codes匹配齐全，missing/extra为空；第3步三编码验证通过；第4步accuracy=3/3=1.0；第5步readability=6.0；第6步overall_score=6.0*0.3+1.0*0.7=1.8+0.7=2.5（按原文公式未加标准化则标注标度），若按最大1.0标度示意则说明需标准化；第7步无事实/语法/标点/语气问题且可读性达6.0目标，need_modification=false。\",\n  \"negative\": \"合成边界/缺条件输入：原始报告编码 A01、B02、C03，其中信件仅含 A01 与 D99，且 D99 在库中不存在（工具替身返回无效），A01 描述不匹配标准描述返回。按步骤：第2步matched=[A01]，extra=[D99]，missing=[B02,C03]；第3步A01验证通过描述不符标记未通过，D99无效；第4步accuracy=验证且一致编码数0/3=0；第5步可读性模块不可用记为not_available；第6步overall_score因readability为not_available记not_available；第7步因ICD-10编码缺失/错配属医学事实性问题，need_modification=true。报告缺项：可读性模块来源未明、工具返回无效编码。\"\n}"
+    }
+  ]
+}

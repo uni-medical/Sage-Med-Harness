@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ee9e60af0b32a7975193f962",
+  "entryVersion": "7970194dbe7b939e4594fceac250e57cc48f1585828b504402c61dcb8c5d9a58",
+  "description": "本插件是 DSH Cordis 的独立可启停讨论轮控制（round-loop-feedback）。它读取每轮结束的合成状态：轮次 round、共识布尔 consensus、逐代理继续同意表 continueAgreement、分歧布尔 divergence、可选审阅文本 discourse、最大轮数 maxRounds。规则严格按原文：仅当未达成共识、所有代理同意继续且轮次小于最大 R 时，才开启下一轮；在分歧出现时，才请求宿主审阅方为每个代理生成反馈。下一轮通过向同一真实 session 追加带插件标记的合成 user/message 实现，保持上一轮对话可读；反馈由 config.reviewer 生成并校验覆盖所有代理，不完整或缺失时不伪造。插件注册工具 roundLoopFeedback_applyRoundEnd 接受状态并立即生效，或 atTurnEnd 登记后由 session/event 的 turn/end 共享同一处理逻辑消费；同时通过 ctx.effect 在卸载时停用并清理待处理状态。R 无默认值，必须由宿主显式传入 state.maxRounds 或 config.maxRounds；反馈回调未提供时只报告缺参，不自行生成反馈。仅使用抽象合成状态与消息，不涉及临床判断或真实业务数据。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d59f13d58da0bb68d5c18b1f4abe04f6f80a397f11f9a59648edbd9d5e95c095"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "d02627606c5f46a1bd38f3838eb037f81bab30b710f6cdf756f955d21eb78147"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "4892a0e763ed47d61bd9e3ceab15ed4481a1b04a4c8f0c489100538b1616b67e"
+    }
+  ]
+}

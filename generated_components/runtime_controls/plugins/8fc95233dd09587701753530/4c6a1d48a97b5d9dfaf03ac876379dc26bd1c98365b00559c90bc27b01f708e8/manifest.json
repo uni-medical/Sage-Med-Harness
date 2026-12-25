@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/8fc95233dd09587701753530",
+  "entryVersion": "4c6a1d48a97b5d9dfaf03ac876379dc26bd1c98365b00559c90bc27b01f708e8",
+  "description": "本插件为 DSH 评价反馈角色提供可复用的选择性记忆写回机制，不替换原生服务。它按会话与患者隔离维护内存记忆库（episodic / visual）。当候选输出产生后，插件执行三项校验：当前观察的归一化视觉表征与已存归一化表征的最大余弦相似度严格低于阈值 τ；生成回复达到最小词数 k；生成回复包含至少一个配置关键词。三项全部满足时，才把结构化交互记录（患者/会话标识、时间、查询、回复、决策结果、图像引用与描述、归一化视觉嵌入）追加到两个记忆库；任一项不满足则跳过写回并返回原因。工具 medMemEvalFeedback 支持 submit、query、status；query 返回与下轮查询向量最相似的 TopK 记忆项与 contextText，供后续提示注入检索到的文本化记忆；status 返回会话内已接受的记忆计数。插件监听 session/event，对带有视觉向量和助手文本的载荷执行同一校验，并在会话结束事件中清理该会话状态。本轮回复文本不被拦截或改写，不作临床正确性判断，不做外部调用。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "e58454948ba8d8ebe5a2843f4403fa850787467e572153ed7624a7c5173be4d3"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e1c46450f062495c1ec65e0b1b9b0969b22801b44516eda3d112046dc07cab72"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d6c1c013619aba43e127511fbc8707a02e0cdb1ac4a5076413f710b3d0845f62"
+    }
+  ]
+}

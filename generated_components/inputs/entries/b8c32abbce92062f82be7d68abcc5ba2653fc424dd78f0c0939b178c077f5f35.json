@@ -1,0 +1,48 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:f8d8696454414955d72eff3d477a7bacd0ef9d9b641c0fab8617dc1fbaa4ca1b",
+    "type": "skill",
+    "name": "efficiency-token-time",
+    "description": "对 agent 或 LLM 在基准场景中的运行记录，逐场景统计平均 token 消耗与平均响应时间（秒），与基线 LLM 同场景对比并给出差值或比值，最终交付每场景效率汇总与基线对比。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "运行记录中 token 与耗时的统计口径（是否含后处理、是否含重试）原文字面未完全明示，需以运行记录自带字段为准。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-agent-eval",
+      "subdomain": "efficiency",
+      "task": "token-time-stats",
+      "inputs": [
+        {
+          "type": "run-record",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "efficiency-stats",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: efficiency-token-time\ndescription: \"对 agent 或 LLM 在基准场景中的运行记录，逐场景统计平均 token 消耗与平均响应时间（秒），与基线 LLM 同场景对比并给出差值或比值，最终交付每场景效率汇总与基线对比。\"\n---\n\n# efficiency-token-time\n## 输入\nagent 或 LLM 在基准场景中的运行记录（每场景或每次运行的 token 数与任务耗时，含模型/系统标识与场景标识）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从用户输入读取运行记录（模型/系统标识、场景标识、token 数、响应时间秒等字段；系统名或场景名可在输入文本中首次以表头、配置名等形式给出时即视为标识）与可选的基线配置名（未给则视为 Llama-4）。\n（1）逐条提取：token 数=token/total_tokens/input+output 之和等记录自带字段；响应时间=time/time-on-task 秒字段（毫秒换算）。\n（2）逐条扫描字段注释/表注，判断每条记录是否标注统计口径：p/t=含后处理、含重试、含工具调用等；未标注则记口径状态“未标注”，不得臆造默认。\n（3）记录缺失 token 或时间或场景标识时整条跳过并记入 skipped，不得用 0 补齐；系统标识缺失但文本上下文可权威指明系统名或为基线配置时按该名归属，否则剔除；归属不明时两组皆不纳入，仅在 missing_groups 点名。\n（4）按系统与场景分组，输出每组条数、sum|token 汇总、sum|time 汇总、口径标注清单（已标注内容/未标注计数）。\n   预期 efficiency_records：{system, scenario, n, token_sum, time_sum, caliber_labeled, caliber_unlabeled} 分组清单，plus skipped、missing_groups、caliber 全局计数（已标注/未标注条数）与基线配置名。\n   失败时 整批无任何记录或全部缺 token/时间时停止并报告缺项；个别记录缺字段则仅跳过该条并在输出列出。\n2. 仅使用第1步生成的 efficiency_records 分组。\n（1）逐（系统,场景）计算 mean_token = token_sum / n，mean_time_s = time_sum / n（秒，保留 >4 位小数或原精度）；n=1 时均值即原值；0 条不输出均值。\n（2）输出每场景、每系统一行，字段 system、scenario、n、mean_token、mean_time_s、caliber（原样携带第1步的口径标注：列出已标注内容，未标注写“未标注”）。\n（3）任何场景被任一组覆盖后，其余系统缺失该场景时在表中留空并记入 missing_groups，不跨系统填补，不用 0 补齐。\n（4）口径混定时整体口径字段标注“混合”（列出各组清单），不假设均值可跨口径直接合并。sum|token 与 sum|time 仅对已确定的均值和 n=1 的聚合均可复核。\n（5）跨场景汇总：importance? 不成文，不得自行定义跨场景平均场景均值=0.5或未加权平均；仅报告给每场景均值和 token 总增减比。\n   预期 scenario_efficiency：{system, scenario, n, mean_token, mean_time_s, caliber} 列表；全局token_sum 可给不分场景的总额；未加权跨场景平均禁止。\n   失败时 某分组 n=0 或记录字段非法时不能计算均值，将该组标“不可计算”并记入缺失项，其余组照常输出。\n3. 对 scenario_efficiency 的每个场景按基线系统（第1步所记基线配置名，未给视为 Llama-4）配对：\n- 基线与 agent 均出现该场景才计算：与基线对比包括次系统均值对基线均值，输出 ratio_token = mean_token_agent / mean_token_baseline 及 ratio_time = mean_time_s_agent / mean_time_s_baseline，diff_token = token_agent - token_base，diff_time = time_agent - time_base；比值分母为 0 时输出“分母为0，比值不可得”并仅给差值。\n- 基线缺失该场景或该场景无 agent 记录时不计算与基线对比，不默认基线作为 agent 自身；记入 missing_groups。\n- 仅同一场景内同一口径（第1步标注）可对比，口径不同或任一方未标注时同时输出数值但将“可比性”标 manually 评估需人工确认，不明示直接等同。\n- 基线不是 Llama-4 而用户指定时以指定名为准；基线判定以文本上下文或配置名为准。\n   预期 baseline_comparison：{scenario, system, mean_token, mean_time_s, base_system, base_mean_token, base_mean_time_s, ratio_token, ratio_time, diff_token, diff_time, comparable_note}；无法比较的场景列不可比及原因。\n   失败时 无任何基线记录或基线仅含自身对照时停止该对比段，仍交付 scenario_efficiency，并报 missing_groups 与原因。\n4. 把第2步 scenario_efficiency 与第3步 baseline_comparison 组装成最终报告：\n- 每场景逐系统给出 mean_token、mean_time_s、与基线对比（比值/差值）汇总表；\n- 最终交付必须包含固定字段 caliber（统计口径）：列出第1步各组已标注口径；若存在未标注记录，必须原样输出“未标注（记录未明示是否含后处理/重试）”与未标注条数，并说明差距由运行记录字段决定；\n- 缺组及跳过记录列入 missing_groups/skipped，若某场景无任何系统输出则交空缺，不用 0 填充；\n- 汇总不得未加权跨场景假设；sano 给每场景的均值与比值，不默认结论性总结。\n   预期 最终交付：每场景均值表、baseline_comparison、固定口径字段 calibers（含未标注声明）、missing_marco 与 skips 清单，以及说明性备注。\n   失败时 上一步关键对比失败时保留每场景均值与口径声明并报对比缺项；口径或分组缺字段则列明缺失项，不猜测补齐。\n## 输出\n每场景的平均 token 消耗与平均响应时间，以及与基线 LLM 的对比结果。\n## 完成条件\n每个输入场景均输出 token 数与耗时；可跨场景汇总并与基线对比。\n每个输入场景都输出 token 数与耗时；可跨场景汇总并与基线对比。\n## 离线自检\n正常输入 合成输入（匿名）：agent 表行系统列写作 OpenManus，基线配置名 Llama-4；场景 A 记录 OpenManus token 100/50，time 40/30，记录字段注明“含后处理”；Lama-4 token 10/8，time 2/4. Step1 得 OpenManus A n=2 token_sum=150 time_sum=70 calibra=含后处理；Lama-4 A n=2 token_sum=18 time_sum=6 calibra=未标注（记录无注明）。Step2 均值 token 75、time 35 与 token 9、time 3。Step3 比值为 75/9=8.33、35/3=11.67，差值 66、32；口径不一致将可比性标“需人工确认”。Step4 最终口径字段列 OpenManus“含后处理”与 Lla-4“未标注（记录未明示是否含后处理/重试）”。\n条件不满足 合成输入（匿名）：场景 A 仅有 OpenManus 两条记录（系统名由表头提供）且其中一条缺 time 字段；另一条 token 120 time 60 且记录未设任何口径注释。Lla-4 无记录。Step1 跳过缺 time 记录（skipped），分组 OpenManus A n=1 token_sum=120 time_sum=60 calibra=未标注，Lla-4 A 列 missing_group。Step2 得均值 120、60 及 calibra=未标注。Step3 因基线缺失该场景不可比，记入 missing_group 并说明原因，不计算比值/差值。Step4 输出均值与固定口径字段“未标注（记录未明示是否含后处理/重试）”，不补零、不给出不正比结论。\n## 限制\n运行记录中 token 与耗时的统计口径（是否含后处理、是否含重试）原文字面未完全明示，需以运行记录自带字段为准。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"efficiency-token-time\",\n    \"functionIds\": [\n      \"efficiency-token-time\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"输入为 agent 或 LLM 在基准场景中的运行记录（token 数与任务耗时），输出每场景平均 token 消耗与平均响应时间并与基线对比。属简单汇总统计，可由当前模型直接完成；移除它会缺少效率指标。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The primary endpoint was accuracy, deﬁned as the proportion of model\\noutputs that matched ground-truth labels. \\n\\nEfﬁciency was measured as total tokens consumed\\nand time-on-task. Workﬂow complexity (AgentClinic) was assessed by\\nmodeling each tool call or action as a node in a ﬂowchart and computing\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"baseline LLMs.\\n\\nAgent systems substantially increase computational resources\\nand response times\\nWe next evaluated the computational efﬁciency of agent systems by assessing token usage and response times compared to baseline LLMs across\\nmultiple benchmarks.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"In the MedQA dataset of AgentClinic, token consumption per scenario was notably higher for OpenManus variants: original\\nOpenManus utilized 92,954 tokens, OpenManus_MedAssist used 142,316,\\nand OpenManus_MedAssist_Tool reached 168,957 tokens, compared to\\nonly 14,576 tokens for Llama-4 (Fig. \\n\\nRegarding response\\ntime, Llama-4 took 32.2 s per scenario.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"agent 或 LLM 在基准场景中的运行记录（每场景或每次运行的 token 数与任务耗时，含模型/系统标识与场景标识）。\",\n      \"steps\": [\n        \"按系统与场景分组运行记录，逐条提取 token 数与响应时间。\",\n        \"逐场景计算平均 token 消耗与平均响应时间（秒）。\",\n        \"将 agent 系统与基线 LLM 在同一场景下对比，输出差值或比值。\",\n        \"输出每场景平均 token、平均时间及与基线的对比结果。\"\n      ],\n      \"output\": \"每场景的平均 token 消耗与平均响应时间，以及与基线 LLM 的对比结果。\",\n      \"success\": \"每个输入场景均输出 token 数与耗时；可跨场景汇总并与基线对比。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-agent-eval\",\n        \"subdomain\": \"efficiency\",\n        \"task\": \"token-time-stats\",\n        \"inputs\": [\n          {\n            \"type\": \"run-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"efficiency-stats\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The primary endpoint was accuracy, deﬁned as the proportion of model\\noutputs that matched ground-truth labels. \\n\\nEfﬁciency was measured as total tokens consumed\\nand time-on-task. Workﬂow complexity (AgentClinic) was assessed by\\nmodeling each tool call or action as a node in a ﬂowchart and computing\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"运行记录中 token 与耗时的统计口径（是否含后处理、是否含重试）原文字面未完全明示，需以运行记录自带字段为准。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个输入场景都输出 token 数与耗时；可跨场景汇总并与基线对比。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入（匿名）：agent 表行系统列写作 OpenManus，基线配置名 Llama-4；场景 A 记录 OpenManus token 100/50，time 40/30，记录字段注明“含后处理”；Lama-4 token 10/8，time 2/4. Step1 得 OpenManus A n=2 token_sum=150 time_sum=70 calibra=含后处理；Lama-4 A n=2 token_sum=18 time_sum=6 calibra=未标注（记录无注明）。Step2 均值 token 75、time 35 与 token 9、time 3。Step3 比值为 75/9=8.33、35/3=11.67，差值 66、32；口径不一致将可比性标“需人工确认”。Step4 最终口径字段列 OpenManus“含后处理”与 Lla-4“未标注（记录未明示是否含后处理/重试）”。\",\n  \"negative\": \"合成输入（匿名）：场景 A 仅有 OpenManus 两条记录（系统名由表头提供）且其中一条缺 time 字段；另一条 token 120 time 60 且记录未设任何口径注释。Lla-4 无记录。Step1 跳过缺 time 记录（skipped），分组 OpenManus A n=1 token_sum=120 time_sum=60 calibra=未标注，Lla-4 A 列 missing_group。Step2 得均值 120、60 及 calibra=未标注。Step3 因基线缺失该场景不可比，记入 missing_group 并说明原因，不计算比值/差值。Step4 输出均值与固定口径字段“未标注（记录未明示是否含后处理/重试）”，不补零、不给出不正比结论。\"\n}"
+    }
+  ]
+}

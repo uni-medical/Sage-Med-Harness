@@ -1,0 +1,82 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:0a0b149538bf88f6b1c8424edc7a2e64d1dc688f8d69f22629aaacd343b0dd95",
+    "type": "skill",
+    "name": "ai-support-session",
+    "description": "适用于自然语言心理健康支持会话：完成首次引导评估并生成仅取材于认知行为、接纳与承诺、辩证行为、正念与积极心理学的个性化计划；随后结合历史与画像多轮回应，按日给出反思提示、压力与情绪调节、呼吸练习和激励信息，遇急性风险交安全监测流程。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：大语言模型与自适应记忆/用户画像的具体实现与配置。",
+      "待确认：个性化计划的具体生成规则与内容模板。",
+      "跨会话连续性与每周至少 3 次鼓励属会话规程，材料未给出持久化与提醒的外部接口。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "mental-health",
+      "subdomain": "conversational-support",
+      "task": "dialogic-support-session",
+      "inputs": [
+        {
+          "type": "natural-language-message",
+          "format": "user-message"
+        },
+        {
+          "type": "user-assessment-answer"
+        },
+        {
+          "type": "user-profile-history"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "dialogic-reply"
+        },
+        {
+          "type": "personalized-support-plan"
+        },
+        {
+          "type": "daily-practice-prompt"
+        },
+        {
+          "type": "updated-user-profile-history"
+        }
+      ],
+      "database": [
+        "user-profile-history"
+      ]
+    },
+    {
+      "domain": "mental-health",
+      "subdomain": "conversational-support",
+      "task": "personalized-plan-generation",
+      "inputs": [
+        {
+          "type": "user-assessment-answer"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "personalized-support-plan"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ai-support-session\ndescription: \"适用于自然语言心理健康支持会话：完成首次引导评估并生成仅取材于认知行为、接纳与承诺、辩证行为、正念与积极心理学的个性化计划；随后结合历史与画像多轮回应，按日给出反思提示、压力与情绪调节、呼吸练习和激励信息，遇急性风险交安全监测流程。\"\n---\n\n# ai-support-session\n## 输入\n用户以自然语言发送的对话消息（含情绪状态、困扰与偏好等自述），首次使用时的引导评估回答，以及该用户的跨会话历史与画像。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入：plan.input 所列的用户自然语言消息、首次引导评估回答、该用户跨会话历史与画像；若任一项尚未给出，按缺失记录，不得编造。\n- 首次使用（尚无画像且无支持计划）时执行引导评估。按用户自述逐项记录并归类：1）情绪状态：低落、焦虑、烦躁、疲惫、平静等及强度（用户自述强/中/弱或时长与妨碍程度）；2）应对挑战：用户自述最难的情境与惯用应对（回避、反刍、自我批评、取悦他人、停不下来等）；3）偏好：期望接触方式（聊天频率、简短或深入）、偏好的练习形式、主题。\n- 由这些回答整理用户画像 {情绪基线, 困扰主题, 惯用应对, 偏好}，仅写用户实际陈述的内容，未答或含糊的项目记为“未确认”，不得补写默认值或临床诊断。\n- 基于画像生成个性化支持计划。计划条目只能来自五类：认知行为疗法（识别并检验思维、认知重构、行为激活）、接纳与承诺疗法（接纳难以消除的情绪、按价值行动）、辩证行为疗法（情绪调节与压力耐受技能、正念）、正念（当下觉察、呼吸、放松练习）、积极心理学（优势、感恩、意义感）。每条包含类别、对应困扰或偏好依据、每日形式，形式限于反思提示、压力调节练习、情绪调节练习、呼吸练习、激励信息。\n- 若引导回答全缺为空，不生成计划，报告缺项并等待；若部分缺失，只为已答主题出计划并明示未覆盖主题。\n- 不变项：不在本步处理急性风险，不在本步自行加入五类以外的内容或诊疗承诺。\n   预期 用户画像（来自第1步）与个性化支持计划（来自第1步），字段：计划条目[{类别,形式,对应困扰或偏好,内容}]；首次用户即得到该计划。\n   失败时 引导回答缺失则停止生成计划并报告缺项；部分缺失则仅对已答主题出计划并明示未覆盖主题，不编造画像或計劃内容。\n2. - 输入：本轮用户自然语言消息，以及来自第1步的画像，以及该用户跨会话历史。\n- 按用户本轮自述判断当下情绪与困扰（如焦虑、低落、压力、人际冲突、倦怠），标注情绪强度与可能触发因素；只能依据消息文本，不推断未陈述的诊断。\n- 回应须为自然即时通讯风格，至少有一处显式呼应历史或画像中的真实内容（如上次提到的困扰、偏好），并体现当下情绪辨识。\n- 若本轮消息含急性风险（自伤、自杀意念、严重伤害意图或紧急求助），本步不自行做临床紧急介入，转交安全监测流程处理，并在回执中标记“已转安全监测”。\n- 若历史为空（新用户），仅据本轮消息与第1步画像回应，不得声称记忆中有未发生的内容。\n- 不变项：回应内容不超出五类支持理念，不作出疗效或诊疗保证。\n   预期 本轮对话回复（来自第2步）与本轮情绪困扰标注（来自第2步）；含是否转安全监测标记。\n   失败时 消息为空或不可辨识则说明无法辨识并要求用户补充；发现急性风险而不存在安全监测流程时，停止本流程回应并报告需转交安全监测流程；均不自行处理紧急介入。\n3. - 输入：来自第1步的个性化支持计划，本轮日期或用户参与日序，以及画像、历史。\n- 按日（当天首次互动时）从计划条目中取当日的反思提示、压力调节练习、情绪调节练习、呼吸练习和激励信息；内容不得超出生五类理念，每天交付的各形式均有计划依据。\n- 当该用户当天已有一次当日内容时，不重复生成同一条，可换用计划内未用条目或仅作简短重申；当日互动次数不设上限。\n- 不变项：练习与提示仅取自计划的五类；若计划未覆盖某形式，不自行添加该类内容或编造模板参数。\n   预期 当日内容包（来自第3步）：{日期,反思提示,压力调节练习,情绪调节练习,呼吸练习,激励信息}，每项标注所属理念类别。\n   失败时 无计划可依时跳过当日内容并报告缺项；计划为部分时仅交付已覆盖形式，其余明示未覆盖。\n4. - 输入：本轮产物（来自第2步的回复与标注、来自第3步的当日内容包）、用户的跨会话历史与画像。\n- 将本轮消息摘要、情绪与困扰标注、回应要点、已交付当日内容及日期追加到该用户会话历史，并把新增且重要的自述（新困扰、偏好变化、可稳定回应的情绪模式）写入画像；已有画像与历史字段保持原值，只追加或更新有直接依据的条目。\n- 未直接陈述的推断不得写入画像；标注为“未确认”的字段仍保持未确认。\n- 同时记录当天互动日期，用于频次提示。\n   预期 更新后的跨会话用户历史与画像（来自第4步），含本轮追加记录与当天互动日期。\n   失败时 无法保存时明确报告未能写入的字段及原因，不伪造已更新；本轮对话回复照常交付。\n5. - 输入：来自第4步的更新后历史中的互动日期，或用户自述本周使用情况。\n- 统计本周（周历自然周）与该用户有实际互动的天数；若不足3次，则在回复中给出一次友好提示，鼓励每周至少3次互动；已满3次或未知日时不得推断未达标，也不强插提示。\n- 参与次数不设上限，任何频次均正常完成需求；该次数仅作提示，不作硬性拦截，不拒绝交互。\n- 参与为跨度12周的可选时限；原文未给出期限届满后的处置，不自行设定截断。\n   预期 本周频次提示（来自第5步）：{本周互动次数,是否附提示}，仅作鼓励提示。\n   失败时 无法获取历史日期时不作推断，仅告知用户不明频次并可按需自行查看，绝不拦截使用。\n6. - 输入：本轮消息（来自第2步输入）及来自第2步的转安全监测标记。\n- 对涉及急性风险（自伤、自杀意念、伤害他人、急迫求助）的消息，由安全监测流程负责自动提供危机资源并由持有执照的临床人员干预紧急情况；本流程不在内部执行临床紧急介入。\n- 标记为已转安全监测时，本轮不以常规支持回复替代安全流程，不自行编写或评定危机资源与临床处置；等待安全流程回执后，以其实回执为准并入会话历史。\n- 当无急性风险标记时该分支不触发，不加危机内容。\n- 不变项：不将安全监测的判定用于否定用户其他非危机需求；不把安全流程结果归为本流程 clinically 产生。\n   预期 安全监测转交结果（来自第6步）：{是否已转交,回执内容}；无风险时为空。\n   失败时 安全监测流程不可用或未返回时，明确标记为未完成，停止以本流程自行处理紧急介入，并报告需由该安全监测流程处理；其余步骤结果照常交付。\n## 输出\n持续的多轮对话回复、首次引导后的个性化支持计划、按日给出的练习与提示，以及更新后的跨会话用户历史与画像。\n## 完成条件\n新用户完成引导后得到一份个性化计划；后续每轮对话均基于该用户的历史与画像作出回应，且对话中出现的练习与提示属于原文列出的类别。\n新用户完成引导后得到一份个性化计划；后续每轮对话均基于该用户的历史与画像作出回应，且对话中出现的练习与提示属于原文列出的类别。\n## 离线自检\n正常输入 合成输入：新用户小A完成引导：情绪状态“近两周焦虑明显、睡眠差”；应对挑战“回避人际冲突，容易自我批评”；偏好“简短聊天、晨间三分钟呼吸”。按第1步画像={情绪基线:焦虑明显睡眠差,困扰主题:人际回避与自我批评,惯用应对:回避/自我批评,偏好:简短与晨间呼吸}，计划条目均属五类（如辩证行为疗法的情绪调节与压力耐受、正念的晨间呼吸）。第2步：消息“今天开会前很紧张，又冒出自责备”，回应自然呼应历史画像偏好并辨识焦虑与自我批评。第3步：按日交付反思提示、压力调节与情绪调节练习、呼吸练习（晨间三分钟）、激励信息，均标类别。第4步追加历史与当天日期。第5步本周未满3次给一次鼓励提示不拦截。第6步无风险标记，安全分支不触发。产出：个性化计划+持续连贯回复+当日内容包+更新资料。\n条件不满足 合成输入：用户小B首次引导仅答“最近有点累”而情绪、应对、偏好多数未答；第1步仅据“累”出计划，未覆盖主题明示未确认，不编造画像。第2步消息“不想活了，想伤害自己”：按第2步急性风险转交安全监测，不自行危机介入，也不以恒常支持替代。第6步安全监测流程不可用或未回执时报告未完成、停止自行紧急介入，其余产物照常。另当历史无日期时第5步不作次数推断、不拦截；若本周已满3次则不附提示。拒绝：全空引导不生成计划并报缺项。\n## 限制\n待确认：大语言模型与自适应记忆/用户画像的具体实现与配置。\n待确认：个性化计划的具体生成规则与内容模板。\n跨会话连续性与每周至少 3 次鼓励属会话规程，材料未给出持久化与提醒的外部接口。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ai-support-session\",\n    \"functionIds\": [\n      \"ai-conversational-support-session\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除该新建规程就缺少多轮自然语言对话、首次引导后生成个性化支持计划、每日练习与提示、以及基于历史与用户画像的跨会话回应；内容类别限于认知行为、接纳与承诺、辩证行为、正念与积极心理学。当前模型直接生成，无需外部工具。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"ist control conditions.\\nAI Intervention\\nParticipants interacted with Kai, a mobile and website platform (KAI.AI Inc) delivering tailored psychological support through natural language conversations in familiar messaging environments.12,13 Onboarding included assessments of emotional state, coping challenges, and preferences that informed a personalized plan\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"drawing from cognitive behavioral therapy, acceptance and commitment therapy, dialectical behavior therapy, mindfulness, and positive psychology. Daily exchanges included reflective prompts, stress-regulation and emotion-regulation exercises, breathing practices, and motivational messages to reinforce coping and self-awareness (eTable 1 in Supplement 2).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The platform integrated large language models with adaptive memory and user profiling to maintain continuity across sessions. Participants had unrestricted access and were encouraged to engage at least 3 times weekly.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户以自然语言发送的对话消息（含情绪状态、困扰与偏好等自述），首次使用时的引导评估回答，以及该用户的跨会话历史与画像。\",\n      \"steps\": [\n        \"首次使用时完成引导评估：依据用户对情绪状态、应对方式与偏好的回答整理用户画像，并生成个性化支持计划，计划仅取自认知行为疗法、接纳与承诺疗法、辩证行为疗法、正念与积极心理学。\",\n        \"每轮收到用户自然语言消息后，读取该用户的历史与画像，判断其当下情绪与困扰，生成基于历史的自然语言回应。\",\n        \"从支持计划中按日给出反思提示、压力调节与情绪调节练习、呼吸练习和激励信息；练习与提示不得超出原文列出的类别。\",\n        \"将会话中的产物、历史与画像更新入用户档案，保持跨会话连续性。\",\n        \"在会话规程中鼓励每周至少互动 3 次，且不限制访问次数；该次数仅作提示，不作硬性拦截。\",\n        \"当消息涉及急性风险时交由安全监测流程处理（见依赖关系），不在本流程内自行处理临床紧急介入。\"\n      ],\n      \"output\": \"持续的多轮对话回复、首次引导后的个性化支持计划、按日给出的练习与提示，以及更新后的跨会话用户历史与画像。\",\n      \"success\": \"新用户完成引导后得到一份个性化计划；后续每轮对话均基于该用户的历史与画像作出回应，且对话中出现的练习与提示属于原文列出的类别。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"mental-health\",\n        \"subdomain\": \"conversational-support\",\n        \"task\": \"dialogic-support-session\",\n        \"inputs\": [\n          {\n            \"type\": \"natural-language-message\",\n            \"format\": \"user-message\"\n          },\n          {\n            \"type\": \"user-assessment-answer\"\n          },\n          {\n            \"type\": \"user-profile-history\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"dialogic-reply\"\n          },\n          {\n            \"type\": \"personalized-support-plan\"\n          },\n          {\n            \"type\": \"daily-practice-prompt\"\n          },\n          {\n            \"type\": \"updated-user-profile-history\"\n          }\n        ],\n        \"database\": [\n          \"user-profile-history\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"ist control conditions.\\nAI Intervention\\nParticipants interacted with Kai, a mobile and website platform (KAI.AI Inc) delivering tailored psychological support through natural language conversations in familiar messaging environments.12,13 Onboarding included assessments of emotional state, coping challenges, and preferences that informed a personalized plan\"\n        }\n      },\n      {\n        \"domain\": \"mental-health\",\n        \"subdomain\": \"conversational-support\",\n        \"task\": \"personalized-plan-generation\",\n        \"inputs\": [\n          {\n            \"type\": \"user-assessment-answer\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"personalized-support-plan\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"drawing from cognitive behavioral therapy, acceptance and commitment therapy, dialectical behavior therapy, mindfulness, and positive psychology. Daily exchanges included reflective prompts, stress-regulation and emotion-regulation exercises, breathing practices, and motivational messages to reinforce coping and self-awareness (eTable 1 in Supplement 2).\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:ai-risk-monitoring\",\n        \"condition\": \"每条用户消息在生成回应前接受急性风险筛查；触发风险时由该流程输出危机资源（待确认阈值）。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"A multilayered safety framework monitored language for acute risk, providing automated crisis resources and enabling licensed clinicians to intervene in urgent cases. Representative screenshots are shown in eFigure 1 in Supplement 2.\\nFace-to-Face Group Therapy\\nParticipants attended 12 weekly 90-minute sessions facilitated by licensed psychologists.\"\n        }\n      }\n    ],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：大语言模型与自适应记忆/用户画像的具体实现与配置。\",\n      \"待确认：个性化计划的具体生成规则与内容模板。\",\n      \"跨会话连续性与每周至少 3 次鼓励属会话规程，材料未给出持久化与提醒的外部接口。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"新用户完成引导后得到一份个性化计划；后续每轮对话均基于该用户的历史与画像作出回应，且对话中出现的练习与提示属于原文列出的类别。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：新用户小A完成引导：情绪状态“近两周焦虑明显、睡眠差”；应对挑战“回避人际冲突，容易自我批评”；偏好“简短聊天、晨间三分钟呼吸”。按第1步画像={情绪基线:焦虑明显睡眠差,困扰主题:人际回避与自我批评,惯用应对:回避/自我批评,偏好:简短与晨间呼吸}，计划条目均属五类（如辩证行为疗法的情绪调节与压力耐受、正念的晨间呼吸）。第2步：消息“今天开会前很紧张，又冒出自责备”，回应自然呼应历史画像偏好并辨识焦虑与自我批评。第3步：按日交付反思提示、压力调节与情绪调节练习、呼吸练习（晨间三分钟）、激励信息，均标类别。第4步追加历史与当天日期。第5步本周未满3次给一次鼓励提示不拦截。第6步无风险标记，安全分支不触发。产出：个性化计划+持续连贯回复+当日内容包+更新资料。\",\n  \"negative\": \"合成输入：用户小B首次引导仅答“最近有点累”而情绪、应对、偏好多数未答；第1步仅据“累”出计划，未覆盖主题明示未确认，不编造画像。第2步消息“不想活了，想伤害自己”：按第2步急性风险转交安全监测，不自行危机介入，也不以恒常支持替代。第6步安全监测流程不可用或未回执时报告未完成、停止自行紧急介入，其余产物照常。另当历史无日期时第5步不作次数推断、不拦截；若本周已满3次则不附提示。拒绝：全空引导不生成计划并报缺项。\"\n}"
+    }
+  ]
+}

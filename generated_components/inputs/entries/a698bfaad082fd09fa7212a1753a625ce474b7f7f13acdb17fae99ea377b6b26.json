@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:1852fb39f785d5685d0f652e3b60bb07624d7dda2aa418c8a42f731ca282ee52",
+    "type": "skill",
+    "name": "research-question-generation-skill",
+    "description": "根据用户提供的临床数据集与数据字典，零样本提出每运行 2 个研究问题，按新颖性、临床重要性与分析可行性做 5 点量表评分，归纳主题并与数据字典变量核对，交付问题、评分、主题与变量核对结果。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "当前模型替代论文实验模型（Claude），评委差异可能影响评分，不声称复现原论文分数。",
+      "主题分组是否需临床研究者人工复核待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-research",
+      "subdomain": "question-formulation",
+      "task": "generate-research-questions",
+      "inputs": [
+        {
+          "type": "clinical-dataset",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "research-questions",
+          "format": "text"
+        },
+        {
+          "type": "likert-staffess",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: research-question-generation-skill\ndescription: \"根据用户提供的临床数据集与数据字典，零样本提出每运行 2 个研究问题，按新颖性、临床重要性与分析可行性做 5 点量表评分，归纳主题并与数据字典变量核对，交付问题、评分、主题与变量核对结果。\"\n---\n\n# research-question-generation-skill\n## 输入\n一份临床数据集及其数据字典，以及要求每运行提出 2 个研究问题的指令。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 1. 读取用户提供的数据集字段清单（原始 CSV 表头或等价字段列表）与数据字典；若用户只给数据字典、未给数据文件字段，则仅以数据字典声明的变量为可用变量，并在输出注明数据集字段缺失。\n- 2. 逐项列出可用变量：变量名、含义、类型（连续/分类/日期/文本/标识符）、单位或编码。以数据字典为主体，并用数据文件表头核对字典是否含多余变量或数据存在而字典未收录的字段。\n- 3. 标注缺失变量：字典声明但数据文件中不存在的变量、数据文件存在但字典未定义的变量，分别列出，不得把字典未定义的数据字段当作已确认可用变量。\n- 4. 输出变量清单：数据文件字段清单、数据字典变量清单、可用变量清单、缺失或未定义变量清单。\n- 5. 失败条件：数据字典未提供则停止后续问题生成，报告缺少数据字典；仅缺数据文件字段时可在数据字典范围内继续，但必须保留该缺项声明。\n   预期 变量清单产物：包含国内数据文件字段清单、数据字典变量清单、可用变量清单（变量名、含义、类型、单位或编码）及缺失或未定义变量清单，供第2–4步使用。\n   失败时 缺少数据字典时停止流程并报告缺项；缺少数据文件字段时降级为仅用数据字典变量并明示缺项，不猜测未提供字段。\n2. - 1. 以零样本方式直接生成研究问题：不进行外部检索，不引用任何数据字典之外的变量作为已观测变量，仅根据第1步可用变量清单与数据字典内容独立提出恰好 2 个研究问题。\n- 2. 每个问题须同时给出：明确的研究人群或数据子集（可由可用变量定义）、暴露或分组变量、结局变量、待回答的研究问题（PICO 形式），并说明为何具有临床意义及新颖性。\n- 3. 尝试将每个问题与第1步数据字典变量逐一对应，并列出支持该问题所需的变量名；凡所需变量不在可用清单中，明确标注为“变量缺失”，不得把缺失变量默认为存在。\n- 4. 输出：2 条研究问题记录，每条含编号、问题文本、群组与变量映射、所需变量名单及缺失变量标注；若可用变量信息不足以形成 2 个可评判问题，报告缺项并不虚构变量。\n- 5. 失败条件：第1步可用变量清单为空或数据字典缺失时停止，报告无法生成。\n   预期 研究问题清单：2 条研究问题记录，每条含编号、问题文本、人群或数据子集、暴露变量、结局变量、所需变量列表、数据字典对应变量与缺失变量标注。\n   失败时 可用变量清单为空或未获数据字典时停止并报告缺项；只能提出不足 2 个标签问题时保留已得并明示不足，不虚构变量补齐。\n3. - 1. 对第2步每个研究问题，由当前模型直接按三个维度分别进行 5 点 Likert 评分，不调用外部工具：新颖性(novelty)、临床重要性(clinical importance)、分析可行性(analytical feasibility)。每个维度评分范围 1–5，1=最低（不可能或缺），5=最高（充分或完全可行），需逐项给出判据。\n- 2. 评分判据：新颖性 1–2 分为常见或已被广泛回答且无新角度，3 分为有一定新角度但论证不充分，4–5 分为视角明确、在现有数据范围内有待检验的假设；临床重要性 1–2 分为临床获益或决策价值薄弱，3 分为中等，4–5 分为直接关系患者预后、治疗或筛查决策；分析可行性 1–2 分为所需的群组定义、暴露或结局变量在数据字典中缺失或无法计算，3 分为部分变量可用但需额外推导，4–5 分为全部所需变量均在可用清单中且可清晰定义。\n- 3. 每个维度必须独立判断，不因某一维度高低推测其他维度。\n- 4. 核验：将每个问题的所需变量逐一与第1步数据字典变量比对；若某一问题有核心变量缺失，可行性评分应依据缺失程度给 1–2 或相应扣减，并在判据中列出具体缺失变量名。\n- 5. 汇总：每个问题汇总三个维度评分及判据；若任一维度无法根据现有信息判定，保留该评分空缺并写明缺项，不得用默认值代替。\n- 6. 输出：每条问题附三项 5 点量表评分、各维度判据与缺失变量列表。\n   预期 评分结果：每个问题的新颖性、临床重要性与分析可行性各 1–5 分，以及各维度判据与缺失变量列表，供第4步主题归纳使用。\n   失败时 无法评分时对受影响问题标空缺并说明理由，其余问题照常评分；缺失变量未澄清时不提升可行性评分。\n4. - 1. 按第2、3步结果归纳主题分组：将 2 个研究问题按临床领域或变量域归纳为 1 个或多个主题，每个主题给出简短名称与归属问题编号。\n- 2. 交叉核对：逐主题列出其问题涉及的每个数据字典变量，并逐一核对第1步数据字典中的变量名与类型，标记为“已对应”或“缺失”。\n- 3. 汇总缺失项：将分析可行性低（1–2 分）的问题及其缺失变量单独列出；无法由可用变量计算结局或暴露的问题须明确指出缺失变量名。\n- 4. 输出完整交付：每个运行（每次会话输出）交付 2 个研究问题，每个问题均给出新颉性、临床重要性、分析可行性三项 5 点 Likert 评分及判据、主题归属、与数据字典的变量交叉核对结果；汇总主题分组与缺失变量表。\n- 5. 使用差异声明：本流程由当前模型直接完成问题生成、评分与主题归纳，不声称复现原论文模型或原始评分。\n- 6. 自查：确认运行输出恰好 2 个问题；每个问题三项评分齐全；每个问题有主题归属；每个主题变量可在数据字典中对应核对；低可行性问题已指出缺失变量。\n- 7. 失败条件：若任一步缺项影响最终汇总，报告缺项并仅交付可验证部分，不虚构缺失结果或评分。\n   预期 最终交付：每运行 2 个研究问题，每条附主题归属、三项 5 点 Likert 评分及判据、数据字典变量交叉核对结果与缺失变量清单；同时生成主题分组表与低可行性问题缺失变量表。\n   失败时 问题数不足 2、评分不齐全或变量核对无法确认时，不宣称满足成功标准；交付已有结果并报告缺项。\n## 输出\n每个运行 2 个研究问题，附主题归属、三项 5 点量表评分及与数据字典的变量核对结果。\n## 完成条件\n每个运行输出 2 个问题；每个问题均给出新颖性、临床重要性、分析可行性三项 5 点量表评分及主题归属；主题分组可与数据字典变量对应核对。\n每个运行输出 2 个问题；每个问题均给出三项 5 点量表评分和主题归属；主题分组可与数据字典中的变量对应核对。\n## 离线自检\n正常输入 合成输入：数据字典与数据文件字段一致，含 age、sex、bmi、outcome_binary、drug_exposed、visit_date；用户提供同一字段表头。按步骤执行：第1步得出可用变量清单6项，无缺失变量。第2步零样本生成2个问题（如 Q1 询问药物暴露与二分类结局关联，Q2 询问年龄与结局关联），均映射到字典变量。第3步按三个 5 点维度独立评分并写判据（如 Q1 新颖性3、临床重要性4、分析可行性5，Q2 新颖性2、临床重要性3、分析可行性5），两问题均无缺失变量。第4步归纳主题为“药物暴露与结局”“人口学特征与结局”，逐主题变量均可在字典对应，低可行性问题清单为空。最终每条含2问题、三项评分、主题归属与核对结果。\n条件不满足 合成输入：数据字典含 age、sex、outcome_binary，数据文件表头仅含 age、sex（缺 outcome_binary）。第1步可用变量为 age、sex，缺 outcome_binary。第2步可提出2个问题，但问题需用 outcome_binary 时标注变量缺失。第3步与第4步交叉核对显示该变量不在数据文件；将依赖 outcome_binary 的问题的可行性评为1–2，并在缺失变量清单写明 outcome_binary。若数据字典缺失则第1步停止，不生成问题；若可用变量为空则报告不足，不虚构成2问题。\n## 限制\n当前模型替代论文实验模型（Claude），评委差异可能影响评分，不声称复现原论文分数。\n主题分组是否需临床研究者人工复核待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"research-question-generation-skill\",\n    \"functionIds\": [\n      \"research-question-generation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它会缺少研究问题生成这一独立交付：需向临床数据集与数据字典提出每运行 2 个研究问题并按 5 点量表评分、归纳主题并回核数据字典。问题生成与评分由当前模型直接完成，不绑定外部工具。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Prompt A is designed for research question generation, where the agent received the dataset and data dictionary [15] and was asked to propose 2 novel, clinically meaningful, and analytically feasible research questions.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Zero-shot model memory probing was run to avoid model contamination.\\nEvaluation Framework\\nResearch Question Quality (Prompt A)\\nAll 18 questions were evaluated qualitatively. \\n\\nThematic groups were derived inductively from the question set by a clinician-researcher reviewer and cross-checked against the data dictionary [15].\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"LLM agent–generated questions were rated for novelty, clinical importance, and analytical feasibility on a 5-point Likert scale (1=“lowest“ to 5=“highest”). \\n\\nSAP Quality (Prompt B)\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一份临床数据集及其数据字典，以及要求每运行提出 2 个研究问题的指令。\",\n      \"steps\": [\n        \"读取用户提供的数据集字段与数据字典，确认可用变量清单及缺失变量。\",\n        \"以零样本方式提出每运行 2 个新颖、有临床意义且分析上可行的研究问题。\",\n        \"对每个问题分别按新颖性、临床重要性、分析可行性做 5 点 Likert 量表评分（1=最低，5=最高），并说明判据。\",\n        \"归纳主题分组，并将每个主题与数据字典中的变量逐一交叉核对；对可行性低者指出缺失变量。\"\n      ],\n      \"output\": \"每个运行 2 个研究问题，附主题归属、三项 5 点量表评分及与数据字典的变量核对结果。\",\n      \"success\": \"每个运行输出 2 个问题；每个问题均给出新颖性、临床重要性、分析可行性三项 5 点量表评分及主题归属；主题分组可与数据字典变量对应核对。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-research\",\n        \"subdomain\": \"question-formulation\",\n        \"task\": \"generate-research-questions\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-dataset\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"research-questions\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"likert-staffess\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Prompt A is designed for research question generation, where the agent received the dataset and data dictionary [15] and was asked to propose 2 novel, clinically meaningful, and analytically feasible research questions.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"当前模型替代论文实验模型（Claude），评委差异可能影响评分，不声称复现原论文分数。\",\n      \"主题分组是否需临床研究者人工复核待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个运行输出 2 个问题；每个问题均给出三项 5 点量表评分和主题归属；主题分组可与数据字典中的变量对应核对。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：数据字典与数据文件字段一致，含 age、sex、bmi、outcome_binary、drug_exposed、visit_date；用户提供同一字段表头。按步骤执行：第1步得出可用变量清单6项，无缺失变量。第2步零样本生成2个问题（如 Q1 询问药物暴露与二分类结局关联，Q2 询问年龄与结局关联），均映射到字典变量。第3步按三个 5 点维度独立评分并写判据（如 Q1 新颖性3、临床重要性4、分析可行性5，Q2 新颖性2、临床重要性3、分析可行性5），两问题均无缺失变量。第4步归纳主题为“药物暴露与结局”“人口学特征与结局”，逐主题变量均可在字典对应，低可行性问题清单为空。最终每条含2问题、三项评分、主题归属与核对结果。\",\n  \"negative\": \"合成输入：数据字典含 age、sex、outcome_binary，数据文件表头仅含 age、sex（缺 outcome_binary）。第1步可用变量为 age、sex，缺 outcome_binary。第2步可提出2个问题，但问题需用 outcome_binary 时标注变量缺失。第3步与第4步交叉核对显示该变量不在数据文件；将依赖 outcome_binary 的问题的可行性评为1–2，并在缺失变量清单写明 outcome_binary。若数据字典缺失则第1步停止，不生成问题；若可用变量为空则报告不足，不虚构成2问题。\"\n}"
+    }
+  ]
+}

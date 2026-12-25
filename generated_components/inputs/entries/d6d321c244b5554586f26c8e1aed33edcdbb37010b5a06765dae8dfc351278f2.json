@@ -1,0 +1,68 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:ac9288ca882c4bd2502cd5b95928ab700e6c837e9de94d32144beb3f51cbb6b7",
+    "name": "py-create-pdf-report-db91f4e995fe",
+    "source": {
+      "repository": "https://github.com/zhihuanglab/Pathology-CoT",
+      "revision": "5ae3d0499e1c4d694ab1682236277118e8b6bf25"
+    },
+    "description": "py-create-pdf-report-db91f4e995fe --json <JSON 对象> · def create_pdf_report(chat_history: list, output_dir: str, output_filename: str = \"pathology_report.pdf\"): Create PDF report from chat history.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Create PDF report from chat history.",
+        "inputs": [
+          {
+            "type": "list",
+            "format": "chat_history"
+          },
+          {
+            "type": "str",
+            "format": "output_dir"
+          },
+          {
+            "type": "str",
+            "format": "output_filename"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology-diagnostics",
+      "subdomain": "report-generation",
+      "task": "create-pdf-report",
+      "inputs": [
+        {
+          "type": "chat-history",
+          "format": "object-list"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "diagnosis-pdf",
+          "format": "pdf"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/zhihuanglab/Pathology-CoT\",\n  \"revision\": \"5ae3d0499e1c4d694ab1682236277118e8b6bf25\",\n  \"directory\": \"\",\n  \"bin\": \"py-create-pdf-report-db91f4e995fe\",\n  \"python\": {\n    \"path\": \"pathology-o3/think_ln_classify.py\",\n    \"sha256\": \"931b4214734d4fbbcd0b929c9c5d71418a19bccff1f8cbc1697815f0af8c51fe\",\n    \"name\": \"create_pdf_report\",\n    \"signature\": \"def create_pdf_report(chat_history: list, output_dir: str, output_filename: str = \\\"pathology_report.pdf\\\"):\",\n    \"description\": \"Create PDF report from chat history.\",\n    \"parameters\": [\n      {\n        \"name\": \"chat_history\",\n        \"annotation\": \"list\",\n        \"required\": true\n      },\n      {\n        \"name\": \"output_dir\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"output_filename\",\n        \"annotation\": \"str\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"pathology-o3/think_ln_classify.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"pathology-o3/think_ln_classify.py\",\n        \"sha256\": \"931b4214734d4fbbcd0b929c9c5d71418a19bccff1f8cbc1697815f0af8c51fe\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"reportlab\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

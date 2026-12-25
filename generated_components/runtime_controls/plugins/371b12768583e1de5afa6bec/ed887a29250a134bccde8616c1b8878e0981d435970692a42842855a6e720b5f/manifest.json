@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/371b12768583e1de5afa6bec",
+  "entryVersion": "ed887a29250a134bccde8616c1b8878e0981d435970692a42842855a6e720b5f",
+  "description": "按 MedBeads 原文“检索/遍历阶段在纳入上下文前做许可过滤”的机制，为 DSH 编写上下文索取拦截插件（叠加模式，不接管任何原生服务）。插件通过 ctx.tools.register 注册带许可参数的上下文读取工具 medGate.fetchContext，并在每次候选对象纳入前对其及其临床链接两端点按角色许可等级与策略判定：端点任一受限则整条关联移除而非掩码；被拒对象与隐藏事实的存在性不对未授权调用方回显；启动时可核验活动知识发布签名闭式停用；工具返回与外部动作前另有可选审批门（默认关闭，默认叠加不接管 sandboxPolicy）。纯逻辑函数可导出单测。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "157c54ad5ba11abd807aa8972718f3753d9818bd3b64fad5a9f73e079382d4bb"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5f45020546635382f4d9580da9199e0335fde6989cfd362b27bbe3cd577aeba4"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "f3414f442592a8a0fad44ab1f6f5aae238c7671702865a89d18258aab4b7c51f"
+    }
+  ]
+}

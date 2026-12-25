@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/bc48c68ff92838780d85582a",
+  "entryVersion": "83c567b485087f13dfa3ad39df1dbba3438da8d7b28c8151ee3f8febda782289",
+  "description": "本插件以默认叠加方式挂载 session/event 和自有工具，实现 EyeAgent 阶段 (ii)-(iii) 的路由预检与技能限定工具调用控制。工具 eyeagent-routing-preflight-control 提供以下操作：configure-library 载入宿主提供的合成 EyeSkill 声明（id、tools、sequence、rules、guard、match.taskTags/match.modeTags）；stage 记录抽象阶段请求；preflight 对当前会话执行选择；inspect 读取控制与选择状态。仅当配置 enable 未停用、请求 controlEnabled 非 false、阶段为 skill_scoped_tool_execution、任务与模态标签齐全，并且只有一个技能的精确标签集匹配时，才生成并保存选择记录（skillId、allowedTools、sequence、rules、guard）；否则删除选择且不收窄。session/event 在真实 turn/start 消费通过 stage 挂起的请求，并调用同一 runPreflight；在 turn/end 清理该会话状态。工具 eyeagent-scoped-tool-execution 依据同一选择记录决定是否放行：有选择时仅允许 allowedTools 内工具并经 ctx.tools.execute 调用，其他工具不调用并直接返回拒绝；无选择时不限定，并将调用原样透传。只处理合成抽象事件，不作临床判断、不读文件、不联网。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c7ce5d0f8789e7fd242f83f9aef04342e0298973ee12b95743aab87e4e235fdb"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "6fa990fd7b249e6b7ae2e2f8bdaa1c0679a9bf869cdf4868eb3ef604de486e75"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "e25956c4545b9ff8e8997b73e43db2ab1fbceaaa7b49a430df26917ade6a9168"
+    }
+  ]
+}

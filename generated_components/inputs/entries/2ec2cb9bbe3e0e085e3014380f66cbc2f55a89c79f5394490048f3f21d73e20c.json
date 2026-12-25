@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:110960523a2a40511f2c971667a6ab5dbcae422608d53f5f9bbc38994d810655",
+    "type": "skill",
+    "name": "code-describer-workflow",
+    "description": "输入一组代码脚本的精确路径与完整源码（可选代码描述/提示配置），由当前模型静态逐文件生成单段注释，并输出以精确路径为键的 JSON 字典。每段说明输入输出格式、关键算法/流程与依赖（无依赖也明示），只写源码可支持的事实；不运行脚本，不添加评分、排序或文件检索匹配，适用于需为代码仓库全部代码脚本生成可核对注释字典的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文称 CodeDescriber 提示词见 Appendix A.1，材料未给完整提示词与输出示例，需按所给结构补齐",
+      "由当前 DSH 模型直接注释，与原论文所用具体模型不同，不声称复现原分数"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "scientific-software",
+      "subdomain": "code-annotation",
+      "task": "annotate-code-repository",
+      "inputs": [
+        {
+          "type": "code-file",
+          "format": "source"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "code-annotation-dictionary",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: code-describer-workflow\ndescription: \"输入一组代码脚本的精确路径与完整源码（可选代码描述/提示配置），由当前模型静态逐文件生成单段注释，并输出以精确路径为键的 JSON 字典。每段说明输入输出格式、关键算法/流程与依赖（无依赖也明示），只写源码可支持的事实；不运行脚本，不添加评分、排序或文件检索匹配，适用于需为代码仓库全部代码脚本生成可核对注释字典的场景。\"\n---\n\n# code-describer-workflow\n## 输入\n代码仓库中的代码文件（脚本）路径与源码；可选代码描述/提示配置\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从输入提供的代码脚本清单（每个脚本精确路径与源码）开始；可选代码描述/提示配置仅辅助理解。不得凭目录名推测脚本，也不得要求用户补交未给出的源码。逐个脚本按原精确路径读取完整源码，只做静态分析，不运行或修改脚本。为每个脚本记录：\n- 输入接口：函数参数、标准输入、文件/路径、环境变量等，以及可辨识的数据结构、字段或接口形态；\n- 输出接口：返回值、标准输出、写出文件、图表/表格等及其结构或接口形态；\n- 关键算法/计算流程：主要处理步骤、顺序、条件分支和公式；\n- 依赖：导入库、外部命令/工具、服务或运行资产，并注明用途；无外部依赖记“无外部依赖”；\n- 源码中可见的领域特定细节。\n每项须有该脚本源码依据；源码未显示的结构或依赖记“源码未体现”，不得用常识补造。若输入未给出任一脚本精确路径，或任一路径对应源码缺失/不可读，立即停止整个流程，不返回部分结果。\n   预期 得到“文件事实清单”：按输入精确路径排列的条目集合；每条包含精确路径、输入接口、输出接口、关键算法/流程、依赖、领域细节及源码依据位置，不存在或未显示处标为“无”或“源码未体现”。\n   失败时 未提供代码脚本清单、任一脚本精确路径缺失或源码不可读时，停止整个流程，报告缺失或不可读的精确路径与缺项；不得只处理其余文件，不得编造接口、算法或依赖。可选描述/配置缺失不构成失败。\n2. 以研究软件分析师的视角，取第1步“文件事实清单”，逐文件独立生成恰好一个非空段落字符串。每段必须同时说明：\n- 输入格式与输出格式：分别写清可辨识的数据结构、字段或接口形态（如参数/类型、文件字段、返回值结构）；源码未展开时写“源码未体现”，不得虚构；\n- 关键算法/计算流程：按该脚本写出主要步骤、顺序、条件或公式；无计算流程时写明“仅常量定义/无关键算法”；\n- 依赖：列出外部库、工具或运行资产及用途；无外部依赖时明确写“无外部依赖”，无法判定写“源码未体现”；\n- 领域特定细节：只写该源码可见的内容，不可见时不编造。\n整段为连续文字，不夹杂数组、对象、标题或跨文件内容；只使用该文件事实，不把一个脚本的格式、算法或依赖写入另一个脚本。由当前模型直接阅读并生成，不调用专门模型权重，不声称复现其他模型的评分；不补写未提供的额外提示规则、评分或排序逻辑，也不生成文件与洞察的检索匹配、排序或建议。若无法形成覆盖输入输出、算法和依赖的单段非空文字，停止该文件的生成并报告。\n   预期 得到“逐文件注释段落集”：每个唯一精确路径对应且仅对应一个非空段落字符串；每段以该脚本源码为据，覆盖输入输出格式、关键算法和依赖，并仅在可见时写入领域特定细节。\n   失败时 任一脚本无法形成覆盖输入输出、关键算法和依赖的单段非空文字时，停止整个流程，报告该精确路径与缺少的覆盖项；不得以空串、占位符、跨文件拼接或猜测内容补齐。\n3. 取第2步“逐文件注释段落集”和第1步的输入脚本精确路径集合，组装一个 JSON 对象：\n- 每个唯一精确路径对应一个键，键名逐字沿用输入路径（不更改大小写、分隔符、前导斜杠或空白，不做绝对/相对路径转换）；\n- 每个键的值只能是第2步该文件的一个非空段落字符串，不得为数组、对象、数字或空值，不得拼接其他文件内容；\n- 文件名相同但路径不同的脚本保留为不同键；完全相同的重复路径只保留一个键；\n- 不添加包装键、元数据、计数键、评分、匹配结果或其他非脚本文件键；\n- 结果为合法 JSON（正确转义字符串中的引号、反斜杠和控制字符），呈现时不加 Markdown 围栏。\n组装后得到候选字典，交由第4步核对。\n   预期 得到“注释字典候选”：键恰好为输入代码脚本的唯一精确路径，值为该文件对应的单个非空注释段落字符串，无任何额外键。\n   失败时 若任一路径无对应段落、值不是单段非空字符串，或出现不能与输入路径逐字匹配的键，停止组装并报告具体路径；不得删除该文件键来凑齐，不得用空值、占位符或跨文件段落替代。\n4. 对第3步候选字典逐项独立核对，不得由一项通过推断其他项：\n- 键集合：与输入代码脚本的唯一精确路径集合逐字完全一致，无遗漏、无多余；\n- 值形态：每个值都是单个非空段落字符串，不是数组、对象或空值；\n- 输入输出覆盖：每个段落分别说明该脚本的输入和输出格式（数据结构、字段或接口形态），且以该脚本源码为据；源码未显示处明确写“源码未体现”；\n- 算法覆盖：每个段落说明关键算法/计算流程，或明确写明无关键算法；\n- 依赖覆盖：每个段落说明外部依赖及用途，或明确写“无外部依赖/源码未体现”；\n- 文件数与归属：在核对记录中计数 N，N 必须等于输入代码脚本数；各段只含对应文件内容。最终字典不增加计数键。\n全部通过则仅交付最终 JSON 字典（键为精确路径，值为注释段落）；任一不通过则停止交付，报告不合格的精确路径和检查项，不输出不完整字典，不用猜测或空值补齐。\n   预期 最终交付 JSON 字典：键为输入代码脚本的精确路径，值为对应单段注释字符串；键数等于输入脚本数，每个文件均覆盖输入输出格式、关键算法和依赖。\n   失败时 任一核对项不通过时，停止交付并报告具体精确路径与失败检查项；不得交付缺键、多键、非段落值、遗漏必需覆盖项或包含跨文件内容的字典，也不得以猜测值补全。\n## 输出\n以输入代码文件的精确路径为键、注释段落为值的 JSON 字典\n## 完成条件\n返回一个 JSON 字典，键是输入代码文件精确路径，值是描述 I/O 格式、关键算法与依赖的注释段落；无遗漏文件\n输出为 JSON 字典，键为输入代码文件的精确路径，值为该文件的注释段落；注释覆盖 I/O 格式、关键算法与依赖\n## 离线自检\n正常输入 合成正常输入（匿名）：两个脚本，路径 /repo/a.py 源码为 import numpy as np 与 def mean(x): return np.mean(x)；路径 /repo/sub/b.sh 源码为 shell 脚本 wc -l < \"$1\"；无额外配置。第1步得到两条事实：a.py 输入为函数参数 x 的数值数组，输出为返回值中的数值标量均值，关键算法是调用 np.mean，依赖 numpy 用于求均值，源码未见领域特定细节；b.sh 输入为位置参数 $1 指定的文件路径并经标准输入重定向传入命令，输出为标准输出中的行数，关键流程是运行 wc -l 统计行数，依赖 POSIX shell 与 wc 命令，源码未见领域特定细节。第2步据此各生成一个单段非空字符串。第3步组装字典，键仅为 /repo/a.py 与 /repo/sub/b.sh，值为上述对应段落。第4步核对：键集合逐字一致，两个值均为非空单段字符串，输入输出、算法和依赖全部覆盖，内部计数 N=2 等于输入脚本数，全部通过；交付仅含这两个键的 JSON 字典。\n条件不满足 边界合成输入（匿名）：路径集合与正例相同，仍为 /repo/a.py 与 /repo/sub/b.sh，仅将 /repo/a.py 的源码替换为未提供或不可读，/repo/sub/b.sh 源码仍可读；无额外配置。按第1步，发现 /repo/a.py 无完整可读源码即停止整个流程，报告该精确路径缺源码；不把只含 /repo/sub/b.sh 的字典当作结果交付，也不编造 a.py 的输入输出、算法或依赖。因此得不到最终 JSON 字典，精确路径键集合不完整，核对不通过，属于拒绝交付的缺项处理。\n## 限制\n原文称 CodeDescriber 提示词见 Appendix A.1，材料未给完整提示词与输出示例，需按所给结构补齐\n由当前 DSH 模型直接注释，与原论文所用具体模型不同，不声称复现原分数\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"code-describer-workflow\",\n    \"functionIds\": [\n      \"code-describer\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能是对代码脚本做注释并输出 JSON 字典，全部由 currentModel 直接完成，目录无匹配入口，故新建 workflow。移除它将缺少以文件路径为键的注释字典。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Now, carefully review the article and generate 10 insights using this structure and guidelines.\\nCodeDescriber prompt\\nYou are a senior research-software analyst.\\n\\n\\nI/O formats, key algorithms, dependencies, or domain-specific nuances)\\nOutput format:\\nReturn one JSON dictionary whose keys are the exact file paths and whose values are your\\nparagraphs, e.g.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"convert each step within a workflow into a code file and create a code repository with these files. \\n\\nrepository from our set of validated publications in the sc-H EUREKA B ENCH1 . The CodeDescriber\\nannotates the code scripts, and given the insight description, CodeMatcher retrieves the relevant\\nfiles.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"代码仓库中的代码文件（脚本）路径与源码；可选代码描述/提示配置\",\n      \"steps\": [\n        \"读取每个代码文件的源码，确认抽象出 I/O 格式、关键算法、依赖与领域特定细节\",\n        \"逐文件生成段落式注释；说明输入数据结构、输出、关键算法与依赖库及用途\",\n        \"按文件精确路径为键组装 JSON 字典；值只含该文件注释段落，不跨文件拼接\",\n        \"核对键集合与输入代码文件路径一一对应，返回 JSON 字典\"\n      ],\n      \"output\": \"以输入代码文件的精确路径为键、注释段落为值的 JSON 字典\",\n      \"success\": \"返回一个 JSON 字典，键是输入代码文件精确路径，值是描述 I/O 格式、关键算法与依赖的注释段落；无遗漏文件\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"scientific-software\",\n        \"subdomain\": \"code-annotation\",\n        \"task\": \"annotate-code-repository\",\n        \"inputs\": [\n          {\n            \"type\": \"code-file\",\n            \"format\": \"source\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"code-annotation-dictionary\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"convert each step within a workflow into a code file and create a code repository with these files. \\n\\nrepository from our set of validated publications in the sc-H EUREKA B ENCH1 . The CodeDescriber\\nannotates the code scripts, and given the insight description, CodeMatcher retrieves the relevant\\nfiles.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文称 CodeDescriber 提示词见 Appendix A.1，材料未给完整提示词与输出示例，需按所给结构补齐\",\n      \"由当前 DSH 模型直接注释，与原论文所用具体模型不同，不声称复现原分数\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出为 JSON 字典，键为输入代码文件的精确路径，值为该文件的注释段落；注释覆盖 I/O 格式、关键算法与依赖\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（匿名）：两个脚本，路径 /repo/a.py 源码为 import numpy as np 与 def mean(x): return np.mean(x)；路径 /repo/sub/b.sh 源码为 shell 脚本 wc -l < \\\"$1\\\"；无额外配置。第1步得到两条事实：a.py 输入为函数参数 x 的数值数组，输出为返回值中的数值标量均值，关键算法是调用 np.mean，依赖 numpy 用于求均值，源码未见领域特定细节；b.sh 输入为位置参数 $1 指定的文件路径并经标准输入重定向传入命令，输出为标准输出中的行数，关键流程是运行 wc -l 统计行数，依赖 POSIX shell 与 wc 命令，源码未见领域特定细节。第2步据此各生成一个单段非空字符串。第3步组装字典，键仅为 /repo/a.py 与 /repo/sub/b.sh，值为上述对应段落。第4步核对：键集合逐字一致，两个值均为非空单段字符串，输入输出、算法和依赖全部覆盖，内部计数 N=2 等于输入脚本数，全部通过；交付仅含这两个键的 JSON 字典。\",\n  \"negative\": \"边界合成输入（匿名）：路径集合与正例相同，仍为 /repo/a.py 与 /repo/sub/b.sh，仅将 /repo/a.py 的源码替换为未提供或不可读，/repo/sub/b.sh 源码仍可读；无额外配置。按第1步，发现 /repo/a.py 无完整可读源码即停止整个流程，报告该精确路径缺源码；不把只含 /repo/sub/b.sh 的字典当作结果交付，也不编造 a.py 的输入输出、算法或依赖。因此得不到最终 JSON 字典，精确路径键集合不完整，核对不通过，属于拒绝交付的缺项处理。\"\n}"
+    }
+  ]
+}

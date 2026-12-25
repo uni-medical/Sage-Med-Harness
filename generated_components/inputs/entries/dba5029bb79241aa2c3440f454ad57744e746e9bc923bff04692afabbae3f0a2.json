@@ -1,0 +1,92 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:d51401607593a50a48afe532af472f5647a93d926b3743f88040223a51cf1ba0",
+    "type": "skill",
+    "name": "curate-clinical-calculators",
+    "description": "对已提供的 PubMed 文章标题/摘要逐篇筛选新风险评分/计算器，起草含可执行 Python 函数的两步式结构化计算器并做六项一致性自校验，仅交付六项全通过的计算器清单及筛选/校验记录；PubMed 检索与 LLM 由当前模型执行，六项判据中原文未给出的条目保留为缺项。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "六项自校验标准的完整判据条目在样本文献中仅以示例片段出现（如参数不同分数定义、一致性检查），其余条目与判定阈值未知，需按原文完整prompt补齐后才可严格复现；",
+      "原方法使用 GPT-3.5-Turbo 筛选与 GPT-4 起草/校验，本次由当前模型承担，模型差异可能导致输出不同，不复现原文 33,033/24,190/2,164 等固定数值；",
+      "PubMed 检索需外部布尔查询接口与文章标题/摘要文本，本环境未提供该网络服务入口，故检索步骤以输入调用参数移交；",
+      "原文限定解码温度为 0.0；当前会话不保证该解码设置。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-medicine",
+      "subdomain": "clinical-risk-calculators",
+      "task": "curate-calculators",
+      "inputs": [
+        {
+          "type": "pubmed-articles",
+          "format": "title-abstract"
+        },
+        {
+          "type": "curation-prompt-spec"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "clinical-calculators",
+          "format": "structured-calculator"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-medicine",
+      "subdomain": "clinical-risk-calculators",
+      "task": "screen-articles",
+      "inputs": [
+        {
+          "type": "pubmed-articles",
+          "format": "title-abstract"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "screening-verdict"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-medicine",
+      "subdomain": "clinical-risk-calculators",
+      "task": "self-verify-calculators",
+      "inputs": [
+        {
+          "type": "clinical-calculators",
+          "format": "structured-calculator"
+        },
+        {
+          "type": "pubmed-articles",
+          "format": "title-abstract"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "verification-verdict"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: curate-clinical-calculators\ndescription: \"对已提供的 PubMed 文章标题/摘要逐篇筛选新风险评分/计算器，起草含可执行 Python 函数的两步式结构化计算器并做六项一致性自校验，仅交付六项全通过的计算器清单及筛选/校验记录；PubMed 检索与 LLM 由当前模型执行，六项判据中原文未给出的条目保留为缺项。\"\n---\n\n# curate-clinical-calculators\n## 输入\nPubMed 检索条件（patient AND (risk OR mortality) AND (score OR point OR rule OR calculator)）与时间范围（2000年1月至2023年4月）返回的文章标题/摘要文本，以及待筛选、起草与校验的 LLM 接口（由当前模型承担）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入核对：读取使用者提供的文章列表，每项含主题（title）与摘要（abstract）；若某文缺标题或摘要，标记“信息不足”跳过，不猜测内容。\n- 逐篇判断：该标题与摘要是 否描述一种 新的风险评分或计算器（风险分数用于定量估计某临床事件或结局在特定时期内的概率或风险，或给出加权评分/规则/计算器）。\n- 输出判定：判定为 yes 的文章盖章 screened，进入下一步起草；判定为 no 的文章盖章 screened 并保留标题与理由，不进入下一步；信息缺失者盖章 skipped 并写明缺项。\n- 布尔检索词 patient AND (risk OR mortality) AND (score OR point OR rule OR calculator) 与 2000 年 1 月–2023 年 4 月的时间范围只是使用者获取文章集的查询条件，本步不联网检索、不统计访问总数，也不以原研究的固定数量作为目标。\n   预期 筛选盖章表：每篇一行的 title、screened 判定（yes/no/skipped）、简要理由；题名、摘要缺一则记为 skpped 并注明缺项\n   失败时 若文章输入缺失或为空，停止并报告缺少 PubMed 文章标题/摘要输入；若某篇缺标题/摘要，仅跳过该篇并记录缺项，其余文章照常筛选\n2. - 进入条件：只处理第 1 步 screened 判定为 yes 的文章；其他文章不进入本步。\n- 两段式（第一步计算风险分数、第二步把不同分数或分数区间解释为风险概率）适用性判断：对每篇 yes 文章，若其描述的不是此类计分＋区间解释的计算器，或描述不足，直接输出仅含“NO”的草稿结论并放弃起草该文，记录原因；若为是，继续逐节起草。\n- 草稿章节与内容（逐节写清，不省略）：\n  - 标题：计算器名称与所对应的文章题名。\n  - 目的（Purpose）：何时使用该计算器，估计什么事件、在什么时间窗。\n  - 患者资格：适用人群、纳入/排除条件（仅写文章给出的）。\n  - 医学主题：疾病或临床领域，以及该风险分数的含义（预后估计而非诊断）。\n  - 计算逻辑（Computation）：可执行 Python 函数，带清晰文档字符串；逐项列出每个带分数或权重的特征，并逐一写明每个可能取值（如 0–2 或分档）的含义与对应得分；第一步输出总分，第二步把总分区间映射为风险概率或风险等级。\n  - 结果解释（Interpretation）：各分数区间的含义。\n  - 临床效用（Utility）：对诊疗决策的意义，仅限文章所述。\n- 证据约束：文章未给出权重、分段、分数解释或风险映射时，不得编造；这些章节写明“文章未提供”，并交给第 3 步校验判定。\n   预期 草稿集 records：每篇含 title、screened、草稿正文（章节齐全）或仅“NO”的放弃记录及原因；草稿中的 Python 函数、参数得分/取值含义、分数区间解释与临床效用\n   失败时 若某篇文章描述的不是两段式计算器，仅对该篇输出 NO 并记录放弃，不生成计算器函数；其余文章照常起草；若起草后仍缺文章证据的参数定义，保留为“文章未提供”并交第 3 步如实判定，禁止用猜测值补齐\n3. - 进入条件：只对第 2 步产出完整草稿的文章做六项自校验；第 2 步输出 NO 的已放弃记录不再校验。\n- 每个草稿把原始文章标题/摘要与草稿一并评审，逐项给出 yes/no 与理由（answer 只取 yes 或 no）：\n  - 判据 1（参数取值定义）：若参数可有不同得分，每个得分的定义都必须写明；草稿未逐一写明取值的含义与得分判 no。\n  - 判据 2（计算逻辑/权重）：文章未给出明确计算逻辑或权重时判 no（草稿不得存在文章无依据的权重或公式）。\n  - 判据 3（结果解释与原文一致）：草稿中分数区间的解释必须与文章所述风险概率或分段一致，不一致判 no。\n  - 判据 4（文章证据与草稿一致性）：草稿资格、主题、计算逻辑、结果解释不含与文章相矛盾的陈述或无依据的数值，否则判 no。\n  - 判据 5：文章未提供的必需判据或阈值判 no，不得补全。\n  - 判据 6：草稿 Python 计算逻辑未反映文章所述权重与分段判 no。\n- 缺项说明：原文仅示例了判据 1–2 的判定原句，判据 3–6 的精确表述与判定阈值文中未逐条给出；无法据可引用的文章原句作出的判据依第 5 项保守判 no，并在记录中注明“原文判据未明示，依现有证据保守判定”。\n- 汇总：六项全为 yes 的草稿盖章通过（通过集）；任一项为 no 的剔除并记录失败项与理由，不输出为通过工具，也不生成其计算器成品。\n   预期 校验记录：每篇的六项 answer（yes/no）与 reason；verification（全部 yes/剔除）、是否全部一致、剔除原因；通过集列表及剔除列表\n   失败时 任一必需判据在文章证据中无法确证时，判该项为 no 并剔除该草稿，不停止其他文章的校验；校验草稿时不得修改或重写第 2 步草稿内容以通过判定\n4. - 进入条件：只汇总第 3 步盖章 pass（verification 通过）的记录；剔除记录不生成计算器成品。\n- 对通过集逐条汇总可交付字段：标题、目的、患者资格、医学主题、可执行 Python 函数（含文档字符串）、参数定义（各取值含义与得分）、结果解释、临床效用；同时保留六项校验判定与通过记录。\n- 单独列出未交付记录：第 1 步判定 no/skipped 的文章、第 2 步判定 NO 放弃的文章、第 3 步任一项 no 被剔除的草稿及各自原因，作为可追溯的筛选/校验记录。\n- 若通过集为空，明确交付空集合与全部剔除原因，不编造任何计算器。\n   预期 结构化交付包：通过集 calculators（每项含 title、purpose、patient_eligibility、medical_topics、python_function、parameter_definitions、interpretation、utility、verification）；未通过/剔除/跳过清单 excluded 与各自原因\n   失败时 若任何通过记录缺少可执行 Python 函数、参数定义或结果解释，退回该条为缺项记录，不输出为成品；其余通过条目照常交付\n## 输出\n一个结构化临床计算器集合（RiskCalcs 子集），每个计算器含可执行 Python 函数、参数定义、结果解释与临床效用说明，及筛选/校验判定记录。\n## 完成条件\n每个保留的计算器都通过六项自校验且包含可执行 Python 函数、参数定义与结果解释；被筛除或校验未通过的文章不产生计算器。\n每个保留的计算器都通过六项自校验标准，且包含可执行 Python 函数、参数定义与结果解释；被筛除的文章不产生计算器。\n## 离线自检\n正常输入 合成正常输入：文章 A“Title: Sythetic Early Mortality Score”“Abstract: In suspected sepsis patients, a two-step risk score assigns 1 point for hypotension, 2 for lactate ≥4 mmol/L, and 0-0; score 0-1 means <2% 30-day mortality, 2-3 means 5-10%, ≥4 means >15%; use for prognosis.” 第 1 步题名/摘要描述新的风险评分 -> yes。第 2 步描述先算分后把分数区间解释为死亡率的两步计算器 -> 起草含各取值定义、Python 函数、分数区间解释与临床效用的草稿。第 3 步六项均能据摘要核实 -> 全 yes 通过。第 4 步输出 calculators 含 A 的 title、purpose、patient_eligibility、medical_topics、python_function、parameter_definitions、interpretation、utility 与 verification=pass；excluded 为空。（均为匿名合成输入，非真实临床诊疗建议）\n条件不满足 合成边界输入：文章 B“Title: Retrospective validation of a pneumonia severity index”“Abstract: We validated a prior index in 300 patients; no weights, score ranges or point definitions are reported.” 第 1 步虽描述评分/严重度工具但仍为风险评分一类且题名/摘要完整 -> 判 yes；第 2 步发现文章不是“先计算风险分数再将不同分数区间解释为风险概率”的两步式计算器且未给出权重/分段 -> 直接输出唯一“NO”并放弃起草；第 3 步不校验该文；第 4 步不产出 B 的计算器，仅在 excluded 记录第 2 步 NO 放弃及原因。另若某文缺摘要，第 1 步记 skipped 并注明缺项，不进入后续步骤。\n## 限制\n六项自校验标准的完整判据条目在样本文献中仅以示例片段出现（如参数不同分数定义、一致性检查），其余条目与判定阈值未知，需按原文完整prompt补齐后才可严格复现；\n原方法使用 GPT-3.5-Turbo 筛选与 GPT-4 起草/校验，本次由当前模型承担，模型差异可能导致输出不同，不复现原文 33,033/24,190/2,164 等固定数值；\nPubMed 检索需外部布尔查询接口与文章标题/摘要文本，本环境未提供该网络服务入口，故检索步骤以输入调用参数移交；\n原文限定解码温度为 0.0；当前会话不保证该解码设置。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"curate-clinical-calculators\",\n    \"functionIds\": [\n      \"curate-clinical-calculators\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"三步策展（PubMed 布尔检索与 LLM 筛选、结构化计算器起草、六项自校验）可由当前模型按原文prompt直接完成并对给定文章标题/摘要文本起草 Python 函数与解释，仓库与目录均无独立策展入口；PubMed 文章集作为调用输入提供，不复现原24,190/2,164等实验计数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"RiskCalcs is shown in Fig. \\n\\nDuring article screening, AgentMD ﬁrst applies a Boolean query\\n(patient AND (risk OR mortality) AND (score OR point OR rule OR\\ncalculator)) to search for recent articles between January 2000 and\\nApril 2023 in PubMed. \\n\\nAgentMD uses GPT-3.5-Turbo, an efﬁcient and capable LLM, to screen\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Then, AgentMD uses GPT-4, the state-of-the-art LLM at the time of\\nthis work, to draft 24,190 structured medical calculators from these\\narticles, where each calculator includes key sections such as title,\\npurpose, patient eligibility, medical topics, computing logics (implemented as functions in Python), interpretation of results, and clinical\\nutility.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"possible values (e.g., 0–2), you also need to clearly deﬁne what each\\nvalue means.\\n\\n\\nThink step-by-step here.\\n\\n\\nGPT-4\\n{Output}\\nSince the drafted calculators might contain inaccuracies such as\\nhallucinations, AgentMD further uses GPT-4 to self-verify the generated calculators based on a list of six criteria shown below, such as\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"consistency between the original evidence and the curated tool. Only\\ndrafted tools that pass all six criteria are included, resulting in a ﬁnal set\\nof 2164 calculators in the RiskCalcs collection. The prompts for veriﬁcation of the drafted tools are shown below:\\nSystem\\nYou are a critical evaluator for a calculator that’s supposed to\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"PubMed 检索条件（patient AND (risk OR mortality) AND (score OR point OR rule OR calculator)）与时间范围（2000年1月至2023年4月）返回的文章标题/摘要文本，以及待筛选、起草与校验的 LLM 接口（由当前模型承担）。\",\n      \"steps\": [\n        \"对输入的 PubMed 文章标题与摘要逐篇判断是否描述一种新的风险评分或计算器，仅保留判定为“yes”的文章并盖章筛选结果；被判定为“no”的文章不进入下一步。\",\n        \"对筛选保留的每篇文章，按原文两段式 prompt 起草结构化计算器：判断是否为“先计算风险分数、再解释不同分数区间到风险概率”的两步式计算器，若否则仅输出“NO”并放弃该文；若为是，则逐节产出标题、目的（Purpose）、患者资格、医学主题、计算逻辑（含可执行 Python 函数及参数 docstring，对每个带多值或权重项逐一写明各取值的含义与得分）及结果解释（Interpretation）与临床效用（Utility）。\",\n        \"对每份起草的计算器，将原始文章标题/摘要与草稿一并送入六项一致性自校验：检查草稿与原文证据的一致性（含参数不同分数定义、原文是否给出明确计算逻辑或权重、结果区间解释）并逐项给出 yes/no 判定；六项任一为 no 的草稿剔除，仅保留六项全部为 yes 的计算器并盖章通过集。\",\n        \"汇总最终保留的计算器清单（标题、目的、资格、主题、Python 函数、参数定义、结果解释、临床效用），并记录被筛除或未通过校验的文章。\"\n      ],\n      \"output\": \"一个结构化临床计算器集合（RiskCalcs 子集），每个计算器含可执行 Python 函数、参数定义、结果解释与临床效用说明，及筛选/校验判定记录。\",\n      \"success\": \"每个保留的计算器都通过六项自校验且包含可执行 Python 函数、参数定义与结果解释；被筛除或校验未通过的文章不产生计算器。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-medicine\",\n        \"subdomain\": \"clinical-risk-calculators\",\n        \"task\": \"curate-calculators\",\n        \"inputs\": [\n          {\n            \"type\": \"pubmed-articles\",\n            \"format\": \"title-abstract\"\n          },\n          {\n            \"type\": \"curation-prompt-spec\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"clinical-calculators\",\n            \"format\": \"structured-calculator\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Then, AgentMD uses GPT-4, the state-of-the-art LLM at the time of\\nthis work, to draft 24,190 structured medical calculators from these\\narticles, where each calculator includes key sections such as title,\\npurpose, patient eligibility, medical topics, computing logics (implemented as functions in Python), interpretation of results, and clinical\\nutility.\"\n        }\n      },\n      {\n        \"domain\": \"clinical-medicine\",\n        \"subdomain\": \"clinical-risk-calculators\",\n        \"task\": \"screen-articles\",\n        \"inputs\": [\n          {\n            \"type\": \"pubmed-articles\",\n            \"format\": \"title-abstract\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"screening-verdict\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"RiskCalcs is shown in Fig. \\n\\nDuring article screening, AgentMD ﬁrst applies a Boolean query\\n(patient AND (risk OR mortality) AND (score OR point OR rule OR\\ncalculator)) to search for recent articles between January 2000 and\\nApril 2023 in PubMed. \\n\\nAgentMD uses GPT-3.5-Turbo, an efﬁcient and capable LLM, to screen\"\n        }\n      },\n      {\n        \"domain\": \"clinical-medicine\",\n        \"subdomain\": \"clinical-risk-calculators\",\n        \"task\": \"self-verify-calculators\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-calculators\",\n            \"format\": \"structured-calculator\"\n          },\n          {\n            \"type\": \"pubmed-articles\",\n            \"format\": \"title-abstract\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"verification-verdict\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"possible values (e.g., 0–2), you also need to clearly deﬁne what each\\nvalue means.\\n\\n\\nThink step-by-step here.\\n\\n\\nGPT-4\\n{Output}\\nSince the drafted calculators might contain inaccuracies such as\\nhallucinations, AgentMD further uses GPT-4 to self-verify the generated calculators based on a list of six criteria shown below, such as\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"六项自校验标准的完整判据条目在样本文献中仅以示例片段出现（如参数不同分数定义、一致性检查），其余条目与判定阈值未知，需按原文完整prompt补齐后才可严格复现；\",\n      \"原方法使用 GPT-3.5-Turbo 筛选与 GPT-4 起草/校验，本次由当前模型承担，模型差异可能导致输出不同，不复现原文 33,033/24,190/2,164 等固定数值；\",\n      \"PubMed 检索需外部布尔查询接口与文章标题/摘要文本，本环境未提供该网络服务入口，故检索步骤以输入调用参数移交；\",\n      \"原文限定解码温度为 0.0；当前会话不保证该解码设置。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个保留的计算器都通过六项自校验标准，且包含可执行 Python 函数、参数定义与结果解释；被筛除的文章不产生计算器。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：文章 A“Title: Sythetic Early Mortality Score”“Abstract: In suspected sepsis patients, a two-step risk score assigns 1 point for hypotension, 2 for lactate ≥4 mmol/L, and 0-0; score 0-1 means <2% 30-day mortality, 2-3 means 5-10%, ≥4 means >15%; use for prognosis.” 第 1 步题名/摘要描述新的风险评分 -> yes。第 2 步描述先算分后把分数区间解释为死亡率的两步计算器 -> 起草含各取值定义、Python 函数、分数区间解释与临床效用的草稿。第 3 步六项均能据摘要核实 -> 全 yes 通过。第 4 步输出 calculators 含 A 的 title、purpose、patient_eligibility、medical_topics、python_function、parameter_definitions、interpretation、utility 与 verification=pass；excluded 为空。（均为匿名合成输入，非真实临床诊疗建议）\",\n  \"negative\": \"合成边界输入：文章 B“Title: Retrospective validation of a pneumonia severity index”“Abstract: We validated a prior index in 300 patients; no weights, score ranges or point definitions are reported.” 第 1 步虽描述评分/严重度工具但仍为风险评分一类且题名/摘要完整 -> 判 yes；第 2 步发现文章不是“先计算风险分数再将不同分数区间解释为风险概率”的两步式计算器且未给出权重/分段 -> 直接输出唯一“NO”并放弃起草；第 3 步不校验该文；第 4 步不产出 B 的计算器，仅在 excluded 记录第 2 步 NO 放弃及原因。另若某文缺摘要，第 1 步记 skipped 并注明缺项，不进入后续步骤。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:6bc4a7f0f127356f499efcbdfd4ba9f55b09473760c67b313560dfdcb84d8386",
+    "type": "skill",
+    "name": "mcq-majority-voting-workflow",
+    "description": "对每个多选题，依据各次运行的分析 notebook 与开放答案，由当前模型从选项（含拒绝选项）中选答，经五次运行多数投票得到共识，并在有/无拒绝选项两种场景下分别计算 precision（答对题数/已答题数）。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：MCQ 选项的生成与筛选流程细节（原文提及两轮生成与重复过滤），本流程以已提供选项与五轮运行结果作为输入。",
+      "原文选答用 LLM，当前模型替代后选择与多数投票结果可能变化，不声称复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "benchmark",
+      "subdomain": "answer-evaluation",
+      "task": "mcq-majority-voting",
+      "inputs": [
+        {
+          "type": "jupyter-notebook",
+          "format": "ipynb"
+        },
+        {
+          "type": "mcq-options",
+          "format": "json"
+        },
+        {
+          "type": "open-answer",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "consensus-answer",
+          "format": "json"
+        },
+        {
+          "type": "precision",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: mcq-majority-voting-workflow\ndescription: \"对每个多选题，依据各次运行的分析 notebook 与开放答案，由当前模型从选项（含拒绝选项）中选答，经五次运行多数投票得到共识，并在有/无拒绝选项两种场景下分别计算 precision（答对题数/已答题数）。\"\n---\n\n# mcq-majority-voting-workflow\n## 输入\nagent 的完整分析 notebook、初始问题及其 multiple-choice 选项、agent 开放答案、同一问题的五次独立运行结果。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 按问题整理输入材料：\n- 每个问题：初始问题文本、multiple-choice 选项列表（每项给出选项文本；如有选项字母/编号保留）、是否存在「insufficient information」拒绝选项、正确答案（ground truth，用于后续判对错）。\n- 同一问题下各次独立运行（通常五次）的记录：完整分析 notebook 内容、该次运行的开放答案；并附上问题及选项。\n- 检查前置条件：某问题若独立运行次数不足两次，则多数投票无意义，标记该问题为「不可投票」并在后续输出中如实标注；若不存在拒绝选项，该问题只进入无拒绝场景；若存在拒绝选项，则进入两场景。\n- 若某个问题缺少 notebook 或开放答案，记录缺口，不臆造内容。\n   预期 按问题组织的输入表 tasks：每项含 question、options（含是否含拒绝选项、拒绝选项标识 insufficient_information）、ground_truth、runs=[{run_id, notebook, open_answer}]；并记录缺项标记。\n   失败时 输入缺少问题、选项或 ground truth 时，记录缺项并停止该问题后续步骤，不影响其他问题；运行次数不足两次时该问题标注「不可投票」但仍可保留原始记录，不产生共识。\n2. 对每次运行，由当前模型直接阅读其 notebook 内容与开放答案，再从该问题的选项中选择一个答案：\n- 依据 notebook 中实际执行的分析步骤、计算结果与开放答案，判断哪一项选项与材料一致；若材料不足以确定答案，且该问题提供拒绝选项（insufficient information），则可选该拒绝选项；无拒绝选项时须在选项中选择最接近材料的一项，并记录判断依据。\n- 对每个(问题, 运行)输出所选选项标识与简短依据。\n- 说明：此处由当前模型代替原流程中负责选答的 LLM，选择结果可能与原实验不同，不声称复现原分数。\n   预期 selections：每个问题的每次运行的选择 {question, run_id, chosen_option, rationale}。\n   失败时 某次运行缺少 notebook/开放答案或选项无法匹配材料时，标注该次选择为 uncertain 并给出原因；不伪造选项，后续投票按实际可得选择数处理并在输出中注明。\n3. 对每个问题，对其各次运行的选择做多数投票得到共识答案：\n- 统计每个选项被选次数，得票最多的选项为共识。\n- 若出现票数并列最高（无唯一多数），该问题共识记为 tie（并列），列出并列选项，不强行指定；并交使用者裁决。\n- 若该问题有效选择次数不足两次，标记为不可投票。\n   预期 consensus：每个问题的多数投票共识 {question, option_votes, consensus_option 或 tie/不可投票, support_count, total_runs}。\n   失败时 某问题选择记录缺失或并列时，如实输出缺项/并列结论，不臆造共识选项，其余问题照常完成。\n4. 在两种场景下分别判定每个问题是否「已答」与是否「答对」，再计算 precision：\n- 无拒绝选项场景：共识选项为具体选项（非 tie、非不可投票）时记为已答；已答题中 consensus_option 等于 ground_truth 的记为答对。\n- 有拒绝选项场景：共识选项为「insufficient information」时视为拒绝，不计为已答；其余具体选项记为已答并按同样规则判答对。tie 与不可投票均不计为已答。\n- 每个场景 precision = 答对题数 / 已答题数；已答题数为 0 时 precision 记为 undefined（不报 0）。\n   预期 metrics：每个问题在两种场景下的 {answered, correct} 标记，以及 {no_refusal: {correct_count, answered_count, precision}, refusal: {correct_count, answered_count, precision}}。\n   失败时 若某问题无 ground truth 或共识缺失，则该问题不计入对应场景，缺项单独列出；已答题数为 0 时输出 undefined 并说明。\n5. 汇总并输出最终交付：\n- 每个问题经多数投票的共识答案（及投票分布、并列/不可投票标注）。\n- 有拒绝选项与无拒绝选项两种场景下的 precision 指标（答对题数、已答题数、precision 值）。\n- 说明：选答由当前模型完成，选择与投票结果可能与原实验不同；选项生成与重复过滤不在本流程内，输入须为已提供选项与多次运行结果。\n   预期 最终输出：共识答案表 + 两场景 precision 指标 + 缺项/限制说明。\n   失败时 若输入整体缺失或不含任何可用问题，报告无法完成并列出缺失内容，不产出猜测值。\n## 输出\n每个问题经多数投票的选项答案，以及有/无 refusal 场景下的 precision 指标。\n## 完成条件\n对每个问题给出经多数投票的选项答案并输出 precision；在提供 refusal 选项的场景中 agent 可选择「insufficient information」选项。\n对每个问题给出经多数投票的选项答案，并输出 precision；在提供 refusal 选项的场景中，agent 可选择“insufficient information”选项。\n## 离线自检\n正常输入 合成输入：问题Q1含选项A/B/insufficient information与ground truth=A，五次运行 notebook 与开放答案均支持A；问题Q2含选项A/B与ground truth=B，五次运行三次选A、两次选B。按步骤：Q1五次均选A，共识A（5票），两场景均已答且答对；Q2共识A（3票），无拒绝场景已答但答错；两场景中Q1、Q2共 answered=2，correct=1，precision=1/2。有拒绝场景中若某问题共识为 insufficient information 则不计入已答。\n条件不满足 边界输入：问题Q3含拒绝选项，五次运行两次选A、两次选B、一次选拒绝选项，A与B并列最高；按步骤记为 tie，不计为已答，并在输出中列出并列选项；问题Q4仅有两次有效选择且不足两次不可投票时标注不可投票；若所有问题均未答，则 precision 记为 undefined 而非 0。缺 notebook 或 ground truth 的问题只记录缺项，不参与统计。\n## 限制\n待确认：MCQ 选项的生成与筛选流程细节（原文提及两轮生成与重复过滤），本流程以已提供选项与五轮运行结果作为输入。\n原文选答用 LLM，当前模型替代后选择与多数投票结果可能变化，不声称复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"mcq-majority-voting-workflow\",\n    \"functionIds\": [\n      \"mcq-majority-voting-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"输入为 agent 完整分析 notebook、初始问题及其 multiple-choice 选项、agent 开放答案，以及同一问题五次独立运行结果；由当前 DSH 模型依据 notebook 从选项中选答，对五次运行做多数投票得到共识，并按有/无 refusal 两种场景计算 precision（答对题数/已答题数）。原文用 LLM 选答，换用当前模型可能改变选择与投票结果，不声称复现原分数；属文本推理与计数，无需外部调用或专用权重。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"we can pass the complete analysis notebooks to an LLM, along with the initial question\\nnow provided with the multiple-choice answer options, and\\nthe open-answer response from the initial agent run. \"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"we further employ majority voting over the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"five runs to derive a majority-based consensus across the\\niterations.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"we also conduct majority voting across the five iterations and report precision (questions answered correctly\\nover all questions answered, i.e. \"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"agent 的完整分析 notebook、初始问题及其 multiple-choice 选项、agent 开放答案、同一问题的五次独立运行结果。\",\n      \"steps\": [\n        \"按问题整理五次独立运行的 notebook 与开放答案，并附上初始问题及其 multiple-choice 选项。\",\n        \"对每次运行，依据其 notebook 内容从提供的选项中选择一个答案；在有 refusal 选项的场景中允许选择「insufficient information」。\",\n        \"对每个问题的五次运行选择做多数投票，得到共识选项答案。\",\n        \"在有 refusal 与无 refusal 两种场景下分别统计已答题数与答对题数，计算 precision（答对题数/已答题数）。\",\n        \"输出每个问题的多数投票共识答案及各场景下的 precision 指标。\"\n      ],\n      \"output\": \"每个问题经多数投票的选项答案，以及有/无 refusal 场景下的 precision 指标。\",\n      \"success\": \"对每个问题给出经多数投票的选项答案并输出 precision；在提供 refusal 选项的场景中 agent 可选择「insufficient information」选项。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"benchmark\",\n        \"subdomain\": \"answer-evaluation\",\n        \"task\": \"mcq-majority-voting\",\n        \"inputs\": [\n          {\n            \"type\": \"jupyter-notebook\",\n            \"format\": \"ipynb\"\n          },\n          {\n            \"type\": \"mcq-options\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"open-answer\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"consensus-answer\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"precision\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Specifically, after the\\nanalyses are complete, we can pass the complete analysis notebooks to an LLM, along with the initial question\\nnow provided with the multiple-choice answer options, and\\nthe open-answer response from the initial agent run. \\n\\nTo evaluate performance\\non the MCQs, we further employ majority voting over the\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：MCQ 选项的生成与筛选流程细节（原文提及两轮生成与重复过滤），本流程以已提供选项与五轮运行结果作为输入。\",\n      \"原文选答用 LLM，当前模型替代后选择与多数投票结果可能变化，不声称复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每个问题给出经多数投票的选项答案，并输出 precision；在提供 refusal 选项的场景中，agent 可选择“insufficient information”选项。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：问题Q1含选项A/B/insufficient information与ground truth=A，五次运行 notebook 与开放答案均支持A；问题Q2含选项A/B与ground truth=B，五次运行三次选A、两次选B。按步骤：Q1五次均选A，共识A（5票），两场景均已答且答对；Q2共识A（3票），无拒绝场景已答但答错；两场景中Q1、Q2共 answered=2，correct=1，precision=1/2。有拒绝场景中若某问题共识为 insufficient information 则不计入已答。\",\n  \"negative\": \"边界输入：问题Q3含拒绝选项，五次运行两次选A、两次选B、一次选拒绝选项，A与B并列最高；按步骤记为 tie，不计为已答，并在输出中列出并列选项；问题Q4仅有两次有效选择且不足两次不可投票时标注不可投票；若所有问题均未答，则 precision 记为 undefined 而非 0。缺 notebook 或 ground truth 的问题只记录缺项，不参与统计。\"\n}"
+    }
+  ]
+}

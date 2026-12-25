@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ed3472dfd7cce287cecf2672",
+  "entryVersion": "877efc612975e9d84609b30d19757556734a12be2eb57b5ee4769d3eb095bdc7",
+  "description": "本插件是 session-record-cache-control（DSH contextMemory 角色）。它真实接入 systemPrompt 与 tools 服务，实现会话内合成试验记录缓存的启停控制：默认开启，并可由 config.cacheEnabled 给出初始值；用 sessionRecordCacheControl 工具处理抽象事件。store-batch 在开关开启时把合成记录批次写入当前会话缓存；当 need-records 在同一会话中且开关开启、batchId 命中时，直接返回缓存批次并标记 injected=true，跳过检索桩，也不增加 externalFetchCalls；未命中或开关关闭时调用内部合成检索桩并计数，关闭时不写入缓存。set-switch 切换当前会话开关；inspect 读取状态。session-record-cache-control-cache 这个动态 prompt 分段把开启会话的缓存记录注入上下文，关闭或无缓存时返回空文本。导出纯状态函数供独立测试。插件只使用抽象合成记录，不接真实业务系统、不做临床判断。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f15a12afaddfde256b9a9f9dceabd2ac0f6c866ee5f98705e69304679ef145ae"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "68021950975c27598ce6a9afcb64217a21d171a1a20a5ed5eb57c336c5641ade"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "45c25755ac7f02fe6bf478cad1d98f6a7050cd0f2e7526735acede273dab75cf"
+    }
+  ]
+}

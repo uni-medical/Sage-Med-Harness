@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:5c61e779186d7942c3d2582254455fe5f0f7068916426b36ad314bc640ca5d67",
+    "type": "skill",
+    "name": "evidence-completeness-judge",
+    "description": "给定同一批医学实例（MedXpert、MMLUPro、MedMCQA、MedQA-USMLE）上底座模型与 DeepResearch 模型的作答及证据链，先在两模型均答对的子集上筛选，再抽取两条证据链，由当前模型作为 LLM 评委按附录提示评估完整性与逻辑可靠性，最后汇总结汇总结果。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：评委模型的具体选择；以 currentModel 替代可能改变判定分布，不声称复现原论文 8/149 等固定数值",
+      "需两模型均答对实例的证据链作为输入，须由上游推理或用户提供；本次组合未将其列为必需依赖"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-evaluation",
+      "subdomain": "evidence-review",
+      "task": "evidence-completeness-judge",
+      "inputs": [
+        {
+          "type": "evidence-chain",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "judgement",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: evidence-completeness-judge\ndescription: \"给定同一批医学实例（MedXpert、MMLUPro、MedMCQA、MedQA-USMLE）上底座模型与 DeepResearch 模型的作答及证据链，先在两模型均答对的子集上筛选，再抽取两条证据链，由当前模型作为 LLM 评委按附录提示评估完整性与逻辑可靠性，最后汇总结汇总结果。\"\n---\n\n# evidence-completeness-judge\n## 输入\n同一批实例上基座模型与 DeepResearch 模型各自产生的证据链（仅两模型均答对的实例）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 按统一输入格式接收实例清单，每条含 instance_id、dataset（MedXpert/MMLUPro/MedMCQA/MedQA-USMLE 之一）、底座模型作答 base_answer、底座模型证据链 base_chain、DeepResearch 模型作答 dr_answer、DeepResearch 模型证据链 dr_chain，以及数据集标准答案 gold_answer。逐条判定 ：\n- 将 base_answer、dr_answer 分别与 gold_answer 比对是否答对；只有两者均答对时保留为 both_correct=true。\n- 若任一作答答错或缺少作答，both_correct=false，保留记录但不进入后续评审。\n- 若某实例缺少答案字段或标准答案，标记为 complete=false 并注明缺项，不自行推断答对与否。\n输出实例清单及筛选标记 both_correct、complete。若输入为空或不符合上述字段结构，报告缺项并停止。\n   预期 实例清单实例筛选表（字段：instance_id、dataset、both_correct、complete、缺失字段说明），供后续步骤使用。\n   失败时 输入实例清单为空、字段结构不可解析或缺少作答/标准答案字段时，停止后续评审并向用户报告缺失字段与涉及实例；部分实例缺字段时仅将该实例标记 complete=false，其余照常筛选。\n2. 对 both_correct=true 的每条实例分别抽取两条证据链：从该实例 base_chain 中提取底座模型在推理过程中使用过的证据（检索来源、引用内容、证据与推理步骤的对应关系，按原顺序保留，不增删实质证据）；从 dr_chain 中按同样方式提取 DeepResearch 模型的证据链。输出每实例的 B 链（底座模型）与 A 链（DeepResearch 模型）文本，并标注是否可在各自证据链中定位到证据。若某实例的一侧证据链为空或无法抽取，记录该侧为不可用及原因，但保留该实例记录，不编造证据内容。\n   预期 证据链抽取结果：每条 both_correct=true 实例的 B 链文本（底座模型）、A 链文本（DeepResearch 模型）及可抽取性标记；供毛评委使用。\n   失败时 两侧证据链均不可用或输入缺少证据链字段时，该实例标记为不可评审并记录原因，不进入评委；仅一侧不可用时记录该侧缺失并继续提交评委，由评委在输入不完整时处理。\n3. 由当前模型作为 LLM 评委，逐条评审可评审实例，按附录评估提示的判据比较 A 链（DeepResearch 模型）与 B 链（底座模型）：\n- 维度一：完整性（comprehensiveness）——证据链覆盖回答问题所需关键证据的范围与深度，是否系统收集相关且有用的证据，是否存在关键证据缺口。\n- 维度二：逻辑可靠性（logically reliable）——证据链的推理步骤是否逻辑连贯、证据如何支撑结论、是否存在无据跳步、错误归因或自相矛盾。\n- 判定的唯一输出为：A（DeepResearch 模型的证据链更完整且逻辑可靠）、B（底座模型的证据链更完整且逻辑可靠）或 tie（质量相当、不可比较或证据链均缺失而无法形成可辩护的优先判断）。\n- 每条实例给出简明判据说明，引用证据链中具体片段支撑判定；若一方证据链不足或双方质量相当，判 tie，不臆造优先方；评委不因模型名称、长度等无关信息直接取胜。\n- 评委为当前模型，非原论文所用评委模型，判断分布可能不同，不声称复现原论文数值；评委输入应遮去模型名称（以 A/B 代称）以减少名称偏差。\n输出每条实例的 preferred_model 判定与判据。\n   预期 逐实例评委判定表（字段：instance_id、A 链摘要、B 链摘要、preferred_model=A/B/tie、判据），供汇总结汇总。\n   失败时 输入证据链缺失导致无法形成可比较输入时，该实例记 tie 并注明不可评审原因；当前模型无法给出有依据判断时记 tie，不编造判据；部分实例评审失败不影响其余实例汇总结汇总。\n4. 汇总第 3 步的逐实例判定与第 1、2 步的筛选状态，输出最终结果：\n- 每条 both_correct=true 且完成评审的实例输出 instance_id、dataset、preferred_model（A/B/tie）与简明判据，其中 preferred_model 对应固定字段 preferred_model 的枚举 [DeepResearch, base, tie]。\n- 逐条输出判定总数（DeepResearch/base/tie）及按数据集的分组计数。\n- 对未进入评审的实例（both_correct=false）明确列出原因；对不可评审实例列出缺项。\n- 注明评委为当前模型、判定为方法层面的比较结果，不声称复现原论文特定比例。\n同一输入可重复运行，但评委判断可能因批次或提示微小差异波动，需注明每条结果来自同一次评审。\n   预期 最终交付物：逐实例证据链优劣判定表（含 instance_id、dataset、preferred_model、判据）与汇总结汇总计数、未进入评审实例列表及模型差异说明。\n   失败时 任一步骤输入缺失或未经评审实例时，final 输出中如实列出未评审与缺项实例，不为其填默认判定；汇总计数仅覆盖已完成评审实例并标明总数口径。\n## 输出\n每条实例的证据链优劣判定结果\n## 完成条件\n每条实例给出两模型证据链中更完整可靠的一方，判定由 LLM 评委依据给定评估提示完成\n每条实例给出两模型证据链中更完整可靠的一方，判定由 LLM 评委依据给定评估提示完成\n## 离线自检\n正常输入 合成输入：2 条实例，id=i1（MedXpert）两模型均答对且各有完整证据链，i2（MMLUPro）两模型均答对但 dr_chain 有完整引用证据而 base_chain 证据链简短逻辑略弱但均可用。第 1 步筛得 both_correct=true。第 2 步抽取 A/B 两侧链（A=DeepResearch，B=base）。第 3 步评委逐实例评估完整性与逻辑可靠性：i1 中 A 链覆盖关键证据与推理步骤，较 B 更完整，判 A（DeepResearch）；i2 两侧均覆盖关键证据且推理连贯，差异不构成可辩护优先，判 tie。第 4 步输出两实例 preferred_model（DeepResearch、tie）及计数 DeepResearch=1、tie=1，注明评委为当前模型。\n条件不满足 合成输入：3 条实例，id=n1（MedQA-USMLE）base 答对而 dr 答错，第 1 步 both_correct=false，不进入第 2-3 步，最终列出原因；id=n2（MedMCQA）两模型均答对但缺少 dr_chain 字段，第 2 步标不可用，第 3 步因不可比较判 tie 并注明不可评审；id=n3（MedXpert）两模型均答对但证据链均为空，同样判 tie 并记录缺项。第 4 步输出仅覆盖可评审实例的计数，不将 n1 纳入证据链优劣判定，不编造缺失证据。\n## 限制\n待确认：评委模型的具体选择；以 currentModel 替代可能改变判定分布，不声称复现原论文 8/149 等固定数值\n需两模型均答对实例的证据链作为输入，须由上游推理或用户提供；本次组合未将其列为必需依赖\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"evidence-completeness-judge\",\n    \"functionIds\": [\n      \"evidence-completeness-judge\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文对两模型均答对的实例（MedXpert、MMLUPro、MedMCQA、MedQA-USMLE），抽取各自产生的证据链，用 LLM 评委判断哪条链更完整且逻辑更可靠，评估提示见原文附录。输入为两模型证据链，操作是静态判读，currentModel 可直接依原文评估提示完成，无需外部工具或专用权重；评委模型差异需注明且不声称复现原论文分数。属独立量表评审流程，故生成 workflow skill。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To more directly assess how D EEP M ED benefits\\nfrom the DeepResearch paradigm—particularly in\\nevidence seeking and hallucination reduction—we\\ncompare it with its base model on instances where\\nboth models answer correctly (MedXpert, MMLUPro, MedMCQA, and MedQA-USMLE). For each\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"such instance, we extract the evidence chains produced by the two models and use an LLM judge\\nto determine which chain is more comprehensive\\nand logically reliable. The evaluation prompt is\\nprovided in Appendix. \\n\\nThe results in Fig. 8\\nshow that D EEP M ED overwhelmingly produces\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"evidence chains with higher completeness and reliability, suggesting that its medical judgments under\\nthe DR paradigm are more credible.\\n\\n\\n\\nWe present D EEP M ED, a DeepResearch model tailored for medical questions that bridges task and\\ntool-scaling gaps between general-purpose DR systems and medical reasoning. D EEP M ED combines\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"同一批实例上基座模型与 DeepResearch 模型各自产生的证据链（仅两模型均答对的实例）\",\n      \"steps\": [\n        \"筛选两模型均答对的实例\",\n        \"对每个实例分别抽取基座模型与 DeepResearch 模型的证据链\",\n        \"按原文附录评估提示，由当前模型作为 LLM 评委判断哪条链更完整且逻辑更可靠\",\n        \"汇总并输出每条实例的证据链优劣判定结果\"\n      ],\n      \"output\": \"每条实例的证据链优劣判定结果\",\n      \"success\": \"每条实例给出两模型证据链中更完整可靠的一方，判定由 LLM 评委依据给定评估提示完成\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-evaluation\",\n        \"subdomain\": \"evidence-review\",\n        \"task\": \"evidence-completeness-judge\",\n        \"inputs\": [\n          {\n            \"type\": \"evidence-chain\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"judgement\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"To more directly assess how D EEP M ED benefits\\nfrom the DeepResearch paradigm—particularly in\\nevidence seeking and hallucination reduction—we\\ncompare it with its base model on instances where\\nboth models answer correctly (MedXpert, MMLUPro, MedMCQA, and MedQA-USMLE). For each\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：评委模型的具体选择；以 currentModel 替代可能改变判定分布，不声称复现原论文 8/149 等固定数值\",\n      \"需两模型均答对实例的证据链作为输入，须由上游推理或用户提供；本次组合未将其列为必需依赖\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条实例给出两模型证据链中更完整可靠的一方，判定由 LLM 评委依据给定评估提示完成\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：2 条实例，id=i1（MedXpert）两模型均答对且各有完整证据链，i2（MMLUPro）两模型均答对但 dr_chain 有完整引用证据而 base_chain 证据链简短逻辑略弱但均可用。第 1 步筛得 both_correct=true。第 2 步抽取 A/B 两侧链（A=DeepResearch，B=base）。第 3 步评委逐实例评估完整性与逻辑可靠性：i1 中 A 链覆盖关键证据与推理步骤，较 B 更完整，判 A（DeepResearch）；i2 两侧均覆盖关键证据且推理连贯，差异不构成可辩护优先，判 tie。第 4 步输出两实例 preferred_model（DeepResearch、tie）及计数 DeepResearch=1、tie=1，注明评委为当前模型。\",\n  \"negative\": \"合成输入：3 条实例，id=n1（MedQA-USMLE）base 答对而 dr 答错，第 1 步 both_correct=false，不进入第 2-3 步，最终列出原因；id=n2（MedMCQA）两模型均答对但缺少 dr_chain 字段，第 2 步标不可用，第 3 步因不可比较判 tie 并注明不可评审；id=n3（MedXpert）两模型均答对但证据链均为空，同样判 tie 并记录缺项。第 4 步输出仅覆盖可评审实例的计数，不将 n1 纳入证据链优劣判定，不编造缺失证据。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/21fd6507b573abc685c4f0cd",
+  "entryVersion": "af7e868a98c051b5f77b919069efe80ef8be055ea980caee59ed3bd75ab25689",
+  "description": "本插件 med-duplicate-query-block 在 Cordis/DSH 的 tools 预处理层注册同步守卫。每次工具调用到达时，同步读取 exec.name 与 exec.arguments，从 arguments 对象或 JSON 字符串中取 query（字符串）；以（工具名, 查询字符串）的精确二元组作为身份，按会话记录已放行调用。若本次二元组在该会话已出现，则守卫返回带 medDuplicateQueryBlock 通知文本的拒绝结果，宿主不执行该调用并把原因回传模型；若工具名或查询字符串不同、或调用不含 query，则不拦截且不发送重复通知。首次放行的查询身份写入该会话记录。会话按 session.id 分开；无 id 的会话对象用 WeakMap，裸调用用隔离默认桶；按 LRU 上限 512 清理并随插件卸载释放守卫和状态。插件导出 apply、纯判定与状态工厂，供测试直接核验。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "d44b61fcd63c8444bae3a0c0084e1f033acc2b8091efceda3b68e18437b0909a"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c746b1606b638c23e2bff5989ed34ce77f910218f44371206f3e5f3fecab2450"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a9f5276b6f54cf0af94c1c13451c7a1dc5ad8bb0715168562365ce179c654855"
+    }
+  ]
+}

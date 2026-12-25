@@ -1,0 +1,84 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:b83f2091920b5d15c3e5f591ec593798f97ba5350472f6d36e07ddae867a0b15",
+    "name": "py-worldmodel-predict-outcome-c8eccf38b1af",
+    "source": {
+      "repository": "https://github.com/FreedomIntelligence/SepsisAgent",
+      "revision": "06040d2388cbf7733bbf06f0f349d40ed3aacb13"
+    },
+    "description": "py-worldmodel-predict-outcome-c8eccf38b1af --json {\"init\":{...},\"args\":{...}} ·     def predict_outcome(self, obs_window, mask_window, static_features, action_window): Predict 90-day mortality from a trajectory window.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Predict 90-day mortality from a trajectory window.",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "init/model_dir"
+          },
+          {
+            "type": "torch.device",
+            "format": "init/device"
+          },
+          {
+            "type": "unknown",
+            "format": "args/obs_window"
+          },
+          {
+            "type": "unknown",
+            "format": "args/mask_window"
+          },
+          {
+            "type": "unknown",
+            "format": "args/static_features"
+          },
+          {
+            "type": "unknown",
+            "format": "args/action_window"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "sepsis",
+      "subdomain": "outcome-prediction",
+      "task": "mortality-risck",
+      "inputs": [
+        {
+          "type": "patient-trajectory",
+          "format": "state-action-sequence"
+        },
+        {
+          "type": "static-features",
+          "format": "scaled-vector"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "mortality-probablity",
+          "format": "death-probility"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/FreedomIntelligence/SepsisAgent\",\n  \"revision\": \"06040d2388cbf7733bbf06f0f349d40ed3aacb13\",\n  \"directory\": \"\",\n  \"bin\": \"py-worldmodel-predict-outcome-c8eccf38b1af\",\n  \"python\": {\n    \"path\": \"worldmodel_inference.py\",\n    \"sha256\": \"97517d10e4a7d3e0c43f343a4b365705405107b40e5bb5cb27b3d37971e01142\",\n    \"name\": \"WorldModel.predict_outcome\",\n    \"signature\": \"    def predict_outcome(self, obs_window, mask_window, static_features, action_window):\",\n    \"description\": \"Predict 90-day mortality from a trajectory window.\",\n    \"parameters\": [\n      {\n        \"name\": \"obs_window\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"mask_window\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"static_features\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"action_window\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\",\n    \"method\": {\n      \"kind\": \"instance\",\n      \"constructorSignature\": \"    def __init__(self, model_dir: str, device: torch.device):\",\n      \"constructorParameters\": [\n        {\n          \"name\": \"model_dir\",\n          \"annotation\": \"str\",\n          \"required\": true\n        },\n        {\n          \"name\": \"device\",\n          \"annotation\": \"torch.device\",\n          \"required\": true\n        }\n      ]\n    }\n  },\n  \"project\": {\n    \"entry\": \"worldmodel_inference.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"worldmodel_inference.py\",\n        \"sha256\": \"97517d10e4a7d3e0c43f343a4b365705405107b40e5bb5cb27b3d37971e01142\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5cfedccdbd538268785c510dca21195b5fc7d03b39248eb24eeab08087ede7f5\",\n          \"requirement\": \"numpy==2.1.2\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5cfedccdbd538268785c510dca21195b5fc7d03b39248eb24eeab08087ede7f5\",\n          \"requirement\": \"torch==2.8.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/6274a458bbf331959f8cd857",
+  "entryVersion": "3cef174d89311ba88b1ebe4aa3202b4bbdf06800fb167bfcabf73a9d800ee999",
+  "description": "健康教练（HC）上下文记忆插件，以默认叠加方式挂载到 DSH 的 systemPrompt 服务，不替换任何原生服务。结构化上下文保存在插件自有服务 hcContextMemory 中，按会话隔离维护五项状态：用户目标、约束、偏好、反馈、交互摘要。每次组装提示时，通过 ctx.systemPrompt.context({ name: 'hc-context-memory-structured', order, text }) 读取当前会话的结构化上下文，并生成动态 section；因此记忆更新后，下一次 assemble 的结果会立即变化。插件提供一个不带条件的工具 hc_context_memory，用于完成五类操作：get、upsert（按目标/约束/偏好/反馈/摘要分别写入或追加）、confirm（确认目标与约束）、summary（生成对话结束摘要并重申关键要点）、reset（清理会话上下文）。纯逻辑函数 summarizeContext、validateUpdate、applyUpdate、formatContextSection 已导出，便于单元测试。会话结束时可调用 reset 清理对应状态，插件卸载时通过 ctx.effect 清空全部会话状态。本插件不注册定时器，不写审计记录，不调用原生 AgentFactory。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5a04f1a9c4742c2aa69597cf05cd3ed0fac4a477b862f5d7f0f812730685b299"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1e9d864c45375a396e62516a70316833a409463d0cf6e895d0f15837269a86fb"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "de8da7a359ff412c9d648af87617cfa11aa0ed90a2d35f2e7aa36ba45e618290"
+    }
+  ]
+}

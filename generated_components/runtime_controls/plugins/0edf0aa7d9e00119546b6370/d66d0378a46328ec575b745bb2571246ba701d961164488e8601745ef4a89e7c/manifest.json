@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/0edf0aa7d9e00119546b6370",
+  "entryVersion": "d66d0378a46328ec575b745bb2571246ba701d961164488e8601745ef4a89e7c",
+  "description": "本插件实现 EGIP 协议中由 contextMemory 角色负责的上下文控制部分（角色视图 R 与已获取证据接口 E）。每轮通过 ctx.systemPrompt.section 动态组装医生可见上下文：注入初始目标 s0、可选候选标签 K（标注为假设）、交互历史 h_t 与结果盲化动作菜单，硬剔除私有状态中的参考目标 Y、未请求测量记录 M 以及未经交互披露的患者事实 P；当到达获取阶段终点（runTurnIndex 达到 terminalAfter，默认 19）时构造终端输入并只注入由历史中按顺序提取的 Patient/Measurement 观察事件（保留问题/请求上下文与来源/可用性元数据），排除 Doctor/Interface 事件作为独立观察，并附加终端指令：未知或不可用结果不得视为正常发现、候选标签与医生断言仅为假设。重复测量请求、过早诊断标记被替换为固定澄清问题；无效请求按接口反馈不入观察。提供工具 egip_ctx_configure / egip_ctx_set_state / egip_ctx_record_event / egip_ctx_render / egip_ctx_terminal，裸调用回退到最近操作会话状态桶并与具 agent 会话共享同一状态。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "3c36af6223c4ce55e3de10631bf8c4b8c7f71043cc7509a4022cc20bb4340d77"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "e06009d270011365dc1b4ef8f406a319f257659bd401d593226e0d05cd3e8e87"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "d61686939297e22f5208ba1965c1caa22353828e2b533de1afb4afb30300036f"
+    }
+  ]
+}

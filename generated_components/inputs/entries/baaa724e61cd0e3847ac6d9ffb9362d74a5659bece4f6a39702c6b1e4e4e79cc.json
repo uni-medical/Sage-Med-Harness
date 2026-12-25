@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:09d55fab81df7f836cdc1e33945b2028c6d7261bbd08884920fba9964512b20a",
+    "name": "py-flatten-checklist-json-8b3e69356f9e",
+    "source": {
+      "repository": "https://github.com/skylynf/agent-medu",
+      "revision": "781f5e5ebc99ce7f65d68b72869bacae305b5102"
+    },
+    "description": "py-flatten-checklist-json-8b3e69356f9e --json <JSON 对象> · def flatten_checklist_json(checklist_json: dict | None) -> dict[str, int]: 把 training_sessions.checklist_json（嵌套结构）拍平成 {item: 0/1}",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "把 training_sessions.checklist_json（嵌套结构）拍平成 {item: 0/1}",
+        "inputs": [
+          {
+            "type": "dict | None",
+            "format": "checklist_json"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "dict[str, int]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-education",
+      "subdomain": "process-monitoring",
+      "task": "flatten-checklist-json",
+      "inputs": [
+        {
+          "type": "checklist",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "checklist-flat",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/skylynf/agent-medu\",\n  \"revision\": \"781f5e5ebc99ce7f65d68b72869bacae305b5102\",\n  \"directory\": \"\",\n  \"bin\": \"py-flatten-checklist-json-8b3e69356f9e\",\n  \"python\": {\n    \"path\": \"evaluate/scoring.py\",\n    \"sha256\": \"019b35ee27a26c64964f3d0f4bb21df6e7891b7e536e665969893eb870e3c3f2\",\n    \"name\": \"flatten_checklist_json\",\n    \"signature\": \"def flatten_checklist_json(checklist_json: dict | None) -> dict[str, int]:\",\n    \"description\": \"把 training_sessions.checklist_json（嵌套结构）拍平成 {item: 0/1}\",\n    \"parameters\": [\n      {\n        \"name\": \"checklist_json\",\n        \"annotation\": \"dict | None\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"dict[str, int]\"\n  },\n  \"project\": {\n    \"entry\": \"evaluate/scoring.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"evaluate/__init__.py\",\n        \"sha256\": \"b21715dbddf87b2c9d188fc169b87c6d824ce672db7ee5eaf56f4fafb9ebcafe\"\n      },\n      {\n        \"path\": \"evaluate/scoring.py\",\n        \"sha256\": \"019b35ee27a26c64964f3d0f4bb21df6e7891b7e536e665969893eb870e3c3f2\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"yaml\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

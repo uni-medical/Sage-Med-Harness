@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/018cea0ce5f91bbdf2de4695",
+  "entryVersion": "37ffe8a7cc7a1db88c8a9ea18478f9a4154fccba598528bb3219053120c6cf94",
+  "description": "bounded-refinement-loop 是 Cordis 运行时的会话事件与编排控制插件，只控制抽象修订循环。它监听全局 session/event 的 turn/end，并提供同路径可调用工具；按会话记录已发生的修订步数。只有运行配置显式给出正整数 maxSteps（apply 配置或 configure 工具，未给时不启用且无默认），并且已收到更新后的允许聚合评估指标时，才推进：步数加一后若低于上限，把该聚合指标以用户消息 JSON 通过已绑定 agent 的 followup 交给下一轮修订；若达到或超过上限，则删除会话状态，不再发起下一轮并返回最终聚合指标。指标入口只接受材料列出的扁平均聚统计（AUROC、coverage、utility/U、Youden's J、Jaccard）的有限数值，拒绝数组、嵌套、非数值和未知或记录级字段。工具包括 configure、metrics、revision-end、clear；其中 revison-end 与 turn/end 共用同一决策路径。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "c66588a090c54f70b90c043cad84810a2d7888ada5b982199a25cc7fe4762644"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "c63c9b282b698e0567173156a11fe23d8602a3f948ee29e8bcd0f68488ba62a3"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "91b089b14c7fdae093bbdc13c0d44efb31ac37a7bb78e80a0ff9457d21864691"
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:519eeaeef7f7886fb3419c4d7a0e21b42e5334ead3a8efe652adb525dfa6d15d",
+    "name": "py-get-observation-prompt-02840428aa82",
+    "source": {
+      "repository": "https://github.com/MiRL-IITM/medpao-agent",
+      "revision": "306088c73cf5ea29d27c3ace71a63a439357df2d"
+    },
+    "description": "py-get-observation-prompt-02840428aa82 --json <JSON 对象> · def get_observation_prompt(state: PAOState, tool_result: str, is_final_step: bool = False) -> str: Generate prompt for observation phase.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Generate prompt for observation phase.",
+        "inputs": [
+          {
+            "type": "PAOState",
+            "format": "state"
+          },
+          {
+            "type": "str",
+            "format": "tool_result"
+          },
+          {
+            "type": "bool",
+            "format": "is_final_step"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "str"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical",
+      "subdomain": "agent-orchestration",
+      "task": "observation-prompt",
+      "inputs": [
+        {
+          "type": "pao-state",
+          "format": "json"
+        },
+        {
+          "type": "tool-result",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "prompt",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/MiRL-IITM/medpao-agent\",\n  \"revision\": \"306088c73cf5ea29d27c3ace71a63a439357df2d\",\n  \"directory\": \"\",\n  \"bin\": \"py-get-observation-prompt-02840428aa82\",\n  \"python\": {\n    \"path\": \"mcp_client.py\",\n    \"sha256\": \"b473b47b79b0117ea886c8eb10250b2dd49675286c056f3959d3bc9587bf1164\",\n    \"name\": \"get_observation_prompt\",\n    \"signature\": \"def get_observation_prompt(state: PAOState, tool_result: str, is_final_step: bool = False) -> str:\",\n    \"description\": \"Generate prompt for observation phase.\",\n    \"parameters\": [\n      {\n        \"name\": \"state\",\n        \"annotation\": \"PAOState\",\n        \"required\": true\n      },\n      {\n        \"name\": \"tool_result\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"is_final_step\",\n        \"annotation\": \"bool\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"str\"\n  },\n  \"project\": {\n    \"entry\": \"mcp_client.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"mcp_client.py\",\n        \"sha256\": \"b473b47b79b0117ea886c8eb10250b2dd49675286c056f3959d3bc9587bf1164\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"huggingface_hub\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"mcp\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"regex\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

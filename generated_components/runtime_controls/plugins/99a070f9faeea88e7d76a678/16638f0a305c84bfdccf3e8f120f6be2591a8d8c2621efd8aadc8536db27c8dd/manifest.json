@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/99a070f9faeea88e7d76a678",
+  "entryVersion": "16638f0a305c84bfdccf3e8f120f6be2591a8d8c2621efd8aadc8536db27c8dd",
+  "description": "本插件是决策时升级路由控制（orchestration）：挂载 Cordis 服务 medEscalationRoutingControl、工具 medRouteControl 与 session/event 会话监听，不访问真实业务系统或个人记录，只消费宿主传入的合成单模型完成状态与路由策略。启用开关且策略判定 use_multi=1 时，控制不返回单模型结果，而是调用宿主提供的四阶段流水线 runner（extraction→radiological_formulation→internal_medicine_formulation→synthesis），返回流水线最终结果；停用、use_multi=0 或策略未命中时直接返回单模型结果且不调用流水线。支持 always_single、always_multi、heuristic_a（normality=Normal 且 severityLevel=2）、heuristic_b（离线合成标签下预测与真实标签交集为空）、learned_logistic（调用宿主已训练预测器）与 hindsight_oracle。开关 enabled 与 strategy/mode 可独立配置；缺依赖时失败关闭。状态按 sessionId 隔离，提供状态读取与清理。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "b4a5592ac6f260ac3eb6c0edd27142bf78aaa5a3cc704bda483680b801ee3aa0"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "0f0ef9d971a0462a45b64ee52338a7700399ac5dddb0d2e0a68311bb77dc4330"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "b540ac38a3a3af66a533e75a0d9daccf4d71e01cffa5fb5d68a39b9a3a5524c6"
+    }
+  ]
+}

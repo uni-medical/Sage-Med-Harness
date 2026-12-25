@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:81aeb2881421133d13b12981f93d989e6e6fc726c8d4af94515a4f51d06e9372",
+    "type": "skill",
+    "name": "postcall-satisfaction-survey",
+    "description": "对已完成的AI照护通话执行通话后问卷评定：仅在已完成通话结束时采集NPS意向评分与满意度评分，按1-6/7-8/9-10分类NPS，校验1-10区间，并标注服务名称占位符是否已确认。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：NPS 问题的占位符 <INSERT PRACTICE NAME> 应填入的实际服务名称。",
+      "NPS 与满意度仅在已完成通话结束时采集，部分完成通话无此数据；若上游通话记录未标完成状态则无法判定是否施测。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "health-care",
+      "subdomain": "patient-experience",
+      "task": "postcall-survey-scoring",
+      "inputs": [
+        {
+          "type": "call-record",
+          "format": "text"
+        },
+        {
+          "type": "survey-response",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "nps-category",
+          "format": "text"
+        },
+        {
+          "type": "satisfaction-score",
+          "format": "integer"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: postcall-satisfaction-survey\ndescription: \"对已完成的AI照护通话执行通话后问卷评定：仅在已完成通话结束时采集NPS意向评分与满意度评分，按1-6/7-8/9-10分类NPS，校验1-10区间，并标注服务名称占位符是否已确认。\"\n---\n\n# postcall-satisfaction-survey\n## 输入\n一次已完成的通话，以及患者在通话结束后对两个问题的作答。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取输入：一次通话的通话记录（含通话状态字段）、患者在通话结束后对两个问题的作答、服务名称配置（若用户已提供）。识别两个问题：Q1为NPS题“On a scale of 1-10, how likely are you to recommend this AI care service to another patient <INSERT PRACTICE NAME>?”，Q2为满意度题“On a scale of 1 to 10, how would you rate this call?”（1=very dissatisfied，10=very satisfied）。先只看状态，不读分值；通话记录中无状态字段时记为“状态缺失/无法判定”，不猜测。\n   预期 通话状态判定（已完成 / 部分完成或未完成 / 状态缺失）与两份作答的原始取值。\n   失败时 若通话记录缺失或既无通话状态字段也无任何作答，则该条无法评定：不产出任何问卷结果，报告“通话记录或状态字段缺失”，继续处理其余可用记录。\n2. 依据通话状态分支：\n- 通话状态为已完成：进入后续评分步骤。\n- 通话状态为部分完成或未完成：不采集、不推测后测问卷；即使记录中附带分值也标记为无效数据，不纳入评分。\n- 状态缺失：无法判定是否应施测；不产出问卷结果，标记“状态缺失无法判定是否施测”。\n已完成通话若缺少Q1或Q2任一作答，只记录该缺项，不补填、不猜测。\n   预期 可进入评分流程的记录清单（仅已完成通话及其两题原始作答），或状态不符/缺失的记录清单（记为空数据、不输出问卷值）。\n   失败时 无任何已完成通话时，不产生问卷结果，报告“无可评定的已完成通话”；若状态字段与作答互相矛盾（如未完成却有分值），按状态字段优先，输出空问卷，并在报告中注明矛盾。\n3. 读取Q1（NPS意向题）作答并做范围校验：分值必须为1至10的整数（含端点）。通过校验则保留原分值；超出1-10、非整数、空白或多值均为无效作答，记为缺失，不截断、不四舍五入、不猜测。\n   预期 每条已完成通话的Q1校验状态（有效分值1-10 / 无效或缺失）。\n   失败时 Q1无效时仅使该记录的NPS分类缺失，不影响其Q2满意度评分；不输出任何推测分值。\n4. 对校验通过的Q1分值按标准NPS分类：{\"1,2,3,4,5,6\":\"detractors\",\"7,8\":\"passives\",\"9,10\":\"promoters\"}。Q1无效或缺失时不输出NPS分类，仅标记为缺失。不在此步计算净推荐值，也不将分类反推为分值。\n   预期 每条已完成通话的NPS分类（detractors / passives / promoters）或“NPS缺失”。\n   失败时 Q1缺失或其分类无法判定时，该条NPS分类留空并报告缺项；其余记录照常完成。\n5. 读取Q2（满意度题）作答并做范围校验：分值必须为1至10的整数（含端点），1表示very dissatisfied，10表示very satisfied。通过校验则保留原分值；超出1-10、非整数、空白或多值均为无效作答，记为缺失，不截断。Q2的核对独立于Q1：Q1有效不影响Q2判定，Q1缺失不影响Q2评分。\n   预期 每条已完成通话的满意度评分（1-10整数）或“满意度缺失”。\n   失败时 Q2无效或缺失时仅该条满意度评分留空并报告缺项，不影响其NPS分类；不以默认值替代。\n6. 汇总每条已完成通话：输出NPS分类结果（或缺失）、满意度评分（或缺失），并按Q1题中占位符<INSERT PRACTICE NAME>核对服务名称是否已确认：用户提供了具体服务名称则填入并标注“已确认”；未提供则保留占位符原文并标注“服务名称待确认，占位符<INSERT PRACTICE NAME>未填”。对状态缺失或部分完成的记录，输出“无后测问卷数据”。最终交付上述清单，并汇总两类缺失（NPS缺失、满意度缺失）与状态相关空记录。\n   预期 最终交付：每条已完成通话的NPS分类与满意度评分、服务名称确认状态、以及状态不符/缺失记录的空数据清单。\n   失败时 若全部记录均无有效Q1/Q2且无法产出任何评分结果，则停止并报告缺失项及原因（通话状态、作答缺失或区间无效）；仍须列出交流中已确认的状态字段与服务名称配置。\n## 输出\n每次已完成通话的 NPS 分类结果与满意度评分（1-10）。\n## 完成条件\n每条已完成通话都记录了两个问题的作答；NPS 作答被正确归入 detractors/passives/promoters 三类；满意度评分落在 1-10 区间。\n每条已完成通话都记录了两个问题的作答；NPS 作答被正确归入 detractors/passives/promoters 三类；满意度评分落在 1-10 区间。\n## 离线自检\n正常输入 合成输入：通话状态为“已完成”；Q1作答=9（整数，在1-10内）；Q2作答=8（整数，在1-10内）；未提供服务名称。推得：第1步读取到状态=已完成，第2步进入评分，第3步Q1=9在1-10通过，第4步9落入9-10得“promoters”，第5步Q2=8在1-10通过得满意度8分，第6步输出NPS=promoters、满意度=8，并标注“服务名称待确认，占位符<INSERT PRACTICE NAME>未填”。\n条件不满足 合成输入：通话状态为“部分完成”；Q1作答=7；Q2作答=11。推得：第1步状态=部分完成，第2步不采集后测问卷，Q1/Q2均标为无效数据、不纳入评分；第3至5步对该记录不产出Q1校验、NPS分类或满意度评分；第6步该记录输出“无后测问卷数据”。不再对违反1-10的Q2=11做截断或补值；若同时提供其他已完成且作答有效（如Q1=5、Q2=3）的记录，那条则正常输出NPS=detractors、满意度=3。\n## 限制\n待确认：NPS 问题的占位符 <INSERT PRACTICE NAME> 应填入的实际服务名称。\nNPS 与满意度仅在已完成通话结束时采集，部分完成通话无此数据；若上游通话记录未标完成状态则无法判定是否施测。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"postcall-satisfaction-survey\",\n    \"functionIds\": [\n      \"postcall-satisfaction-survey\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"currentModel 可直接完成：在已完成通话结束时按原文两问施测（NPS 1-10 按 1-6 detractors、7-8 passives、9-10 promoters 归类；满意度 1-10 评分），并校验评分区间与仅对已完成通话采集的约束；若移除它将缺少“通话后 NPS 分类与满意度评分”这一独立结果。属独立多步量表评审规程，无需外部入口。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"NPS was collected through postcall surveys administered at the end of\\neach completed call, asking patients, “On a scale of 1‐10,\\nhow likely are you to recommend this AI care service to\\nanother patient <INSERT PRACTICE NAME>?” NPS scores\\nwere calculated using standard methodology, with responses\\ncategorized as detractors (1-6), passives (7-8), or promoters\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"(9-10). Patient satisfaction ratings were measured through\\npostcall surveys using a 10-point Likert scale asking patients,\\n“On a scale of 1 to 10, how would you rate this call?”\\nwith responses ranging from 1 (very dissatisfied) to 10 (very\\nsatisfied). These ratings provided direct feedback on the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"patient experience and perceived value of the AI interactions.\\nSatisfaction measures were collected by the AI agent at the\\nend of the call. Because NPS and satisfaction were collected\\nonly at the end of completed calls, analyses of patient-reported outcomes used a reduced sample relative to all calls.\\n\\n\\n\\n4\\n(page number not for citation purposes)\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次已完成的通话，以及患者在通话结束后对两个问题的作答。\",\n      \"steps\": [\n        \"读取通话记录与患者两个问题的作答。\",\n        \"确认该通话状态为已完成；部分完成通话不采集后测问卷，记录缺失即可。\",\n        \"读取 NPS 问题“On a scale of 1-10, how likely are you to recommend this AI care service to another patient <INSERT PRACTICE NAME>”的作答并校验落在 1-10。\",\n        \"按标准方法归类 NPS 作答：1-6 归为 detractors，7-8 归为 passives，9-10 归为 promoters。\",\n        \"读取满意度问题“On a scale of 1 to 10, how would you rate this call?”的作答并校验落在 1-10（1 为 very dissatisfied，10 为 very satisfied）。\",\n        \"输出 NPS 分类结果与满意度评分，并标注占位符 <INSERT PRACTICE NAME> 的实际服务名称是否已确认。\"\n      ],\n      \"output\": \"每次已完成通话的 NPS 分类结果与满意度评分（1-10）。\",\n      \"success\": \"每条已完成通话都记录了两个问题的作答；NPS 作答被正确归入 detractors/passives/promoters 三类；满意度评分落在 1-10 区间。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"health-care\",\n        \"subdomain\": \"patient-experience\",\n        \"task\": \"postcall-survey-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"call-record\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"survey-response\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"nps-category\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"satisfaction-score\",\n            \"format\": \"integer\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"NPS was collected through postcall surveys administered at the end of\\neach completed call, asking patients, “On a scale of 1‐10,\\nhow likely are you to recommend this AI care service to\\nanother patient <INSERT PRACTICE NAME>?” NPS scores\\nwere calculated using standard methodology, with responses\\ncategorized as detractors (1-6), passives (7-8), or promoters\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：NPS 问题的占位符 <INSERT PRACTICE NAME> 应填入的实际服务名称。\",\n      \"NPS 与满意度仅在已完成通话结束时采集，部分完成通话无此数据；若上游通话记录未标完成状态则无法判定是否施测。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条已完成通话都记录了两个问题的作答；NPS 作答被正确归入 detractors/passives/promoters 三类；满意度评分落在 1-10 区间。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：通话状态为“已完成”；Q1作答=9（整数，在1-10内）；Q2作答=8（整数，在1-10内）；未提供服务名称。推得：第1步读取到状态=已完成，第2步进入评分，第3步Q1=9在1-10通过，第4步9落入9-10得“promoters”，第5步Q2=8在1-10通过得满意度8分，第6步输出NPS=promoters、满意度=8，并标注“服务名称待确认，占位符<INSERT PRACTICE NAME>未填”。\",\n  \"negative\": \"合成输入：通话状态为“部分完成”；Q1作答=7；Q2作答=11。推得：第1步状态=部分完成，第2步不采集后测问卷，Q1/Q2均标为无效数据、不纳入评分；第3至5步对该记录不产出Q1校验、NPS分类或满意度评分；第6步该记录输出“无后测问卷数据”。不再对违反1-10的Q2=11做截断或补值；若同时提供其他已完成且作答有效（如Q1=5、Q2=3）的记录，那条则正常输出NPS=detractors、满意度=3。\"\n}"
+    }
+  ]
+}

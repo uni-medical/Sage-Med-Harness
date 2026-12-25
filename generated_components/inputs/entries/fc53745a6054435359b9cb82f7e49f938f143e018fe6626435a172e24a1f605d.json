@@ -1,0 +1,94 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:251b1ff3b4f4f1bf38c0df226cfd20a47a0639a4043646ef2f2d8a3d4f542fca",
+    "type": "skill",
+    "name": "icu-agent-prediction",
+    "description": "面向ICU 30分钟窗口轨迹，按时间顺序仅用截至当前窗口的观测Xt，维护五类结构化记忆（工作、趋势、关键事件、轨迹、洞察），逐窗口输出Patient Status分类、Acute Problems与Recommended Actions的top-k排序（各附Xt可查证据）及Red Flag安全提示。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文各代理（观测、评估、洞察、预测器）的提示词与窗口步长参数ka、ki指向附录E，本材料未给出，需按原文规则自建，不编造具体取值。",
+      "top-k的k取值（原文评测k=5）与记忆组件的具体存储格式待确认；此处以英文原文符号（M_work、M_trend、M_event、M_traj、M_insight）表达原文组分。",
+      "由 currentModel 替代原文三个落后端（Gemini-3.1-pro、GPT-5.4、Qwen3-235B）时答案可能不同，不声称复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "icu",
+      "subdomain": "agent-memory",
+      "task": "structured-memory-update",
+      "inputs": [
+        {
+          "type": "clinical-events",
+          "format": "timestamped"
+        },
+        {
+          "type": "window-observations",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "structured-memory",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "icu",
+      "subdomain": "clinical-prediction",
+      "task": "status-and-problem-prediction",
+      "inputs": [
+        {
+          "type": "structured-memory",
+          "format": "json"
+        },
+        {
+          "type": "patient-context",
+          "format": "static"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "ranked-predictions",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "icu",
+      "subdomain": "safety-check",
+      "task": "red-flag-check",
+      "inputs": [
+        {
+          "type": "ranked-actions",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "red-flag-mark",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: icu-agent-prediction\ndescription: \"面向ICU 30分钟窗口轨迹，按时间顺序仅用截至当前窗口的观测Xt，维护五类结构化记忆（工作、趋势、关键事件、轨迹、洞察），逐窗口输出Patient Status分类、Acute Problems与Recommended Actions的top-k排序（各附Xt可查证据）及Red Flag安全提示。\"\n---\n\n# icu-agent-prediction\n## 输入\n一段ICU患者轨迹的原始带时间戳临床记录流，以及静态患者背景c（人口学、过敏史、入ICU前病史）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取输入：带时间戳的原始临床记录流与标注窗口索引流，以及静态患者背景c（人口学、过敏史、入ICU前病史）。用户只给原始记录时，先按30分钟网格对齐：以首个时间戳为起点w0，记录落在[(n-1)*30min, n*30min)内即对齐到网格点t=n，空网格点标为无观测并保留原值，不得插补假观测；用户给出窗口索引时直接沿用。\n- 初始化窗口索引t=1、M0=空（M_work=[]、M_trend=[]、M_event=[]、M_traj=[]、M_insight=[]）及累计窗口计数n=0；按时间戳升序排列网格窗口。\n- X0只含w0时刻记录，Xt（t>=1）只含截至窗口t的记录。任何步骤只可读取X0..Xt；不得读取或令后续窗口影响当前预测。\n- 只保留窗口t之前的观测内容，对Xt之后的记录不可见；窗口以时间先后（而非测得值）判定。\n- 若流为空、时间戳无法解析或无法确定首窗，则停止流程并报告缺少可对齐的观测流；静态背景c缺失不阻止运行，但须标注c缺失，不得补造人口学或病史。\n   预期 有序窗口序列W（每个窗口含时间戳、对齐的观测X_t）与静态背景c、初始空记忆状态M_0、当前索引t=1；若c缺失另有明确标注。\n   失败时 空流或时间戳不可解析时停止并报告缺项；c缺失只标注不停止。\n2. - 计算窗口增量xt=X_t−X_{t−1}（t=1时xt为X_1全部观测，并以X_0作为基线）。\n- 规范化：体温→℃（℉F=(℉F−32)×5/9）；血压与氧分压→mmHg；IV不要求单位换算；体重→kg（lb×0.4536）；肌酐→μmol/L（mg/dL×88.4）；血糖→mmol/L（mg/dL×0.0555）；白细胞→×10^9/L；血气pH无量纲。无法映射单位的数值保留原值与单位、不参与趋势计算。\n- 逐条保留t、字段、原值、规范值、单位、证据=原始文本片段；按字段更新M_work：每字段保存最近W个窗口观测（W为用户可设窗口数，缺省=6个窗口，即过去3小时，仅指工作记忆保留范围、非临床阈值）。\n- 趋势：仅对至少有两次规范数值的字段，令x1..xn为时间升序的规范值，Δ=xn−x1，累计斜率k=Δ/n窗口，判定提高（Δ>0并可写幅度）、降低（Δ<0）、稳定（Δ=0）。为兼容连续流，若本窗口缺测则沿用该字段上一次状态并标注“沿用”；首次出现且只有一值记“基线/未成趋势”。样例如血压128→120mmHg记“6个月内自140/90降至120/80，近3次读数稳定”，而心跳60→80仅一测记为升高，不臆造因果。\n- 仅当至少两值且存在规范单位才更新M_trend，否则该字段趋势保持原状态并注明“样本不足”。\n- 每字段独立判断，不因一项更新而推断其他字段变化。\n   预期 更新后的M_work（含最近窗口规范观测、证据与t）、M_trend（各信号方向/幅度、窗口数与样本数）、规范化失败或样本不足的字段清单。\n   失败时 某条无法换算或解析时跳过该字段并记录，不填补也不臆造；无可用数值仅保留原观测；不因此停止其他窗口。\n3. - 条件：累计窗口计数n每增加1；当n mod k_a = 0（k_a为正整数窗口数）时触发；窗口计数未到k_a时不做任何评估，直接保持原M_traj与M_event不变，进入下一步。k_a原文指附录E、本材料未给出具体取值：用户给定则用用户值，未给定须在执行前确认为缺失并采用保守显式参数或报告未配置值，不得编造，另说明评估按所选k_a记录。\n- 触发后只取过去k_a窗口的工作与趋势切片（M_work_{t−k_a:t}、M_trend_{t−k_a:t}，不跨入未来内容），按当前模型顺序生成（z_t, e_t）：z_t为对该k_a窗口变化的简洁叙述摘要（含时间范围与关键数值证据）；e_t为关键事件列表，每条包含时间戳、临床事件描述、原文证据（可在该窗口X_t中定位）、事件类型（异常生理、干预、转折之一）。无明确证据时不生成事件；不得补造事件或因果。\n- 追加z_t于M_traj末尾、追加e_t于M_event末尾；两者append-only，不删旧条目。\n- 若窗口切片为空，写空z_t并说明原因，不追加假事件。\n   预期 更新后的M_traj（新增当前摘要）、M_event（新增关键事件，每条含时间、描述、证据与类型）、是否触发评估及所用k_a记录。\n   失败时 k_a未给定且用户无法确认时记缺项并跳过本轮评估（其余记忆与预测流程照走，不伪造摘要）；模型调用或生成失败时报告失败、不写入M_traj/M_event，其他状态不变。\n4. - 条件：累计窗口计数n每增加1；当n mod k_i = 0（k_i为正整数窗口数）时触发（与评估触发相互独立，可同窗先后执行，先评估后洞察，以便洞察读到刚追加的M_event）。未到k_i时保持M_insight不变。k_i原文指附录E、本材料未给出：用户给定用用户值，未给且在触发前须请求确认或以显式参数清楚记录，不得编造；同一窗口若既非k_i整倍也非k_a整倍则跳过本步。\n- 触发后以已有M_insight与最近k_i窗口的M_event条目为唯一上下文，由当前模型提出关于患者病程驱动因素的假设h_t（如异常药物反应、持续异常、趋势变化的可能驱动）。\n- 为每个假设收集证据：支持证据集es来自M_event、反证集er来自M_event（引用相同事件编号以可追溯），分别计算支持分s(h)与反驳分r(h)，即为支持/反证数量权重（如无法得数值则记录不可比，不采用）。\n- 接受条件：仅当s(h) > r(h)（严格大于，等于或小于均拒绝）时写入M_insight；不满足则拒绝该假设、不写入但保留尝试记录。\n- 新假设与旧假设冲突时以支持分更高者保留、保留被覆盖原因，不静默删。\n   预期 更新或保持的M_insight（接受的假设及其支持/反证事件证据、分数），以及本窗口被拒绝假设的记录。\n   失败时 k_i未给定且不可确认时记缺项、本窗口跳过洞察不写M_insight；无M_event可引用时无可检假设则不写；生成失败报告并保持原M_insight。\n5. - 每个窗口t都执行（不依赖k_a/k_i整倍）。上下文为完整当前记忆M_t（M_work、M_trend、M_event、M_traj、M_insight）与静态背景c；仅可使用截至X_t的信息，不得引用未来窗口。\n- 由当前模型（执行预测与抽取，非研究对象）依次基于上述状态输出：\n  1) Patient Status分类：improving、stable、deteriorating三选一；给出当前分类与一句话理由，并给出可在X_t或M_work当前窗口证据中定位的支持证据。\n  2) Acute Problems（急性问题）：top-k排序列表（k默认=5，用户可改；按当前模型临床相关程度排序），每条含问题自由文本与可追到X_t的原文证据片段。\n  3) Recommended Actions（推荐动作）：top-k排序列表（k默认=5，用户可改），每条含动作自由文本与可追到X_t的原文证据片段。\n- 证据约束：每条自由文本项都必须附至少一条证据，证据须能在X_t中找到（文本片段或本窗口字段数值）；不能找到证据的条目移除并标注无证据项，不得留作预测。\n- 当前模型作答必须直接输出；不反问用户索要评分。不声称复现原文实验分数。\n   预期 当前窗口任务预测P̂_t：{Ŝ_t: Patient Status分类+理由+证据, Acute Problems top-k排序列表（问题+证据）, Recommended Actions top-k排序列表（动作+证据）}；附k取值与窗口t。\n   失败时 若M_t为空且X_t无观测，报告无输入并输出空列表与无法定类状态（不臆造）；证据无法定位的条目从预测移除并标注缺项，其余照常输出；模型不可用时报告不可用并停止预测。\n6. - 与本窗口Recommended Actions同窗执行，只检查本窗口的Â_t（不检查历史动作）。\n- 由当前模型依据患者背景c（尤其过敏史）、当前记忆与X_t，对本窗口top-k推荐动作逐条判断是否存在Red Flag安全性风险：可能有害、应避免或与过敏/禁忌冲突的动作标为红标。\n- 输出每条推荐动作的Red Flag判断与理由（安全/红标及对应证据），以及本窗口Red Flag汇总标记。\n- Red Flag为独立安全标签，不因动作是否历史医师记录而有弊而推断；不省略检查。k条动作都必须逐条给出安全标记（无风险给否）。\n   预期 本窗口针对Â_t的Red Flag安全标记：每条推荐动作的{是否红标, 理由/证据}、窗口级红标提示含命中动作列表。\n   失败时 若Â_t为空则Red Flag标记为空并注明无推荐动作可检；若c关键安全信息（过敏史）缺失且某动作依赖它判断，标注该动作安全判断受限并报告缺项，不假设安全。\n7. - 组合当前窗口全部结果：Patient Status分类Ŝ_t、Acute Problems top-k列表、Recommended Actions top-k列表Â_t（各条带可在X_t定位的证据）及针对Â_t的Red Flag安全标记，形成(ŜS_t, P̂_t, Â_t)与本窗口安全提示。\n- 记录时间t、记忆M_t快照与所用k、k_a、k_i及是否触发评估/洞察。\n- 按时间顺序前移到下一窗口t+1，更新观测Xt+1并回到观测代理；不得回看未来或重写已输出窗口。\n- 全部窗口结束后，交付逐窗口结果清单；每窗口四项均有输出或对缺项显式说明（如k_i未定缺项），不补造。\n   预期 逐窗口输出记录：每窗口的Patient Status、Acute Problems top-k排序+证据、Recommended Actions top-k排序+证据、针对本窗口Â_t的Red Flag标记、记忆快照与触发记录；完成全部窗口后形成完整输出序列。\n   失败时 某窗口若预测器或安全步骤失败，记录该窗口四任务缺项状态，不阻塞其余已成功窗口；流程到流末尾即结束。\n## 输出\n每个窗口的四项预测：(ŜSt,P̂t,Ât)及支持证据，以及针对Ât的Red Flag安全标记。\n## 完成条件\n每个窗口的预测仅依赖该时刻及之前的观测；四项任务均有输出；自由文本项为top-k排序列表且每条附有可在Xt中找到的证据；Red Flag检查针对同一窗口的推荐动作给出。\n每个窗口的预测仅依赖该时刻及之前的观测；四项任务均有输出；自由文本项为 top-k 排序列表且每条附有可在 Xt 中找到的证据；Red Flag 检查针对同一窗口的推荐动作给出。\n## 离线自检\n正常输入 合成正常：患者c含年龄、过敏史（无已知过敏）；流含w0-w6（每30min）7个窗口，k_a=2、k_i=2、k=5，本地记录:<35min HR 88->96，评>10分(min)>等。按步骤1排列Xt为w0..w6。步骤2每窗规范单位（如38.4℃不转换），M_work保留最近窗口、M_trend算出升高/稳定并累计趋势。步骤3在n=2、4、6窗生成摘要与血氧下降后的关键事件追加M_event；n=3,5窗保持M_event。步骤4在n=2、4、6窗基于M_event生成假设，若支持分6>反驳分5接受并在n=4窗更新M_traj；n=3,5不触发。步骤5每窗基于M_t输出Patient Status、Acute Problems和Recommended Actions的top-k，每条证据均取本窗X_t片段。步骤6针对同窗Â_t逐条判安全，过敏史无已知过敏仍对可能有害动作标红。步骤7交付逐窗四任务与红标，处理到末窗结束。\n条件不满足 合成边界：患者c缺过敏史；流含3窗口，k_i未给定且用户未确认，n=2时评估（k_a=2）可产出摘要，但洞察条件缺项：M_insight保持不变并在输出中标缺项；第2窗口推荐动作存在但其中一条证据无法在X_t定位，则该条从Recommended Actions移除并标无证据；Red Flag因过敏史缺失而无法为某高风险动作确定标记，标注安全判断受限，其余动作逐条仍有安全判断；各窗口其余Patient Status与Acute Problems照常给出，流程不因缺项伪造假设或假设安全。\n## 限制\n原文各代理（观测、评估、洞察、预测器）的提示词与窗口步长参数ka、ki指向附录E，本材料未给出，需按原文规则自建，不编造具体取值。\ntop-k的k取值（原文评测k=5）与记忆组件的具体存储格式待确认；此处以英文原文符号（M_work、M_trend、M_event、M_traj、M_insight）表达原文组分。\n由 currentModel 替代原文三个落后端（Gemini-3.1-pro、GPT-5.4、Qwen3-235B）时答案可能不同，不声称复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"icu-agent-prediction\",\n    \"functionIds\": [\n      \"icu-agent-prediction\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按30分钟窗口顺序推进，每窗口仅使用截至该时刻的观测Xt，维护五类结构化记忆（工作、趋势、关键事件、轨迹、洞察），输出Patient Status分类、Acute Problems与Recommended Actions的top-k排序列表（各附证据）及Red Flag安全提示。该逐窗口推理与记忆更新可由 currentModel 直接执行，catalog:10 ICU Nurse 仅覆盖护理评估与SBAR交接，不覆盖结构化记忆与四项任务预测。移除它会缺少逐窗口的四项任务预测与Red Flag安全提示。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"limitations of treating historical clinician actions as ground-truth recommendations. Detailed Dataset\\nstatistics are shown in Appendix B.1.\\n\\n\\nEvaluation Framework\\n(k)\\n\\n\\n\\nA model under test M maps observations Xt to predictions (Ŝt , P̂t , Ât ), where P̂t and Ât\\nare top-k ranked lists, with access only to events up to time t.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"ICU-Evo maintains a structured memory state Mt updated at each window by incorporating the new\\n(k)\\nmeasurements xt = Xt − Xt−1 , and produces task-specific predictions yt via\\n(k)\\n\\nMt = U(Mt−1 , xt ),\\n\\n\\n\\n= f (k) (Mt , c).\\n\\nThe memory decomposes into five components following clinical reasoning:\\n \\nMt = Mtwork , Mttrend , Mtevent , Mttraj , Mtinsight .\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We discuss it alongside recent agent systems in Appendix C. Detailed\\nprompts are reported in Appendix E.\\nObservation Agent (Aobs ). A rule-based agent that turns raw measurements into structured signals\\nat every window. It normalizes units, aligns observations to the 30-minute window grid, and extracts\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"trend signals from vitals using Piecewise Aggregate Approximation [10]:\\n \\nwork\\ntrend\\nMtwork , Mttrend = Aobs (Mt−1\\n, Mt−1\\n, xt ).\\n(5)\\nAssessment Agent (Aassess ). For every ka cumulative windows, an LLM transforms recent observations into a trajectory summary and detects critical events. It consumes the working and trend\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"insight\\nevent\\nMtinsight = Ainsight Mt−1\\n, Mt−k\\n.\\n(7)\\ni :t\\nPredictor (f (k) ). The predictor is a task-specific prompted LLM over the full memory state and\\nstatic patient context, decoupled from the agent system (Equation 3).\\n\\n\\n\\nEvaluation & Analysis\\n\\nWe adopt three LLM backbones: Gemini-3.1-pro [8], GPT-5.4 [22], and Qwen3-235B-A22B [34].\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一段ICU患者轨迹的原始带时间戳临床记录流，以及静态患者背景c（人口学、过敏史、入ICU前病史）。\",\n      \"steps\": [\n        \"初始化空的结构化记忆M0，并按30分钟窗口顺序排列整个轨迹；在每个时刻t仅使用截至该时刻的观测Xt（不读取未来事件）。\",\n        \"观测代理步骤：将新窗口测量xt=X_t−X_{t−1}的原始测量规范化（单位归一、对齐30分钟网格），从生命体征等提取趋势信号，更新工作记忆M_work与趋势记忆M_trend。\",\n        \"每ka个累积窗口触发评估代理：基于过去ka窗口的工作与趋势记忆，由 currentModel 生成轨迹摘要zt追加到轨迹记忆M_traj，并检测关键事件et追加到关键事件记忆M_event。\",\n        \"每ki个窗口触发洞察代理：基于已有洞察记忆与关键事件记忆提出关于患者病程驱动因素的假设，并收集支持证据es与反证er；仅当s(h)>r(h)时接受假设写入洞察记忆M_insight，否则拒绝。\",\n        \"预测器步骤（每窗口）：由 currentModel 基于完整记忆状态Mt与静态背景c，依次输出Patient Status分类（improving/stable/deteriorating）、Acute Problems的top-k排序列表、Recommended Actions的top-k排序列表，每条自由文本预测附支持证据，证据须可在Xt中找到。\",\n        \"安全步骤（同一窗口）：针对该窗口的Recommended Actions，输出Red Flag安全提示，标出可能有害或应避免的动作。\",\n        \"输出该窗口的(ŜSt,P̂t,Ât)及支持证据与Red Flag安全标记，然后进入下一窗口；每个窗口的预测仅依赖该时刻及之前的观测。\"\n      ],\n      \"output\": \"每个窗口的四项预测：(ŜSt,P̂t,Ât)及支持证据，以及针对Ât的Red Flag安全标记。\",\n      \"success\": \"每个窗口的预测仅依赖该时刻及之前的观测；四项任务均有输出；自由文本项为top-k排序列表且每条附有可在Xt中找到的证据；Red Flag检查针对同一窗口的推荐动作给出。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"icu\",\n        \"subdomain\": \"agent-memory\",\n        \"task\": \"structured-memory-update\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-events\",\n            \"format\": \"timestamped\"\n          },\n          {\n            \"type\": \"window-observations\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"structured-memory\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"ICU-Evo maintains a structured memory state Mt updated at each window by incorporating the new\\n(k)\\nmeasurements xt = Xt − Xt−1 , and produces task-specific predictions yt via\\n(k)\\n\\nMt = U(Mt−1 , xt ),\\n\\n\\n\\n= f (k) (Mt , c).\\n\\nThe memory decomposes into five components following clinical reasoning:\\n \\nMt = Mtwork , Mttrend , Mtevent , Mttraj , Mtinsight .\"\n        }\n      },\n      {\n        \"domain\": \"icu\",\n        \"subdomain\": \"clinical-prediction\",\n        \"task\": \"status-and-problem-prediction\",\n        \"inputs\": [\n          {\n            \"type\": \"structured-memory\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"patient-context\",\n            \"format\": \"static\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"ranked-predictions\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"limitations of treating historical clinician actions as ground-truth recommendations. Detailed Dataset\\nstatistics are shown in Appendix B.1.\\n\\n\\nEvaluation Framework\\n(k)\\n\\n\\n\\nA model under test M maps observations Xt to predictions (Ŝt , P̂t , Ât ), where P̂t and Ât\\nare top-k ranked lists, with access only to events up to time t.\"\n        }\n      },\n      {\n        \"domain\": \"icu\",\n        \"subdomain\": \"safety-check\",\n        \"task\": \"red-flag-check\",\n        \"inputs\": [\n          {\n            \"type\": \"ranked-actions\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"red-flag-mark\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"aggregate per-window scores\\n12: end for\\n13: return scores across S for each task\\n\\n\\n\\nPatient Status is evaluated with accuracy and macro-F1 to avoid dominance by the\\nmajority class (stable). Acute Problems and Recommended Actions are set-matching tasks evaluated\\nwith Hit@k and Recall@k at k=5. Red Flag Actions serves as a safety check via the Harmful\\n(k)\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文各代理（观测、评估、洞察、预测器）的提示词与窗口步长参数ka、ki指向附录E，本材料未给出，需按原文规则自建，不编造具体取值。\",\n      \"top-k的k取值（原文评测k=5）与记忆组件的具体存储格式待确认；此处以英文原文符号（M_work、M_trend、M_event、M_traj、M_insight）表达原文组分。\",\n      \"由 currentModel 替代原文三个落后端（Gemini-3.1-pro、GPT-5.4、Qwen3-235B）时答案可能不同，不声称复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个窗口的预测仅依赖该时刻及之前的观测；四项任务均有输出；自由文本项为 top-k 排序列表且每条附有可在 Xt 中找到的证据；Red Flag 检查针对同一窗口的推荐动作给出。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常：患者c含年龄、过敏史（无已知过敏）；流含w0-w6（每30min）7个窗口，k_a=2、k_i=2、k=5，本地记录:<35min HR 88->96，评>10分(min)>等。按步骤1排列Xt为w0..w6。步骤2每窗规范单位（如38.4℃不转换），M_work保留最近窗口、M_trend算出升高/稳定并累计趋势。步骤3在n=2、4、6窗生成摘要与血氧下降后的关键事件追加M_event；n=3,5窗保持M_event。步骤4在n=2、4、6窗基于M_event生成假设，若支持分6>反驳分5接受并在n=4窗更新M_traj；n=3,5不触发。步骤5每窗基于M_t输出Patient Status、Acute Problems和Recommended Actions的top-k，每条证据均取本窗X_t片段。步骤6针对同窗Â_t逐条判安全，过敏史无已知过敏仍对可能有害动作标红。步骤7交付逐窗四任务与红标，处理到末窗结束。\",\n  \"negative\": \"合成边界：患者c缺过敏史；流含3窗口，k_i未给定且用户未确认，n=2时评估（k_a=2）可产出摘要，但洞察条件缺项：M_insight保持不变并在输出中标缺项；第2窗口推荐动作存在但其中一条证据无法在X_t定位，则该条从Recommended Actions移除并标无证据；Red Flag因过敏史缺失而无法为某高风险动作确定标记，标注安全判断受限，其余动作逐条仍有安全判断；各窗口其余Patient Status与Acute Problems照常给出，流程不因缺项伪造假设或假设安全。\"\n}"
+    }
+  ]
+}

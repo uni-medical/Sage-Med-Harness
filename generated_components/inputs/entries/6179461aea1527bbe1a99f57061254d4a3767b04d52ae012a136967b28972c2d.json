@@ -1,0 +1,84 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:3d2d638106865023067ef92147731a769cf189473d1615f0e44087cb47787b69",
+    "name": "py-analyze-case-bfd4227e1c12",
+    "source": {
+      "repository": "https://github.com/zhihuanglab/Pathology-CoT",
+      "revision": "5ae3d0499e1c4d694ab1682236277118e8b6bf25"
+    },
+    "description": "py-analyze-case-bfd4227e1c12 --json <JSON 对象> · def analyze_case(case_dir: str, output_folder: str, model_name: str = \"gpt-4o\", \n                image_history_mode: str = \"current_only\", client: openai.OpenAI = None) -> dict: Analyze a single case with pre-extracted ROI images.",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Analyze a single case with pre-extracted ROI images.",
+        "inputs": [
+          {
+            "type": "str",
+            "format": "case_dir"
+          },
+          {
+            "type": "str",
+            "format": "output_folder"
+          },
+          {
+            "type": "str",
+            "format": "model_name"
+          },
+          {
+            "type": "str",
+            "format": "image_history_mode"
+          },
+          {
+            "type": "openai.OpenAI",
+            "format": "client"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "dict"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology-diagnostics",
+      "subdomain": "case-orchestration",
+      "task": "analyze-case",
+      "inputs": [
+        {
+          "type": "case-dir",
+          "format": "path"
+        },
+        {
+          "type": "model-name",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "analysis-results",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/zhihuanglab/Pathology-CoT\",\n  \"revision\": \"5ae3d0499e1c4d694ab1682236277118e8b6bf25\",\n  \"directory\": \"\",\n  \"bin\": \"py-analyze-case-bfd4227e1c12\",\n  \"python\": {\n    \"path\": \"pathology-o3/think_ln_classify.py\",\n    \"sha256\": \"931b4214734d4fbbcd0b929c9c5d71418a19bccff1f8cbc1697815f0af8c51fe\",\n    \"name\": \"analyze_case\",\n    \"signature\": \"def analyze_case(case_dir: str, output_folder: str, model_name: str = \\\"gpt-4o\\\", \\n                image_history_mode: str = \\\"current_only\\\", client: openai.OpenAI = None) -> dict:\",\n    \"description\": \"Analyze a single case with pre-extracted ROI images.\",\n    \"parameters\": [\n      {\n        \"name\": \"case_dir\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"output_folder\",\n        \"annotation\": \"str\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model_name\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"image_history_mode\",\n        \"annotation\": \"str\",\n        \"required\": false\n      },\n      {\n        \"name\": \"client\",\n        \"annotation\": \"openai.OpenAI\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"dict\"\n  },\n  \"project\": {\n    \"entry\": \"pathology-o3/think_ln_classify.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"pathology-o3/think_ln_classify.py\",\n        \"sha256\": \"931b4214734d4fbbcd0b929c9c5d71418a19bccff1f8cbc1697815f0af8c51fe\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"reportlab\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

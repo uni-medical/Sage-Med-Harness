@@ -1,0 +1,71 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:d83ec36432870bcf2f44e81733109bd158225efffee45306bd2f899b14597e6c",
+    "type": "skill",
+    "name": "vital-site-selection-workflow",
+    "description": "根据协议与候选站点数据，提取地理、启动时间线、人员/产能、竞争试验四类信号，给出非约束性站点排序与逐项理由，并记录 Layer 2 控制、Layer 3 可检查性验证、风险分类和 Layer 4 证据包；适用于临床研究站点可行性评估与选择建议。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：可行性信号来源与数据延迟/完整性阈值需由使用者提供。",
+      "原文该用例的透明性乘数取 1.25，基风险 A 与其余乘数需使用者按 context-of-use 判定。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "vital-validation",
+      "subdomain": "site-selection",
+      "task": "protocol-parsing-and-signal-extraction",
+      "inputs": [
+        {
+          "type": "protocol-text",
+          "format": "text"
+        },
+        {
+          "type": "site-feasibility-signals",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "site-ranking",
+          "format": "structured-text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "vital-validation",
+      "subdomain": "site-selection",
+      "task": "rationale-and-evidence-output",
+      "inputs": [
+        {
+          "type": "site-ranking",
+          "format": "structured-text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "evidence-pack",
+          "format": "structured-text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: vital-site-selection-workflow\ndescription: \"根据协议与候选站点数据，提取地理、启动时间线、人员/产能、竞争试验四类信号，给出非约束性站点排序与逐项理由，并记录 Layer 2 控制、Layer 3 可检查性验证、风险分类和 Layer 4 证据包；适用于临床研究站点可行性评估与选择建议。\"\n---\n\n# vital-site-selection-workflow\n## 输入\n候选站点信息与可行性信号（地理、启动时间线、人员/产能、竞争试验等），以及协议文本。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 解析协议文本，抽取影响站点可行性的可核对要求：目标区域/地理、启动时间线或截止、人员与产能要求、竞争试验环境等；保留协议原句或段落位置。协议未明示的项记为“未设定”，不得补造阈值。\n- 从输入读取候选站点，登记四类信号：地理（geography）、启动时间线（start-up timelines）、人员/产能（staffing/capacity）、竞争试验（competing trials）；每项保留站点、信号、原值及单位/时间、对应协议要求、来源、检索时间。\n- 来源登记、数据延迟/完整性元数据及阈值如已提供则登记并逐项标为“达到/未达阈值/无法判定”；未提供则标“待确认/缺项”，不得推断数值。此类元数据缺失不得使信号失效、不得排除站点、不得阻止后续排序。\n- 判定信号方向：启动时间越短越有利，竞争试验越少越有利，人员/产能相对协议最低要求越高或满足要求越有利，地理与协议区域一致为有利；无协议依据或单位不可比时标“不可判定”，只保留原值供后续比较。\n- 输出协议要求清单与站点信号登记表。\n   预期 协议要求清单与站点信号登记表，包含站点、四类信号原值与单位/时间、协议对应要求、方向、来源、检索时间、延迟/完整性元数据与阈值（或待确认标记）、逐项状态。\n   失败时 若没有协议文本或没有候选站点记录，停止流程并报告缺失项，无法生成站点排序。若仅部分站点或部分信号缺失、来源或阈值未提供，继续处理并逐项标注缺项，不以缺失为由删除站点或信号。\n2. - 仅使用第1步登记表。对每对站点，取双方均有可用值、单位可统一且方向可判定的信号作为“共同可比较信号”；缺少来源或阈值元数据不影响信号进入比较。\n- 在共同可比较信号上，将站点表现标为更有利、相同或更不利。若站点A在所有共同信号上不劣于B且至少一项更有利，则A支配B并排在B前；若A、B各有优项则互不支配，标为不可比；无共同可比较信号则不能比较。不得把某站缺失的信号当作差项或优项，也不得自行设置权重。\n- 排序分层：未被任何其他站点支配的站点列为最高层；移除该层后对其他站点重复，形成可检查的分层偏序。同一层内不强行规定先后；同等表现可标相同，不可比须明确标“不可比”。仅当某站支配所有其他可比较站点时才可给出唯一首位。\n- 若站点没有任何可用信号，或与其他站点均无共同可比较信号，列为“信息不足”，不参与支配排序。若所有站点均信息不足或无任何可比较对，输出“无法形成排序”，不编造顺序。\n- 对每站写出可解释理由：有利信号、不利信号、相同项、缺失项及其取值依据；对每个已给出的先后关系写出决定性信号，对不可比对写出双方各自的优项。\n- 将本流程规则与版本标识 VITAL-SS-1.0 一并记录为排序规范；输出明确标注为非约束性建议。\n   预期 站点推荐与排序表，包含站点、所在层级（或信息不足）、逐站信号与可解释理由、每对站点的支配/不可比结论及依据、排序规范与版本标识 VITAL-SS-1.0、非约束性声明。\n   失败时 若所有站点均无可用信号、无任何共同可比较信号或无法形成任何可比对，记录“信息不足/无法排序”及逐站原因，不虚构排序；仍继续保留控制、风险与证据记录。不得以来源或阈值元数据缺失为由清空排序。\n3. - 逐项登记以下九类控制，填写控制项、所需证据、本次可用证据、状态（已提供/部分提供/未提供-待确认）和缺口：1）批准源登记；2）协议解析与排序规范文档；3）角色访问控制；4）工具权限定义；5）检索/输入可行性信号可追溯；6）排序逻辑版本控制；7）排序与中间证据留存要求；8）供应商风险管理；9）部署前业务-治理批准。\n- 第1步的协议要求清单、信号登记表及第2步的排序规范与 VITAL-SS-1.0 版本标识可作为第2项与第6项的形成记录，但组织批准或版本库变更证据未提供时仍标待确认。\n- 第5项按信号是否具备来源与检索时间判定：齐全为已提供，部分缺失为部分提供，全部缺失为待确认；不因该缺口取消排序。\n- 本流程未调用外部工具时，第4项记录“本次未调用外部工具”，第8项记录“本次未使用外部供应商/工具”，但组织层面的授权和供应商风险管理证据仍须另行提供，不得视为已满足。\n- 所有控制项均不作为生成排序的前置门槛；未提供的批准、权限、留存或供应商证据一律记入缺口，并在业务治理批准前不得将本建议用于实际部署或执行。\n   预期 Layer 2 控制登记表，逐项列出九类控制的证据来源、状态与缺口，并说明其不阻断排序但阻断实际部署或执行。\n   失败时 任何控制项的证据缺失均如实标为待确认而非推定合规；若输入显示某项控制明确未满足或已失效，标为“未满足”并提示需人工治理复核，但不删除已基于信号生成的排序，也不得将该排序用于部署。\n4. - 建立可检查性验证协议并逐项执行，记录检查项、证据、结论（通过/部分通过/不通过）及处理：\n  C1 信号可追溯：被用于比较的信号均有来源与检索时间；缺失时标“部分通过（可追溯性缺口）”，不阻断排序。\n  C2 比较基础：每次比较仅使用同单位、同方向且有协议或取值依据的共同信号；不满足则该比较无效并回到第2步重算。\n  C3 顺序一致性：每个“排在前面”的结论均有支配关系支持；不可比站不得被赋予先后，同层不得暗示排序；不满足则修正第2步结果后复检。\n  C4 理由覆盖：每站均有至少一项信号依据或明确的“信息不足”说明，每个先后关系均列出决定性信号；不满足则补全理由，无法补全则不得发布该关系。\n  C5 版本记录：排序规范与 VITAL-SS-1.0 版本标识已写入结果。\n  C6 非约束性：结果明确声明由人类决定、输出不具约束力。\n  C7 缺项处理：来源登记或延迟/完整性阈值缺失没有被用作排除站点、删除信号或清空排序的理由；若发现该错误，恢复受影响信号并重算。\n- 将 C2、C3、C4、C7 作为阻断性逻辑检查：不通过必须修正并复检；仍无法修正时将该排序标为“未通过验证”，不作为有效推荐发布，但保留原始记录与失败原因。C1、C5、C6 的缺口记录在案并可伴随发布。\n   预期 Layer 3 验证记录，包含可检查性验证协议（C1-C7）、每项证据与结论、排序逻辑版本 VITAL-SS-1.0、总体验证结论及未通过项的处理。\n   失败时 若阻断性检查无法通过或修正后仍不一致，停止将受影响排序作为已验证推荐发布，保留未通过记录、相关信号和验证证据，并报告具体失败检查项；不得以猜测结果替代。\n5. - 判定自主性等级：本用例为情境感知推荐（Recommend with context），非约束性、由人决定，基础风险 A 对应区间 5–6；若输入未给出区间内唯一取值，记录 A∈[5,6]，不得擅自定为 5 或 6。\n- 透明性乘数固定取 Mtransparency=1.25，理由为排序信号与理由可检查，但异构证据和多步排序逻辑可能限制完全可质疑性。\n- 可逆性乘数：若输入给出分类，按容易逆转=1.0、部分可逆=1.25、难以逆转=1.5 取值；未给出则 Mreversibility 待确认，不自行推断。\n- 患者风险乘数 Mpatient 仅按输入或明确的 context-of-use 依据取值；未提供则待确认，不编造取值集合或数值。\n- 按 R=A×Mreversibility×Mtransparency×Mpatient 计算。若 A、Mreversibility、Mpatient 均为确定值，则计算数值 R；若仅 A 为区间而其余确定，则给出对应区间；任一乘数待确认则记录公式及缺失项，R 标“无法计算”。\n- 风险等级仅在输入提供分级规则/阈值时按该规则映射；未提供则标“等级规则待确认”，不得编造低/中/高阈值。记录每项取值的理由与缺口。\n   预期 风险分类记录，包含情境与自主性判断、A 及其依据、Mtransparency=1.25 及理由、Mreversibility 与 Mpatient 的取值或待确认、R 公式与可计算结果或待确认、风险等级或待确认。\n   失败时 若输入中的乘数或等级规则相互冲突，标出冲突并暂停该部分计算，保留已确定项。若仅部分参数缺失，完成其余记录并将 R 或等级标为待确认，不阻断排序交付；不得用默认值补齐。\n6. - 汇总并生成 Layer 4 证据包，逐项标明“本次生成/使用者提供/未提供待补充”：\n  1）context-of-use 规范：情境感知、非约束性推荐、人类决策、需可解释理由；\n  2）源与信号登记：第1步的协议要求与站点信号登记表；\n  3）排序规范：第2步规则、版本 VITAL-SS-1.0；\n  4）风险分类理由：第5步记录；\n  5）验证协议：第4步 C1-C7 检查项与通过标准；\n  6）场景测试结果：仅收录实际执行或使用者提供的结果，否则标未提供；\n  7）历史基准：仅收录提供的数据与口径，否则标未提供；\n  8）专家裁定记录：仅收录提供的记录，否则标未提供；\n  9）排序轨迹：逐对比较、决定性信号、缺失项及不可比原因；\n  10）偏差记录：来源/阈值缺失、信息不足、不可比、控制缺口、验证失败等；\n  11）监控指标：数据源可得性、来源可追溯覆盖率、信号缺失或更新情况、排序变化、理由覆盖情况、人工推翻或质疑记录；阈值未提供时不设数值；\n  12）再验证触发：协议变更、站点信号或数据源更新、排序逻辑或规范版本变更、发现偏差或验证异常、治理或监管要求变化；触发后重跑并保留旧版本。\n- 不得将未提供的场景测试、历史基准、专家裁定、审批或阈值补写成已有结果。\n   预期 Layer 4 证据包，包含上述十二类材料及其来源/完成状态、偏差清单、监控指标和再验证触发条件。\n   失败时 若某一类材料未提供或无法从输入生成，明确标“待补充”并列入偏差，不虚构内容；核心排序、理由、验证与风险记录仍须交付，并提示证据包不完整。\n7. - 交付最终结果：站点推荐与排序（或“信息不足/无法形成唯一排序”）、逐站四类信号与可解释理由、Layer 2 控制登记、Layer 3 验证记录及版本 VITAL-SS-1.0、风险分类记录、Layer 4 证据包与缺口清单。\n- 明确声明：本输出为情境感知的非约束性建议，最终由人类决定，不构成入组承诺、监管批准或临床决策；不得表述为必须选择或已获批准。\n- 发布前核对：有唯一首位时写“建议优先考虑（非约束）”；同层不可比时写“并列候选，先后未定”；无可用比较时写“信息不足，无法排序”。若存在未提供的控制、风险参数或证据，列明其不影响本次非约束排序但限制部署或使用。\n- 若发现最终结果与验证记录、理由或版本记录矛盾，不发布该排序，改为交付矛盾说明、已有证据与缺口。\n   预期 最终站点推荐与排序交付包，包含排序或信息不足结论、逐站信号与理由、Layer 2 控制登记、Layer 3 验证记录、风险分类记录、Layer 4 证据包、非约束性声明和全部待确认项。\n   失败时 若最终结果无法通过一致性核对，停止发布受影响排序，仅交付失败原因、保留的证据与缺项；若仅存在元数据、控制或证据缺口，仍交付非约束排序并清楚标注缺口，不得以猜测补齐或把建议表述为已批准行动。\n## 输出\n一份站点推荐与排序结果，含各站点的可行性信号与可解释理由，以及风险分类记录、验证结果与证据包。\n## 完成条件\n给定新站点数据，输出对站点排序并给出可解释理由；排序信号与理由可被检查；排序逻辑有版本记录；输出为非约束性推荐。\n给定新站点数据，输出对站点排序并给出可解释理由；排序信号与理由可被检查；排序逻辑有版本记录；输出为非约束性推荐。\n## 离线自检\n正常输入 合成正常输入：协议要求北区站点、启动≤12周、每站≥6名协调员；站点A为北区、启动10周、8名协调员、竞争试验1项；站点B为北区、启动16周、4名协调员、竞争试验5项；来源登记及延迟/完整性阈值未提供。第1步登记四类信号，来源与阈值标待确认，B的启动16>12、人员4<6标不利。第2步地理相同，A在启动、人员、竞争三项均优于B，A支配B，A列第1层、B列第2层，理由可逐项核对，版本VITAL-SS-1.0。第3步九类控制中多数因无证据标待确认，但不阻断排序。第4步C1因来源缺失标部分通过，C2、C3、C4、C5、C6、C7通过，排序有效。第5步A记录为5–6、透明性1.25，其余乘数缺失，R与等级待确认。第6步形成证据包，场景测试、历史基准、专家裁定标待补充。第7步交付A优先于B的非约束建议及全部缺口。\n条件不满足 合成边界输入：协议要求北区、启动≤12周、每站≥6名协调员，未给权重；站点A为北区、启动10周、4名协调员、竞争试验1项；站点B为北区、启动16周、8名协调员、竞争试验1项；来源与阈值元数据未提供。第1步A启动有利、人员不利，B启动不利、人员有利，竞争相同，元数据待确认。第2步A在启动优于B，B在人员在B优于A，双方互不支配，列为不可比并同处最高层，不编造权重，不能断言A>B或B>A。第4步验证只允许发布分层偏序并标同层次序未定。第5步风险参数不足，R与等级待确认。第6步保留比较轨迹和偏差。第7步声明无唯一排序、二者均为非约束候选，不排除任一站点；若站点没有共同可比较信号，则标信息不足，不得强行排序。\n## 限制\n待确认：可行性信号来源与数据延迟/完整性阈值需由使用者提供。\n原文该用例的透明性乘数取 1.25，基风险 A 与其余乘数需使用者按 context-of-use 判定。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"vital-site-selection-workflow\",\n    \"functionIds\": [\n      \"vital-site-selection-workflow\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"解析协议、提取可行性信号并按多因素情境信号对站点推荐排序，输出可解释理由、Layer 2 控制、Layer 4 证据包与风险记录。currentModel 可直接完成文本解析、排序与理由生成；移除它会缺少站点推荐排序结果与对应证据。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Deterministic rule-based scoring or Burden scoring rubric, classify feasibility\\nclassification, transparent thresholds risk via fixed thresholds\\nor rubrics\\nRecommend\\nAdvisory decision support, human Recommend feasibility mitigations, rank\\ndecides, outputs non-binding,\\nendpoint candidates\\nexplainable rationale required\\nRecommend\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Although ranking signals and rationale are inspectable, the heterogeneous evidence and multi-step ranking logic may\\nlimit complete contestability; transparency is therefore assigned a multiplier of 1.25., but the heterogeneous evidence\\nand multi-step ranking logic may limit complete contestability, transparency is assigned a multiplier of 1.25.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Under Layer 2, foundational controls include an approved source register, documented protocol-parsing and ranking\\nspecifications, role-based access control, defined tool permissions, traceability of retrieved feasibility signals, version\\ncontrol for ranking logic, retention requirements for rankings and intermediate evidence, supplier-risk management and\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"business-governance approval before deployment.\\n\\n\\nUnder Layer 4, the evidence package includes the context-of-use specification, source and signal register, ranking\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"候选站点信息与可行性信号（地理、启动时间线、人员/产能、竞争试验等），以及协议文本。\",\n      \"steps\": [\n        \"解析协议文本并提取可行性信号；信号来源与数据延迟/完整性阈值须由使用者提供，未提供时标注待确认。\",\n        \"按多因素情境信号对站点进行推荐与排序（非约束性、需可解释理由），逐站输出可行性信号与理由。\",\n        \"Layer 2 逐项记录：批准源登记、协议解析与排序规范、角色访问控制、工具权限、检索可行性信号可追溯、排序逻辑版本控制、排序与中间证据保留、供应商风险管理与部署前业务-治理批准。\",\n        \"Layer 3 验证排序信号与理由可被检查；记录排序逻辑版本。\",\n        \"风险分类记录：透明性乘数按原文该用例取 1.25（排序信号与理由可检查但多步排序逻辑限制完全可质疑），其余乘数与 A、R、等级按 context-of-use 计算并记录理由。\",\n        \"Layer 4 输出证据包：context-of-use 规范、源与信号登记、排序规范、风险分类理由、验证协议、场景测试结果、历史基准、专家裁定记录、排序轨迹、偏差、监控指标与再验证触发。\",\n        \"声明输出为非约束性推荐。\"\n      ],\n      \"output\": \"一份站点推荐与排序结果，含各站点的可行性信号与可解释理由，以及风险分类记录、验证结果与证据包。\",\n      \"success\": \"给定新站点数据，输出对站点排序并给出可解释理由；排序信号与理由可被检查；排序逻辑有版本记录；输出为非约束性推荐。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"vital-validation\",\n        \"subdomain\": \"site-selection\",\n        \"task\": \"protocol-parsing-and-signal-extraction\",\n        \"inputs\": [\n          {\n            \"type\": \"protocol-text\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"site-feasibility-signals\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"site-ranking\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Deterministic rule-based scoring or Burden scoring rubric, classify feasibility\\nclassification, transparent thresholds risk via fixed thresholds\\nor rubrics\\nRecommend\\nAdvisory decision support, human Recommend feasibility mitigations, rank\\ndecides, outputs non-binding,\\nendpoint candidates\\nexplainable rationale required\\nRecommend\"\n        }\n      },\n      {\n        \"domain\": \"vital-validation\",\n        \"subdomain\": \"site-selection\",\n        \"task\": \"rationale-and-evidence-output\",\n        \"inputs\": [\n          {\n            \"type\": \"site-ranking\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"evidence-pack\",\n            \"format\": \"structured-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"business-governance approval before deployment.\\n\\n\\nUnder Layer 4, the evidence package includes the context-of-use specification, source and signal register, ranking\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：可行性信号来源与数据延迟/完整性阈值需由使用者提供。\",\n      \"原文该用例的透明性乘数取 1.25，基风险 A 与其余乘数需使用者按 context-of-use 判定。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"给定新站点数据，输出对站点排序并给出可解释理由；排序信号与理由可被检查；排序逻辑有版本记录；输出为非约束性推荐。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：协议要求北区站点、启动≤12周、每站≥6名协调员；站点A为北区、启动10周、8名协调员、竞争试验1项；站点B为北区、启动16周、4名协调员、竞争试验5项；来源登记及延迟/完整性阈值未提供。第1步登记四类信号，来源与阈值标待确认，B的启动16>12、人员4<6标不利。第2步地理相同，A在启动、人员、竞争三项均优于B，A支配B，A列第1层、B列第2层，理由可逐项核对，版本VITAL-SS-1.0。第3步九类控制中多数因无证据标待确认，但不阻断排序。第4步C1因来源缺失标部分通过，C2、C3、C4、C5、C6、C7通过，排序有效。第5步A记录为5–6、透明性1.25，其余乘数缺失，R与等级待确认。第6步形成证据包，场景测试、历史基准、专家裁定标待补充。第7步交付A优先于B的非约束建议及全部缺口。\",\n  \"negative\": \"合成边界输入：协议要求北区、启动≤12周、每站≥6名协调员，未给权重；站点A为北区、启动10周、4名协调员、竞争试验1项；站点B为北区、启动16周、8名协调员、竞争试验1项；来源与阈值元数据未提供。第1步A启动有利、人员不利，B启动不利、人员有利，竞争相同，元数据待确认。第2步A在启动优于B，B在人员在B优于A，双方互不支配，列为不可比并同处最高层，不编造权重，不能断言A>B或B>A。第4步验证只允许发布分层偏序并标同层次序未定。第5步风险参数不足，R与等级待确认。第6步保留比较轨迹和偏差。第7步声明无唯一排序、二者均为非约束候选，不排除任一站点；若站点没有共同可比较信号，则标信息不足，不得强行排序。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:38ce70ecf89f2fb80391e6bf3def30ba6c66a4bbb0262bc0be1f8833d05bdcbd",
+    "type": "skill",
+    "name": "metadata-collection-workflow-primary",
+    "description": "从用户选定的 KBase 数据对象提取样本元数据，经多轮对话补全用户需求与缺失元数据，汇总元数据并提供应用选择依据。仅适用于能访问 KBase 数据对象并用该元数据选择分析应用时。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "缺少 KBase 数据对象元数据读取入口的具体接口（材料仅说明可访问该数据对象）；元数据字段清单、缺失项判定规则与对话轮次上限待确认。",
+      "未能确认当前环境是否提供 KBase 数据访问能力，如未提供则本流程无法完成首步元数据提取。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "metadata",
+      "subdomain": "collection",
+      "task": "clarify-sample-metadata",
+      "inputs": [
+        {
+          "type": "data-object",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "sample-metadata",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: metadata-collection-workflow-primary\ndescription: \"从用户选定的 KBase 数据对象提取样本元数据，经多轮对话补全用户需求与缺失元数据，汇总元数据并提供应用选择依据。仅适用于能访问 KBase 数据对象并用该元数据选择分析应用时。\"\n---\n\n# metadata-collection-workflow-primary\n## 输入\n用户选定的 KBase 数据对象标识，以及用户对分析需求或缺失元数据的说明。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取用户选定的 KBase 数据对象及其样本元数据，并从 KBase 文档与应用目录知识图谱获取 FTS，供判断元数据和应用时参考。\n- 输入来自用户：数据对象标识，以及用户对分析需求或缺失元数据的说明。\n- 步骤1：从用户选定的数据对象提取元数据；如给的对象标识定位不到，向用户报告并暂停。\n- 步骤2：整理字段，包括数据对象标识、来源、样本信息，以及用户给出的分析目标或应用选择说明。内容以对象实际返回为准；字段清单、缺失项判定规则暂无依据，属于待确认项。\n- FTS 只作参考，不能当作从数据对象提取的结果；元数据以对象实际返回为准。\n- 步骤3：若任一取样内容依据不足或元数据不完整，写『需确认』并记入缺失项，不补猜测值。\n- 无 FTS 时仍继续提取和整理，并标明 FTS 不可用。\n   预期 样本元数据摘要，包含对象标识、来源、样本信息和已记下的需求；取自实际对象的元数据，以及缺失项。\n   失败时 KBase 数据对象访问入口或绑定的 FTS 访问工具不可用时，停止并按原因为缺项，报告缺少的入口或文档来源；用户所选数据对象无法读取或没有任何有效元数据时，同样报告并暂停流程，不编造元数据。\n2. 对照用户给出的分析需求，逐项识别缺失的样本元数据或待澄清的需求。\n- 以第1步产出的元数据摘要为输入。\n- 步骤1：若用户未写明分析目标或所需结果，将此项记为待澄清需求。\n- 步骤2：逐项说明：已有值及来源、缺失原因、对选择分析应用的影响。\n- 判定规则：若某元数据项存在且足够明确，则不列为缺失；若缺失、只部分给出、无法从对象获得或表述含糊，就列为待确认并列出具体澄清问题。\n- 判断某缺失项是否真正影响选择应用时说明理由；影响不明确时保留待确认，不自行假设。\n- 元数据字段清单和缺失项判定规则暂无依据，需向用户确认；不编造规则。\n   预期 缺失项清单，逐项写明字段或需求、来源（第1步摘要或用户需求）、待确认的具体问题和理由。\n   失败时 若没有任何可核对的用户需求，则将分析需求记为待确认；若缺失项清单无法形成，则报告该原因并保留已有元数据，不进入补全步骤。\n3. 围绕缺失项与用户进行多轮对话，并记录和补全元数据。\n- 步骤1：在每轮向用户提出缺失项清单中的问题，请用户补充或澄清。\n- 步骤2：逐条记录用户的回答：确实补齐则写『已补全』并记下答案及来源『用户提供』；仍未答或仍不清楚则保留『待确认』。\n- 步骤3：回答后更新缺失项清单，只对仍未补齐的项继续追问；新出现的缺失项也进入清单。\n- 判定规则：只有当元数据项与需求明确给出时，才标为已补全；只有对象实际返回或用户已提供的内容才记为有效元数据，不推测、不补默认值。\n- 补全完成后进入汇总；对话轮次上限暂无依据，需向用户确认。若用户不再补充或达到确认后的上限，则停止追问，并保留未补全项。\n   预期 经对话补全的样本元数据，标明各字段来源为第1步数据对象或用户提供；以及对话记录和各缺失项的当前状态。\n   失败时 用户无回应、拒绝提供或对话轮次达到确认后的上限时，停止追问流程并报告原因；未补全项保留『待确认』，不得把不清楚或未答项当作已补全，已有的其余元数据照常保留。\n4. 汇总经补全的样本元数据，并据此给出用于选择一组应用以达成分析目标的依据。\n- 以第3步的样本元数据和对话记录为输入。\n- 步骤1：按『字段—内容—来源（数据对象或用户提供）—状态（已补全或待确认）』顺序汇总，来源为第1步的对象或第3步的用户提供。\n- 步骤2：逐条检查待确认项；若仍有影响选择应用的关键项，则在应用选择依据中明确列出，并说明它影响哪些判断。\n- 步骤3：如元数据与需求足以支撑判断，则列出具体应用及选择理由，并说明理由对应的元数据字段；若不足以支撑，则只列出已明确的需求和缺失项，不强行选择，不编造应用关系。\n- 应用选择依据需说明该元数据与需求为何要求或排除某个分析步骤，以及如何组成一组应用。\n   预期 最终交付包含经补全的样本元数据汇总、逐项来源和状态、对话记录与缺失项，以及支撑应用选择的依据；满足要求时列出选定应用及理由。\n   失败时 若仍有影响应用选择的待确认项或对话未完成，则报告缺失或待确认项及其影响；若数据来自第1步实际对象而已补全元数据足以支撑应用选择，则照常交付，否则保留为不足以支撑应用选择的说明，不强行选择应用。\n## 输出\n经对话补全的样本元数据，以及据此确定的、用于达成分析目标的应用选择依据。\n## 完成条件\n元数据来自用户选定的数据对象；对话中提出的缺失项或需求均被记录或补全；最终元数据足以支撑选择一组应用来达成用户分析目标。\n元数据来自用户选定的数据对象；对话中提出的缺失项或需求均被记录或补全；最终元数据足以支撑选择一组应用来达成用户分析目标。\n## 离线自检\n正常输入 合成输入：用户选定一个 KBase 数据对象，并说明分析目标为评估样本测序质量，该对象返回部分样本元数据。步骤1整理样本元数据摘要，FTS不可用时标注。步骤2找出未填写的样本信息为待确认项。步骤3用户补充缺失项，记为已补全和用户提供，其余标记待确认。步骤4汇总来源和状态，并依据用户目标和已补全元数据说明候选应用及理由，仍保留少数不影响选择的待确认项。\n条件不满足 合成输入：用户只指定数据对象，未给出分析目标；该对象返回部分样本元数据。步骤1提取数据并标记目标未给出。步骤2把分析目标和部分缺失样本信息列为待确认项。步骤3多轮追问后，用户未回答分析目标，且对话达到确认后的轮次上限。步骤4仍保留该未补全项，不强行选择应用，仅交付元数据、缺失项及其影响说明，并保留以用户提供为准的资料。\n## 限制\n缺少 KBase 数据对象元数据读取入口的具体接口（材料仅说明可访问该数据对象）；元数据字段清单、缺失项判定规则与对话轮次上限待确认。\n未能确认当前环境是否提供 KBase 数据访问能力，如未提供则本流程无法完成首步元数据提取。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"metadata-collection-workflow-primary\",\n    \"functionIds\": [\n      \"metadata-collection-workflow\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"从用户选定的 KBase 数据对象提取样本元数据，并通过多轮对话补全用户需求与缺失元数据，最终形成可支撑应用选择依据的元数据。由当前 DS H 模型直接完成对话、缺失项判定与汇总；读取 KBase 数据对象元数据需外部入口，材料未给出具体接口，使之待在 gaps 确认。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The goal of the metadata collection workflow is to extract sample metadata from user-provided data.\\nIt first takes data from the user’s selected KBase data object, and starts a conversation with the\\nuser, focused on refining any needs the user might have or other metadata that might be missing\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Domain-grounded agent infrastructure for KBase: We develop an agent framework\\ngrounded in KBase-specific knowledge sources, including retrieval over KBase documentation,\\ntutorials and knowledge graph (KG) constructed from the KBase app catalog. \\n\\nIt enforces logic for human-in-theloop approvals and error recovery. \\n\\nMetadata Collection Workflow\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户选定的 KBase 数据对象标识，以及用户对分析需求或缺失元数据的说明。\",\n      \"steps\": [\n        \"从用户选定的 KBase 数据对象读取样本元数据（需 KBase 数据访问入口，接口待确认）。\",\n        \"对照用户分析需求，由当前模型逐项识别缺失元数据或待澄清需求。\",\n        \"围绕缺失项与用户多轮对话，记录并补全元数据；对话轮次上限待确认。\",\n        \"汇总经补全的样本元数据，并据此给出用于选择一组应用达成分析目标的依据。\"\n      ],\n      \"output\": \"经对话补全的样本元数据，以及据此确定的、用于达成分析目标的应用选择依据。\",\n      \"success\": \"元数据来自用户选定的数据对象；对话中提出的缺失项或需求均被记录或补全；最终元数据足以支撑选择一组应用来达成用户分析目标。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"metadata\",\n        \"subdomain\": \"collection\",\n        \"task\": \"clarify-sample-metadata\",\n        \"inputs\": [\n          {\n            \"type\": \"data-object\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"sample-metadata\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"The goal of the metadata collection workflow is to extract sample metadata from user-provided data.\\nIt first takes data from the user’s selected KBase data object, and starts a conversation with the\\nuser, focused on refining any needs the user might have or other metadata that might be missing\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"缺少 KBase 数据对象元数据读取入口的具体接口（材料仅说明可访问该数据对象）；元数据字段清单、缺失项判定规则与对话轮次上限待确认。\",\n      \"未能确认当前环境是否提供 KBase 数据访问能力，如未提供则本流程无法完成首步元数据提取。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"元数据来自用户选定的数据对象；对话中提出的缺失项或需求均被记录或补全；最终元数据足以支撑选择一组应用来达成用户分析目标。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：用户选定一个 KBase 数据对象，并说明分析目标为评估样本测序质量，该对象返回部分样本元数据。步骤1整理样本元数据摘要，FTS不可用时标注。步骤2找出未填写的样本信息为待确认项。步骤3用户补充缺失项，记为已补全和用户提供，其余标记待确认。步骤4汇总来源和状态，并依据用户目标和已补全元数据说明候选应用及理由，仍保留少数不影响选择的待确认项。\",\n  \"negative\": \"合成输入：用户只指定数据对象，未给出分析目标；该对象返回部分样本元数据。步骤1提取数据并标记目标未给出。步骤2把分析目标和部分缺失样本信息列为待确认项。步骤3多轮追问后，用户未回答分析目标，且对话达到确认后的轮次上限。步骤4仍保留该未补全项，不强行选择应用，仅交付元数据、缺失项及其影响说明，并保留以用户提供为准的资料。\"\n}"
+    }
+  ]
+}

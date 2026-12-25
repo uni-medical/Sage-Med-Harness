@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/2a31f160eb8948b67803a044",
+  "entryVersion": "6bb7ed9e401805101b5937d384a8f9a9d9743f918a48c1081529458b15ae0436",
+  "description": "本插件实现 CASCADE 原文的上下文记忆机制（role=contextMemory，默认叠加，replaces=[]）。它来自原文的 Figure 1B 和“Multi-agent architecture”一节：静态框架规范 CLAUDE.md 在每个会话开始时只读取一次；动态项目记忆 MEMORY.md 在本层完成后，按该层判定的坑与决策更新，并跨层、跨会话累积；坑库条目可以扩展，每个条目可以带一个由宿主提供的检查函数，持久记忆会自动把它用于后续子代理，不需要人工提示。宿主接入方式如下。系统提示提供者：本插件通过 ctx.systemPrompt.section 以插件专属前缀注册两段 material，每次 assemble 时都根据当前状态动态生成，因此记忆更新后下一次 assemble 就能看到新文本。第一段是 session-start 时期写入的静态规范；第二段包含累积坑库和动态项目知识，按目标层过滤，较新的条目排在前面，并标注各条目的来源层和严重度。会话操作：本插件提供三个伪前缀工具 cascadeMemory_recordPitfall、cascadeMemory_recordDecision、cascadeMemory_note。每个工具调用先解析会话（优先取 exec.agent.session，裸调时回落到隔离的 default 作用域），再把条目写入对应记忆。坑条目包含 id、标题、描述、来源层、严重度、检查函数名和启用状态；决策用 key/value 保存，重复写入时覆盖旧值；note 保存一般性的项目知识。工具层和纯函数层都会校验输入，违反参数 Schema 时抛出 Error。默认情况下，四个原文已实现的自动检查名 comment_header_corruption、covariate_leakage、perfect_collinearity、short_landmark_constant 会以启用状态预置于坑库中，其检查函数由宿主通过 config.checkers 注入；插件不内置任何领域统计计算，只在记忆文本中标出缺失的检查函数，并在投影结果里给出 checkersMissing 列表。读取与治理：cascadeMemory_get 返回当前作用域的投影，包括静态规范摘要、坑库、项目知识和下一层检查提示；cascadeMemory_regesterLayer 登记当前层开始时生效的静态规范，用来表示一次新会话或新一轮研究的起点，登记后不会清除既有坑库；cascadeMemory_setSpec 更新每个会话开始生效的规范文本，管理员可以清空坑库（purge）；cascadeMemory_invaldate 按 id 丢弃或停用坑条目，用来治理跨会话继承来的陈旧记忆。上下文钩子：本插件监听 session/event（global），收到 turn/end 或下一层派发事件且 event.data.layer 发生变化时，把 projections 中 layerTransition 投影成注入片段，供后续子代理在派发前读取；同时更新 activeLayer。permissions、orchestration、evaluationFeedback 等其他角色不在本插件内实现。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "cc4c17b582bae5254f16dec7676763b119be1af79953a4797379e3f25a97c5dc"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5acd0dd982476ec09e2830237bd92c26091ffbfc75ffd89b6bb8118eeb9b06b5"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "52d8522e02671b6e16771c4c474833da33448cad3526e0665c14c13879eac595"
+    }
+  ]
+}

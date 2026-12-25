@@ -1,0 +1,90 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:e77b6ad448ad7207adf546890409f32740c7ad1e088bab8e84b89f815e7b61d3",
+    "type": "skill",
+    "name": "agents-eval-report-scoring",
+    "description": "AgentsEval 五阶段多智能体医学影像报告评估：由当前模型依次完成基准指标池 Abase、样本动态指标集 Acrit、GT 证据字典 Agt、预测证据字典 Apred、逐指标一致性打分 Aeval，按权重汇总并输出可追溯的显式推理轨迹。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：Abase 所需参考报告批次规模 M 与 top-K 取值。",
+      "待确认：各指标权重 wj 的默认与自定义方式（原文默认全为 1）。",
+      "待确认：推理轨迹的输出格式与保存方式。",
+      "论文实验模型为 DeepSeek-V3.2（修正译 DeepSeek），改用当前模型时分数分布可能不同，不复现原实验数值。",
+      "原文未明确给出“近似一致”的判定判据文本，执行时由评委按语义近似判断。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-evaluation",
+      "subdomain": "report-scoring",
+      "task": "criterion-extraction-and-alignment",
+      "inputs": [
+        {
+          "type": "report-text",
+          "format": "plain-text"
+        },
+        {
+          "type": "reference-batch",
+          "format": "plain-text"
+        },
+        {
+          "type": "criterion-weights",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "consistency-score",
+          "format": "number"
+        },
+        {
+          "type": "criterion-table",
+          "format": "markdown"
+        },
+        {
+          "type": "reasoning-trace",
+          "format": "plain-text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-evaluation",
+      "subdomain": "report-scoring",
+      "task": "agreement-scoring-and-aggregation",
+      "inputs": [
+        {
+          "type": "criterion-evidence-dict",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "criterion-scores",
+          "format": "json"
+        },
+        {
+          "type": "weighted-total-score",
+          "format": "number"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: agents-eval-report-scoring\ndescription: \"AgentsEval 五阶段多智能体医学影像报告评估：由当前模型依次完成基准指标池 Abase、样本动态指标集 Acrit、GT 证据字典 Agt、预测证据字典 Apred、逐指标一致性打分 Aeval，按权重汇总并输出可追溯的显式推理轨迹。\"\n---\n\n# agents-eval-report-scoring\n## 输入\n待评报告对 Rpred 与 RGT（纯文本，可含 Findings/Impression 等章节）、一批参考报告 RGT={R1..RM} 用于 Abase（可选，未提供时可指明）、top-K 取值、可选逐指标权重 wj（默认全为 1）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. Abase（基准候选指标池生成）。输入：参考报告批次 RGT={R1..RM}（纯文本，可含 Findings/Impression 等章节）与 top-K 取值。若用户未给出批次，则只使用已提供的参考报告，并记录实际 M；K 未给出时改用默认 K=10（论文正文示例取值；若用户认为需由用户指定则记录该待确认项），并在结果中注明取值来源。规则：通读批次内全部报告，抽取在整个批次中反复出现、对后续诊断最关键的临床诊断指标（解剖部位/器官、病灶性质与特征、测量或定量描述、诊断结论等），按临床意义从高到低排序，取前 K 个，去重后形成候选池 C0={c1..cK}；K 大于批次可支撑的去重指标数时，按实际可抽出的指标数交付并记录缺口。仅依据批次文本判断，不引入报告之外的知识性指标；不增加原文未给出的数值权重。输出：C0 列表（含指标名与简要临床意义说明），并附 Abase 的输入概要（M、K、所用报告标识）与输出 C0。\n   预期 Abase 产物：候选指标池 C0（top-K 临床关键诊断指标列表，每个含指标名与临床意义说明）及 Abase 阶段记录（输入：批次报告标识、M、K；输出：C0）。\n   失败时 若参考报告批次为空或全部为空文本，停止流程并向用户报告缺少可用于构造 C0 的参考报告；若 K 未给出且无法采用默认值 K=10，报告缺少 top-K 参数。缺项时不得虚构指标。\n2. Acrit（样本动态指标集识别）。输入：单份 GT 报告 RiGT 与第 1 步的 C0。规则：逐项阅读 RiGT，判断 C0 中哪些指标在本样本报告中实际出现或具有临床意义，保留进入指标集 Ci；若 RiGT 中存在 C0 未覆盖但对该样本诊断关键的具体要点（如特定部位、特定病灶特征、诊断结论），将其补充进 Ci（补充指标须来自 RiGT 原文语义，不得凭想象新增）；若某 C0 指标与 RiGT 内容无关，则从 Ci 中剔除。据此得到针对该样本的动态指标集 Ci={c1i..cNi}，并记录每个保留/剔除/补充的简要理由。Ci 中的指标名应在后续 Agt 与 Apred 中保持完全一致。输出：Acrit 阶段记录（输入 RiGT 与 C0；输出 Ci 与取舍理由）。\n   预期 Acrit 产物：动态指标集 Ci（含 N 个指标名及保留/剔除/补充理由）与 Acrit 阶段记录（输入：C0、RiGT；输出：Ci）。\n   失败时 若 RiGT 为空或无法读出任何可用临床要点，停止流程并报告缺少有效 GT 报告；若 Ci 经筛选后为空，停止后续证据抽取并报告无法形成该样本指标集（不得自行编造指标）。\n3. Agt（GT 证据抽取）。输入：RiGT 与第 2 步的 Ci。规则：对 Ci 中每个指标 cji，直接从 RiGT 中抽取能支持该指标判断的原文文本证据作为 vi,j^GT（保留原文关键表述/数值；可用规范化的证据片段，不得改写语义、不得补充 RiGT 未写内容）。若 RiGT 完全未提及该指标，则显式填写 vi,j^GT=\"Not mentioned\"。形成结构化字典 D_i^GT={(cji, vi,j^GT)}_{j=1..N}，键为 Ci 中同一组指标名。输出：Agt 阶段记录（输入 RiGT、Ci；输出 D_i^GT）。\n   预期 Agt 产物：GT 证据字典 D_i^GT={(c1i,v1i^GT),…,(cNi,vNi^GT)}，未提及项显式为 \"Not mentioned\"，以及 Agt 阶段记录（输入：RiGT、Ci；输出：D_i^GT）。\n   失败时 若某指标向量无法从 RiGT 读出任何可定位证据，按规则不臆造，记为 \"Not mentioned\"；若 RiGT 缺失则停止并报告需要 RiGT；若 D_i^GT 与 Ci 指标数不一致，回到本步重新对齐，未修复前停止后续。\n4. Apred（预测证据匹配抽取）。输入：第 2 步的 Ci（同一组指标名）与预测报告 Rpred。规则：使用与 Agt 完全相同的指标名与同一抽取模板，对每个 cji 从 Rpred 中抽取对应的预测证据 vi,j^Pred（保留原文关键表述/数值，不臆造）。若 Rpred 完全未提及该指标，则显式填写 vi,j^Pred=\"Not mentioned\"。形成与 D_i^GT 结构对齐的字典 D_i^Pred={(cji, vi,j^Pred)}_{j=1..N}，键集合与顺序和 D_i^GT 完全一致。输出：Apred 阶段记录（输入 Rpred、Ci；输出 D_i^Pred）。\n   预期 Apred 产物：预测证据字典 D_i^Pred={(c1i,v1i^Pred),…,(cNi,vNi^Pred)}，未提及项显式为 \"Not mentioned\"，与 D_i^GT 结构对齐，以及 Apred 阶段记录（输入：Rpred、Ci；输出：D_i^Pred）。\n   失败时 若 Rpred 缺失或为空，停止流程并向用户报告缺少待评报告；若指标键无法与 Ci 对齐，补齐对齐后再进入第 5 步，未对齐前不得打分。\n5. Aeval（逐指标一致性评分）。输入：第 3 步 D_i^GT 与第 4 步 D_i^Pred。规则：逐指标 cji 比较 vi,j^GT 与 vi,j^Pred，按以下判据给分：完全一致（语义等同、无实质差异，允许无关措辞差异）记 s_j=1.0；近似一致（语义大部分相同但存在部分偏差、概括程度或措辞不同而临床含义基本一致）记 s_j=0.5；不一致（临床含义冲突、关键数值/部位/结论不同，或一方有临床发现另一方为 \"Not mentioned\"）记 s_j=0.0；两侧均为 \"Not mentioned\" 视为一致记 1.0。全文未给出“近似一致”的进一步细化阈值，只能由评判模型按上述语义判据判断并说明理由。输出：附 GT 证据、预测证据、判定等级与判定理由的逐指标评分表。\n   预期 Aeval 产物：逐指标评分表，每行含指标名、GT 证据、预测证据、判定等级（完全一致/近似一致/不一致）与得分 1.0/0.5/0.0。\n   失败时 若某指标存在两侧证据均可读但判定理由无法由判据推出（如缺少“近似一致”的细化标准导致的边界歧义），将该项标记为待人工复核并仍给出当前判据下的等级与理由，不得跳过汇报；若字典缺项，先回到对应抽取步骤补齐。\n6. 汇总（按权重计算总体临床一致性分数）。输入：第 5 步逐指标评分表，及可选的逐指标权重列表 w_j。规则：若用户给出权重，则按指标顺序对应使用（缺失项权重填 1 并标注）；若未给出，则按论文默认 w_j=1。计算 Score_i=Σ_j w_j·s_j / Σ_j w_j。核验：总分必须等于按权重汇总的指标得分，逐指标表格包含指标名、GT 证据、预测证据与得分，未提及项显式为 \"Not mentioned\"。输出：总体分数 Score_i、权重取值与逐指标结构表。\n   预期 汇总产物：报告对总体 Score_i、所采用的权重配置、逐指标结构表（指标名、GT 证据、预测证据、得分）。\n   失败时 若 Ci 为空或 Σ_j w_j=0，无法计算总分，停止汇总并报告；若权重与指标数量不匹配，按规则标注缺失项或报告冲突后停止汇总，不得臆造权重。\n7. 输出显式推理轨迹（最终交付）。按 Abase→Acrit→Agt→Apred→Aeval→汇总 顺序串联并交付全部环节：Abase（输入批次/M/K，输出 C0）、Acrit（输入 RiGT/C0，输出 Ci 与理由）、Agt（输入 RiGT/Ci，输出 D_i^GT）、Apred（输入 Rpred/Ci，输出 D_i^Pred）、Aeval（输入 D_i^GT/D_i^Pred，输出逐指标等级与得分）、汇总（输入逐指标表与权重，输出 Score_i）。每个最终指标得分须标注对应 GT 证据、预测证据与判定等级，可逐行回溯。全流程为顺序推理，不做外部反馈回环。输出形式采用结构化表格与分阶段文本清单（可在对话内直接呈现或写入任务目录文件）。\n   预期 最终交付物：1) 报告对总体临床一致性分数；2) 逐指标结构表（指标名、GT 证据、预测证据、0/0.5/1.0 得分）；3) 按五阶段顺序串联的显式推理轨迹（每阶段输入与输出齐全，无反馈回环）。\n   失败时 若前序任一步因缺项停止或存在未复核项，须在轨迹中显式保留停止位置与缺项说明，不得虚构缺失阶段结果；其余已完成阶段照常交付。\n## 输出\n报告对的总体临床一致性分数 Scorei；逐指标结构表（指标名称、GT 证据、预测证据、0/0.5/1.0 得分）；按五阶段顺序串联的显式推理轨迹。\n## 完成条件\n输出包含每个指标的名称、GT 证据、预测证据与得分，未提及指标显式标注为 \"Not mentioned\"，总分等于按权重汇总的指标得分；轨迹中每个最终指标得分可追溯到对应 GT 证据、预测证据与判定等级，且各阶段中间产物按顺序完整出现。\n对任意新报告对，输出包含每个指标的名称、GT 证据、预测证据和 0/0.5/1.0 得分，且总分等于按权重汇总的指标得分；未提及的指标被显式标注为“Not mentioned”。\n轨迹中每个最终指标得分都能追溯到对应的 GT 证据、预测证据和判定等级，且各阶段中间产物按顺序完整出现。\n## 离线自检\n正常输入 匿名合成输入：参考批次 RGT 含两份参考报告，RiGT=“胸部正位片：双肺纹理增粗，右肺中部见 8mm 实性结节，边缘毛糙，考虑良性可能，纵隔居中，心脏大小正常。”Rpred=“胸部影像：肺纹理稍粗，右肺中部见 8mm 实性结节，边缘毛糙，纵隔居中，心脏大小正常。”K=3，权重未给（默认全 1）。按步骤推得：第1步 Abase 产出 C0=[肺纹理, 结节位置与大小, 结节边缘特征]；第2步 Acrit 对 RiGT 形成 Ci={双肺纹理状态, 右肺结节位置大小, 结节边缘特征, 心脏与纵隔，结论倾向}；第3步 D_i^GT 中各项均有原文证据（如“双肺纹理增粗”“右肺中部见 8mm 实性结节，边缘毛糙”）；第4步 D_i^Pred 中“心脏与纵隔，结论倾向”因 Rpred 未提结论记为 “Not mentioned”（其余有证据）；第5步 Aeval：肺纹理“增粗”vs“稍粗”近似一致 0.5，结节位置大小完全一致 1.0，结节边缘完全一致 1.0，心脏与纵隔完全一致 1.0，结论倾向 GT 有“考虑良性可能”而 Pred 为 Not mentioned 判 0.0；第6步 Score=(0.5+1+1+1+0)/5=0.70；第7步输出五阶段轨迹与逐指标表格，可逐行回溯。\n条件不满足 匿名合成边界输入：RiGT=“胸部正位片：双肺纹理清晰，未见异常，心脏大小正常。”Rpred=“胸部影像：右肺中部见 8mm 实性结节，边缘毛糙，建议随访。”K 未给出（采用默认 K=10，M=1 记录缺口），权重未给（默认 1）。按步骤推得：第1步 Abase 仅从单份批次抽出 C0=[双肺纹理, 异常病灶描述, 心脏大小]（实际指标数少于 K，记录缺口）；第2步 Acrit 保留与 RiGT 对应的指标，Rpred 独有结节不进入 RiGT 侧 Ci（除非定位为 RiGT 关键补充点）；第3步 D_i^GT 中“异常病灶描述”因 RiGT 写“未见异常”而记为 “Not mentioned”，其余有证据“双肺纹理清晰”“心脏大小正常”；第4步 D_i^Pred 中“双肺纹理”与“心脏大小”未提及记为 “Not mentioned”，“异常病灶描述”抽到“右肺中部见 8mm 实性结节…”；第5步 Aeval：双肺纹理 GT 有证据 vs Pred Not mentioned→0.0；心脏大小 GT 有证据 vs Pred Not mentioned→0.0；异常病灶描述 GT Not mentioned vs Pred 有描述→0.0；第6步 Score=(0+0+0)/3=0.0；第7步轨迹显式记录 K 取值缺口与各 Not mentioned 项，未虚构缺失内容。\n## 限制\n待确认：Abase 所需参考报告批次规模 M 与 top-K 取值。\n待确认：各指标权重 wj 的默认与自定义方式（原文默认全为 1）。\n待确认：推理轨迹的输出格式与保存方式。\n论文实验模型为 DeepSeek-V3.2（修正译 DeepSeek），改用当前模型时分数分布可能不同，不复现原实验数值。\n原文未明确给出“近似一致”的判定判据文本，执行时由评委按语义近似判断。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"agents-eval-report-scoring\",\n    \"functionIds\": [\n      \"agents-eval-report-scoring\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"五阶段顺序评审（Abase→Acrit→Agt→Apred→Aeval）全部是文本指标抽取、证据抽取、结构对齐和 0/0.5/1.0 打分汇总，可直接由 currentModel 依据论文规则完成；目录组件均不覆盖该评审流程，故新建 Skill 承载完整规程与显式推理轨迹。论文实验模型为 DeepSeek-V3.2，改用当前模型后分数分布可能不同，不复现原实验数值。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Method\\nWe design AgentsEval, a multi-agent evaluation framework, that simulates the diagnostic reasoning process of radiologists. AgentsEval decomposes evaluation into five interpretable and sequential sub-tasks: (1) Base criteria pool\\ngenerator; (2) identification of clinical indicators; (3) extraction of reference (GT) indicator values; (4) matching\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"It enables dynamic adjustments to better tailor personalized analysis for each patient’s report.\\nGT Analyzer Agent (Agt ). For each criterion cji ∈ Ci ,\\nGT\\nAgt extracts textual evidence vi,j\\ndirectly from RiGT :\\nGT\\nvi,j\\n= Agt (RiGT , cji ),\\n\\nGT\\nGT N\\nDi,j\\n= {(cji , vi,j\\n)}i=1\\n\\n\\n\\nfilling unmentioned indicators with ”Not mentioned”. GT\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"By enforcing identical indicator names and extraction templates, DiPred remains structurally aligned with DiGT , enabling fine-grained semantic matching.\\nEvaluation Agent (Aeval ) computes criterion-wise\\nagreement scores sji between GT and predicted values:\\n\\nGT\\nPred\\n\\n1.0, vi,j ≡ vi,j ,\\nGT Pred\\nGT\\nPred\\nsji = Aeval (vi,j\\n, vi,j ) = 0.5, vi,j\\n(5)\\n≈ vi,j\\n,\\n\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"\\nGT\\nPred\\n0.0, vi,j\\n̸= vi,j\\n.\\n\\nThe overall score is computed as\\nP\\n\\nj\\nScorei = P\\n\\n\\n\\nwhere wj denotes the weight of each criterion, allowing\\nusers to customize importance across dimensions; by default, all wj = 1. This configuration is necessary because\\nphysicians do not place equal emphasis on all key points.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评报告对 Rpred 与 RGT（纯文本，可含 Findings/Impression 等章节）、一批参考报告 RGT={R1..RM} 用于 Abase（可选，未提供时可指明）、top-K 取值、可选逐指标权重 wj（默认全为 1）。\",\n      \"steps\": [\n        \"Abase：从参考报告批次 RGT={R1..RM} 中抽取 top-K 个最具临床意义的诊断指标，形成候选池 C0（C0=Abase(RGT,K)）。\",\n        \"Acrit：读取单份 RGT 与 C0，筛出该样本临床关键诊断指标 Ci，必要时从 RiGT 补充具体要点，得到动态指标集 Ci=Acrit(RiGT,C0)。\",\n        \"Agt：对每个指标 cji∈Ci 从 RGT 中抽取文本证据 vi,j^GT，形成字典 D_i^GT={(cji, vi,j^GT)}，未提及的指标显式填 \\\"Not mentioned\\\"。\",\n        \"Apred：使用同一指标集 Ci 与相同抽取模板，从 Rpred 中抽取预测证据 vi,j^Pred，形成结构对齐的 D_i^Pred。\",\n        \"Aeval：逐指标比较 vi,j^GT 与 vi,j^Pred，完全一致记 1.0，近似一致记 0.5，不一致记 0.0。\",\n        \"汇总：Scorei = Σ_j wj·sj / Σ_j wj（默认 wj=1），输出总分及逐指标表格（指标名、GT 证据、预测证据、得分）。\",\n        \"输出显式推理轨迹：按 Abase→Acrit→Agt→Apred→Aeval 顺序保留每个 agent 的输入与输出，无外部反馈回环，使每个最终得分可追溯到对应 GT 证据、预测证据与判定等级。\"\n      ],\n      \"output\": \"报告对的总体临床一致性分数 Scorei；逐指标结构表（指标名称、GT 证据、预测证据、0/0.5/1.0 得分）；按五阶段顺序串联的显式推理轨迹。\",\n      \"success\": \"输出包含每个指标的名称、GT 证据、预测证据与得分，未提及指标显式标注为 \\\"Not mentioned\\\"，总分等于按权重汇总的指标得分；轨迹中每个最终指标得分可追溯到对应 GT 证据、预测证据与判定等级，且各阶段中间产物按顺序完整出现。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-evaluation\",\n        \"subdomain\": \"report-scoring\",\n        \"task\": \"criterion-extraction-and-alignment\",\n        \"inputs\": [\n          {\n            \"type\": \"report-text\",\n            \"format\": \"plain-text\"\n          },\n          {\n            \"type\": \"reference-batch\",\n            \"format\": \"plain-text\"\n          },\n          {\n            \"type\": \"criterion-weights\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"consistency-score\",\n            \"format\": \"number\"\n          },\n          {\n            \"type\": \"criterion-table\",\n            \"format\": \"markdown\"\n          },\n          {\n            \"type\": \"reasoning-trace\",\n            \"format\": \"plain-text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Method\\nWe design AgentsEval, a multi-agent evaluation framework, that simulates the diagnostic reasoning process of radiologists. AgentsEval decomposes evaluation into five interpretable and sequential sub-tasks: (1) Base criteria pool\\ngenerator; (2) identification of clinical indicators; (3) extraction of reference (GT) indicator values; (4) matching\"\n        }\n      },\n      {\n        \"domain\": \"medical-evaluation\",\n        \"subdomain\": \"report-scoring\",\n        \"task\": \"agreement-scoring-and-aggregation\",\n        \"inputs\": [\n          {\n            \"type\": \"criterion-evidence-dict\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"criterion-scores\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"weighted-total-score\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"By enforcing identical indicator names and extraction templates, DiPred remains structurally aligned with DiGT , enabling fine-grained semantic matching.\\nEvaluation Agent (Aeval ) computes criterion-wise\\nagreement scores sji between GT and predicted values:\\n\\nGT\\nPred\\n\\n1.0, vi,j ≡ vi,j ,\\nGT Pred\\nGT\\nPred\\nsji = Aeval (vi,j\\n, vi,j ) = 0.5, vi,j\\n(5)\\n≈ vi,j\\n,\\n\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：Abase 所需参考报告批次规模 M 与 top-K 取值。\",\n      \"待确认：各指标权重 wj 的默认与自定义方式（原文默认全为 1）。\",\n      \"待确认：推理轨迹的输出格式与保存方式。\",\n      \"论文实验模型为 DeepSeek-V3.2（修正译 DeepSeek），改用当前模型时分数分布可能不同，不复现原实验数值。\",\n      \"原文未明确给出“近似一致”的判定判据文本，执行时由评委按语义近似判断。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新报告对，输出包含每个指标的名称、GT 证据、预测证据和 0/0.5/1.0 得分，且总分等于按权重汇总的指标得分；未提及的指标被显式标注为“Not mentioned”。\\n轨迹中每个最终指标得分都能追溯到对应的 GT 证据、预测证据和判定等级，且各阶段中间产物按顺序完整出现。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：参考批次 RGT 含两份参考报告，RiGT=“胸部正位片：双肺纹理增粗，右肺中部见 8mm 实性结节，边缘毛糙，考虑良性可能，纵隔居中，心脏大小正常。”Rpred=“胸部影像：肺纹理稍粗，右肺中部见 8mm 实性结节，边缘毛糙，纵隔居中，心脏大小正常。”K=3，权重未给（默认全 1）。按步骤推得：第1步 Abase 产出 C0=[肺纹理, 结节位置与大小, 结节边缘特征]；第2步 Acrit 对 RiGT 形成 Ci={双肺纹理状态, 右肺结节位置大小, 结节边缘特征, 心脏与纵隔，结论倾向}；第3步 D_i^GT 中各项均有原文证据（如“双肺纹理增粗”“右肺中部见 8mm 实性结节，边缘毛糙”）；第4步 D_i^Pred 中“心脏与纵隔，结论倾向”因 Rpred 未提结论记为 “Not mentioned”（其余有证据）；第5步 Aeval：肺纹理“增粗”vs“稍粗”近似一致 0.5，结节位置大小完全一致 1.0，结节边缘完全一致 1.0，心脏与纵隔完全一致 1.0，结论倾向 GT 有“考虑良性可能”而 Pred 为 Not mentioned 判 0.0；第6步 Score=(0.5+1+1+1+0)/5=0.70；第7步输出五阶段轨迹与逐指标表格，可逐行回溯。\",\n  \"negative\": \"匿名合成边界输入：RiGT=“胸部正位片：双肺纹理清晰，未见异常，心脏大小正常。”Rpred=“胸部影像：右肺中部见 8mm 实性结节，边缘毛糙，建议随访。”K 未给出（采用默认 K=10，M=1 记录缺口），权重未给（默认 1）。按步骤推得：第1步 Abase 仅从单份批次抽出 C0=[双肺纹理, 异常病灶描述, 心脏大小]（实际指标数少于 K，记录缺口）；第2步 Acrit 保留与 RiGT 对应的指标，Rpred 独有结节不进入 RiGT 侧 Ci（除非定位为 RiGT 关键补充点）；第3步 D_i^GT 中“异常病灶描述”因 RiGT 写“未见异常”而记为 “Not mentioned”，其余有证据“双肺纹理清晰”“心脏大小正常”；第4步 D_i^Pred 中“双肺纹理”与“心脏大小”未提及记为 “Not mentioned”，“异常病灶描述”抽到“右肺中部见 8mm 实性结节…”；第5步 Aeval：双肺纹理 GT 有证据 vs Pred Not mentioned→0.0；心脏大小 GT 有证据 vs Pred Not mentioned→0.0；异常病灶描述 GT Not mentioned vs Pred 有描述→0.0；第6步 Score=(0+0+0)/3=0.0；第7步轨迹显式记录 K 取值缺口与各 Not mentioned 项，未虚构缺失内容。\"\n}"
+    }
+  ]
+}

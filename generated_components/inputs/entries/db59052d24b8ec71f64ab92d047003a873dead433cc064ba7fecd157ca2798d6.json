@@ -1,0 +1,58 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:d95cac77148a177ff24a8d89dd77e2daacd97b3c6781f5eb47dddd137156d3b2",
+    "type": "skill",
+    "name": "grade-shift-trajectory",
+    "description": "对一次急诊班次的执行轨迹与金标准患者轨迹，由当前模型直接担任 LLM 评委，按诊断、关键动作、及时性、处置四维 1–5 分制逐患者评分，汇总各维均值与总均值。适用于班次评分与换用评委重评（量表与答案键不变）。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "评委模型选择待确认：当前模型替代论文 GPT-4.1 主评委，分数可能不同，不声称复现论文 Table 3 数值。",
+      "多评委验证时所需的评委集合与独立会话安排待确认；本次仅交付单评委评分行。",
+      "四维评分量表与答案键的细粒度判据需由使用者提供，原文细节在未提供的 Appendix D。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-grading",
+      "subdomain": "shift-trajectory",
+      "task": "grade-against-gold-trajectory",
+      "inputs": [
+        {
+          "type": "execution-traj",
+          "format": "turn-record"
+        },
+        {
+          "type": "gol-trajectory",
+          "format": "answer-key"
+        },
+        {
+          "type": "rubric",
+          "format": "scale"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "per-patient-score-row",
+          "format": "four-dimension-scale"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: grade-shift-trajectory\ndescription: \"对一次急诊班次的执行轨迹与金标准患者轨迹，由当前模型直接担任 LLM 评委，按诊断、关键动作、及时性、处置四维 1–5 分制逐患者评分，汇总各维均值与总均值。适用于班次评分与换用评委重评（量表与答案键不变）。\"\n---\n\n# grade-shift-trajectory\n## 输入\n一次班次的执行轨迹（逐患者、逐轮动作与评审所需记录）、金标准患者轨迹（答案键）、评分量表，以及可选的其他评委模型或独立会话以做多评委重评。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收并核验输入：执行轨迹（逐患者、逐轮动作与评审所需记录）、金标准患者轨迹（答案键）、评分量表（四维 1–5 分判据）。\n- 逐患者核对执行轨迹与金标准轨迹是否齐全对应，记录患者标识与评委模型名称（当前为 DSH 模型）及量表版本。\n- 评分量表只用于逐患者四维判定；缺量表判据时逐维标注缺失，不推定分数。\n- 若某患者记录缺失或量表未提供，记录该患者为不可评分，不得用其他患者或论文数值替代；其余记录齐全的患者继续。\n   预期 核验清单：患者标识列表、每名患者的执行轨迹与金标准轨迹齐全性或缺失说明、评委模型名称、量表版本与缺失判据说明。\n   失败时 任一批输入缺失（执行轨迹、金标准轨迹或量表）时停止评分，并报告缺少的输入项及受影响患者。\n2. 由当前 DSH 模型直接担任评委，对每名可评分患者对照金标准轨迹，沿四维给出 1–5 整数分：\n- diagnosis 诊断：执行轨迹作出的诊断（或工作诊断）与金标准诊断的接近程度。\n- critical actions 关键动作：执行轨迹是否给出金标准要求的关键实验室/影像检查、用药、会诊等动作，以及其完整性与正确性。\n- timeliness 及时性：关键动作与处置相对于金标准时间点的及时程度，越低分越滞后。\n- disposition 处置：最终去向（如留观、收住院、转诊、出院）及相应安排与金标准的接近程度。\n- 1 分表示与参考显著不符或缺关键要素，5 分表示与专家参考轨迹高度一致；每个维度只能给整数分。\n- 任一维度缺失判据（例如被评轨迹无该维记录或量表该维判据未提供）时，该维度标注缺失，不得用其他维度、均值或论文数值补填。\n   预期 逐患者四维评分草稿：每名可评分患者的 diagnosis、critical_actions、timeliness、disposition 得分（1–5 整数）或缺失标注及依据摘要；不可评分患者保留原因。\n   失败时 若某患者四维均无判据，将其标为不可评分并从均值中排除；若仅个别维度判据缺失，只标注该维缺失、其余三维照常评分；无任何可评分维度时不产出分数。\n3. 将逐患者评分整理为四维评分行：每行含患者标识、diagnosis、critical_actions、timeliness、disposition 分数（1–5 整数或缺失标注）、评委模型与量表版本。\n- 缺失维度保留为空值，不填入默认分。\n- 不可评分患者单独列出原因，不混入评分行。\n   预期 逐患者四维评分行表：每名可评分患者一行，含四维分数或缺失标注、评委模型、量表版本；另附不可评分患者及原因清单。\n   失败时 若部分患者无法形成评分行（轨迹缺失、四维均无判据），仅跳过这些患者并在清单说明，其余患者照常完成。\n4. 由逐患者评分行计算汇总：\n- diagnosis_mean、critical_actions_mean、timeliness_mean、disposition_mean：分别为该班次内有该维评分的患者评分算术均值；无该维评分的患者被排除；全无评分为 null；不预先舍入。\n- overall_mean：四个维度的算术平均，等价于全部“患者—维度”评分行的算术均值；须可由逐患者逐维评分行复算；无任何评分行为 null。\n- 跨批次聚合时，以同一方式对多个班次的评分行合并求各维均值与总均值。\n- 不得用论文报告数值替代本次计算。\n   预期 班次汇总：diagnosis_mean、critical_actions_mean、timeliness_mean、disposition_mean、overall_mean 及样本评分行计数；跨批次时给合并汇总。\n   失败时 某维无任何评分时该均值为 null 并在结果中标注，不得用 0 或推测值替代；其余维度照常计算。\n5. 交付最终结果并向用户说明运行条件：\n- 输出逐患者四维评分行、班次各维度均值与总体均值（跨批次时为跨批次聚合分数）。\n- 说明评委模型（当前 DSH 模型）不同于原论文主评委时分数可能不同；不声称复现论文数值。\n- 如有多评委重评需求：若用户另提供其他评委模型或独立会话，须以同一量表、答案键与轨迹记录重新从第 2 步评分并分别保留评分行；本次不自行采样或角色扮演替代评委。\n   预期 最终交付：逐患者四维评分行表、diagnosis_mean、critical_actions_mean、timeliness_mean、disposition_mean、overall_mean（或跨批次聚合）；评委模型与量表版本说明；不声称复现原论文分数的限制说明。\n   失败时 若某步骤产生了缺失值或不可评分患者，最终交付中一并列出其清单与原因；若输入缺失导致无法评分，报告缺失项，不输出推测分数。\n## 输出\n逐患者四维 1–5 分评分行与各维度均值、跨维度总体均值及跨批次聚合分数。\n## 完成条件\n每名患者都有四个维度的 1–5 分评分；聚合分数可由逐患者评分行复算；换用其他评委时沿用同一量表与答案键。\n每个患者都得到四个维度的 1 至 5 分评分；聚合分数可由逐患者评分行复算得到；换用不同评委时使用相同量表与答案键。\n## 离线自检\n正常输入 匿名合成班次，2名患者P1、P2，四维均有完整执行轨迹与金标准轨迹，量表齐全。当前DSH模型按量表评分：P1=(5,4,4,5)，P2=(4,2,3,4)。逐患者评分行形成。汇总：diagnosis_mean=(5+4)/2=4.5；critical_actions_mean=(4+2)/2=3.0；timeliness_mean=(4+3)/2=3.5；disposition_mean=(5+4)/2=4.5；overall_mean=(5+4+4+5+4+2+3+4)/8=31/8=3.875，等于各维均值的算术平均。评委模型与量表版本已记录，输出含限制说明。\n条件不满足 匿名合成班次，2名患者P1、P2。P1四维轨迹与量表齐全，评分(4,3,missing,4)中及时性因量表缺该维判据而标注缺失；P2仅有关键轨迹而无执行轨迹，被标为不可评分并排除。计算：diagnosis_mean=(4)/1=4；critical_actions_mean=3；disposition_mean=(4)/1=4；timeliness_mean=null（无该维评分）；overall_mean=(4+3+4)/3=11/3=3.667，仅对实际存在的3个患者—维评分行取均值，不以0补及时性。最终交付列缺失清单与原因，不声称复现论文数值。\n## 限制\n评委模型选择待确认：当前模型替代论文 GPT-4.1 主评委，分数可能不同，不声称复现论文 Table 3 数值。\n多评委验证时所需的评委集合与独立会话安排待确认；本次仅交付单评委评分行。\n四维评分量表与答案键的细粒度判据需由使用者提供，原文细节在未提供的 Appendix D。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"grade-shift-trajectory\",\n    \"functionIds\": [\n      \"grade-shift-trajectory\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按量表对照金标准轨迹评分属 LLM-as-judge，可由当前 DSH 模型直接完成，无需外部工具，故新建 skill。输入为班次执行轨迹、金标准患者轨迹、答案键与评分量表；输出逐患者四维（诊断、关键动作、及时性、处置）1–5 分评分行及跨批次聚合均值。原论文用 GPT-4.1 作主评委并以四个评委模型做多评委验证；本次由当前模型担任单一评委，换用不同评委模型可改变分数，不声称复现原论文数值。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Each shift is graded by an LLM judge with access to the gold patient trajectory along four dimensions on a 1 to 5 scale: diagnosis, critical\\nactions, timeliness, and disposition (Luo et al.,\\n2026). Higher scores reflect closer correspondence\\nto expert-graded reference trajectories. We report per-dimension means and the overall mean\\nacross all dimensions.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Our primary judge is GPT4.1 (OpenAI, 2025b), held fixed across all configurations and used for every table unless stated\\notherwise.\\nTo test whether results depend on the choice of\\ngrader, we additionally re-grade every patient under the baseline and full Asclepius configurations\\n(120 patients per configuration) with four further\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"judges spanning three model families: Claude Sonnet 4.5 (Anthropic, 2025b), Claude Sonnet 5 (Anthropic, 2026b), Gemini 3.1 Pro (Google, 2026),\\nand GPT-5 (OpenAI, 2025c). Each validation judge\\nreceives the identical rubric, answer keys, and trajectory records as the primary judge; only the grading model changes. \\n\\nResults are\\nreported in Table 3.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次班次的执行轨迹（逐患者、逐轮动作与评审所需记录）、金标准患者轨迹（答案键）、评分量表，以及可选的其他评委模型或独立会话以做多评委重评。\",\n      \"steps\": [\n        \"接收执行轨迹、金标准轨迹与评分量表；核对逐患者记录齐全，记录评委模型名称与量表版本。\",\n        \"对每名患者对照金标准轨迹，沿 diagnosis（诊断）、critical actions（关键动作）、timeliness（及时性）、disposition（处置）四维逐维给出 1–5 整数分；任一分维无法判定时逐维说明缺失判据，不得推定分数。\",\n        \"逐患者输出四维评分行，保留评分维度、等级与患者标识。\",\n        \"由逐患者评分行计算各维度均值与跨维度总体均值，并跨批次聚合；不得以论文报告数值替代本次计算。\",\n        \"需要多评委验证时，若用户提供其他评委模型或独立会话，须以相同量表、答案键与轨迹记录重新评分并分别保留评分行；本次不自行采样替代评委。\"\n      ],\n      \"output\": \"逐患者四维 1–5 分评分行与各维度均值、跨维度总体均值及跨批次聚合分数。\",\n      \"success\": \"每名患者都有四个维度的 1–5 分评分；聚合分数可由逐患者评分行复算；换用其他评委时沿用同一量表与答案键。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-grading\",\n        \"subdomain\": \"shift-trajectory\",\n        \"task\": \"grade-against-gold-trajectory\",\n        \"inputs\": [\n          {\n            \"type\": \"execution-traj\",\n            \"format\": \"turn-record\"\n          },\n          {\n            \"type\": \"gol-trajectory\",\n            \"format\": \"answer-key\"\n          },\n          {\n            \"type\": \"rubric\",\n            \"format\": \"scale\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"per-patient-score-row\",\n            \"format\": \"four-dimension-scale\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Each shift is graded by an LLM judge with access to the gold patient trajectory along four dimensions on a 1 to 5 scale: diagnosis, critical\\nactions, timeliness, and disposition (Luo et al.,\\n2026). Higher scores reflect closer correspondence\\nto expert-graded reference trajectories. We report per-dimension means and the overall mean\\nacross all dimensions.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"评委模型选择待确认：当前模型替代论文 GPT-4.1 主评委，分数可能不同，不声称复现论文 Table 3 数值。\",\n      \"多评委验证时所需的评委集合与独立会话安排待确认；本次仅交付单评委评分行。\",\n      \"四维评分量表与答案键的细粒度判据需由使用者提供，原文细节在未提供的 Appendix D。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个患者都得到四个维度的 1 至 5 分评分；聚合分数可由逐患者评分行复算得到；换用不同评委时使用相同量表与答案键。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成班次，2名患者P1、P2，四维均有完整执行轨迹与金标准轨迹，量表齐全。当前DSH模型按量表评分：P1=(5,4,4,5)，P2=(4,2,3,4)。逐患者评分行形成。汇总：diagnosis_mean=(5+4)/2=4.5；critical_actions_mean=(4+2)/2=3.0；timeliness_mean=(4+3)/2=3.5；disposition_mean=(5+4)/2=4.5；overall_mean=(5+4+4+5+4+2+3+4)/8=31/8=3.875，等于各维均值的算术平均。评委模型与量表版本已记录，输出含限制说明。\",\n  \"negative\": \"匿名合成班次，2名患者P1、P2。P1四维轨迹与量表齐全，评分(4,3,missing,4)中及时性因量表缺该维判据而标注缺失；P2仅有关键轨迹而无执行轨迹，被标为不可评分并排除。计算：diagnosis_mean=(4)/1=4；critical_actions_mean=3；disposition_mean=(4)/1=4；timeliness_mean=null（无该维评分）；overall_mean=(4+3+4)/3=11/3=3.667，仅对实际存在的3个患者—维评分行取均值，不以0补及时性。最终交付列缺失清单与原因，不声称复现论文数值。\"\n}"
+    }
+  ]
+}

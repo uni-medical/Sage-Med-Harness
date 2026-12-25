@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/a82e17eaffa8033cd2099c8c",
+  "entryVersion": "0c1208650f6766c01c9f611603e8fa77ca4d3f355bf999588137ccc56961d18f",
+  "description": "本插件实现原文的最终 TCC 相对误差阈值接受与搜索终止规则。它消费已完成整个观察期前向仿真的候选评估输入：按 |TCC_pred-TCC_obs|/TCC_obs×100% 计算相对误差；当相对误差不超过预设的 2% 阈值（可用 config.thresholdPercent 在加载时配置，默认取原文的 2%）且硬性修改目标预检通过时，立即接受该候选，发送 medTccThreshold/accepted 与 medTccThreshold/stopSearch 信号，并将搜索标记为已停止，后续重复评估保持幂等；不达标时不终止，并在候选预检通过时保留相对误差最低的有效候选。接口包括：工具 medTccThresholdEvaluate（提交候选并评估）、medTccThresholdGate（查询继续搜索/停止状态与最低误差候选状态）；服务 medTccThreshold（evaluate/status/clear）；session/event 监听还可消费带 kind='medTccThreshold.candidateOutcome' 标记的工具结果。状态按会话与 searchId 隔离，无会话调用使用独立默认命名空间。所有参数均要求宿主显式提供，非法输入报错。本插件不执行前向仿真、不执行前向仿真前门控、不实现预算耗尽回退报告；宿主编排需订阅停止事件或查询 Gate 工具，才能真正停止后续提案与仿真。",
+  "harness": {
+    "role": "evaluationFeedback",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "7c60785053260c2e1519673a15a3343e2f86305faa45182ab534ed91cfe929d5"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "68a2b7977b27a9d377a83c3ac8a73472e9c2f9d19961e99c2617085134423362"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "6643af67cb235b1daf88b95223f6b157219ddda55a01c73f800b1217b44a1475"
+    }
+  ]
+}

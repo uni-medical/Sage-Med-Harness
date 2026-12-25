@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/fa34c8638f609a7ae6a59e7a",
+  "entryVersion": "f2d7464e28202a6675bc4227e41a8fce4b39998d564c9325447d9c78c7c4fe66",
+  "description": "本插件是 Cordis 中一个 contextMemory 角色插件，名称为 rag-semantic-retrieve-inject。它通过 systemPrompt.section 挂载一个带前缀的提示片段，并提供 ragSemanticSubmitTask 工具来接收新任务的目标、约束、历史记录和 RAG 开关，然后更新对应会话的检索状态。开启 RAG 时，插件先按宿主显式提供的语义相似度分数检索历史记录，再按记录标签与当前目标、约束文本的重合度重新排序，最后把重排后的约束模式与代码结构作为结构化指导注入语言模型提示；历史解字段即使存在也不会被复制输出。关闭 RAG 时，插件跳过检索和注入，提示片段为空。插件支持按会话隔离状态，配置和工具参数都能控制启停，卸载时清理状态。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "2988df12876f10527defe69e1de2251b2a62af1bd677c7513a5679b73372bfed"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1bdf1ed9751a86c86faeed5af0289d2bc2d909cc0c27baeb6df263939a882c14"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "aedb9b3c85202f2c394de119db51ea66ba244467ca7136b44a090e865e31228f"
+    }
+  ]
+}

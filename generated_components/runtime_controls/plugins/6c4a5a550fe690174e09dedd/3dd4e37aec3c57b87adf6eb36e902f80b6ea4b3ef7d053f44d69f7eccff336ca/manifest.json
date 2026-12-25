@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/6c4a5a550fe690174e09dedd",
+  "entryVersion": "3dd4e37aec3c57b87adf6eb36e902f80b6ea4b3ef7d053f44d69f7eccff336ca",
+  "description": "Vital Trace 协议约束推断循环的执行编排插件（orchestration 角色）。每步按 Router→Reasoner→Auditor→Steward 顺序在当前会话上推进：记录患者状态向量 St（血流、呼吸、肾、代谢、炎症五维有界离散不稳定性分数）与审计状态；当本步审计 FAIL 时，把结构化纠正反馈注入下一个原生回合，触发受限重新路由/重采样；连续两次审计失败后进入保守回退，只接受高置信、协议支持的风险向量（其余置为不支持）。注册前缀工具 vital-trace-step-report 供 Agent 在回合内上报本步审计结果，并以带前缀的会话状态记录每步路由/审计/患者状态。全局协议 PG 只读、运行中不更新。不包含临床预测模型内部逻辑，不调用 setFactory 或覆盖原生服务。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "5ede58fdd03ddcb1f80c97985acc4afec67b17df0b3adc20f90f9e2c42f33097"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "f91b7c870f3d779bf20dea6bc32b59d02cb491846c54202a8636f18f34999f0f"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "fe85e22799b8c6b0fdf8228bcda5b36b48e24a983e0844c1cd9ed1e972e45b84"
+    }
+  ]
+}

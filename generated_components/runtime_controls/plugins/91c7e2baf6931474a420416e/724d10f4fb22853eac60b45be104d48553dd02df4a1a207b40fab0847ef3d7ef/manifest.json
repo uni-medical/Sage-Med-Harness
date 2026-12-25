@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/91c7e2baf6931474a420416e",
+  "entryVersion": "724d10f4fb22853eac60b45be104d48553dd02df4a1a207b40fab0847ef3d7ef",
+  "description": "按目标机制实现一个可独立启停的 Cordis 权限门控插件：在 agent 原始文本转发到抽象下游前，先通过注册工具按宿主显式提供的格式规范生成对话数据记录，并按上游标记条目精确过滤幻觉文本；未标记内容原样保留，同时返回被阻断条目状态。插件另提供受工具守卫保护的抽象转发出口（medagentsbench-dialog-forward），只允许携带经处理工具签发的内存令牌的输出进入患者表达或诊断依据用途；未处理或未知令牌的转发由同步 ctx.tools.gurad 前置拒绝。处理结果与阻断状态随返回值供下游读取，令牌按会话隔离。幻觉检测不在本插件内重复实现，由调用方提供标记条目。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "4e248bb09b1eab95fe3d89b45454b68fe939f9386614da2d8b08a92c3f9985b2"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "47be060e0086e7b05b28769be83fbda094b6f243e16bda48a7d7ad6040e6edde"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "cc7bef68d73a9f9211f10770bd2ce186ccb4d5b7fe2eb5cd1c29ed52f07400ed"
+    }
+  ]
+}

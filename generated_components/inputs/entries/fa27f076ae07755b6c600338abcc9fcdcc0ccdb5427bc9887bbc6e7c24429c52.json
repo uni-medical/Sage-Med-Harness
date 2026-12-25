@@ -1,0 +1,71 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2171eb80d2e9766026b9272d90df791b0cd63213aaa06f67fd8aea50a498efff",
+    "type": "skill",
+    "name": "ecg-dialogue-quality-evaluation",
+    "description": "对完整生成的多轮 ECG 对话按 5 分制评 Naturalness 与 CEFR Adherence，并按 12-lead、Lead I、Lead II 配置分别取平均。适用于已获得带导联配置与用户语言水平标注的完整对话，需要独立评分或汇总对话质量时。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文评审器为 Gemini-2.5-Pro，本方案由 DSH 当前模型评审，更换评委可能改变分数，不声称复现原文分数。",
+      "待确认：用户需提供完整生成的多轮对话及其导联配置标注，三种配置的平均需有对应配置对话方可计算。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "ecg-evaluation",
+      "subdomain": "dialogue-quality",
+      "task": "naturalness-scoring",
+      "inputs": [
+        {
+          "type": "dialogue",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "naturalness-score",
+          "format": "number"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "ecg-evaluation",
+      "subdomain": "dialogue-quality",
+      "task": "cefr-adherence-scoring",
+      "inputs": [
+        {
+          "type": "dialogue",
+          "format": "text"
+        },
+        {
+          "type": "lead-configuration",
+          "format": "tag"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cefr-score",
+          "format": "number"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ecg-dialogue-quality-evaluation\ndescription: \"对完整生成的多轮 ECG 对话按 5 分制评 Naturalness 与 CEFR Adherence，并按 12-lead、Lead I、Lead II 配置分别取平均。适用于已获得带导联配置与用户语言水平标注的完整对话，需要独立评分或汇总对话质量时。\"\n---\n\n# ecg-dialogue-quality-evaluation\n## 输入\n完整生成的多轮 ECG 对话文本，标注所属导联配置（12-lead、Lead I 或 Lead II）与用户 CEFR 语言水平。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取每段待评的完整多轮 ECG 对话，整理为评审输入：完整多轮对话文本（含全部用户与助手轮次）、所属导联配置（12-lead / Lead I / Lead II）与用户 CEFR 语言水平标注。\n- 逐段核对三项：对话包含多轮（至少一轮用户与一轮助手）；导联配置取值属于 {12-lead, Lead I, Lead II}；用户 CEFR 语言水平标注存在。\n- 全满足则该段进入后续评分；任一不满足（缺轮次、配置取值不在集合内、缺语言水平标注）则该段不进入评分，记入缺项清单并注明缺失字段。\n- 若所有段均不合格或未提供任何对话，停止并报告缺项；不得替用户补造对话或猜填标注。\n- 只做整理与核对，不在此步打分。\n   预期 评审输入清单（来自第1步）：列表，每项含 dialogue_id、dialogue_text（完整多轮对话）、lead_config（12-lead/Lead I/Lead II）、user_cefr_level、合格标志；另附不合格段的缺项清单。\n   失败时 未提供对话或所有对话缺轮次/配置/语言水平标注时停止，向用户报告具体缺失字段与需补充的内容；部分段不合格时仅跳过该段，其余段照常进入评分。\n2. 对评审输入清单中每个合格段，仅依据该段完整多轮对话文本，按 5 分制（1–5 的整数量表）评 Naturalness：衡量整段对话是否具有类人的对话流畅度，包括轮次衔接是否自然、指代与承接是否连贯、语气是否符合医患交流语境、是否存在机械重复或不连贯跳跃。\n- 判据：5=全程流畅自然，接近真人对话；4=整体流畅，仅个别生硬处；3=基本可读但多处不自然或衔接生硬；2=明显机械、频繁重复或不连贯；1=无法形成连贯对话。\n- 只评流畅性，不在此步评语言水平适配，也不评内容准确性。\n- 每段输出 naturalness_score（1–5 整数）与一句主要依据；不能确定分值时按判据取最接近的整数，不得给区间或空缺。\n   预期 Naturalness 评分清单（来自第2步）：每项含 dialogue_id、naturalness_score（1–5 整数）、justification（依据）。\n   失败时 某段对话文本无法读取或内容空洞到无法判断流畅度时，该段 naturalness_score 标为缺失并记入缺项清单，不猜测分数；其余段照常评分。\n3. 对同一批合格段，各自独立按 5 分制（1–5 的整数量表）评 CEFR Adherence：衡量模型回复对用户 CEFR 语言水平的适配程度，即用词、解释深度与表达方式是否与该用户的专业程度相匹配。\n- 判据：5=完全适配用户语言水平；4=基本适配，个别术语或深度偏差；3=部分适配，时而过深或过浅；2=明显不适配，常使用对方难以理解或过度浅显的表述；1=完全未适配。\n- 必须独立判断：即使 Naturalness 已评，也不得由流畅度推出适配度，两维度分别给出分值与依据。\n- 每段输出 cefr_adherence_score（1–5 整数）与一句主要依据。\n   预期 CEFR Adherence 评分清单（来自第3步）：每项含 dialogue_id、cefr_adherence_score（1–5 整数）、justification（依据）。\n   失败时 某段缺用户语言水平标注或无法判断适配度时，该段 cefr_adherence_score 标为缺失并记入缺项清单，不猜测分数；其余段照常评分，Naturalness 结果不受影响。\n4. 合并第2步与第3步的结果，按 dialogue_id 对齐两维度分数，输出每段对话的 naturalness_score 与 cefr_adherence_score，再按导联配置分组求平均：对 12-lead、Lead I、Lead II 三种配置分别计算该配置下所有有效段 Naturalness 的算术平均与该配置下所有有效段 CEFR Adherence 的算术平均（仅纳入对应维度有效评分的段；无有效评分的配置标注为无数据，不以 0 补齐）。\n- 说明：评审由当前对话模型直接完成，非原论文评审模型；更换评审器可能改变分数，本产出只代表当前评审结果，不声称复现原论文数值；三种配置的平均需对应配置存在有效对话方可计算。\n- 最终输出：每段两维度评分表 + 三配置平均表（配置、Naturalness 平均、CEFR Adherence 平均、参与段数）+ 缺项清单。\n   预期 对话质量评分结果（第4步最终交付）：每段 {dialogue_id, lead_config, naturalness_score, cefr_adherence_score, 依据}；汇总表 {lead_config, mean_naturalness, mean_cefr_adherence, n_valid}（12-lead/Lead I/Lead II 各一行）；缺项清单。\n   失败时 若两维度评分均已产出但某配置无有效段，则该配置平均值标注为无数据并报告缺项，其余配置平均照常给出；若第2、3步均未产出任何分数，停止并报告。\n## 输出\nNaturalness 与 CEFR Adherence 的 1–5 分评分，以及分别在 12-lead、Lead I、Lead II 配置上的平均分。\n## 完成条件\n对新的完整对话输出 1–5 分的 Naturalness 与 CEFR Adherence 评分并完成跨配置平均。\n对新的完整对话，输出 1–5 分的 Naturalness 与 CEFR Adherence 评分。\n## 离线自检\n正常输入 合成正常输入：三段匿名完整多轮 ECG 对话，分别标注 12-lead（用户 CEFR 高）、Lead I（用户 CEFR 中）、Lead II（用户 CEFR 初学）。三段均含多轮问答且标注齐全，第1步全部判为合格。第2步按判据给自然度分：3、4、3；第3步独立按适配度给：4、3、5。第4步对齐后输出每段两分数，并按配置平均：Lead II 自然度 3、适配 5；Lead I 自然度 4、适配 3；12-lead 自然度 3、适配 4（各配置 n_valid=1）。\n条件不满足 合成异常输入：一段 12-lead 对话缺少用户 CEFR 语言水平标注，一段 Lead I 标注为“Unknown”不在三种配置内。第1步：12-lead 段缺语言水平标注，记为不合格并进入缺项清单，不进入评分；Lead I 段配置非法，同样不进入评分。第1步无合格段或仅剩不合格段时停止并报告缺失字段。若另有合格段，则仅对合格段继续第2、3步，缺标注段即使评出 Naturalness 也不得进入 CEFR 平均与汇总的适配度计算；无有效段的配置平均标注为无数据，不用 0 或猜测值补齐。\n## 限制\n原文评审器为 Gemini-2.5-Pro，本方案由 DSH 当前模型评审，更换评委可能改变分数，不声称复现原文分数。\n待确认：用户需提供完整生成的多轮对话及其导联配置标注，三种配置的平均需有对应配置对话方可计算。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ecg-dialogue-quality-evaluation\",\n    \"functionIds\": [\n      \"ecg-dialogue-quality-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能对完整生成的多轮 ECG 对话按 5 分制评 Naturalness（类人对话流畅度）与 CEFR Adherence（对用户语言水平适配度），并在 12-lead、Lead I、Lead II 配置上取平均。无外部 CLI/MCP 入口，量表评审可由 DSH 当前模型直接完成。移除它将缺少对话质量的独立评分结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"assigning a score of 1 for perfect alignment and 0 for any mismatch.\\nDialogue quality assesses the overall conversational performance of\\nthe fully generated dialogue. Using Gemini-2.5-Pro as an evaluator,\\nwe score two criteria on a 5-point scale: Naturalness, for humanlike conversational flow, and CEFR Adherence, for how well the\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"model adapts to the user’s language proficiency.\\n\\n\\nExperimental Results\\nWe compare ECG-Agent against a proprietary MLLM and two stateof-the-art ECG-LLMs. The proprietary MLLM is Gemini-2.5-Flash,\\na powerful general-purpose model without ECG fine-tuning. For\\nECG-LLMs, PULSE [7] is a 7B model trained on over one million\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Dialogue naturalness and CEFR level adherence on a 15 scale. Scores are averaged across 12-lead, Lead I, and Lead II\\nconfigurations. Evaluated with Gemini-2.5-Pro.\\nModel\\nNaturalness CEFR\\nGemini-2.5-Flash\\n3.97\\n4.50\\nPULSE\\n3.67\\n3.57\\nGEM\\n3.63\\n3.51\\nLlama 3.2 1B\\n3.95\\n4.32\\nLlama 3.2 3B\\n3.96\\n4.37\\nLlama 3.1 8B\\n3.95\\n4.38\\nQwen3 32B\\n3.98\\n4.41\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"ECG-Agents produce responses with high Naturalness scores, with\\nthe Qwen3 32B agent slightly outperforming the powerful Gemini2.5-Flash baseline. While Gemini-2.5-Flash holds an edge in CEFR\\nAdherence, likely due to its vast pre-training and extremely large\\nparameter size, all our agents score relatively high, confirming their\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"完整生成的多轮 ECG 对话文本，标注所属导联配置（12-lead、Lead I 或 Lead II）与用户 CEFR 语言水平。\",\n      \"steps\": [\n        \"读取每段完整多轮对话，确认其导联配置与用户语言水平标注。\",\n        \"按 5 分制评 Naturalness：评估对话流畅度与类人交互程度。\",\n        \"按 5 分制评 CEFR Adherence：评估回复适应用户语言水平的程度。\",\n        \"输出每段对话的两项评分，并按 12-lead、Lead I、Lead II 三种配置分别求平均分。\"\n      ],\n      \"output\": \"Naturalness 与 CEFR Adherence 的 1–5 分评分，以及分别在 12-lead、Lead I、Lead II 配置上的平均分。\",\n      \"success\": \"对新的完整对话输出 1–5 分的 Naturalness 与 CEFR Adherence 评分并完成跨配置平均。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"ecg-evaluation\",\n        \"subdomain\": \"dialogue-quality\",\n        \"task\": \"naturalness-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"dialogue\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"naturalness-score\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"assigning a score of 1 for perfect alignment and 0 for any mismatch.\\nDialogue quality assesses the overall conversational performance of\\nthe fully generated dialogue. Using Gemini-2.5-Pro as an evaluator,\\nwe score two criteria on a 5-point scale: Naturalness, for humanlike conversational flow, and CEFR Adherence, for how well the\"\n        }\n      },\n      {\n        \"domain\": \"ecg-evaluation\",\n        \"subdomain\": \"dialogue-quality\",\n        \"task\": \"cefr-adherence-scoring\",\n        \"inputs\": [\n          {\n            \"type\": \"dialogue\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"lead-configuration\",\n            \"format\": \"tag\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"cefr-score\",\n            \"format\": \"number\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"model adapts to the user’s language proficiency.\\n\\n\\nExperimental Results\\nWe compare ECG-Agent against a proprietary MLLM and two stateof-the-art ECG-LLMs. The proprietary MLLM is Gemini-2.5-Flash,\\na powerful general-purpose model without ECG fine-tuning. For\\nECG-LLMs, PULSE [7] is a 7B model trained on over one million\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文评审器为 Gemini-2.5-Pro，本方案由 DSH 当前模型评审，更换评委可能改变分数，不声称复现原文分数。\",\n      \"待确认：用户需提供完整生成的多轮对话及其导联配置标注，三种配置的平均需有对应配置对话方可计算。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对新的完整对话，输出 1–5 分的 Naturalness 与 CEFR Adherence 评分。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：三段匿名完整多轮 ECG 对话，分别标注 12-lead（用户 CEFR 高）、Lead I（用户 CEFR 中）、Lead II（用户 CEFR 初学）。三段均含多轮问答且标注齐全，第1步全部判为合格。第2步按判据给自然度分：3、4、3；第3步独立按适配度给：4、3、5。第4步对齐后输出每段两分数，并按配置平均：Lead II 自然度 3、适配 5；Lead I 自然度 4、适配 3；12-lead 自然度 3、适配 4（各配置 n_valid=1）。\",\n  \"negative\": \"合成异常输入：一段 12-lead 对话缺少用户 CEFR 语言水平标注，一段 Lead I 标注为“Unknown”不在三种配置内。第1步：12-lead 段缺语言水平标注，记为不合格并进入缺项清单，不进入评分；Lead I 段配置非法，同样不进入评分。第1步无合格段或仅剩不合格段时停止并报告缺失字段。若另有合格段，则仅对合格段继续第2、3步，缺标注段即使评出 Naturalness 也不得进入 CEFR 平均与汇总的适配度计算；无有效段的配置平均标注为无数据，不用 0 或猜测值补齐。\"\n}"
+    }
+  ]
+}

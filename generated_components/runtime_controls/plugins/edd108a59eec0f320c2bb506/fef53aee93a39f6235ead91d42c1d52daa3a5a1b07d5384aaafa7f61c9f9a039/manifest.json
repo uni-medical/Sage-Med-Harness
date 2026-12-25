@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/edd108a59eec0f320c2bb506",
+  "entryVersion": "fef53aee93a39f6235ead91d42c1d52daa3a5a1b07d5384aaafa7f61c9f9a039",
+  "description": "独立权限类 ESM 插件 submit-tool-gating-by-stage-types-plugin（inject: ['tools']）。按合成阶段真值集合 G_k 对提交工具做运行期门控：插件提供自有服务 submitToolGatingByStageTypes，宿主通过 setStage({ groundTruth, sessionId?, submitToolPrefix? })（亦接受 setStage(array, options)）写入该阶段的合成 {type} 元素集合；插件派生存在类型 T_k 及各类型精确计数 n_k^(t)=|{g∈G_k:g.type=t}|，按会话 id 隔离保存于 Map。插件在 ctx.tools.guard 执行前拦截中，对名称符合 submit_<type>（前缀可配置）的工具：仅 G_k 中存在类型放行；缺失类型或阶段未配置时拒绝，并在拒绝原因中给出每个存在类型的精确必交数量；非提交工具不受影响。另注册只读工具 stage_submit_tool_requirements，向模型返回当前存在类型、每类精确必交数量及对应暴露的提交工具元数据。纯函数 buildStageMetadata、deriveSubmitType、evaluateSubmitGating、formatRequiredCounts、normalizeSessionId、sessionKeyFromExec 均导出供单元测试；evaluateSubmitGating 的 active:false 对应插件停用基线。apply 返回 void，卸载时通过 ctx.effect 释放守卫并清空状态。仅处理抽象合成类型与计数，不作临床判断、不接入真实业务。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "039caf44f258c6fe69260719c32a1feb3f04afc0d8502c7d3a422d79e17672ef"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5d1d486669848bb574a792af988dafb992ca3d8a893bc09cc91b75d5d4132464"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "942605a462fd49be53f30402eed445e5c4ba0d81609f575ce56540912f355c15"
+    }
+  ]
+}

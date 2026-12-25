@@ -1,0 +1,50 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:fe511d19d2308d18298a787e8278199c296d43a92bfa931a1c6d076ae33cb619",
+    "type": "skill",
+    "name": "majority-voting-diagnosis",
+    "description": "对同一张全切片图像（WSI）的多条诊断轨迹类别标签执行多数投票，给出最终类别（或平票标记）、各类别计数与平票时需人工确认的状态；可选按多轮子集分别投票并按原文方式取均值（原文为从20条轨迹中每轮随机抽5条、重复10次）。适用于已有轨迹类别标签、需要聚合为最终诊断结果的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "平票处理规则未在原文中说明：5 条轨迹时可能 2-2-1 或 2-1-1-1 等，需确认平票时取优先级、多轮平均或其他规则；未确认前只标记平票，不给出确定类别。",
+      "轨迹条数默认取值待确认：原文测试时从 20 条中随机取 5 条为一组、重复 10 次取均值，评测使用 5 条为一组，但默认条数需确认。",
+      "若需在测试规模上报告 10 轮子集平均，随机子集抽取与轮次划分由调用方提供；本 skill 只对已给定的标签组执行投票。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "histopathology",
+      "subdomain": "diagnosis-aggregation",
+      "task": "majority-voting",
+      "inputs": [
+        {
+          "type": "prediction-labels",
+          "format": "text-list"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "diagnosis-label",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: majority-voting-diagnosis\ndescription: \"对同一张全切片图像（WSI）的多条诊断轨迹类别标签执行多数投票，给出最终类别（或平票标记）、各类别计数与平票时需人工确认的状态；可选按多轮子集分别投票并按原文方式取均值（原文为从20条轨迹中每轮随机抽5条、重复10次）。适用于已有轨迹类别标签、需要聚合为最终诊断结果的场景。\"\n---\n\n# majority-voting-diagnosis\n## 输入\n同一张 WSI 的多条诊断轨迹预测标签列表（每个标签为一个诊断类别；可选地附带各组或运行轮次的划分信息）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收本条 WSI 的轨迹预测标签列表，每项为一个诊断类别标签（字符串）；可选附带轮次或组划分，以及该 WSI 的标识。\n- 若列表为空，或标签不属于同一 WSI（或无有效类别标签），报告输入不足，不输出任何类别标签。\n- 统计每个诊断类别在全部标签中出现的次数，按计数降序排列；不改变或合并类别名称（大小写与拼写不同视为不同类别），不假设类别之间有等级顺序。\n- 若有唯一最高计数类别，直接将该类别作为最终诊断标签输出，并附各类别计数。\n- 若最高计数由多个类别并列（平票），原文未规定平票规则：不自行编造优先级或默认选择，输出平票状态、并列的最高计数类别及各自计数，标记需人工确认，不给出确定的单一类别。\n- 当所有轨迹预测一致时，输出与该一致的预测相同。\n- 评测时原文从20条轨迹中随机取5条为一组、重复10次；默认轨迹条数的取值尚无依据，不自行设定默认值。\n   预期 单次投票结果：若唯一最高，则为最终类别标签 final_label（与一致预测相同时与之相同）及 counts（各类别→计数，降序）；若平票，则 status=平票、tied_labels（并列最高计数类别列表）、counts、needs_human_confirmation=true，final_label 为空。字段名：input_check（通过/输入不足）、counts、final_label、status、needs_human_confirmation。\n   失败时 列表为空、标签不属于同一 WSI 或含无效类别时：报告输入不足，不输出类别标签，停止本步。出现平票时：不停止，输出平票标记及并列类别，交由人工确认。\n2. 核对上一步（第1步）的计数结果：\n- 若上一步返回输入不足，停止，不进入计数与投票。\n- 否则以第1步产出的 counts 为唯一依据，检查各计数之和是否等于输入标签总数、最高计数是否唯一。\n- 若计数之和与标签总数不符，报告计数不一致并停止，不输出类别。\n- 若最高计数唯一，记录 unique_max_label 与 unique_max_count，进入第3步。\n- 若最高计数并列，记录并列类别集合，进入第4步（不在此处选择类别）。\n   预期 校验结果：计数一致标记、最高计数是否唯一；唯一时给出 unique_max_label 与 unique_max_count，并列时给出并列类别集合。字段名：count_check、is_unique_max、unique_max_label、unique_max_count、tied_labels。\n   失败时 计数之和与标签总数不一致时：报告计数不一致，停止流程，不输出任何类别。计数一致但并列时仅记录并列集合，不在本步作判定。\n3. 在唯一最高计数（第2步 is_unique_max=true）时确定最终诊断类别：\n- 将 unique_max_label 作为该 WSI 的最终诊断类别标签 final_label。\n- 若全部标签为同一类别，则计数唯一，final_label 与该一致预测相同。\n- 附上 counts（降序）与 total_trajectories（使用的标签数）。\n- 保留 status=唯一多数、needs_human_confirmation=false。\n- 此分支不进入平票处理，不输出任何平票标记。\n   预期 确定结论：status=唯一多数、final_label、counts、total_trajectories、needs_human_confirmation=false。\n   失败时 若第2步 is_unique_max 不为 true（含并列或输入不足），不得进入本分支，不得给出单一类别。\n4. 仅在第2步 is_unique_max=false 且计数一致（平票）时执行：\n- 原文未给出平票处理规则，不得编造优先级或默认选择。\n- 输出 status=平票、tied_labels（并列最高计数类别列表）、tied_count（最高计数）、counts，并设置 needs_human_confirmation=true。\n- final_label 保持为空，明确告知调用方需人工确认后再确定类别。\n- 若第2步 is_unique_max=true，则跳过本步的平票处理，沿用第3步结果。\n   预期 平票结论：status=平票、tied_labels、tied_count、counts、needs_human_confirmation=true、final_label 为空。\n   失败时 若无唯一最高且计数不一致，报告不一致并停止（依第2步）。输出不得以任何依据编造单一类别。\n5. 可选的多轮子集投票与均值：仅当输入按轮次划分为多组轨迹标签（原文评测为10轮、每轮5条，从20条轨迹中随机取子集）时执行。\n- 对每一轮的标签组独立执行第1至第4步：得到该轮该 WSI 的投票结论（唯一多数或平票）。\n- 按原文方式对10轮结果取均值报告；原文未给出该均值的具体计算定义（例如将平票如何处理或排除、准确率还是类别比例），不自行编造公式。\n- 若未附带轮次划分或未要求多轮报告，跳过本步，仅保留单次投票结论。\n- 单张 WSI 的最终类别仍为单次投票结果，不把均值当作类别标签。\n   预期 多轮结果列表（每轮的 status、final_label 或 tied_labels、counts），以及标记为待定义的均值字段（若原文公式未明确，则报缺项）。\n   失败时 缺少轮次划分而无法分组时：跳过本步，保持单次投票结论不变。原文未明确定义均值计算时：报告该计算定义为缺项，不编造数值。\n6. 汇总输出：\n- 交付该 WSI 的最终类别标签（第1或第3步的 final_label）或平票标记（第4步）；附各类别计数 counts，平票时附并列的类别及计数。\n- 若执行了第5步多轮汇总，附各轮结论与均值结果（未定义则注明缺项）。\n- 当全部轨迹预测一致时，交付与该一致预测相同的类别。\n- 对所有轨迹预测一致的情况核对结果与输入一致；不一致时核对已附计数与并列信息。\n   预期 完整交付：WSI 最终类别或平票状态、counts、平票时的 tied_labels 与 needs_human_confirmation，以及可选的多轮汇总（含缺项说明）。\n   失败时 上一步任何必需环节返回停止（输入不足、计数不一致）时：仅报告缺项与原因，不输出类别。全部轨迹预测一致时无需进入平票或人工确认。\n## 输出\n该 WSI 的最终诊断类别标签（或平票标记），附预测计数；不一致时附并列类别。\n## 完成条件\n对任意一组多条轨迹预测输出一个多数投票后的类别标签；当各轨迹预测一致时结果与之一致；平票时按已确认规则处理或明确标记平票，不静默编造。\n对任意一组多条轨迹预测输出一个多数投票后的类别标签；当各轨迹预测一致时结果与之一致。\n## 离线自检\n正常输入 合成输入：同一张 WSI（id=WSI-A）的5条轨迹预测标签为[良性, 恶性早期, 良性, 恶性早期, 良性]。第1步统计：良性=3，恶性早期=2，计数降序为良性:3、恶性早期:2；最高计数唯一，第2步核对总和5=标签数5且唯一最高，第3步 final_label=良性、status=唯一多数、needs_human_confirmation=false，第4步跳过。若输入为[良性,良性,良性,良性,良性]，唯一类别计数=5，final_label=良性，与输入一致。未提供轮次划分，第5步跳过；第6步交付 final_label=良性、counts{良性:3,恶性早期:2}。\n条件不满足 合成输入A（平票）：同一 WSI 的4条标签为[良性, 恶性早期, 良性, 恶性早期]，counts 良性=2、恶性早期=2，计数总和4一致但最高计数并列；第2步 is_unique_max=false，第3步不进入，第4步输出 status=平票、tied_labels=[良性, 恶性早期]、tied_count=2、needs_human_confirmation=true、final_label 为空。合成输入B（输入不足）：空列表[]或标签属于不同 WSI，第1步报告输入不足，不输出类别，流程停止。合成输入C（多轮无定义）：仅给三轮划分但原文未明确均值定义时，第5步各轮独立投票后报告均值为缺项，不编造数值。\n## 限制\n平票处理规则未在原文中说明：5 条轨迹时可能 2-2-1 或 2-1-1-1 等，需确认平票时取优先级、多轮平均或其他规则；未确认前只标记平票，不给出确定类别。\n轨迹条数默认取值待确认：原文测试时从 20 条中随机取 5 条为一组、重复 10 次取均值，评测使用 5 条为一组，但默认条数需确认。\n若需在测试规模上报告 10 轮子集平均，随机子集抽取与轮次划分由调用方提供；本 skill 只对已给定的标签组执行投票。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"majority-voting-diagnosis\",\n    \"functionIds\": [\n      \"majority-voting-diagnosis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"多数投票是对同一 WSI 多条轨迹预测标签的聚合，输入只有标签列表，规则可由当前模型直接执行，无需外部工具；移除它会缺少该 WSI 的最终多数类别输出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"As outlined in 4.4, multiple trajectories are generated per case to simulate the variability in diagnostic patterns observed among pathologists, who may assess a single\\ncase with diverse visual strategies to identify diagnostically\\nsignificant regions. To mitigate randomness in our results,\\nwe evaluated PathFinder 10 times on the test set, each time\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"using a different random subset of 5 trajectories selected\\nfrom the total of 20. For each Whole Slide Image (WSI),\\nmajority voting is performed on the predictions from the 5\\nselected trajectories to produce the final result. The overall\\nperformance is then reported in Table 1 as the mean of the\\nresults across the 10 runs. We balanced the testing dataset to\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"between 1 and 20 trajectories for majority voting, as well\\nas the effect of varying trajectory lengths. Figure 3 illustrates this analysis, indicating optimal performance with 5\\ntrajectories and 10 patches per trajectory. We run every experiment for 10 rounds and report the mean and standard\\ndeviation.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"同一张 WSI 的多条诊断轨迹预测标签列表（每个标签为一个诊断类别；可选地附带各组或运行轮次的划分信息）。\",\n      \"steps\": [\n        \"接收同一 WSI 的轨迹预测标签列表，确认所有标签指向同一 WSI；若列表为空或标签不属于同一 WSI，报告输入不足而不输出类别。\",\n        \"统计每个诊断类别在该 WSI 全部预测标签中出现的次数，按计数降序排列；不改变或合并类别名称，也不假设类别之间存在等级顺序。\",\n        \"若有唯一最高计数类别，直接将该类别作为最终诊断标签输出，并报告各类别计数。\",\n        \"若无唯一最高计数（平票），按待确认的平票规则处理：规则未确认前不自行编造优先级，而是输出平票状态、并列的最高计数类别及其计数，并标记需人工确认，不给出确定的单一类别。\",\n        \"若输入按 10 轮随机抽取子集组织（每轮 5 条轨迹），对每轮分别执行上述投票，再按原文方式对 10 轮结果取均值报告；单张 WSI 的最终类别仍为单次投票结果。\",\n        \"输出该 WSI 的最终类别标签或平票标记，以及计数；当所有轨迹预测一致时，输出与该一致的预测相同。\"\n      ],\n      \"output\": \"该 WSI 的最终诊断类别标签（或平票标记），附预测计数；不一致时附并列类别。\",\n      \"success\": \"对任意一组多条轨迹预测输出一个多数投票后的类别标签；当各轨迹预测一致时结果与之一致；平票时按已确认规则处理或明确标记平票，不静默编造。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"histopathology\",\n        \"subdomain\": \"diagnosis-aggregation\",\n        \"task\": \"majority-voting\",\n        \"inputs\": [\n          {\n            \"type\": \"prediction-labels\",\n            \"format\": \"text-list\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"diagnosis-label\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"using a different random subset of 5 trajectories selected\\nfrom the total of 20. For each Whole Slide Image (WSI),\\nmajority voting is performed on the predictions from the 5\\nselected trajectories to produce the final result. The overall\\nperformance is then reported in Table 1 as the mean of the\\nresults across the 10 runs. We balanced the testing dataset to\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"平票处理规则未在原文中说明：5 条轨迹时可能 2-2-1 或 2-1-1-1 等，需确认平票时取优先级、多轮平均或其他规则；未确认前只标记平票，不给出确定类别。\",\n      \"轨迹条数默认取值待确认：原文测试时从 20 条中随机取 5 条为一组、重复 10 次取均值，评测使用 5 条为一组，但默认条数需确认。\",\n      \"若需在测试规模上报告 10 轮子集平均，随机子集抽取与轮次划分由调用方提供；本 skill 只对已给定的标签组执行投票。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意一组多条轨迹预测输出一个多数投票后的类别标签；当各轨迹预测一致时结果与之一致。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：同一张 WSI（id=WSI-A）的5条轨迹预测标签为[良性, 恶性早期, 良性, 恶性早期, 良性]。第1步统计：良性=3，恶性早期=2，计数降序为良性:3、恶性早期:2；最高计数唯一，第2步核对总和5=标签数5且唯一最高，第3步 final_label=良性、status=唯一多数、needs_human_confirmation=false，第4步跳过。若输入为[良性,良性,良性,良性,良性]，唯一类别计数=5，final_label=良性，与输入一致。未提供轮次划分，第5步跳过；第6步交付 final_label=良性、counts{良性:3,恶性早期:2}。\",\n  \"negative\": \"合成输入A（平票）：同一 WSI 的4条标签为[良性, 恶性早期, 良性, 恶性早期]，counts 良性=2、恶性早期=2，计数总和4一致但最高计数并列；第2步 is_unique_max=false，第3步不进入，第4步输出 status=平票、tied_labels=[良性, 恶性早期]、tied_count=2、needs_human_confirmation=true、final_label 为空。合成输入B（输入不足）：空列表[]或标签属于不同 WSI，第1步报告输入不足，不输出类别，流程停止。合成输入C（多轮无定义）：仅给三轮划分但原文未明确均值定义时，第5步各轮独立投票后报告均值为缺项，不编造数值。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d9973faa957a2f0c58419236",
+  "entryVersion": "b18532598e8df0974fec32e92ee204d7e80962a0091fb90fa0e8d9a1fa5aebbd",
+  "description": "本插件（dialog-topic-rotation-gate）是面向 Cordis/DSH 的会话话题转向门控：按会话 ID 维护当前话题、当前话题累计轮次、会话轮次、预定义话题列表、上次换题轮次与待注入转向指令。监听真实 session/event 中的 user/message 逐轮推进状态；注册无条件工具 dialog_topic_rotation_gate（configure/signal/clear）供调用方提供初始话题状态、每轮的充分处理布尔信号及外部选定的列表内新话题；通过 systemPrompt.section 动态注入当前话题与转向引导，状态更新后 assemble 立即可见。门控条件为：当前话题轮次超过 3、信号为已充分处理、会话处于 10 轮窗口、无换题后 3 轮冷却，且外部选定的新话题位于预定义列表且不同于当前话题；条件不满足或缺少外部判定/选择时不换题并返回原因。插件不自行判断话题是否解决，不生成或排序候选话题。验证包含 node:test 单元测试（positive/negative 等）与真实宿主 runtimeCheck（工具调用、状态更新、systemPrompt.assemble 文本核验、清理）。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ee2e953ef71fe3d3d86e693d78f127e040bca5aedb7716f6acbb5cc34ff612cb"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "1b17f6412779133742050db989ef9dad1dd329a481a9aefd25c42a41e79f6637"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "5a0531807229571d029d475ecaf310b83446b6b9a7b0721c4066fb78c2784e85"
+    }
+  ]
+}

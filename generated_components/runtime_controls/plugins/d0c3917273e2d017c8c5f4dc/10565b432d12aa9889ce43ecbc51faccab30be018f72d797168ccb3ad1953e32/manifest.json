@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d0c3917273e2d017c8c5f4dc",
+  "entryVersion": "10565b432d12aa9889ce43ecbc51faccab30be018f72d797168ccb3ad1953e32",
+  "description": "本插件实现 PathChat+ 上下文生成路径下的历史重复图像剪除控制。插件注册自有状态服务 medDedupeHistoryImages 与带前缀的 systemPrompt 动态 section med-dedupe-history-images-context，不覆盖任何原生服务。宿主在构造当前请求前调用服务 update，显式提供当前病例的对话历史消息列表（含 role、text、images）、当前问题编码图像数组、布尔触发状态 isPathChatPlus 与 memoryRequiresPrune，以及可选 sessionId。历史图像用宿主提供的编码字符串表示。仅当控制启用（config.controlEnabled 非 false）、isPathChatPlus 为 true、memoryRequiresPrune 为 true 且历史图像与当前问题图像存在精确相等项时，从历史每个消息中移除所有与当前问题重复的旧图像副本；全部文本、角色、其他字段与消息顺序保持不变，当前问题图像数组原样保留。注册的 section 每次系统提示组装时，按 assembleCtx 的 sessionId、session.id 或 agent.session.id 读取对应隔离状态；无会话标识时使用隔离默认槽，把剪除后的历史消息列表与当前问题图像分块渲染进组装结果。因此启用且触发与停用或未触发在真实 assemble 结果中可见差异。服务提供 get、clear、clearAll，插件卸载 effect 清空内存状态。缺失或非法输入（含未显式提供的触发布尔量）抛错并指明字段，不假设默认触发。纯函数 computePrunedContext、renderPrunedContext、createHistoryContextStore 等已导出供独立测试。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "efafd64e2cb26bb06d9c13229f0d5a259fa8c6af8f1bd8d66dc841572efae4e0"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "a75e41d3f66f612d4a763f6ad8176156e3fc4011926a5cb906451e8064bd3a14"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "0a7996ccaffb4ef117013828d2160bbc7488224d9f501b5a74805bb4800a473f"
+    }
+  ]
+}

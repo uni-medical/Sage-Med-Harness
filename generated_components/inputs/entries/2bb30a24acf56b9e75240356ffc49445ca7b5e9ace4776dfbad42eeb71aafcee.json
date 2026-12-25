@@ -1,0 +1,68 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:c119c03cf71aea8856fa590790b1c755d8d773b7168d6c44d9d0f82c9fae9b02",
+    "name": "py-call-qwenvl-engine-df-4c5d68ca64a5",
+    "source": {
+      "repository": "https://github.com/PathMMU-Benchmark/PathMMU",
+      "revision": "b34f21eb7089c8c74ece770d883740a378d906f1"
+    },
+    "description": "py-call-qwenvl-engine-df-4c5d68ca64a5 --json <JSON 对象> · def call_QwenVL_engine_df(sample, model, tokenizer=None): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "call_QwenVL_engine_df",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "sample"
+          },
+          {
+            "type": "unknown",
+            "format": "model"
+          },
+          {
+            "type": "unknown",
+            "format": "tokenizer"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "roi-caption",
+      "task": "multimodal-inference",
+      "inputs": [
+        {
+          "type": "text",
+          "format": "prompt-image-sample"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "text",
+          "format": "natural-language-response"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/PathMMU-Benchmark/PathMMU\",\n  \"revision\": \"b34f21eb7089c8c74ece770d883740a378d906f1\",\n  \"directory\": \"\",\n  \"bin\": \"py-call-qwenvl-engine-df-4c5d68ca64a5\",\n  \"python\": {\n    \"path\": \"eval/utils/model_utils.py\",\n    \"sha256\": \"8ee64256ffbda2edd8fe9eede35a332d07952736401f9859fe6afa11755eaead\",\n    \"name\": \"call_QwenVL_engine_df\",\n    \"signature\": \"def call_QwenVL_engine_df(sample, model, tokenizer=None):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"sample\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"tokenizer\",\n        \"annotation\": \"\",\n        \"required\": false\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"eval/utils/model_utils.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"eval/__init__.py\",\n        \"sha256\": \"ff4b2252fd61f1d2aff697bd5e1eb5c586aeeecf8d249ea1fd6a78e56e7a9409\"\n      },\n      {\n        \"path\": \"eval/utils/model_utils.py\",\n        \"sha256\": \"8ee64256ffbda2edd8fe9eede35a332d07952736401f9859fe6afa11755eaead\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"PIL\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"llava\",\n        \"scope\": \"conditional\"\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"e960cbda92446b4bb7b392d46fa271052d5bf036102a0b5d339085ff70b0a90d\",\n          \"requirement\": \"torch>=1.10.0\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

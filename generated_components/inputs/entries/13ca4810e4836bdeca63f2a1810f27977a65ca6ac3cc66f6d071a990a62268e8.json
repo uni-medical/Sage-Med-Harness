@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:48767b2dd5b2b249310dee308e400d29b05e1a472ade5be6dfa96577653b0a54",
+    "type": "skill",
+    "name": "consistency-gate",
+    "description": "确定性一致性门（Consistency Gate）：输入14个发现的当前诊断状态、变化状态及前次报告存在性，校正后输出12个疾病相关发现的相容变化状态，交付经一致性校正的结构化临床状态。用于汇总各临床决策代理输出并生成报告前的校正。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": []
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-state-verification",
+      "subdomain": "diagnosis-change-consistency",
+      "task": "deterministic-rule-gate",
+      "inputs": [
+        {
+          "type": "diagnosis-state",
+          "format": "json"
+        },
+        {
+          "type": "change-state",
+          "format": "json"
+        },
+        {
+          "type": "prior-report-presence",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "corrected-change-state",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: consistency-gate\ndescription: \"确定性一致性门（Consistency Gate）：输入14个发现的当前诊断状态、变化状态及前次报告存在性，校正后输出12个疾病相关发现的相容变化状态，交付经一致性校正的结构化临床状态。用于汇总各临床决策代理输出并生成报告前的校正。\"\n---\n\n# consistency-gate\n## 输入\nDiagnosis Agent 对 14 个发现的当前诊断状态 ŝt,d、Temporal Change Agent 对 12 个疾病相关发现的变化状态 m̃t,d，以及前次报告是否记载每个发现存在。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 逐个发现读取三元组 (d, ŝt,d, m̃t,d, prior_present_d)：诊断状态 ŝt,d∈{POS, NEG}，变化状态 m̃t,d∈{new, increased, decreased, resolved, stable, none}，前次报告存在性 prior_present_d∈{真, 假}。检查每个发现的四个字段是否齐全且取值在集合内；标出取值缺或越界的发现记为“缺项”，不进入校正。记录输入共多少个发现，其中疾病相关发现多少个（诊断代理覆盖12个疾病相关发现）。\n   预期 发现清单 F：每项含 d、ŝt,d、m̃t,d、prior_present_d 与状态（有效/缺项）；附输入发现总数的计数。\n   失败时 某发现字段缺失或取值不在上述集合内：该发现标为缺项，其校正结果记为“未校正（缺项）”，不猜测补值；其余发现继续。所有发现均缺失时报告缺项并停止后续规则步骤。\n2. 对每个有效发现独立执行第一条：判断是否 ŝt,d = NEG 且 m̃t,d ∈ {new, increased}（两者同时满足才触发）。触发时：若 prior_present_d 为真，置 m̄t,d = decreased；若 prior_present_d 为假，置 m̄t,d = none。若 ŝt,d = NEG 但 m̃t,d 不属于 {new, increased}，本条不触发，保留 m̃t,d 作为暂定值。若 ŝt,d = POS，本条不触发，暂定值保留 m̃t,d。\n   预期 暂定变化状态表：每项含 d、ŝt,d、m̄t,d(暂)、触发标记（第一条/未触发/缺项）。\n   失败时 无额外失败条件；缺项发现跳过本条并保持“未校正（缺项）”。\n3. 对第二步未触发且有效的发现执行第二条：判断是否 ŝt,d = POS 且 m̃t,d = resolved（两者同时满足才触发）。触发则置 m̄t,d = decreased 以保留变化方向（resolved 原指示改善方向，decreased 为对应的存在时改善状态）。若 ŝt,d = NEG 或 m̃t,d ≠ resolved，本条不触发，保持第二步的暂定值不变。\n   预期 更新后的暂定变化状态表：每项含 d、ŝt,d、m̄t,d(暂)、触发标记（第一条/第二条/未触发/缺项）。\n   失败时 无额外失败条件；缺项发现跳过本条并保持“未校正（缺项）”。\n4. 对第四步未触发且有效的发现执行第三条：判断是否 ŝt,d = POS 且 m̃t,d = none（两者同时满足才触发，此处 none 检查的是输入预测值 m̃t,d）。触发则置 m̄t,d = stable，因为五个变化状态对存在发现是穷尽的，none 表示未给出任何时间状态，stable 是唯一断言无变化的状态。若 ŝt,d = NEG 或 m̃t,d ≠ none，本条不触发，保持第四步的暂定值。\n   预期 更新后的暂定变化状态表：每项含 d、ŝt,d、m̄t,d(暂)、触发标记（第一条/第二条/第三条/未触发/缺项）。\n   失败时 无额外失败条件；缺项发现跳过本条并保持“未校正（缺项）”。\n5. 对其余未触发的有效发现按不变项处理：m̄t,d = m̃t,d，原预测保持不变。这包括：POS 配 new/increased/decreased/stable；NEG 配 decreased/resolved/stable/none（NEG 配 resolved 并不被第一条或第二条触发，保持不变）。聚合所有发现：有效发现按上述逐一得 m̄t,d，缺项发现输出“未校正（缺项）”。\n   预期 逐发现校正结果表：每项含 d、ŝt,d、m̃t,d、prior_present_d、m̄t,d 或“未校正（缺项）”、触发规则标记（第一条至第三条/不变）。\n   失败时 缺项发现不进入后续输出；不猜测其值。其余发现照常完成。\n6. 自检并输出：筛选疾病相关发现（按输入给定的12个疾病相关发现类别），按发现顺序输出每个发现经校正的 m̄t,d 及触发规则标记。逐项核验输出中不存在以下组合：(a) ŝt,d = NEG 且 m̄t,d ∈ {new, increased}；(b) ŝt,d = POS 且 m̄t,d = resolved；(c) ŝt,d = POS 且 m̄t,d = none。同时核验被触发的发现取了规定值、未触发发现 m̄t,d = m̃t,d。若自检发现违例，停止交付并报告违例发现及规则。\n   预期 经一致性校正的逐发现变化状态输出：{d : m̄t,d}，覆盖12个疾病相关发现（如有缺项则逐项标注），并附每个发现的触发规则标记与自检结论。\n   失败时 自检出现违例、或疾病相关发现数量不为12且缺项未逐项标注时：停止交付，报告违例发现与原因；缺项发现单独列表说明，不用猜测值补齐。\n## 输出\n经一致性校正的逐发现变化状态 m̄t,d，覆盖 12 个疾病相关发现，与诊断状态相容。\n## 完成条件\n所有 12 个发现各有一个校正后变化状态；被触发的发现按上述规则取值，未触发的保持原预测不变，且无 NEG 配 new/increased、POS 配 resolved、POS 配 none\n输出中不存在 NEG 配 new/increased、POS 配 resolved、POS 配 none 的组合；被校正的发现按上述规则取值，未被触发的发现保持原预测不变。\n## 离线自检\n正常输入 合成输入（匿名）14个发现，其中12个疾病相关：D1 ŝ=NEG, m̃=new, prior=真 → 第一条触发 → decreased；D2 ŝ=NEG, m̃=increased, prior=假 → 第一条触发 → none；D3 ŝ=POS, m̃=resolved → 第二条触发 → decreased；D4 ŝ=POS, m̃=none → 第三条触发 → stable；D5 ŝ=POS, m̃=increased → 不变 → increased；D6 ŝ=NEG, m̃=resolved → 不变 → resolved；D7 ŝ=POS, m̃=stable → 不变 → stable；D8 ŝ=NEG, m̃=decreased → 不变 → decreased；D9 ŝ=POS, m̃=decreased → 不变 → decreased；D10 ŝ=POS, m̃=new → 不变 → new；D11 ŝ=POS, m̃=stable → 不变 → stable；D12 ŝ=NEG, m̃=none → 不变 → none；其余2个为非疾病发现（不输出）。自检：不存在 NEG 配 new/increased、POS 配 resolved、POS 配 none，输出12项。\n条件不满足 边界/缺条件：D1 ŝ=NEG, m̃=new, prior 字段缺失 → 记为缺项，跳过第一至三条，输出“未校正（缺项）”，不猜测 prior 真假；D2 ŝ=POS, m̃=resolved → 第二条触发为 decreased；D3 ŝ=NEG, m̃=increased, prior=假 → 第一条触发为 none；D4 ŝ=POS, m̃=none → 第三条触发为 stable；D5 ŝ=UNKNOWN → 缺项，不进入规则；D6 ŝ=POS, m̃=resolved, prior=任意 → 仍为 decreased（该条与 prior 无关）。输出中缺项发现单列，其余有效发现照常完成，疾病相关有效项不足12时逐项标注缺项，不用猜测值补齐。自检违例或全部字段缺失时停止交付并报告缺项。\n## 限制\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"consistency-gate\",\n    \"functionIds\": [\n      \"consistency-gate\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"仓库 consistency.py 的一致性门不是独立命令，无法单独以 CLI 对给定状态执行校正；规则为纯确定性符号映射，可由 currentModel 直接完成：NEG 配 new/increased 时若前次报告记载该发现存在则 map 为 decreased，否则 none；POS 配 resolved 替换为 decreased 以保持变化方向；POS 配 none 补为 stable；其余保持不变。无需外部工具或专用权重。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"two coherence properties between the diagnosis and change\\nstates, leaving all other predictions unchanged. First, a diagnosis of NEG is incompatible with new and increased,\\nwhich the gate maps to decreased if the finding is present\\nin the prior report and to none otherwise, whereas a diagnosis of POS is incompatible with resolved, which is\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"replaced by decreased to preserve the direction of change.\\nSecond, a finding diagnosed as POS must carry a temporal\\nstatus, since the five change states are exhaustive for a present\\nfinding; the gate therefore completes a remaining none to\\nstable, the only state that asserts no change. The corrected\\nchange state is denoted by m̄t,d .\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"rewards to direction reversals and omitted changes.\\nR(y, y ∗ ) =\\n\\nVerified Structured Clinical State\\nConsistency Gate Role-specialized clinical decision\\nagents may yield mutually inconsistent predictions, as each\\nagent addresses a distinct clinical objective. We therefore\\nintroduce a deterministic Consistency Gate that enforces\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"Diagnosis Agent 对 14 个发现的当前诊断状态 ŝt,d、Temporal Change Agent 对 12 个疾病相关发现的变化状态 m̃t,d，以及前次报告是否记载每个发现存在。\",\n      \"steps\": [\n        \"逐个发现读取 (ŝt,d, m̃t,d) 与前次报告存在性 prior_present_d。\",\n        \"若 ŝt,d = NEG 且 m̃t,d ∈ {new, increased}，则当 prior_present_d 为真时置 m̄t,d = decreased，否则置 m̄t,d = none。\",\n        \"否则若 ŝt,d = POS 且 m̃t,d = resolved，则置 m̄t,d = decreased 以保持变化方向。\",\n        \"否则若 ŝt,d = POS 且 m̃t,d = none，则置 m̄t,d = stable（唯一断言无变化的状态）。\",\n        \"其余情况保持 m̄t,d = m̃t,d 不变；聚合各发现校正结果输出。\",\n        \"自检：输出中不存在 NEG 配 new/increased、POS 配 resolved、POS 配 none 的组合。\"\n      ],\n      \"output\": \"经一致性校正的逐发现变化状态 m̄t,d，覆盖 12 个疾病相关发现，与诊断状态相容。\",\n      \"success\": \"所有 12 个发现各有一个校正后变化状态；被触发的发现按上述规则取值，未触发的保持原预测不变，且无 NEG 配 new/increased、POS 配 resolved、POS 配 none\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-state-verification\",\n        \"subdomain\": \"diagnosis-change-consistency\",\n        \"task\": \"deterministic-rule-gate\",\n        \"inputs\": [\n          {\n            \"type\": \"diagnosis-state\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"change-state\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"prior-report-presence\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"corrected-change-state\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"two coherence properties between the diagnosis and change\\nstates, leaving all other predictions unchanged. First, a diagnosis of NEG is incompatible with new and increased,\\nwhich the gate maps to decreased if the finding is present\\nin the prior report and to none otherwise, whereas a diagnosis of POS is incompatible with resolved, which is\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [],\n    \"requires\": [],\n    \"expected\": [\n      \"输出中不存在 NEG 配 new/increased、POS 配 resolved、POS 配 none 的组合；被校正的发现按上述规则取值，未被触发的发现保持原预测不变。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入（匿名）14个发现，其中12个疾病相关：D1 ŝ=NEG, m̃=new, prior=真 → 第一条触发 → decreased；D2 ŝ=NEG, m̃=increased, prior=假 → 第一条触发 → none；D3 ŝ=POS, m̃=resolved → 第二条触发 → decreased；D4 ŝ=POS, m̃=none → 第三条触发 → stable；D5 ŝ=POS, m̃=increased → 不变 → increased；D6 ŝ=NEG, m̃=resolved → 不变 → resolved；D7 ŝ=POS, m̃=stable → 不变 → stable；D8 ŝ=NEG, m̃=decreased → 不变 → decreased；D9 ŝ=POS, m̃=decreased → 不变 → decreased；D10 ŝ=POS, m̃=new → 不变 → new；D11 ŝ=POS, m̃=stable → 不变 → stable；D12 ŝ=NEG, m̃=none → 不变 → none；其余2个为非疾病发现（不输出）。自检：不存在 NEG 配 new/increased、POS 配 resolved、POS 配 none，输出12项。\",\n  \"negative\": \"边界/缺条件：D1 ŝ=NEG, m̃=new, prior 字段缺失 → 记为缺项，跳过第一至三条，输出“未校正（缺项）”，不猜测 prior 真假；D2 ŝ=POS, m̃=resolved → 第二条触发为 decreased；D3 ŝ=NEG, m̃=increased, prior=假 → 第一条触发为 none；D4 ŝ=POS, m̃=none → 第三条触发为 stable；D5 ŝ=UNKNOWN → 缺项，不进入规则；D6 ŝ=POS, m̃=resolved, prior=任意 → 仍为 decreased（该条与 prior 无关）。输出中缺项发现单列，其余有效发现照常完成，疾病相关有效项不足12时逐项标注缺项，不用猜测值补齐。自检违例或全部字段缺失时停止交付并报告缺项。\"\n}"
+    }
+  ]
+}

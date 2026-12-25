@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:6b925c3289de5e9eca8a2bce927612c47454824c48c23556e4040bf67b4876f3",
+    "type": "skill",
+    "name": "anti-shortcut-eval-construction",
+    "description": "适用于给定目标分析步骤、数据快照与已发布工作流时：复现目标步骤产出参考结果，定义精确 JSON schema，审查并清除快照与工作流中的捷径字段，对未唯一指定的参数取标准默认值并放宽容差，生成确定性 grader 配置，记录修订或移除决定。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "标准默认参数与容差放宽幅度的具体取值规则待确认。",
+      "用已发布工作流复现目标分析步骤需在数据快照上实际运行工作流，当前环境无已核实的命令入口或 harness，可能需用户提供已复现产物或可执行工作流环境。",
+      "grader 家族枚举与配置字段格式待确认。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "benchmark",
+      "subdomain": "eval-spec",
+      "task": "build-anti-shortcut-spec",
+      "inputs": [
+        {
+          "type": "json",
+          "format": "data-snapshot"
+        },
+        {
+          "type": "json",
+          "format": "published-workflow"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "json",
+          "format": "eval-spec"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: anti-shortcut-eval-construction\ndescription: \"适用于给定目标分析步骤、数据快照与已发布工作流时：复现目标步骤产出参考结果，定义精确 JSON schema，审查并清除快照与工作流中的捷径字段，对未唯一指定的参数取标准默认值并放宽容差，生成确定性 grader 配置，记录修订或移除决定。\"\n---\n\n# anti-shortcut-eval-construction\n## 输入\n一个目标分析步骤、其数据快照与已发布的工作流。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 第1步：在数据快照上复现目标分析步骤，取得参考输出产物。\n- 输入：目标分析步骤说明、数据快照、已发布工作流（三者由用户提供）。工作流须在数据快照上实际运行，不得用手写结果或角色扮演代替运行。\n- 核对运行入口：先确认已发布工作流可在当前环境执行（可执行命令、依赖版本、输入数据文件路径、输出目录）。有可执行入口时按工作流运行并记录执行的命令、版本与日志；无可执行入口（缺已核实的命令入口、符合版本的运行时或依赖）时，不得伪造参考产物，记录缺项并请用户提供已复现产物或可执行环境。\n- 产物字段：参考输出 artifact（JSON 可表示的结构化结果）、复现记录（工作流标识与版本、运行命令、输入数据标识、参数取值及其依据、是否使用了未报告参数的标准默认值）。\n- 论文对某参数未唯一指定时，按该领域标准默认值运行，并逐项标注“非论文报告、采用标准默认”。\n   预期 参考输出 artifact（结构化），以及复现记录（工作流标识与版本、运行命令、输入数据标识、参数取值及依据、标准默认标注）。\n   失败时 缺少任一输入（目标步骤、数据快照、工作流）时停止本步并报告缺项；工作流无可用执行入口或依赖缺失时停止本步，报告缺项并请用户提供已复现产物或可执行环境，不得伪造参考输出；工作流运行报错时停止本步并报告报错信息与日志。\n2. 第2步：把第1步的参考输出 artifact 定义为精确 JSON schema。\n- 结构：每个字段给出名称与值类型；类型取值限定为 object、array、string、number、integer、boolean、null；可枚举的取值写为枚举列表；嵌套字段递归写明。\n- 字段须为命名字段，标明哪些为必填、哪些为可选，并写明每个字段的值来源（对应参考输出中的哪个位置）。\n- 写明输出文件名固定为 eval_answer.json，且必须为可解析的 JSON。\n- schema 须自包含，不依赖复现时的临时文件；不得把参考答案的数值直接写进 schema。\n   预期 精确 JSON schema：字段名、值类型、枚举、必填/可选标记、字段值来源；以及输出文件名约定。\n   失败时 参考输出缺失（第1步失败）时停止本步并报告缺项；参考输出中存在无法确定类型或边界的字段时，在 schema 中标记为待确认，不臆造类型与取值，并随最终产出报告。\n3. 第3步：审查数据快照与已发布工作流，清除捷径。\n- 审查对象：数据快照中的全部文件与字段（含 h5ad 等容器的属性、分组、注释），以及工作流脚本与配置。\n- 逐项排查并移除：预计算嵌入（embedding）、缓存标签、注释或字段中已存的答案，以及任何能让 agent 不执行预期计算就读到答案的字段（例如与第1步参考输出数值一致的列、写入快照的中间结果）。\n- 对每个命中项记录：位置（文件、字段或行）、类型（预计算嵌入、缓存标签、答案字段）、处理（移除或替换为空结构）、处理后的快照标识。\n- 未命中项也记录“已检查、未发现”。移除后须复核：目标分析步骤仍能从清理后的快照运行得到相同参考输出。\n   预期 捷径审查报告：命中项清单（位置、类型、处理动作）、清理后的数据快照标识，以及复核通过记录（清理后重跑仍得同一参考输出）。\n   失败时 快照或工作流缺失时停止本步；存在命中项但无法在不破坏输入的前提下移除时，本目标标注为无法消除捷径，按规则进入修订或移除决定，不得带着命中项交付。\n4. 第4步：处理参数未唯一指定与容差放宽。\n- 逐项核对复现记录中的每个参数是否由论文唯一指定：\n- 论文类输入唯一指定该参数时，按论文取值，容差设为零或仅保留数值表示误差（整数与布尔精确相等）。\n- 论文类输入未唯一指定该参数（如 QC 阈值未报告）时，采用该领域标准默认值，并放宽该参数影响输出的容差。\n- 放宽幅度的具体取值规则原文未给出，属待确认项：不得编造固定倍数。可操作做法是：在该参数的标准默认值附近取若干典型合理取值各运行一次工作流，记录对应输出变化量，取覆盖该变化范围的容差；若无法评估，标注待确认并说明需要确认的规则。\n- 逐项写明容差类型（绝对容差、相对容差、精确匹配的枚举或布尔）。\n   预期 参数与容差表：逐项列出参数名、是否论文唯一指定、取值及其依据（论文或标准默认）、容差类型与取值、放宽依据（变化范围评估结果或待确认标注）。\n   失败时 论文未指定且该领域不存在可依据的标准默认值时，不臆造取值，标注待确认并保留该参数，向用户报告需确认的缺项；容差幅度的取值规则未确认时，在产出中明确标注，不宣称容差已放宽。\n5. 第5步：据参考输出与第4步容差表生成确定性 grader，并将其配置写成一个 JSON。\n- 格式：grader 配置 JSON，含 grader 类型、ground_truth（来自第1步与第2步）、tolerance（来自第4步）、pass_threshold。原文只说明阈值须在范围内，未规定取值范围，阈值取值须在 notes 中说明依据。\n- 判定语义：对 agent 提交的 eval_answer.json，先解析为 JSON，再按 schema 逐字段比对；缺失字段直接失败；类型不可转换直接失败；数值按容差判断；枚举字符串比较前去除首尾空白并转大写，使比较对大小写不敏感；分类集合中 agent 输出缺少的类别自动失败，多出的类别忽略。\n- 失败模式固定四种并记录于判定理由：格式错误、字段缺失、类型错误、数值不符。\n- 数值与布尔字段精确匹配，除非第4步为该参数放宽了容差。\n- 附 notes（内部字段，不进入 agent 上下文）：方法步骤、容差依据、已知边界情况。\n- 静态自检：用第1步参考输出作为答案输入，核心 grader，应得通过。\n   预期 grader 配置 JSON（grader 类型、ground_truth、tolerance、pass_threshold）及 notes（方法步骤、容差依据、已知边界情况），以及静态自检记录（参考输出自检通过）。\n   失败时 grader 类型与配置字段的具体格式原文未给出时，按上述字段名输出并在 notes 中标注格式待确认；自检未通过（如参考输出被判失败）时不得交付配置，停止本步并报告差异。\n6. 第6步：逐项核对全部检查项，未通过者修订或移除，并汇总交付。\n- 核对项：(a) schema 字段与类型明确且自包含；(b) 数据快照与工作流中不含预计算嵌入、缓存标签或可直接读出答案的字段；(c) 论文未唯一指定的参数已采用标准默认值且容差已放宽（或有待确认标注）；(d) grader 配置格式良好（容差类型合法、阈值在范围内）、grader 预期字段与 schema 字段一致；() 静态自检通过。\n- 任一检查未通过时：能修订的修订并重新执行对应步；不能修订（如容差含义不清、结构仍易走捷径、无法取得可执行工作流）的直接移除该问题，或标注未通过原因并记录。\n- 交付包：目标问题规范（任务描述、精确 JSON schema、grader 配置、元数据标签）、内部 notes、捷径审查报告、参数与容差表、逐项检查结论与修订/移除记录。\n   预期 交付包：评测 JSON 规范（schema 含字段名与类型、grader 配置含 ground_truth、tolerance、pass_threshold、元数据、内部 notes）、捷径审查报告、参数与容差表、逐项检查结论与修订或移除记录。\n   失败时 任一检查项未通过且无法修订时，记录未通过项、原因与移除/待确认决定，将其从前述交付中移除或标注；存在未解决的缺项时不得宣称符合成功标准，向用户逐项报告缺项。\n## 输出\n防捷径的评测规范（精确 JSON schema 与 grader 配置），或对不合格问题的修订/移除记录。\n## 完成条件\n评测 JSON schema 字段与类型明确；数据快照中不含预计算嵌入、缓存标签或可直接读出答案的字段；未指定参数处使用标准默认值且容差已放宽；未通过检查的问题已被修订或移除。\n评测的 JSON schema 字段与类型明确；数据快照中不含预计算嵌入、缓存标签或可直接读出答案的字段；未指定参数处使用标准默认值且容差已放宽；未通过检查的问题已被修订或移除。\n## 离线自检\n正常输入 合成输入：目标为某归一化步骤，快照 A（含计数矩阵与一个名为 cached_labels 的列），工作流 W（可执行，参数：最小计数阈值=3，已唯一指定；缩放因子未报告）。第1步在 A 上运行 W，得参考输出 {normalized: [[0.5,1.0]], cells: 2}，记录缩放因子取标准默认 10000。第2步得 schema：normalized 为 number 的二维数组、cells 为 integer，均为必填，输出文件名 eval_answer.json。第3步移除 cached_labels 并记录其位置与类型，重跑 W 得同一参考输出。第4步：最小计数阈值精确匹配；缩放因子按典型取值 1000/10000/100000 运行得 normalized 变化约 ±0.05，取绝对容差 0.1；cells 精确匹配。第5步配置 grader：ground_truth={normalized:[[0.5,1.0]],cells:2}，tolerance 如上，pass_threshold=1.0（全字段须匹配），静态自检通过。第6步全部检查通过，交付完整规范与笔记。\n条件不满足 合成输入：快照 A（含名为 answer_column 的完整参考答案列），工作流 W 依赖一个未安装的专用库；最小计数阈值未报告且领域内无标准默认；grader 类型枚举未给出。第1步：W 无可用执行入口，停止并报告缺项，请用户提供已复现产物；不存在参考输出。第2步：因无参考输出无法确定字段类型。第3步：审查命中 answer_column（答案字段，待移除），但无法在不改快照结构的前提下完成清理的唯一性，标记存在捷径。第4步：最小计数阈值无标准默认，标注待确认；容差幅度的取值规则未给出，不能计算放宽量。第5步：grader 类型格式待确认，且无 ground_truth 可供自检，判为未通过。第6步：记录缺项与修订/移除决定，交付中移除该问题的未通过部分，报告逐项缺项，不宣称符合成功标准。\n## 限制\n标准默认参数与容差放宽幅度的具体取值规则待确认。\n用已发布工作流复现目标分析步骤需在数据快照上实际运行工作流，当前环境无已核实的命令入口或 harness，可能需用户提供已复现产物或可执行工作流环境。\ngrader 家族枚举与配置字段格式待确认。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"anti-shortcut-eval-construction\",\n    \"functionIds\": [\n      \"anti-shortcut-eval-construction\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"功能是评测规范的设计与审查流程：用已发布工作流在数据快照上复现目标分析步骤、把输出产物定义为带命名字段与值类型的精确 JSON schema、移除预计算嵌入/缓存标签及任何可直接读出答案的字段、论文未唯一指定参数时用标准默认值并放宽容差、未通过检查的问题修订或移除。该流程可由 currentModel 直接对给定目标步骤、数据快照与工作流执行生成规范与审查项；当前目录候选为空且无匹配入口，故新建 workflow。注意复现分析步骤需实际运行已发布工作流，本项只核对并记录该依赖；移除它会缺少精确 JSON schema、grader 配置与捷径审查结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We first reproduce the target\\nanalysis step on the provided data using the published workflow. We then define the output artifact as\\nan exact JSON schema with named fields and value types. \\n\\nFinally, we harden against shortcuts\\nby removing precomputed embeddings, cached labels, and any fields that would allow the agent to\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"read the answer without performing the intended computation.\\n\\n\\nWhen papers do not uniquely specify parameters (e.g., QC threshold not reported),\\nwe use standard defaults and widen tolerances to accept the resulting variation. \\n\\nProblems failing any of these checks are revised or removed.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一个目标分析步骤、其数据快照与已发布的工作流。\",\n      \"steps\": [\n        \"在提供的数据快照上用已发布工作流复现目标分析步骤，得到参考输出产物。\",\n        \"将输出产物定义为精确 JSON schema，含命名字段与值类型。\",\n        \"审查数据快照与工作流，移除预计算嵌入、缓存标签及任何可让 agent 不执行预期计算就读到答案的字段。\",\n        \"当论文未唯一指定参数（如 QC 阈值未报告）时采用标准默认值，并放宽容差以接受由此产生的变化。\",\n        \"据参考输出与容差规则生成 grader 配置（ground truth 值、容差参数、通过阈值）。\",\n        \"对未通过任何检查的问题，记录修订或移除决定。\"\n      ],\n      \"output\": \"防捷径的评测规范（精确 JSON schema 与 grader 配置），或对不合格问题的修订/移除记录。\",\n      \"success\": \"评测 JSON schema 字段与类型明确；数据快照中不含预计算嵌入、缓存标签或可直接读出答案的字段；未指定参数处使用标准默认值且容差已放宽；未通过检查的问题已被修订或移除。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"benchmark\",\n        \"subdomain\": \"eval-spec\",\n        \"task\": \"build-anti-shortcut-spec\",\n        \"inputs\": [\n          {\n            \"type\": \"json\",\n            \"format\": \"data-snapshot\"\n          },\n          {\n            \"type\": \"json\",\n            \"format\": \"published-workflow\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"json\",\n            \"format\": \"eval-spec\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We first reproduce the target\\nanalysis step on the provided data using the published workflow. We then define the output artifact as\\nan exact JSON schema with named fields and value types. \\n\\nFinally, we harden against shortcuts\\nby removing precomputed embeddings, cached labels, and any fields that would allow the agent to\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"标准默认参数与容差放宽幅度的具体取值规则待确认。\",\n      \"用已发布工作流复现目标分析步骤需在数据快照上实际运行工作流，当前环境无已核实的命令入口或 harness，可能需用户提供已复现产物或可执行工作流环境。\",\n      \"grader 家族枚举与配置字段格式待确认。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"评测的 JSON schema 字段与类型明确；数据快照中不含预计算嵌入、缓存标签或可直接读出答案的字段；未指定参数处使用标准默认值且容差已放宽；未通过检查的问题已被修订或移除。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：目标为某归一化步骤，快照 A（含计数矩阵与一个名为 cached_labels 的列），工作流 W（可执行，参数：最小计数阈值=3，已唯一指定；缩放因子未报告）。第1步在 A 上运行 W，得参考输出 {normalized: [[0.5,1.0]], cells: 2}，记录缩放因子取标准默认 10000。第2步得 schema：normalized 为 number 的二维数组、cells 为 integer，均为必填，输出文件名 eval_answer.json。第3步移除 cached_labels 并记录其位置与类型，重跑 W 得同一参考输出。第4步：最小计数阈值精确匹配；缩放因子按典型取值 1000/10000/100000 运行得 normalized 变化约 ±0.05，取绝对容差 0.1；cells 精确匹配。第5步配置 grader：ground_truth={normalized:[[0.5,1.0]],cells:2}，tolerance 如上，pass_threshold=1.0（全字段须匹配），静态自检通过。第6步全部检查通过，交付完整规范与笔记。\",\n  \"negative\": \"合成输入：快照 A（含名为 answer_column 的完整参考答案列），工作流 W 依赖一个未安装的专用库；最小计数阈值未报告且领域内无标准默认；grader 类型枚举未给出。第1步：W 无可用执行入口，停止并报告缺项，请用户提供已复现产物；不存在参考输出。第2步：因无参考输出无法确定字段类型。第3步：审查命中 answer_column（答案字段，待移除），但无法在不改快照结构的前提下完成清理的唯一性，标记存在捷径。第4步：最小计数阈值无标准默认，标注待确认；容差幅度的取值规则未给出，不能计算放宽量。第5步：grader 类型格式待确认，且无 ground_truth 可供自检，判为未通过。第6步：记录缺项与修订/移除决定，交付中移除该问题的未通过部分，报告逐项缺项，不宣称符合成功标准。\"\n}"
+    }
+  ]
+}

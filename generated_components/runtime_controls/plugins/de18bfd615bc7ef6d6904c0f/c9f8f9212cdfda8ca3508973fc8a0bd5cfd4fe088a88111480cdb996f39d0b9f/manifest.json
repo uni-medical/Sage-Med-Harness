@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/de18bfd615bc7ef6d6904c0f",
+  "entryVersion": "c9f8f9212cdfda8ca3508973fc8a0bd5cfd4fe088a88111480cdb996f39d0b9f",
+  "description": "progressive-guidance-load 是挂载到 Cordis systemPrompt 的按需求加载控制插件。它把 metadata、taskContract、workflow scaffold 与 domain playbook 分开存放在配置中：metadata 与 taskContract 始终注入会话提示上下文；默认的 progressive 模式下，详细组件只在 agent 通过工具 progressive_guidance_load 显式请求精确 componentIds 后才加入该会话提示上下文，未请求组件保持未加载；静态全量模式下，全部 scaffold 与 playbook 在会话开始时即注入。插件按会话隔离已加载集合，支持通过服务 progressiveGuidanceLoadControl 替换配置、切换 staticFull、清理会话状态和读取配置，并提供纯函数 normalizeGuidanceConfig、processLoadRequest、renderGuidanceText、sessionKeyOf 供独立测试。插件不推断概念复杂度或领域匹配，不编造任何指导内容，不访问外部系统，也不作临床判断。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "f02303b5bbec1b6bb98128e019a22af884871700b4c104b8432b5f825a734f46"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "fa6fc2a4ccd053ddf3a1183162446f3531617a7c7a5a0913d8ba6f6cc1235935"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "e71bfc38d8a43913371182c7fdda8d1ba1048cdee7d1c009f9cfb14680a062fe"
+    }
+  ]
+}

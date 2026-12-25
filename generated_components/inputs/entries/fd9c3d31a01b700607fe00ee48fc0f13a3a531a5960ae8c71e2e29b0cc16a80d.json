@@ -1,0 +1,63 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:685466e74c6c1f56dd2ef01d123e6fdb4421345c414908ea9218d6cbc8d49bba",
+    "name": "py-prepare-blinded-clinician-review-5ca3ff8bdfea",
+    "source": {
+      "repository": "https://github.com/HKUSTGZ-ML4Health-Lab/ATLAS",
+      "revision": "160dd376c4f480feb94bfe36947637b46616b2cd"
+    },
+    "description": "py-prepare-blinded-clinician-review-5ca3ff8bdfea --help · __main__ Prepare a blinded clinician-review packet for ATLAS vs Gemini.\n\nThe script samples an equal number of cases from the Western benchmark and\nGeriMedBench. It never reads gold labels. It randomizes case order and A/B\nassignment independently f",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Prepare a blinded clinician-review packet for ATLAS vs Gemini.\n\nThe script samples an equal number of cases from the Western benchmark and\nGeriMedBench. It never reads gold labels. It randomizes case order and A/B\nassignment independently f",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-medication-safety",
+      "subdomain": "clinician-review",
+      "task": "blinded-packet-preparation",
+      "inputs": [
+        {
+          "type": "benchmark-cases",
+          "format": "json"
+        },
+        {
+          "type": "system-outputs",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "review-packet",
+          "format": "docx"
+        },
+        {
+          "type": "clinician-ratings",
+          "format": "csv"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/HKUSTGZ-ML4Health-Lab/ATLAS\",\n  \"revision\": \"160dd376c4f480feb94bfe36947637b46616b2cd\",\n  \"directory\": \"\",\n  \"bin\": \"py-prepare-blinded-clinician-review-5ca3ff8bdfea\",\n  \"python\": {\n    \"path\": \"CODE_APPENDIX/experiments/BLINDED_CLINICIAN_EVALUATION/scripts/prepare_blinded_clinician_review.py\",\n    \"sha256\": \"0f141eee5c1fcb5d52218bce2ce0210ed2be1625d9084332d26e8f3f50c7bda3\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"Prepare a blinded clinician-review packet for ATLAS vs Gemini.\\n\\nThe script samples an equal number of cases from the Western benchmark and\\nGeriMedBench. It never reads gold labels. It randomizes case order and A/B\\nassignment independently f\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"CODE_APPENDIX/experiments/BLINDED_CLINICIAN_EVALUATION/scripts/prepare_blinded_clinician_review.py\",\n    \"root\": \"CODE_APPENDIX/experiments/BLINDED_CLINICIAN_EVALUATION/scripts\",\n    \"files\": [\n      {\n        \"path\": \"CODE_APPENDIX/experiments/BLINDED_CLINICIAN_EVALUATION/scripts/prepare_blinded_clinician_review.py\",\n        \"sha256\": \"0f141eee5c1fcb5d52218bce2ce0210ed2be1625d9084332d26e8f3f50c7bda3\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"docx\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

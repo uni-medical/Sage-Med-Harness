@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:3626a09d275abbfda4d4c25af38a255701b43a65ed7fa262f6492875bcd54ab9",
+    "type": "skill",
+    "name": "checkpoint-selection",
+    "description": "基于多个训练检查点在留出评估集上的评测结果，选择被选检查点并标注其为乐观估计，同时对照最终检查点以判断优势是否保留。适用于训练轨迹分析或模型选型报告。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "需留出评估集与各检查点的评测结果；缺少则无法比较选择。",
+      "以 currentModel 做比较与报告，不复现论文原始训练运行的检查点优势。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-decision",
+      "subdomain": "checkpoint-select",
+      "task": "select-and-compare",
+      "inputs": [
+        {
+          "type": "checkpoint-metrics",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "selection-report",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: checkpoint-selection\ndescription: \"基于多个训练检查点在留出评估集上的评测结果，选择被选检查点并标注其为乐观估计，同时对照最终检查点以判断优势是否保留。适用于训练轨迹分析或模型选型报告。\"\n---\n\n# checkpoint-selection\n## 输入\n多个训练检查点及其在留出评估集上的评测结果（价值、support@k、平均问题数、高风险子组结果等）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从用户提供的留出评估集检查点序列读取各检查点及指标数值（价值、support@k、平均问题数、高风险子组结果等）。每个检查点需有唯一标识（步数或标签），每个指标为该检查点在该留出评估集上的具体数值。留出评估集必须与报告中的最终测试集区分，输入中须能识别出所依据的是留出评估集。按比较指标做数值比较：先按各检查点的价值排序，价值相同时按 support@k 排序，仍相同时按平均问题数较少排序，取排名第一者为被选检查点。任何检查点缺少所比较指标的数值，或序列中无任何可比较检查点时，不得猜测或补值，该检查点或整个比较按缺项处理。若考虑高风险子组，高风险子组指标仅在有数值时报告，并单独注明其样本量限制。输出：所选检查点ID及选择依据（比较指标数值与排序），并标注选择来自留出评估集。\n   预期 从留出评估集得到的被选检查点ID及选择依据（比较指标数值与排序）。\n   失败时 输入缺少留出评估集标识、检查点序列为空、或用于比较的关键指标缺失时，停止选择并向用户报告缺项（缺少哪些检查点或哪些指标），不得用默认值或猜测补齐。\n2. 对被选检查点，标明其选择依据为留出评估集，因此该检查点结果是对方法表现的乐观估计，可能不具最终泛化代表性；不得把留出集上的高值表述为最终测试集表现。列出该检查点在留出评估集上的完整评测结果（包括报告中给出的价值、support@k、平均问题数及高风险子组数值）。数值逐项照录，不重算、不补值；缺失的项目明确标注为未提供。\n   预期 标明来源为留出评估集的被选检查点结果记录，明确标注该记录为乐观估计。\n   失败时 若被选检查点仅有部分指标，照常报告已有指标，并将缺失指标标为未提供，不得推造。\n3. 从同一检查点序列中取出最终检查点的评测结果作为对照。最终检查点指训练轨迹最后一个检查点（最大步数或明确标注的最终检查点）。逐项对照：1）该指标在最终检查点是否仍不低于被选检查点；2）若被选检查点的高值优势在最终检查点不再保留，须指出其衰减或消失；3）此外，同时报告平均问题数等负担指标的变化方向（是否上升）。只有当最终检查点确实含有某项指标数值时，才对该项判定优势是否保留；缺数值时该对照项标为不可判定。\n   预期 最终检查点与被选检查点的逐指标对照结果，含优势是否保留及负担指标变化方向。\n   失败时 检查点序列无法确定最终检查点，或最终检查点缺少可对照指标数值时，停止该部分对照并向用户报告缺项。\n4. 整合并输出对照报告：a）被选检查点及选择依据，注明选择来自留出评估集、属乐观估计；b）最终检查点的对照结果；c）被选检查点优势在最终检查点是否保留的结论及受影响指标；d）数据限制（如高风险子组样本量少时属弱证据，只有两个案例与三个种子等无法得出稳健结论）；e）若任意输入缺失，明确列出缺项。报告不得声称复现了论文原始训练运行的检查点优势；只报告基于所给评测数据的比较结果。\n   预期 检查点对照报告：被选检查点（乐观估计）、最终检查点对照、优势是否保留结论与限制说明。\n   失败时 若前几步有未解决的缺项，报告中列出缺项并说明哪些结论不可判定，其余可确定的对照按已有数据输出。\n## 输出\n被选中的检查点及其评测结果，以及最终检查点的对照结果。\n## 完成条件\n对任意检查点序列，输出明确标注所选检查点与最终检查点，并说明选择依据来自留出评估集。\n对任意检查点序列，输出明确标注所选检查点与最终检查点，并说明选择依据来自留出评估集。\n## 离线自检\n正常输入 合成输入：留出评估集上训练检查点序列为 step-20、step-40、step-60，指标价值、support@k、平均问题数为 step-20（价值0.31，support@k 0.55，平均问题3.8）、step-40（价值0.42，support@k 0.80，平均问题4.2）、step-60（价值0.35，support@k 0.60，平均问题4.6）；高风险子组仅给 step-40 值0.45、support 0.75，无最终值。推得：第1步按价值取最大且唯一，被选检查点为 step-40；第2步标注其来自留出评估集、为乐观估计，列出其数值；第3步取最终检查点 step-60，对照价值由0.42降至0.35、support由0.80降至0.60，高风险子组因最终检查点无值标为不可判定；第4步报告优势未在最终检查点保留，平均问题数由4.2升至4.6，高风险子组证据样本量小。\n条件不满足 合成输入：留出评估集上仅有 step-10（价值0.28，support@k 0.50，平均问题4.0）与 step-30（价值0.28，support@k 0.50，平均问题4.0），且未给出高风险子组数值；另给出最终检查点 step-50（价值0.30，平均问题5.1）。推得：第1步价值与 support 相同、平均问题相同，排序并列且无法用给定指标分出先后，报告并列第一的检查点ID及相同依据而非任选一个，若需唯一选择则报告缺项不猜测；第2步对并列被选检查点标注乐观估计与缺失的高风险子组；第3步最终检查点 step-50 价值0.30不低于被选0.28，优势在该指标保留，平均问题由4.0升至5.1；第4步报告并列导致选择依据不足、高风险子组缺项，其余对照按已有数值给出。\n## 限制\n需留出评估集与各检查点的评测结果；缺少则无法比较选择。\n以 currentModel 做比较与报告，不复现论文原始训练运行的检查点优势。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"checkpoint-selection\",\n    \"functionIds\": [\n      \"checkpoint-selection\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"输入的多个训练检查点在留出评估集上的评测结果；须在留出评估集上选择检查点，并同时报告最终检查点结果对照（原文强调：被选检查点为乐观估计，最终检查点可能不复现该高优优势）。这是对给定检查点评测结果的比较与报告，可由 currentModel 直接完成，无需外部调用或专用权重，故以新建 Skill 承载，toolRefs 为空。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"checkpoint was selected on the held-out evaluation set and is therefore an optimistic estimate; the final checkpoint\\nis shown for comparison.\\n\\n\\nPlain GRPO and credit-assignment GRPO show mean±standard deviation over\\nthree training seeds; base and decoupled GRPO are single-seed references.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This checkpoint was selected on the held-out set, so it is an optimistic estimate of the method. By\\nthe final checkpoint, high-risk value returns to +0.158 and high-risk support to 0.50, matching\\ncredit-assignment GRPO, while mean questions rise further to 5.0. The high-risk advantage of\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"credit-assignment GRPO show mean ± standard deviation across three training seeds; the base model and\\ndecoupled GRPO are single-seed references (hatched bars). \\n\\nDecoupled GRPO\\nis shown at its step-40 checkpoint, selected on held-out data; its final checkpoint does not retain the high-risk\\nadvantage (Table 3).\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Finally, it will select\\nRL checkpoints on a separate validation split and reserve an untouched test set for final evaluation,\\navoiding the optimistic selection of the decoupled step-40 checkpoint. \\n\\nAlternative rewards could estimate expected regret reduction,\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"多个训练检查点及其在留出评估集上的评测结果（价值、support@k、平均问题数、高风险子组结果等）。\",\n      \"steps\": [\n        \"汇集各检查点在留出评估集上的评测结果，比较以选出被选中的检查点。\",\n        \"明确标注所选检查点及其评测结果，并说明选择依据来自留出评估集、该结果为乐观估计。\",\n        \"同时报告最终检查点的对照结果，指出所选检查点优势是否在最终检查点保留。\",\n        \"输出所选检查点与最终检查点的对照报告。\"\n      ],\n      \"output\": \"被选中的检查点及其评测结果，以及最终检查点的对照结果。\",\n      \"success\": \"对任意检查点序列，输出明确标注所选检查点与最终检查点，并说明选择依据来自留出评估集。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-decision\",\n        \"subdomain\": \"checkpoint-select\",\n        \"task\": \"select-and-compare\",\n        \"inputs\": [\n          {\n            \"type\": \"checkpoint-metrics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"selection-report\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"checkpoint was selected on the held-out evaluation set and is therefore an optimistic estimate; the final checkpoint\\nis shown for comparison.\\n\\n\\nPlain GRPO and credit-assignment GRPO show mean±standard deviation over\\nthree training seeds; base and decoupled GRPO are single-seed references.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"需留出评估集与各检查点的评测结果；缺少则无法比较选择。\",\n      \"以 currentModel 做比较与报告，不复现论文原始训练运行的检查点优势。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意检查点序列，输出明确标注所选检查点与最终检查点，并说明选择依据来自留出评估集。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：留出评估集上训练检查点序列为 step-20、step-40、step-60，指标价值、support@k、平均问题数为 step-20（价值0.31，support@k 0.55，平均问题3.8）、step-40（价值0.42，support@k 0.80，平均问题4.2）、step-60（价值0.35，support@k 0.60，平均问题4.6）；高风险子组仅给 step-40 值0.45、support 0.75，无最终值。推得：第1步按价值取最大且唯一，被选检查点为 step-40；第2步标注其来自留出评估集、为乐观估计，列出其数值；第3步取最终检查点 step-60，对照价值由0.42降至0.35、support由0.80降至0.60，高风险子组因最终检查点无值标为不可判定；第4步报告优势未在最终检查点保留，平均问题数由4.2升至4.6，高风险子组证据样本量小。\",\n  \"negative\": \"合成输入：留出评估集上仅有 step-10（价值0.28，support@k 0.50，平均问题4.0）与 step-30（价值0.28，support@k 0.50，平均问题4.0），且未给出高风险子组数值；另给出最终检查点 step-50（价值0.30，平均问题5.1）。推得：第1步价值与 support 相同、平均问题相同，排序并列且无法用给定指标分出先后，报告并列第一的检查点ID及相同依据而非任选一个，若需唯一选择则报告缺项不猜测；第2步对并列被选检查点标注乐观估计与缺失的高风险子组；第3步最终检查点 step-50 价值0.30不低于被选0.28，优势在该指标保留，平均问题由4.0升至5.1；第4步报告并列导致选择依据不足、高风险子组缺项，其余对照按已有数值给出。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:399795486c406b294782f247b907cb9c56ecb34bf4113ad94cae22935dbbc1e9",
+    "type": "skill",
+    "name": "single-agent-react-loop",
+    "description": "ReAct 单智能体框架：输入任务说明、数据集与结果描述后，由当前模型直接生成执行计划，逐步执行子任务（可选知识检索、代码生成、代码执行，出错反思修正后重执行），自主判断目标是否达成，整体最多 50 次迭代，输出分析代码、执行结果与成功/失败状态。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "单智能体系统提示词的具体内容与终止判断标准待确认。",
+      "整体任务循环上限 50 次迭代原文已给出，具体配置方式待确认。",
+      "代码执行环节需要运行环境提供。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "agent-loop",
+      "subdomain": "single-agent-reasoning",
+      "task": "iterative-execution",
+      "inputs": [
+        {
+          "type": "task-instruction",
+          "format": "text"
+        },
+        {
+          "type": "dataset",
+          "format": "file"
+        },
+        {
+          "type": "output-description",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "analysis-code",
+          "format": "text"
+        },
+        {
+          "type": "execution-result",
+          "format": "text"
+        },
+        {
+          "type": "task-status",
+          "format": "lower-kebab"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: single-agent-react-loop\ndescription: \"ReAct 单智能体框架：输入任务说明、数据集与结果描述后，由当前模型直接生成执行计划，逐步执行子任务（可选知识检索、代码生成、代码执行，出错反思修正后重执行），自主判断目标是否达成，整体最多 50 次迭代，输出分析代码、执行结果与成功/失败状态。\"\n---\n\n# single-agent-react-loop\n## 输入\n任务说明、数据集与输出结果描述。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 接收三项输入：任务说明、数据集说明（字段、路径或样本描述）、期望输出结果描述；均可由使用者以自然语言或字段给出。\n- 由当前模型直接推理生成详细的任务执行计划：逐条列出子任务编号、目标、所需数据或中间产物、预期产出，并标明每一步是否需要知识检索。计划中应覆盖任务描述要求的数据预处理、分析与建模/计算、结果验证与输出整理等必要操作，具体条目以输入任务为准，不得超出任务需要。\n- 初始化任务状态：iteration=0（整体任务循环已执行次数，上限50），plan=生成的子任务列表并建立当前步骤指针 step_idx。\n- 若三项输入中任一项缺失或相互矛盾（如结果描述要求的数据在数据集说明中不存在），不进入执行，输出缺项报告并标记 task_status=失败（原因：输入不完整）。\n   预期 任务计划对象 task_plan：子任务列表（含编号、目标、是否需要知识检索、预期产出）；任务状态对象 task_state：iteration=0、step_idx 指向首个子任务、task_status=进行中。\n   失败时 输入缺失或矛盾时不生成可执行计划，直接以 task_status=失败（输入不完整）终止，并向用户说明缺失或冲突的具体字段；不猜测数据。\n2. - 每轮任务循环开始时检查终止条件（互斥分支，按顺序）：\n  1) 若 iteration >= 50：不再执行新子任务，转第6步做失败判定；\n  2) 若当前 step_idx 已超出计划末尾：进入整体目标判定（第5步）；\n  3) 否则取当前子任务，执行第3步。\n- 当前子任务需要知识检索时（计划中标明或当前子任务遇到需要外部参考的未知量），进入第3步第1小点调用知识检索；不需要时直接进入代码生成。\n- iteration 只在每次执行一个内部循环（检索+代码生成+执行）后加1；检查发生在执行之前，确保最多执行50次。\n   预期 确定本轮动作：继续当前子任务、转整体判定或转失败判定；state_fields 保持 iteration、step_idx 不变直至本轮结束。\n   失败时 若 task_state 缺失或损坏，视为输入状态不完整，不重新猜测计划，报告状态缺失并终止。\n3. - 对当前子任务执行内部循环（可选知识检索→代码生成→代码执行→出错反思重生成），直到当前子任务成功或到达迭代上限：\n  1) 知识检索（仅当计划或子任务标为需要时）：由当前模型根据子任务描述确定检索查询要点；若无可用检索工具（未绑定），不得编造检索结果，改为在代码中仅使用数据集与任务说明中已有信息，并记录“未检索/知识缺项”到执行日志；\n  2) 代码生成：由当前模型生成可直接运行的完整分析代码（Python 等），使用输入数据集的真实路径或变量名，输出到统一结果变量，并打印/记录关键中间量；不依赖不可用库或未提供文件；\n  3) 代码执行：在运行环境中执行生成的代码（本步骤无绑定执行工具，需由调用方/使用者提供可用的代码运行环境；若不可用，记录缺项并停止，不伪称执行成功）；\n  4) 若执行报错（异常、非零退出或输出缺失）：把错误信息交回当前模型进行反思，分析错误原因、修正代码后重新执行；重复直至成功；成功则记录该子任务产物并 step_idx 前移，结束内部循环；\n  5) 每次完整循环（含一次重试）使 iteration 加1；iteration 达50仍未成功转第6步。\n- 输出本步执行日志：每个子任务的代码、执行输出、错误与修正记录。\n   预期 当前子任务的成功状态与产出；更新后的 task_state（iteration、step_idx、已完成子任务的代码与结果）；execution_log 记录每次代码生成、执行输出与反思修正。\n   失败时 代码执行环境不可用或必需包/数据缺失：不标记成功，记录缺项、停止该子任务并在迭代限额内转失败判定；若错误不断且 iteration 达50，转第6步标记失败。工具返回空/异常同样按失败处理，严禁把模拟执行当作成功。\n4. - 若当前子任务执行成功，进入下一子任务（回到第2步的循环）；若执行失败且无法在限额内恢复，转第6步。\n- 记录每次进入下一子任务的依据（当前子任务成功标志），禁止在子任务未成功时推进。\n- 本步不改变 iteration 以外的状态字段。\n   预期 更新后的 step_idx 指向下一个子任务；若已到末尾则标记所有计划子任务均已成功完成，待第5步判定。\n   失败时 子任务失败且重试后仍失败时，不得进入下一步骤，直接转第6步失败判定并报告失败子任务编号与错误摘要。\n5. - 由当前模型自主判断输入任务描述中的整体目标是否已达成（不是仅看单步代码是否成功）：\n  - 达成条件：所有计划子任务的必需产出均已生成，且最终结果与任务描述要求的输出结果相符（结构、字段、关键数值或文件存在）；\n  - 若达成：设 task_status=成功，汇总分析代码、执行结果与结果摘要作为最终输出，终止流程；\n  - 若未达成：若 iteration < 50 且存在可继续的子任务或修正空间，回到循环继续执行；若 iteration >= 50，转第6步失败判定。\n- 不凭单步成功推断整体成功；整体判定须逐项对照任务描述的输出要求，列出核对项和结论。\n   预期 整体目标判定记录（核对项与结论）；若达成则输出 final_result：分析代码、关键执行结果及 task_status=成功。\n   失败时 整体目标无法确认（如缺少输出要求描述或结果无法比对）时，不标记成功，按未达成处理并继续或转失败判定，记录缺项。\n6. - 判定 task_status=失败的情形（互斥分支）：\n  1) iteration 已达上限50且第5步判定整体目标未达成；\n  2) 某个子任务在限额内无法通过反思修正而成功；\n  3) 必要资源（代码执行环境、必需数据或解释器）不可用。\n- 失败时仍输出已完成部分：已生成的分析代码、已有执行结果、失败阶段、失败原因与未解决错误信息；不补造未获得的结果。\n- 若整体目标已达成，task_status=成功，可在最后一轮直接输出最终结果并结束。\n   预期 最终报告对象 final_report：task_status（成功/失败）、完成子任务列表与代码、执行结果、整体判定核对记录、失败原因（若失败）与迭代次数。\n   失败时 即便处于失败判定路径，仍需向用户完整报告失败原因与已得部分结果；缺少任何必需字段时明确标注缺项。\n7. - 汇总并交付 plan.output 要求的全部内容：分析代码、执行结果、任务成功/失败状态；并确保满足成功标准：智能体自主判定目标达成并成功终止，或达到迭代上限/不可恢复时标记失败；每个代码错误都经过反思修正重执行。\n- 输出结构包含：task_status、subtask_results（每步代码与输出）、execution_log（检索/代码生成/执行/反思记录）、iteration_count、overall_judgment（第5步核对项）、final_result 与失败原因（若失败）。\n- 交付前自检：成功时确认最终输出与任务描述的输出结果要求逐项对应；失败时确认失败原因与缺项已写明，且未用模拟结果替代真实执行。\n   预期 最终交付物 final_report：分析代码、执行结果、task_status（成功/失败）、迭代计数、整体目标判定记录及失败/缺项说明。\n   失败时 若汇总中发现必需字段（task_status、执行结果或失败原因）缺失，不得输出“成功”，改为标注缺项并报告不完整交付。\n## 输出\n分析代码、执行结果、任务成功或失败状态。\n## 完成条件\n智能体自主判定任务目标已达成并成功终止，或达到迭代上限后标记失败；每步错误均经过反思修正。\n智能体自主判定任务目标已达成并成功终止，或达到迭代上限后标记失败；每步错误均经过反思修正。\n## 离线自检\n正常输入 合成输入：任务说明“读取 sample.csv，对数值列 x 与 y 做线性回归并报告斜率”，数据集“sample.csv 含列 x、y，20行”，结果描述“输出斜率数值与代码”。步骤1生成计划：A（读取与准备数据）、B（拟合线性回归）、C（验证并输出斜率）；iteration=0。步骤2取A，步骤3生成并执行代码，无错，产物记录，iteration=1；步骤2取B，执行成功，iteration=2；步骤2取C，执行成功，iteration=3；step_idx 越界后第5步核对：斜率数值与输出要求相符、代码已输出，判定成功；第7步输出 task_status=成功、subtask_results 三份代码与输出、iteration_count=3。\n条件不满足 合成边界输入1：任务说明“分析 data.csv 的分布并输出汇总统计”，但代码执行环境不可用（无可用解释器）。步骤1生成计划并置 iteration=0；步骤2取首个子任务；步骤3代码生成后执行失败，反思重试仍因环境不可用失败并记录缺项，不伪称成功；第4步因子任务未成功不推进；第6步判定 task_status=失败，原因“执行环境不可用”，iteration_count 未达50。合成输入2：子任务循环中每轮都报错且反思仍失败，iteration 依次递增，第2步在 iteration=50 时转第6步，task_status=失败，原因“达到50次迭代上限且整体目标未达成”。两种情形均不输出补造结果。\n## 限制\n单智能体系统提示词的具体内容与终止判断标准待确认。\n整体任务循环上限 50 次迭代原文已给出，具体配置方式待确认。\n代码执行环节需要运行环境提供。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"single-agent-react-loop\",\n    \"functionIds\": [\n      \"single-agent-react-loop\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"需要单智能体 ReAct 循环：生成执行计划、逐步执行子任务（可选知识检索、代码生成、代码执行）、出错反思重生成并重执行直到当前步成功、整体最多 50 次迭代、自主判断目标是否达成并终止。移除它就没有单智能体分析代码与成功/失败状态。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"within the specified limits, the task is marked as failed.\\n\\n\\nDetailed architecture of the agent framework)\\nadopts a single-agent architecture that directly manages and invokes external\\n\\n\\n\\n\\nUpon receiving an\\ninput prompt, the ReAct agent enters this iterative process, which continues\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"until all necessary operations are completed and a final output is generated, or\\nthe agent determines that the task objectives have been met and terminates\\nthe process.\\nIn terms of workflow control, the ReAct agent first generates a detailed task\\nexecution plan based on the input prompt. It then proceeds step-by-step\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"through the plan, with each subtask triggering an internal loop consisting of\\noptional knowledge retrieval, code generation, and code execution. If an error\\noccurs during code execution, the agent reflects on the error message,\\nregenerates the code, and re-executes it until the current step succeeds before\\nmoving to the next.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"reflection-revision attempts; however, to manage computational cost, we\\nimpose a maximum of 50 iterations for the entire task loop.\\nTask completion is not determined solely by the success or failure of\\nindividual code execution steps. Instead, the ReAct agent makes autonomous\\njudgments about whether the overall objectives stated in the input prompt have\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"任务说明、数据集与输出结果描述。\",\n      \"steps\": [\n        \"ReAct 智能体基于输入提示词生成详细任务执行计划。\",\n        \"逐步处理计划中的每个子任务，每个子任务进入包含可选知识检索、代码生成、代码执行的内部循环。\",\n        \"判断当前步骤是否需要知识检索；需要时先检索相关内容，不需要时直接生成代码。\",\n        \"代码执行出错时，反思错误信息、重新生成代码并重新执行，直到当前步骤成功后再进入下一步。\",\n        \"智能体自主判断输入提示词中的整体目标是否已达成；达成则输出最终结果并成功终止。\",\n        \"整体任务循环达到 50 次迭代上限且目标未达成时，任务标记失败。\",\n        \"输出分析代码、执行结果与任务成功/失败状态。\"\n      ],\n      \"output\": \"分析代码、执行结果、任务成功或失败状态。\",\n      \"success\": \"智能体自主判定任务目标已达成并成功终止，或达到迭代上限后标记失败；每步错误均经过反思修正。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"agent-loop\",\n        \"subdomain\": \"single-agent-reasoning\",\n        \"task\": \"iterative-execution\",\n        \"inputs\": [\n          {\n            \"type\": \"task-instruction\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"dataset\",\n            \"format\": \"file\"\n          },\n          {\n            \"type\": \"output-description\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"analysis-code\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"execution-result\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"task-status\",\n            \"format\": \"lower-kebab\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"within the specified limits, the task is marked as failed.\\n\\n\\nDetailed architecture of the agent framework)\\nadopts a single-agent architecture that directly manages and invokes external\\n\\n\\n\\n\\nUpon receiving an\\ninput prompt, the ReAct agent enters this iterative process, which continues\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"单智能体系统提示词的具体内容与终止判断标准待确认。\",\n      \"整体任务循环上限 50 次迭代原文已给出，具体配置方式待确认。\",\n      \"代码执行环节需要运行环境提供。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"智能体自主判定任务目标已达成并成功终止，或达到迭代上限后标记失败；每步错误均经过反思修正。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：任务说明“读取 sample.csv，对数值列 x 与 y 做线性回归并报告斜率”，数据集“sample.csv 含列 x、y，20行”，结果描述“输出斜率数值与代码”。步骤1生成计划：A（读取与准备数据）、B（拟合线性回归）、C（验证并输出斜率）；iteration=0。步骤2取A，步骤3生成并执行代码，无错，产物记录，iteration=1；步骤2取B，执行成功，iteration=2；步骤2取C，执行成功，iteration=3；step_idx 越界后第5步核对：斜率数值与输出要求相符、代码已输出，判定成功；第7步输出 task_status=成功、subtask_results 三份代码与输出、iteration_count=3。\",\n  \"negative\": \"合成边界输入1：任务说明“分析 data.csv 的分布并输出汇总统计”，但代码执行环境不可用（无可用解释器）。步骤1生成计划并置 iteration=0；步骤2取首个子任务；步骤3代码生成后执行失败，反思重试仍因环境不可用失败并记录缺项，不伪称成功；第4步因子任务未成功不推进；第6步判定 task_status=失败，原因“执行环境不可用”，iteration_count 未达50。合成输入2：子任务循环中每轮都报错且反思仍失败，iteration 依次递增，第2步在 iteration=50 时转第6步，task_status=失败，原因“达到50次迭代上限且整体目标未达成”。两种情形均不输出补造结果。\"\n}"
+    }
+  ]
+}

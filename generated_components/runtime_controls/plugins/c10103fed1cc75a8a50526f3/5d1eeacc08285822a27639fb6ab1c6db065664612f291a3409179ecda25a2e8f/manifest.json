@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/c10103fed1cc75a8a50526f3",
+  "entryVersion": "5d1eeacc08285822a27639fb6ab1c6db065664612f291a3409179ecda25a2e8f",
+  "description": "本插件实现原文的检索日期门控：在宿主注册工具 `date-gated-retrieval-filter`，调用方提供当前决策窗口起点 `decisionWindowStart`（ISO 日历日期 YYYY-MM-DD）和已获得的合成候选记录集 `records`（每条记录必须含同格式 `date`）。插件逐条按 `record.date < decisionWindowStart` 过滤，只返回严格早于起点的记录，丢弃日期等于或晚于起点的记录；不执行数据源检索，不改写记录内容，返回顺序与原始顺序一致。非法、缺失或格式不合的输入按拒绝/报错处理，不返回未过滤数据。插件通过宿主工具守卫对该工具的请求同步执行输入校验并放行或拒绝，插件卸载时释放。关闭插件后工具与过滤均不存在，调用方原始候选集原样可见，可直接作为阴性对照；实现只处理抽象合成记录与日期，不涉及临床判断、实验流程或真实业务系统。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "deeaf0b0f8777ff6ccf5d78ebb2573c7033a8deaa42ec387553602b7e60494e9"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "3252948634189f326091d2e54d0129af4624b0f6178b95e88d39db9172a8acad"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "f4ac6420483f70e291b922ed22b801b8a66c4c0ff3d9934926333d6a44418c54"
+    }
+  ]
+}

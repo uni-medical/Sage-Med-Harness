@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/889d553370cc6eeb4898fc58",
+  "entryVersion": "f44fbab5bc55ed0baf9a61b79105c21d209c127cf1f69752044790606b6c97f4",
+  "description": "本插件是运行于 permissions 角色的用户审批执行门控（user-approval-execution-gate），只实现抽象合成工具动作的放行控制，不执行业务 SQL、队列构建、文献检索、IRB 文档或临床判断。插件通过宿主工具守卫 ctx.tools.guard 拦截受控合成工具：user-approval-gate-action（受控动作）、user-approval-gate-followup（受控后续操作），并提供 user-approval-gate-decision（记录用户决定：grant 批准、request 明确请求、amend 执行前修改、interrupt 中断）与 user-approval-gate-inspect（只读会话内合成状态与执行记录）。首次尝试执行受控动作时，守卫登记待执行动作并拒绝放行，因此动作不会被实际执行。用户 grant/request 后，动作调用才会被放行；执行前 amend 会将修改后的 action/payload 作为生效版本，随后执行的是修改后的动作；interrupt 会取消动作，动作及后续操作均不再放行。受控后续操作也必须在批准/请求之后才会放行并被记录；未批准、未请求或已中断时不会放行。状态按 session/agent 作用域隔离，无会话的裸调用使用独立的 default 作用域，不会读取其他会话。判断过程出错、参数非法或缺少必要信息时一律拒绝。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "51631e24412ce10e92a1e8183b13da157069c9565f3adefa884ece24ef120a85"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "6d9d3eaeb503b8cb556c8a3b15635732d3fa4f2268a3eb03db090ba58a5118a4"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "30185efbf22338efd7c37d78f2f8c9282f98b8cbbbbe9225564776feebe8937c"
+    }
+  ]
+}

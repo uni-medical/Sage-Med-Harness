@@ -1,0 +1,79 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:bff24805d37905bb875005b0d9527e58ab81df47a6d2c6dc2d080f4a52dd5b2e",
+    "type": "skill",
+    "name": "artifact-grounded-generation",
+    "description": "接收按七域本体与 schema 组织、每条事实带 SourceReference 与 TimeRange 的患者结构化 artifact（JSON 序列化）及调用方给定的生成提示；将完整 artifact 一次性置入生成上下文（不做检索），由语言模型直接生成每条事实性声明均带 artifact 来源归属的临床文本，并逐条核对来源、标注无来源/不可溯源/编造声明及统计支持率。适用于需要可核对来源的临床文本生成。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "生成提示模板与输出格式要求原文未给出，待确认。",
+      "原文生成使用 GPT-4o-mini；改用当前 DSH 模型仅保留序列化 artifact 入上下文、不检索、强制引用的方法结构，不复现原实验数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-ai",
+      "subdomain": "clinical-text-generation",
+      "task": "artifact-grounded-summarization",
+      "inputs": [
+        {
+          "type": "patient-artifact",
+          "format": "json"
+        },
+        {
+          "type": "generation-prompt",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "clinical-text",
+          "format": "text"
+        },
+        {
+          "type": "claim-source-attribution",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical-ai",
+      "subdomain": "provenance-tracing",
+      "task": "claim-source-trace",
+      "inputs": [
+        {
+          "type": "clinical-text",
+          "format": "text"
+        },
+        {
+          "type": "patient-artifact",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "claim-source-attribution",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: artifact-grounded-generation\ndescription: \"接收按七域本体与 schema 组织、每条事实带 SourceReference 与 TimeRange 的患者结构化 artifact（JSON 序列化）及调用方给定的生成提示；将完整 artifact 一次性置入生成上下文（不做检索），由语言模型直接生成每条事实性声明均带 artifact 来源归属的临床文本，并逐条核对来源、标注无来源/不可溯源/编造声明及统计支持率。适用于需要可核对来源的临床文本生成。\"\n---\n\n# artifact-grounded-generation\n## 输入\n患者的结构化 artifact（JSON 序列化）与生成提示（模板与输出格式由调用方给出，模板待确认）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 从调用方接收两项输入：患者结构化 artifact（已序列化为 JSON）与生成提示（含输出格式要求，模板由调用方给出）。\n- 校验 artifact 结构：应为 JSON 对象，含按七域本体组织的字段（基因组/变异注释与多基因风险评分、携带状态；检验/参考区间与纵向趋势；行为组/穿戴设备（睡眠、活动、营养记录）；用经验证量表评分、时间趋势、严重度分期等；其余域按 schema）。每个事实对象须带 SourceReference（含来源类型：EHR 记录、检验报告、穿戴设备等；提取方法：NLP、结构化数据、人工录入、计算/派生；提取置信度）与 TimeRange（时间点、区间、持续状态或历史事件，粒度可为瞬时、日、周、月、年）。\n- 逐项校验：引用完整性（所有派生事实引用的来源必须存在于 artifact 中）、时间一致性（事实不得引用日期晚于其有效时间的来源）、本体有效性（编码值映射到可识别术语）、完整性（各声明类型必需字段齐全）。\n- 分支：全部通过→进入下一步；任一校验失败→停止流程，报告失败项（缺失字段、不存在引用、时间倒置、编码/字段缺失），不生成文本，不用猜测补齐。\n- 输入缺失（artifact 或生成提示为空/非 JSON）时停止并报告缺项。\n   预期 校验通过的 patient_artifact（JSON 对象，按七域组织、每条事实含 SourceReference 与 TimeRange）及生成提示 prompt_spec（含输出格式要求），并记录所有合法来源标识集合 source_ids。\n   失败时 artifact 缺失、非合法 JSON、缺七域组织或事实缺 SourceReference/TimeRange，或引用完整性/时间一致性/本体有效性/完整性任一不通过时，停止流程，向用户报告具体失败项与对应的 artifact 路径；不进入生成，不代填内容。\n2. - 将第 1 步校验通过的 patient_artifact 完整序列化为 JSON 字符串（保持原有结构与全部域、全部事实、SourceReference 与 TimeRange 元数据，不删减、不摘录）。\n- 将完整序列化 artifact 与调用方给定的生成提示连同输出格式要求一起置入生成上下文；附上“每条事实性声明必须引用其 artifact 来源，不得引入 artifact 中不存在的患者事实”的引用义务说明。\n- 全程不执行任何检索、分块、向量嵌入、余弦相似度召回或 top-k 筛选；不使用 artifact 以外的患者数据；不以模型参数记忆补充患者事实。\n- 产物为单一生成上下文 generate_context（完整 JSON artifact + 提示 + 引用义务）。\n   预期 generate_context：包含完整序列化 patient_artifact（第 1 步）与 prompt_spec 的生成上下文，ready=true，不含任何检索结果。\n   失败时 序列化失败、上下文不完整（artifact 域或事实缺失）、或调用方未提供生成提示/输出格式要求时，停止流程并报告缺项（具体缺失域或提示项）；不得以截断的 artifact、示例患者或模型记忆替代。\n3. - 由当前模型直接阅读 generate_context，按提示要求生成临床文本。\n- 输出要求：每条事实性声明（关于患者状态的陈述，如诊断、检验值、用药、症状、评分、趋势）必须显式标注其 artifact 来源标识（取自该声明所据事实的 SourceReference）；不得引入 artifact 中不存在的患者事实；不得凭参数记忆补写患者具体事实。\n- 区分“事实性声明”与“非事实表述”（如过渡、格式性说明），只对事实性声明标注来源；推导性陈述（如趋势判断）须同时引用其所依据的全部原始事实来源并在文本中注明为派生。\n- 若中提到药物相互作用、禁忌或时间一致性问题而 artifact 中无对应依据，不得作为确定事实陈述，只能标注为“无 artifact 依据”或省略；不得静默输出无依据的患者事实。\n- 本节由当前语言模型直接完成，模型可作为执行者替换原研究中的生成模型，仅保留方法结构，不复现原论文分数。\n- 输出 generated_text（含带来源标注的临床文本）。\n   预期 generated_text：按 prompt_spec 格式生成的临床文本，其中每条事实性声明带所据 artifact 来源标识标注（来源标识直接沿用 artifact 中的 ID）。\n   失败时 生成提示或格式无法满足（如输出格式要求缺失）时，停止并报告缺项；若生成过程中发现某声明无法对应 artifact 来源，不得静默写入确定事实，应在文本中标为“无 artifact 依据，待核实”并进入第 4 步标注；生成失败（无输出）时停止并报告生成失败。\n4. - 对 generated_text 逐条提取事实性声明并做来源核对，按固定字段计算（每字段独立判定，不互相推断）：\n  - total_factual_claim_count：生成文本中事实性声明总条数（含可溯源与不可溯源），整数，无声明时为 0。\n  - unsupported_claim_count：无法在输入 artifact 中找到对应来源的事实性声明条数；不引入 artifact 外患者事实的声明不计入。整数，无此类声明时为 0。\n  - unsupported_claim_rate：unsupported_claim_count / total_factual_claim_count，不提前舍入，至少保留 10 位小数；分母为 0 时取 null。\n  - claimed_source_count：带来源归属标注的事实性声明条数（每条明确引用 artifact 中某个来源标识）；未做归属标注时为 0。\n  - traceable_claim_count：带归属标注且所引来源标识在 artifact 中真实存在的声明条数；引用不存在标识的声明不计入。整数。\n  - untraceable_citation_count：带归属标注但所引来源标识在 artifact 中不存在的声明条数。整数，无此类标注时为 0。\n  - invented_fact_claim_count：陈述患者事实但该事实在 artifact 中完全不存在（非仅归属缺失）的声明条数。整数，无此类声明时为 0。\n- 判定规则：一条声明仅当其一，先判断是否陈述患者事实（非患者状态过渡、格式说明不计入事实性声明）；事实性声明再看是否带来源标注、标注的来源标识是否存在于 artifact、以及事实本身是否能在 artifact 中找到（无法找到事实即计入 invented_fact_claim_count 与 unsupported_claim_count；仅归属缺失但事实存在则不构成 invented）。\n- 在输出文本或清单中逐条标出不可溯源声明（来源标识不存在者、无标注者、无 artifact 依据者），不静默输出。\n- 交付最终结果：带 artifact 来源归属的临床生成文本（第 3 步 generated_text）及逐条无来源声明标注与上述七个统计字段；若统计中 unsupported_claim_count>0 或 invented_fact_claim_count>0，须在结果中显式提示并逐条列出，供使用者处置。\n   预期 最终输出：带 artifact 来源归属的临床生成文本 generated_text，不可溯源/无来源声明的逐条标注清单，及统计对象 {total_factual_claim_count, unsupported_claim_count, unsupported_claim_rate, claimed_source_count, traceable_claim_count, untraceable_citation_count, invented_fact_claim_count}。\n   失败时 若 generated_text 为空或第 3 步未产出，停止并报告；若 total_factual_claim_count 为 0，rate 取 null 并在报告中注明无事实性声明；逐条核对无法完成时报告未核对的声明范围，不猜测来源或漏标无来源声明。\n## 输出\n带 artifact 来源归属的临床生成文本，及无来源声明的标注\n## 完成条件\n每条事实性声明都能在输入 artifact 中找到对应来源；未引入 artifact 中不存在的患者事实。\n输出中每条事实性声明都能在输入 artifact 中找到对应来源；不引入 artifact 中不存在的患者事实\n## 离线自检\n正常输入 匿名合成 artifact：JSON 含七域（genomics: 携带状态与多基因评分；lab: HbA1c 7.2% 参考区间并标纵向趋势；behavior: 腕戴设备睡眠 6.1 小时；clinical: 药物列表等），每条事实带 SourceReference(sourceType、method、confidence) 与 TimeRange；调用方给出生成提示与输出格式。第1步校验通过；第2步完整序列化入上下文，无检索；第3步生成文本，如“HbA1c 为 7.2%（来源 S-014），过去 6 个月呈上升趋势（来源 S-014、S-021）”，每条事实性声明带来源。第4步逐条核对：全部来源存在于 artifact，统计为 total_factual_claim_count=2、unsupported_claim_count=0、unsupported_claim_rate=0.0000000000、claimed_source_count=2、traceable_claim_count=2、untraceable_citation_count=0、invented_fact_claim_count=0；不可溯源清单为空。\n条件不满足 同一任务下改用异常合成输入：artifact 中某事实引用的来源 S-999 不存在于来源表（引用完整性失败），或含一个操作参数缺失字段；第1步任一校验失败即停止并报告具体路径与该非法引用，不进入第2-4步，不生成文本、不补齐。另一种边界：artifact 校验通过并生成文本，但其中一条声明“对青霉素过敏（来源 S-404）”所引 S-404 不在 artifact 且该过敏在 artifact 中完全不存在；第4步统计为 total_factual_claim_count 计该条、unsupported_claim_count=1、unsupported_claim_rate=1.0000000000、claimed_source_count=1、traceable_claim_count=0、untraceable_citation_count=1、invented_fact_claim_count=1，并在结果中显式列出该不可溯源与编造声明；若生成文本无任何事实性声明，则 total=0、rate=null。\n## 限制\n生成提示模板与输出格式要求原文未给出，待确认。\n原文生成使用 GPT-4o-mini；改用当前 DSH 模型仅保留序列化 artifact 入上下文、不检索、强制引用的方法结构，不复现原实验数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"artifact-grounded-generation\",\n    \"functionIds\": [\n      \"artifact-grounded-generation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文 C2 条件：把患者完整结构化 artifact 以 JSON 序列化后置入生成上下文，不执行检索，由语言模型生成临床文本。序列化、生成与逐条声明回溯 artifact 来源均可由当前 DSH 模型直接完成，无需外部工具或专用权重，故新建单一 skill 作为主项。移除它将缺少带来源归属的临床生成文本这一独立结果。原文使用 GPT-4o-mini，改用当前模型只保留方法结构，不复现原实验分数。生成提示模板与输出格式待确认。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"passages of approximately 500 tokens with 100-token overlap, embedded using text-embeddingada-002, and stored in a vector index. At generation time, the top-k most similar chunks\\n(k = 10) were retrieved via cosine similarity and prepended to the prompt.\\nC2 (Artifact Single-Pass): Baseline plus structured artifacts serialized in JSON format within\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"the generation context. No retrieval was performed; instead, the complete artifact for each patient was included, providing a comprehensive structured representation of their health state.\\nC3 (Artifact + Agent): Artifact-augmented generation with a multi-step agent workﬂow enabling iterative reﬁnement and safety constraint checking.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"reﬂects the emerging reality that comprehensive health assessment requires synthesizing data\\nacross biological, behavioral, and environmental dimensions [49].\\n\\n\\n\\nArtifact Schema\\n\\nEach artifact consists of structured ﬁelds with explicit provenance metadata. The schema ensures downstream generation can trace any claim to its evidentiary basis.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"患者的结构化 artifact（JSON 序列化）与生成提示（模板与输出格式由调用方给出，模板待确认）\",\n      \"steps\": [\n        \"接收患者结构化 artifact 与生成提示，确认 artifact 已按七域本体与 schema 组织，每条事实带 SourceReference 与 TimeRange 元数据。\",\n        \"将完整 artifact 序列化为 JSON 置入生成上下文；不执行任何检索或嵌入相似度召回。\",\n        \"基于 artifact 生成临床文本，每条事实性声明必须引用其 artifact 来源，不引入 artifact 中不存在的患者事实。\",\n        \"逐条核对声明与 artifact 来源的对应关系，标注无法在 artifact 中找到来源的声明，并在缺乏依据时不静默输出。\"\n      ],\n      \"output\": \"带 artifact 来源归属的临床生成文本，及无来源声明的标注\",\n      \"success\": \"每条事实性声明都能在输入 artifact 中找到对应来源；未引入 artifact 中不存在的患者事实。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-ai\",\n        \"subdomain\": \"clinical-text-generation\",\n        \"task\": \"artifact-grounded-summarization\",\n        \"inputs\": [\n          {\n            \"type\": \"patient-artifact\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"generation-prompt\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"clinical-text\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"claim-source-attribution\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"passages of approximately 500 tokens with 100-token overlap, embedded using text-embeddingada-002, and stored in a vector index. At generation time, the top-k most similar chunks\\n(k = 10) were retrieved via cosine similarity and prepended to the prompt.\\nC2 (Artifact Single-Pass): Baseline plus structured artifacts serialized in JSON format within\"\n        }\n      },\n      {\n        \"domain\": \"clinical-ai\",\n        \"subdomain\": \"provenance-tracing\",\n        \"task\": \"claim-source-trace\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-text\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"patient-artifact\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"claim-source-attribution\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"reﬂects the emerging reality that comprehensive health assessment requires synthesizing data\\nacross biological, behavioral, and environmental dimensions [49].\\n\\n\\n\\nArtifact Schema\\n\\nEach artifact consists of structured ﬁelds with explicit provenance metadata. The schema ensures downstream generation can trace any claim to its evidentiary basis.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"生成提示模板与输出格式要求原文未给出，待确认。\",\n      \"原文生成使用 GPT-4o-mini；改用当前 DSH 模型仅保留序列化 artifact 入上下文、不检索、强制引用的方法结构，不复现原实验数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"输出中每条事实性声明都能在输入 artifact 中找到对应来源；不引入 artifact 中不存在的患者事实\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成 artifact：JSON 含七域（genomics: 携带状态与多基因评分；lab: HbA1c 7.2% 参考区间并标纵向趋势；behavior: 腕戴设备睡眠 6.1 小时；clinical: 药物列表等），每条事实带 SourceReference(sourceType、method、confidence) 与 TimeRange；调用方给出生成提示与输出格式。第1步校验通过；第2步完整序列化入上下文，无检索；第3步生成文本，如“HbA1c 为 7.2%（来源 S-014），过去 6 个月呈上升趋势（来源 S-014、S-021）”，每条事实性声明带来源。第4步逐条核对：全部来源存在于 artifact，统计为 total_factual_claim_count=2、unsupported_claim_count=0、unsupported_claim_rate=0.0000000000、claimed_source_count=2、traceable_claim_count=2、untraceable_citation_count=0、invented_fact_claim_count=0；不可溯源清单为空。\",\n  \"negative\": \"同一任务下改用异常合成输入：artifact 中某事实引用的来源 S-999 不存在于来源表（引用完整性失败），或含一个操作参数缺失字段；第1步任一校验失败即停止并报告具体路径与该非法引用，不进入第2-4步，不生成文本、不补齐。另一种边界：artifact 校验通过并生成文本，但其中一条声明“对青霉素过敏（来源 S-404）”所引 S-404 不在 artifact 且该过敏在 artifact 中完全不存在；第4步统计为 total_factual_claim_count 计该条、unsupported_claim_count=1、unsupported_claim_rate=1.0000000000、claimed_source_count=1、traceable_claim_count=0、untraceable_citation_count=1、invented_fact_claim_count=1，并在结果中显式列出该不可溯源与编造声明；若生成文本无任何事实性声明，则 total=0、rate=null。\"\n}"
+    }
+  ]
+}

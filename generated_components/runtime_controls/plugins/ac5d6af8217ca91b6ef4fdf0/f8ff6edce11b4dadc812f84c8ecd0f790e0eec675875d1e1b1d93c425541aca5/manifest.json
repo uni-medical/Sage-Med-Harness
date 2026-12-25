@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/ac5d6af8217ca91b6ef4fdf0",
+  "entryVersion": "f8ff6edce11b4dadc812f84c8ecd0f790e0eec675875d1e1b1d93c425541aca5",
+  "description": "本插件实现 data-to-paper 中“provided prior products”上下文注入机制，属 contextMemory 角色：以带前缀的 systemPrompt section 将当前步骤声明的上游产品子集按声明顺序组装为上下文消息段（置于系统提示之后、任务说明之前），并登记注入来源以支持反向追溯。不生成产品内容，不替换原生提示组装或会话存储。",
+  "harness": {
+    "role": "contextMemory",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "ead5d9f94e42451b27656acb1eaf9b1abcd6d34881bec03d22c570fd33f1537e"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "232faf6e57e51ab11e213adfdd215df2247b62fc61319e151b0d6e47be509ef4"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "5fe81cccd07e5a38f222616184f1e6bc134570c94786d9bd745a4da6e8526629"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:6ce1a62a039459b2df53262ab1e8cf2c0ffe6ef97e0a8d64ab9a483a781a4334",
+    "type": "skill",
+    "name": "file-analysis-flow",
+    "description": "对用户上传的电子表格（电子表格库抽取行/列/表头）、Mascot Generic Format 谱图文件（统计谱图张数）和文本文件（统计行数）逐文件识别类型并产出对应分析结果，结果写入该会话专属目录，供上传文件后的分析使用。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "电子表格行列/表头抽取依赖 pandas 类表格处理库，MGF 谱图计数需专用解析，均需在运行环境配置",
+      "待确认：会话目录的存储位置与保留策略"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "file-processing",
+      "subdomain": "file-inspection",
+      "task": "type-and-analyze",
+      "inputs": [
+        {
+          "type": "uploaded-file",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "file-analysis-result",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: file-analysis-flow\ndescription: \"对用户上传的电子表格（电子表格库抽取行/列/表头）、Mascot Generic Format 谱图文件（统计谱图张数）和文本文件（统计行数）逐文件识别类型并产出对应分析结果，结果写入该会话专属目录，供上传文件后的分析使用。\"\n---\n\n# file-analysis-flow\n## 输入\n用户上传的文件（电子表格、MGF 谱图文件、文本文件）及会话标识\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 初始化本会话的结果目录并登记全部上传文件：\n- 从输入取得会话标识与已上传文件清单（文件名、存储路径、所属会话）。只要会话标识可用，就在会话专属目录下创建本次分析的目录（目录名由会话标识派生，按不可变标识初始化一次）；若目录已存在则直接沿用，不得另建其他会话的目录。\n- 为每个上传文件登记一条结果记录，初始状态为“待分析”；重复上传的同一文件也单独成一条记录，不做去重。\n- 用户未上传任何文件时，仍初始化会话目录，记录数为 0，后续步骤均不处理文件。\n- 会话目录的存储位置与保留策略尚无明文依据，按运行环境默认位置保存并在结果中注明所用路径。\n   预期 会话目录路径，以及待分析文件清单，每项含：文件标识、原始文件名、存储路径、所属会话、状态（待分析）；以及 上传文件总数。\n   失败时 会话标识缺失或目录无法创建时停止本流程，向用户报告缺项（会话标识或目录写权限）；文件清单为空不算失败，按 0 个文件继续。\n2. 对清单中的每个文件逐个识别类型，每个文件归且仅归入以下一类：\n- 电子表格：扩展名为 csv、tsv、xlsx、xls 之一，或文件内容为带分隔符的表格文本。\n- MGF 谱图文件：扩展名为 mgf，或文件内容由以 BEGIN IONS 开头、以 END IONS 结尾并以空格或空行分隔的谱图记录组成。\n- 文本文件：不属于以上两类、且内容可解码为文本的其它文件。\n- 若某个文件同时符合多类（如 csv 也满足文本特征），按上述顺序优先判为电子表格，其次 MGF，最后文本。\n- 无法判定类型的文件（如二进制文件既非表格也非 MGF、无法解码）标记为“未识别”，不进入后续分析。\n- 识别结果写入该文件的结果记录。\n   预期 文件类型识别表：每个文件标识对应类型标签（电子表格 / MGF / 文本 / 未识别）；供第3至第6步分别取用。\n   失败时 单个文件读取失败或无法判定时，将其中“未识别”并继续处理其余文件；全部文件均未识别时不停止登记与汇总，报告未识别文件清单。\n3. 对第2步判为“电子表格”的文件逐个执行表格处理依赖的抽取（行数、列数、表头），仅处理该类型文件，其余类型跳过：\n- 用 pandas 类电子表格库读取该文件为一张表（表头行取第一行，作为列名列表）。\n- 抽取三项结果：表头（列名列表）、列数（列名个数）、数据行数（不含表头的行条数）。\n- 若读取失败（编码、分隔符无法解析、依赖不可用），该文件标记“分析失败”并写明原因，不猜测行列数。\n- 每个成功抽取的文件计为完成识别的分析并累加 已分析文件数 一项。\n   预期 每个电子表格文件的分析结果：表头列名列表、列数、数据行数、状态（成功/失败/跳过），以及已分析文件数。\n   失败时 表格处理依赖不可用时停止对电子表格分支的抽取，在结果中写明缺少的依赖与对应文件清单；这些文件不计入已分析文件数，其余文件照常处理。\n4. 对第2步判为“MGF”的 Mascot Generic Format 谱图文件逐个统计谱图张数，仅处理该类型文件，其余类型跳过：\n- 将内容切分为若干谱图记录，每条记录以 BEGIN IONS 行开头，以 END IONS 行结尾，记录之间以空白或空行分隔；本文件 MGF 谱图张数 等于完整记录的条数（有开头无结尾或空记录不计）。\n- 单个文件的谱图张数写入其分析结果；成功计数的文件累加 已分析文件数。\n- 全部 MGF 文件的谱图张数合计即 全部MGF谱图张数，并写入汇总量：无 MGF 文件时该汇总量记为空（null），不是 0。\n- 文件无结束标记或解析异常时标记失败并写明原因，不计入已分析文件数。\n   预期 每个 MGF 文件的谱图张数（含记录条数）、状态，以及全部 MGF 谱图张数合计（无 MGF 文件时为 null）；更新已分析文件数。\n   失败时 单个 MGF 文件的谱图记录不完整或不可读时，将该文件标为“分析失败”，不计入已分析文件数，其余正常文件照常汇总；若全部 MGF 均失败，汇总量记失败状态而非 0。\n5. 对第2步判为“文本”的文件逐个统计行数，仅处理该类型文件，其余类型跳过：\n- 将文件内容按行分隔，读取到的每一行计为 1 行；文件总行数写入其分析结果并累加 已分析文件数。\n- 全部文本文件的总行数合计即 全部文本文件行数，并写入汇总量：无文本文件时该汇总量记为空（null），不是 0。\n- 文件不可解码或读取失败时标记失败并写明原因，不计入已分析文件数。\n   预期 每个文本文件的总行数、状态，以及全部文本文件的总行数合计（无文本文件时为 null）；更新已分析文件数。\n   失败时 单个文本文件不可读时标记“分析失败”，不计入已分析文件数；整个文本分支均不可读时 全部文本文件行数 记为失败状态而非 0，向用户报告。\n6. 将第1至第5步的全部结果写入会话专属目录，形成最终分析汇总：\n- 写入每个文件的分析记录（文件标识、类型、状态、对应分析字段）与汇总字段：已分析文件数（每个被识别类型并完成对应分析的文件计一次，重复上传分别计）、电子表格分析结果是否存在（会话目录中存在按表格抽取的行/列/表头结果，则记 true，否则 false）、全部 MGF 谱图张数（无 MGF 文件时为 null）、全部文本文件行数（无文本文件时为 null）。\n- 把汇总文件与路径交付给用户，并注明会话目录路径及尚无明文依据的存储保留策略。\n- 任一类型的汇总字段在对应分支部分或全部失败时按第3至第5步的失败状态写出，不得用 0 或猜测值补齐。\n   预期 会话专属目录中的最终分析汇总：已分析文件数、电子表格分析结果是否存在、全部 MGF 谱图张数、全部文本文件行数，以及逐文件分析记录与文件路径。\n   失败时 会话目录写入失败时，向用户报告写入失败的缺项与原因，并在对话中直接给出已得到的汇总内容，不声称已保存。\n## 输出\n会话专属目录中的文件分析结果（表格结构抽取、谱图计数、行数统计）\n## 完成条件\n上传的每个文件都被识别类型并产出对应分析结果，且结果保存在该会话专属目录中\n上传的每个文件都被识别类型并产出对应分析结果，且结果保存在该会话专属目录中。\n## 离线自检\n正常输入 合成正常输入：会话标识“sess-alpha”，上传 3 个文件，分别为 data.csv（两列表头 name,value 共 3 行数据）、sample.mgf（含 2 条 BEGIN IONS…END IONS 记录）、notes.txt（4 行）。按步骤推演：第1步初始化会话目录并登记 3 条记录；第2步分别判为电子表格、MGF、文本；第3步对 data.csv 得表头 [name,value]、列数 2、数据行数 3，已分析文件数 1；第4步对 sample.mgf 得谱图张数 2，已分析文件数 2，全部 MGF 谱图张数合计 2；第5步对 notes.txt 得 4 行，已分析文件数 3，全部文本文件行数 4；第6步写入汇总：已分析文件数 3、电子表格分析结果存在为 true、全部 MGF 谱图张数 2、全部文本文件行数 4。\n条件不满足 合成边界输入：会话标识“sess-beta”，仅上传 1 个文件 notes.txt（2 行），无电子表格与 MGF 文件。按步骤推演：第1步登记 1 条记录；第2步判 notes.txt 为文本；第3步无电子表格文件跳过，电子表格分析结果是否存在为 false；第4步无 MGF 文件跳过，全部 MGF 谱图张数记 null（非 0）；第5步 notes.txt 总行数 2，已分析文件数 1，全部文本文件行数为 2；第6步写入汇总：已分析文件数 1、电子表格分析结果存在为 false、全部 MGF 谱图张数 null、全部文本文件行数 2。另一个边界：若只上传 1 个无法解码的二进制文件，第2步判为未识别，第6步已分析文件数为 0，三个汇总量分别为 false、null、null。\n## 限制\n电子表格行列/表头抽取依赖 pandas 类表格处理库，MGF 谱图计数需专用解析，均需在运行环境配置\n待确认：会话目录的存储位置与保留策略\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"file-analysis-flow\",\n    \"functionIds\": [\n      \"file-analysis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"由 currentModel 识别用户上传文件类型并产出对应分析：表格行列与表头抽取、MGF 谱图计数、文本行数统计，并写入该会话专属目录。移除它则缺少上传文件的分析结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Process: initialises session-specific directories, identifies file types, and applies tailored analysis methods—row/column/header extraction via pandas for spreadsheets, spectrum counts for Mascot Generic Format (MGF) files, and line counts for text files. \\n\\nGenerates and executes SPARQL queries aligned with the knowledge graph’s schema.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Key functions: processes user-provided files via the FileAnalyzer tool; forwards new queries to the Validator Agent; retrieves context for follow-up questions from the conversation history.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户上传的文件（电子表格、MGF 谱图文件、文本文件）及会话标识\",\n      \"steps\": [\n        \"初始化该会话专属目录作为结果存放位置\",\n        \"识别每个上传文件的类型\",\n        \"电子表格：用表格处理依赖抽取行数、列数与表头\",\n        \"MGF 谱图文件：统计谱图数量\",\n        \"文本文件：统计行数\",\n        \"把各文件分析结果写入该会话目录\"\n      ],\n      \"output\": \"会话专属目录中的文件分析结果（表格结构抽取、谱图计数、行数统计）\",\n      \"success\": \"上传的每个文件都被识别类型并产出对应分析结果，且结果保存在该会话专属目录中\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"file-processing\",\n        \"subdomain\": \"file-inspection\",\n        \"task\": \"type-and-analyze\",\n        \"inputs\": [\n          {\n            \"type\": \"uploaded-file\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"file-analysis-result\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Process: initialises session-specific directories, identifies file types, and applies tailored analysis methods—row/column/header extraction via pandas for spreadsheets, spectrum counts for Mascot Generic Format (MGF) files, and line counts for text files. \\n\\nGenerates and executes SPARQL queries aligned with the knowledge graph’s schema.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [\n      {\n        \"kind\": \"read-file\",\n        \"resourceRef\": \"item:file-analysis-flow\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Process: initialises session-specific directories, identifies file types, and applies tailored analysis methods—row/column/header extraction via pandas for spreadsheets, spectrum counts for Mascot Generic Format (MGF) files, and line counts for text files. \\n\\nGenerates and executes SPARQL queries aligned with the knowledge graph’s schema.\"\n        }\n      },\n      {\n        \"kind\": \"write-file\",\n        \"resourceRef\": \"item:file-analysis-flow\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Process: initialises session-specific directories, identifies file types, and applies tailored analysis methods—row/column/header extraction via pandas for spreadsheets, spectrum counts for Mascot Generic Format (MGF) files, and line counts for text files. \\n\\nGenerates and executes SPARQL queries aligned with the knowledge graph’s schema.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"电子表格行列/表头抽取依赖 pandas 类表格处理库，MGF 谱图计数需专用解析，均需在运行环境配置\",\n      \"待确认：会话目录的存储位置与保留策略\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"上传的每个文件都被识别类型并产出对应分析结果，且结果保存在该会话专属目录中。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：会话标识“sess-alpha”，上传 3 个文件，分别为 data.csv（两列表头 name,value 共 3 行数据）、sample.mgf（含 2 条 BEGIN IONS…END IONS 记录）、notes.txt（4 行）。按步骤推演：第1步初始化会话目录并登记 3 条记录；第2步分别判为电子表格、MGF、文本；第3步对 data.csv 得表头 [name,value]、列数 2、数据行数 3，已分析文件数 1；第4步对 sample.mgf 得谱图张数 2，已分析文件数 2，全部 MGF 谱图张数合计 2；第5步对 notes.txt 得 4 行，已分析文件数 3，全部文本文件行数 4；第6步写入汇总：已分析文件数 3、电子表格分析结果存在为 true、全部 MGF 谱图张数 2、全部文本文件行数 4。\",\n  \"negative\": \"合成边界输入：会话标识“sess-beta”，仅上传 1 个文件 notes.txt（2 行），无电子表格与 MGF 文件。按步骤推演：第1步登记 1 条记录；第2步判 notes.txt 为文本；第3步无电子表格文件跳过，电子表格分析结果是否存在为 false；第4步无 MGF 文件跳过，全部 MGF 谱图张数记 null（非 0）；第5步 notes.txt 总行数 2，已分析文件数 1，全部文本文件行数为 2；第6步写入汇总：已分析文件数 1、电子表格分析结果存在为 false、全部 MGF 谱图张数 null、全部文本文件行数 2。另一个边界：若只上传 1 个无法解码的二进制文件，第2步判为未识别，第6步已分析文件数为 0，三个汇总量分别为 false、null、null。\"\n}"
+    }
+  ]
+}

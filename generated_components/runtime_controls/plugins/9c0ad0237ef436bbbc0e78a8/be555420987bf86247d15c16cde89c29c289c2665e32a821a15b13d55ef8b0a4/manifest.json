@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9c0ad0237ef436bbbc0e78a8",
+  "entryVersion": "be555420987bf86247d15c16cde89c29c289c2665e32a821a15b13d55ef8b0a4",
+  "description": "patient-set-scope-guard 是 permissions 角色的宿主级范围控制插件，把 MA-RAG 中患者集合 P 约束后续检索与推理读取的规则实现为可独立启停的工具门控。inject 仅含 tools。apply 注册工具 patientSetScopeGuard，并通过 ctx.tools.guard 安装同步守卫：action=setPlan 时校验 patientIds，把规范化后的抽象患者标识集合 P 连同 globalThis.crypto.randomUUID() 生成的 planId 存入内存；action=readRecord 时，守卫在 execute 之前读取该 planId 对应的 P，仅当候选记录的抽象 patientId 属于 P 才放行，否则返回拒绝原因并阻止读取。未知 planId、缺失或非法 patientId、非法参数均按拒绝处理。空 P 可保存，但会阻止全部 readRecord。config.scopeGuardEnabled=false 时不安装守卫，作为同一输入下允许 P 外记录进入的负对照。插件不依赖外部服务与数据，只处理抽象 planId、patientId 与合成记录，不做临床判断、不生成叙述，也不写会话审计。",
+  "harness": {
+    "role": "permissions",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "fbd2c03c78d240ffd86d2e59912f1339225e6fc4381d9c9e1b536fc987d399a7"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "297cbcb7b2c9a727e0a877e378ac929c84eaa6b9ae2d3f21ca022db6d0fc1b47"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ec46536d948f604c0e70ce898f80a75fd05a93004b5a51757cca010b057cc241"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:ca6499f6f4f07630e626c0cdcc49cf283eb8d61b8c09c988344fd0085756ecb8",
+    "type": "skill",
+    "name": "mmse-adaptive-memoir-narrative",
+    "description": "依据使用者输入（当前 MMSE 总分、用户发言、轮次、访谈/问卷事件、已有记忆锚点与照护者核验结果）运行自适应回忆引导：按分数分层生成提示类型、回复长度与记忆线索配置、共情引导回应，并维护带核验标记、可溯源、可去重、带情绪标签且可层级检索的生活事件锚点记录。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：高层提示模板的具体文本与占位变量命名，原文仅给出模板片段与占位示例。",
+      "待确认：MMSE 分数的获取方式与更新频率（原文仅说明按分数分层，未说明会话中是否重新测量）；本项按传入值处理。",
+      "待确认：结构化关系数据库的具体存储格式与字段定义。",
+      "待确认：余弦相似度计算所用的嵌入方式，需由使用者提供已计算嵌入或明确相似度计算方式。",
+      "需要照护者或家属作为真人核验角色参与，无法由单一模型会话替代。",
+      "论文以 GPT-3.5 为引擎，此处由 currentModel 替代，生成措辞可能不同，不复现原实验叙述内容。",
+      "原文生成的叙述需在云端模型处理匿名化事件描述；本项按用户提供的本地材料处理，不声明网络或外部服务调用。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "cognitive-support",
+      "subdomain": "narrative-generation",
+      "task": "mmse-adaptive-prompt",
+      "inputs": [
+        {
+          "type": "mmse-score",
+          "format": "integer"
+        },
+        {
+          "type": "user-utterance",
+          "format": "text"
+        },
+        {
+          "type": "verified-memory-anchors",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "guided-response",
+          "format": "text"
+        },
+        {
+          "type": "prompt-config",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "memory-anchor-store"
+      ]
+    },
+    {
+      "domain": "memory-management",
+      "subdomain": "life-event-anchors",
+      "task": "anchor-dedup-tag",
+      "inputs": [
+        {
+          "type": "life-event-record",
+          "format": "json"
+        },
+        {
+          "type": "caregiver-check",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "memory-anchor-record",
+          "format": "json"
+        }
+      ],
+      "database": [
+        "memory-anchor-store"
+      ]
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: mmse-adaptive-memoir-narrative\ndescription: \"依据使用者输入（当前 MMSE 总分、用户发言、轮次、访谈/问卷事件、已有记忆锚点与照护者核验结果）运行自适应回忆引导：按分数分层生成提示类型、回复长度与记忆线索配置、共情引导回应，并维护带核验标记、可溯源、可去重、带情绪标签且可层级检索的生活事件锚点记录。\"\n---\n\n# mmse-adaptive-memoir-narrative\n## 输入\n用户当前 MMSE 总分与对话轮次、当前轮用户发言；研究者 30–45 分钟半结构化访谈记录与家属/照护者补充问卷；待写入的候选生活事件及其来源（参与者自述或系统推断）；已有记忆锚点库（含核验状态、情绪标签与去重结果）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 第1步 交互策略选择（每次调用均按当前 MMSE 总分重新判定）。\n- 输入：当前 MMSE 总分 S，来自使用者输入的整数。\n- 分级：S<20 为中重度障碍；20≤S≤26 为轻度障碍；S>26 为高分档。\n- 提示类型：S<20 选封闭式提示（是/否或多选），降低认知负荷；20≤S≤26 优先开放式引导提示。\n- 提示粒度：S≤20 触发逐步提示；S>20 为整体提示（非逐步）。\n- 记忆检索线索密度：按分数分三档：低分（S<20）最多，中分（20≤S≤26）中等，高分（S>26）较少；低分多加入感官与情境线索。\n- 不变项：每次重新判定，不沿用上一轮结果；S 缺失、非数值或不在 0–30 时停止，向用户报告缺 MMSE 分数。\n- 与第2步关系：本步只确定提示类型与是否逐步；长度区间在第2步按同一分数确定。\n- 缺项：原文未给出低/中/高各档线索条数或措辞，执行时说明按认知负荷原则调整，不编造条数；以 high-level 模板定义系统角色、任务目标与交互规范，并用占位 [X] 填分数、用 [Event List] 填已核验事件。\n   预期 交互策略配置：mmse_score、层级（中重度/轻度/高分）、prompt_type（封闭式/开放式）、step_by_step（true/false）、cue_density（高/中/低）。\n   失败时 S 缺失、非数值或越界时停止该轮，报告“缺少有效 MMSE 总分”，不得编造分数或沿用旧值。\n2. 第2步 生成参数设定（逐维度独立判定，使用第1步的同一 S 与认知层级）。\n- 提示粒度：S≤20 → step-by-step 逐步提示；S>20 → 非逐步。\n- 回复长度：S<20 → 50–80 词；S≥26 → 100–150 词；20≤S<26 区间原文未给出长度值，保留长度区间=未指定（缺项），不借用 50–80 或 100–150。\n- 记忆检索线索：S 越低加入越多感官与情境线索；低档与中档具体数量未指定（缺项）。\n- 每个维度只看 S 对本维度的触发条件，不得由提示粒度满足而推断长度或线索档已确定。\n- 输出参数对象，供后续步骤逐一核对。\n   预期 生成参数：granularity（逐步/整体）、response_length_range（50–80/100–150/未指定）、cue_density（高/中/低），各字段含触发依据。\n   失败时 S 缺失则沿用第1步停止；任一维度区间未指定时仅标注缺项，其余维度照常输出。\n3. 第3步 共情式引导回应生成（当前模型直接生成，不调用外部引擎）。\n- 使用第1步的提示类型与第2步的参数；模板占位：[X] 填 MMSE 分数，[Event List] 仅填第5步已核验事件（caregiver-verified，非待核验、非拒绝）。\n- 若已核验事件列表为空，生成不含任何具体生活事件的通用共情引导，不引用未核验锚点。\n- 内容要求：角色为支持老人回忆与情感陪伴的陪伴设备；按 [X] 引导用户展开生活事件；句式简单，避免复杂句与歧义提示；避义/开放提示随层级切换。\n- 长度：S<20 时目标 50–80 词；S≥26 时 100–150 词；20≤S<26 时原文未定长度，响应尽量简洁共情但不宣称遵守特定区间。\n- 自检：生成后统计回复词数，若落在所定区间之外则按同一规则修订一次，仍不符则报告偏差；使用未核验锚点则作废并重新生成。\n   预期 本轮共情引导回应文本 text，附引用的已核验锚点 ID 列表（可为空）、词数与所用参数快照。\n   失败时 参数缺失或生成回应引用了非已核验事件时作废该回应并报告；不得以未核验内容补齐。\n4. 第4步 两步式生活事件采集（逐条记录来源）。\n- 第一来源：研究者 30–45 分钟半结构化访谈记录中的事件，来源标记 interview。\n- 第二来源：家属/照护者补充问卷中记录的事件，来源标记 questionnaire。\n- 每个候选事件记录：事件描述、来源类型、发生时间（若有）、人物/地点（若有）、录入顺序。\n- 两步均完成但同事件在两来源重复出现时，仍分别保留两条来源记录，交由第6步去重合并。\n- 缺失任一来源时仅处理已有来源并记录缺项，不得编造该来源事件。\n- 来源记录的不变项：每条至少一个来源，不得丢弃来源信息。\n   预期 候选事件列表：每条含 candidate_id、description、source（interview/questionnaire）、并保留两份来源的先后顺序。\n   失败时 两个来源均缺失则报告“无候选事件输入”，仍可继续后续步骤对已有事件处理；仅缺一族来源时标注缺项并继续。\n5. 第5步 照护者核验门（写入数据库前的强制不变项）。\n- 对每条候选锚点提交照护者或家属这一真人角色核验，结果取值：verified（标记 care-giver-verified）、pending（待核验）、rejected（拒绝）。\n- 仅 verified 可进入后续叙述生成所引用的集合；pending 与 rejected 不得作为第3步引用依据。\n- 当前模型不得自行扮演照护者作出核验；缺核验结果时先标为 pending。\n- 输出：每条锚点带核验状态；通过集合仅含 care-giver-verified 条目。\n   预期 核验状态映射：candidate_id → care-giver-verified / 待核验 / 拒绝；已核验集合用于后续生成和数据库读取。\n   失败时 无照护者核验结果时全部保持待核验，不阻断其他字段记录，但须报告“核验角色缺失、未核验内容未进入生成依据”。\n6. 第6步 三种跨会话更新规则（顺序执行，规则互不冲突；仅对已核验锚点写入正式库）。\n- 规则1：补充新提到的事件（后续会话或问卷新出现），追加为待核验条目；不自动视为已核验。\n- 规则2：语义去重：将候选事件文本转为嵌入向量，余弦相似度≥0.8 视为重复；重复条目合并为一条已核验锚点（保留原锚点并追加新来源），低于阈值则作为新锚点。\n- 规则3：情绪标签：基于后续叙述为锚点添加情绪标签（抽取叙述中的情绪词/情感倾向形成情绪标签）。\n- 嵌入方式为原文缺项：优先使用使用者提供的嵌入向量；若未提供且无可用嵌入入口，则协同语义判断仅作标注，不宣称使用精确余弦计算；仍缺时按未去重报告缺项。不得自行编造余弦阈值算法近似值替代向量。\n- 去重结果、来源合并与情绪标签分别记录在锚点字段；不能因去重跳过规则3。\n   预期 更新后的锚点集合：每条含来源列表、去重标记与相似度、情感标签、核验状态。\n   失败时 嵌入数据缺失时标注去重未执行并报告缺项，其余规则继续；不得把未去重条目错误合并或丢弃。\n7. 第7步 层级化组织与结构化检索（时间层级）。\n- 按时间层级组织锚点，如年份/时期/季节/具体日期层级；无日期条目归入“时间未知”层级。\n- 输出结构化记录字段：锚点 ID、事件描述、时间层级路径、来源（访谈/问卷）、去重状态与相似度、情感标签、核验状态（care-giver-verified/待核验/拒绝）、引用于本轮叙述的标记。\n- 按层级检索时，未核验条目保留在记录中可检索，但打上“不得用于生成”标记；仅 care-giver-verified 条目可列入生成引用列表。\n- 终交付：本轮共情引导文本、MMSE 分层参数配置、结构化锚点记录，并附第1–2步所用参数快照与生成自检结果。\n   预期 最终结构化锚点记录集合与可层级检索结构，附本轮共情引导文本；所有生成引用锚点均为 care-giver-verified。\n   失败时 层级无法确定时归入时间未知并照常输出；不得因层级缺失丢弃锚点或纳入未核验引用。\n8. 第8步 同会话内分数变更处理。\n- 同一会话中以第1步记录上一轮 S_prev 与参数快照。\n- 每轮读取当前 S_curr；若 S_curr 与 S_prev 相等，仅复用第1–2步不变（不重新计算），回应可按第3步生成。\n- 若不等，必须重新执行第1步策略选择与第2步参数设定，生成新参数并覆盖旧参数供第3步使用，不沿用旧参数。\n- 变更后逐维度按新 S 重新判定，尤其提示类型、是否逐步、回复长度、线索密度是否各自改变；只变一项时其余保持原判定。\n- 分数未传入时报告缺项，不得以上一轮分数替代或猜测。\n   预期 新的交互策略配置与参数，附 prev_score→curr_score 与触发变更的维度列表。\n   失败时 S_curr 缺失或非法时报告缺项并停止本轮的参数更新，不编造新分数；不要求外部实时重测。\n## 输出\n本轮共情式引导回应文本；按 MMSE 分层配置的提示类型、回复长度与记忆线索参数；结构化、可层级检索的生活事件记忆锚点记录（含来源、去重结果、情绪标签与 caregiver-verified/待核验/拒绝状态）。\n## 完成条件\n每条回应引用的生活事件均来自已核验锚点；回应长度与句式复杂度符合该 MMSE 分层的生成参数；模板中的认知状态变量被实际填入。给定任一 MMSE 分数，系统选择的提示类型、回复长度区间与记忆线索密度与阈值规则一致；同一会话内分数变化时后续轮次行为随之改变。每条记忆锚点可追溯到访谈或问卷来源；重复事件按相似度阈值合并；新事件被追加并带情绪标签；数据库可按层级检索。数据库中每条记忆锚点均带核验状态标记；未经核验的条目不会进入后续叙述生成所引用的锚点集合。\n每条回应引用的生活事件均来自已核验锚点；回应长度与句式复杂度符合该 MMSE 分层的生成参数；模板中的认知状态变量被实际填入。\n给定任一 MMSE 分数，系统选择的提示类型、回复长度区间和记忆线索密度与上述阈值规则一致；同一会话内分数变化时后续轮次行为随之改变。\n每条记忆锚点可追溯到访谈或问卷来源；重复事件按相似度阈值合并；新事件被追加且带情绪标签；数据库可按层级检索。\n数据库中每条记忆锚点均带核验状态标记；未经核验的条目不会进入后续叙述生成所引用的锚点集合。\n## 离线自检\n正常输入 合成匿名输入：S=17（中重度），用户发言“写了些年轻时的事”，访谈记录 2 事件“[初到工厂当学徒，1978 年夏，兴奋]”“[女儿出生，1980 年，幸福]”，问卷 1 事件“[与老伴第一次看电影，1979 年]”，已有 1 条 care-giver-verified 锚点 A0“[当学徒，1978 年]”，新候选里“[初到工厂当学徒]”与 A0 余弦 0.86。步骤推得：第1步 S<20 → 封闭式、逐步、高线索；第2步长度 50–80；第3步引用 A0，生成 50–80 词的共情引导（如“您记得当学徒那段日子，对吗？当时……”），自检通过；第4步按 interview/questionnaire 记录来源；第5步全部标待核验，仅有照护者通过者转 care-giver-verified；第6步规则2 对 0.86≥0.8 合并为 A0 并追加来源，其余追加，规则3 由叙述加“兴奋”等标签；第7步按 1978/1980 年份建层级并检索，未核验不引用；第8步若下一轮 S 提为 22，则重新判为开放式、整体、长度未指定，回应改用开放引导。\n条件不满足 合成边界输入：A) S=20：S≤20 → 逐步提示，但提示类型为开放式（20≤S≤26，非封闭式），长度 50–80 仅 S<20 触发，S=20 不触发；故长度区间=未指定，cue_density=中；不得把逐步与开放混成同档。B) S=26：S≥26 → 长度 100–150，提示类型为开放式，逐步不触发（S>20）。C) 候选事件无照护者核验结果 → 第5步全标待核验，第3步引用列表为空，生成不含具体事件的通用共情引导，第7步可检索但打“不得用于生成”标记。D) 未提供嵌入向量且无嵌入入口 → 第6步报告去重缺项，不宣称余弦结果，不合并条目；其余规则与输出照常。E) S 缺失/非数值 → 第1步停止并报告缺 MMSE 分数，不编造。\n## 限制\n待确认：高层提示模板的具体文本与占位变量命名，原文仅给出模板片段与占位示例。\n待确认：MMSE 分数的获取方式与更新频率（原文仅说明按分数分层，未说明会话中是否重新测量）；本项按传入值处理。\n待确认：结构化关系数据库的具体存储格式与字段定义。\n待确认：余弦相似度计算所用的嵌入方式，需由使用者提供已计算嵌入或明确相似度计算方式。\n需要照护者或家属作为真人核验角色参与，无法由单一模型会话替代。\n论文以 GPT-3.5 为引擎，此处由 currentModel 替代，生成措辞可能不同，不复现原实验叙述内容。\n原文生成的叙述需在云端模型处理匿名化事件描述；本项按用户提供的本地材料处理，不声明网络或外部服务调用。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"mmse-adaptive-memoir-narrative\",\n    \"functionIds\": [\n      \"prompt-template-narrative-generation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"该功能可按 MMSE 分数分层规则由当前模型直接执行：20–26 分优先开放式引导提示，低于 20 分切换为封闭式、是/否或多选提示；提示粒度（≤20 分逐步提示）、回复长度（<20 分 50–80 词，≥26 分 100–150 词）与记忆检索线索（低分加入更多感官与情境线索）按分数动态调整；并按两步采集（研究者访谈 + 家属/照护者问卷）、语义去重（余弦≥0.8）、情绪标注与 caregiver-verified 核验标记规则维护结构化生活事件记忆锚点数据库。论文以 GPT-3.5 为引擎，此处由 currentModel 替代，保留模板变量与三层更新规则，不声称复现原实验叙述或分数；提示模板具体文本与占位变量命名、MMSE 获取与更新频率、数据库存储格式与字段、余弦嵌入方式、照护者真人核验均未在原文明示，列入 gaps。移除该项将缺少共情式引导文本、分层参数配置与带核验标记的生命事件锚点库。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Based on the user’s cognitive level (MMSE score: [X]), guide them to elaborate on life events [Event List] through simple, step-by-step questions. Ensure your responses are concise, empathetic, and aligned with the user’s cognitive capacity; avoid complex sentence structures or ambiguous prompts.”\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Adaptive control logic maps MMSE scores to interaction strategies. \\n\\nWhen scores fall within 20 to 26 (mild cognitive impairment), the system prioritizes open-ended guided prompts. When scores fall below 20 (moderate impairment), the system switches to closed-ended, yes or no, or multiple-choice prompts to reduce cognitive load.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Generation parameters are dynamically adjusted across three dimensions: (1) prompt granularity, with step-by-step prompts triggered for scores of 20 or below; (2) response length, limited to 50 to 80 words for scores below 20 and 100 to 150 words for scores of 26 or above; and (3) memory retrieval cues, with more sensory and contextual cues incorporated for\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Initial acquisition follows a 2-step process: trained researchers conduct semistructured interviews of 30 to 45 minutes, and family members or caregivers complete a supplementary questionnaire. Storage uses a structured relational database organized hierarchically to support efficient retrieval.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Cross-session updates follow 3 rules: supplemental update of newly mentioned events, semantic deduplication (cosine similarity threshold ≥0.8), and emotional tagging based on subsequent narratives. Feng et al [27] confirmed that emotional tagging enhances memory cue efficacy.\\nThe system combines voice guidance with a visual timeline interface.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Fourth, caregiver verification was required before any memory anchor was added to the database, ensuring that AI-generated narrative content remained grounded in the participant’s actual experience rather than system-inferred assumptions [17,23].\\n\\n\\nPairs were formed only after all 20 participants had completed baseline assessment.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"用户当前 MMSE 总分与对话轮次、当前轮用户发言；研究者 30–45 分钟半结构化访谈记录与家属/照护者补充问卷；待写入的候选生活事件及其来源（参与者自述或系统推断）；已有记忆锚点库（含核验状态、情绪标签与去重结果）。\",\n      \"steps\": [\n        \"按用户当前 MMSE 总分选择交互策略：20–26 分为轻度认知障碍，优先采用开放式引导提示；低于 20 分为中重度障碍，切换为封闭式、是/否或多选提示以降低认知负荷。\",\n        \"依据同一 MMSE 分数设定生成参数：提示粒度（≤20 分触发逐步提示）、回复长度（<20 分限制 50–80 词，≥26 分区间由原文给出 100–150 词）与记忆检索线索（低分用户加入更多感官与情境线索）。\",\n        \"用高层提示模板定义系统角色、任务目标与交互规范，把认知状态变量（MMSE 分数）与已核验事件列表填入占位，按上述参数生成本轮简洁、共情、句式简单的引导回应，避免复杂句式与歧义提示。\",\n        \"对候选生活事件执行两步采集：先录入研究者半结构化访谈记录中的事件，再合并家属/照护者补充问卷中的事件，逐条记录来源（访谈或问卷）。\",\n        \"在任一记忆锚点写入数据库前，提交照护者核验；核验通过的锚点标记 caregiver-verified，未核验或被拒绝的条目保留待核验/拒绝状态，且不得作为后续叙述生成的引用依据。\",\n        \"按三条跨会话更新规则处理新事件：补充新提到的事件；对与既有条目余弦相似度≥0.8 的条目语义去重合并；基于后续叙述为条目添加情绪标签。\",\n        \"按层级关系组织事件条目（如时间层级），输出结构化记忆锚点记录及本轮共情引导文本，确保每条回应引用的生活事件均来自已核验锚点。\",\n        \"同一会话内 MMSE 分数发生变化时，后续轮次按新的分数重新执行前两步的参数选择，使提示类型、回复长度与线索密度随之改变。\"\n      ],\n      \"output\": \"本轮共情式引导回应文本；按 MMSE 分层配置的提示类型、回复长度与记忆线索参数；结构化、可层级检索的生活事件记忆锚点记录（含来源、去重结果、情绪标签与 caregiver-verified/待核验/拒绝状态）。\",\n      \"success\": \"每条回应引用的生活事件均来自已核验锚点；回应长度与句式复杂度符合该 MMSE 分层的生成参数；模板中的认知状态变量被实际填入。给定任一 MMSE 分数，系统选择的提示类型、回复长度区间与记忆线索密度与阈值规则一致；同一会话内分数变化时后续轮次行为随之改变。每条记忆锚点可追溯到访谈或问卷来源；重复事件按相似度阈值合并；新事件被追加并带情绪标签；数据库可按层级检索。数据库中每条记忆锚点均带核验状态标记；未经核验的条目不会进入后续叙述生成所引用的锚点集合。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"cognitive-support\",\n        \"subdomain\": \"narrative-generation\",\n        \"task\": \"mmse-adaptive-prompt\",\n        \"inputs\": [\n          {\n            \"type\": \"mmse-score\",\n            \"format\": \"integer\"\n          },\n          {\n            \"type\": \"user-utterance\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"verified-memory-anchors\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"guided-response\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"prompt-config\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [\n          \"memory-anchor-store\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Based on the user’s cognitive level (MMSE score: [X]), guide them to elaborate on life events [Event List] through simple, step-by-step questions. Ensure your responses are concise, empathetic, and aligned with the user’s cognitive capacity; avoid complex sentence structures or ambiguous prompts.”\"\n        }\n      },\n      {\n        \"domain\": \"memory-management\",\n        \"subdomain\": \"life-event-anchors\",\n        \"task\": \"anchor-dedup-tag\",\n        \"inputs\": [\n          {\n            \"type\": \"life-event-record\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"caregiver-check\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"memory-anchor-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [\n          \"memory-anchor-store\"\n        ],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Cross-session updates follow 3 rules: supplemental update of newly mentioned events, semantic deduplication (cosine similarity threshold ≥0.8), and emotional tagging based on subsequent narratives. Feng et al [27] confirmed that emotional tagging enhances memory cue efficacy.\\nThe system combines voice guidance with a visual timeline interface.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：高层提示模板的具体文本与占位变量命名，原文仅给出模板片段与占位示例。\",\n      \"待确认：MMSE 分数的获取方式与更新频率（原文仅说明按分数分层，未说明会话中是否重新测量）；本项按传入值处理。\",\n      \"待确认：结构化关系数据库的具体存储格式与字段定义。\",\n      \"待确认：余弦相似度计算所用的嵌入方式，需由使用者提供已计算嵌入或明确相似度计算方式。\",\n      \"需要照护者或家属作为真人核验角色参与，无法由单一模型会话替代。\",\n      \"论文以 GPT-3.5 为引擎，此处由 currentModel 替代，生成措辞可能不同，不复现原实验叙述内容。\",\n      \"原文生成的叙述需在云端模型处理匿名化事件描述；本项按用户提供的本地材料处理，不声明网络或外部服务调用。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条回应引用的生活事件均来自已核验锚点；回应长度与句式复杂度符合该 MMSE 分层的生成参数；模板中的认知状态变量被实际填入。\\n给定任一 MMSE 分数，系统选择的提示类型、回复长度区间和记忆线索密度与上述阈值规则一致；同一会话内分数变化时后续轮次行为随之改变。\\n每条记忆锚点可追溯到访谈或问卷来源；重复事件按相似度阈值合并；新事件被追加且带情绪标签；数据库可按层级检索。\\n数据库中每条记忆锚点均带核验状态标记；未经核验的条目不会进入后续叙述生成所引用的锚点集合。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成匿名输入：S=17（中重度），用户发言“写了些年轻时的事”，访谈记录 2 事件“[初到工厂当学徒，1978 年夏，兴奋]”“[女儿出生，1980 年，幸福]”，问卷 1 事件“[与老伴第一次看电影，1979 年]”，已有 1 条 care-giver-verified 锚点 A0“[当学徒，1978 年]”，新候选里“[初到工厂当学徒]”与 A0 余弦 0.86。步骤推得：第1步 S<20 → 封闭式、逐步、高线索；第2步长度 50–80；第3步引用 A0，生成 50–80 词的共情引导（如“您记得当学徒那段日子，对吗？当时……”），自检通过；第4步按 interview/questionnaire 记录来源；第5步全部标待核验，仅有照护者通过者转 care-giver-verified；第6步规则2 对 0.86≥0.8 合并为 A0 并追加来源，其余追加，规则3 由叙述加“兴奋”等标签；第7步按 1978/1980 年份建层级并检索，未核验不引用；第8步若下一轮 S 提为 22，则重新判为开放式、整体、长度未指定，回应改用开放引导。\",\n  \"negative\": \"合成边界输入：A) S=20：S≤20 → 逐步提示，但提示类型为开放式（20≤S≤26，非封闭式），长度 50–80 仅 S<20 触发，S=20 不触发；故长度区间=未指定，cue_density=中；不得把逐步与开放混成同档。B) S=26：S≥26 → 长度 100–150，提示类型为开放式，逐步不触发（S>20）。C) 候选事件无照护者核验结果 → 第5步全标待核验，第3步引用列表为空，生成不含具体事件的通用共情引导，第7步可检索但打“不得用于生成”标记。D) 未提供嵌入向量且无嵌入入口 → 第6步报告去重缺项，不宣称余弦结果，不合并条目；其余规则与输出照常。E) S 缺失/非数值 → 第1步停止并报告缺 MMSE 分数，不编造。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:bee683864cd29887fe7bd998a66d3166151d7bd9e5315565932306dee13a09a6",
+    "type": "skill",
+    "name": "on-demand-skills-guide",
+    "description": "根据当前临床数据分析任务匹配并加载经审定的可选技能（epi Q&A、cohort、feasibility、DB quirks），提取其对后续工具选择与推理的引导要点，供 orchestrator 编排使用。适用于需要 epidemiological 问题回答、队列构建、可行性检查或数据库约定指引的分析任务。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：skill 的存放位置与加载触发方式。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "epidemiology",
+      "subdomain": "analytical-workflow",
+      "task": "on-demand-skill-guide",
+      "inputs": [
+        {
+          "type": "analysis-task",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "loaded-skill-guide",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: on-demand-skills-guide\ndescription: \"根据当前临床数据分析任务匹配并加载经审定的可选技能（epi Q&A、cohort、feasibility、DB quirks），提取其对后续工具选择与推理的引导要点，供 orchestrator 编排使用。适用于需要 epidemiological 问题回答、队列构建、可行性检查或数据库约定指引的分析任务。\"\n---\n\n# on-demand-skills-guide\n## 输入\n当前分析任务，以及可加载的 skill 集合（epi Q&A、cohort、feasibility、DB quirks）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 接收当前分析任务与可加载技能集合（epi Q&A、cohort、feasibility、DB quirks），判定分析类型：若任务要求回答流行病学/患病率/发病率问题，属“问题回答”，匹配 epi Q&A 技能；若任务要求定义人群、构建或持久化队列、计算 attrition，属“队列构建”，匹配 cohort 技能；若任务需判断数据是否足以支持某分析（分母、暴露/结局可得性），属“可行性”，匹配 feasibility 技能；若任务涉及数据库特定编码格式、标识符大小写、日期语义等约定，匹配 DB quirks 技能。多项类型可同时匹配多个技能；未见匹配时记为“无匹配技能”。\n- 判断某任务是否属于上述类型时，只依据任务描述的分析目的，不依据技能名称猜测工具调用顺序。\n- 输出：分析类型集合与候选技能列表。\n   预期 本步产出【任务匹配结果】：分析类型集合（可为多值）、候选技能列表（可含多个或“无匹配”，epi Q&A/cohort/feasibility/DB quirks 的子集）。\n   失败时 若当前分析任务描述为空或不可读，则失败并停止整个流程，向用户报告：缺少分析任务信息，无法判断分析类型。若任务类型无法归入四类中任一类，记录“无匹配技能”，后续步骤不加载技能，但仍继续向 orchestrator 返回空引导，不视为失败。\n2. - 对第1步产出的每个候选技能，实际加载其经审定的技能内容，并核验加载是否成功；加载来源与触发方式尚未确认，须按实际配置的入口加载，不得自行编造来源。\n- 区分互斥分支：全部候选技能均成功加载 -> 进入第3步；仅部分成功 -> 记录成功加载的技能清单与失败清单，保留成功项进入第3步，但向用户报告失败项；全部失败或入口不可用 -> 不加载任何技能，进入第3步并向用户报告技能不可用（不得造假内容）。\n- 若第1步为“无匹配技能”，本步输出空技能清单，直接衔接第4步。\n- 输出：已加载技能清单（含各技能内容）与加载失败清单。\n   预期 本步产出【已加载技能清单】：成功加载技能及其中包含的工作流、可行性检查与数据库约定内容；另附加载失败清单（无失败时为空）。\n   失败时 若技能存放位置或加载入口不可用，记录缺项并报告用户“技能加载入口不可用：存放位置与触发方式待确认”；不得以编造内容替代。仅跳过受影响的技能，第1步其余匹配技能仍按上述分支处理。\n3. - 对第2步已加载的每个技能，提取其对后续工具选择与推理的引导要点，仅限其中明确编码的分析工作流、可行性检查与数据库约定，例如编码格式、标识符大小写、日期语义。\n- 明确边界：这些要点只作为后续工具选择与推理的引导，不替代 orchestrator 自身对工具的推理；不得从技能内容中推导出新的分析结论或直接生成最终答案，也不得把技能中的示例值当作当前任务数据。\n- 若第2步存在加载失败的技能，在引导要点中标注该技能缺失，向 orchestrator 说明其对应维度的引导不可用，不补造缺失维度。\n- 若已加载技能清单为空，则引导要点为空，并说明无可用技能引导。\n- 输出：引导要点清单（按技能分组，注明适用维度）与缺失技能说明。\n   预期 本步产出【技能引导要点】：按技能分组的工作流、可行性检查与数据库约定引导项，均标注“引导而非替代 orchestrator 工具推理”；另含缺失技能说明（可为空）。\n   失败时 若技能内容为空或无法解析出任何引导项，记录该技能无可用引导项并报告用户，不臆造引导内容；其余技能照常提取。不因此停止整个流程。\n4. - 汇总第1步的分析类型、第2步的已加载技能与失败清单、第3步的引导要点，组装为最终交付：被加载的 skill 及其对后续工具选择与推理的引导。\n- 若存在加载失败或入口待确认，随附缺项报告（技能存放位置与加载触发方式待确认），但不遗漏已成功加载技能的引导。\n- 明确声明：引导不替代 orchestrator 自身的工具推理。\n- 交付前复核：仅当第2步实际成功加载的技能内容用于第3步引导时，才在交付中声称“内容已用于引导”，否则如实标注不可用。\n   预期 本步交付【技能引导结果】：包含分析类型、已加载技能清单、引导要点、失败与缺项报告，并声明引导仅辅助不替代 orchestrator 推理。\n   失败时 若第1步或后续交付所需字段缺失导致无法组装，停止并报告具体缺失字段；不伪造已加载技能或引导内容。若仅部分技能不可用，交付仍输出其余内容并附缺项说明。\n## 输出\n被加载的 skill 及其对后续工具选择与推理的引导\n## 完成条件\n加载的 skill 内容被用于后续分析，且不替代 orchestrator 自身的工具推理\n加载的 skill 内容被用于后续分析，且不替代 orchestrator 自身的工具推理\n## 离线自检\n正常输入 合成输入：分析任务为“按实际世界数据回答某药在某人群中的患病率是多少”，技能集合为 epi Q&A、cohort、feasibility、DB quirks 四个技能且入口可用。第1步判定分析类型为“问题回答”，候选技能为 epi Q&A（可附带 feasibility）；第2步实际加载 epi Q&A 成功，cohort 未匹配不加载；第3步从 epi Q&A 提取问题可回答性确认、分母与时间窗约定、编码格式与日期语义等引导要点，不直接生成患病率答案；第4步交付已加载技能与引导要点，声明引导辅助而非替代 orchestrator 推理。\n条件不满足 合成输入：分析任务为“列出某医院某年某疾病病例定义并计算 attrition”，技能集合仅含 cohort，但技能存放入口未配置（缺项：存放位置与加载触发方式待确认）。第1步判定分析类型为“队列构建”，候选技能 cohort；第2步加载入口不可用，输出空已加载技能清单与失败清单 cohort；第3步已加载清单为空，引导要点为空并说明无可用技能引导；第4步交付空引导并附缺项报告，不编造技能内容，也不停止其他并行输出，声明引导不替代 orchestrator 推理。\n## 限制\n待确认：skill 的存放位置与加载触发方式。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"on-demand-skills-guide\",\n    \"functionIds\": [\n      \"on-demand-skills-guide\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"主项：按需加载经审定的分析 skill（epi Q&A、cohort、feasibility、DB quirks）以引导 orchestrator 的工具选择与推理，而非替代之。移除它则没有可选工作流加载。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Optional, on-demand skills encode vetted analytical workflows, feasibility checks, and\\n\\ndatabase-specific conventions, such as coding formats, identifier capitalization, and date semantics.\\nThey guide, rather than replace, the orchestrator’s\\nreasoning over the tools (Fig. \\n\\nFigure 2: Example A SCENT session through a chat\\ninterface.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"当前分析任务，以及可加载的 skill 集合（epi Q&A、cohort、feasibility、DB quirks）\",\n      \"steps\": [\n        \"判断当前分析任务所属的分析类型（问题回答、队列构建、可行性、数据库特定约定）。\",\n        \"从可用 skill 中选择匹配的一个或多个经审定的 skill 并加载其内容。\",\n        \"把加载的 skill 内容作为后续工具选择与推理的引导（编码格式、标识符大小写、日期语义等），不替代 orchestrator 自身的工具推理。\",\n        \"将所选 skill 与引导要点返回给调用方，供 orchestrator 在后续选择与串联工具时参考。\"\n      ],\n      \"output\": \"被加载的 skill 及其对后续工具选择与推理的引导\",\n      \"success\": \"加载的 skill 内容被用于后续分析，且不替代 orchestrator 自身的工具推理\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"epidemiology\",\n        \"subdomain\": \"analytical-workflow\",\n        \"task\": \"on-demand-skill-guide\",\n        \"inputs\": [\n          {\n            \"type\": \"analysis-task\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"loaded-skill-guide\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Optional, on-demand skills encode vetted analytical workflows, feasibility checks, and\\n\\ndatabase-specific conventions, such as coding formats, identifier capitalization, and date semantics.\\nThey guide, rather than replace, the orchestrator’s\\nreasoning over the tools (Fig. \\n\\nFigure 2: Example A SCENT session through a chat\\ninterface.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：skill 的存放位置与加载触发方式。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"加载的 skill 内容被用于后续分析，且不替代 orchestrator 自身的工具推理\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：分析任务为“按实际世界数据回答某药在某人群中的患病率是多少”，技能集合为 epi Q&A、cohort、feasibility、DB quirks 四个技能且入口可用。第1步判定分析类型为“问题回答”，候选技能为 epi Q&A（可附带 feasibility）；第2步实际加载 epi Q&A 成功，cohort 未匹配不加载；第3步从 epi Q&A 提取问题可回答性确认、分母与时间窗约定、编码格式与日期语义等引导要点，不直接生成患病率答案；第4步交付已加载技能与引导要点，声明引导辅助而非替代 orchestrator 推理。\",\n  \"negative\": \"合成输入：分析任务为“列出某医院某年某疾病病例定义并计算 attrition”，技能集合仅含 cohort，但技能存放入口未配置（缺项：存放位置与加载触发方式待确认）。第1步判定分析类型为“队列构建”，候选技能 cohort；第2步加载入口不可用，输出空已加载技能清单与失败清单 cohort；第3步已加载清单为空，引导要点为空并说明无可用技能引导；第4步交付空引导并附缺项报告，不编造技能内容，也不停止其他并行输出，声明引导不替代 orchestrator 推理。\"\n}"
+    }
+  ]
+}

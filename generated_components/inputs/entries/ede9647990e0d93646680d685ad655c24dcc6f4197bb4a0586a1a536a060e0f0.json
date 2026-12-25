@@ -1,0 +1,64 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:4f2fdc027843c6e43d6e485a298cff182e897302e3a7471b0fca1f622176cd34",
+    "type": "skill",
+    "name": "prea-subgroup-analysis-workflow",
+    "description": "对按人口学与临床特征分层的患者记录按预设分层变量逐亚组分组，分别计算各治疗组问诊时长缩减与患者体验指标，并调用统计检验工具检验组间差异。适用于需要评估各分层亚组内 PreA-only 相对 No-PreA、PreA-human 效果的新一批数据。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": []
+  },
+  "capabilities": [
+    {
+      "domain": "healthcare",
+      "subdomain": "subgroup-analysis",
+      "task": "stratified-outcome-aggregation",
+      "inputs": [
+        {
+          "type": "numeric-data",
+          "format": "stratified-patient-records"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "statistics",
+          "format": "subgroup-outcome-summary"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "requires",
+      "to": "mcp:mims-harvard/tooluniverse/statistics_test",
+      "condition": "缺少统计检验工具时无法完成各分层亚组的问诊时长缩减与体验指标组间显著性检验",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": "iminary diagnostic suggestions (87.5%, 63 of 72) and\nefficient medical history acquisition (77.8%, 56 of 72) were identified\nas the most valuable features. Furthermore, 77.5% (86 of 111) believed\nit enhanced patient–physician communication (favorable or very\nfavorable), while 54.1% (60 of 111) of physicians perceived PreA as a\ntool for reducing workload.\n\nDemographic and socioeconomic differences\nPrespecified subgroup analyses, stratified by demographic and clinical\ncharacteristics, demonstrated consistent reductions in consultation\nduration. Notably, these reductions were observed across age groups,\nsex, educational attainment, work status, income levels, medical disciplines (medical medicine, surgery, mix of medical medicine and\nsurgery, pediatrics), study sites (Guilin/Gansu) and participant type\n(patients/care partners), with PreA-only showing significant reductions compared to No-PreA, and no significant differences compared\nto PreA-human (Extended Data Figs. \n\nHowever, patient experience outcomes exhibited some variability across subgroups. While the PreA-only group generally reported\nsuperior consultation experience",
+        "quote": "Prespecified subgroup analyses, stratified by demographic and clinical\ncharacteristics, demonstrated consistent reductions in consultation\nduration. Notably, these reductions were observed across age groups,\nsex, educational attainment, work status, income levels, medical disciplines (medical medicine, surgery, mix of medical medicine and"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: prea-subgroup-analysis-workflow\ndescription: \"对按人口学与临床特征分层的患者记录按预设分层变量逐亚组分组，分别计算各治疗组问诊时长缩减与患者体验指标，并调用统计检验工具检验组间差异。适用于需要评估各分层亚组内 PreA-only 相对 No-PreA、PreA-human 效果的新一批数据。\"\n---\n\n# prea-subgroup-analysis-workflow\n## 输入\n按人口学与临床特征分层的患者数据（年龄、性别、教育、工作状态、收入、医学专科、研究地点、参与者类型）\n## 固定工具映射\ntool:prea-statistics-tool 必需 mcp:mims-harvard/tooluniverse/statistics_test 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__Statistics_test\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 读取输入的新一批分层患者记录，逐条核对字段：分层变量（年龄组、性别、教育程度、工作状态、收入水平、医学专科、研究地点、参与者类型）、治疗组标记（PreA-only / PreA-human / No-PreA）、问诊时长（分钟）、患者体验指标（含对医生关注度的评分）。\n- 预设分层变量为：年龄组、性别、教育程度、工作状态、收入水平、医学专科（内科/外科/内外科混合/儿科）、研究地点、参与者类型（患者/照护者）。原文只指明这些变量，未给出各变量的具体分组阈值（如年龄分组边界、收入分档数值、学历分档数值），若输入未自带分层标签，须向使用者说明缺少分组规则，不得自造阈值。\n- 按每个分层变量的每个取值把记录分到亚组内，再在每个亚组内按治疗组标记分为 PreA-only、PreA-human、No-PreA 三组。某亚组内某治疗组记录数为 0 时保留该亚组但标记该组为空，待后续步骤判定不可检验。\n- 输出分层亚组表：每行=一个分层变量取值×一个治疗组，列出记录数与该亚组-治疗组的记录子集（供第 2 步计算指标）。\n   预期 分层亚组表 strata_groups：每个分层变量×取值×治疗组的记录子集及记录数 count；缺失分组规则的变量单独标注为未分组。\n   失败时 必需字段（分层变量值、治疗组标记、问诊时长）任一缺失或治疗组标记出现三种以外的取值时，停止该变量的分组并对使用者报告缺失字段与记录编号；其余变量照常分组，不猜测补齐。\n2. - 在 strata_groups 的每个亚组-治疗组内分别计算两类指标：\n- （1）问诊时长缩减：以分钟为单位的问诊时长统计（亚组内有均值、标准差等描述统计时直接使用），比较 PreA-only 相对 No-PreA 的缩减：绝对缩减 = No-PreA 询问时长均值 − PreA-only 问诊时长均值；相对缩减 = 绝对缩减 ÷ No-PreA 均值（原文主结局口径示例：PreA-only 3.14±2.25 对 No-PreA 4.41±2.77 分钟，缩减 28.7%）。同时给出 PreA-only 对 PreA-human 的差值，用于一致性判断。某组为空时该差值标注为不可计算。\n- （2）患者体验指标：原文患者体验结局为患者报告的问诊沟通顺畅度（患者报告沟通容易度），主结局为患者报告的沟通容易度均值（示例：PreA-only 3.99±0.62 对 No-PreA 3.44±0.97，相对提升 16.0%）；亚组分析涉及“感知到的医生关注度（perceived physician attentiveness）”评分。在每个亚组-治疗组内计算该体验指标（记录中的评分字段或均值/标准差），并计算 PreA-only 对 No-PreA 的差值，作为该亚组的体验指标结果。\n- 相对变化均以 No-PreA 为分母，保留一位小数的百分数按需输出。\n- 输出亚组指标表：每行=分层变量×取值，列出各治疗组的时长均值/标准差、体验指标均值/标准差、时长绝对与相对缩减、体验差值，以及可检验标记。\n   预期 亚组指标表 subgroup_metrics：每个分层亚组内的问诊时长缩减（绝对、相对）与患者体验指标（各治疗组均值及 PreA-only 对 No-PreA 差值），以及任一组为空时的不可计算标记。\n   失败时 亚组内某治疗组无记录或缺失指标值导致均值/差值不可计算时，该行标注不可计算、不参与后续检验，其余亚组照常计算；向使用者说明缺记录的亚组与组别。\n3. - 对 subgroup_metrics 中每个分层变量×取值亚组的两项比较分别调用统计检验工具：\n- （1）问诊时长：PreA-only 对 No-PreA 的组间差异检验；PreA-only 对 PreA-human 的组间差异检验，用于确认两组等效（无显著差异）。\n- （2）患者体验指标：PreA-only 对 No-PreA 的组间差异检验，逐亚组进行（原文指出该效应并非在所有亚组一致，例如高收入参与者与儿科就诊者在感知医生关注度上未见显著差异）。\n- 每次检验传入该亚组内对应两组的原始数值序列（问诊时长值或体验指标评分值）与组别标签；含 PreA-only、PreA-human、No-PreA 三组的整体组间比较也按工具所需传入。\n- 从工具返回结果中读取 p 值与检验统计量，记录到对应亚组与对应比较。工具未给出时不得自行推断显著性。\n   调用条件 对 subgroup_metrics 中每个亚组，分别对问诊时长（PreA-only 对 No-PreA、PreA-only 对 PreA-human）与患者体验指标（PreA-only 对 No-PreA）的组间差异进行统计检验。 调用 mcp__tooluniverse-7d627abe__Statistics_test 每组比较传入该亚组的原始数值序列与组别标签：问诊时长检验使用 No-PreA 与 PreA-only 两组的问诊时长值（及 PreA-only 与 PreA-human 两组值）；患者体验检验使用对应两组的体验指标评分值；数据来源于第 1 步 strata_groups 中该分层变量×取值×治疗组的记录子集。具体参数名以该工具自身说明为准。\n   预期 亚组检验结果 subgroup_tests：每个分层变量×取值×指标×比较对对应的检验统计量与 p 值。\n   失败时 统计检验工具不可用、返回为空或异常时，不输出该批 p 值与显著性结论，仅报告指标已计算但组间检验缺失，保留指标结果并列出缺检验的亚组范围。\n4. - 汇总输出：按分层变量×取值列出每个亚组的（1）问诊时长各治疗组均值/标准差及 PreA-only 相对 No-PreA 的绝对与相对缩减、该比较的检验 p 值与是否显著；（2）PreA-only 对 PreA-human 的时长比较结果与 p 值；（3）患者体验指标各治疗组均值及 PreA-only 对 No-PreA 的差值与 p 值、是否显著。\n- 显著性判断直接采用第 3 步工具返回的 p 值，工具未规定阈值时以工具报告为准，不自行设固定阈值替工具判定。\n- 对每个亚组的结果如实记录：时长缩减显著与否、体验指标显著与否分别列出；不得由时长结论推断体验指标结论。缺组或检验失败的单元格标注“不可计算”或“检验缺失”，不以其他亚组结果代入。\n- 输出最终结果：每个亚组的时长缩减、体验指标及组间检验结果全表。\n   预期 最终分层亚组报告：各亚组的问诊时长缩减与患者体验指标及 PreA-only 对 No-PreA、PreA-only 对 PreA-human 的组间检验结果（p 值与显著性标注），异常单元格带缺项标注。\n   失败时 若第 3 步工具调用失败，则交付含完整指标但检验列标注“检验缺失”的报告并说明原因；不得以模拟检验或推测 p 值填充。\n## 输出\n各分层亚组的问诊时长缩减与患者体验指标及组间检验结果\n## 完成条件\n对任意新一批分层数据，每个亚组均输出时长缩减与体验指标及检验结果\n对任意新一批分层数据，每个亚组均输出时长缩减与体验指标及检验结果\n## 离线自检\n正常输入 合成匿名输入：2 个预分层的年龄组（如 18-39、40-59）各含三组记录，问诊时长与体验评分齐全。按步骤：第 1 步按年龄组×治疗组分 6 个子集；第 2 步 Age 18-39 中 No-PreA 时长均值 4.0、PreA-only 3.0，绝对缩减 1.0、相对 25.0%，体验均值 PreA-only 4.0 对 No-PreA 3.5 差值 +0.5；Age 40-59 类似算出各值；第 3 步对每年龄组的时长（PreA-only 对 No-PreA、PreA-only 对 PreA-human）与体验（PreA-only 对 No-PreA）调用统计检验工具得到 p 值；第 4 步输出各亚组时长缩减、体验指标与对应 p 值及显著性标注。\n条件不满足 合成边界输入：其中一个分层亚组（高收入者或儿科）内某治疗组记录数为 0，且另一亚组体验评分存在缺失。按步骤：第 1 步保留该亚组并标记空组；第 2 步该空组的时长/体验差值与缩减标注不可计算、不参与检验，其余亚组照常计算；第 3 步对可计算亚组调用工具，若工具不可用或返回空则检验缺失；第 4 步交付含不可计算与检验缺失标注的报告，不猜测数值、不以其他亚组替代，并向使用者报告缺记录与缺检验的亚组。\n## 限制\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"prea-subgroup-analysis-workflow\",\n    \"functionIds\": [\n      \"prea-subgroup-analysis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按人口学与临床特征分层并分别计算问诊时长缩减与患者体验指标、检验组间差异，目录无覆盖分层与指标汇总的单一组件；主项依赖统计检验工具完成组间检验，移除它会缺少分层指标与检验结果这一独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Prespecified subgroup analyses, stratified by demographic and clinical\\ncharacteristics, demonstrated consistent reductions in consultation\\nduration. Notably, these reductions were observed across age groups,\\nsex, educational attainment, work status, income levels, medical disciplines (medical medicine, surgery, mix of medical medicine and\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"surgery, pediatrics), study sites (Guilin/Gansu) and participant type\\n(patients/care partners), with PreA-only showing significant reductions compared to No-PreA, and no significant differences compared\\nto PreA-human (Extended Data Figs. \\n\\nHowever, patient experience outcomes exhibited some variability across subgroups.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"按人口学与临床特征分层的患者数据（年龄、性别、教育、工作状态、收入、医学专科、研究地点、参与者类型）\",\n      \"steps\": [\n        \"读取患者数据并按预设分层变量（年龄、性别、教育、工作状态、收入、医学专科、研究地点、参与者类型）分组\",\n        \"在每个亚组分别计算问诊时长缩减与患者体验指标\",\n        \"调用统计检验工具检验组间差异并读取 p 值等结果\",\n        \"输出各亚组的时长缩减与体验指标及组间检验结果\"\n      ],\n      \"output\": \"各分层亚组的问诊时长缩减与患者体验指标及组间检验结果\",\n      \"success\": \"对任意新一批分层数据，每个亚组均输出时长缩减与体验指标及检验结果\",\n      \"toolRefs\": [\n        \"tool:prea-statistics-tool\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"healthcare\",\n        \"subdomain\": \"subgroup-analysis\",\n        \"task\": \"stratified-outcome-aggregation\",\n        \"inputs\": [\n          {\n            \"type\": \"numeric-data\",\n            \"format\": \"stratified-patient-records\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"statistics\",\n            \"format\": \"subgroup-outcome-summary\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Prespecified subgroup analyses, stratified by demographic and clinical\\ncharacteristics, demonstrated consistent reductions in consultation\\nduration. Notably, these reductions were observed across age groups,\\nsex, educational attainment, work status, income levels, medical disciplines (medical medicine, surgery, mix of medical medicine and\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"requires\",\n        \"targetRef\": \"item:prea-statistics-tool\",\n        \"condition\": \"缺少统计检验工具时无法完成各分层亚组的问诊时长缩减与体验指标组间显著性检验\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Prespecified subgroup analyses, stratified by demographic and clinical\\ncharacteristics, demonstrated consistent reductions in consultation\\nduration. Notably, these reductions were observed across age groups,\\nsex, educational attainment, work status, income levels, medical disciplines (medical medicine, surgery, mix of medical medicine and\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:prea-statistics-tool\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Prespecified subgroup analyses, stratified by demographic and clinical\\ncharacteristics, demonstrated consistent reductions in consultation\\nduration. Notably, these reductions were observed across age groups,\\nsex, educational attainment, work status, income levels, medical disciplines (medical medicine, surgery, mix of medical medicine and\"\n        }\n      }\n    ],\n    \"gaps\": [],\n    \"requires\": [\n      \"prea-statistics-tool\"\n    ],\n    \"expected\": [\n      \"对任意新一批分层数据，每个亚组均输出时长缩减与体验指标及检验结果\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:prea-statistics-tool\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/statistics_test\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": true,\n      \"tool\": \"mcp__tooluniverse-7d627abe__Statistics_test\"\n    }\n  ],\n  \"positive\": \"合成匿名输入：2 个预分层的年龄组（如 18-39、40-59）各含三组记录，问诊时长与体验评分齐全。按步骤：第 1 步按年龄组×治疗组分 6 个子集；第 2 步 Age 18-39 中 No-PreA 时长均值 4.0、PreA-only 3.0，绝对缩减 1.0、相对 25.0%，体验均值 PreA-only 4.0 对 No-PreA 3.5 差值 +0.5；Age 40-59 类似算出各值；第 3 步对每年龄组的时长（PreA-only 对 No-PreA、PreA-only 对 PreA-human）与体验（PreA-only 对 No-PreA）调用统计检验工具得到 p 值；第 4 步输出各亚组时长缩减、体验指标与对应 p 值及显著性标注。\",\n  \"negative\": \"合成边界输入：其中一个分层亚组（高收入者或儿科）内某治疗组记录数为 0，且另一亚组体验评分存在缺失。按步骤：第 1 步保留该亚组并标记空组；第 2 步该空组的时长/体验差值与缩减标注不可计算、不参与检验，其余亚组照常计算；第 3 步对可计算亚组调用工具，若工具不可用或返回空则检验缺失；第 4 步交付含不可计算与检验缺失标注的报告，不猜测数值、不以其他亚组替代，并向使用者报告缺记录与缺检验的亚组。\"\n}"
+    }
+  ]
+}

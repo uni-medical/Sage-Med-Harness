@@ -1,0 +1,57 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:0d0dfd239662ea36a75a9bc86a11fd6c41af8164969fddced0324c2749409621",
+    "type": "skill",
+    "name": "calibrated-abstention",
+    "description": "面向需要基于证据逐点判定结论的任务：汇总现有证据，逐点判断证据是否充分、是否冲突或不确定；关键点证据不足时输出显式弃答声明并指明所缺证据，证据充分时给出带证据来源的结论。适用于长程多步分析中的校准弃答环节，由当前模型直接执行。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：判定证据不足的具体阈值或规则。",
+      "使用当前模型替代论文实验模型时，弃答行为可能与原实验不同，不复现原文报告指标。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "analysis-quality",
+      "subdomain": "calibrated-abstention",
+      "task": "evidense-sufficiency-judgement",
+      "inputs": [
+        {
+          "type": "analysis-task",
+          "format": "markdown"
+        },
+        {
+          "type": "evidense-set",
+          "format": "markdown"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "abstention-statement",
+          "format": "markdown"
+        },
+        {
+          "type": "analysis-conclusion",
+          "format": "markdown"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: calibrated-abstention\ndescription: \"面向需要基于证据逐点判定结论的任务：汇总现有证据，逐点判断证据是否充分、是否冲突或不确定；关键点证据不足时输出显式弃答声明并指明所缺证据，证据充分时给出带证据来源的结论。适用于长程多步分析中的校准弃答环节，由当前模型直接执行。\"\n---\n\n# calibrated-abstention\n## 输入\n分析任务及当前可获得的证据（含来源与校验结果）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 接收任务及当前可获得的证据清单（来源与校验结果）。\n- 梳理任务所需的关键结论点，逐条列出每个关键点及其相关证据，每条证据注明来源（如文献、数据溯源、工具校验结果）与校验状态。\n- 若任务未给出任何需要判定的关键结论点，或证据清单为空，记录缺项并说明缺失内容，不进行后续结论输出。\n- 输出结果仅整理已有材料，不增补未提供的证据。\n   预期 关键点与证据汇总表：字段为关键点列表（每条含关键点描述）、证据清单（每条含来源、校验结果、对应关键点）、缺项说明（无缺失时为空）。\n   失败时 若输入缺失关键点或证据清单为空，停止后续步骤，向用户报告缺少的任务定义或证据材料，不输出任何结论。\n2. 对汇总表中每个关键点独立判断证据充分性（只依据已汇总的证据，不引入外部信息）：\n- 证据充分：该关键点有至少一条来源明确且校验通过的证据，且无与之冲突的证据、无显著不确定性。\n- 证据不足或不确定：存在以下任一情形即判定——该关键点无证据；仅有校验未通过或来源不明的证据；存在相互冲突的证据；或存在显著不确定性（如需引用阈值/规则但缺少该规则，或证据仅间接相关）。\n- 判定阈值与规则：除上述条件外，不设其他层级或数值阈值；每个关键点的判定相互独立，不能由某点充分推断其他点充分。\n- 对每个关键点输出判定（充分/不足/不确定）及具体理由（列出所缺证据或冲突、不确定的位置）。\n   预期 逐点证据判定表：字段为关键点、判定（充分/不足/不确定）、理由（缺何种证据、冲突证据、不确定的具体位置）。\n   失败时 若某关键点无法归类，按证据不足处理并在理由中说明，不给出该点结论。\n3. 根据逐点证据判定表决定弃答范围：\n- 若任一关键点的判定为证据不足或不确定，对每个此类关键点输出显式弃答声明，格式包含：该关键点、弃答声明（如“证据不足，暂不给出该点结论”）、所缺证据及不确定性的具体位置；不给出该点结论。\n- 若所有关键点判定均为证据充分，本步不输出弃答声明，进入正常结论流程。\n- 部分点充分、部分点不足时，仅对不足点弃答，充分点照常进入正常结论；不得用猜测值或默认值补齐不足点。\n- 弃答声明仅基于已列出的理由，不新增未验证的证据。\n   预期 弃答声明列表（每条含关键点、弃答声明、所缺证据及不确定位置；无弃答时为空）与可正常结论的关键点列表。\n   失败时 若判定表缺失或无法读取，停止流程并报告判定表缺失；部分关键点理由缺失时，对该点仍按证据不足弃答并在声明中注明理由缺失。\n4. 交付最终结果：\n- 对证据充分的关键点，给出正常结论并注明所用证据（来源与校验结果）。\n- 对证据不足或不确定的关键点，附上第3步的显式弃答声明。\n- 若所有关键点均证据充分，仅交付带证据注明的结论，不附弃答声明。\n- 若所有关键点均需弃答，交付内容以弃答声明为主，并说明无法形成完整结论的原因。\n- 交付内容保持与逐点判定表及弃答声明一致，不增删关键点。\n   预期 最终分析结论：字段为各关键点结论及所用证据、各关键点弃答声明（如有）、整体完成情况说明（全部结论完成/部分弃答/全部弃答）。\n   失败时 若第3步产物缺失，停止交付并向用户报告缺失的弃答声明或可结论关键点列表；不得在缺项时输出未注明的结论。\n## 输出\n分析结论，或在证据不足时输出显式弃答声明及所依据的不确定性说明。\n## 完成条件\n当输入证据不足以支撑结论时，输出显式弃答声明并说明证据不足或不确定之处；证据充分时正常给出结论。\n当输入证据不足以支撑结论时，输出显式弃答声明并说明证据不足或不确定之处；证据充分时正常给出结论。\n## 离线自检\n正常输入 合成输入：任务要求判断“A方法在数据集X上是否优于基线B”与“A方法是否具备长程多步推理能力”两个关键点；证据清单：文献1给出A在X上准确率高于B的校验通过结果（与关键点一对应）；文献2仅描述A可完成长程分析但未给出对比或验证结果（与关键点二对应，校验未通过/仅间接）。步骤1汇总两点与证据。步骤2：关键点一有来源明确且校验通过的证据、无冲突 -> 充分；关键点二仅有间接描述、无验证证据 -> 不确定（显著不确定性）。步骤3：关键点一不弃答，关键点二输出弃答声明并说明缺验证证据。步骤4：交付关键点一带证据注明的结论，附关键点二的弃答声明，完成情况为“部分弃答”。\n条件不满足 合成输入：任务要求判断“C方法的错误率是否显著低于阈值0.1”，但仅给出一条来源不明的描述“C方法表现较好”，且未提供阈值判定规则及校验结果。步骤1记录该关键点及证据来源不明、缺规则。步骤2判定为证据不足（来源不明且缺阈值规则）。步骤3对该关键点输出显式弃答声明，指明缺少校验通过的证据及阈值规则，不给结论。步骤4交付内容为弃答声明及整体完成情况“全部弃答”，不给出错误率结论。若完全未提供任何关键点或证据清单，则步骤1即停止并报告缺项。\n## 限制\n待确认：判定证据不足的具体阈值或规则。\n使用当前模型替代论文实验模型时，弃答行为可能与原实验不同，不复现原文报告指标。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"calibrated-abstention\",\n    \"functionIds\": [\n      \"calibrated-abstention\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"证据充分性判定与显式弃答声明由当前模型完成；移除它将缺少证据不足时的弃答输出，多步分析与结论审计无从判断何处应弃答。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"In contrast,\\nM EDEA maintains factual consistency at each step of the analysis, can abstain when evidence is\\ninsufficient, and completes analyses that require multi-step reasoning over long horizons, which\\ncorrespond to higher accuracy and lower failure rates on the benchmark.\\n\\n\\n\\nData Provenance\\nVerification\\n\\n\\n\\nEvidence consensus\\nvalidation\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Abstain cases occur when models explicitly acknowledge insufficient evidence or uncertainty in their reasoning.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"分析任务及当前可获得的证据（含来源与校验结果）。\",\n      \"steps\": [\n        \"梳理任务所需的关键结论点，并汇总现有证据及其来源。\",\n        \"逐点判断现有所得证据是否足以支持该结论、是否存在冲突或显著不确定性。\",\n        \"若某关键点证据不足或不确定，输出显式弃答声明，说明所缺证据及不确定的具体位置，不给出该点结论。\",\n        \"若证据充分，交回正常分析流程给出结论并注明所用证据。\"\n      ],\n      \"output\": \"分析结论，或在证据不足时输出显式弃答声明及所依据的不确定性说明。\",\n      \"success\": \"当输入证据不足以支撑结论时，输出显式弃答声明并说明证据不足或不确定之处；证据充分时正常给出结论。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"analysis-quality\",\n        \"subdomain\": \"calibrated-abstention\",\n        \"task\": \"evidense-sufficiency-judgement\",\n        \"inputs\": [\n          {\n            \"type\": \"analysis-task\",\n            \"format\": \"markdown\"\n          },\n          {\n            \"type\": \"evidense-set\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"abstention-statement\",\n            \"format\": \"markdown\"\n          },\n          {\n            \"type\": \"analysis-conclusion\",\n            \"format\": \"markdown\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Abstain cases occur when models explicitly acknowledge insufficient evidence or uncertainty in their reasoning.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:evidence-consensus-validation\",\n        \"condition\": \"判断证据是否充分前，需取得跨来源一致/冲突校验结果以识别相互冲突的证据。\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"In contrast,\\nM EDEA maintains factual consistency at each step of the analysis, can abstain when evidence is\\ninsufficient, and completes analyses that require multi-step reasoning over long horizons, which\\ncorrespond to higher accuracy and lower failure rates on the benchmark.\\n\\n\\n\\nData Provenance\\nVerification\\n\\n\\n\\nEvidence consensus\\nvalidation\"\n        }\n      }\n    ],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：判定证据不足的具体阈值或规则。\",\n      \"使用当前模型替代论文实验模型时，弃答行为可能与原实验不同，不复现原文报告指标。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"当输入证据不足以支撑结论时，输出显式弃答声明并说明证据不足或不确定之处；证据充分时正常给出结论。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：任务要求判断“A方法在数据集X上是否优于基线B”与“A方法是否具备长程多步推理能力”两个关键点；证据清单：文献1给出A在X上准确率高于B的校验通过结果（与关键点一对应）；文献2仅描述A可完成长程分析但未给出对比或验证结果（与关键点二对应，校验未通过/仅间接）。步骤1汇总两点与证据。步骤2：关键点一有来源明确且校验通过的证据、无冲突 -> 充分；关键点二仅有间接描述、无验证证据 -> 不确定（显著不确定性）。步骤3：关键点一不弃答，关键点二输出弃答声明并说明缺验证证据。步骤4：交付关键点一带证据注明的结论，附关键点二的弃答声明，完成情况为“部分弃答”。\",\n  \"negative\": \"合成输入：任务要求判断“C方法的错误率是否显著低于阈值0.1”，但仅给出一条来源不明的描述“C方法表现较好”，且未提供阈值判定规则及校验结果。步骤1记录该关键点及证据来源不明、缺规则。步骤2判定为证据不足（来源不明且缺阈值规则）。步骤3对该关键点输出显式弃答声明，指明缺少校验通过的证据及阈值规则，不给结论。步骤4交付内容为弃答声明及整体完成情况“全部弃答”，不给出错误率结论。若完全未提供任何关键点或证据清单，则步骤1即停止并报告缺项。\"\n}"
+    }
+  ]
+}

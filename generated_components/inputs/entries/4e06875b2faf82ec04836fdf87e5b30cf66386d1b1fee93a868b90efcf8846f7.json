@@ -1,0 +1,67 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:0446b596f4b3a251b6d17732c6901f0690d9eb520239d95a9423ad306ec75581",
+    "name": "py-merge-windowbench-08c1071350a7",
+    "source": {
+      "repository": "https://github.com/shawnzhg/LitReview-SCRIBE",
+      "revision": "f4221e5fcbc23fbbb3d51176a7936ce40f2952b8"
+    },
+    "description": "py-merge-windowbench-08c1071350a7 --help · __main__ Certified leaderboard from per-task axis scores: equal-weight composite, paired cluster-robust t\ntest with Bonferroni correction over the table, and rank intervals per tier and observation\npoint. Usage: python -m ccbench.merge_windowbench -",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Certified leaderboard from per-task axis scores: equal-weight composite, paired cluster-robust t\ntest with Bonferroni correction over the table, and rank intervals per tier and observation\npoint. Usage: python -m ccbench.merge_windowbench -",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "benchmark",
+      "subdomain": "leaderboard",
+      "task": "certified-order",
+      "inputs": [
+        {
+          "type": "per-task-axis-scores",
+          "format": "csv"
+        },
+        {
+          "type": "task-clusters",
+          "format": "csv"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "merged-leaderboard",
+          "format": "csv"
+        },
+        {
+          "type": "merged-pairs",
+          "format": "csv"
+        },
+        {
+          "type": "merged-meta",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/shawnzhg/LitReview-SCRIBE\",\n  \"revision\": \"f4221e5fcbc23fbbb3d51176a7936ce40f2952b8\",\n  \"directory\": \"\",\n  \"bin\": \"py-merge-windowbench-08c1071350a7\",\n  \"python\": {\n    \"path\": \"evaluation/ccbench/merge_windowbench.py\",\n    \"sha256\": \"8b572e0189c5990df83ad30d60627d13b719988e269bed3f73585788dedf8c12\",\n    \"name\": null,\n    \"signature\": \"__main__\",\n    \"description\": \"Certified leaderboard from per-task axis scores: equal-weight composite, paired cluster-robust t\\ntest with Bonferroni correction over the table, and rank intervals per tier and observation\\npoint. Usage: python -m ccbench.merge_windowbench -\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"evaluation/ccbench/merge_windowbench.py\",\n    \"root\": \"evaluation\",\n    \"files\": [\n      {\n        \"path\": \"evaluation/ccbench/__init__.py\",\n        \"sha256\": \"9778cd98a044ceb60fd78c8f0aadbe9ddb6902a19b8b467110821a708a16324f\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/fair/__init__.py\",\n        \"sha256\": \"7154b3b68b259dc24f2146b04f375bbaababd6e48f0e5fdd37cd8deab500cfe2\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/fair/composite.py\",\n        \"sha256\": \"9b91d5887aa0000a051fb4edd5617ea8febda51799097103ffc4c70e798ccec1\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/fair/decide.py\",\n        \"sha256\": \"3e4682e216962c47534a784b6a4cc7285368a3eadafb09e8bfb4430e2d1407fd\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/merge_windowbench.py\",\n        \"sha256\": \"8b572e0189c5990df83ad30d60627d13b719988e269bed3f73585788dedf8c12\"\n      },\n      {\n        \"path\": \"evaluation/ccbench/paths.py\",\n        \"sha256\": \"f42033c01c85e97846519933e2338a5ed9f96a7251c6dd97a6126883822d8246\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"scipy\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

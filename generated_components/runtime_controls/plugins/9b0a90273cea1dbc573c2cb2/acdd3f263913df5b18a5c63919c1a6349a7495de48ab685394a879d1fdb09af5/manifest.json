@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/9b0a90273cea1dbc573c2cb2",
+  "entryVersion": "acdd3f263913df5b18a5c63919c1a6349a7495de48ab685394a879d1fdb09af5",
+  "description": "本插件实现原文的独立通道协调变体（orchestration），只处理抽象事件和合成会话状态，不生成检索内容、B_t 内容或招募角色，不作临床判断。对外提供宿主服务 medIndepChannel（dispatch、snapshot）和宿主工具 medIndepChannelRoute（action=configure/recruit/brief/message/turnEnd/snapshot），两者共用同一条事件处理路径；状态按 coordinationId 隔离，未给 ID 且无 agent 会话时使用隔离默认键。configure 首次必须显式给出 switchOn 布尔开关，缺参返回业务拒绝并报告 switchOn；辅助评估需要投递时缺 chairId 同样拒绝。switchOn 为真时，本轮新增专科在生成 B_t 时被标为 auxiliary，或 B_t 已存在后新招募专科立即标为 auxiliary；这些专科不收到 B_t 及后续共享消息，其产出只进入主持人辅助输入 auxiliaryInputs 并作为 auxiliary-assessment 投递给主持人，不写入 sharedTrace。共享讨论仍投递给原面板和共享渠道专科。switchOn 为假、尚未生成 B_t 或本轮无新增招募而专科仍为共享时保持朴素组合：专科收到 B_t 并参与共享讨论。routes 记录每笔投递的 to/kind/includesBrief 供验收。宿主通过 session/event 的 turn/end 清理绑定会话的本轮新增标记；插件卸载清理全部状态。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "adf3fa79c991ee18e2daa2d60dcf2916077f2caafcd8f35de7dfc38b7ec05197"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "38d8dbd61cb1d861be4ed20499e7892f8d11a478bb177f8f26391906189d862f"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "ed35b25ceb995f70514cc01d00a895618a74e37ae86e911855febece31d4c277"
+    }
+  ]
+}

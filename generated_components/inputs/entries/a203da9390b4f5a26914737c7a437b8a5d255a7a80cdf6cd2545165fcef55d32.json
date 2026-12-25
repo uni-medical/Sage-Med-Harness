@@ -1,0 +1,94 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:41c664c1039b53a6546b998f68d1c440ec90785041738c9ed76bd1624a87b88d",
+    "type": "skill",
+    "name": "mammoclaw-agentic-assessment",
+    "description": "对乳腺钼靶病例(I,q,C)与技能库S执行MammoClaw的ReAct编排：先检索技能前置到H0，再循环推理、工具调用与观察并逐记录轨迹，最终给出属于C的预测或记录未决结。适用于BI-RADS分级与乳腺密度估计的智能体评估。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "乳腺钼靶工具库A（mammography-tool-suite：ROI检查、配对视图、对侧比较及知识检索）在choices中被skipOnly，本组合无可调用工具入口，导致observation o_t=At(x,pt)无法产出；轨迹仍记录调用与缺失标记，工具步骤恢复条件为提供工具套件执行入口（如确定性图像裁剪/拼接程序）。",
+      "当前DSH模型（DeepSeek）仅支持文本，不直接接收乳腺钼靶图像I；原文冻结多模态大语言模型Qwenn3.5-35B-A3B为论文实验设置，更换模型后行为与原文0.148等数值不可复现，不作为必需权重依赖。",
+      "需确认：技能库S为空时的初始行为（原文S(0)为空）、检索器R(q,S)的具体实现与技能选择数量（原文Appendix F.1未给）。",
+      "上下文H_t的追加与截断/长度上限、最大工具调用步数、工具调用失败或观察缺失时的终止条件原文未明确，需补充规则。",
+      "最终预测标记需与验证流程衔接：ŷ随即返回给调用流程；工具调用需输出合法工具名与参数否则记录为失败步。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "breast-imaging",
+      "subdomain": "mammography-assessment",
+      "task": "react-agent-orchestration",
+      "inputs": [
+        {
+          "type": "mammography-image",
+          "format": "dicom"
+        },
+        {
+          "type": "task-question",
+          "format": "text"
+        },
+        {
+          "type": "candidate-answers",
+          "format": "list"
+        },
+        {
+          "type": "skill-bank",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "prediction",
+          "format": "label"
+        },
+        {
+          "type": "reasoning-trajectory",
+          "format": "text"
+        },
+        {
+          "type": "retrieved-skills",
+          "format": "text"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "breast-imaging",
+      "subdomain": "mammography-assessment",
+      "task": "tool-call-trajectory-logging",
+      "inputs": [
+        {
+          "type": "reasoning-step",
+          "format": "text"
+        },
+        {
+          "type": "tool-observation",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "reasoning-trajectory",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: mammoclaw-agentic-assessment\ndescription: \"对乳腺钼靶病例(I,q,C)与技能库S执行MammoClaw的ReAct编排：先检索技能前置到H0，再循环推理、工具调用与观察并逐记录轨迹，最终给出属于C的预测或记录未决结。适用于BI-RADS分级与乳腺密度估计的智能体评估。\"\n---\n\n# mammoclaw-agentic-assessment\n## 输入\n一张乳腺钼靶图像I、任务问题q（BI-RADS分级或乳腺密度估计）、候选答案集C，以及可选技能库S。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从第1步建立的提示构造过程中执行一次轻量检索：若技能库 S(可缺省，缺省视为空集)非空，按任务问题 q 与每条技能的文本相关性选出 Sx=R(q,S)；若 S 为空或检索器未提供，则 Sx 为空集，不报错。将 Sx 各条技能正文原样前置，拼接病例 x=(I,q,C) 与输出约定格式，构成初始提示上下文 H0。本步骤的关键约束：后续任一步都不再修改 H0 中已注入的技能部分，也不得从上下文中删除它们。确定 Sx 后，输出中须同时保留 Sx 原文与 H0 全文，供后续技能演化与审计核对。若检索器失败，将 Sx 置空并记录失败原因，仍继续后续步骤，但在最终结果中标注本次未获得技能注入。\n   预期 技能集合 Sx(可能为空，每条含技能正文原文)；初始提示上下文 H0(含 Sx 前置文本、病例 I/q/C 与输出约定格式)。\n   失败时 若 S 非空而任何技能均未能检索返回，记录缺项“检索器 R 未提供返回”，Sx 置空并保留空注入标记，后续步骤照常执行；不虚构技能内容。\n2. 离线冻结推理核心 fθ：不更新任何权重，仅把第2步的 H0 作为 t=1 的初始上下文 H0。对当前输入先做可用性核对：若 I 是钼靶图像原始像素/文件路径，而当前执行模型只接受文本、不能直接读取图像，则标记“图像观察不可用”，不得伪造图像内容；若使用者已直接给出文本化的病例观察或病例元数据(如已转写的报告、ROI统计、密度文字描述)，则将其原样加入 H1 正文并可查看。这一判断只决定本步放入上下文的观察，不改变后续推理与工具调用循环本身。\n   预期 可用于推理的当前上下文 H1(H0 原样保留 Sx 前置；若含已文本化的病例观察或元数据，追加原样文本；不伪造任何图像内容)，以及观察可用性标记(可用/仅文本记录/图像不可用)。\n   失败时 若当前执行模型不能读取图像且使用者未提供任何文本化观察或元数据，则记录观察可用性为“图像不可用”，不停止流程：后续仍以 H1 为上下文并允许推理与工具调用步骤执行，最终若未能得出 Ŷ 则记录未决结。\n3. 在推理步 t≥1，把当前上下文 Ht-1 交给冻结 MLLM fθ 进行推理：若模型输出最终预测 Ŷ，要求 Ŷ∈C；若输出不属于 C，视为本步未得到合法预测，需重新推理或记为失败步。此时立即终止 ReAct 循环，不再调用工具。若模型输出的是工具调用 ut=(At,pt)，其中 At∈A 为钼靶工具名(如 ROI 检查、配对视图、对侧比较、知识检索等)，pt 为该工具参数(如 ROI 坐标)，则进入工具执行步骤。判定顺序必须是先检查是否给出合法最终预测，是则终止循环，否则才解析工具调用。\n   预期 若终止：最终预测 Ŷ∈C，记录终止步 t；否则产出工具调用 ut=(At,pt)，记录当前上下文 Ht-1、工具名与参数。\n   失败时 若模型输出既非合法预测 Ŷ∈C 又非结构合法工具调用(缺少工具名或参数)，记录为非法步：不得虚构工具观察，也停止本次尝试并报告上下文与输出原文，输出未决结轨迹。\n4. 执行工具 At(x,pt)。先核对选定的 At 是否在可用工具库 A 中且参数 pt 满足该工具所需(如 ROI 坐标在图像范围内)。若满足，调用并取得观察 ot；若工具库 A 未提供(本组合当前无钼靶工具套件执行入口)，或 At 不可用、参数缺失，则按缺失处理：记录该步“工具调用已发起但观察缺失”，注明所需参数与缺失原因，不得虚构任何观察或数值。观察 ot 可按第1步 H0 的追加约定并入上下文。\n   预期 工具观察 ot(或缺失标记与缺失原因)；下一步上下文 Ht=Ht-1⊕(ut,ot)，若观察缺失，则该步记录 ut 与缺失标记，不伪造内容。\n   失败时 若工具库 A 不可调用或 At/pt 非法，记录缺失工具观察并继续下一步推理：这里的缺失仅是观测不可得，不视为模型推理失败；第5步按缺失观察照常追加并继续循环。\n5. 按 Ht = Ht-1 ⊕ (ut,ot) 将本步工具调用 ut 及观察 ot 追加到提示上下文后面，形成 Ht。追加内容严格原样保留：若 ot 为缺失标记，则把缺失标记及其原因写入 Ht，不得用猜测文本替代。若 H0 中已注入的技能 Sx 在本步仍须可见(不截断、不改写)。上下文长度上限未给定：按现有长度直接追加，若使用者提供了上限，则仅丢弃更早的工具观察正文，保留 Sx 与病例 q/C 不动，未提供上限时不自行设定截断阈值。\n   预期 更新后的上下文 Ht(包含 H0 内容与截至 t 的全部 (u_t,o_t) 追加记录、缺失标记)，且 Sx 仍可见、可核对。\n   失败时 若上下文已确实超出使用者给定上限且无法保留全部 Sx 与病例，则停止循环、记录“上下文超限导致上下文不可完整核对”，输出未决结轨迹。\n6. 判定是否继续循环：若上一步已终止(给出 Ŷ∈C)，则本步不执行，直接进入第7步汇总。否则，若当前执行步数 t 小于限定的最大步数，则返回第3步，以 Ht 为新上下文继续推理。若已达到最大步数 k_max 仍无 Ŷ∈C，则终止循环并记为“未决结”。k_max 原文未给，使用者在输入中提供值时按其执行；未提供时采用本 skill 的约定缺省值并明示该值为缺省，不宣称源自原文。\n   预期 循环状态(继续/终止/未决结)与终止步数。\n   失败时 若达到 k_max 仍无合法 Ŷ∈C，记录未决结及最后一步上下文，不推测预测值。\n7. 汇总输出供审计：全部轨迹步 τ={(Ht-1,ut,ot)}t=1..k，逐步核对每步含当时上下文、工具调用及其观察(或缺失标记)；被注入技能集 Sx 与初始上下文 H0；最终预测 Ŷ∈C 或“未决结”。校验：每个 Ŷ 必须属于候选集 C；任一步若缺失标记未写或上下文与当时不符，须标注该步不可核对。输出 Sx 已被拼接到 H0，并由后续步骤可所见技能内容。\n   预期 完整结果对象：Ŷ∈C 或未决结、轨迹 τ、注入技能集 Sx、初始上下文 H0、观察可用性标记与每步缺失标注。\n   失败时 若任一步轨迹缺失上下文或缺失标记，在最终报告中逐项标注不可核对部分，其余已核实输出照常交付；不得补造缺失步内容以使其看起来完整。\n## 输出\n最终预测ŷ∈C（或在未决结时记录未决结），轨迹τ={(H_{t-1},u_t,o_t)}_{t=1..k}，注入技能集Sx与初始上下文H0。\n## 完成条件\n对任一输入病例给出属于C的预测或记录未决结；轨迹中每一步都含当时上下文H_{t-1}、选定工具调用及观察（或缺失标记），可逐步核对；检索到的技能实际拼接到H0并后续可见。\n对任意新输入病例，输出一个属于候选集 C 的预测；轨迹中每一步都包含当时的上下文、工具调用及返回观察，可逐步核对。\n对任意新问题，检索出的技能被实际拼接到初始提示上下文中，且后续推理步骤可见这些技能内容。\n## 离线自检\n正常输入 合成输入：病例x=(I,q,C)，q=“估计该乳腺密度，从C中选一项”，C={a,b,c,d}，I 为匿名合成钼靶图路径，另提供文本元数据“待检侧乳腺文字描述：不均匀密度”；技能库 S 含两条技能文本；未给出最大步数。步骤推演：第1步检索得 Sx 两条技能并前置，H0=技能+病例+格式；第2步当前模型不可读图像但提供文本元数据，观察可用性为仅文本记录，H1原样含元数据；第3步以H1推理，输出合法预测“c∈C”，终止循环；第4、5步不执行；第6步循环终止不重入；第7步汇总 Ŷ=“c”、轨迹含步骤t=1上下文与终止、Sx与H0均保留且技能可见。\n条件不满足 合成输入：病例 x=(I,q,C)，q=“BI-RADS分级”，C={1,2,3,4,5,6}，无文本元数据（当前模型不可读图像），技能库S为空，无可用工具库A，使用者给定最大步数k_max=2。推演：第1步S为空，Sx=∅，H0仅含病例、q、C与格式约定；第2步观察可用性为“图像不可用”，H1=H0；第3步以H1推理，输出工具调用u1=(ROI_inspect,{x:100,y:100,w:64,h:64})；第4步A不可用，记录缺失观察及所需参数，不虚构数值；第5步H2=H0⊕(u1,缺失标记)；第6步t=1<2返回第3步，以H2再推理，输出u2=(paired_view,{view1,view2})；第4步再记缺失观察；第5步得H3；第6步t=2=k_max仍无合法预测，记“未决结”；第7步交付未决结、两步轨迹(每步上下文+调用+缺失标记)、Sx=∅、H0。\n## 限制\n乳腺钼靶工具库A（mammography-tool-suite：ROI检查、配对视图、对侧比较及知识检索）在choices中被skipOnly，本组合无可调用工具入口，导致observation o_t=At(x,pt)无法产出；轨迹仍记录调用与缺失标记，工具步骤恢复条件为提供工具套件执行入口（如确定性图像裁剪/拼接程序）。\n当前DSH模型（DeepSeek）仅支持文本，不直接接收乳腺钼靶图像I；原文冻结多模态大语言模型Qwenn3.5-35B-A3B为论文实验设置，更换模型后行为与原文0.148等数值不可复现，不作为必需权重依赖。\n需确认：技能库S为空时的初始行为（原文S(0)为空）、检索器R(q,S)的具体实现与技能选择数量（原文Appendix F.1未给）。\n上下文H_t的追加与截断/长度上限、最大工具调用步数、工具调用失败或观察缺失时的终止条件原文未明确，需补充规则。\n最终预测标记需与验证流程衔接：ŷ随即返回给调用流程；工具调用需输出合法工具名与参数否则记录为失败步。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"mammoclaw-agentic-assessment\",\n    \"functionIds\": [\n      \"mammoclaw-agentic-assessment\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"原文的MammoClaw编排需在冻结多模态模型上按ReAct循环取工具观察并记录轨迹；choices中该功能唯一可用入口为skill/generate，故新建技能承担编排、技能前置与轨迹记录。当前DSH模型不具多模态读图能力，乳腺钼靶工具套件（mammography-tool-suite）已被skipOnly，工具调用与观察步骤无法由本组合提供，需在gaps记录；不复现原文Qwen3.5-35B-A3B的实验分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Following the ReAct framework [25], the orchestration layer alternates between\\nreasoning, tool invocation, and observation before producing a final prediction.\\nLet a mammography case be represented as x = (I, q, C), where I denotes the\\n\\n\\n\\n\\ninput mammographic image, q denotes the task-specific question, and C denotes\\nthe candidate answer set.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Let fθ denote the frozen MLLM, A denote the mammography tool library, and S denote the skill bank. Before the first reasoning\\nstep, a lightweight retriever R(·) selects relevant skills\\nSx = R(q, S),\\nwhich are prepended to the initial prompt context H0 together with the input\\ncase (see Appendix F.1). At reasoning step t, the MLLM receives the current\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"prompt context Ht−1 and either produces a final prediction ŷ ∈ C or selects a\\ntool call\\nut = (At , pt ),\\nwhere At ∈ A denotes the selected tool and pt contains tool-specific inputs (e.g.,\\nROI coordinates). Executing the selected tool returns an observation\\not = At (x, pt ).\\nThe observation is then appended to the prompt context according to\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Ht = Ht−1 ⊕ (ut , ot ),\\nwhere ⊕ denotes appending the tool invocation and its resulting observation to\\nthe prompt context. MammoClaw records the resulting reasoning trajectory as\\nk\\n\\nτ = {(Ht−1 , ut , ot )}t=1 ,\\nproviding an explicit record of the agent’s reasoning and tool interactions that\\nis subsequently used for offline skill evolution.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一张乳腺钼靶图像I、任务问题q（BI-RADS分级或乳腺密度估计）、候选答案集C，以及可选技能库S。\",\n      \"steps\": [\n        \"接收病例x=(I,q,C)与技能库S；若S非空，执行轻量检索Sx=R(q,S)，并将Sx与病例拼接为初始提示上下文H0；若S为空或检索器未提供，则令Sx为空集且H0仅含病例、约定格式与候选集C。\",\n        \"冻结推理核心离线，在arrest的MLLM不在本次运行中更新权重；分离观察：在具体任务中当前DSH模型不接收钼靶图像，因此仅对已有文本化观察或病例元数据设推理可供查看。\",\n        \"在推理步t，基于H_{t-1}作出选择：若输出最终预测ŷ∈C，则终止循环；否则输出工具调用u_t=(A_t,p_t)，其中A_t∈A为钼靶工具、p_t为工具参数（如ROI坐标）。\",\n        \"调用所选工具A_t(x,p_t)，得到观察o_t；本组合未提供该乳腺钼靶工具库入口，因此为每步记录缺失的工具观察与所需参数，不得虚构观察。\",\n        \"按H_t=H_{t-1}⊕(u_t,o_t)将调用与观察追加到提示上下文。\",\n        \"重复步骤3至5直至以ŷ∈C终止，或达到限定的最大步数后仍无预测，则记录未决结并输出轨迹。\",\n        \"记录完整轨迹τ={(H_{t-1},u_t,o_t)}_{t=1..k}、注入的技能集Sx及H0，供后续技能演化与审计使用。\"\n      ],\n      \"output\": \"最终预测ŷ∈C（或在未决结时记录未决结），轨迹τ={(H_{t-1},u_t,o_t)}_{t=1..k}，注入技能集Sx与初始上下文H0。\",\n      \"success\": \"对任一输入病例给出属于C的预测或记录未决结；轨迹中每一步都含当时上下文H_{t-1}、选定工具调用及观察（或缺失标记），可逐步核对；检索到的技能实际拼接到H0并后续可见。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"breast-imaging\",\n        \"subdomain\": \"mammography-assessment\",\n        \"task\": \"react-agent-orchestration\",\n        \"inputs\": [\n          {\n            \"type\": \"mammography-image\",\n            \"format\": \"dicom\"\n          },\n          {\n            \"type\": \"task-question\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"candidate-answers\",\n            \"format\": \"list\"\n          },\n          {\n            \"type\": \"skill-bank\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"prediction\",\n            \"format\": \"label\"\n          },\n          {\n            \"type\": \"reasoning-trajectory\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"retrieved-skills\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Following the ReAct framework [25], the orchestration layer alternates between\\nreasoning, tool invocation, and observation before producing a final prediction.\\nLet a mammography case be represented as x = (I, q, C), where I denotes the\\n\\n\\n\\n\\ninput mammographic image, q denotes the task-specific question, and C denotes\\nthe candidate answer set.\"\n        }\n      },\n      {\n        \"domain\": \"breast-imaging\",\n        \"subdomain\": \"mammography-assessment\",\n        \"task\": \"tool-call-trajectory-logging\",\n        \"inputs\": [\n          {\n            \"type\": \"reasoning-step\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"tool-observation\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"reasoning-trajectory\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Ht = Ht−1 ⊕ (ut , ot ),\\nwhere ⊕ denotes appending the tool invocation and its resulting observation to\\nthe prompt context. MammoClaw records the resulting reasoning trajectory as\\nk\\n\\nτ = {(Ht−1 , ut , ot )}t=1 ,\\nproviding an explicit record of the agent’s reasoning and tool interactions that\\nis subsequently used for offline skill evolution.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"乳腺钼靶工具库A（mammography-tool-suite：ROI检查、配对视图、对侧比较及知识检索）在choices中被skipOnly，本组合无可调用工具入口，导致observation o_t=At(x,pt)无法产出；轨迹仍记录调用与缺失标记，工具步骤恢复条件为提供工具套件执行入口（如确定性图像裁剪/拼接程序）。\",\n      \"当前DSH模型（DeepSeek）仅支持文本，不直接接收乳腺钼靶图像I；原文冻结多模态大语言模型Qwenn3.5-35B-A3B为论文实验设置，更换模型后行为与原文0.148等数值不可复现，不作为必需权重依赖。\",\n      \"需确认：技能库S为空时的初始行为（原文S(0)为空）、检索器R(q,S)的具体实现与技能选择数量（原文Appendix F.1未给）。\",\n      \"上下文H_t的追加与截断/长度上限、最大工具调用步数、工具调用失败或观察缺失时的终止条件原文未明确，需补充规则。\",\n      \"最终预测标记需与验证流程衔接：ŷ随即返回给调用流程；工具调用需输出合法工具名与参数否则记录为失败步。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新输入病例，输出一个属于候选集 C 的预测；轨迹中每一步都包含当时的上下文、工具调用及返回观察，可逐步核对。\\n对任意新问题，检索出的技能被实际拼接到初始提示上下文中，且后续推理步骤可见这些技能内容。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：病例x=(I,q,C)，q=“估计该乳腺密度，从C中选一项”，C={a,b,c,d}，I 为匿名合成钼靶图路径，另提供文本元数据“待检侧乳腺文字描述：不均匀密度”；技能库 S 含两条技能文本；未给出最大步数。步骤推演：第1步检索得 Sx 两条技能并前置，H0=技能+病例+格式；第2步当前模型不可读图像但提供文本元数据，观察可用性为仅文本记录，H1原样含元数据；第3步以H1推理，输出合法预测“c∈C”，终止循环；第4、5步不执行；第6步循环终止不重入；第7步汇总 Ŷ=“c”、轨迹含步骤t=1上下文与终止、Sx与H0均保留且技能可见。\",\n  \"negative\": \"合成输入：病例 x=(I,q,C)，q=“BI-RADS分级”，C={1,2,3,4,5,6}，无文本元数据（当前模型不可读图像），技能库S为空，无可用工具库A，使用者给定最大步数k_max=2。推演：第1步S为空，Sx=∅，H0仅含病例、q、C与格式约定；第2步观察可用性为“图像不可用”，H1=H0；第3步以H1推理，输出工具调用u1=(ROI_inspect,{x:100,y:100,w:64,h:64})；第4步A不可用，记录缺失观察及所需参数，不虚构数值；第5步H2=H0⊕(u1,缺失标记)；第6步t=1<2返回第3步，以H2再推理，输出u2=(paired_view,{view1,view2})；第4步再记缺失观察；第5步得H3；第6步t=2=k_max仍无合法预测，记“未决结”；第7步交付未决结、两步轨迹(每步上下文+调用+缺失标记)、Sx=∅、H0。\"\n}"
+    }
+  ]
+}

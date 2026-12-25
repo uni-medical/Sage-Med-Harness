@@ -1,0 +1,112 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:abf360491dd69d2aa3eb5a96046e091e3ae8b035f44eb118b8e6ddee9b7cacaf",
+    "name": "py-run-episode-1b61530c0414",
+    "source": {
+      "repository": "https://github.com/FreedomIntelligence/SepsisAgent",
+      "revision": "06040d2388cbf7733bbf06f0f349d40ed3aacb13"
+    },
+    "description": "py-run-episode-1b61530c0414 --json <JSON 对象> · def run_episode(episode_id, episode_data, world_model, static_scaler_mean, static_scaler_std,\n                gpu_id, base_port, model_name, debug_log_dir, tokenizer): Run a single episode (synchronous version).",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "Run a single episode (synchronous version).",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "episode_id"
+          },
+          {
+            "type": "unknown",
+            "format": "episode_data"
+          },
+          {
+            "type": "unknown",
+            "format": "world_model"
+          },
+          {
+            "type": "unknown",
+            "format": "static_scaler_mean"
+          },
+          {
+            "type": "unknown",
+            "format": "static_scaler_std"
+          },
+          {
+            "type": "unknown",
+            "format": "gpu_id"
+          },
+          {
+            "type": "unknown",
+            "format": "base_port"
+          },
+          {
+            "type": "unknown",
+            "format": "model_name"
+          },
+          {
+            "type": "unknown",
+            "format": "debug_log_dir"
+          },
+          {
+            "type": "unknown",
+            "format": "tokenizer"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "sepsis",
+      "subdomain": "treatment-recommendation",
+      "task": "propose-simulate-refine",
+      "inputs": [
+        {
+          "type": "patient-trajectory",
+          "format": "state-action-sequence"
+        },
+        {
+          "type": "static-features",
+          "format": "scaled-vector"
+        },
+        {
+          "type": "candidate-actions",
+          "format": "vaso-fluid-grid"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "treatment-action",
+          "format": "vaso-fluid-grid"
+        },
+        {
+          "type": "simulated-next-state",
+          "format": "dynamic-features"
+        },
+        {
+          "type": "outcome-risk-signal",
+          "format": "death-probablity"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/FreedomIntelligence/SepsisAgent\",\n  \"revision\": \"06040d2388cbf7733bbf06f0f349d40ed3aacb13\",\n  \"directory\": \"\",\n  \"bin\": \"py-run-episode-1b61530c0414\",\n  \"python\": {\n    \"path\": \"inference.py\",\n    \"sha256\": \"007935dae0b383bfeab290733c57657e972806b43ba696204bc00afe72d75f42\",\n    \"name\": \"run_episode\",\n    \"signature\": \"def run_episode(episode_id, episode_data, world_model, static_scaler_mean, static_scaler_std,\\n                gpu_id, base_port, model_name, debug_log_dir, tokenizer):\",\n    \"description\": \"Run a single episode (synchronous version).\",\n    \"parameters\": [\n      {\n        \"name\": \"episode_id\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"episode_data\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"world_model\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"static_scaler_mean\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"static_scaler_std\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"gpu_id\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"base_port\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"model_name\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"debug_log_dir\",\n        \"annotation\": \"\",\n        \"required\": true\n      },\n      {\n        \"name\": \"tokenizer\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"inference.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"inference.py\",\n        \"sha256\": \"007935dae0b383bfeab290733c57657e972806b43ba696204bc00afe72d75f42\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5cfedccdbd538268785c510dca21195b5fc7d03b39248eb24eeab08087ede7f5\",\n          \"requirement\": \"numpy==2.1.2\"\n        }\n      },\n      {\n        \"module\": \"openai\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5cfedccdbd538268785c510dca21195b5fc7d03b39248eb24eeab08087ede7f5\",\n          \"requirement\": \"openai>=1.40.0\"\n        }\n      },\n      {\n        \"module\": \"pandas\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5cfedccdbd538268785c510dca21195b5fc7d03b39248eb24eeab08087ede7f5\",\n          \"requirement\": \"pandas>=2.0.0\"\n        }\n      },\n      {\n        \"module\": \"requests\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5cfedccdbd538268785c510dca21195b5fc7d03b39248eb24eeab08087ede7f5\",\n          \"requirement\": \"requests>=2.31.0\"\n        }\n      },\n      {\n        \"module\": \"torch\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5cfedccdbd538268785c510dca21195b5fc7d03b39248eb24eeab08087ede7f5\",\n          \"requirement\": \"torch==2.8.0\"\n        }\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5cfedccdbd538268785c510dca21195b5fc7d03b39248eb24eeab08087ede7f5\",\n          \"requirement\": \"tqdm>=4.65.0\"\n        }\n      },\n      {\n        \"module\": \"transformers\",\n        \"scope\": \"conditional\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"5cfedccdbd538268785c510dca21195b5fc7d03b39248eb24eeab08087ede7f5\",\n          \"requirement\": \"transformers==4.56.1\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

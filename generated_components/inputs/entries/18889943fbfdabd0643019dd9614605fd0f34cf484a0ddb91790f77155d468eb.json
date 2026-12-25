@@ -1,0 +1,144 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:1fce6dee5ea3a4be378ff96989e2578590daf2ee95828b4bc43c147ffea4da7c",
+    "type": "skill",
+    "name": "rag-evidence-evidence-grounded-reasoning",
+    "description": "基于已检索到的指南证据句子与LLM智能体治疗策略请求，按RAG-CoT策略为每个具体治疗决策逐条绑定证据引用、核对引用与证据记录一致、标注无证据支撑的推断，输出带可点击证据引用的策略回答与独立证据列表。仅在证据检索由指南检索工具完成后使用。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：前端界面与引用展示的具体实现（原文为独立面板内可点击链接）。",
+      "引用版本锁定以防幻觉或覆盖需另行实现；所选 MCP 仅覆盖证据检索环节。",
+      "原文检索侧为 PubMedBERT＋FAISS-FlatIP 向量检索，本次以指南检索 MCP 替代，属方法差异。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evidence",
+      "subdomain": "rag-cot",
+      "task": "evidence-grounded-reasoning",
+      "inputs": [
+        {
+          "type": "treatment-strategy-request",
+          "format": "text"
+        },
+        {
+          "type": "evidence-sentence-list",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "cited-strategy-answer",
+          "format": "text"
+        },
+        {
+          "type": "citation-list",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/europepmc_guidelines_search",
+      "condition": "当患者病例涉及肝肿瘤及分期、标志物相关指南证据时调用检索指南记录",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": ". \n\nFigures 6A–6F shows the responses from the six agents for a representative case. Most agents, including DeepSeek, GPT-4, Med-PaLM 2, and ChatDoctor, recommended TACE as the first-line treatment, consistent with BCLC and CNLC guidelines for B-stage HCC. \n\nThe structured input enabled the agents to integrate multimodal data and generate personalized recommendations beyond standard guidelines. \n\nEvidence-grounded reasoning and interface transparency\nTo improve the interpretability and trustworthiness of the LLM-Agent’s recommendations, we integrated a retrieval-augmented chain-of-thought (RAG-CoT) prompting strategy. \n\nThese are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines. \n\nAll citations are version-controlled and locked to prevent hallucinated",
+        "quote": "Evidence-grounded reasoning and interface transparency\nTo improve the interpretability and trustworthiness of the LLM-Agent’s recommendations, we integrated a retrieval-augmented chain-of-thought (RAG-CoT) prompting strategy."
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/trip_database_guidelines_search",
+      "condition": "当需要补充或对照临床实践指南证据时调用检索指南记录",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": " guidelines for B-stage HCC. \n\nThe structured input enabled the agents to integrate multimodal data and generate personalized recommendations beyond standard guidelines. \n\nEvidence-grounded reasoning and interface transparency\nTo improve the interpretability and trustworthiness of the LLM-Agent’s recommendations, we integrated a retrieval-augmented chain-of-thought (RAG-CoT) prompting strategy. \n\nThese are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines. \n\nAll citations are version-controlled and locked to prevent hallucinated or overwritten references. This framework enhances transparency, reduces hallucination risk, and supports clinician review by directly linking model outputs to verifiable, source-based reasoning.\nPrompt robustness and ablation analysis\nWe conducted a controlled prompt robustness experiment to evaluate the stability of the L",
+        "quote": "These are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines."
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/nice_clinical_guidelines_search",
+      "condition": "当需要对照 NICE 指南建议时调用检索",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": " guidelines for B-stage HCC. \n\nThe structured input enabled the agents to integrate multimodal data and generate personalized recommendations beyond standard guidelines. \n\nEvidence-grounded reasoning and interface transparency\nTo improve the interpretability and trustworthiness of the LLM-Agent’s recommendations, we integrated a retrieval-augmented chain-of-thought (RAG-CoT) prompting strategy. \n\nThese are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines. \n\nAll citations are version-controlled and locked to prevent hallucinated or overwritten references. This framework enhances transparency, reduces hallucination risk, and supports clinician review by directly linking model outputs to verifiable, source-based reasoning.\nPrompt robustness and ablation analysis\nWe conducted a controlled prompt robustness experiment to evaluate the stability of the L",
+        "quote": "These are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines."
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/pubmed_guidelines_search",
+      "condition": "当需要补充同行评议证据时调用检索",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": " guidelines for B-stage HCC. \n\nThe structured input enabled the agents to integrate multimodal data and generate personalized recommendations beyond standard guidelines. \n\nEvidence-grounded reasoning and interface transparency\nTo improve the interpretability and trustworthiness of the LLM-Agent’s recommendations, we integrated a retrieval-augmented chain-of-thought (RAG-CoT) prompting strategy. \n\nThese are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines. \n\nAll citations are version-controlled and locked to prevent hallucinated or overwritten references. This framework enhances transparency, reduces hallucination risk, and supports clinician review by directly linking model outputs to verifiable, source-based reasoning.\nPrompt robustness and ablation analysis\nWe conducted a controlled prompt robustness experiment to evaluate the stability of the L",
+        "quote": "These are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines."
+      }
+    },
+    {
+      "type": "uses",
+      "to": "mcp:mims-harvard/tooluniverse/sign_search_guidelines",
+      "condition": "当需要对照 SIGN 指南建议时调用检索",
+      "target": {
+        "source": {
+          "repository": "https://github.com/mims-harvard/tooluniverse",
+          "revision": "80b9a9331bdb336319c7c69f365e892aec342691"
+        },
+        "componentId": "mims-harvard/tooluniverse:mcp:python:tooluniverse"
+      },
+      "evidence": {
+        "source": "paper:1",
+        "content": " guidelines for B-stage HCC. \n\nThe structured input enabled the agents to integrate multimodal data and generate personalized recommendations beyond standard guidelines. \n\nEvidence-grounded reasoning and interface transparency\nTo improve the interpretability and trustworthiness of the LLM-Agent’s recommendations, we integrated a retrieval-augmented chain-of-thought (RAG-CoT) prompting strategy. \n\nThese are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines. \n\nAll citations are version-controlled and locked to prevent hallucinated or overwritten references. This framework enhances transparency, reduces hallucination risk, and supports clinician review by directly linking model outputs to verifiable, source-based reasoning.\nPrompt robustness and ablation analysis\nWe conducted a controlled prompt robustness experiment to evaluate the stability of the L",
+        "quote": "These are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines."
+      }
+    }
+  ],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: rag-evidence-evidence-grounded-reasoning\ndescription: \"基于已检索到的指南证据句子与LLM智能体治疗策略请求，按RAG-CoT策略为每个具体治疗决策逐条绑定证据引用、核对引用与证据记录一致、标注无证据支撑的推断，输出带可点击证据引用的策略回答与独立证据列表。仅在证据检索由指南检索工具完成后使用。\"\n---\n\n# rag-evidence-evidence-grounded-reasoning\n## 输入\nLLM 智能体的治疗策略生成请求及检索到的证据句子\n## 固定工具映射\ntool:guideline-evidence-search 可选 mcp:mims-harvard/tooluniverse/europepmc_guidelines_search 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__EuropePMC_Guidelines_Search\ntool:guideline-evidence-trip 可选 mcp:mims-harvard/tooluniverse/trip_database_guidelines_search 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__TRIP_Database_Guidelines_Search\ntool:guideline-evidence-nice 可选 mcp:mims-harvard/tooluniverse/nice_clinical_guidelines_search 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__NICE_Clinical_Guidelines_Search\ntool:guideline-evidence-pubmed 可选 mcp:mims-harvard/tooluniverse/pubmed_guidelines_search 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__PubMed_Guidelines_Search\ntool:guideline-evidence-sign 可选 mcp:mims-harvard/tooluniverse/sign_search_guidelines 80b9a9331bdb336319c7c69f365e892aec342691 mcp__tooluniverse-7d627abe__SIGN_search_guidelines\n先核对精确版本和工具名。缺少必需接口时停止，说明缺项。禁止推测或替换调用。\n## 步骤\n1. - 从治疗策略请求（含患者结构化输入与聚类请求文本）中提取需证据支撑的具体决策点：分期/标志物状态对应的治疗选择、治疗方式选择（如切除、TACE、靶免联合等）、术后或根治后辅助治疗指征。每个决策点写成“触发条件 + 决策至动作”。\n- 若请求中无明确决策点（仅背景描述、无治疗选择），停止并报告“未识别到可引用证据的决策点”，不生成引用。\n- 原文示例：B期HCC（BCLC/CNLC）一线推荐TACE；“MVI阳性时，CNLC 2022建议根治切除后辅助TACE”。此为格式示例，不得虚构未在请求中出现的状态。\n- 输出：决策点列表 decision_points[{id, condition, action, required_evidence}]。\n   预期 决策点列表 decision_points：每项含 id、触发条件、决策动作、所需证据类型；供后续检索与引用定位。\n   失败时 若请求字段缺失或为空，终止并报告“缺少治疗策略请求”；若无可识别决策点，输出空列表并说明无法生成带证据引用的推荐。\n2. - 按每个决策点生成检索式：condition 关键词 + 治疗/指南名（如“MVI positivity adjuvant TACE guideline”），每条检索以该决策点核心临床状态与治疗选项为主。\n- 依证据来源选择并调用绑定的指南检索工具（Europe PMC、TRIP、NICE、PubMed、SIGN）；检索返回结果须保留原始记录（标题/来源/编号/段落/可访问链接）。\n- 各 tool 的调用参数以工具自身说明为准；传入 query 文本为上述检索式。\n- 将同一检索记录去重汇总为 evidence_records[{record_id, source, title, paragraph_text, url, retrieved_at}]。\n- 若某工具不可用或返回空，记录该来源的缺失项，不得补造。\n   调用条件 任何决策点需从 Europe PMC 获取指南证据时调用；始终与其余检索工具并行/顺序获取，返回合并记录。 调用 mcp__tooluniverse-7d627abe__EuropePMC_Guidelines_Search --query <由决策点 condition 与治疗动作组合的检索文本，来自第1步 decision_points>；其余参数名以工具自身说明为准\n   调用条件 当决策点涉及 TRIP 数据库中的指南证据时调用。 调用 mcp__tooluniverse-7d627abe__TRIP_Database_Guidelines_Search --query <第1步决策点的检索文本>；其余参数名以工具自身说明为准\n   调用条件 当决策点涉及 NICE 临床指南证据时调用。 调用 mcp__tooluniverse-7d627abe__NICE_Clinical_Guidelines_Search --query <第1步决策点的检索文本>；其余参数名以工具自身说明为准\n   调用条件 当决策点需要 PubMed 同行评议指南证据时调用。 调用 mcp__tooluniverse-7d627abe__PubMed_Guidelines_Search --query <第1步决策点的检索文本>；其余参数名以工具自身说明为准\n   调用条件 当决策点涉及 SIGN 指南证据时调用。 调用 mcp__tooluniverse-7d627abe__SIGN_search_guidelines --query <第1步决策点的检索文本>；其余参数名以工具自身说明为准\n   预期 证据记录列表 evidence_records：含来源、标题、原文段落、可点击原始指南链接及记录 ID；并附 per_decision 的命中证据映射。\n   失败时 若绑定工具不可用、返回空或异常，记录该来源缺失，继续用其他来源；若所有来源均无命中，该决策点标记 evidence_missing，后续标注为模型推断，不伪造证据。\n3. - 对每个决策点在已获取的 evidence_records 中做检索增强的思维链（RAG-CoT）推理：先陈述患者状态与该状态对应的标准治疗，再引用命中证据记录中能直接支持该决策的句子（如“MVI阳性，CNLC 2022建议术后辅助TACE”），每句引用绑定 record_id 与可点击 url。\n- 引用必须逐字对应证据记录中的段落，不得改写原文含义或拼接不同记录；多个证据支持同一决策时可并列引用。\n- 无证据记录支持的推理须单独作为推断说明，不得伪装为引用；不得提升文中未给出的分期或阈值。\n   预期 coarse_reasoning：每个决策点的 RAG-CoT 推理文本、所引 record_id 与引用句；含“证据支撑”与“无证据（模型推断）”两类标记。\n   失败时 若某决策点证据缺失，该点输出为模型推断并标注 evidence_missing；若证据存在但无法支持该决策，保留为“证据不足”，不强行匹配。\n4. - 逐条核对：每个决策点须有至少一条记录支撑，且记录与引用一致——record_id 存在于 evidence_records；引用段落能在该记录原文中直接核对；链接为原始指南可访问地址。\n- 通过项：记录其引用表；未通过项（无记录、引用不在记录中、链接无效）撤销该引用并标为“模型推断（未核实）”。\n- 原文要求：所有引用受版本控制并锁定，防止幻觉或覆盖；本次实现为记录版本固定，不自动覆盖既有引用。\n   预期 verified_citations：每决策点的通过/未通过标记、已锁定引用列表（record_id、引用原文、url、版本标识）、未通过项与原因。\n   失败时 若某引用核对失败，只撤销该条引用并降级为模型推断，不影响其他决策点的输出；若证据记录整体缺失，报告证据缺失列表。\n5. - 生成带证据引用的治疗策略回答：按决策点顺序，每个具体决策句后附可点击的证据链接（以来源+标题+编号+url 呈现）；无证据支撑的决策在回答中显式标注“模型推断（无证据）”。\n- 同时生成独立证据列表 evidence_panel，仅包含通过核验的引用：记录来源、标题、引用段落与原始指南链接，供前端独立面板展示。\n- 不输出未经核验的引用链接。\n   预期 strategy_answer（带内联证据引用的治疗策略回答）与 evidence_panel（前端独立面板可展示的检索知识/引用列表，仅含已核验条目）。\n   失败时 若无任何决策点通过核验，仍输出策略回答并在全部决策句标注“模型推断（无证据）”，证据列表为空并报告原因。\n6. - 汇总交付：strategy_answer（含每决策点的引用或推断标记）、evidence_panel（可点击原始指南链接的引用列表）、decision_points、evidence_records、per_decision 映射及核验状态。\n- 满足独立验收：每条具体决策均有可核对的证据引用或显式推断标注；引用可链接到原始指南；检索知识可在独立证据面板中展示。报告各来源检索覆盖与缺失项（如某来源工具不可用）。\n   预期 最终交付：带证据引用的治疗策略回答、独立证据面板列表、核验状态与来源缺失报告。\n   失败时 若证据检索或核验出现不可用来源/证据缺失，交付仍输出已核验部分，并列出缺失来源与未核实决策清单，不补齐、不推测。\n## 输出\n带证据引用的治疗策略回答，以及可供前端面板展示的检索知识/引用列表\n## 完成条件\n每条具体决策均附有可核对的证据引用，引用可链接到原始指南；检索知识以独立列表形式提供供面板展示\n每条具体决策都附有可核对的证据引用，引用可链接到原始指南；检索知识在独立面板中展示\n## 离线自检\n正常输入 合成正常输入（替身返回值，仅用于离线自检）：患者为HCC B期且MVI阳性；第2步替身检索返回两条记录 R1（BCLC/CNLC，TACE一线，链接有效）、R2（CNLC 2022，MVI阳性建议术后辅助TACE，链接有效）。第1步提取2个决策点；第3步分别引用对应记录句绑定record_id与url；第4步全部通过并锁定版本；第5–6步输出strategy_answer内联可点击引用，以及evidence_panel两条已核验条目。\n条件不满足 边界/缺条件合成输入：治疗策略请求仅描述影像特征，无任何治疗决策点，或检索工具均返回空。按步骤1无决策点时停止并报告“未识别决策点”；若检索为空，步骤2标记evidence_missing，步骤3–4该决策降级为“模型推断（无证据）”，步骤5输出策略回答全部标注推断、证据列表为空并列出缺失来源，不伪造引用。\n## 限制\n待确认：前端界面与引用展示的具体实现（原文为独立面板内可点击链接）。\n引用版本锁定以防幻觉或覆盖需另行实现；所选 MCP 仅覆盖证据检索环节。\n原文检索侧为 PubMedBERT＋FAISS-FlatIP 向量检索，本次以指南检索 MCP 替代，属方法差异。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"rag-evidence-evidence-grounded-reasoning\",\n    \"functionIds\": [\n      \"rag-cot-evidence-grounded-reasoning\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"RAG-CoT 证据引用的生成与组织由新建 skill 承担，证据检索由已有指南检索 MCP 提供；需主项 skill 组织证据检索、回答引用与引用核对。移除它，用户拿不到带证据引用的治疗策略回答与证据引用链。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Evidence-grounded reasoning and interface transparency\\nTo improve the interpretability and trustworthiness of the LLM-Agent’s recommendations, we integrated a retrieval-augmented chain-of-thought (RAG-CoT) prompting strategy.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"These are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines.\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"All citations are version-controlled and locked to prevent hallucinated or overwritten references. This framework enhances transparency, reduces hallucination risk, and supports clinician review by directly linking model outputs to verifiable, source-based reasoning.\\nPrompt robustness and ablation analysis\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"LLM 智能体的治疗策略生成请求及检索到的证据句子\",\n      \"steps\": [\n        \"从治疗策略请求中提取需要证据支撑的具体决策点（如分期、标志物状态对应的治疗选择）。\",\n        \"按决策点组织检索查询，调用绑定的指南检索 MCP 工具（Europe PMC、TRIP、NICE、PubMed、SIGN）获取匹配的指南证据记录。\",\n        \"采用检索增强的思维链（RAG-CoT）方式，在推理中引用检索到的证据句子支持具体决策（如引用 CNLC 2022 指南建议）。\",\n        \"逐条核对回答中的每个具体决策均有对应证据引用，且引用与检索结果一致；对无证据支撑的决策标注为模型推断。\",\n        \"在回答中保留可点击查看原始指南的证据引用链接，输出带证据引用的治疗策略回答。\",\n        \"输出带证据引用的治疗策略回答与证据引用列表。\"\n      ],\n      \"output\": \"带证据引用的治疗策略回答，以及可供前端面板展示的检索知识/引用列表\",\n      \"success\": \"每条具体决策均附有可核对的证据引用，引用可链接到原始指南；检索知识以独立列表形式提供供面板展示\",\n      \"toolRefs\": [\n        \"tool:guideline-evidence-search\",\n        \"tool:guideline-evidence-trip\",\n        \"tool:guideline-evidence-nice\",\n        \"tool:guideline-evidence-pubmed\",\n        \"tool:guideline-evidence-sign\"\n      ]\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evidence\",\n        \"subdomain\": \"rag-cot\",\n        \"task\": \"evidence-grounded-reasoning\",\n        \"inputs\": [\n          {\n            \"type\": \"treatment-strategy-request\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"evidence-sentence-list\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"cited-strategy-answer\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"citation-list\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Evidence-grounded reasoning and interface transparency\\nTo improve the interpretability and trustworthiness of the LLM-Agent’s recommendations, we integrated a retrieval-augmented chain-of-thought (RAG-CoT) prompting strategy.\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:guideline-evidence-search\",\n        \"condition\": \"当患者病例涉及肝肿瘤及分期、标志物相关指南证据时调用检索指南记录\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Evidence-grounded reasoning and interface transparency\\nTo improve the interpretability and trustworthiness of the LLM-Agent’s recommendations, we integrated a retrieval-augmented chain-of-thought (RAG-CoT) prompting strategy.\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:guideline-evidence-trip\",\n        \"condition\": \"当需要补充或对照临床实践指南证据时调用检索指南记录\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"These are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines.\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:guideline-evidence-nice\",\n        \"condition\": \"当需要对照 NICE 指南建议时调用检索\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"These are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines.\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:guideline-evidence-pubmed\",\n        \"condition\": \"当需要补充同行评议证据时调用检索\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"These are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines.\"\n        }\n      },\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:guideline-evidence-sign\",\n        \"condition\": \"当需要对照 SIGN 指南建议时调用检索\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"These are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines.\"\n        }\n      }\n    ],\n    \"declarations\": [\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:guideline-evidence-search\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Evidence-grounded reasoning and interface transparency\\nTo improve the interpretability and trustworthiness of the LLM-Agent’s recommendations, we integrated a retrieval-augmented chain-of-thought (RAG-CoT) prompting strategy.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:guideline-evidence-trip\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"These are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:guideline-evidence-nice\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"These are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:guideline-evidence-pubmed\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"These are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines.\"\n        }\n      },\n      {\n        \"kind\": \"external-tool\",\n        \"resourceRef\": \"tool:guideline-evidence-sign\",\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"These are referenced within the agent’s response to support specific decisions (e.g., “Given MVI positivity, CNLC 2022 recommends adjuvant TACE post-resection”). As shown in supplemental material S5, the front-end interface presents the retrieved knowledge in a dedicated panel, with clickable links to original guidelines.\"\n        }\n      }\n    ],\n    \"gaps\": [\n      \"待确认：前端界面与引用展示的具体实现（原文为独立面板内可点击链接）。\",\n      \"引用版本锁定以防幻觉或覆盖需另行实现；所选 MCP 仅覆盖证据检索环节。\",\n      \"原文检索侧为 PubMedBERT＋FAISS-FlatIP 向量检索，本次以指南检索 MCP 替代，属方法差异。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每条具体决策都附有可核对的证据引用，引用可链接到原始指南；检索知识在独立面板中展示\"\n    ]\n  },\n  \"bindings\": [\n    {\n      \"ref\": \"tool:guideline-evidence-search\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/europepmc_guidelines_search\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__EuropePMC_Guidelines_Search\"\n    },\n    {\n      \"ref\": \"tool:guideline-evidence-trip\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/trip_database_guidelines_search\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__TRIP_Database_Guidelines_Search\"\n    },\n    {\n      \"ref\": \"tool:guideline-evidence-nice\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/nice_clinical_guidelines_search\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__NICE_Clinical_Guidelines_Search\"\n    },\n    {\n      \"ref\": \"tool:guideline-evidence-pubmed\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/pubmed_guidelines_search\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__PubMed_Guidelines_Search\"\n    },\n    {\n      \"ref\": \"tool:guideline-evidence-sign\",\n      \"entryId\": \"mcp:mims-harvard/tooluniverse/sign_search_guidelines\",\n      \"version\": \"80b9a9331bdb336319c7c69f365e892aec342691\",\n      \"required\": false,\n      \"tool\": \"mcp__tooluniverse-7d627abe__SIGN_search_guidelines\"\n    }\n  ],\n  \"positive\": \"合成正常输入（替身返回值，仅用于离线自检）：患者为HCC B期且MVI阳性；第2步替身检索返回两条记录 R1（BCLC/CNLC，TACE一线，链接有效）、R2（CNLC 2022，MVI阳性建议术后辅助TACE，链接有效）。第1步提取2个决策点；第3步分别引用对应记录句绑定record_id与url；第4步全部通过并锁定版本；第5–6步输出strategy_answer内联可点击引用，以及evidence_panel两条已核验条目。\",\n  \"negative\": \"边界/缺条件合成输入：治疗策略请求仅描述影像特征，无任何治疗决策点，或检索工具均返回空。按步骤1无决策点时停止并报告“未识别决策点”；若检索为空，步骤2标记evidence_missing，步骤3–4该决策降级为“模型推断（无证据）”，步骤5输出策略回答全部标注推断、证据列表为空并列出缺失来源，不伪造引用。\"\n}"
+    }
+  ]
+}

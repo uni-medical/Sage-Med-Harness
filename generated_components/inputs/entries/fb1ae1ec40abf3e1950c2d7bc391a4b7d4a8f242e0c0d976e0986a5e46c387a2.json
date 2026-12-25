@@ -1,0 +1,60 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:699abbbb1338e823d5200d380d97412054cc2306712d868851fad145d9006945",
+    "name": "py-extract-roi-items-712e442810a9",
+    "source": {
+      "repository": "https://github.com/zhihuanglab/Pathology-CoT",
+      "revision": "5ae3d0499e1c4d694ab1682236277118e8b6bf25"
+    },
+    "description": "py-extract-roi-items-712e442810a9 --json <JSON 对象> · def extract_roi_items(messages): ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "extract_roi_items",
+        "inputs": [
+          {
+            "type": "unknown",
+            "format": "messages"
+          }
+        ],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology-data-engineering",
+      "subdomain": "cot-text-pairing",
+      "task": "pair-roi-with-assistant-text",
+      "inputs": [
+        {
+          "type": "conversation",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "roi-text-map",
+          "format": "object"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/zhihuanglab/Pathology-CoT\",\n  \"revision\": \"5ae3d0499e1c4d694ab1682236277118e8b6bf25\",\n  \"directory\": \"\",\n  \"bin\": \"py-extract-roi-items-712e442810a9\",\n  \"python\": {\n    \"path\": \"pathology-cot/GUI_validate/scripts/generate_manifest.py\",\n    \"sha256\": \"ac668ee51c83c613b465eee47666618ffc3577c24ff9536e6fc564ded3f0c62c\",\n    \"name\": \"extract_roi_items\",\n    \"signature\": \"def extract_roi_items(messages):\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"messages\",\n        \"annotation\": \"\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"\"\n  }\n}"
+    }
+  ]
+}

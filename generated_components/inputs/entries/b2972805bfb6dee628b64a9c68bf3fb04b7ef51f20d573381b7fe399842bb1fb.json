@@ -1,0 +1,61 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:9eac827b9173390906f607abba81e0582637c49db51494a1cb74c203ebb8f152",
+    "type": "skill",
+    "name": "reporting-agent-synthesis",
+    "description": "接收放射、统计与流行病学代理的确定性输出（视觉注意力图、量化风险估计、检索文献及来源标注），由当前模型逐条汇总并显式锚定来源，编译为结构化可读诊断叙述与可追溯审计轨迹，适用于多代理输出后需要可核查报告的场景。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：报告模板与来源锚定格式。",
+      "本项为当前模型完成的文本聚合，不复现原论文实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-reporting",
+      "subdomain": "diagnostic-synthesis",
+      "task": "source-anchored-report-compilation",
+      "inputs": [
+        {
+          "type": "visual-attention-map",
+          "format": "structured"
+        },
+        {
+          "type": "quantified-risk-estimation",
+          "format": "structured"
+        },
+        {
+          "type": "retrieved-medical-literature",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "structured-diagnostic-narrative",
+          "format": "text"
+        },
+        {
+          "type": "traceable-audit-trail",
+          "format": "structured"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: reporting-agent-synthesis\ndescription: \"接收放射、统计与流行病学代理的确定性输出（视觉注意力图、量化风险估计、检索文献及来源标注），由当前模型逐条汇总并显式锚定来源，编译为结构化可读诊断叙述与可追溯审计轨迹，适用于多代理输出后需要可核查报告的场景。\"\n---\n\n# reporting-agent-synthesis\n## 输入\n各专用代理的确定性输出：视觉注意力图、量化风险估计、检索到的医学文献，以及对应的来源模态标注。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 逐条登记输入并保留来源模态。输入由三类确定性输出构成：(1) 放射代理的视觉注意力图（含图像/病灶区域或热区说明），记为来源模态 R（放射）；(2) 统计代理的量化风险估计（含数值或区间及其含义说明），记为来源模态 S（统计）；(3) 流行病学代理检索到的医学文献（题目/摘要/结论等条目），记为来源模态 E（文献）。每条登记一项：编号、来源模态、原始内容、可用于建议的要点。若某类缺失，对应模态记为 0 项并继续处理其余类；若三类均为空或无可核查要点，则登记表为空并进入缺项输出（见 failure）。不得增补外部来源或自行生成代理输出以外的数值/文献。\n   预期 来源登记表 entries：每条含 id、modality（R/S/E）、content、要点；以及可用模态集合 available_modalities（列出至少有 1 条可核查输出的模态，用于后续计数）。\n   失败时 若三类输入均为空或所有条目均无可核查要点，则停止生成建议与叙述，输出空报告：structured_narrative 为空、traceable_audit_trail 为无条目、source_modality_count_in_report=0、all_recommendations_anchored=false；若仅某一类缺失，则只跳过该类，其余照常进行，并在报告缺项说明中注明缺失模态（不得以猜测值补齐）。\n2. 针对每一条可用代理输出，基于其要点生成一条诊断建议，并把该建议显式锚定到其来源。锚定格式：每条建议必须写明锚定标签，取值为 [R-<条目id>]、[S-<条目id>]、[E-<条目id>]；一个建议可带多个锚点（用分号分隔），但不得出现无锚点建议。若一条建议的支撑内容来自多模态，则每个来源各写一个锚点；若来自单一模态，只写该锚点。建议不得引入登记表之外的来源、数值或文献。生成后立即自检：每条建议的锚点均须能回指到来源登记表中存在的条目 id；unbound 建议必须修改为带锚或删除（删除仅限无任何可用条目支撑者）。\n   预期 建议列表 recommendations：每条含 id、text、anchors（锚点数组，如 [\"R-r1\",\"S-s1\"]）、source_modalities（锚点对应的来源模态集合）。\n   失败时 若发现某条建议无法锚定到任何已登记条目，则该建议不得进入报告；若全部建议均无法锚定，则停止并报告“缺少可锚定的来源条目”，all_recommendations_anchored=false、source_modality_count_in_report 按实际可用锚定模态数计（0）。部分建议无法锚定时只剔除该建议，其余照常完成。\n3. 将建议列表编译为结构化、人类可读的诊断叙述。结构要求保留可辨识的分段，例如：概述段（可见来源模态及条目数量）、按模态分组的段落或小节（放射所见 [R-…]、统计风险估计 [S-…]、文献依据 [E-…]）、综合建议段（逐条列出建议并保留每条的锚点标签）。叙述中每条诊断建议都必须携带其锚点标签，且锚定内容与建议列表一致，不得在改写中丢失或改写锚点。若某模态无条目，则可在该分组注明“本类无可用输出”，不得编造该模态内容。\n   预期 结构化叙述 structured_narrative：含可辨识分节与叙述正文，正文中每条诊断建议带 [R-/S-/E-] 锚点标签，并给出 source_modality_count_in_report 与 all_recommendations_anchored 两个字段的判定依据（见审计轨迹）。\n   失败时 若建议列表为空，则该步不编造叙述正文，输出结构化说明“无可锚定建议”，并将 structured_narrative 标记为空、all_recommendations_anchored=false、source_modality_count_in_report=0；若叙述中出现未锚定建议或锚点与建议列表不一致，则退回第 2 步修正，修正失败则停止并报告该不一致。\n4. 输出最终报告与可追溯审计轨迹。报告字段：(1) all_recommendations_anchored：当且仅当报告存在至少一条推荐建议且每条建议都显式锚定到至少一个已登记来源模态或文献条目时为 true，否则 false（空报告为 false）；(2) report_structured_narrative：当且仅当报告含可辨识的结构化段落与叙述文本时为 true，否则 false；(3) traceable_audit_trail：审计轨迹逐条记录“建议 id → 锚点 → 来源登记表条目 id（来源模态与原始内容要点）”，仅当每条建议均可沿该链路回指到具体来源模态输出或文献条目时为 true，否则 false；(4) source_modality_count_in_report：统计被显式引作建议锚点的不同来源模态类别数（放射注意力图 R、统计风险估计 S、流行病学检索文献 E 三类去重计数），取值 0–3；无可核查输出记 0。上述四个字段按各自判定独立给出，不得由 A 字段推断 B 字段；只依据本次报告实际引用的锚点计数，不得把未引用的可用模态计入。\n   预期 最终交付：结构化诊断叙述（含锚点标签）、建议列表与审计轨迹，以及四个核查字段（all_recommendations_anchored、report_structured_narrative、traceable_audit_trail、source_modality_count_in_report）。\n   失败时 若审计链路上任一建议无法回指到登记条目，则 traceable_audit_trail=false，并在失败说明中列出无法回指的条目；此时不删除已成立的其他输出字段，仅标记该审计字段为 false 并报告缺口。整体输入为空时报空报告并置四个字段为 false/false/false/0。本方法为文本聚合与来源锚定，不复现原论文实验分数。\n## 输出\n带来源锚定的结构化诊断叙述与可追溯审计轨迹。\n## 完成条件\n换一组代理输出后，报告中的每条诊断建议都能追溯到具体来源模态或文献。\n换一组代理输出后，报告中的每条诊断建议都能追溯到具体来源模态或文献。\n## 离线自检\n正常输入 合成输入（匿名）：R-1 视觉注意力图提示图像右侧模糊灶区；S-1 量化风险估计给出风险数值与区间；E-1 检索文献给出相关疾病风险因素结论。逐条登记三类模态均可用。第 2 步生成三条以上建议，每条带锚点（如 [R-1]、[S-1]、[E-1]），综合建议可按需要带多个锚点。第 3 步编译为含“放射所见/统计风险估计/文献依据/综合建议”分节的结构化叙述，每节建议均保留锚点。第 4 步审计链路逐条可回指，四字段判定：all_recommendations_anchored=true、report_structured_narrative=true、traceable_audit_trail=true、source_modality_count_in_report=3。\n条件不满足 边界反例（仅替换一个条件）：输入中放射视觉注意力图与统计风险估计缺失（仅保留 E-1 文献条目），其余处理不变。第 1 步登记 E-1 为唯一可用条目，R、S 记为 0 项并在缺项说明注明缺失。第 2 步仅能基于 E-1 生成建议，锚点只能为 [E-1]（不得编造 R/S 来源）。第 3 步叙述可保留“放射/统计本类无可用输出”的分节说明，无编造内容。第 4 步判定：all_recommendations_anchored=true（现有建议全部锚定）、report_structured_narrative=true、traceable_audit_trail=true、source_modality_count_in_report=1（只有 E 被引作锚点）；若进一步改为三类输入全空，则空报告：四字段为 false、false、false、0。\n## 限制\n待确认：报告模板与来源锚定格式。\n本项为当前模型完成的文本聚合，不复现原论文实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"reporting-agent-synthesis\",\n    \"functionIds\": [\n      \"reporting-agent-synthesis\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"移除它则没有把视觉注意力图、量化风险估计与检索文献聚合为带来源锚定的结构化诊断叙述这一独立结果。该项由当前模型直接完成静态多步规程，不需外部工具。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"treating explainability as a standalone algorithmic mechanism,\\nthe architecture employs a dedicated Reporting Agent to aggregate deterministic outputs from the specialized modules.\\nThis agent compiles visual attention maps from the Radiology\\nAgent, quantified risk estimations from the Statistical Agent, and\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"retrieved medical literature from the Epidemiological Agent into\\na structured, human-readable narrative. By explicitly anchoring\\ndiagnostic recommendations to their source modalities, the system establishes a traceable audit trail, mitigating the inference\\nopacity of end-to-end models and facilitating direct clinician\\nverification.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"各专用代理的确定性输出：视觉注意力图、量化风险估计、检索到的医学文献，以及对应的来源模态标注。\",\n      \"steps\": [\n        \"接收输入：按输入逐条登记视觉注意力图、量化风险估计与检索到的医学文献，并保留其来源模态。\",\n        \"逐项生成诊断建议，并为每条建议显式锚定到具体来源模态或文献条目。\",\n        \"将上述内容编译为结构化、人类可读的叙述，保持每条建议的来源锚定不变。\",\n        \"输出叙述与可追溯审计轨迹，每条建议可回指到具体来源。\"\n      ],\n      \"output\": \"带来源锚定的结构化诊断叙述与可追溯审计轨迹。\",\n      \"success\": \"换一组代理输出后，报告中的每条诊断建议都能追溯到具体来源模态或文献。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-reporting\",\n        \"subdomain\": \"diagnostic-synthesis\",\n        \"task\": \"source-anchored-report-compilation\",\n        \"inputs\": [\n          {\n            \"type\": \"visual-attention-map\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"quantified-risk-estimation\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"retrieved-medical-literature\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"structured-diagnostic-narrative\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"traceable-audit-trail\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"treating explainability as a standalone algorithmic mechanism,\\nthe architecture employs a dedicated Reporting Agent to aggregate deterministic outputs from the specialized modules.\\nThis agent compiles visual attention maps from the Radiology\\nAgent, quantified risk estimations from the Statistical Agent, and\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：报告模板与来源锚定格式。\",\n      \"本项为当前模型完成的文本聚合，不复现原论文实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"换一组代理输出后，报告中的每条诊断建议都能追溯到具体来源模态或文献。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入（匿名）：R-1 视觉注意力图提示图像右侧模糊灶区；S-1 量化风险估计给出风险数值与区间；E-1 检索文献给出相关疾病风险因素结论。逐条登记三类模态均可用。第 2 步生成三条以上建议，每条带锚点（如 [R-1]、[S-1]、[E-1]），综合建议可按需要带多个锚点。第 3 步编译为含“放射所见/统计风险估计/文献依据/综合建议”分节的结构化叙述，每节建议均保留锚点。第 4 步审计链路逐条可回指，四字段判定：all_recommendations_anchored=true、report_structured_narrative=true、traceable_audit_trail=true、source_modality_count_in_report=3。\",\n  \"negative\": \"边界反例（仅替换一个条件）：输入中放射视觉注意力图与统计风险估计缺失（仅保留 E-1 文献条目），其余处理不变。第 1 步登记 E-1 为唯一可用条目，R、S 记为 0 项并在缺项说明注明缺失。第 2 步仅能基于 E-1 生成建议，锚点只能为 [E-1]（不得编造 R/S 来源）。第 3 步叙述可保留“放射/统计本类无可用输出”的分节说明，无编造内容。第 4 步判定：all_recommendations_anchored=true（现有建议全部锚定）、report_structured_narrative=true、traceable_audit_trail=true、source_modality_count_in_report=1（只有 E 被引作锚点）；若进一步改为三类输入全空，则空报告：四字段为 false、false、false、0。\"\n}"
+    }
+  ]
+}

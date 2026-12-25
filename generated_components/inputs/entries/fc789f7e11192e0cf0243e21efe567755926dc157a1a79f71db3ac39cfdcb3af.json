@@ -1,0 +1,49 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:8cd213d4668130531349190ca5efb468e3e3c412a09a8c19c345776008b0e343",
+    "type": "skill",
+    "name": "rollout-length-efficiency",
+    "description": "适用于使用者提供的单次 agent rollout 完整记录（各轮输出文本、是否发出 terminate、是否达到 turn budget、长度计量单位）。本技能以响应长度为工具使用效率代理指标，判定终止方式并给出逐轮长度及统计量，供核对长度与终止方式。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：响应长度的具体计量单位（字符数、token 数或轮数）原文未交代，需与使用者确认或随记录提供；若确认为 token 数且记录未附计数，则该计量无法完成。",
+      "待确认：turn budget 的具体数值与配置方式原文未交代，因此判定 turn budget 终止只能依据记录中标注的达到预算停止事件，不得臆设计数阈值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "agent",
+      "subdomain": "rollout",
+      "task": "response-length-analysis",
+      "inputs": [
+        {
+          "type": "rollout-record",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "length-summary",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: rollout-length-efficiency\ndescription: \"适用于使用者提供的单次 agent rollout 完整记录（各轮输出文本、是否发出 terminate、是否达到 turn budget、长度计量单位）。本技能以响应长度为工具使用效率代理指标，判定终止方式并给出逐轮长度及统计量，供核对长度与终止方式。\"\n---\n\n# rollout-length-efficiency\n## 输入\n一次 agent rollout 的完整记录：每轮的输出文本，每轮是否发出 terminate，以及是否因达到 turn budget 而停止。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 解析使用者提供的单次 agent rollout 完整记录，逐轮提取输出文本与终止相关事件，不补造记录中缺失的轮次。\n- 轮次：有输出文本的轮（文本为空或缺失的轮不计入长度统计），逐轮保留其输出文本。\n- 终止信号：记录中 agent 发出 terminate 的轮；记录中因达到 turn budget 而停止的事件及其数值/配置（若记录未给出，不臆设阈值）。\n   预期 逐轮清单（轮号、输出文本）与终止信号集合（terminate 轮、turn budget 停止事件），来自原始记录。\n   失败时 记录缺失或无法解析时停止，向用户报告缺少 rollout 记录并指出缺失字段。\n2. 确定响应长度的计量单位并逐轮计量。\n- 单位取值：char（逐轮文本字符数）、token（记录已提供的逐轮 token 计数）、turn（有文本的轮数）；记录明确给出则采用，未给出时向用户确认后再计量。\n- 若为 token 且记录未附带逐轮计数，则该计量无法完成，length_total、length_mean、length_min、length_max、length_median 均为 null，response_length_unit 置 token，其余可判定字段照常给出。\n- 不使用估算值替代记录中的 token 计数；全程统一同一单位。\n   预期 response_length_unit（char/token/turn 或 null）与逐轮响应长度列表（有文本的轮，单位同上）。\n   失败时 单位不可确认或 token 计数缺失时，长度相关字段置 null，不猜测补齐，继续执行终止方式判定。\n3. 判定终止方式 termination_reason。\n- 仅当 agent 发出 terminate 时取 terminate。\n- 仅当因达到 turn budget 而停止时取 turn_budget。\n- 两者同时发生或无法判定时取 null；不自行设定轮数阈值推断 turn_budget。\n   预期 termination_reason（terminate / turn_budget / null）及判定依据。\n   失败时 记录未标明终止事件或证据冲突时取 null，不阻止后续长度统计。\n4. 按终止方式界定统计范围并汇总响应长度。\n- measured_rounds：统计范围内有输出文本的轮数；terminate 与 turn_budget 均统计全部有文本轮，数值不取整。\n- length_total：各轮响应长度之和，包含触发终止的那一轮；不舍入。\n- length_mean：length_total / measured_rounds，不舍入，循环小数保留至少 10 位。\n- length_min、length_max：单轮响应长度的最小值、最大值。\n- length_median：中位数；轮数为偶数时取中间两值算术平均，不舍入。\n- 当 measured_rounds 为 0、单位不可确认或长度不可得时，上述统计量取 null；termination_reason 为 null 时仍统计全部有文本轮并在结果中注明终止方式未判定。\n   预期 按终止方式（terminate / turn_budget）界定的长度汇总字段：measured_rounds、length_total、length_mean、length_min、length_max、length_median、response_length_unit、termination_reason。\n   失败时 统计条件不满足时对应字段为 null，不臆造数值；其余字段照常完成。\n5. 输出最终结果：逐轮响应长度数值、termination_reason、response_length_unit 及 measured_rounds、length_total、length_mean、length_min、length_max、length_median，明确标注终止方式为 terminate 或 turn_budget（未判定时写 null），供与原始记录逐项核对。\n   预期 可核对的响应长度数值与按终止方式区分的长度汇总（含 response_length_unit、termination_reason 及全部长度字段）。\n   失败时 若终止方式为 null 或长度字段为 null，在结果中显式标注缺项与原因，不编造补齐。\n## 输出\n逐轮响应长度数值及按终止方式（terminate / turn budget）区分的响应长度分组汇总，并标注该 rollout 的终止方式。\n## 完成条件\n对任意新 rollout 记录，输出可核对的响应长度数值，明确标注终止方式为 terminate 或 turn budget，长度统计与记录中的实际输出一致。\n对任意新 rollout 记录，输出可核对的响应长度数值，并明确标注其终止方式为 terminate 或 turn budget；长度统计与记录中的实际输出一致\n## 离线自检\n正常输入 合成记录：共 3 轮，均使用单位 char 统计；第 1 轮输出 10 字符，第 2 轮输出 20 字符，第 3 轮输出 30 字符并在该轮发出 terminate 且未达 turn budget。步骤 1 得逐轮文本与 terminate 信号；步骤 2 得单位 char、逐轮长度 10/20/30；步骤 3 得 termination_reason=terminate；步骤 4 统计全部有文本轮 measured_rounds=3，length_total=60，length_mean=20，length_min=10，length_max=30，length_median=20；步骤 5 输出逐轮长度与上述汇总，标注 terminate。\n条件不满足 合成记录：共 2 轮均无输出文本（空输出），未发出 terminate 而因达到 turn budget 停止，记录附带单位 char。步骤 1 解析得无有文本轮且存在 turn budget 停止事件；步骤 2 得单位 char、逐轮长度列表为空；步骤 3 得 termination_reason=turn_budget；步骤 4 因 measured_rounds=0，length_total、length_mean、length_min、length_max、length_median 均置 null；步骤 5 输出 termination_reason=turn_budget、measured_rounds=0、response_length_unit=char 及各长度统计 null，并显式标注长度统计缺项原因。\n## 限制\n待确认：响应长度的具体计量单位（字符数、token 数或轮数）原文未交代，需与使用者确认或随记录提供；若确认为 token 数且记录未附计数，则该计量无法完成。\n待确认：turn budget 的具体数值与配置方式原文未交代，因此判定 turn budget 终止只能依据记录中标注的达到预算停止事件，不得臆设计数阈值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"rollout-length-efficiency\",\n    \"functionIds\": [\n      \"rollout-length-efficiency\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"rollout-length-efficiency 的输入（一次 agent rollout 的完整记录：每轮输出文本、每轮是否发出 terminate、是否达到 turn budget）由使用者直接提供，且无需访问输入以外的对象或改变外部状态。原文给出的规则明确：以响应长度作为工具使用效率的代理指标，rollout 在 agent 发出 terminate 或达到 turn budget 时停止；据此按终止方式分组汇总长度即可。该类统计、计数与分组可直接由当前 DSH 模型完成，无需专门训练的权重、嵌入向量或外部工具；cli、MCP、skill 目录中无面向 rollout 记录的组件，dsh-plugin 不适用于对该类给定记录做一次性静态分析；移除本项将缺少按终止方式分组的响应长度统计这一唯一交付结果。上述数字按原文逻辑计算，不复现论文中的实验分数。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"To probe this gap, we analyze response length as a proxy for tool usage efficiency. \\n\\nA rollout stops when the\\nagent emits terminate or hits a turn budget.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一次 agent rollout 的完整记录：每轮的输出文本，每轮是否发出 terminate，以及是否因达到 turn budget 而停止。\",\n      \"steps\": [\n        \"解析用户提供的 rollout 记录，逐轮提取输出文本，不补造记录中缺失的轮次。\",\n        \"按响应长度的计量单位逐轮统计长度；统一使用同一单位（单位选择见 gaps，原文未指定，若为 token 数必须用记录已提供的计数，不得以猜算替代）。\",\n        \"判定终止方式：agent 发出 terminate 记为 terminate 终止；达到 turn budget 仍未 terminate 记为 turn budget 终止。\",\n        \"按终止方式分组汇总各轮响应长度（轮数、总长度、逐轮长度或均值等统计量）。\",\n        \"输出逐轮长度数值及按 terminate / turn budget 区分的分组汇总，并明确标注终止方式，供使用者与原始记录逐项核对。\"\n      ],\n      \"output\": \"逐轮响应长度数值及按终止方式（terminate / turn budget）区分的响应长度分组汇总，并标注该 rollout 的终止方式。\",\n      \"success\": \"对任意新 rollout 记录，输出可核对的响应长度数值，明确标注终止方式为 terminate 或 turn budget，长度统计与记录中的实际输出一致。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"agent\",\n        \"subdomain\": \"rollout\",\n        \"task\": \"response-length-analysis\",\n        \"inputs\": [\n          {\n            \"type\": \"rollout-record\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"length-summary\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"To probe this gap, we analyze response length as a proxy for tool usage efficiency. \\n\\nA rollout stops when the\\nagent emits terminate or hits a turn budget.\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：响应长度的具体计量单位（字符数、token 数或轮数）原文未交代，需与使用者确认或随记录提供；若确认为 token 数且记录未附计数，则该计量无法完成。\",\n      \"待确认：turn budget 的具体数值与配置方式原文未交代，因此判定 turn budget 终止只能依据记录中标注的达到预算停止事件，不得臆设计数阈值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新 rollout 记录，输出可核对的响应长度数值，并明确标注其终止方式为 terminate 或 turn budget；长度统计与记录中的实际输出一致\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成记录：共 3 轮，均使用单位 char 统计；第 1 轮输出 10 字符，第 2 轮输出 20 字符，第 3 轮输出 30 字符并在该轮发出 terminate 且未达 turn budget。步骤 1 得逐轮文本与 terminate 信号；步骤 2 得单位 char、逐轮长度 10/20/30；步骤 3 得 termination_reason=terminate；步骤 4 统计全部有文本轮 measured_rounds=3，length_total=60，length_mean=20，length_min=10，length_max=30，length_median=20；步骤 5 输出逐轮长度与上述汇总，标注 terminate。\",\n  \"negative\": \"合成记录：共 2 轮均无输出文本（空输出），未发出 terminate 而因达到 turn budget 停止，记录附带单位 char。步骤 1 解析得无有文本轮且存在 turn budget 停止事件；步骤 2 得单位 char、逐轮长度列表为空；步骤 3 得 termination_reason=turn_budget；步骤 4 因 measured_rounds=0，length_total、length_mean、length_min、length_max、length_median 均置 null；步骤 5 输出 termination_reason=turn_budget、measured_rounds=0、response_length_unit=char 及各长度统计 null，并显式标注长度统计缺项原因。\"\n}"
+    }
+  ]
+}

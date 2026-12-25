@@ -1,0 +1,53 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:4fb26a34156fcf3b7a89558e9e8292b8a7f60bad2444027d90d5ab9fbbb160c8",
+    "type": "skill",
+    "name": "template-coverage-eval",
+    "description": "对演化后模板键集合与留出报告做临床概念抽取与语义匹配，输出逐概念匹配结果（match 与 matched_key）并给出 case-macro 与 key-micro 两级模板覆盖率及可追溯核对字段。用于在留出报告上评估模板槽位对临床概念的覆盖程度。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "留出集划分方式待确认，需用户提供留出报告。",
+      "case-macro 与 key-micro 的具体聚合公式原文未给出，需在规程中明确或由用户提供。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "radiology",
+      "subdomain": "template-evaluation",
+      "task": "template-coverage-evaluation",
+      "inputs": [
+        {
+          "type": "template",
+          "format": "json"
+        },
+        {
+          "type": "held-out-report",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coverage-metrics",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: template-coverage-eval\ndescription: \"对演化后模板键集合与留出报告做临床概念抽取与语义匹配，输出逐概念匹配结果（match 与 matched_key）并给出 case-macro 与 key-micro 两级模板覆盖率及可追溯核对字段。用于在留出报告上评估模板槽位对临床概念的覆盖程度。\"\n---\n\n# template-coverage-eval\n## 输入\n演化后的模板 T⋆ 的键集合，以及留出报告（held-out reports）。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 从输入中确认两类必需输入：演化后模板键集合（来自模板 T⋆ 的键列表）与留出报告集合（held-out reports，每份为自由文本放射学报告）。\n- 若任一输入缺失或无语义内容（模板键集合为空、留出报告集为空），不臆造数据，停止并报告缺项。\n- 若用户仅提供部分留出报告，按实际提供者评测并记录报告数，注明留出集划分方式尚未确认。\n- 对每份留出报告抽取临床概念键列表 keys：识别报告中表达的临床发现、解剖部位、征象、异常与诊断性说法，转为规范、简短的概念键字符串；不纳入背景叙述或纯语法成分；保留原文中的限定信息（部位、侧别、程度、不确定性）到概念键措辞中。\n- 报告无任何临床概念时其 keys 为空列表，仍保留该报告计入分母，不以 0 替代未抽取。\n- 输出每份报告的概念键列表，作为后续匹配输入。\n   预期 每份留出报告的概念键列表（report_id → keys[]），以及模板键集合（template_keys[]）。\n   失败时 模板键集合或留出报告集缺失/为空，则停止并报告缺项，不输出覆盖率。单个报告抽取异常时按缺项报告，不用猜测值补齐。\n2. 对每份报告的每个概念键逐一执行语义匹配，模板键集合在整个评测中固定不变。\n- 判据：概念键与某模板键在语义上指同一临床概念（可接受同义术语、缩写展开、解剖层级或措辞差异），即判 match=true，matched_key 填该模板键原字符串；仅在语义上无对应模板键时判 match=false，matched_key 填空串。不因字面完全相同而无视语义差异，也不因措辞相近而强行匹配。\n- 每个概念键恰返回一个结果，格式为 {\"match\": true/false, \"matched_key\": \"...\"}。\n- 可追溯核对：match=true 时 matched_key 必须是本次模板键集合中的原字符串；match=false 时 matched_key 必须为空串。前者违反则记为 matched_key_in_template_keyset=false。\n- 对同一概念键若实现存在多次采样判定，以每次独立判定并保留全部结果；最终是否取一致或多数需由用户确认，不得自行编造汇总规则。\n- 匹配结果仅由语义判断给出，不得把数量、字段存在与否等无关信息当作匹配依据。\n   预期 逐概念匹配记录（report_id, concept_key, match, matched_key），以及可追溯性核对字段 matched_key_in_template_keyset。\n   失败时 若无法完成某概念键的语义判定（如输入概念键为空串或不可读），该概念键标记为缺项并在报告中列出，不默认 match=false 或 true；其余概念键照常完成。\n3. 逐概念记录写入并按固定公式做两级聚合，全部指标均按精确值计算、不提前舍入。\n- 报告概念键总数按概念键出现次数计（跨报告重复分别计数）：concept_key_count_total；匹配成功数为其中 match=true 的条数：concept_key_count_matched。\n- key_micro_coverage = concept_key_count_matched / concept_key_count_total（全部留出报告合并计算）；concept_key_count_total=0 时该指标无定义，不写 0。\n- 对每份留出报告计算其概念键中 match=true 的比例（分母为该报告的概念键数），再对所有完成匹配的留出报告取算术平均，得 case_macro_coverage；若某报告无概念键或留出报告集为空，该指标无定义，不写 0。\n- 保留至少 10 位小数，不作提前舍入。\n- report_count_evaluated 为实际完成匹配并纳入 case-macro 聚合的报告数，须等于留出报告集大小，用于确认分母与范围一致。\n- unmatched_concept_keys_present：存在至少一个 match=false 且 matched_key 为空串的概念键即为 true，否则 false（用于区分无未覆盖概念与未执行匹配）。\n- matched_key_in_template_keyset：是否存在任一 match=true 而 matched_key 不在模板键集合、或 match=false 而 matched_key 非空串；存在即 false，全部合规即 true。\n- 该两级聚合公式原文未逐字给出，按本规程明确定义执行；若用户给出与原文附录一致的其它聚合定义，按用户确认的定义替换并在报告中注明。\n   预期 聚合指标对象：concept_match_rate（case_macro_coverage）、key_micro_coverage、concept_key_count_matched、concept_key_count_total、unmatched_concept_keys_present、matched_key_in_template_keyset、report_count_evaluated。\n   失败时 若 total=0 或留出报告集合为空，对应覆盖率标记为无定义并在报告中说明，不以 0 替代；若个别概念键判定缺项，则对应报告的 case-macro 分母仍按其概念键总数计入但匹配状态不明，报告该不确定性，不默认判为匹配或未匹配。\n4. 整合并输出最终结果。\n- 交付内容包含：per_concept_results（每份报告每个概念键的 match 与 matched_key，可追溯到概念键与模板键）、两级覆盖率指标对象（含四项计数与两项核对布尔值）、report_count_evaluated、模板键集合与留出报告数量说明。\n- 同时给出高层指标：case-macro 覆盖率（concept_match_rate）与 key-micro 覆盖率（key_micro_coverage），以及未覆盖概念键列表（match=false 的概念键及其所在报告），便于使用者核查模板槽位覆盖缺口。\n- 若任何指标无定义，显式输出为 null 并在报告中说明原因；不以 0 或猜测值补齐。\n- 说明两个模型差异：LLM 语义匹配由当前模型直接执行，更换模型可能改变具体匹配结果，不声称复现原论文分数。\n   预期 完整评测交付物：逐概念匹配结果、两级覆盖率指标、未覆盖概念键清单、无定义项说明与模型差异说明。\n   失败时 若前序步骤存在缺项致聚合无法完整计算，仍交付已完成部分并列出缺项与影响范围，不装作完整结果。\n## 输出\n模板覆盖率指标（case-macro 与 key-micro 两级）及逐概念匹配结果。\n## 完成条件\n每个留出报告概念都给出 match 布尔值与匹配到的模板键（无匹配时为空串）；覆盖率按两级聚合且可复算；匹配结果可追溯到具体概念键与模板键。\n每个留出报告概念都给出 match 布尔值与匹配到的模板键（无匹配时为空串）；覆盖率按两级聚合且可复算；匹配结果可追溯到具体概念键与模板键。\n## 离线自检\n正常输入 匿名合成输入：模板键集合为 [\"肺结节\",\"肝囊肿\",\"纵隔淋巴结肿大\"]；留出报告两份。报告 A 概念键 [\"双肺结节\",\"肝囊肿\"]，报告 B 概念键 [\"纵隔淋巴结肿大\",\"心包积液\"]。按步骤匹配：A 中双肺结节与肺结节语义对应（match=true，matched_key=肺结节），肝囊肿对应（true，肝囊肿）；B 中纵隔淋巴结肿大对应（true），心包积液无对应（false，\"\"）。聚合：total=4，matched=3，key_micro_coverage=0.7500000000；A 比例 1.0，B 比例 0.5，case_macro_coverage=0.7500000000；report_count_evaluated=2；unmatched_concept_keys_present=true；matched_key_in_template_keyset=true（所有 matched_key 均来自模板键集合，false 项均为空串）。\n条件不满足 边界合成输入：模板键集合为 [\"肺结节\",\"肝囊肿\"]；留出报告集为空列表（0 份）。步骤 1 识别报告集为空即停止，不进入匹配；total=0、key_micro_coverage 与 case_macro_coverage 均无定义（null，不以 0 代替），report_count_evaluated=0，向用户报告缺项。另设分支：报告仅含概念键 [\"心包积液\"] 且模板键集合非空时，该概念键 match=false、matched_key=\"\"，unmatched_concept_keys_present=true；此时 total=1、matched=0、key_micro_coverage=0.0000000000、case_macro_coverage=0.0000000000、report_count_evaluated=1、matched_key_in_template_keyset=true。\n## 限制\n留出集划分方式待确认，需用户提供留出报告。\ncase-macro 与 key-micro 的具体聚合公式原文未给出，需在规程中明确或由用户提供。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"template-coverage-eval\",\n    \"functionIds\": [\n      \"template-coverage-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"模板覆盖率评测由 LLM 对留出报告概念键与模板键集合做语义匹配并两级聚合，无可用 CLI/MCP 入口；由当前模型直接完成匹配。移除它缺少覆盖率指标与逐概念匹配结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"concepts in held-out reports through LLM-based semantic matching, with coverage aggregated at\\nthe case-macro and key-micro levels (Appendix B.3.1). Information fidelity quantifies the agreement between reconstructed reports x̂ and the original held-out findings using ROUGE-1/2/L (Lin,\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Figure 55: System prompt for clinical concept extraction. \\n\\nReport concept key:\\n{report_key}\\nTemplate key set:\\n{template_keys}\\nOutput JSON only, using exactly the following format:\\n{\\n\\\"match\\\": true,\\n\\\"matched_key\\\": \\\"matched template key\\\"\\n}\\nIf no semantic match exists, return:\\n{\\n\\\"match\\\": false,\\n\\\"matched_key\\\": \\\"\\\"\\n}\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Output JSON only, using exactly the following format:\\n{\\n\\\"primary_diagnosis\\\": \\\"main diagnosis\\\",\\n\\\"key_findings\\\": [\\n\\\"finding1\\\",\\n\\\"finding2\\\"\\n],\\n\\\"recommendations\\\": \\\"recommendations\\\"\\n}\\n\\nFigure 54: System prompt for graph-assisted diagnostic reasoning. \\n\\nOutput JSON only, using exactly the following format:\\n{\\n\\\"keys\\\": [\\n\\\"concept_key_1\\\",\\n\\\"concept_key_2\\\",\\n\\\"...\\\"\\n]\\n}\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"演化后的模板 T⋆ 的键集合，以及留出报告（held-out reports）。\",\n      \"steps\": [\n        \"对每份留出报告抽取临床概念键列表（keys）。\",\n        \"对每个报告概念键与模板键集合执行语义匹配，返回 match 布尔值与 matched_key（无匹配时为空串）。\",\n        \"逐概念记录匹配结果，并写入可复算的两级聚合覆盖率（case-macro 与 key-micro）；聚合公式按原文附录，若输入仅给概念而未给公式须先确认。\",\n        \"输出逐概念匹配结果与两级覆盖率指标。\"\n      ],\n      \"output\": \"模板覆盖率指标（case-macro 与 key-micro 两级）及逐概念匹配结果。\",\n      \"success\": \"每个留出报告概念都给出 match 布尔值与匹配到的模板键（无匹配时为空串）；覆盖率按两级聚合且可复算；匹配结果可追溯到具体概念键与模板键。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"radiology\",\n        \"subdomain\": \"template-evaluation\",\n        \"task\": \"template-coverage-evaluation\",\n        \"inputs\": [\n          {\n            \"type\": \"template\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"held-out-report\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"coverage-metrics\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"concepts in held-out reports through LLM-based semantic matching, with coverage aggregated at\\nthe case-macro and key-micro levels (Appendix B.3.1). Information fidelity quantifies the agreement between reconstructed reports x̂ and the original held-out findings using ROUGE-1/2/L (Lin,\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"留出集划分方式待确认，需用户提供留出报告。\",\n      \"case-macro 与 key-micro 的具体聚合公式原文未给出，需在规程中明确或由用户提供。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个留出报告概念都给出 match 布尔值与匹配到的模板键（无匹配时为空串）；覆盖率按两级聚合且可复算；匹配结果可追溯到具体概念键与模板键。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"匿名合成输入：模板键集合为 [\\\"肺结节\\\",\\\"肝囊肿\\\",\\\"纵隔淋巴结肿大\\\"]；留出报告两份。报告 A 概念键 [\\\"双肺结节\\\",\\\"肝囊肿\\\"]，报告 B 概念键 [\\\"纵隔淋巴结肿大\\\",\\\"心包积液\\\"]。按步骤匹配：A 中双肺结节与肺结节语义对应（match=true，matched_key=肺结节），肝囊肿对应（true，肝囊肿）；B 中纵隔淋巴结肿大对应（true），心包积液无对应（false，\\\"\\\"）。聚合：total=4，matched=3，key_micro_coverage=0.7500000000；A 比例 1.0，B 比例 0.5，case_macro_coverage=0.7500000000；report_count_evaluated=2；unmatched_concept_keys_present=true；matched_key_in_template_keyset=true（所有 matched_key 均来自模板键集合，false 项均为空串）。\",\n  \"negative\": \"边界合成输入：模板键集合为 [\\\"肺结节\\\",\\\"肝囊肿\\\"]；留出报告集为空列表（0 份）。步骤 1 识别报告集为空即停止，不进入匹配；total=0、key_micro_coverage 与 case_macro_coverage 均无定义（null，不以 0 代替），report_count_evaluated=0，向用户报告缺项。另设分支：报告仅含概念键 [\\\"心包积液\\\"] 且模板键集合非空时，该概念键 match=false、matched_key=\\\"\\\"，unmatched_concept_keys_present=true；此时 total=1、matched=0、key_micro_coverage=0.0000000000、case_macro_coverage=0.0000000000、report_count_evaluated=1、matched_key_in_template_keyset=true。\"\n}"
+    }
+  ]
+}

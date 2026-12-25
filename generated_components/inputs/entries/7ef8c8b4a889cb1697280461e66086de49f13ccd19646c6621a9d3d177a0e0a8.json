@@ -1,0 +1,63 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:4840a9f56c6d6392d6a4009e134bb35e3ecc44d4ee3ecdc54c5f15313dcb6977",
+    "name": "py-main-05442f4d5ee1",
+    "source": {
+      "repository": "https://github.com/geteff1/ClinDiag",
+      "revision": "09dd1595c455d2828fd2a617e276801406146936"
+    },
+    "description": "py-main-05442f4d5ee1 --json <JSON 对象> · def main():\r\n    args = parse_args() ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "main",
+        "inputs": [],
+        "outputs": [],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-diagnosis",
+      "subdomain": "prompt-engineering",
+      "task": "expert-promped-diagnosis",
+      "inputs": [
+        {
+          "type": "patient-initial-presentation",
+          "format": "text"
+        },
+        {
+          "type": "expert-clinical-promp",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "stage-report",
+          "format": "json"
+        },
+        {
+          "type": "final-diagnosis",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/geteff1/ClinDiag\",\n  \"revision\": \"09dd1595c455d2828fd2a617e276801406146936\",\n  \"directory\": \"\",\n  \"bin\": \"py-main-05442f4d5ee1\",\n  \"python\": {\n    \"path\": \"code/trial_expert_prompt.py\",\n    \"sha256\": \"42c423e9bd8c2ff521662d99a36ea521baddf53e6a7ef776943afcb1c05d1a60\",\n    \"name\": \"main\",\n    \"signature\": \"def main():\\r\\n    args = parse_args()\",\n    \"description\": \"\",\n    \"parameters\": [],\n    \"returns\": \"\"\n  },\n  \"project\": {\n    \"entry\": \"code/trial_expert_prompt.py\",\n    \"root\": \"code\",\n    \"files\": [\n      {\n        \"path\": \"code/trial_expert_prompt.py\",\n        \"sha256\": \"42c423e9bd8c2ff521662d99a36ea521baddf53e6a7ef776943afcb1c05d1a60\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"autogen\",\n        \"scope\": \"direct\"\n      },\n      {\n        \"module\": \"tqdm\",\n        \"scope\": \"direct\",\n        \"declaration\": {\n          \"file\": \"requirements.txt\",\n          \"sha256\": \"e984363ee98257c21ceda7262f4cae3448fa11a7634e0e94204d9f207fca7a4c\",\n          \"requirement\": \"tqdm\"\n        }\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

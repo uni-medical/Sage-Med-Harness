@@ -1,0 +1,76 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:d7c2a601d7e0dda4628e01ca4fff346a080503f62cf6acb536aaaa8d48dcccc8",
+    "type": "skill",
+    "name": "clinical-note-agent-extraction",
+    "description": "从用户提供的临床病历文本中，按目标 Note 类型定位对应记录段，并依该类型预定义字段清单抽取各字段原文，输出合法 JSON；目标类型不存在时返回 content 为 \"_\" 的占位结果。适用于对新病历做结构化 Note 字段抽取，模型直接完成，无需外部服务。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "预定义接口 schema 的完整字段清单与 Note 类型枚举未在材料中给出，原文仅给出 Surgical Record、Postoperative Note、Discharge Record、Death Record 四类的字段示例（passageId 2、3、4），其余类型与字段待确认。",
+      "Note Agent 指令模板的完整提示词未给出，原文仅有占位返回片段（passageId 18）。",
+      "由当前模型（DeepSeek v4.1）执行而非论文实验中的 vLLM，模型差异可能影响抽取覆盖，不声称复现原实验分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical",
+      "subdomain": "medical-record",
+      "task": "note-field-extraction",
+      "inputs": [
+        {
+          "type": "clinical-note-text",
+          "format": "plain-text"
+        },
+        {
+          "type": "note-schema-spec",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "extracted-note-fields",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "clinical",
+      "subdomain": "medical-record",
+      "task": "missing-note-placeholder",
+      "inputs": [
+        {
+          "type": "clinical-note-text",
+          "format": "plain-text"
+        },
+        {
+          "type": "note-schema-spec",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "placeholder-result",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: clinical-note-agent-extraction\ndescription: \"从用户提供的临床病历文本中，按目标 Note 类型定位对应记录段，并依该类型预定义字段清单抽取各字段原文，输出合法 JSON；目标类型不存在时返回 content 为 \\\"_\\\" 的占位结果。适用于对新病历做结构化 Note 字段抽取，模型直接完成，无需外部服务。\"\n---\n\n# clinical-note-agent-extraction\n## 输入\n一份临床病历文本，以及目标 Note 类型和预定义接口 schema 中该类型要求的字段清单。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取用户提供的完整病历文本，以及目标 Note 类型和该类型要求的字段清单（若用户未给自定义清单，使用以下预定义清单）。\n- 预定义接口 schema 的四个 Note 类型及必填字段（Target 加粗者为该类型必填）：\n  1. Surgical Record：Surgical Time、Preoperative Diagnosis、Postoperative Diagnosis、Surgical Procedure Name、Anesthesia Method、Intraoperative Medications、Intraoperative Course、Surgical Grade。\n  2. Postoperative Note：Surgical Procedure Name、Postoperative Diagnosis、Surgical Time、Intraoperative Course、Postoperative Precautions、Preoperative Diagnosis。\n  3. Discharge Record：Admission Time、Discharge Time、Admission Diagnosis、Discharge Diagnosis、Admission Condition、Treatment Course、Discharge Orders、Discharge Condition。\n  4. Death Record：Admission Time、Death Time、Admission Diagnosis、Treatment Course、Cause of Death、Death Diagnosis、Admission Condition。\n- 如果目标类型不在上述四类中，或者用户没有给出该类型的字段清单，步骤 3 会按占位分支处理；不要自行编造该类型的字段。\n- 记下目标类型和字段清单，供后续步骤使用。\n   预期 已确认的输入：病历全文、目标 Note 类型、该类型字段清单（来自用户自定义或预定义 schema）。\n   失败时 如果病历全文为空，或目标 Note 类型缺失，就停止流程，并报告缺少的输入项；如果目标类型没有可用字段清单，就继续定位，但步骤 3 按占位分支返回并在报告中注明清单缺口。\n2. - 在病历全文里定位属于目标 Note 类型的记录段，并确定它的起止边界。\n- 匹配依据：记录段标题、签名/日期行，或内容类型（例如手术记录包含手术时间、术式、麻醉方法；出院记录包含入院时间、出院时间、出院诊断；死亡记录包含死亡时间、死亡原因）；也可以借助病历中常见的段落标签。\n- 若病历中存在多个同类型记录段，要逐个检查，并保留每个候选段的起止边界。\n- 只有当一段文本整体属于目标 Note 类型时，才把它当作目标段；局部内容相似（例如日常病程记录里夹带手术过程描述）不能直接视为该类型记录段存在；记录段结束位置以该段实际的记录结束标记为准（比如签名、日期行），不要在多处相似的结尾之间做模糊选择。\n- 记录定位结果：候选段有没有、位于何处，以及每段的起止区间。\n   预期 候选段列表：每项含该段的起止位置/文本范围；如果为空，就表示未找到目标类型记录段。\n   失败时 病历无法读取或为空时停止；定位存在歧义且无法确定起止边界时，保留候选段并继续到后续步骤，不做猜测合并。\n3. - 如果候选段列表为空（目标 Note 类型在病历中不存在），就按指令模板原样返回占位结果：{\"action2\": \"Generate\", \"content\": \"_\"}，不抽取任何字段，并结束流程。\n- 如果候选段非空，就选定与目标类型匹配的记录段（多个候选时按段内容是否包含该类型记录的特征字段来判断；仍无法唯一判定时，取全部候选段作为抽取范围并在结果中注明多段情况），然后进入下一步。\n   预期 如果不存在，就得到占位结果 {\"action2\": \"Generate\", \"content\": \"_\"}；如果存在，就得到已选定的目标段文本范围。\n   失败时 如果候选段为空，但病历实际含有该类型内容（只是格式异常），不要强行抽取；输出占位结果并提示需人工复核。\n4. - 对目标段内每个字段，只从该段文本中找对应内容；不改写、不补全、不引入段外或其他病历中的信息。\n- 字段边界按各字段语义确定，避免串入其他字段：例如 Admission Condition 与 Admission Auxiliary Examination 是两个不同字段，不能把辅助检查内容并入入院情况；Begin 与 End 的边界也按字段语义判断。\n- 判定原则：标签缺失时，可以借助背景知识识别明显对应的内容（例如麻醉方式描述中的“2% lidocaine 局部注射”），但只能取段内原文；找不到对应内容时，该字段记为占位 \"_\"；不要为凑齐字段而编造或概括。\n- 输出键名严格使用字段清单中的原文名称（包括如 Admisson/Admission、Intraoperative/Anesthesia 等原样拼写）。\n   预期 各字段的抽取文本或占位 \"_\"，每个值都能在目标段内找到直接对应文本；并记录字段—原文对应关系。\n   失败时 如果某字段无法在段内确定，就记 \"_\" 并在报告中列出该字段；如果目标段内所有字段都找不到，返回占位并注明；不猜测补齐。\n5. - 把抽取结果组织为一个 JSON 对象：顶层键为目标 Note 类型名，值为包含该类型字段清单的字段—内容对象；每个字段的值是第 4 步得到的文本或 \"_\"。\n- 输出必须是合法 JSON 字符串；生成后用 JSON 解析校验（例如 json.loads 或等价方式）；不要出现多余空白字符、未转义引号或尾随逗号。\n- 占位分支（目标类型不存在）时，按第 3 步返回 {\"action2\": \"Generate\", \"content\": \"_\"} 本身，不要包进目标类型键里。\n   预期 合法 JSON 字符串：目标类型存在时为 {\"<目标Note类型>\": {<字段>: <内容>, ...}}；不存在时为 {\"action2\": \"Generate\", \"content\": \"_\"}。\n   失败时 解析失败的话，报告 JSON 解析错误，并原样返回错误输出、不改写或补全；不进入结果交付。\n6. - 向用户交付第 5 步的 JSON 字符串作为最终结果。\n- 如果目标类型存在，要同时说明：输出字段齐全覆盖该类型字段清单，每个非 \"_\" 值都来自目标段原文。\n- 如果目标类型不存在，要按模板返回 {\"action2\": \"Generate\", \"content\": \"_\"}。\n- 补充说明本轮由当前模型直接执行抽取，未使用原研究的 vLLM，因此覆盖与措词可能有差异，不声称复现原实验分数。\n   预期 最终交付：一个可解析的 JSON 对象，键为目标 Note 类型（或占位 action2/content），符合成功判据。\n   失败时 如果前序步骤被标记停止或输出非法，就中止交付，并向用户报告缺项或解析错误。\n## 输出\n一个 JSON 对象，键为目标 Note 类型，值为按 schema 抽取的字段内容；目标类型不存在时返回 content 为 \"_\" 的占位结果。\n## 完成条件\n对任意新病历，输出为合法 JSON；目标 Note 类型存在时，输出包含该类型 schema 要求的字段且字段内容可在输入病历中找到对应文本；目标类型不存在时返回 content 为 \"_\" 的占位结果。\n对任意新病历，输出为合法 JSON；目标 Note 类型存在时，输出包含该类型 schema 要求的字段且字段内容可在输入病历中找到对应文本；目标类型不存在时返回 content 为 \"_\" 的占位结果。\n## 离线自检\n正常输入 合成输入：病历文本包含手术记录段“Surgical Record：Surgical Time 2022-04-16，Preoperative Diagnosis 左肾占位，Postoperative Diagnosis 肾移植术后，Surgical Procedure Name donor kidney transplantation，Anesthesia Method  endotracheal anesthesia 与 2% lidocaine 局部注射，Intraoperative Medications 无特殊，Intraoperative Course 手术顺利，Surgical Grade Ⅰ；并另含日常病程段”。目标类型为 Surgical Record。按步骤 2 定位该段起止边界；第 3 步判定存在，不返回占位；第 4 步按八个字段逐项取段内原文（麻醉方式取“endotracheal anesthesia 与 2% lidocaine 局部注射”）；第 5 步输出合法 JSON：{\"Surgical Record\": {\"Surgical Time\": \"2022-04-16\", \"Preoperative Diagnosis\": \"左肾占位\", \"Postoperative Diagnosis\": \"肾移植术后\", \"Surgical Procedure Name\": \"donor kidney transplantation\", \"Anesthesia Method\": \"endotracheal anesthesia，2% lidocaine 局部注射\", \"Intraoperative Medications\": \"无特殊\", \"Intraoperative Course\": \"手术顺利\", \"Surgical Grade\": \"Ⅰ\"}}；第 6 步交付并说明模型差异。\n条件不满足 合成输入：匿名病历只含日常病程段与检查报告，没有 Surgical Record、Postoperative Note、Discharge Record、Death Record 任何记录段；目标类型为 Surgical Record。按步骤 2 候选段列表为空；第 3 步按模板直接返回占位 {\"action2\": \"Generate\", \"content\": \"_\"}，不进入抽取；第 5、6 步原样交付该占位结果并注明目标类型不存在。另一个边界：若目标类型为计划外的 “Daily Progress Note” 且用户未给字段清单，第 3 步按占位保留并报告字段清单缺口，不自行编造字段。\n## 限制\n预定义接口 schema 的完整字段清单与 Note 类型枚举未在材料中给出，原文仅给出 Surgical Record、Postoperative Note、Discharge Record、Death Record 四类的字段示例（passageId 2、3、4），其余类型与字段待确认。\nNote Agent 指令模板的完整提示词未给出，原文仅有占位返回片段（passageId 18）。\n由当前模型（DeepSeek v4.1）执行而非论文实验中的 vLLM，模型差异可能影响抽取覆盖，不声称复现原实验分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"clinical-note-agent-extraction\",\n    \"functionIds\": [\n      \"note-agent-extraction\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"按 Note Agent 指令模板在病历中识别目标 Note 类型的段落，并按预定义接口 schema 抽取该类型要求的字段；目标类型不存在时返回 content 为 \\\"_\\\" 的占位结果。该流程仅靠当前模型处理用户提供的病历文本即可完成，无需外部服务；移除它会缺少按 Note schema 结构化抽取 Note 字段这一独立结果。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"| Surgical Record | Surgical Time, Preoperative Diagnosis, Postoperative Diagnosis, Surgical Procedure Name, Anesthesia Method, Intraoperative Medications, Intraoperative Course, **Surgical Grade** |\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"| Postoperative Note | Surgical Procedure Name, Postoperative Diagnosis, Surgical Time, Intraoperative Course, Postoperative Precautions, **Preoperative Diagnosis** |\\n| Discharge Record | Admission Time, Discharge Time, Admission Diagnosis, Discharge Diagnosis, Admission Condition, Treatment Course, Discharge Orders, **Discharge Condition** |\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"| Death Record | Admission Time, Death Time, Admission Diagnosis, Treatment Course, Cause of Death, Death Diagnosis, **Admission Condition** |\\n\\n\\n\\nRepository Layout (Top-Level)\\n\\nAll main scripts are placed at repository root for easy reproduction:\\n\\n- Inference (agent): `1-2-new-agent.py`, `1-2-new-agent-en.py`\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Extraction Instruction Templates\\n\\n### Note Agent\\n\\n\\n\\n{\\\"action2\\\": \\\"Generate\\\", \\\"content\\\": \\\"_\\\"},\\n\\n\\n(3) If the target section does not exist in the medical record, return:\\n\\n\\n### Section Agent\\n\\n\\n\\n{\\\"action2\\\": \\\"Generate\\\", \\\"content\\\": \\\"_\\\"},\\n\\n\\n(3) If the target field does not exist in the medical record, return:\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"一份临床病历文本，以及目标 Note 类型和预定义接口 schema 中该类型要求的字段清单。\",\n      \"steps\": [\n        \"读取用户提供的病历全文与目标 Note 类型，确认 schema 中该类型要求的字段清单（手术记录含 Surgical Time、Preoperative Diagnosis、Postoperative Diagnosis、Surgical Procedure Name、Anesthesia Method、Intraoperative Medications、Intraoperative Course、Surgical Grade 等示例字段）。\",\n        \"在病历中定位属于目标 Note 类型的段落（如 Surgical Record、Postoperative Note、Discharge Record、Death Record 对应的记录段），确定该段的起止边界。\",\n        \"若病历中不存在目标 Note 类型，按指令模板返回 {\\\"action2\\\": \\\"Generate\\\", \\\"content\\\": \\\"_\\\"} 占位结果，不抽取任何字段。\",\n        \"目标类型存在时，按 schema 字段清单逐字段抽取内容，每个字段只取自该 Note 段落内对应文本，不改写、不补全病历中无对应的内容。\",\n        \"将抽取结果组织为键为目标 Note 类型的 JSON 对象，校验为合法 JSON 后输出。\",\n        \"输出字符串解析失败则报告 JSON 解析错误，不改写或补全抽取结果。\"\n      ],\n      \"output\": \"一个 JSON 对象，键为目标 Note 类型，值为按 schema 抽取的字段内容；目标类型不存在时返回 content 为 \\\"_\\\" 的占位结果。\",\n      \"success\": \"对任意新病历，输出为合法 JSON；目标 Note 类型存在时，输出包含该类型 schema 要求的字段且字段内容可在输入病历中找到对应文本；目标类型不存在时返回 content 为 \\\"_\\\" 的占位结果。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"medical-record\",\n        \"task\": \"note-field-extraction\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-note-text\",\n            \"format\": \"plain-text\"\n          },\n          {\n            \"type\": \"note-schema-spec\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"extracted-note-fields\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"| Surgical Record | Surgical Time, Preoperative Diagnosis, Postoperative Diagnosis, Surgical Procedure Name, Anesthesia Method, Intraoperative Medications, Intraoperative Course, **Surgical Grade** |\"\n        }\n      },\n      {\n        \"domain\": \"clinical\",\n        \"subdomain\": \"medical-record\",\n        \"task\": \"missing-note-placeholder\",\n        \"inputs\": [\n          {\n            \"type\": \"clinical-note-text\",\n            \"format\": \"plain-text\"\n          },\n          {\n            \"type\": \"note-schema-spec\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"placeholder-result\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"Extraction Instruction Templates\\n\\n### Note Agent\\n\\n\\n\\n{\\\"action2\\\": \\\"Generate\\\", \\\"content\\\": \\\"_\\\"},\\n\\n\\n(3) If the target section does not exist in the medical record, return:\\n\\n\\n### Section Agent\\n\\n\\n\\n{\\\"action2\\\": \\\"Generate\\\", \\\"content\\\": \\\"_\\\"},\\n\\n\\n(3) If the target field does not exist in the medical record, return:\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"预定义接口 schema 的完整字段清单与 Note 类型枚举未在材料中给出，原文仅给出 Surgical Record、Postoperative Note、Discharge Record、Death Record 四类的字段示例（passageId 2、3、4），其余类型与字段待确认。\",\n      \"Note Agent 指令模板的完整提示词未给出，原文仅有占位返回片段（passageId 18）。\",\n      \"由当前模型（DeepSeek v4.1）执行而非论文实验中的 vLLM，模型差异可能影响抽取覆盖，不声称复现原实验分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新病历，输出为合法 JSON；目标 Note 类型存在时，输出包含该类型 schema 要求的字段且字段内容可在输入病历中找到对应文本；目标类型不存在时返回 content 为 \\\"_\\\" 的占位结果。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：病历文本包含手术记录段“Surgical Record：Surgical Time 2022-04-16，Preoperative Diagnosis 左肾占位，Postoperative Diagnosis 肾移植术后，Surgical Procedure Name donor kidney transplantation，Anesthesia Method  endotracheal anesthesia 与 2% lidocaine 局部注射，Intraoperative Medications 无特殊，Intraoperative Course 手术顺利，Surgical Grade Ⅰ；并另含日常病程段”。目标类型为 Surgical Record。按步骤 2 定位该段起止边界；第 3 步判定存在，不返回占位；第 4 步按八个字段逐项取段内原文（麻醉方式取“endotracheal anesthesia 与 2% lidocaine 局部注射”）；第 5 步输出合法 JSON：{\\\"Surgical Record\\\": {\\\"Surgical Time\\\": \\\"2022-04-16\\\", \\\"Preoperative Diagnosis\\\": \\\"左肾占位\\\", \\\"Postoperative Diagnosis\\\": \\\"肾移植术后\\\", \\\"Surgical Procedure Name\\\": \\\"donor kidney transplantation\\\", \\\"Anesthesia Method\\\": \\\"endotracheal anesthesia，2% lidocaine 局部注射\\\", \\\"Intraoperative Medications\\\": \\\"无特殊\\\", \\\"Intraoperative Course\\\": \\\"手术顺利\\\", \\\"Surgical Grade\\\": \\\"Ⅰ\\\"}}；第 6 步交付并说明模型差异。\",\n  \"negative\": \"合成输入：匿名病历只含日常病程段与检查报告，没有 Surgical Record、Postoperative Note、Discharge Record、Death Record 任何记录段；目标类型为 Surgical Record。按步骤 2 候选段列表为空；第 3 步按模板直接返回占位 {\\\"action2\\\": \\\"Generate\\\", \\\"content\\\": \\\"_\\\"}，不进入抽取；第 5、6 步原样交付该占位结果并注明目标类型不存在。另一个边界：若目标类型为计划外的 “Daily Progress Note” 且用户未给字段清单，第 3 步按占位保留并报告字段清单缺口，不自行编造字段。\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:11ac3b293806747e8a37232a98bef903b933191c5c3792d7ba3a0ce2594ce3e8",
+    "type": "skill",
+    "name": "citation-validity-attribution-eval-skill",
+    "description": "对案例集合逐条由当前模型评审引用有效性，并在带标注子集上计算归属分类准确率，再与可得的 SIDER、PrimeKG 同口径结果并列对照；适用于新案例集的引用与归属质量验收。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "待确认：带标注子集的标注来源与规模。",
+      "待确认：SIDER 与 PrimeKG 的访问方式或数据版本，缺少时无法完成对照部分。",
+      "引用有效性与归属分类由 currentModel 作为评审者完成，与原论文评审模型不同可能改变结果，不声称复现原分数。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "evidence",
+      "subdomain": "citation-eval",
+      "task": "evaluate",
+      "inputs": [
+        {
+          "type": "case-set",
+          "format": "json"
+        },
+        {
+          "type": "labeled-subset",
+          "format": "json"
+        },
+        {
+          "type": "baseline-result",
+          "format": "json"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "citation-validity-report",
+          "format": "json"
+        },
+        {
+          "type": "attribution-accuracy",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: citation-validity-attribution-eval-skill\ndescription: \"对案例集合逐条由当前模型评审引用有效性，并在带标注子集上计算归属分类准确率，再与可得的 SIDER、PrimeKG 同口径结果并列对照；适用于新案例集的引用与归属质量验收。\"\n---\n\n# citation-validity-attribution-eval-skill\n## 输入\n待评估的案例集合（含引用与归属信息）、其中带标注的子集，以及用于对照的 SIDER 与 PrimeKG 数据或接口结果。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 输入为待评估案例集合（每条含案例ID、引用文本及所指来源材料）和其中带标注子集（每条含标注归属类别与是否归属分类正确的标注，可选附带 SIDER/PrimeKG 同子集判定）。\n- 以当前 DSH 模型为评审者，逐条核对引用是否有效：仅当所引来源明确存在、内容与引文一致且能支撑引文主张时判为“有效”，否则判为“无效”；引用无法定位到来源时判为“无法判定”。\n- 每条记录：案例ID、引文、来源标识、判定、判据依据。\n- 若某条缺少引文或来源信息致无法判定，记“无法判定”并计入失败，不猜测。\n- 本步骤只对给定材料评审，不引入外部检索，不得因换用当前模型就声称复现原评审分数。\n   预期 引用有效性判定表：每条案例含案例ID、引用有效性判定（有效/无效/无法判定）及逐条判据；并汇总评审者=当前DSH模型。\n   失败时 若案例集合或某条引文/来源缺失，标该条“无法判定”并报告缺项，不中断其余案例评审；若整个输入为空，停止并报告缺少案例输入。\n2. - 仅从输入中取出带标注子集（有归属标注的案例），逐条将案例的归属分类与标注类别比较，判定“一致/不一致”，并写判据。\n- 标注子集无归属标注时该条记为未标注、不纳入后续计分。\n- 本步骤不统计准确率，只产出逐条比较记录。\n- 归属分类未给出时不得杜撰，记“判定缺失”。\n   预期 带标注子集归属比较表：每条含案例ID、案例归属类别、标注类别、一致/不一致判定及判据。\n   失败时 若带标注子集为空，说明无带标注案例，后续准确率记为 null；若某条缺归属分类，记“判定缺失”并报告，不推测补齐。\n3. - 汇总第1步引用有效性判定：分别统计有效、无效、无法判定的案例数，口径覆盖全部案例。\n- 对带标注子集计算归属分类准确率 = 一致案例数 ÷ 带标注案例数（仅计有效判定一致/不一致的条目，分母为0时为 null；数值保持0至1不提前舍入）。\n- 输出时注明评审者为当前 DSH 模型，如与原论文评审模型不同须注明不声称复现原分数。\n- 同时统计带标注且引用有效且归属判定一致的案例数，供对照字段 cited_attribution_correct_count 使用。\n- citation_valid_case_count 取有效案例数；带标注但未参与判定者不计入准确率分母。\n   预期 汇总：citation_valid_case_count（有效案例数）、各判定计数、attribution_correct_count（一致案例数）、带标注案例数、attribution_accuracy（0至1或null）、cited_attribution_correct_count，并注明评审者=当前DSH模型。\n   失败时 若带标注案例数为0，attribution_accuracy 置 null 并报告；若案例集合为空则引用计数不可计算，报告缺项。\n4. - 若输入已提供同带标注子集上按同一标注口径得出的 SIDER 对照值（sider_comparison_value）或 PrimeKG 对照准确率（primekg_comparison_accuracy），直接并列输出，并与本流程 atttribution_accuracy 同表对照。\n- 若未提供，则按当前输入将对应字段记 null，写明对照未完成，不臆造数值。\n- 最后交付完整结果：逐条引用有效性判定与判据、带标注子集上的归属分类准确率、与 SIDER、PrimeKG 的对照表（有值则列出，无值标 null 并注明未完成）。\n- 校对 fixed_fixed 字段定义：此固定字段列表按需求字段定义保留（如 sider_comparison_value、primekg_comparison_accuracy 等）。\n   预期 最终交付：逐条引用有效性判定与判据；带标注子集归属分类准确率数值；SIDER/PrimeKG 对照表（缺数据处标 null 并说明未完成）。\n   失败时 若 SIDER 或 PrimeKG 对照数据不可得，只跳过对应对照输出，其余结果照常完成，并报告缺少同口径对照数据及版本说明。\n## 输出\n逐条案例的引用有效性判定与判据；带标注子集上的归属分类准确率；与 SIDER、PrimeKG 的指标对照表。\n## 完成条件\n对每个案例给出引用有效性判定；在带标注子集上给出归属分类准确率数值；结果中明确列出与 SIDER 和 PrimeKG 的对照。\n对每个案例给出引用有效性判定；在带标注子集上给出归属分类准确率数值；结果中明确列出与 SIDER 和 PrimeKG 的对照。\n## 离线自检\n正常输入 合成正常输入：3条案例，其中2条带标注（分别含引用来源与标注类别）；用当前模型对第1步逐条判定引用皆有效；第2步两条归属分类均与标注一致。结果：citation_valid_case_count=3，attribution_correct_count=2，attribution_accuracy=1.0，cited_attribution_correct_count=2；若输入附带 SIDER 值0.8、PrimeKG 值0.75 则并列输出，否则对应字段 null 并注明未完成。\n条件不满足 合成异常输入：2条案例，均无来源信息致引用无法判定，且带标注子集为空。结果：第1步两条均判“无法判定”，citation_valid_case_count=0；第2步无带标注比较；第3步带标注数为0，attribution_accuracy 为 null 并报告；第4步 SIDER/PrimeKG 缺数据记 null，注明对照未完成。其余已得结果照常输出。\n## 限制\n待确认：带标注子集的标注来源与规模。\n待确认：SIDER 与 PrimeKG 的访问方式或数据版本，缺少时无法完成对照部分。\n引用有效性与归属分类由 currentModel 作为评审者完成，与原论文评审模型不同可能改变结果，不声称复现原分数。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"citation-validity-attribution-eval-skill\",\n    \"functionIds\": [\n      \"citation-validity-and-attribution-eval\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"论文按引用有效性评估，并在带标注子集上按归属分类准确率评估，与 SIDER 和 PrimeKG 对照；引用有效性判定与归属分类准确率统计可由 currentModel 作为评审者直接完成，目录中无组件覆盖该评测，故新建 skill。与 SIDER、PrimeKG 的对照需其数据或接口，属待配置资源。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"This division keeps outputs as auditable\\nhypotheses rather than autonomous recommendations.\\n\\n\\n\\nHuman Review\\n\\nMemory / Provenance Log\\n\\n\\n\\nagainst SIDER and PrimeKG, by citation validity, and by\\nattribution classification accuracy on a labeled subset of\\ncases. \\n\\nEvidence grounding is assessed by support recall@k\\n2\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"待评估的案例集合（含引用与归属信息）、其中带标注的子集，以及用于对照的 SIDER 与 PrimeKG 数据或接口结果。\",\n      \"steps\": [\n        \"逐条读取待评估案例的引用与归属信息，由 currentModel 作为评审者核对该引用是否有效，并把每条引用有效性的判据与判定结果逐条记录。\",\n        \"仅在带标注的子集上，逐条比较案例的归属分类与标注类别，记录一致或不一致的判据。\",\n        \"统计带标注子集上的归属分类准确率（一致条数除以标注条数）及引用有效性结果汇总，注明评委为 currentModel，不声称复现原论文分数。\",\n        \"读取 SIDER 与 PrimeKG 的对应评测数据或接口结果，与本流程结果按同一指标并列对照；缺失该数据时写明未完成对照。\"\n      ],\n      \"output\": \"逐条案例的引用有效性判定与判据；带标注子集上的归属分类准确率；与 SIDER、PrimeKG 的指标对照表。\",\n      \"success\": \"对每个案例给出引用有效性判定；在带标注子集上给出归属分类准确率数值；结果中明确列出与 SIDER 和 PrimeKG 的对照。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"evidence\",\n        \"subdomain\": \"citation-eval\",\n        \"task\": \"evaluate\",\n        \"inputs\": [\n          {\n            \"type\": \"case-set\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"labeled-subset\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"baseline-result\",\n            \"format\": \"json\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"citation-validity-report\",\n            \"format\": \"json\"\n          },\n          {\n            \"type\": \"attribution-accuracy\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"This division keeps outputs as auditable\\nhypotheses rather than autonomous recommendations.\\n\\n\\n\\nHuman Review\\n\\nMemory / Provenance Log\\n\\n\\n\\nagainst SIDER and PrimeKG, by citation validity, and by\\nattribution classification accuracy on a labeled subset of\\ncases. \\n\\nEvidence grounding is assessed by support recall@k\\n2\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"待确认：带标注子集的标注来源与规模。\",\n      \"待确认：SIDER 与 PrimeKG 的访问方式或数据版本，缺少时无法完成对照部分。\",\n      \"引用有效性与归属分类由 currentModel 作为评审者完成，与原论文评审模型不同可能改变结果，不声称复现原分数。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对每个案例给出引用有效性判定；在带标注子集上给出归属分类准确率数值；结果中明确列出与 SIDER 和 PrimeKG 的对照。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入：3条案例，其中2条带标注（分别含引用来源与标注类别）；用当前模型对第1步逐条判定引用皆有效；第2步两条归属分类均与标注一致。结果：citation_valid_case_count=3，attribution_correct_count=2，attribution_accuracy=1.0，cited_attribution_correct_count=2；若输入附带 SIDER 值0.8、PrimeKG 值0.75 则并列输出，否则对应字段 null 并注明未完成。\",\n  \"negative\": \"合成异常输入：2条案例，均无来源信息致引用无法判定，且带标注子集为空。结果：第1步两条均判“无法判定”，citation_valid_case_count=0；第2步无带标注比较；第3步带标注数为0，attribution_accuracy 为 null 并报告；第4步 SIDER/PrimeKG 缺数据记 null，注明对照未完成。其余已得结果照常输出。\"\n}"
+    }
+  ]
+}

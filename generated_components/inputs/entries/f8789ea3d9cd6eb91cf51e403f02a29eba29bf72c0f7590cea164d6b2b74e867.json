@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:2cc72a04b6cb2d7f186dc39d6be7204368255990f34e9cb29739d3cdddd924d2",
+    "type": "skill",
+    "name": "imaging-agent-subtask-evaluation",
+    "description": "根据带参考标准的多模态CT逐例记录与影像代理结构化输出，分别对NCCT出血筛查、CTA大血管闭塞识别和CTP灌注缺损评估计算TP/FN/FP/TN及七项指标并输出雷达式汇总。不可明确二分类的预测列为不可评估并排除；NCCT结果须标注不能作为独立出血排除步骤。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "各子任务参考标准的判定口径（NCCT 出血、CTA LVO、CTP 灌注缺损的阳性定义）原文未逐项给出，需在规程中明确。",
+      "需带参考标准的多模态 CT 影像病例（NCCT、CTA、CTP）配对数据，由使用者提供。",
+      "不声称复现原论文数值，仅按所给逐例预测与标签计算。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "clinical-decision-support",
+      "subdomain": "imaging-evaluation",
+      "task": "imaging-subtask-evaluation",
+      "inputs": [
+        {
+          "type": "imaging-findings",
+          "format": "structured"
+        },
+        {
+          "type": "reference-standard",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "metric-summary",
+          "format": "structured"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: imaging-agent-subtask-evaluation\ndescription: \"根据带参考标准的多模态CT逐例记录与影像代理结构化输出，分别对NCCT出血筛查、CTA大血管闭塞识别和CTP灌注缺损评估计算TP/FN/FP/TN及七项指标并输出雷达式汇总。不可明确二分类的预测列为不可评估并排除；NCCT结果须标注不能作为独立出血排除步骤。\"\n---\n\n# imaging-agent-subtask-evaluation\n## 输入\n带参考标准的多模态 CT 影像病例（NCCT 出血、CTA 的 LVO、CTP 灌注缺损）与影像代理的结构化逐例输出。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 读取输入中的多模态CT逐例记录（每例至少含case_id，以及NCCT/CTA/CTP影像与参考标准、影像代理结构化输出），按三个子任务分别整理预测与参考标签，不补造预测。\n- 二分类规范化：仅当结构化输出对目标作出明确的阳性或阴性结论时，才视为可评估；缺失、不可解析、状态不确定、阳性与阴性并存、仅有检查建议而无结论者，均标为不可评估，记录case_id、子任务和原因，不进入后续分母。\n- NCCT：提取颅内出血“存在/不存在”的明确结论；参考标准为颅内出血阳性/阴性。仅写“建议复查”或“出血不确定”不构成阴性。\n- CTA：综合LVO presence、occlusion location与key vascular conclusion。若LVO状态或侧别不确定，先查同一病例输入中是否已包含血管分割工具生成的补充血管重建结论：若补充后形成明确LVO阳性（存在闭塞且位置/侧别一致）或明确阴性，则采用该结论；若补充后仍不确定、无明确补充结论、输出缺失、不可解析或自相矛盾，标为不可评估。\n- CTP：仅纳入具备CTP数据、参考标准完整且满足触发条件（CTA提示LVO且灌注影像可用）的病例。判读病例水平灌注异常，覆盖CBF、CBV、MTT、Tmax；参考阳性为存在灌注缺损/缺血异常，参考阴性须明确无异常（若按四参数记录，任一参数异常为阳性、四项均正常为阴性，缺项不得判阴性）。输出中明确肯定或否定病例水平灌注异常方可评估。\n- 分别输出三个子任务的可评估病例表（case_id、参考标签、规范化预测）和排除清单；参考标准缺失或仅部分记录者排除。\n   预期 三个子任务各自的可评估病例表（含case_id、参考二分类标签、规范化二分类预测）及不可评估排除清单（含case_id、子任务、原因）；CTP纳入病例同时标明确认满足CTP数据、参考完整与CTA提示LVO的触发条件。\n   失败时 若输入缺少某子任务的影像可用性、参考标准或结构化输出字段，不猜测或补造；将受影响病例列入排除清单并记录原因。若某子任务整体无可用数据，标记该子任务缺项，其余子任务继续；若三个子任务均无可评估记录，停止后续计算并交付缺项报告。\n2. 以第1步的三个可评估病例表为输入，逐子任务独立计数，排除病例不进入任何计数格。\n对每例比较规范化预测与参考标准：参考阳性且预测阳性记TP；参考阳性且预测阴性记FN；参考阴性且预测阳性记FP；参考阴性且预测阴性记TN。\n汇总每个子任务的TP、FN、FP、TN，计算可评估总数N=TP+FN+FP+TN、参考阳性数N_pos=TP+FN、参考阴性数N_neg=TN+FP，并记录排除数N_excl及对应case_id与原因。\n核对每个可评估病例恰落入TP/FN/FP/TN之一，且TP+FN+FP+TN=N；若计数与病例表不一致，不得调整配平，须中止该子任务并报告差异。无任何可评估病例时N=0且四项计数均为0，后续指标为null。\n   预期 三个子任务各自的计数表：TP、FN、FP、TN、N、N_pos、N_neg、N_excl，以及排除病例的case_id与原因；附计数与逐例表的核对结果。\n   失败时 若某可评估病例无法唯一归入TP/FN/FP/TN，或计数与逐例表不一致，中止该子任务的计数并向用户报告具体case_id与差异，保留原始证据；其余子任务照常完成。若某子任务无任何可评估病例，输出N=0、四项计数0并标注指标不可计算，不作为失败中止其余子任务。\n3. 由第2步各子任务计数独立计算七项指标，不提前舍入，保留计算精度（仅在展示时可按需四舍五入，不得用于后续计算）：\n- accuracy=(TP+TN)/(TP+FN+FP+TN)，N>0时计算，否则null；\n- sensitivity=TP/(TP+FN)，TP+FN>0时计算，否则null；\n- specificity=TN/(TN+FP)，TN+FP>0时计算，否则null；\n- PPV=TP/(TP+FP)，TP+FP>0时计算，否则null；\n- NPV=TN/(TN+FN)，TN+FN>0时计算，否则null；\n- F1=2*TP/(2*TP+FP+FN)，2*TP+FP+FN>0时计算，否则null；\n- balanced_accuracy=(sensitivity+specificity)/2，仅当敏感度与特异度均非null时计算，否则null。\n每个指标同时保留分子、分母与结果；null表示分母为0或基础指标不可计算，不得写成0。三个子任务分别计算，不得合并。\n   预期 三个子任务各自的七项指标表（accuracy、sensitivity、specificity、PPV、NPV、F1、balanced_accuracy），每项附分子、分母、结果；不可计算项为null。\n   失败时 分母为0时对应指标输出null并记录原因，不改为0或猜测值。若第2步某子任务因计数不一致中止，该子任务不计算指标并报告缺项；其余子任务继续计算。若某子任务七项均null，仍保留该子任务条目及原因。\n4. 汇总第3步三个子任务的七项指标，输出七轴雷达式汇总（以accuracy、sensitivity、specificity、PPV、NPV、F1、balanced_accuracy为七轴，三个子任务为三组系列），可用文本表或结构化雷达数据呈现，逐轴给出数值；null标为“不可计算(NA)”并注明原因（如无阳性病例导致敏感度不可计算、无阴性病例导致特异度不可计算），不得以0代替。\n同时附各子任务TP、FN、FP、TN、N、N_pos、N_neg、排除数及排除case_id，说明结果由第1步逐例记录可复算。\n在NCCT结果旁明确标注：NCCT出血评估敏感性不足，不得作为独立的出血排除或rule-out步骤，须由临床医师复核；三个子任务均只作上游分诊决策支持，不宣称独立诊断。\n若某子任务无可用指标，保留该子任务条目与NA说明；若部分指标可用则照常呈现，不作补齐。\n   预期 最终交付：三子任务七项指标表、七轴三系列雷达式汇总数据、各子任务计数与排除清单，以及NCCT不可作为独立出血排除步骤且须临床复核的明确警示。\n   失败时 若第3步未产生某子任务指标，仍交付其余子任务结果、缺项说明和含NA的雷达式汇总，不得补造数值。任何情况下不得省略NCCT非独立出血排除警示；若全部子任务均缺项，交付缺项报告与NA汇总。\n## 输出\n三个子任务各自的准确率、敏感度、特异度、PPV、NPV、F1 与平衡准确率，以及雷达图式汇总。\n## 完成条件\n每个子任务均给出上述七项指标，且可由逐例预测与参考标准复算；NCCT 出血评估明确标注不作为独立出血排除步骤。\n每个子任务均给出上述七项指标，且可由逐例预测与参考标准复算；NCCT出血评估明确标注不作为独立出血排除步骤。\n## 离线自检\n正常输入 合成正常输入（匿名）：①NCCT 4例：n1参+预+、n2参-预-、n3参-预+、n4参+预“出血不确定”。排除n4；TP=1,FN=0,FP=1,TN=1,N=3，acc=2/3,sen=1,spe=1/2,PPV=1/2,NPV=1,F1=2/3,bal=0.75。②CTA 4例：c1参+预+、c2参-预-、c3参+预-、c4参-预“LVO状态不确定，补充重建后仍不确定”。排除c4；TP=1,FN=1,FP=0,TN=1,N=3，acc=2/3,sen=1/2,spe=1,PPV=1,NPV=1/2,F1=2/3,bal=0.75。③CTP 2例（CTP数据可用、参考完整且CTA提示LVO）：t1参+预+、t2参-预-；TP=1,FN=0,FP=0,TN=1,N=2，acc=sen=spe=PPV=NPV=F1=bal=1。第4步按七轴三系列汇总，NCCT旁标注不作为独立出血排除、须临床复核，排除病例单列。\n条件不满足 合成边界输入（匿名）：CTA 2例：A参+预“LVO presence:yes, occlusion location:M1”判+；B参-预“LVO status uncertain，建议补充血管重建”，输入中无补充后明确结论。B不可评估并排除；TP=1,FN=0,FP=0,TN=0,N=1,N_pos=1,N_neg=0。acc=1,sen=1,spe=null,PPV=1,NPV=null,F1=1,bal=null（因特异度不可计算）。另NCCT仅1例参+但预测缺失，列不可评估并排除，N=0，七项均null；CTP无可用数据，标记缺项、七项null。最终输出含NA的七轴汇总、排除清单和NCCT非独立出血排除警示，不用猜测值补位。\n## 限制\n各子任务参考标准的判定口径（NCCT 出血、CTA LVO、CTP 灌注缺损的阳性定义）原文未逐项给出，需在规程中明确。\n需带参考标准的多模态 CT 影像病例（NCCT、CTA、CTP）配对数据，由使用者提供。\n不声称复现原论文数值，仅按所给逐例预测与标签计算。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"imaging-agent-subtask-evaluation\",\n    \"functionIds\": [\n      \"imaging-agent-subtask-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"输入为带参考标准的逐例影像代理预测与标签，三项子任务七项指标为确定性计数与比率计算，可由 currentModel 直接完成；仓库无此命令入口，choice 已通过 skill 承载；移除它则三个子任务的准确率、敏感度、特异度、PPV、NPV、F1 与平衡准确率无产出。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"rule-out step without clinician review. In CTA LVO detection, performance\\nwas more balanced, with an accuracy of 0.866, sensitivity of 0.883, and\\nspeciﬁcity of 0.851, supporting its role as a key branching node for downstream thrombectomy-oriented reasoning.\\nIn the subset with available CTP data and complete reference-standard\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Collectively, the framework improved the reliability, auditability, and clinical safety of generated recommendations.\\n\\n\\n\\nThe imaging agent achieved an accuracy of 0.850,\\nsensitivity of 0.938, speciﬁcity of 0.739, and F1 score of 0.875, representing\\nthe strongest overall performance among the three upstream tasks.\\n\\nDiscussion\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"summarizing accuracy, sensitivity (SEN), speciﬁcity (SPE), positive predictive value\\n(PPV), negative predictive value (NPV), F1 score, and balanced accuracy for the\\nthree corresponding subtasks. h Representative case showing multi-agent interpretation of NCCT, CTA and CTP, together with the patient information and the\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"带参考标准的多模态 CT 影像病例（NCCT 出血、CTA 的 LVO、CTP 灌注缺损）与影像代理的结构化逐例输出。\",\n      \"steps\": [\n        \"按三个子任务（NCCT 出血筛查、CTA 大血管闭塞识别、CTP 灌注缺损评估 CBF/CBV/MTT/Tmax）分别整理逐例预测与参考标签。\",\n        \"对每个子任务统计真阳性、假阳性、真阴性、假阴性计数。\",\n        \"由计数计算准确率、敏感度、特异度、阳性预测值、阴性预测值、F1 与平衡准确率。\",\n        \"汇总三个子任务的七项指标并以雷达图式汇总呈现；NCCT 出血评估明确标注不作为独立出血排除步骤。\"\n      ],\n      \"output\": \"三个子任务各自的准确率、敏感度、特异度、PPV、NPV、F1 与平衡准确率，以及雷达图式汇总。\",\n      \"success\": \"每个子任务均给出上述七项指标，且可由逐例预测与参考标准复算；NCCT 出血评估明确标注不作为独立出血排除步骤。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"clinical-decision-support\",\n        \"subdomain\": \"imaging-evaluation\",\n        \"task\": \"imaging-subtask-evaluation\",\n        \"inputs\": [\n          {\n            \"type\": \"imaging-findings\",\n            \"format\": \"structured\"\n          },\n          {\n            \"type\": \"reference-standard\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"metric-summary\",\n            \"format\": \"structured\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"summarizing accuracy, sensitivity (SEN), speciﬁcity (SPE), positive predictive value\\n(PPV), negative predictive value (NPV), F1 score, and balanced accuracy for the\\nthree corresponding subtasks. h Representative case showing multi-agent interpretation of NCCT, CTA and CTP, together with the patient information and the\"\n        }\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"uses\",\n        \"targetRef\": \"item:ais-mdt-treatment-recommendation\",\n        \"condition\": \"影像代理逐例输出需来自核心流程的影像分析步骤，缺少上游则无逐例预测可统计\",\n        \"evidence\": {\n          \"sourceRef\": \"repo:1\",\n          \"quote\": \"lvo_out = agent_call_with_log('lvo', agents['lvo'], get_video_paths_for_agent('lvo', all_video_paths), build_agent_context(raw_data, 'lvo', previous_outputs), workflow_record[\\\"agent_step_records\\\"], logger)\\n            log['Res_05_LVO'] = lvo_out\\n            previous_outputs['lvo'] = lvo_out\\n\\n            # Imaging integration\"\n        }\n      }\n    ],\n    \"declarations\": [],\n    \"gaps\": [\n      \"各子任务参考标准的判定口径（NCCT 出血、CTA LVO、CTP 灌注缺损的阳性定义）原文未逐项给出，需在规程中明确。\",\n      \"需带参考标准的多模态 CT 影像病例（NCCT、CTA、CTP）配对数据，由使用者提供。\",\n      \"不声称复现原论文数值，仅按所给逐例预测与标签计算。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"每个子任务均给出上述七项指标，且可由逐例预测与参考标准复算；NCCT出血评估明确标注不作为独立出血排除步骤。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成正常输入（匿名）：①NCCT 4例：n1参+预+、n2参-预-、n3参-预+、n4参+预“出血不确定”。排除n4；TP=1,FN=0,FP=1,TN=1,N=3，acc=2/3,sen=1,spe=1/2,PPV=1/2,NPV=1,F1=2/3,bal=0.75。②CTA 4例：c1参+预+、c2参-预-、c3参+预-、c4参-预“LVO状态不确定，补充重建后仍不确定”。排除c4；TP=1,FN=1,FP=0,TN=1,N=3，acc=2/3,sen=1/2,spe=1,PPV=1,NPV=1/2,F1=2/3,bal=0.75。③CTP 2例（CTP数据可用、参考完整且CTA提示LVO）：t1参+预+、t2参-预-；TP=1,FN=0,FP=0,TN=1,N=2，acc=sen=spe=PPV=NPV=F1=bal=1。第4步按七轴三系列汇总，NCCT旁标注不作为独立出血排除、须临床复核，排除病例单列。\",\n  \"negative\": \"合成边界输入（匿名）：CTA 2例：A参+预“LVO presence:yes, occlusion location:M1”判+；B参-预“LVO status uncertain，建议补充血管重建”，输入中无补充后明确结论。B不可评估并排除；TP=1,FN=0,FP=0,TN=0,N=1,N_pos=1,N_neg=0。acc=1,sen=1,spe=null,PPV=1,NPV=null,F1=1,bal=null（因特异度不可计算）。另NCCT仅1例参+但预测缺失，列不可评估并排除，N=0，七项均null；CTP无可用数据，标记缺项、七项null。最终输出含NA的七轴汇总、排除清单和NCCT非独立出血排除警示，不用猜测值补位。\"\n}"
+    }
+  ]
+}

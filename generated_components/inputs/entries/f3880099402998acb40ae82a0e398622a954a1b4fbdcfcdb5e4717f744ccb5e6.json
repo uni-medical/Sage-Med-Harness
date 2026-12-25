@@ -1,0 +1,72 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:6630640e405212db8452a0ee002d026e76c38c84ac5d5a1365f88fc061f05c69",
+    "type": "skill",
+    "name": "ct-report-evaluation",
+    "description": "对生成的 CT 结节报告与对应结节标注，先构建 Pos QA/Neg QA 是/否问题并逐题判对，汇总 Pos QA 率、Neg QA 率与 LungDLC-score；再按 LLM-as-judge 四维量表由当前模型独立评分取均得 LLM-score，并输出逐题与判分记录。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文 LLM-as-judge 评委为 GPT-4o，本 skill 由当前模型评分，可能改变分数，不复现原论文数值。",
+      "待确认：Pos QA 与 Neg QA 问题构建的具体规则与评分维度权重原文未给出，仅可逐条 yes/no 计数取平均。",
+      "输入需要结节的标注数据以构建问题，标注文件格式与获取方式未在材料中界定。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-evaluation",
+      "subdomain": "report-scoring",
+      "task": "attribute-qa-verification",
+      "inputs": [
+        {
+          "type": "localized-ct-report",
+          "format": "text"
+        },
+        {
+          "type": "nodule-annotation",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "lungdlc-score-record",
+          "format": "json"
+        }
+      ],
+      "database": []
+    },
+    {
+      "domain": "medical-evaluation",
+      "subdomain": "report-scoring",
+      "task": "llm-as-judge-rating",
+      "inputs": [
+        {
+          "type": "localized-ct-report",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "llm-score-record",
+          "format": "json"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: ct-report-evaluation\ndescription: \"对生成的 CT 结节报告与对应结节标注，先构建 Pos QA/Neg QA 是/否问题并逐题判对，汇总 Pos QA 率、Neg QA 率与 LungDLC-score；再按 LLM-as-judge 四维量表由当前模型独立评分取均得 LLM-score，并输出逐题与判分记录。\"\n---\n\n# ct-report-evaluation\n## 输入\n生成的 CT 报告文本与对应结节的标注（形态学属性、位置、密度、形状、边缘等）\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. - 读取用户输入：生成的 CT 报告文本、每个结节的标注属性（大小、密度、形状、边缘清晰度、毛刺/毛刺征、空泡/空腔、位置等）、可选的患者/标注参考材料 per 结节。\n- 核对：须同时有报告文本和至少 1 个结节的标注；标注需至少含一个可核对形态属性；报告须能对应到结节（编号或局部描述）。\n- 记录：结节清单（每结节的标注属性和值）、报告是否覆盖各结节的形态学描述、报告中的额外陈述（背景、建议、其他病灶、不可核对内容），作为后续步骤共享的数据基础。\n- 若缺标注或无法对应结节，明确标为信息不足，不进入后续评分。\n   预期 输入清单：结节列表（每结节的属性-值对）、报告原文、报告陈述列表（可核对/额外），标记可用性与信息不足点；供第2-3步建题、第5步评审。\n   失败时 缺报告或结目标注/无任何形态属性可核对→停止流程并报告具体缺项（例如缺少某结节的边缘或密度标注）；只有部分结节的标注可用时，仅对可用结节的属性建题，其余记缺失，不猜测标注值。\n2. - 基于可用结节的标注构建 Pos QA：是的/否问题，每个问题验证报告是否准确描述了该结节的特有形态学特征（大小、形状、边缘清晰度、毛刺/毛刺征、空泡/空腔、密度等），标注说存在则问题指向该特征存在、报告若说存在为是/否；标注说不存在（如边缘清晰）则按标注反命题问是否存在相反描述。\n- 对每道题逐题判读报告并给 yes/no：判断报告描述是否捕捉该标注特征；报告未提及该属性记为 no（未捕捉）；不靠外部知识补充，仅依第1步的报告原文与标注。\n- 计算 Pos QA 正确率 = 判对题数 / 总 Pos QA 题数，保留逐题记录（结节编号、属性、问题、标注依据、模型判读、判对否）。\n- 若某结节的标注属性无法转换为临床是否有/无的问题（数值/格式不明），标注为无法构建并列入缺口，不编造阈值。\n- 存在前位有效时，当前模型直接逐题判断作答；不得跳过。\n   预期 PosQA 记录：问题清单（结节点、属性、yes/no 问题及正确方向）与逐题判对表；pos_correct_count、pos_total、pos_rate=正确率；供第4步汇总。\n   失败时 没有可构建的 Pos QA 题（无标注属性或问题方向无法确定）→ Pos QA 分支缺失，pos_rate=None 并在报告中列明；不判假分。\n3. - 构建 Neg QA：检测报告中无关或虚构内容的是/否问题，来源包括：(a) 报告描述该结节标注中不存在或与之相反的形态特征（如标注无空泡/无毛刺却报告存在）；(b) 报告添加无依据的额外病征、念测的恶性判定或与结节无关的泛化陈述（若该报告或步骤1材料明确给有参考基准则依其判断，否则只判定与标注明显矛盾的 fabricated/irrelevant 项，并记录判定依据）。\n- 每题以在报告是否正确避免该虚构/无关内容为判断对象；逐题判读报告给 yes/no（无该虚构项→yes，出现→否），按判定对错计正确/错误。\n- 计算 Neg QA 正确率 = 正确题数 / 总题数；保留逐题记录。\n- 无法判断是否虚构的泛化背景句不作 Neg QA 题，标为信息不足不纳入分母；不得自创与标注无关的阈值。\n- 若报告无任何可检测的无关/虚构陈述且无相关可建题项，记 Neg QA 题集为空。\n   预期 NegQA 记录：问题清单及逐题判表；neg_correct_count、neg_total、neg_rate；供第4步汇总。\n   失败时 无法生成任何 Neg QA 题或报告/标注无法比对→ Neg QA 分支缺失，neg_rate=None 并报告，不影响 Pos QA 完成。\n4. - 汇总两分支正确率：LungDLC-score = (Pos QA 正确率 + Neg QA 正确率)/2；若只有一个分支存在，仅报该分支正确率并明确另一分支 None，LungDLC-score 公式不强行填 0 或以单分支分数冒充平均分。\n- 保留 pos_correct_count/pos_total/pos_rate 与 neg_correct_count/neg_total/neg_rate，以及逐题判对序列，供独立核对；数值按原始分数或百分制（如论文示例的 81.9 为百分制，即 rate×100）输出并注明标度。\n- 所有问题覆盖到的结节与属性需与第1步标注清点一致，遗漏在报告中列出。\n   预期 LungDLC-score 汇总结果：pos_rate、neg_rate、LungDLC_score（及%形式）、逐题记录、未纳入条目；供第6步最终交付。\n   失败时 两分支均为 None→ LungDLC-score 缺失，只交付缺口说明；任一分支缺失→输出可用分支并明示 LungDLC-score 不可计算的部分。\n5. - 以 LLM-as-judge 框架，由当前模型对报告独立评分四维，每维独自给分、不得由一维推导另一维；维度与意义：\n  1) 流畅性：语言自然通顺、语法/术语正确。\n  2) 相关性：内容针对结节影像报告、不偏题。\n  3) 一致性：报告内部描述与对应结节的标注之间无矛盾、前后一致。\n  4) 临床合理性：描述的医学表达、术语与临床解读合理可行。\n- 评分等级与判据在原文未给出具体量表阈值，须明示“原量表等级未在材料中给定”；按每维独立给出分数（例如 1–5 或 0–100 原样标度不可臆造）并写明判分依据与所用尺子，不能用任一维分数统一互代。\n- LLM-score = 四维分数的平均值。\n- 评委为当前模型（如 DeepSeek），原文评委为 GPT-4o；须在输出注明“更换评委可能改变分数，不复现原论文数值”。\n- 若仅给报告文本而无标注时，一致性维度无法核验，须砍明缺失并说明 LLM-score 不可完整计算或在注明后按可评维度给出。\n   预期 LLM 判分记录：fluency、relevance、consistency、clinical_rationality（可为 None）、各维判据、LLM-score（四维均值）及评委说明；供第6步。\n   失败时 报告文本为空/不可读→ LLM-score 分支缺失并停止该维度；某维无判据材料（如无标注无法评一致性）→ 该维 None，其余能评维度照常记录，不虚构。\n6. - 合并第4步与第5步产出，输出最终结果：(1) LungDLC-score 及其分项 Pos QA 率、Neg QA 率与逐题正确/错误记录；(2) LLM-score 及四维独立评分与逐维判据；(3) 各缺项/不可计算项和评委说明（当前模型代替 GPT-4o）。\n- 输出形式按结构化列表/表格：每题列结节点、属性、问题、判定与对错；每维列分数与理由。\n- 核对交付是否满足：任意新报告与标注输入给出 LungDLC-score 与 LLM-score，Pos QA、Neg QA 分项可分别核对；缺项如实标注，不用猜测补齐。\n   预期 最终交付：LungDLC-score（含 Pos QA、Neg QA 分项与逐题记录）+ LLM-score（四维分项与判据）+ 缺项/评委差异说明。\n   失败时 无可用输入→明确报告无法评分；部分输出缺失→交付能算出的部分并注明缺失项与原因，绝不填假分。\n## 输出\nLungDLC-score（含 Pos QA 与 Neg QA 分项）与 LLM-score 评分结果\n## 完成条件\n对任意新报告输出 LungDLC-score 与 LLM-score，且 Pos QA 与 Neg QA 分项可分别核对\n对任意新报告输出 LungDLC-score 与 LLM-score，且 Pos QA 与 Neg QA 分项可分别核对\n## 离线自检\n正常输入 合成示例（匿名）：报告文本描述左肺上叶 1 枚结节、“大小约 8mm、边界清晰、圆型、均匀密度”；标注：左肺上叶结节，大小 8mm、边缘清晰、形状圆、密度均匀、无毛刺、无空腔。第1步输入可对齐。第2步 Pos QA 建题：形态学特征（大小 8mm、圆型、边缘清晰、密度均匀）逐题判报告均“yes”，pos_correct=4, total=4, pos_rate=1.00。第3步 Neg QA：对照标注无毛刺、无空腔而报告未提为“描述正确避免虚构”→正确，neg_correct=2,total=2,neg_rate=1.00。第4步 LungDLC-score=(1.00+1.00)/2=1.00（百分制 100.0），分项 Pos 1.00、Neg 1.00。第5步四维独立评分以 1–5 尺子（写明判据）分别给流畅 5、相关 5、一致 5、临床合理 5，LLM-score=5.00，并注明评委为当前模型代替 GPT-4o。第6步交付上述全部字段与逐题记录。\n条件不满足 边界/缺条件示例：报告仅写“左肺上叶结节，约 8mm，怀疑恶性”；标注仅有：左肺上叶结节，大小 8mm、边缘清晰、形状不规则；无密度/毛刺属性标注。第1步：标注可用但仅 3 属性。第2步 Pos QA：对大小 8mm、边缘清晰、形状不规则建题；报告只提大小匹配（yes→正确），未提边缘与形状→两项无描述记 no（判错），pos_correct=1,total=3,pos_rate≈0.333。第3步 Neg QA：报告“怀疑恶性”无标注支持、判为无关恶性臆断→该题判报告未避免（错）；neg_correct=0,total=1,neg_rate=0。第4步 LungDLC-score=(0.333+0.00)/2≈0.167；标注缺失的密度/毛刺不纳入分母并列入缺项。第5步四维有材料可评（一致性对照可用标注），若原文未给等级阈值则注明等级未知、按明示尺子评并由当前模型独立给分；如实测某维无材料则该维 None。第6步交付分项与缺项清单，不补造密度/毛刺标注值或分数。\n## 限制\n原文 LLM-as-judge 评委为 GPT-4o，本 skill 由当前模型评分，可能改变分数，不复现原论文数值。\n待确认：Pos QA 与 Neg QA 问题构建的具体规则与评分维度权重原文未给出，仅可逐条 yes/no 计数取平均。\n输入需要结节的标注数据以构建问题，标注文件格式与获取方式未在材料中界定。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"ct-report-evaluation\",\n    \"functionIds\": [\n      \"ct-report-evaluation\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"仓库与目录均无报告评测入口；评测为基于给定报告文本与结节标注的纯判读：按数据集标注为每个结节构建 Pos QA（验证形态学特征存在）与 Neg QA（检测无关或虚构内容）yes/no 问题并计算平均正确率得 LungDLC-score（保留 Pos/Neg 分项），并按 LLM-as-judge 框架对流畅性、相关性与一致性、临床合理性分别评分取平均得 LLM-score。当前模型可直接完成，不依赖外部工具或专用权重；原评委为 GPT-4o，改用当前模型将改变分数，不声称复现论文数值。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"Attribute Question Construction\\nTo address the challenge of lacking precise ground truth for\\nlocalized CT reports, we adopt an attribute-level verification\\napproach inspired by the MedDLC-score (Xiao et al. \\n\\nFor each nodule, we develop a series of clinically relevant\\nyes/no questions based on dataset annotations to evaluate if\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"The average correctness rate of these questions yields the LungDLC-score, a reliable metric for assessing the accuracy with which reports capture essential clinical\\nfeatures and morphology.\\n\\nComparison Methods and Evaluation Metrics\\nWe assessed our proposed method against a selection of\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"We evaluate CT report generation using a two-pronged approach. First, we utilize “LLM-as-a-judge” framework (Li\\net al. 2024b), where GPT-4o rates generated reports for fluency, relevance, consistency, and clinical rationality. Each\\naspect is scored independently, and their average forms the\\nLLM-score. Second, to reduce reliance on ground truth, we\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"生成的 CT 报告文本与对应结节的标注（形态学属性、位置、密度、形状、边缘等）\",\n      \"steps\": [\n        \"从输入中读取报告文本与对应结节的标注属性（形态学属性、位置、密度、形状、边缘等），核对两者均可用。\",\n        \"按数据集标注为每个结节构建 Pos QA yes/no 问题，逐条判断报告是否正确描述该形态学特征；计算 Pos QA 正确率。\",\n        \"构建 Neg QA yes/no 问题，检测报告中无关或虚构的内容；逐条判断并计算 Neg QA 正确率。\",\n        \"汇总 Pos QA 与 Neg QA 的平均正确率得到 LungDLC-score，保留 Pos QA 与 Neg QA 分项以便分别核对。\",\n        \"以 LLM-as-judge 框架对报告分别就流畅性、相关性、一至性、临床合理性独立评分，取四维平均得到 LLM-score。\",\n        \"输出 LungDLC-score（含 Pos QA 与 Neg QA 分项）与 LLM-score 及逐问题判断记录。\"\n      ],\n      \"output\": \"LungDLC-score（含 Pos QA 与 Neg QA 分项）与 LLM-score 评分结果\",\n      \"success\": \"对任意新报告输出 LungDLC-score 与 LLM-score，且 Pos QA 与 Neg QA 分项可分别核对\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-evaluation\",\n        \"subdomain\": \"report-scoring\",\n        \"task\": \"attribute-qa-verification\",\n        \"inputs\": [\n          {\n            \"type\": \"localized-ct-report\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"nodule-annotation\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"lungdlc-score-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"the generated descriptions accurately capture key morphological traits such as shape, margin, and size. These questions are split into two categories: positive questions (Pos\\nQA) verify the presence of specific nodule characteristics,\\nwhile negative questions (Neg QA) detect irrelevant or fabricated details.\"\n        }\n      },\n      {\n        \"domain\": \"medical-evaluation\",\n        \"subdomain\": \"report-scoring\",\n        \"task\": \"llm-as-judge-rating\",\n        \"inputs\": [\n          {\n            \"type\": \"localized-ct-report\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"llm-score-record\",\n            \"format\": \"json\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"We evaluate CT report generation using a two-pronged approach. First, we utilize “LLM-as-a-judge” framework (Li\\net al. 2024b), where GPT-4o rates generated reports for fluency, relevance, consistency, and clinical rationality. Each\\naspect is scored independently, and their average forms the\\nLLM-score. Second, to reduce reliance on ground truth, we\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文 LLM-as-judge 评委为 GPT-4o，本 skill 由当前模型评分，可能改变分数，不复现原论文数值。\",\n      \"待确认：Pos QA 与 Neg QA 问题构建的具体规则与评分维度权重原文未给出，仅可逐条 yes/no 计数取平均。\",\n      \"输入需要结节的标注数据以构建问题，标注文件格式与获取方式未在材料中界定。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新报告输出 LungDLC-score 与 LLM-score，且 Pos QA 与 Neg QA 分项可分别核对\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成示例（匿名）：报告文本描述左肺上叶 1 枚结节、“大小约 8mm、边界清晰、圆型、均匀密度”；标注：左肺上叶结节，大小 8mm、边缘清晰、形状圆、密度均匀、无毛刺、无空腔。第1步输入可对齐。第2步 Pos QA 建题：形态学特征（大小 8mm、圆型、边缘清晰、密度均匀）逐题判报告均“yes”，pos_correct=4, total=4, pos_rate=1.00。第3步 Neg QA：对照标注无毛刺、无空腔而报告未提为“描述正确避免虚构”→正确，neg_correct=2,total=2,neg_rate=1.00。第4步 LungDLC-score=(1.00+1.00)/2=1.00（百分制 100.0），分项 Pos 1.00、Neg 1.00。第5步四维独立评分以 1–5 尺子（写明判据）分别给流畅 5、相关 5、一致 5、临床合理 5，LLM-score=5.00，并注明评委为当前模型代替 GPT-4o。第6步交付上述全部字段与逐题记录。\",\n  \"negative\": \"边界/缺条件示例：报告仅写“左肺上叶结节，约 8mm，怀疑恶性”；标注仅有：左肺上叶结节，大小 8mm、边缘清晰、形状不规则；无密度/毛刺属性标注。第1步：标注可用但仅 3 属性。第2步 Pos QA：对大小 8mm、边缘清晰、形状不规则建题；报告只提大小匹配（yes→正确），未提边缘与形状→两项无描述记 no（判错），pos_correct=1,total=3,pos_rate≈0.333。第3步 Neg QA：报告“怀疑恶性”无标注支持、判为无关恶性臆断→该题判报告未避免（错）；neg_correct=0,total=1,neg_rate=0。第4步 LungDLC-score=(0.333+0.00)/2≈0.167；标注缺失的密度/毛刺不纳入分母并列入缺项。第5步四维有材料可评（一致性对照可用标注），若原文未给等级阈值则注明等级未知、按明示尺子评并由当前模型独立给分；如实测某维无材料则该维 None。第6步交付分项与缺项清单，不补造密度/毛刺标注值或分数。\"\n}"
+    }
+  ]
+}

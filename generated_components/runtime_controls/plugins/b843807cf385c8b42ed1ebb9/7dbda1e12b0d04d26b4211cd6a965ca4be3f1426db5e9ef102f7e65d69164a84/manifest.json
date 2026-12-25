@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/b843807cf385c8b42ed1ebb9",
+  "entryVersion": "7dbda1e12b0d04d26b4211cd6a965ca4be3f1426db5e9ef102f7e65d69164a84",
+  "description": "Polaris 星座编排插件（单文件 index.mjs），在宿主会话与 Agent 生命周期上叠加实现四项控制：(1) 跨轮会话状态 St（turn t、已完成/待完成 checklist 任务、按过期时间步移除、冲突按 Human Intervention 优先消解、身份核验状态与失败次数、摘要状态），每轮由支持代理结构化输出推进 St+1=Update(St, OAi)；(2) 身份门控：核验通过前 PA1 不含任何 PHI，标识不符返回非 PHI 失败并计数，失败达阈值后终止通话；(3) 摘要在超上下文限制时触发，输出可继续作为下一轮输入的会话摘要（长度不超过限制）及含 follow-up 字段的会话属性摘要；(4) 任务组推进与任务全完成即终止。通过 ctx.on('session/event'|'agent/created') 监听真实宿主事件，注册 polArisTurn 工具供回合层读写状态，ctx.provide 暴露 polArisOrchestration 编排服务。不调用 setFactory、不 replace 原生插件，配置空值保护，apply 返回 void。导出纯函数供单元测试。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "554bf2f35065fa2de5d123b25f000dc35548b4fd44d2c9973fb0282f606a30c4"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "5f07436db2a74f002aa9581b9901bd644a923dcb881a8960fa1061e549f8a9a3"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a1a32f05a5a2afb1c8f2f8c5042098592e6566ceb146bcecab5a97fb83f2d64a"
+    }
+  ]
+}

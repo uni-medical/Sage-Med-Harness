@@ -1,0 +1,92 @@
+{
+  "entry": {
+    "type": "cli",
+    "stable_id": "paper-python:58938f98f7dc83184d9cf49602daf744764b91d7350b98255af5d55d8701a2ef",
+    "name": "py-select-top-b-by-eig-d7b7d9f11cc4",
+    "source": {
+      "repository": "https://github.com/bryanwong17/BEACON",
+      "revision": "a5e8774c183c25224634280d89be5dd5eb9f8a4e"
+    },
+    "description": "py-select-top-b-by-eig-d7b7d9f11cc4 --json <JSON 对象> · def select_top_b_by_eig(\n    candidates: List[str],\n    R: Dict[str, Dict[str, float]],\n    belief: Dict[str, float],\n    choices: List[str],\n    batch_size: int,\n) -> List[str]: ",
+    "route": "paper",
+    "capabilities": [
+      {
+        "domain": "unclassified",
+        "subdomain": "unclassified",
+        "task": "select_top_b_by_eig",
+        "inputs": [
+          {
+            "type": "List[str]",
+            "format": "candidates"
+          },
+          {
+            "type": "Dict[str, Dict[str, float]]",
+            "format": "R"
+          },
+          {
+            "type": "Dict[str, float]",
+            "format": "belief"
+          },
+          {
+            "type": "List[str]",
+            "format": "choices"
+          },
+          {
+            "type": "int",
+            "format": "batch_size"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "List[str]"
+          }
+        ],
+        "database": []
+      }
+    ],
+    "tags": [
+      "paper-derived",
+      "cli",
+      "python-adapter"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "pathology",
+      "subdomain": "acquisition",
+      "task": "select-top-b-by-eig",
+      "inputs": [
+        {
+          "type": "patch-list",
+          "format": "list-str"
+        },
+        {
+          "type": "support-scores",
+          "format": "dict"
+        },
+        {
+          "type": "belief",
+          "format": "dict"
+        },
+        {
+          "type": "choices",
+          "format": "list-str"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "patch-list",
+          "format": "list-str"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "paper.json",
+      "content": "{\n  \"targetType\": \"cli\",\n  \"repository\": \"https://github.com/bryanwong17/BEACON\",\n  \"revision\": \"a5e8774c183c25224634280d89be5dd5eb9f8a4e\",\n  \"directory\": \"\",\n  \"bin\": \"py-select-top-b-by-eig-d7b7d9f11cc4\",\n  \"python\": {\n    \"path\": \"pipeline/acquisition.py\",\n    \"sha256\": \"a4e2a198cc1332f0df17d855f0901e82c671277917af6c4f3bd61fab5efca279\",\n    \"name\": \"select_top_b_by_eig\",\n    \"signature\": \"def select_top_b_by_eig(\\n    candidates: List[str],\\n    R: Dict[str, Dict[str, float]],\\n    belief: Dict[str, float],\\n    choices: List[str],\\n    batch_size: int,\\n) -> List[str]:\",\n    \"description\": \"\",\n    \"parameters\": [\n      {\n        \"name\": \"candidates\",\n        \"annotation\": \"List[str]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"R\",\n        \"annotation\": \"Dict[str, Dict[str, float]]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"belief\",\n        \"annotation\": \"Dict[str, float]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"choices\",\n        \"annotation\": \"List[str]\",\n        \"required\": true\n      },\n      {\n        \"name\": \"batch_size\",\n        \"annotation\": \"int\",\n        \"required\": true\n      }\n    ],\n    \"returns\": \"List[str]\"\n  },\n  \"project\": {\n    \"entry\": \"pipeline/acquisition.py\",\n    \"root\": \"\",\n    \"files\": [\n      {\n        \"path\": \"pipeline/__init__.py\",\n        \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n      },\n      {\n        \"path\": \"pipeline/acquisition.py\",\n        \"sha256\": \"a4e2a198cc1332f0df17d855f0901e82c671277917af6c4f3bd61fab5efca279\"\n      }\n    ],\n    \"missing\": [],\n    \"dependencies\": [\n      {\n        \"module\": \"numpy\",\n        \"scope\": \"direct\"\n      }\n    ]\n  }\n}"
+    }
+  ]
+}

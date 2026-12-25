@@ -1,0 +1,28 @@
+{
+  "_locked": false,
+  "schemaVersion": 1,
+  "entryId": "dsh-plugin:user/added/d4007dbcd833dd43af73d000",
+  "entryVersion": "e9911490f52982db8d429992f4ae37fcad63ebe309c4c5147d3c966c620800ac",
+  "description": "本插件为 DSH 叠加式执行编排插件（orchestration），不替换原生 ReAct 循环（replaces 为空），通过 `ctx.on('session/event', ...)` 监听 `turn/end` 与 `agent/created`，在命中规则时对该轮实施一次干预。核心行为对齐原文：1) 工具循环续转——回合末若最后一步为工具调用且未达迭代上限（默认 100），则向同轮追加一次 followup 驱动下一轮；2) 自动压缩——在模型调用前按上下文窗口占用阈值（默认 0.70，窗口默认 1000000）记录待压缩标记，每回合至多 2 次；3) 委派子代理（调用代理工具）时递增深度并做祖先环检测，超过深度上限（默认 6）或成环即拒绝委派；4) 硬终止条件（达到迭代上限、压缩已达上限且占用仍超阈值）触发时自动终止当前轮并在会话状态中标记。所有阈值均通过 config 暴露并带空值保护，会话级状态以 sessionId 隔离并在回合结束及时清理。新增服务名与审计/观测名称统一带 `orchestration` 前缀，不覆盖原生服务。插件暴露纯逻辑函数供单元测试与宿主探测调用，运行时只使用契约内宿主接口。",
+  "harness": {
+    "role": "orchestration",
+    "replaces": []
+  },
+  "inventory": "../../../inventory.json",
+  "files": [
+    {
+      "path": "index.mjs",
+      "sha256": "93180ddf8c21c4b1446026d4c145b9f242fb0f99cf15c9dec35ea46b09efc9b7"
+    },
+    {
+      "path": "tests.mjs",
+      "sha256": "8ae145a276e873e9b4ea594b99ce84fa2bb3adef81943748cd43f7e644157e08"
+    }
+  ],
+  "private_files": [
+    {
+      "path": "paper.json",
+      "sha256": "a36d43a4c23e37382fcb8bae477f0341a0cae24164d5468f84263e6757441295"
+    }
+  ]
+}

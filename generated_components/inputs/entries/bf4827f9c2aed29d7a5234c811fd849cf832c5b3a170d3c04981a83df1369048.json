@@ -1,0 +1,54 @@
+{
+  "entry": {
+    "stable_id": "paper-skill:061d4bb559d0f0e2236986d1227b198a95cff68c03cff294b6c309399b4cf826",
+    "type": "skill",
+    "name": "blind-text-only-adjudication",
+    "description": "适用于盲评会话中的文本证据裁决：使用者在独立于原图的会话中提供两份互斥假设下生成的文本证据集 EA、EB（来自上游专家 Agent），本 Skill 仅依据文本证据对双方可信性、内部一致性与跨假设互斥性做对比评估，指出无支撑或矛盾主张，并输出 A 或 B 中恰为其一的最终判定标签与仅基于文本证据的对比评估结果。",
+    "route": "paper",
+    "source": {},
+    "tags": [
+      "paper-derived",
+      "skill"
+    ],
+    "limitations": [
+      "原文未给出 Judge 在无图像条件下评估证据可信性的具体判据。",
+      "盲评隔离须由宿主以独立会话实施，原图不得进入 Judge 上下文；IST 本 Skill 自身无法强制隔离，需调用方保证。",
+      "此处由当前 DSH 模型执行 Text-only Judge，不复现原文 Blind-CARE 的 73.9% 准确率等实验数值。"
+    ]
+  },
+  "capabilities": [
+    {
+      "domain": "medical-evidence-adjudication",
+      "subdomain": "blind-text-comparison",
+      "task": "text-only-contrastive-judg-evaluation",
+      "inputs": [
+        {
+          "type": "evidence-set",
+          "format": "text"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "decision-label",
+          "format": "text"
+        },
+        {
+          "type": "text-only-evaluation",
+          "format": "text"
+        }
+      ],
+      "database": []
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "source": "SKILL.md",
+      "content": "---\nname: blind-text-only-adjudication\ndescription: \"适用于盲评会话中的文本证据裁决：使用者在独立于原图的会话中提供两份互斥假设下生成的文本证据集 EA、EB（来自上游专家 Agent），本 Skill 仅依据文本证据对双方可信性、内部一致性与跨假设互斥性做对比评估，指出无支撑或矛盾主张，并输出 A 或 B 中恰为其一的最终判定标签与仅基于文本证据的对比评估结果。\"\n---\n\n# blind-text-only-adjudication\n## 输入\n两份互斥假设下生成的文本证据集 EA、EB（由上游 Agent1/Agent2 提供）；Judge 运行于不携带原图的独立会话，不得读取待判别的原始医学图像。\n## 固定工具映射\n无需外部工具。\n## 步骤\n1. 核查当前会话的输入边界与上下文隔离，不生成医学判断。\n- 输入清点：从用户处获取 EA、EB 两份文本证据集（各为上游假定 y=A、y=B 条件下专家 Agent 生成的文本证据），并确认二者均为文本形式、分别对应互斥假设 A 与 B、可被直接阅读。\n- 会话自检：检查本次会话已接收的材料与可用入口，确认没有任何待判别的原始医学图像像素、影像附件或图像读取入口进入本会话上下文。\n- 分支处理：若发现原始图像或图像读取入口出现在本会话，或 EA/EB 之一缺失、非文本、假设归属不明，则停止后续步骤并报告缺口，要求调用方在脱离原图的独立会话中重新提供仅含 EA、EB 的输入，不进行任何替代推断。\n   预期 隔离核查与输入清点结果：确认会话内仅有两份文本证据集 EA、EB，无原始图像进入，并记录 EA 对应假设 A、EB 对应假设 B。\n   失败时 若出现原始图像/图像读取入口，或 EA、EB 缺失、非文本、假设归属不清，则停止流程并向用户报告具体缺项（需在独立盲评会话中重新提供仅含 EA、EB 的文本证据）。\n2. 仅基于文本证据集 EA、EB，按以下维度逐条对比评估，不引入自身补充的医学影像发现：\n- 可核查性：每条证据主张是否被 EA 或 EB 中的具体文本描述支撑，或仅为笼统断言/无支撑主张；标注支撑来源为 EA、EB 或“无文本支撑”。\n- 内部一致性：单份证据集内部各条主张之间是否互相支持或互相矛盾。\n- 跨假设互斥性：针对同一解剖/病灶属性的主张，在 EA 与 EB 之间能否同时成立；对存在互斥的主张对，分别标记双方在该互斥点上的强弱与可支撑程度。\n- 缺失支撑与矛盾标记：指出两份证据集中缺乏文本支撑的主张、证据集内部自相矛盾的主张，以及双方围绕互斥属性形成的对立主张。\n- 判据限制：原文未给出无图像条件下评估证据可信度的具体判据或数值阈值，因此本步仅作逐条、定性对比，不设自造分数与阈值；不得以“无图像”为由引入新医学证据或补充影像描述。\n   预期 逐条对比评估表：EA、EB 每条主张的可核查性、内部一致性、跨假设互斥性，以及缺乏支撑/相互矛盾的主张清单。\n   失败时 若 EA、EB 内容为空、过短或缺少可识别的证据主张，无法评估，则停止后续裁决并报告证据不足缺口。\n3. 基于第 2 步的逐条对比结果，整理仅基于文本证据的对比性结论，不给出判定标签：\n- 分别在 A、B 两侧列出：具有文本支撑且内部一致的主张、缺乏支撑或内部自相矛盾的主张、在跨假设互斥点上的可支撑表现。\n- 明确标注每一结论所依据的 EA 或 EB 原文主张，并列出任何无法从文本证据中判断的争议点（即文本文本均不足以支撑的互斥属性）。\n- 不新增 EA、EB 中不存在的医学主张，不作影像层面的独立判断。\n   预期 仅基于文本证据的对比评估结果：A、B 双方支撑与矛盾要点及未决争议点清单。\n   失败时 若某些争点无法从文本证据中判断，则保留为未决争议点而不臆断；若整体证据不足以形成任何可比结论，则报告证据不足并进入保守裁决。\n4. 在 A、B 中给出恰为其一的最终判定标签，不得输出“二者皆可”“不确定作为标签”或第三个标签：\n- 判定规则（仅基于文本证据）：比较第 2–3 步中双方在可核查性、内部一致性、跨假设互斥性上的表现，选择在互斥争议点上文本支撑更充分、缺乏支撑与内部矛盾更少的一方作为最终标签。\n- 若双方表现悬殊，直接取较优一方；若存在多处未决争议点但比较后仍可区分强弱，按上述定性权衡取优；若两侧在文本证据层面完全无法区分或证据不足以裁决，仍须按保守原则给出 A 或 B 之一，并在输出中明确标注“文本证据无法区分”与所依据的保守规则（如不因无支撑主张而偏向另一方），不得以“不确定”替代标签。\n- 原文未规定数值阈值或具体加权判据，因此不编造分数阈值；仅作定性对比裁决。\n   预期 最终二选一判定标签（恰为 A 或 B 之一），以及判定所依据的文本对比要点与是否触发保守裁决的说明。\n   失败时 若第 2–3 步因证据不足未能产出可比结论，则仍须给出 A 或 B 之一作为保守标签，同时报告证据不足与保守规则，不作为正常高置信判定。\n5. 汇总并输出最终结果：\n- 最终标签：仅输出 A 或 B 之一，不加第三类标签。\n- 对比评估结果：仅基于 EA、EB 的对比评估摘要，包括双方可核查性、内部一致性、跨假设互斥性要点，缺乏支撑或相互矛盾的主张，以及未决争议点。\n- 隔离声明：明确本判定全程仅使用两份文本证据集，未读取或使用任何原始医学图像。\n- 若任一前提缺失，则停止交付标签并报告缺项，不以猜测值补齐。\n   预期 最终交付物：恰为 A 或 B 之一的最终判定标签 + 仅基于文本证据 EA、EB 的对比评估结果 + 未读取原图的隔离声明。\n   失败时 若此前隔离检查失败或 EA、EB 缺失、非文本，则停止交付最终标签并报告缺项；若仅证据不足则交付保守标签并明确标注证据不足。\n## 输出\n恰为 A 或 B 之一的最终二选一判定标签，以及仅基于文本证据 EA、EB 的对比评估结果。\n## 完成条件\n对任意新输入输出恰为 A 或 B 之一；运行过程中 Judge 未读取原始图像，仅使用两份文本证据。\n对任意新输入，输出恰为 A 或 B 之一；运行过程中 Judge 未读取原始图像，仅使用两份文本证据。\n## 离线自检\n正常输入 合成输入：独立盲评会话中用户提供 EA（假设 A：主张病灶边缘规则、颜色均匀、无内部不对称，并给出两条可对应文本描述的形态线索）与 EB（假设 B：主张病灶内部混沌不对称，但未给出任何可核查的文本形态依据，且其内部两条主张对“是否存在局部隆起”相互矛盾）；会话无任何原图。按步骤推得：第1步确认仅文本证据、无原图进入；第2步逐条评估得 EB 的“内部混沌不对称”缺乏文本支撑且存在内部矛盾，EA 主张均具文本支撑且内部一致，跨假设互斥点（规则 vs 混沌）EA 支撑更充分；第3步整理双方对比要点与未决争议点；第4步给出最终标签 A；第5步交付标签 A、仅基于文本的对比评估结果与未读取原图的隔离声明。\n条件不满足 合成输入：同一盲评会话中用户附带了待判别病灶的原始医学图像文件，同时给出 EA、EB 文本证据集。按步骤推得：第1步隔离核查发现原始图像进入会话，违反“Judge 未读取原始图像”的输入边界，立即停止后续步骤，不进入第2–5步，不生成任何最终标签；向用户报告缺项——须在脱离原图的独立会话中重新提供仅含 EA、EB 的文本输入后再执行盲评。\n## 限制\n原文未给出 Judge 在无图像条件下评估证据可信性的具体判据。\n盲评隔离须由宿主以独立会话实施，原图不得进入 Judge 上下文；IST 本 Skill 自身无法强制隔离，需调用方保证。\n此处由当前 DSH 模型执行 Text-only Judge，不复现原文 Blind-CARE 的 73.9% 准确率等实验数值。\n仅供研究流程参考。工程检查不证明科学或临床有效性。\n"
+    },
+    {
+      "source": "paper.json",
+      "content": "{\n  \"target\": {\n    \"id\": \"blind-text-only-adjudication\",\n    \"functionIds\": [\n      \"blind-candidate-adjudication\"\n    ],\n    \"type\": \"skill\",\n    \"role\": null,\n    \"decision\": \"generate\",\n    \"reason\": \"Blind-CARE 变体中 Judge 仅接收两份文本证据集 EA、EB、不读取原图，做对比评估并给出二选一判定，可由 currentModel 在独立盲目会话中完成，无外部工具入口需求；缺少此 Skill 则没有在不暴露原图条件下的文本证据对比判定入口。须以独立会话执行而非在同一会话中角色扮演，以确保 Judge 未读取原图。\",\n    \"evidence\": [\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"variant, Blind-CARE, in which the judge agent has access only to the textual\\narguments from the two specialist agents. Blind-CARE achieves 73.9% accuracy\\non melanoma, outperforming the two Self-Check variants but remaining inferior\\nto CARE. This suggests that direct access to visual evidence is essential for\"\n      },\n      {\n        \"sourceRef\": \"paper:1\",\n        \"quote\": \"* Judge agent has no access to the original image.\\n\\n\\n\\natypical nevus task, CARE achieves 77.6% accuracy with a Youden Index of\\n0.552, representing an improvement of over 11 percentage points compared to\\nthe single-agent Gemini-3-Flash baseline (66.5% accuracy, 0.328 Youden Index).\\n\\n\\npneumonia\\ntask, while CARE still outperforms its base model (64.6% vs.\"\n      }\n    ],\n    \"reuseRef\": null,\n    \"binRef\": null,\n    \"skill\": {\n      \"input\": \"两份互斥假设下生成的文本证据集 EA、EB（由上游 Agent1/Agent2 提供）；Judge 运行于不携带原图的独立会话，不得读取待判别的原始医学图像。\",\n      \"steps\": [\n        \"确认当前盲评会话中不存在原始图像的读取入口或图像内容。\",\n        \"仅基于文本证据集 EA、EB，对双方每条证据的可信性、内部一致性与跨假设互斥性做对比评估。\",\n        \"在不引用原图的前提下，指出两份证据集中缺乏支撑或相互矛盾的主张。\",\n        \"在 A、B 中给出恰为其一的最终判定标签。\",\n        \"输出最终标签与仅基于文本证据的对比评估结果。\"\n      ],\n      \"output\": \"恰为 A 或 B 之一的最终二选一判定标签，以及仅基于文本证据 EA、EB 的对比评估结果。\",\n      \"success\": \"对任意新输入输出恰为 A 或 B 之一；运行过程中 Judge 未读取原始图像，仅使用两份文本证据。\",\n      \"toolRefs\": []\n    },\n    \"mechanism\": null,\n    \"capabilities\": [\n      {\n        \"domain\": \"medical-evidence-adjudication\",\n        \"subdomain\": \"blind-text-comparison\",\n        \"task\": \"text-only-contrastive-judg-evaluation\",\n        \"inputs\": [\n          {\n            \"type\": \"evidence-set\",\n            \"format\": \"text\"\n          }\n        ],\n        \"outputs\": [\n          {\n            \"type\": \"decision-label\",\n            \"format\": \"text\"\n          },\n          {\n            \"type\": \"text-only-evaluation\",\n            \"format\": \"text\"\n          }\n        ],\n        \"database\": [],\n        \"evidence\": {\n          \"sourceRef\": \"paper:1\",\n          \"quote\": \"variant, Blind-CARE, in which the judge agent has access only to the textual\\narguments from the two specialist agents. Blind-CARE achieves 73.9% accuracy\\non melanoma, outperforming the two Self-Check variants but remaining inferior\\nto CARE. This suggests that direct access to visual evidence is essential for\"\n        }\n      }\n    ],\n    \"relations\": [],\n    \"declarations\": [],\n    \"gaps\": [\n      \"原文未给出 Judge 在无图像条件下评估证据可信性的具体判据。\",\n      \"盲评隔离须由宿主以独立会话实施，原图不得进入 Judge 上下文；IST 本 Skill 自身无法强制隔离，需调用方保证。\",\n      \"此处由当前 DSH 模型执行 Text-only Judge，不复现原文 Blind-CARE 的 73.9% 准确率等实验数值。\"\n    ],\n    \"requires\": [],\n    \"expected\": [\n      \"对任意新输入，输出恰为 A 或 B 之一；运行过程中 Judge 未读取原始图像，仅使用两份文本证据。\"\n    ]\n  },\n  \"bindings\": [],\n  \"positive\": \"合成输入：独立盲评会话中用户提供 EA（假设 A：主张病灶边缘规则、颜色均匀、无内部不对称，并给出两条可对应文本描述的形态线索）与 EB（假设 B：主张病灶内部混沌不对称，但未给出任何可核查的文本形态依据，且其内部两条主张对“是否存在局部隆起”相互矛盾）；会话无任何原图。按步骤推得：第1步确认仅文本证据、无原图进入；第2步逐条评估得 EB 的“内部混沌不对称”缺乏文本支撑且存在内部矛盾，EA 主张均具文本支撑且内部一致，跨假设互斥点（规则 vs 混沌）EA 支撑更充分；第3步整理双方对比要点与未决争议点；第4步给出最终标签 A；第5步交付标签 A、仅基于文本的对比评估结果与未读取原图的隔离声明。\",\n  \"negative\": \"合成输入：同一盲评会话中用户附带了待判别病灶的原始医学图像文件，同时给出 EA、EB 文本证据集。按步骤推得：第1步隔离核查发现原始图像进入会话，违反“Judge 未读取原始图像”的输入边界，立即停止后续步骤，不进入第2–5步，不生成任何最终标签；向用户报告缺项——须在脱离原图的独立会话中重新提供仅含 EA、EB 的文本输入后再执行盲评。\"\n}"
+    }
+  ]
+}
